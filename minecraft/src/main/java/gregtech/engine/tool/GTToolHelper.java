@@ -85,6 +85,20 @@ public final class GTToolHelper {
                     net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY.withTooltip(false));
         }
     }
+
+    // Restores default durability and attribute-modifier components after stripping an electric tool head.
+    public static void clearToolAttributes(ItemStack stack) {
+        var prototype = stack.getItem().components();
+        var maxDamage = prototype.get(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+        if (maxDamage != null) stack.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, maxDamage);
+        else stack.remove(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+        var damage = prototype.get(net.minecraft.core.component.DataComponents.DAMAGE);
+        if (damage != null) stack.set(net.minecraft.core.component.DataComponents.DAMAGE, damage);
+        else stack.remove(net.minecraft.core.component.DataComponents.DAMAGE);
+        var modifiers = prototype.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+        if (modifiers != null) stack.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
+        else stack.remove(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+    }
 *///?} else {
     private static void applyFreshStats(ItemStack stack, GTMaterial head) {
         if (stack.getItem() instanceof GTToolItem) stack.setDamageValue(0);
@@ -94,17 +108,24 @@ public final class GTToolHelper {
     public static void syncToolAttributes(ItemStack stack) {
         stack.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
     }
+
+    // Clears the modifier HideFlags bit written while an electric tool had an installed head.
+    public static void clearToolAttributes(ItemStack stack) {
+        var tag = stack.getTag();
+        if (tag == null || !tag.contains("HideFlags")) return;
+        int flags = tag.getInt("HideFlags") & ~ItemStack.TooltipPart.MODIFIERS.getMask();
+        if (flags == 0) stack.removeTagKey("HideFlags");
+        else tag.putInt("HideFlags", flags);
+    }
 //?}
 
     public static boolean isTool(ItemStack stack) {
         return stack.getItem() instanceof GTToolItem && hasStats(stack);
     }
 
-    /** Identity for GUI/cover dispatch, including an empty electric tool (not a bare hand). */
+    /** Identity for GUI/cover dispatch, including bare power-unit and empty electric tools. */
     public static boolean isInteractionTool(ItemStack stack) {
-
-        return isTool(stack) || stack.getItem() instanceof PoweredToolItem electric
-                && electric.interactionType(stack) != null;
+        return isTool(stack) || stack.getItem() instanceof PoweredToolItem;
     }
 
     public static boolean isUsable(ItemStack stack) {

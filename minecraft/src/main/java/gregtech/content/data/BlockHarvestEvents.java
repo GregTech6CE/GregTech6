@@ -77,7 +77,7 @@ public final class BlockHarvestEvents {
         }
         // The head remains available for addon subclasses without a GT6CE catalog entry.
         if (stack.getItem() instanceof ElectricToolItem electric) {
-            return electric.headMaterial(stack).getToolQuality();
+            return electric.hasHead(stack) ? electric.headMaterial(stack).getToolQuality() : -1;
         }
         if (stack.getItem() instanceof TieredItem tiered) {
             return GTToolHelper.vanillaHarvestLevel(tiered.getTier());

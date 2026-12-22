@@ -1,6 +1,7 @@
 package gregtech.engine.tool;
 
 import gregtech.content.item.GTToolItem;
+import gregtech.engine.material.MaterialFormItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
@@ -25,11 +26,17 @@ public final class ToolRepairGuard {
 
     public static boolean blocksGrindstone(ItemStack top, ItemStack bottom) {
         // Material enchantments cannot be stripped for XP or restored on the next inventory tick.
-        return isGtTool(top) || isGtTool(bottom);
+        return blocksDisenchant(top) || blocksDisenchant(bottom);
     }
 
-    private static boolean isGtTool(ItemStack stack) {
-        return stack.getItem() instanceof GTToolItem
-                || stack.getItem() instanceof gregtech.content.item.ElectricToolItem;
+    /** True for GT tools and material ammunition whose enchantments come from material stats. */
+    public static boolean blocksDisenchant(ItemStack stack) {
+        return isGtTool(stack)
+                || stack.getItem() instanceof MaterialFormItem form
+                        && form.getPrefix().hasEmptyAmmunitionForm();
+    }
+
+    public static boolean isGtTool(ItemStack stack) {
+        return stack.getItem() instanceof GTToolItem || stack.getItem() instanceof PoweredToolItem;
     }
 }

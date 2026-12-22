@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
+import gregtech.content.tool.ElectricToolCatalog;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.LinkedHashMap;
@@ -169,6 +170,7 @@ public final class MaterialPrefix {
     private static final Predicate<GTMaterial> HAS_PARTS = form("PARTS");
     private static final Predicate<GTMaterial> TOOL_HEAD_1 = form("TOOL_HEADS");
     private static final Predicate<GTMaterial> TOOL_HEAD_2 = form("MACHINE_TOOL_HEADS");
+    private static final Predicate<GTMaterial> ELECTRIC_TOOL_HEAD = TOOL_HEAD_2.and(ElectricToolCatalog::validMaterial);
     private static final Predicate<GTMaterial> HAS_PROJECTILES = form("PROJECTILES");
 
     static {
@@ -312,9 +314,11 @@ public final class MaterialPrefix {
                 child("toolHeadRawChisel", "Raw Chisel Head", toolHeadChisel).scannable();
         toolHeadSaw = def("toolHeadSaw", "Saw Blade", TOOL_HEAD_2).scannable();
         toolHeadRawSaw = child("toolHeadRawSaw", "Raw Saw Blade", toolHeadSaw).scannable();
-        toolHeadDrill = def("toolHeadDrill", "Drill Head", TOOL_HEAD_2).scannable();
-        toolHeadChainsaw = def("toolHeadChainsaw", "Chainsaw Head", TOOL_HEAD_2).scannable();
-        toolHeadWrench = def("toolHeadWrench", "Wrench Head", TOOL_HEAD_2).scannable();
+        toolHeadDrill = def("toolHeadDrill", "Drill Head", ELECTRIC_TOOL_HEAD).scannable();
+        toolHeadChainsaw =
+                def("toolHeadChainsaw", "Chainsaw Head", ELECTRIC_TOOL_HEAD).scannable();
+        toolHeadWrench =
+                def("toolHeadWrench", "Wrench Head", ELECTRIC_TOOL_HEAD).scannable();
         toolHeadScrewdriver =
                 def("toolHeadScrewdriver", "Screwdriver Head", TOOL_HEAD_2).scannable();
         toolHeadUniversalSpade = def("toolHeadUniversalSpade", "Universal Spade Head", TOOL_HEAD_2)
@@ -328,7 +332,8 @@ public final class MaterialPrefix {
         toolHeadPlow = def("toolHeadPlow", "Plow Head", TOOL_HEAD_1).scannable();
         toolHeadRawPlow =
                 child("toolHeadRawPlow", "Raw Plow Head", toolHeadPlow).scannable();
-        toolHeadBuzzSaw = def("toolHeadBuzzSaw", "Buzz Saw Blade", TOOL_HEAD_2).scannable();
+        toolHeadBuzzSaw =
+                def("toolHeadBuzzSaw", "Buzz Saw Blade", ELECTRIC_TOOL_HEAD).scannable();
         toolHeadArrow =
                 def("toolHeadArrow", "Arrow Head", form("toolHeadArrow")).scannable();
         toolHeadRawArrow = child("toolHeadRawArrow", "Raw Arrow Head", toolHeadArrow);

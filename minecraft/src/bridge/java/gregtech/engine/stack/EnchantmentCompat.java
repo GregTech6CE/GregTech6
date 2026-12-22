@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.HolderLookup;
@@ -86,7 +87,41 @@ public final class EnchantmentCompat {
     }
 
     public static void clear(ItemStack stack) {
-        stack.remove(DataComponents.ENCHANTMENTS);
+        if (!stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
+            stack.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        }
+    }
+
+    public static Map<String, Integer> stripSpecific(
+            ItemStack stack, Set<String> canonicalIds, UnaryOperator<String> idRemapper) {
+        if (stack.isEmpty() || canonicalIds.isEmpty()) return Map.of();
+        var existing = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        if (existing.isEmpty()) return Map.of();
+        var mutable = new ItemEnchantments.Mutable(existing);
+        var removed = new LinkedHashMap<String, Integer>();
+        for (var entry : existing.entrySet()) {
+            var key = entry.getKey().unwrapKey();
+            if (key.isEmpty()) continue;
+            String canonical = idRemapper.apply(key.get().location().toString());
+            if (!canonicalIds.contains(canonical)) continue;
+            removed.merge(canonical, entry.getIntValue(), Math::max);
+            mutable.removeIf(holder -> holder.equals(entry.getKey()));
+        }
+        if (!removed.isEmpty()) {
+            var updated = mutable.toImmutable();
+            stack.set(DataComponents.ENCHANTMENTS, updated.isEmpty() ? ItemEnchantments.EMPTY : updated);
+        }
+        return removed;
+    }
+
+    public static void copyAll(ItemStack from, ItemStack to) {
+        var source = from.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        if (source.isEmpty()) return;
+        var target = new ItemEnchantments.Mutable(to.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+        for (var entry : source.entrySet()) {
+            target.upgrade(entry.getKey(), entry.getIntValue());
+        }
+        to.set(DataComponents.ENCHANTMENTS, target.toImmutable());
     }
 
     public static boolean hasCurse(ItemStack stack) {
@@ -232,7 +267,43 @@ public final class EnchantmentCompat {
     }
 
     public static void clear(ItemStack stack) {
-        stack.removeTagKey("Enchantments");
+        if (stack.hasTag() && stack.getTag().contains("Enchantments")) {
+            stack.removeTagKey("Enchantments");
+        }
+    }
+
+    public static Map<String, Integer> stripSpecific(
+            ItemStack stack, Set<String> canonicalIds, UnaryOperator<String> idRemapper) {
+        if (stack.isEmpty() || canonicalIds.isEmpty() || !stack.hasTag() || !stack.getTag().contains("Enchantments")) {
+            return Map.of();
+        }
+        var enchantments = EnchantmentHelper.getEnchantments(stack);
+        if (enchantments.isEmpty()) return Map.of();
+        var removed = new LinkedHashMap<String, Integer>();
+        for (var entry : List.copyOf(enchantments.entrySet())) {
+            var id = BuiltInRegistries.ENCHANTMENT.getKey(entry.getKey());
+            if (id == null) continue;
+            String canonical = idRemapper.apply(id.toString());
+            if (!canonicalIds.contains(canonical)) continue;
+            removed.merge(canonical, entry.getValue(), Math::max);
+            enchantments.remove(entry.getKey());
+        }
+        if (!removed.isEmpty()) {
+            if (enchantments.isEmpty()) stack.removeTagKey("Enchantments");
+            else EnchantmentHelper.setEnchantments(enchantments, stack);
+        }
+        return removed;
+    }
+
+    public static void copyAll(ItemStack from, ItemStack to) {
+        if (!from.hasTag() || !from.getTag().contains("Enchantments")) return;
+        var source = EnchantmentHelper.getEnchantments(from);
+        if (source.isEmpty()) return;
+        var target = EnchantmentHelper.getEnchantments(to);
+        for (var entry : source.entrySet()) {
+            target.merge(entry.getKey(), entry.getValue(), Math::max);
+        }
+        EnchantmentHelper.setEnchantments(target, to);
     }
 
     public static boolean hasCurse(ItemStack stack) {

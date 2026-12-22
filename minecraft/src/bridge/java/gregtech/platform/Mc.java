@@ -209,6 +209,11 @@ public final class Mc {
         stack.set(DataComponents.CUSTOM_NAME, name);
     }
 
+    public static void copyCustomName(ItemStack from, ItemStack to) {
+        var name = from.get(DataComponents.CUSTOM_NAME);
+        if (name != null) to.set(DataComponents.CUSTOM_NAME, name);
+    }
+
     public static InteractionResult useBlock(
             BlockState state,
             ItemStack stack,
@@ -314,6 +319,10 @@ public final class Mc {
 
     public static void setCustomName(ItemStack stack, Component name) {
         stack.setHoverName(name);
+    }
+
+    public static void copyCustomName(ItemStack from, ItemStack to) {
+        if (from.hasCustomHoverName()) to.setHoverName(from.getHoverName());
     }
 
     public static InteractionResult useBlock(

@@ -242,12 +242,27 @@ public final class CraftingTools {
         }
         for (var spec : gregtech.content.tool.ElectricToolCatalog.ALL) {
             var item = gregtech.content.registry.GTElectricItems.get(spec.id());
-            var sample = new ItemStack(item);
+            var assembly = gregtech.content.tool.ElectricToolAssembly.byId(spec.id());
+            var battery = assembly.defaultBattery();
+            var steel = gregtech.content.material.Materials.Steel;
+            var sample = assembly.supportsMaterial(steel)
+                    ? item.assembledCharged(steel, battery)
+                    : item.emptyChassis();
             var active = item.interactionType(sample);
             if (active != null && kinds.contains(active.id()) && stacks.stream().noneMatch(s -> s.is(item))) {
                 stacks.add(sample);
             }
+            if ("Wrench".equals(item.toolName())
+                    && kinds.contains(gregtech.engine.tool.GTToolType.MONKEY_WRENCH.id())
+                    && assembly.supportsMaterial(steel)
+                    && stacks.stream().noneMatch(s -> s.is(item))) {
+                var monkey = item.assembledCharged(steel, battery);
+                gregtech.engine.stack.StackData.putBoolean(monkey, "gt.monkey_wrench", true);
+                stacks.add(monkey);
+            }
         }
-        return Ingredient.of(stacks.stream());
+        boolean hasElectric = stacks.stream()
+                .anyMatch(s -> s.getItem() instanceof gregtech.content.item.ElectricToolItem);
+        return hasElectric ? CraftingToolIngredient.of(stacks) : Ingredient.of(stacks.stream());
     }
 }

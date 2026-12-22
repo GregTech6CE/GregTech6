@@ -11,6 +11,7 @@ public final class ElectricToolWear {
     private ElectricToolWear() {}
 
     public static long maximum(ElectricToolItem tool, ItemStack stack) {
+        if (!tool.hasHead(stack)) return 0L;
         return ElectricToolWearRules.maximum(tool.headMaterial(stack).getToolDurability())
                 * tool.definition().durabilityMultiplier();
     }
@@ -22,7 +23,7 @@ public final class ElectricToolWear {
     }
 
     public static boolean broken(ElectricToolItem tool, ItemStack stack) {
-        return damage(stack) >= maximum(tool, stack);
+        return tool.hasHead(stack) && damage(stack) >= maximum(tool, stack);
     }
 
     public static int chanceBound(ElectricToolItem tool, ItemStack stack) {
@@ -37,7 +38,10 @@ public final class ElectricToolWear {
     }
     /** Caller provides the world's RNG, or a controlled RNG for boundary tests. */
     public static void apply(ElectricToolItem tool, ItemStack stack, long amount, IntUnaryOperator random) {
-        if (amount <= 0 || stack.getCount() != 1 || random.applyAsInt(chanceBound(tool, stack)) != 0) return;
+        if (amount <= 0
+                || stack.getCount() != 1
+                || !tool.hasHead(stack)
+                || random.applyAsInt(chanceBound(tool, stack)) != 0) return;
         long old = damage(stack);
         StackData.update(stack, tag -> {
             var stats = tag.getCompound("GT.ToolStats");

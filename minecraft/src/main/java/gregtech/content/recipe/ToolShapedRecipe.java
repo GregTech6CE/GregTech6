@@ -153,7 +153,10 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
                 var copy = original.copyWithCount(1);
                 electric.consumeInteractionEnergy(
                         copy, gregtech.content.tool.ElectricToolWear.craftEnergy(electric), null);
-                result.set(slot, gregtech.content.tool.ElectricToolWear.broken(electric, copy) ? ItemStack.EMPTY : copy);
+                if (gregtech.content.tool.ElectricToolWear.broken(electric, copy)) {
+                    copy = electric.normalizedHeadless(copy);
+                }
+                result.set(slot, copy);
                 continue;
             }
             int cost = GTToolHelper.craftDamage(original);
