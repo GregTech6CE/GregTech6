@@ -4,6 +4,7 @@ import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
+import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.compat.common.MoldChiselDisplay;
@@ -78,6 +79,9 @@ public final class GregTechJEIPlugin implements IModPlugin {
         var ingredients = runtime.getIngredientManager();
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
                 .filter(stack -> stack.getItem() instanceof gregtech.content.item.FluidDisplayItemLike
+                        || (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
+                                && !electric.hasHead(stack)
+                                && !gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric))
                         || !CatalogVisibility.visible(stack))
                 .toList();
         ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
@@ -196,6 +200,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
         if (!LoaderHooks.isModLoaded("emi")) {
+            ElectricToolCraftingJeiPlugin.registerPlugin(registration);
             FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
         }
@@ -325,6 +330,10 @@ public final class GregTechJEIPlugin implements IModPlugin {
         for (var item : Mc.items())
             if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
                 registration.registerSubtypeInterpreter(item, (stack, context) -> OreBlock.viewerSubtype(stack));
+
+        for (var entry : gregtech.content.registry.GTElectricItems.all())
+            registration.registerSubtypeInterpreter(
+                    entry.get(), (stack, context) -> ElectricToolModularCatalog.viewerSubtype(stack));
 
         for (var entry : GTFluidItems.allEntries())
             if (entry.isPresent())

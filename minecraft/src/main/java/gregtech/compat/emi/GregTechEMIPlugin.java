@@ -20,6 +20,7 @@ import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
+import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
@@ -39,7 +40,6 @@ import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Locale;
@@ -108,9 +108,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         registry.removeEmiStacks(stack -> {
             if (stack instanceof NativeFluidEmiStack) return false;
             var item = stack.getItemStack();
+            if (item.getItem() instanceof ElectricToolItem electric && !electric.hasHead(item)) {
+                if (!gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric)) return true;
+            }
             return item.getItem() == genericDisplay
                     || item.getItem() == lavaDisplay
-                    || item.getItem() instanceof ElectricToolItem && !StackData.hasCustomData(item)
                     || !CatalogVisibility.visible(item);
         });
         // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
@@ -133,10 +135,15 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         for (var item : Mc.items())
             if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem)
                 registry.setDefaultComparison(item, Comparison.compareData(GregTechEMIPlugin::vesselContents));
+        for (var entry : gregtech.content.registry.GTElectricItems.all())
+            registry.setDefaultComparison(
+                    entry.get(),
+                    Comparison.compareData(stack -> ElectricToolModularCatalog.viewerSubtype(stack.getItemStack())));
         var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var machines = RecipeMachines.collectGroups();
         var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
         ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
+        ElectricToolCraftingEmiRecipe.register(registry);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
@@ -265,7 +272,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var id = recipe.getId();
         if (id == null || !"emi".equals(id.getNamespace())) return false;
         for (EmiStack stack : recipe.getOutputs()) {
-            if (stack.getItemStack().getItem() instanceof GTToolItem) return true;
+            var item = stack.getItemStack().getItem();
+            if (item instanceof GTToolItem || item instanceof ElectricToolItem) return true;
         }
         return false;
     }

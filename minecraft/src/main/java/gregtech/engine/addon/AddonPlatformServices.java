@@ -119,9 +119,10 @@ public final class AddonPlatformServices extends AddonPlatform {
     @Override
     public java.util.Optional<MaterialKey> toolHead(ItemStack stack) {
         GTMaterial head;
-        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric)
+        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            if (!electric.hasHead(stack)) return java.util.Optional.empty();
             head = electric.headMaterial(stack);
-        else if (stack.getItem() instanceof gregtech.content.item.GTToolItem) head = GTToolHelper.getHead(stack);
+        } else if (stack.getItem() instanceof gregtech.content.item.GTToolItem) head = GTToolHelper.getHead(stack);
         else return java.util.Optional.empty();
         return head.isValid()
                 ? java.util.Optional.of(new MaterialKey(head.resolve().getName()))

@@ -35,6 +35,18 @@ final class ToolCraftingDisplay {
             @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
             @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ToolShapelessRecipe> holder) { return dimension(holder.value()); }
         });
+        registration.getCraftingCategory().addExtension(ElectricToolSummaryJeiRecipe.class, new ICraftingCategoryExtension<ElectricToolSummaryJeiRecipe>() {
+            @Override public void setRecipe(net.minecraft.world.item.crafting.RecipeHolder<ElectricToolSummaryJeiRecipe> holder,
+                    IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                ElectricToolCraftingJeiPlugin.layoutSummary(holder.value(), builder, grid, focuses);
+            }
+            @Override public int getWidth(net.minecraft.world.item.crafting.RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
+                return holder.value().modular() ? 0 : 3;
+            }
+            @Override public int getHeight(net.minecraft.world.item.crafting.RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
+                return holder.value().modular() ? 0 : 3;
+            }
+        });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
         // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
@@ -116,6 +128,28 @@ final class ToolCraftingDisplay {
         }
         registration.getCraftingCategory().addCategoryExtension(ToolShapedRecipe.class, ShapedExtension::new);
         registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
+        registration.getCraftingCategory().addCategoryExtension(
+                ElectricToolSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                    @Override
+                    public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                        ElectricToolCraftingJeiPlugin.layoutSummary(recipe, builder, grid, focuses);
+                    }
+
+                    @Override
+                    public net.minecraft.resources.ResourceLocation getRegistryName() {
+                        return recipe.getId();
+                    }
+
+                    @Override
+                    public int getWidth() {
+                        return recipe.modular() ? 0 : 3;
+                    }
+
+                    @Override
+                    public int getHeight() {
+                        return recipe.modular() ? 0 : 3;
+                    }
+                });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
         // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
