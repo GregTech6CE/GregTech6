@@ -3,18 +3,24 @@ package gregtech.gametest;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import gregtech.content.data.GregTechTags;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.OriginalCraftingJson;
 import gregtech.content.energy.ChemicalBatterySpec;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
+import gregtech.content.recipe.ElectricToolModularRecipe;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
 import gregtech.content.recipe.FormConversionCraftingRecipe;
 import gregtech.content.recipe.FormConversionRules;
-import gregtech.content.recipe.PoweredToolAssemblyRecipe;
 import gregtech.content.recipe.RuntimeRecipeLifecycle;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -139,42 +145,114 @@ public final class CraftingOutputComponentTests {
         var battery = GTChemicalBatteries.item(chemistry, 1);
         var tool = ElectricToolAssembly.DRILL;
         var access = helper.getLevel().registryAccess();
-        var rowId = ResourceLocation.fromNamespaceAndPath(
-                "gt6ce", "electric_tools/electric_drill/steel/" + battery.spec().id());
-        var recipe = rows.get(rowId);
-        if (recipe == null) {
-            helper.fail("Missing powered assembly " + rowId);
+        var chassisId = tool.chassisRecipeId();
+        var chassis = rows.get(chassisId);
+        if (chassis == null) {
+            helper.fail("Missing empty chassis recipe " + chassisId);
             return;
         }
         helper.assertTrue(
-                recipe instanceof PoweredToolAssemblyRecipe
-                        && recipe.getIngredients().size() == 9,
-                "Generated drill recipe retains all nine inputs");
-
-        var stack = new ItemStack(battery);
-        var eu = GregTechTags.Energy.EU;
-        var expected = tool.item().assembled(Materials.Steel, battery.getEnergyCapacity(stack, eu));
-        var output = recipe.getResultItem(access);
+                chassis instanceof ToolShapedRecipe && chassis.getIngredients().size() == 9,
+                "Generated empty chassis recipe retains a 3x3 grid");
+        var output = chassis.getResultItem(access);
         helper.assertTrue(
-                ItemStack.isSameItemSameComponents(expected, output),
-                "Published powered assembly preserves material and battery capacity components");
+                ItemStack.isSameItemSameComponents(tool.item().emptyChassis(), output)
+                        && !tool.item().hasHead(output)
+                        && tool.item().getEnergyCapacity(output, GregTechTags.Energy.EU) == 0L,
+                "Published empty chassis has no head and zero capacity");
         helper.assertTrue(
-                tool.recipe(Materials.Steel, new ItemStack(GTChemicalBatteries.item(chemistry, 2)), "") == null,
+                rows.get(ElectricToolAssembly.MODULAR_RECIPE_ID) instanceof ElectricToolModularRecipe,
+                "Dynamic electric tool modular recipe is published");
+        helper.assertTrue(
+                rows.get(ElectricToolAssembly.DIRECT_RECIPE_ID) instanceof ElectricToolDirectAssemblyRecipe,
+                "Dynamic electric tool direct assembly recipe is published");
+        long legacyRows = rows.keySet().stream()
+                .filter(id -> id.getPath().startsWith("electric_tools/electric_"))
+                .count();
+        helper.assertTrue(legacyRows == 0, "Legacy per-material electric tool recipes are retired");
+        helper.assertTrue(tool.acceptsBattery(new ItemStack(battery)), "LV drill accepts LV battery");
+        helper.assertFalse(
+                tool.acceptsBattery(new ItemStack(GTChemicalBatteries.item(chemistry, 2))),
                 "LV drill rejects MV batteries");
-        helper.assertTrue(
-                tool.recipe(Materials.Steel, ItemStack.EMPTY, "") == null, "The battery slot cannot be empty");
+        helper.assertFalse(tool.acceptsBattery(ItemStack.EMPTY), "Empty stack is not a valid battery");
     }
 
     private static void assertStreamCodecRoundTrips(GameTestHelper helper, Map<ResourceLocation, Recipe<?>> rows) {
-        var access = helper.getLevel().registryAccess();
-        assertRoundTrip(
+        var level = helper.getLevel();
+        var access = level.registryAccess();
+        var modular = assertRoundTrip(
                 helper,
                 access,
                 rows.values().stream()
-                        .filter(PoweredToolAssemblyRecipe.class::isInstance)
+                        .filter(ElectricToolModularRecipe.class::isInstance)
+                        .map(ElectricToolModularRecipe.class::cast)
                         .findFirst()
                         .orElseThrow(),
-                "PoweredToolAssemblyRecipe");
+                "ElectricToolModularRecipe");
+        var nicd = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.NICKEL_CADMIUM, 1);
+        var fullBattery = new ItemStack(nicd);
+        nicd.setCharge(fullBattery, nicd.spec().capacity());
+        var modularInput = net.minecraft.world.item.crafting.CraftingInput.of(
+                2,
+                2,
+                List.of(
+                        ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis(),
+                        GTItems.getStack(MaterialPrefix.toolHeadChainsaw, Materials.Steel, 1),
+                        fullBattery.copy(),
+                        ItemStack.EMPTY));
+        helper.assertTrue(
+                modular.matches(modularInput, level),
+                "decoded ElectricToolModularRecipe must match representative 2x2 grid");
+        var modularOut = modular.assemble(modularInput, access);
+        helper.assertTrue(
+                modularOut.getItem() instanceof ElectricToolItem chainsaw
+                        && modularOut.is(ElectricToolAssembly.CHAINSAW.item())
+                        && chainsaw.hasHead(modularOut)
+                        && chainsaw.headMaterial(modularOut).resolve() == Materials.Steel.resolve()
+                        && chainsaw.getEnergyStored(modularOut, GregTechTags.Energy.EU)
+                                == nicd.spec().capacity(),
+                "decoded ElectricToolModularRecipe must assemble charged Steel chainsaw");
+
+        var direct = assertRoundTrip(
+                helper,
+                access,
+                rows.values().stream()
+                        .filter(ElectricToolDirectAssemblyRecipe.class::isInstance)
+                        .map(ElectricToolDirectAssemblyRecipe.class::cast)
+                        .findFirst()
+                        .orElseThrow(),
+                "ElectricToolDirectAssemblyRecipe");
+        var screw = GTItems.getStack(MaterialPrefix.screw, Materials.SteelGalvanized, 1);
+        var curved = GTItems.getStack(MaterialPrefix.plateCurved, Materials.SteelGalvanized, 1);
+        var motor = new ItemStack(ElectricToolAssembly.MINING_DRILL.motorOrPistonItem());
+        var drillHead = GTItems.getStack(MaterialPrefix.toolHeadDrill, Materials.Steel, 1);
+        var screwdriver = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+        var directInput = net.minecraft.world.item.crafting.CraftingInput.of(
+                3,
+                3,
+                List.of(
+                        screwdriver,
+                        drillHead,
+                        screw,
+                        curved,
+                        motor,
+                        curved.copy(),
+                        curved.copy(),
+                        fullBattery.copy(),
+                        curved.copy()));
+        helper.assertTrue(
+                direct.matches(directInput, level),
+                "decoded ElectricToolDirectAssemblyRecipe must match representative 3x3 grid");
+        var directOut = direct.assemble(directInput, access);
+        helper.assertTrue(
+                directOut.getItem() instanceof ElectricToolItem drill
+                        && directOut.is(ElectricToolAssembly.MINING_DRILL.item())
+                        && drill.hasHead(directOut)
+                        && drill.headMaterial(directOut).resolve() == Materials.Steel.resolve()
+                        && drill.getEnergyStored(directOut, GregTechTags.Energy.EU)
+                                == nicd.spec().capacity(),
+                "decoded ElectricToolDirectAssemblyRecipe must assemble charged Steel mining drill");
+
         assertRoundTrip(
                 helper,
                 access,
@@ -210,7 +288,7 @@ public final class CraftingOutputComponentTests {
     }
 
     @SuppressWarnings("unchecked")
-    private static <R extends Recipe<?>> void assertRoundTrip(
+    private static <R extends Recipe<?>> R assertRoundTrip(
             GameTestHelper helper, net.minecraft.core.RegistryAccess access, R recipe, String label) {
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access, ConnectionType.NEOFORGE);
         try {
@@ -218,10 +296,14 @@ public final class CraftingOutputComponentTests {
             serializer.streamCodec().encode(buf, recipe);
             R decoded = serializer.streamCodec().decode(buf);
             helper.assertTrue(
-                    ItemStack.isSameItemSameComponents(recipe.getResultItem(access), decoded.getResultItem(access))
+                    decoded.getClass() == recipe.getClass()
+                            && decoded.getSerializer() == recipe.getSerializer()
+                            && ItemStack.isSameItemSameComponents(
+                                    recipe.getResultItem(access), decoded.getResultItem(access))
                             && recipe.getIngredients().size()
                                     == decoded.getIngredients().size(),
                     label + " must survive STREAM_CODEC network sync losslessly");
+            return decoded;
         } finally {
             buf.release();
         }

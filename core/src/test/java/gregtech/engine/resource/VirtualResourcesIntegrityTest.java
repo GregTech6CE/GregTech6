@@ -48,16 +48,16 @@ final class VirtualResourcesIntegrityTest {
     private static final int MAX_STATIC_JSON = 450;
     private static final int EXPECTED_STATIC_MODELS = 320;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 5810;
-    private static final int EXPECTED_MODEL_TSV_ROWS = 4214;
+    private static final int EXPECTED_VIRTUAL_MODELS = 5813;
+    private static final int EXPECTED_MODEL_TSV_ROWS = 4217;
     private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1907;
     private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 460;
+    private static final int EXPECTED_STACK_GROUPS = 461;
     private static final int EXPECTED_REGEX_GROUPS = 45;
     private static final int EXPECTED_TAG_GROUPS = 111;
-    private static final int EXPECTED_ITEM_GROUPS = 304;
+    private static final int EXPECTED_ITEM_GROUPS = 305;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
     private static final int EXPECTED_SMELTERY_COMPONENTS = 145;
     private static final int EXPECTED_HOPPER_ENTRIES = 88;
@@ -692,6 +692,23 @@ final class VirtualResourcesIntegrityTest {
                         .filter(id -> id.startsWith("ore_"))
                         .allMatch(gregtech.content.block.SpecialOreDefinitions.rocks()::containsKey),
                 "IconPlantCatalog must not retain removed legacy VanillaOreBlock icons");
+
+        StackGroupCatalog.Entry electricTools = StackGroupCatalog.entry("functional_electric_tools");
+        assertNotNull(electricTools);
+        assertEquals(
+                gregtech.content.tool.ElectricToolCatalog.ALL.size() + 3,
+                electricTools.contents().size(),
+                "functional_electric_tools must include all 14 electric tool items and 3 power units");
+        for (var spec : gregtech.content.tool.ElectricToolCatalog.ALL) {
+            assertTrue(
+                    electricTools.contents().contains("item:gt6ce:" + spec.id()),
+                    "functional_electric_tools must include item:gt6ce:" + spec.id());
+        }
+        for (String tier : List.of("lv", "mv", "hv")) {
+            assertTrue(
+                    electricTools.contents().contains("item:gt6ce:electric_tool_power_unit_" + tier),
+                    "functional_electric_tools must include item:gt6ce:electric_tool_power_unit_" + tier);
+        }
 
         Map<String, byte[]> built = StackGroupCatalog.buildAllResources();
         assertEquals(EXPECTED_STACK_GROUPS, built.size());
