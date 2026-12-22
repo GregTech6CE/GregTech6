@@ -77,6 +77,12 @@ public final class GTToolBakedModel extends GTBakedModel {
             RandomSource random,
             @Nullable net.minecraft.client.renderer.RenderType renderType) {
         if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            if (electric.isPowerUnitItem()) {
+                var out = new ArrayList<BakedQuad>();
+                appendIconsetQuads(
+                        out, ToolIconSets.icon("power_unit_" + electric.tierName()), 0, direction, random, renderType);
+                return out;
+            }
             var spec = electric.definition();
             String body = switch (spec.name()) {
                 case "Drill" -> "handle_electric_drill";
@@ -87,24 +93,29 @@ public final class GTToolBakedModel extends GTBakedModel {
                 default -> "power_unit_" + spec.tierName();
             };
             var out = new ArrayList<BakedQuad>();
+            // GT6 ToolStats renders pass 0/1 (tool head) behind pass 2/3 (handle or power unit)
+            // for every electric tool so safety guards, handles, and power units sit cleanly in front.
+            if (electric.hasHead(stack)) {
+                if (java.util.Set.of("Drill", "Mixer", "Trimmer").contains(spec.name())) {
+                    appendIconsetQuads(
+                            out,
+                            ToolIconSets.icon("tip_electric_" + spec.name().toLowerCase(java.util.Locale.ROOT)),
+                            1,
+                            direction,
+                            random,
+                            renderType);
+                } else {
+                    appendMaterialQuads(
+                            out,
+                            electric.headMaterial(stack),
+                            gregtech.engine.prefix.PrefixRegistry.byName(spec.headPrefix()),
+                            1,
+                            direction,
+                            random,
+                            renderType);
+                }
+            }
             appendIconsetQuads(out, ToolIconSets.icon(body), 0, direction, random, renderType);
-            if (java.util.Set.of("Drill", "Mixer", "Trimmer").contains(spec.name()))
-                appendIconsetQuads(
-                        out,
-                        ToolIconSets.icon("tip_electric_" + spec.name().toLowerCase(java.util.Locale.ROOT)),
-                        1,
-                        direction,
-                        random,
-                        renderType);
-            else
-                appendMaterialQuads(
-                        out,
-                        electric.headMaterial(stack),
-                        gregtech.engine.prefix.PrefixRegistry.byName(spec.headPrefix()),
-                        1,
-                        direction,
-                        random,
-                        renderType);
             return out;
         }
         GTToolType type = ((GTToolItem) stack.getItem()).toolType();

@@ -60,4 +60,8 @@ public final class ClientRegistration {
     public static void registerReloadListeners(ClientRegistrar.ReloadListeners listeners) {
         listeners.register(gregtech.client.gui.MachineGuiChrome.reloadListener());
     }
+
+    public static void registerItemDecorations(ClientRegistrar.ItemDecorators decorators) {
+        WorldToolClientRegistration.registerItemDecorations(decorators);
+    }
 }

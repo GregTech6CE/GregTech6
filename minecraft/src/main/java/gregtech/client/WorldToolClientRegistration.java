@@ -163,7 +163,7 @@ public final class WorldToolClientRegistration {
             colors.registerRgb(automaticToolRgb(block), block);
         }
         registerGtToolItemColors(colors);
-        for (var holder : GTElectricItems.tools()) {
+        for (var holder : GTElectricItems.all()) {
             var tool = holder.get();
             colors.registerRgb(tool::tint, tool);
         }
@@ -360,6 +360,12 @@ public final class WorldToolClientRegistration {
         }
         long sum = Math.abs((long) pos.getX()) + Math.abs((long) pos.getY()) + Math.abs((long) pos.getZ());
         return RAINBOW_LEAVES_COLORS[(int) (sum % RAINBOW_LEAVES_COLORS.length)];
+    }
+
+    public static void registerItemDecorations(ClientRegistrar.ItemDecorators decorators) {
+        for (var entry : GTElectricItems.all()) {
+            decorators.register(entry.get(), ElectricToolBarDecorator::render);
+        }
     }
 
     @Nullable
