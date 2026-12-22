@@ -249,8 +249,8 @@ public final class MaterialAtlas {
         }
     }
 
-    MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
-                  Map<RecipeMap, List<WorkstationGroup>> workstations, Level level) {
+    public MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
+                         Map<RecipeMap, List<WorkstationGroup>> workstations, Level level) {
         workstations.forEach((map, groups) -> groups.stream().map(WorkstationGroup::representative)
                 .filter(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem)
                 .findFirst().or(() -> groups.stream().findFirst().map(WorkstationGroup::representative))
@@ -319,14 +319,37 @@ public final class MaterialAtlas {
             if (result.isEmpty()) continue;
             var assembly = new Assembly(result, id, null, recipe, List.of());
             if (result.getItem() instanceof ElectricToolItem electric) {
-                var key = new ToolKey(electric.headMaterial(result).resolve(), electric);
-                electricTools.merge(key, assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
+                if (electric.hasHead(result)) {
+                    var key = new ToolKey(electric.headMaterial(result).resolve(), electric);
+                    electricTools.merge(key, assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
+                }
             } else if (displayItems.contains(result.getItem())) {
                 previews.merge(result.getItem(), assembly, (a, b) ->
                         directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
             }
         }
-        if (gregtech.content.recipe.FormConversionRules.isActive(level.getRecipeManager())) {
+        var manager = level.getRecipeManager();
+        boolean directActive = ElectricToolModularCatalog.isDirectActive(manager);
+        boolean modularActive = ElectricToolModularCatalog.isModularActive(manager);
+        if (directActive || modularActive) {
+            for (var spec : gregtech.content.tool.ElectricToolAssembly.values()) {
+                var item = spec.item();
+                for (var material : spec.validMaterials()) {
+                    var key = new ToolKey(material.resolve(), item);
+                    if (electricTools.containsKey(key)) continue;
+                    CraftingRecipe display =
+                            directActive ? spec.directDisplayRecipe(material) : spec.modularDisplayRecipe(material);
+                    if (display == null) continue;
+                    var previewResult = display.getResultItem(level.registryAccess());
+                    var baseId = directActive
+                            ? spec.directSummaryRecipeId()
+                            : spec.modularSummaryRecipeId();
+                    var previewId = gregtech.platform.Mc.gregtechId("/" + baseId.getPath());
+                    electricTools.put(key, new Assembly(previewResult, previewId, null, display, List.of()));
+                }
+            }
+        }
+        if (gregtech.content.recipe.FormConversionRules.isActive(manager)) {
             var aliases = gregtech.engine.material.ItemMaterialForms.aliases();
             for (var entry : gregtech.content.recipe.FormConversionRules.allEntries()) {
                 var result = entry.output();

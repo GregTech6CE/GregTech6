@@ -130,15 +130,17 @@ final class EmiCatalogRepair {
                 && isPlainFluid(stack)
                 && replacedNativeFluids.contains(fluid));
 
-        // In REGISTERED mode (only bare electric tools exist), insert a charged Adamantium stack in place.
+        // In REGISTERED mode (only bare electric tools exist), insert a charged Adamantium stack alongside it.
         for (var item : Mc.items()) {
-            if (!(item instanceof ElectricToolItem electric)) continue;
-            var bare = new ItemStack(electric);
+            if (!(item instanceof ElectricToolItem electric) || electric.isPowerUnitItem()) continue;
+            var bare = electric.emptyChassis();
             if (!CatalogVisibility.visible(bare)
                     || assembledElectricTools.contains(electric)
                     || !bareElectricTools.contains(electric)) continue;
-            var charged = EmiStack.of(electric.assembledCharged(
-                    Materials.Adamantium, electric.getEnergyCapacity(bare, GregTechTags.Energy.EU)));
+            var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(electric);
+            var charged = EmiStack.of(assembly != null
+                    ? electric.assembledCharged(Materials.Adamantium, assembly.defaultBattery())
+                    : electric.assembledCharged(Materials.Adamantium, electric.defaultCapacity()));
             boolean[] inserted = {false};
             registry.addEmiStackAfter(charged, candidate -> {
                 if (inserted[0]) return false;
