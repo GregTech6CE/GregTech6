@@ -32,7 +32,7 @@ public final class GTToolModel {
                 models.put(itemId, "inventory", new GTToolBakedModel(base));
             }
         }
-        for (var holder : gregtech.content.registry.GTElectricItems.tools()) {
+        for (var holder : gregtech.content.registry.GTElectricItems.all()) {
             var id = BuiltInRegistries.ITEM.getKey(holder.get());
             var base = models.get(id, "inventory");
             if (base != null) models.put(id, "inventory", new GTToolBakedModel(base));

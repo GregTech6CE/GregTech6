@@ -177,8 +177,20 @@ public final class OriginCreativeContents {
                         head,
                         handle == null ? gregtech.content.material.generated.WoodMaterials.Wood : handle));
             } else if (item instanceof ElectricToolItem electric) {
-                // Creative convenience: fully charged with a top-quality head so testing is not gated by charge or harvest quality.
-                page.add(electric.assembledCharged(gregtech.content.material.Materials.Adamantium,electric.getEnergyCapacity(new ItemStack(item),gregtech.content.data.GregTechTags.Energy.EU)));
+                if (electric.isPowerUnitItem()) {
+                    page.add(electric.emptyChassis());
+                } else {
+                    var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(electric);
+                    if (assembly == null || !assembly.isPowerUnit()) {
+                        page.add(electric.emptyChassis());
+                    }
+                    // Creative convenience: fully charged with a top-quality head and default battery.
+                    page.add(assembly != null
+                            ? electric.assembledCharged(
+                                    gregtech.content.material.Materials.Adamantium, assembly.defaultBattery())
+                            : electric.assembledCharged(
+                                    gregtech.content.material.Materials.Adamantium, electric.defaultCapacity()));
+                }
             } else if (item instanceof ChemicalBatteryItem battery) {
                 page.add(new ItemStack(item));var charged=new ItemStack(item);battery.setCharge(charged,battery.spec().capacity());page.add(charged);
             } else if (item instanceof BlockItem b && b.getBlock() instanceof gregtech.content.block.misc.FixedConstructionColor) {

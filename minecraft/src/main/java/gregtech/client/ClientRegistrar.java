@@ -5,6 +5,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.client.color.item.ItemColor;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -102,5 +105,14 @@ public final class ClientRegistrar {
 
     public interface ReloadListeners {
         void register(PreparableReloadListener listener);
+    }
+
+    @FunctionalInterface
+    public interface ItemOverlay {
+        boolean render(GuiGraphics graphics, Font font, ItemStack stack, int x, int y);
+    }
+
+    public interface ItemDecorators {
+        void register(ItemLike item, ItemOverlay decorator);
     }
 }
