@@ -71,7 +71,8 @@ public final class MultiblockMenus {
     private static boolean reservedItem(ItemStack held) {
         if (held.isEmpty()) return false;
         if (held.getItem() instanceof gregtech.content.item.GTToolItem
-                || GTToolHelper.isInteractionTool(held) || CoverItems.isCover(held)) return true;
+                || GTToolHelper.isInteractionTool(held)
+                || CoverItems.isCover(held)) return true;
         for (AddonTool tool : AddonTool.values()) if (AddonTools.matches(held, tool)) return true;
         return FluidUtil.getFluidHandler(held).isPresent();
     }

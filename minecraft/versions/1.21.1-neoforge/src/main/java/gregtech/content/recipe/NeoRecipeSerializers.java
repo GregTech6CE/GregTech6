@@ -47,6 +47,13 @@ public final class NeoRecipeSerializers {
                     "finite_fluid_container_250",
                     () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
                             QuarterFluidCraftingIngredient.CODEC));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<
+                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
+                    net.neoforged.neoforge.common.crafting.IngredientType<CraftingToolIngredient>>
+            CRAFTING_TOOL = INGREDIENTS.register(
+                    "crafting_tool",
+                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
+                            CraftingToolIngredient.CODEC, CraftingToolIngredient.STREAM_CODEC));
 
     public static void queue() {
         SERIALIZERS.register("tool_repair", () -> GTToolRepairRecipe.SERIALIZER);
@@ -59,7 +66,8 @@ public final class NeoRecipeSerializers {
         SERIALIZERS.register("tool_shapeless", () -> ToolShapelessRecipe.SERIALIZER);
         SERIALIZERS.register("creosote_axle", () -> CreosoteAxleRecipe.SERIALIZER);
         SERIALIZERS.register("finite_bottle_filling", () -> FiniteBottleFillingRecipe.SERIALIZER);
-        SERIALIZERS.register("electric_tool_assembly", () -> PoweredToolAssemblyRecipe.SERIALIZER);
+        SERIALIZERS.register("electric_tool_modular", () -> ElectricToolModularRecipe.SERIALIZER);
+        SERIALIZERS.register("electric_tool_direct_assembly", () -> ElectricToolDirectAssemblyRecipe.SERIALIZER);
         SERIALIZERS.register("tool_shaped", () -> ToolShapedRecipe.SERIALIZER);
         SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);
         SERIALIZERS.register("tool_crafting", () -> GTToolRecipeSerializers.CRAFTING);

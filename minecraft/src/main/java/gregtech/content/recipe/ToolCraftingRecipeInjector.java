@@ -56,7 +56,7 @@ public final class ToolCraftingRecipeInjector {
             }
         }
         int powered = ElectricToolAssembly.contribute(sink, id -> REGISTERED.add(id.toString()));
-        Mc.logger().info("Registered {} material-specific GT6 electric tool crafting rows", powered);
+        Mc.logger().info("Registered {} modular GT6 electric tool crafting rows (chassis + dynamic)", powered);
         Mc.logger()
                 .info(
                         "Registered GT6 tool crafting rows: {} shaped tools, {} head + handle"

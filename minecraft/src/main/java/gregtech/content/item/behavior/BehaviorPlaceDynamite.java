@@ -25,7 +25,7 @@ public final class BehaviorPlaceDynamite {
                 || !ManualToolBehaviorAccess.mayEdit(level, player, support)
                 || !ManualToolBehaviorAccess.mayEdit(level, player, target)
                 || !DynamiteSubstrates.canDrill(level, support)
-                || !player.isCreative() && !tool.hasEnergyForUse(drill)) return InteractionResult.PASS;
+                || !tool.canUseAction(drill, player, true)) return InteractionResult.PASS;
         for (int slot = player.getInventory().items.size() - 1; slot >= 0; slot--) {
             var inventoryStack = player.getInventory().items.get(slot);
             if (!(inventoryStack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof DynamiteBlock))

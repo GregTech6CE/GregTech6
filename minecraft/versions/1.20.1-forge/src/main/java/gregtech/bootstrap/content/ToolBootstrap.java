@@ -39,6 +39,15 @@ public final class ToolBootstrap {
             FORM_CONVERSION = RECIPE_SERIALIZERS.register(
                     "form_conversion", () -> gregtech.content.recipe.FormConversionCraftingRecipe.SERIALIZER);
 
+    public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.ElectricToolModularRecipe>>
+            ELECTRIC_TOOL_MODULAR = RECIPE_SERIALIZERS.register(
+                    "electric_tool_modular", () -> gregtech.content.recipe.ElectricToolModularRecipe.SERIALIZER);
+
+    public static final RegistryObject<RecipeSerializer<gregtech.content.recipe.ElectricToolDirectAssemblyRecipe>>
+            ELECTRIC_TOOL_DIRECT_ASSEMBLY = RECIPE_SERIALIZERS.register(
+                    "electric_tool_direct_assembly",
+                    () -> gregtech.content.recipe.ElectricToolDirectAssemblyRecipe.SERIALIZER);
+
     /** Head + handle assembly (GT6 {@code AdvancedCraftingTool}). */
     public static final RegistryObject<RecipeSerializer<GTToolAssemblyRecipe>> TOOL_ASSEMBLY =
             RECIPE_SERIALIZERS.register("tool_assembly", () -> GTToolRecipeSerializers.ASSEMBLY);
@@ -78,6 +87,7 @@ public final class ToolBootstrap {
         gregtech.content.recipe.FiniteBottleFillingRecipe.registerIngredient();
         gregtech.content.recipe.BlockTagCraftingIngredient.registerIngredient();
         gregtech.content.recipe.QuarterFluidCraftingIngredient.registerIngredient();
+        gregtech.content.recipe.CraftingToolIngredient.registerIngredient();
         RECIPE_TYPES.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION_TYPE);
         RECIPE_TYPES.register("machine_removal", () -> gregtech.content.recipe.MachineDatapackRecipe.REMOVAL_TYPE);
         RECIPE_SERIALIZERS.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION);

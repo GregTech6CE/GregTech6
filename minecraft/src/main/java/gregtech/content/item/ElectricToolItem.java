@@ -26,6 +26,10 @@ import gregtech.platform.Mc;
 
 public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtech.engine.tool.PoweredToolItem {
 
+    public static final String KEY_BATTERY = "gt.battery";
+    public static final String KEY_CAPACITY = "gt.capacity";
+    public static final String KEY_CHARGE = "gt.charge";
+
     private final long capacity;
     private final int tier;
     private final long energyPerUse;
@@ -61,6 +65,46 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     public gregtech.content.tool.ElectricToolCatalog.Definition definition(){return gregtech.content.tool.ElectricToolCatalog.of(toolName,tier);}
     public String toolName() { return toolName; }
     public int energyTier() { return tier; }
+    public long defaultCapacity() { return capacity; }
+    public String tierName() { return new String[] {"ulv", "lv", "mv", "hv"}[tier]; }
+    public long tierVoltage() { return GTVoltageTiers.tierVoltage(tier); }
+    public String handleMaterialName() { return new String[] {"", "Orange", "Red", "Blue"}[tier]; }
+    public boolean isPowerUnitItem() { return false; }
+
+    /** Bare item stack with no head and no battery installed. */
+    public ItemStack emptyChassis() {
+        return new ItemStack(this);
+    }
+
+    public boolean hasHead(ItemStack stack) {
+        var head = GTToolHelper.getHead(stack);
+        return head != null && head.isValid();
+    }
+
+    @javax.annotation.Nullable
+    public ChemicalBatteryItem batteryItem(ItemStack stack) {
+        var tag = StackData.read(stack);
+        if (tag == null) return null;
+        String raw = tag.getString(KEY_BATTERY);
+        if (raw.isEmpty()) return null;
+        var id = net.minecraft.resources.ResourceLocation.tryParse(raw);
+        if (id == null) return null;
+        var item = Mc.item(id);
+        if (item instanceof ChemicalBatteryItem battery
+                && battery.spec().energyType() == GregTechTags.Energy.EU
+                && battery.spec().tier() == tier) {
+            return battery;
+        }
+        return null;
+    }
+
+    public boolean hasBattery(ItemStack stack) {
+        return batteryItem(stack) != null;
+    }
+
+    public boolean hasBatteryOrCapacity(ItemStack stack) {
+        return getEnergyCapacity(stack, GregTechTags.Energy.EU) > 0;
+    }
 
     public int harvestQuality(ItemStack stack) {
         return headMaterial(stack).getToolQuality() + definition().quality();
@@ -127,17 +171,18 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         var player = context.getPlayer();
         var stack = context.getItemInHand();
         if (toolName.equals("Mining Drill")) {
-            if (!isPoweredUsable(stack))return net.minecraft.world.InteractionResult.PASS;
-            var plugged=gregtech.content.item.behavior.BehaviorPlugLeak.use(context);
-            return plugged.consumesAction()?plugged:gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.placeTorch(context,true);
+            if (!canUseAction(stack, player, false)) return net.minecraft.world.InteractionResult.PASS;
+            var plugged = gregtech.content.item.behavior.BehaviorPlugLeak.use(context);
+            return plugged.consumesAction()
+                    ? plugged
+                    : gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.placeTorch(context, true);
         }
         if (toolName.equals("Chainsaw")) {
-            boolean usable=stack.getCount()==1 && !ElectricToolWear.broken(this,stack)
-                    && (isPoweredUsable(stack)||player!=null&&player.getAbilities().instabuild);
-            return usable ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
+            return canUseAction(stack, player, false)
+                    ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
                     : net.minecraft.world.InteractionResult.PASS;
         }
-        if (toolName.equals("Screwdriver") && player != null && player.isShiftKeyDown() && stack.getCount() == 1) {
+        if (toolName.equals("Screwdriver") && player != null && player.isShiftKeyDown() && isPoweredUsable(stack)) {
             var level = context.getLevel();
             var pos = context.getClickedPos();
             var state = level.getBlockState(pos);
@@ -147,7 +192,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                 return target.useScrewdriver(state, level, pos, player, context.getHand(), hit);
             }
         }
-        if (!toolName.equals("Wrench") || player == null || !player.isShiftKeyDown() || stack.getCount() != 1)
+        if (!toolName.equals("Wrench") || player == null || !player.isShiftKeyDown() || !isPoweredUsable(stack))
             return net.minecraft.world.InteractionResult.PASS;
         var level = context.getLevel();
         var pos = context.getClickedPos();
@@ -190,10 +235,36 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         return interactionType(stack) != null && isPoweredUsable(stack);
     }
 
-    public boolean isPoweredUsable(ItemStack stack) {
+    public boolean hasUsableAssembly(ItemStack stack) {
         return stack.getCount() == 1
-                && !ElectricToolWear.broken(this, stack)
-                && getEnergyStored(stack, GregTechTags.Energy.EU) > 0;
+                && hasHead(stack)
+                && hasBatteryOrCapacity(stack)
+                && !ElectricToolWear.broken(this, stack);
+    }
+
+    public boolean canUseAction(
+            ItemStack stack,
+            @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity user,
+            boolean requireEnergyPerUse) {
+        if (!hasUsableAssembly(stack)) return false;
+        if (user instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().instabuild) {
+            return true;
+        }
+        long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
+        return requireEnergyPerUse ? stored >= energyPerUse : stored > 0;
+    }
+
+    public boolean isPoweredUsable(ItemStack stack) {
+        return hasUsableAssembly(stack) && getEnergyStored(stack, GregTechTags.Energy.EU) > 0;
+    }
+
+    /** GT6 MultiItemTool.onLeftClickEntity: unpowered or headless electric tools cannot melee-attack. */
+    @Override
+    public boolean onLeftClickEntity(
+            ItemStack stack,
+            net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.entity.Entity entity) {
+        return !isPoweredUsable(stack);
     }
 
     /** GT6 Behavior_Tool -> MultiItemTool.doDamage -> EnergyStat.useEnergy.
@@ -204,9 +275,14 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                 || user instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().instabuild) return;
         long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
 
-        StackData.update(stack,tag->tag.putLong("gt.charge",stored-Math.min(stored,amount)));
+        long remaining = stored - Math.min(stored, amount);
+        StackData.update(stack, tag -> {
+            if (remaining > 0) tag.putLong(KEY_CHARGE, remaining);
+            else tag.remove(KEY_CHARGE);
+        });
 
         applyWear(stack, amount, user);
+        if (!isPoweredUsable(stack)) gregtech.engine.tool.GTToolEnchantments.suspend(stack);
         if (user instanceof net.minecraft.world.entity.player.Player player) player.getInventory().setChanged();
     }
 
@@ -216,17 +292,97 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         if (user != null && !user.level().isClientSide) finishBrokenTool(stack, user);
     }
 
+    /** Copies recorded battery identity, capacity, and stored charge onto another same-tier chassis. */
+    public void copyBatteryStateFrom(ElectricToolItem sourceItem, ItemStack source, ItemStack target) {
+        var sourceBattery = sourceItem.batteryItem(source);
+        var batteryId = sourceBattery == null ? null : Mc.itemId(sourceBattery);
+        long configuredCapacity = sourceItem.getEnergyCapacity(source, GregTechTags.Energy.EU);
+        long storedCharge = sourceItem.getEnergyStored(source, GregTechTags.Energy.EU);
+        if (batteryId == null && configuredCapacity <= 0 && storedCharge <= 0) return;
+        StackData.update(target, tag -> {
+            if (batteryId != null) tag.putString(KEY_BATTERY, batteryId.toString());
+            if (configuredCapacity > 0) tag.putLong(KEY_CAPACITY, configuredCapacity);
+            if (storedCharge > 0) tag.putLong(KEY_CHARGE, storedCharge);
+            else tag.remove(KEY_CHARGE);
+        });
+    }
+
+    /** Strips a worn-out head and its material enchantments while keeping the chassis and battery intact. */
+    public ItemStack stripBrokenHead(ItemStack stack) {
+        gregtech.engine.tool.GTToolEnchantments.clear(stack);
+        StackData.update(stack, tag -> {
+            tag.remove(GTToolHelper.ROOT);
+            tag.remove("gt.monkey_wrench");
+        });
+        GTToolHelper.clearToolAttributes(stack);
+        return stack;
+    }
+
+    /**
+     * Strips a worn-out head and returns a clean canonical empty chassis carrying the same battery,
+     * remaining EU, custom name, and any non-material enchantments/curses.
+     */
+    public ItemStack normalizedHeadless(ItemStack stack) {
+        var carrier = gregtech.content.tool.ElectricToolAssembly.canonicalChassisItemFor(this);
+        var canonical = carrier.emptyChassis();
+        carrier.copyBatteryStateFrom(this, stack, canonical);
+        Mc.copyCustomName(stack, canonical);
+        var stripped = stack.copyWithCount(1);
+        gregtech.engine.tool.GTToolEnchantments.clear(stripped);
+        gregtech.engine.stack.EnchantmentCompat.copyAll(stripped, canonical);
+        return canonical;
+    }
+
+    /** Installs or replaces the tool head, resetting wear and recomputing material enchantments. */
+    public ItemStack installHead(ItemStack stack, gregtech.api.material.GTMaterial material) {
+        if (!gregtech.content.tool.ElectricToolAssembly.validMaterial(material))
+            throw new IllegalArgumentException("Invalid electric tool material: " + material);
+        gregtech.engine.tool.GTToolEnchantments.clear(stack);
+        return GTToolHelper.write(
+                stack,
+                material,
+                gregtech.engine.material.GTMaterialRegistry.get(definition().handleMaterial()));
+    }
+
+    /** Installs or replaces a same-tier EU battery with the given initial charge. */
+    public void installBattery(ItemStack stack, ChemicalBatteryItem battery, long charge) {
+        if (battery.spec().energyType() != GregTechTags.Energy.EU || battery.spec().tier() != tier)
+            throw new IllegalArgumentException("Incompatible battery tier for " + definition().id());
+        var batteryId = Mc.itemId(battery);
+        long clamped = Math.max(0L, Math.min(battery.spec().capacity(), charge));
+        StackData.update(stack, tag -> {
+            if (batteryId != null) tag.putString(KEY_BATTERY, batteryId.toString());
+            tag.putLong(KEY_CAPACITY, battery.spec().capacity());
+            if (clamped > 0) tag.putLong(KEY_CHARGE, clamped);
+            else tag.remove(KEY_CHARGE);
+        });
+        gregtech.engine.tool.GTToolEnchantments.applyCurrent(stack);
+    }
+
     private void finishBrokenTool(ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
-        if (stack.getCount() != 1 || !ElectricToolWear.broken(this, stack)
+        if (stack.getCount() != 1 || !hasHead(stack) || !ElectricToolWear.broken(this, stack)
                 || user instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().instabuild) return;
         var scraps = gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.scrapGt,
                 headMaterial(stack), 1 + user.getRandom().nextInt(ElectricToolWear.scrapRandomBound(this)));
-        stack.shrink(1);
-        if (!scraps.isEmpty()) {
-            if (user instanceof net.minecraft.world.entity.player.Player player) {
-                if (!player.addItem(scraps)) player.drop(scraps, false);
-                player.getInventory().setChanged();
-            } else user.spawnAtLocation(scraps);
+        boolean replacedSlot = false;
+        if (user instanceof net.minecraft.world.entity.player.Player player) {
+            var inv = player.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                if (inv.getItem(i) == stack) {
+                    inv.setItem(i, normalizedHeadless(stack));
+                    replacedSlot = true;
+                    break;
+                }
+            }
+        }
+        if (!replacedSlot) {
+            stripBrokenHead(stack);
+        }
+        if (user instanceof net.minecraft.world.entity.player.Player player) {
+            if (!scraps.isEmpty() && !player.addItem(scraps)) player.drop(scraps, false);
+            player.getInventory().setChanged();
+        } else if (!scraps.isEmpty()) {
+            user.spawnAtLocation(scraps);
         }
     }
 
@@ -234,28 +390,41 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                                          int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
 
-        if (!level.isClientSide) gregtech.engine.tool.GTToolEnchantments.apply(stack,level.registryAccess());
-
-        if (!level.isClientSide && entity instanceof net.minecraft.world.entity.LivingEntity user) finishBrokenTool(stack, user);
+        if (!level.isClientSide) {
+            gregtech.engine.tool.GTToolEnchantments.apply(stack, level.registryAccess());
+            if (hasHead(stack) && entity instanceof net.minecraft.world.entity.LivingEntity user) {
+                finishBrokenTool(stack, user);
+            }
+        }
     }
 
-    /** GT6 Loader_Tools constructs an uncharged tool, with capacity inherited from its battery. */
+    /** Constructs an uncharged tool with explicit capacity (retained for legacy-shape tests and defaults). */
     public ItemStack assembled(gregtech.api.material.GTMaterial material, long batteryCapacity) {
         if (!gregtech.content.tool.ElectricToolAssembly.validMaterial(material) || batteryCapacity <= 0)
             throw new IllegalArgumentException("Invalid electric tool material/capacity");
-        var result = GTToolHelper.write(
-                new ItemStack(this),
-                material,
-                gregtech.engine.material.GTMaterialRegistry.get(definition().handleMaterial()));
-        StackData.update(result, tag -> tag.putLong("gt.capacity", batteryCapacity));
+        var result = installHead(emptyChassis(), material);
+        StackData.update(result, tag -> tag.putLong(KEY_CAPACITY, batteryCapacity));
         return result;
     }
 
-    /** Creative/EMI convenience: a fully charged tool with the given head material. Survival crafting stays uncharged. */
+    /** Constructs an assembled tool with a concrete same-tier battery and initial charge. */
+    public ItemStack assembled(gregtech.api.material.GTMaterial material, ChemicalBatteryItem battery, long charge) {
+        var result = installHead(emptyChassis(), material);
+        installBattery(result, battery, charge);
+        return result;
+    }
+
+    /** Creative/viewer convenience: a fully charged tool with the given head material and capacity. */
     public ItemStack assembledCharged(gregtech.api.material.GTMaterial material, long batteryCapacity) {
         ItemStack result = assembled(material, batteryCapacity);
-        StackData.update(result, tag -> tag.putLong("gt.charge", batteryCapacity));
+        StackData.update(result, tag -> tag.putLong(KEY_CHARGE, batteryCapacity));
+        gregtech.engine.tool.GTToolEnchantments.applyCurrent(result);
         return result;
+    }
+
+    /** Creative/viewer convenience: a fully charged tool backed by a concrete same-tier battery. */
+    public ItemStack assembledCharged(gregtech.api.material.GTMaterial material, ChemicalBatteryItem battery) {
+        return assembled(material, battery, battery.spec().capacity());
     }
 
     public gregtech.api.material.GTMaterial headMaterial(ItemStack stack) {
@@ -273,22 +442,26 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     @Override public net.minecraft.network.chat.Component getName(ItemStack stack) {
-
-        return StackData.readOrEmpty(stack).contains("GT.ToolStats")
-
-                ? net.minecraft.network.chat.Component.translatable("item.gt6ce.electric_tool.named",
-                    MaterialPresentation.name(headMaterial(stack)),super.getName(stack)) : super.getName(stack);
+        if (hasHead(stack)) {
+            return net.minecraft.network.chat.Component.translatable("item.gt6ce.electric_tool.named",
+                    MaterialPresentation.name(headMaterial(stack)), super.getName(stack));
+        }
+        var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(this);
+        var baseName = assembly != null && assembly.isPowerUnit()
+                ? net.minecraft.network.chat.Component.translatable(
+                        "item.gt6ce.electric_tool_power_unit_" + tierName())
+                : super.getName(stack);
+        return net.minecraft.network.chat.Component.translatable("item.gt6ce.electric_tool.empty", baseName);
     }
 
     public boolean hasEnergyForUse(ItemStack stack) {
-        return stack.getCount() == 1 && !ElectricToolWear.broken(this, stack)
-                && getEnergyStored(stack, GregTechTags.Energy.EU) >= energyPerUse;
+        return hasUsableAssembly(stack) && getEnergyStored(stack, GregTechTags.Energy.EU) >= energyPerUse;
     }
 
     @Override public net.minecraft.world.InteractionResult onItemUseFirst(ItemStack stack,
             net.minecraft.world.item.context.UseOnContext context) {
         if (toolName.equals("Mixer")&&context.getClickedFace()==net.minecraft.core.Direction.UP&&context.getLevel().getBlockEntity(context.getClickedPos()) instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity bowl){if (!context.getLevel().isClientSide&&bowl.processMixer(context.getPlayer(),stack))return net.minecraft.world.InteractionResult.SUCCESS;return net.minecraft.world.InteractionResult.PASS;}
-        return toolName.equals("Drill")
+        return toolName.equals("Drill") && hasUsableAssembly(stack)
                 ? gregtech.content.item.behavior.BehaviorPlaceDynamite.use(this, stack, context)
                 : net.minecraft.world.InteractionResult.PASS;
     }
@@ -302,14 +475,33 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
             java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
 
+        long energyCapacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.energy",
-                getEnergyStored(stack,GregTechTags.Energy.EU),getEnergyCapacity(stack,GregTechTags.Energy.EU)));
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.tier",definition().tierName().toUpperCase(java.util.Locale.ROOT),definition().voltage()));
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.use."+toolName.replace(" ","_").toLowerCase(java.util.Locale.ROOT)));
-        long maximum = ElectricToolWear.maximum(this, stack);
-        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.tool_durability",
-                Math.max(0, maximum - ElectricToolWear.damage(stack)), maximum));
-        if (toolName.equals("Wrench")) {
+                getEnergyStored(stack, GregTechTags.Energy.EU), energyCapacity));
+        var installedBattery = batteryItem(stack);
+        if (installedBattery != null) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable(
+                    "tooltip.gt6ce.electric_tool.battery", installedBattery.getDescription())
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        } else if (energyCapacity <= 0) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.no_battery")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        }
+        tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.tier",tierName().toUpperCase(java.util.Locale.ROOT),tierVoltage()));
+        boolean hasHeadInstalled = hasHead(stack);
+        var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(this);
+        if (hasHeadInstalled || (!isPowerUnitItem() && (assembly == null || !assembly.isPowerUnit()))) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.use."+toolName.replace(" ","_").toLowerCase(java.util.Locale.ROOT)));
+        }
+        if (hasHeadInstalled) {
+            long maximum = ElectricToolWear.maximum(this, stack);
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.tool_durability",
+                    Math.max(0, maximum - ElectricToolWear.damage(stack)), maximum));
+        } else {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.no_head")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        }
+        if (hasHeadInstalled && toolName.equals("Wrench")) {
             tooltip.add(net.minecraft.network.chat.Component.translatable(monkeyWrenchMode(stack)
                     ? "item.gt6ce.tool.monkey_wrench" : "item.gt6ce.tool.wrench"));
             tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_wrench.switch"));
@@ -322,13 +514,18 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     public boolean consumeEnergy(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity user) {
+        if (!canUseAction(stack, user, true)) return false;
         if (user instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().instabuild) return true;
         long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
-        if (!hasEnergyForUse(stack)) return false;
 
-        StackData.update(stack,tag->tag.putLong("gt.charge",stored-energyPerUse));
+        long remaining = stored - energyPerUse;
+        StackData.update(stack, tag -> {
+            if (remaining > 0) tag.putLong(KEY_CHARGE, remaining);
+            else tag.remove(KEY_CHARGE);
+        });
 
         applyWear(stack, energyPerUse, user);
+        if (!isPoweredUsable(stack)) gregtech.engine.tool.GTToolEnchantments.suspend(stack);
         return true;
     }
 
@@ -348,11 +545,13 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     @Override
     public long getEnergyCapacity(ItemStack stack, GregTechTags.Tag energyType) {
-        if (energyType!=GregTechTags.Energy.EU) return 0;
-
-        long configured=StackData.readOrEmpty(stack).getLong("gt.capacity");
-
-        return configured>0?configured:capacity;
+        if (energyType != GregTechTags.Energy.EU) return 0;
+        var tag = StackData.read(stack);
+        if (tag == null) return 0;
+        long configured = tag.getLong(KEY_CAPACITY);
+        if (configured > 0) return configured;
+        var battery = batteryItem(stack);
+        return battery != null ? battery.spec().capacity() : 0L;
     }
 
     @Override
@@ -361,12 +560,16 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
         CompoundTag tag = StackData.read(stack);
 
-        return tag != null ? Math.max(0,Math.min(tag.getLong("gt.charge"),getEnergyCapacity(stack,energyType))) : 0;
+        return tag != null ? Math.max(0, Math.min(tag.getLong(KEY_CHARGE), getEnergyCapacity(stack, energyType))) : 0;
     }
 
     @Override public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
         long voltage = GTVoltageTiers.tierVoltage(tier);
-        return stack.getCount() == 1 && isEnergyType(stack,type) && size >= voltage / 2 && size <= voltage * 2;
+        return stack.getCount() == 1
+                && isEnergyType(stack, type)
+                && getEnergyCapacity(stack, type) > 0
+                && size >= voltage / 2
+                && size <= voltage * 2;
     }
     @Override public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) { return false; }
 
@@ -380,9 +583,13 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         if (space <= 0) return 0;
         long accepted = Math.min(Math.min(64, amount), Math.max(1, space / size));
         if (doInject && accepted > 0) {
-
-            long charge=stored+Math.min(space,accepted*size);StackData.update(stack,tag->tag.putLong("gt.charge",charge));
-
+            long charge = stored + Math.min(space, accepted * size);
+            StackData.update(stack, tag -> tag.putLong(KEY_CHARGE, charge));
+            gregtech.engine.tool.GTToolEnchantments.apply(
+                    stack,
+                    level != null
+                            ? level.registryAccess()
+                            : gregtech.engine.stack.RegistryContext.currentActive());
         }
         return accepted;
     }
@@ -394,22 +601,57 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         return 0;
     }
 
-    // ── Tooltip / Durability bar ─────────────────────────────────────────────
+    // ── Tooltip / Durability & Energy bars ───────────────────────────────────
+
+    public static final int ENERGY_BAR_COLOR = 0x00AAFF;
+
+    /**
+     * Whether an assembled electric tool should display its GT6 dual bars (blue EU above, green-to-red
+     * durability below). Brand-new 100%-charged/0-wear and 0-EU/0-wear stacks hide bars so creative
+     * tabs, EMI entries, and REMI stack group icons stay clean.
+     */
+    public boolean showsDualBars(ItemStack stack) {
+        if (!hasHead(stack)) return false;
+        if (ElectricToolWear.damage(stack) > 0) return true;
+        long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
+        long capacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
+        return stored > 0 && (capacity <= 0 || stored < capacity);
+    }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
+        if (hasHead(stack)) {
+            return showsDualBars(stack);
+        }
         return getEnergyStored(stack, GregTechTags.Energy.EU) > 0;
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
+        if (hasHead(stack)) {
+            long max = ElectricToolWear.maximum(this, stack);
+            if (max <= 0) return 0;
+            long remaining = Math.max(0L, max - ElectricToolWear.damage(stack));
+            return net.minecraft.util.Mth.clamp((int) Math.round(remaining * 13.0 / max), 0, 13);
+        }
         long stored = getEnergyStored(stack, GregTechTags.Energy.EU);
-        long actualCapacity=getEnergyCapacity(stack,GregTechTags.Energy.EU);
-        return actualCapacity > 0 ? (int) (stored * 13.0 / actualCapacity) : 0;
+        long actualCapacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
+        return actualCapacity > 0
+                ? net.minecraft.util.Mth.clamp((int) Math.round(stored * 13.0 / actualCapacity), 0, 13)
+                : 0;
     }
 
     @Override
-    public int getBarColor(ItemStack stack) { return 0xFFFF00; }
+    public int getBarColor(ItemStack stack) {
+        if (hasHead(stack)) {
+            long max = ElectricToolWear.maximum(this, stack);
+            if (max <= 0) return 0xFF0000;
+            float remaining = net.minecraft.util.Mth.clamp(
+                    (float) Math.max(0L, max - ElectricToolWear.damage(stack)) / max, 0.0F, 1.0F);
+            return net.minecraft.util.Mth.hsvToRgb(remaining / 3.0F, 1.0F, 1.0F);
+        }
+        return ENERGY_BAR_COLOR;
+    }
 
     @Override
     public int getMaxDamage(ItemStack stack) { return 0; }
@@ -419,4 +661,11 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     @Override
     public boolean isDamaged(ItemStack stack) { return false; }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) { return false; }
+
+    /** Electric tools track wear in GT.ToolStats.k and EU in NBT; vanilla grid repair must never combine them. */
+    @Override
+    public boolean isRepairable(ItemStack stack) { return false; }
 }

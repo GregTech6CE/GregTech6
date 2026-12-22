@@ -1,26 +1,52 @@
 package gregtech.content.tool;
-import gregtech.engine.mod.GregTechIdentity;
 
-import gregtech.api.material.*;
-import gregtech.engine.material.*;
-import gregtech.engine.tool.*;
+import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.CraftingTools;
+import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
+import gregtech.content.recipe.ElectricToolModularRecipe;
+import gregtech.content.recipe.GeneratedCraftingSink;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
-import gregtech.content.registry.*;
-import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.*;
-import java.util.*;
+import gregtech.content.registry.GTChemicalBatteries;
+import gregtech.content.registry.GTElectricItems;
+import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTTechnological;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.prefix.PrefixRegistry;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.platform.Mc;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import org.jetbrains.annotations.Nullable;
 
-/** GT6 Loader_Tools, concrete material/battery rows, like OreProcessing_Tool.
- * LV Drill deliberately uses a rod, unlike the separate Mining Drill's tool head. */
+/**
+ * Modular electric tool definitions: 8 static empty-chassis crafting rows (5 dedicated LV tools
+ * plus 3 shared LV/MV/HV power units) and shared matching metadata for dynamic modular
+ * assembly/swapping and 3x3 direct assembly.
+ */
 public enum ElectricToolAssembly {
     DRILL("electric_drill"),
     CHAINSAW("electric_chainsaw"),
@@ -37,21 +63,167 @@ public enum ElectricToolAssembly {
     MINING_DRILL_HV("electric_mining_drill_hv"),
     CHAINSAW_HV("electric_chainsaw_hv");
 
-    private static final Map<String, ElectricToolAssembly> BY_ID = Arrays.stream(values())
-            .collect(Collectors.toUnmodifiableMap(assembly -> assembly.id, Function.identity()));
+    public static final ResourceLocation MODULAR_RECIPE_ID = Mc.gregtechId("electric_tools/modular_assembly");
+    public static final ResourceLocation DIRECT_RECIPE_ID = Mc.gregtechId("electric_tools/direct_assembly");
+
+    private static final Map<String, ElectricToolAssembly> BY_ID =
+            Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(assembly -> assembly.id, Function.identity()));
 
     public final String id;
     private final ElectricToolCatalog.Definition definition;
     private final MaterialPrefix head;
+    private final MaterialPrefix inputHeadPrefix;
+    private final int headInputCount;
     private final String[] rows;
+    private final String[] chassisRows;
+
     ElectricToolAssembly(String id) {
         this.id = id;
         this.definition = ElectricToolCatalog.get(id);
-        this.head = gregtech.engine.prefix.PrefixRegistry.byName(definition.headPrefix());
+        this.head = PrefixRegistry.byName(definition.headPrefix());
         this.rows = definition.rows().toArray(String[]::new);
+        this.inputHeadPrefix =
+                ("electric_drill".equals(id) || "electric_mixer".equals(id)) ? MaterialPrefix.stick : this.head;
+        int heads = 0;
+        String[] stripped = new String[rows.length];
+        for (int y = 0; y < rows.length; y++) {
+            StringBuilder row = new StringBuilder(3);
+            for (int x = 0; x < rows[y].length(); x++) {
+                char c = rows[y].charAt(x);
+                if (c == 'A' || c == 'S') {
+                    heads++;
+                    row.append(' ');
+                } else if (c == 'V') {
+                    row.append(' ');
+                } else {
+                    row.append(c);
+                }
+            }
+            stripped[y] = row.toString();
+        }
+        this.headInputCount = heads;
+        this.chassisRows = stripped;
     }
-    public ElectricToolCatalog.Definition definition(){return definition;}
-    public ElectricToolItem item(){return GTElectricItems.get(id);}
+
+    public ElectricToolCatalog.Definition definition() {
+        return definition;
+    }
+
+    public ElectricToolItem item() {
+        return GTElectricItems.get(id);
+    }
+
+    public MaterialPrefix headPrefix() {
+        return head;
+    }
+
+    /** Input form consumed when installing or replacing the tool head (rods for drill/mixer). */
+    public MaterialPrefix inputHeadPrefix() {
+        return inputHeadPrefix;
+    }
+
+    /** Exact number of matching head-part items consumed to install or replace the head. */
+    public int headInputCount() {
+        return headInputCount;
+    }
+
+    /** Original 3x3 direct-assembly pattern (screws {@code 'T'} use {@code chassisMaterial()}). */
+    public String[] rows() {
+        return rows.clone();
+    }
+
+    /** 3x3 static empty-chassis pattern with head, rod, and battery slots cleared. */
+    public String[] chassisRows() {
+        return chassisRows.clone();
+    }
+
+    /** Whether this tool belongs to the shared LV/MV/HV power-unit chassis family (drill/chainsaw/wrench). */
+    public boolean isPowerUnit() {
+        return switch (this) {
+            case CHAINSAW,
+                    WRENCH,
+                    MINING_DRILL,
+                    WRENCH_MV,
+                    MINING_DRILL_MV,
+                    CHAINSAW_MV,
+                    WRENCH_HV,
+                    MINING_DRILL_HV,
+                    CHAINSAW_HV -> true;
+            default -> false;
+        };
+    }
+
+    /** Canonical carrier item representing this tool's empty chassis in recipes and creative/viewer lists. */
+    public ElectricToolItem chassisCarrierItem() {
+        return isPowerUnit() ? GTElectricItems.powerUnit(definition.tier()) : item();
+    }
+
+    /** Representative enum entry that emits one of the 8 static empty-chassis recipes. */
+    public ElectricToolAssembly chassisCarrier() {
+        if (!isPowerUnit()) return this;
+        return switch (definition.tier()) {
+            case 1 -> MINING_DRILL;
+            case 2 -> MINING_DRILL_MV;
+            case 3 -> MINING_DRILL_HV;
+            default -> this;
+        };
+    }
+
+    /** Whether this entry emits one of the 8 static empty-chassis recipes. */
+    public boolean isChassisCarrier() {
+        return chassisCarrier() == this;
+    }
+
+    /** Canonical bare empty-chassis stack used by recipes, creative tabs, and modular viewer pages. */
+    public ItemStack canonicalEmptyChassis() {
+        return chassisCarrierItem().emptyChassis();
+    }
+
+    /** Whether {@code item} is one of the 8 canonical bare chassis items (3 power units + 5 dedicated LV tools). */
+    public static boolean isCanonicalChassisItem(ElectricToolItem item) {
+        if (item.isPowerUnitItem()) return true;
+        var assembly = byItem(item);
+        return assembly != null && !assembly.isPowerUnit();
+    }
+
+    /** Canonical bare chassis item for any electric tool or power unit. */
+    public static ElectricToolItem canonicalChassisItemFor(ElectricToolItem item) {
+        if (item.isPowerUnitItem()) return item;
+        var assembly = byItem(item);
+        return assembly != null ? assembly.chassisCarrierItem() : item;
+    }
+
+    /** All tool variants that a chassis or power unit can transform into when installing a compatible head. */
+    public static List<ElectricToolAssembly> headTargetsFor(ElectricToolItem item) {
+        if (item.isPowerUnitItem()) {
+            return switch (item.energyTier()) {
+                case 1 -> List.of(MINING_DRILL, CHAINSAW, WRENCH);
+                case 2 -> List.of(MINING_DRILL_MV, CHAINSAW_MV, WRENCH_MV);
+                case 3 -> List.of(MINING_DRILL_HV, CHAINSAW_HV, WRENCH_HV);
+                default -> List.of();
+            };
+        }
+        var assembly = byItem(item);
+        return assembly == null ? List.of() : assembly.headTargetFamily();
+    }
+
+    /** All tool variants a chassis of this family can transform into when installing a compatible head. */
+    public List<ElectricToolAssembly> headTargetFamily() {
+        if (!isPowerUnit()) return List.of(this);
+        return switch (definition.tier()) {
+            case 1 -> List.of(MINING_DRILL, CHAINSAW, WRENCH);
+            case 2 -> List.of(MINING_DRILL_MV, CHAINSAW_MV, WRENCH_MV);
+            case 3 -> List.of(MINING_DRILL_HV, CHAINSAW_HV, WRENCH_HV);
+            default -> List.of(this);
+        };
+    }
+
+    public ResourceLocation chassisRecipeId() {
+        if (isPowerUnit()) {
+            return Mc.gregtechId("electric_tools/chassis/power_unit_" + definition.tierName());
+        }
+        return Mc.gregtechId("electric_tools/chassis/" + id);
+    }
 
     public static ElectricToolAssembly byId(String id) {
         var assembly = BY_ID.get(id);
@@ -59,152 +231,307 @@ public enum ElectricToolAssembly {
         return assembly;
     }
 
+    public static @Nullable ElectricToolAssembly byItem(Item item) {
+        for (var assembly : values()) {
+            if (assembly.item() == item) return assembly;
+        }
+        return null;
+    }
+
     public static boolean validMaterial(GTMaterial material) {
         return ElectricToolCatalog.validMaterial(material);
     }
-    public ToolShapedRecipe recipe(GTMaterial material) {
-        var battery=GTChemicalBatteries.item(gregtech.content.energy.ChemicalBatterySpec.Chemistry.NICKEL_CADMIUM,definition().tier());
-        return recipe(material,new ItemStack(battery),"/"+battery.spec().id());
-    }
-    public ToolShapedRecipe recipe(GTMaterial material,ItemStack battery,String suffix) {
-        var energy = matchingBattery(battery);
-        if (energy == null) return null;
-        var ingredients = prepareIngredients(material, battery);
-        if (ingredients == null) return null;
-        long capacity = energy.getEnergyCapacity(battery, GregTechTags.Energy.EU);
-//? if >=1.21.1 {
-        /*var result=item().assembled(material,capacity);
-        return new gregtech.content.recipe.PoweredToolAssemblyRecipe(new ShapedRecipe("gt6ce.electric_tools",
-                CraftingBookCategory.EQUIPMENT,new ShapedRecipePattern(3,3,ingredients,Optional.empty()),result),this,material,battery);
-*///?} else {
-        return forgeRecipe(material, suffix, ingredients, capacity, false);
-//?}
+
+    /**
+     * Exact material eligibility for this tool, preserving the 168-material set (drill and mixer
+     * require both {@code toolHeadDrill} and {@code stick} to exist on the material).
+     */
+    public boolean supportsMaterial(GTMaterial material) {
+        if (!validMaterial(material)) return false;
+        return !GTItems.getStack(head, material, 1).isEmpty()
+                && !GTItems.getStack(inputHeadPrefix, material, 1).isEmpty();
     }
 
-//? if <1.21.1 {
-    private ToolShapedRecipe forgeRecipe(GTMaterial material, String suffix, NonNullList<Ingredient> ingredients,
-                                         long capacity, boolean toolsExpanded) {
-        var key=ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("electric_tools/"+id+"/"+material.getName().toLowerCase(Locale.ROOT)+suffix).toLowerCase());
-        var base = new ShapedRecipe(key, "gt6ce.electric_tools", CraftingBookCategory.EQUIPMENT, 3, 3,
-                ingredients, item().assembled(material, capacity));
-        return toolsExpanded ? ToolShapedRecipe.withExpandedTools(base, false) : new ToolShapedRecipe(base, false);
+    public List<GTMaterial> validMaterials() {
+        var materials = new ArrayList<GTMaterial>();
+        for (var material : GTMaterialRegistry.sortedMaterials()) {
+            if (supportsMaterial(material)) materials.add(material);
+        }
+        return List.copyOf(materials);
     }
-//?}
 
-    /** Checks one material and tool combination independently of its battery variants. */
-    public boolean hasNonBatteryIngredients(GTMaterial material) {
-        return prepareIngredients(material, null) != null;
+    public List<ChemicalBatteryItem> compatibleBatteries() {
+        var batteries = new ArrayList<ChemicalBatteryItem>();
+        for (var entry : GTChemicalBatteries.all()) {
+            var block = entry.get();
+            if (block.asItem() instanceof ChemicalBatteryItem battery
+                    && battery.spec().energyType() == GregTechTags.Energy.EU
+                    && battery.spec().tier() == definition.tier()
+                    && battery.spec().capacity() > 0) {
+                batteries.add(battery);
+            }
+        }
+        return List.copyOf(batteries);
+    }
+
+    public ChemicalBatteryItem defaultBattery() {
+        return GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.NICKEL_CADMIUM, definition.tier());
     }
 
     public boolean acceptsBattery(ItemStack battery) {
-        var energy = matchingBattery(battery);
-        return energy != null && energy.getEnergyCapacity(battery, GregTechTags.Energy.EU) > 0;
+        return matchBattery(battery) != null;
     }
 
-    private @Nullable ChemicalBatteryItem matchingBattery(ItemStack battery) {
-        var energy = chemicalBattery(battery);
-        return energy != null && energy.spec().tier() == definition().tier() ? energy : null;
+    public @Nullable ChemicalBatteryItem matchBattery(ItemStack stack) {
+        return matchBattery(definition.tier(), stack);
     }
 
-    private static @Nullable ChemicalBatteryItem chemicalBattery(ItemStack battery) {
-        if (battery.isEmpty() || !(battery.getItem() instanceof ChemicalBatteryItem energy)) return null;
-        return energy.spec().energyType() == GregTechTags.Energy.EU ? energy : null;
+    public static @Nullable ChemicalBatteryItem matchBattery(int tier, ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof ChemicalBatteryItem battery)) return null;
+        return battery.spec().energyType() == GregTechTags.Energy.EU
+                        && battery.spec().tier() == tier
+                        && battery.spec().capacity() > 0
+                ? battery
+                : null;
     }
 
-    private @Nullable NonNullList<Ingredient> prepareIngredients(GTMaterial material, @Nullable ItemStack battery) {
-        if (!validMaterial(material) || GTItems.getStack(head, material, 1).isEmpty()) return null;
+    /** Resolves the valid tool material represented by a candidate head-part item stack. */
+    public @Nullable GTMaterial matchHeadInput(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        String expectedSource = PrefixRegistry.sourceName(inputHeadPrefix.getName());
+        for (var form : ItemMaterialForms.forms(stack)) {
+            if (!PrefixRegistry.sourceName(form.prefix()).equals(expectedSource)) continue;
+            var material = GTMaterialRegistry.get(form.material()).resolve();
+            if (supportsMaterial(material)) return material;
+        }
+        GTMaterial taggedMatch = null;
+        for (var form : ItemMaterialForms.taggedForms(stack)) {
+            if (!PrefixRegistry.sourceName(form.prefix()).equals(expectedSource)) continue;
+            var material = GTMaterialRegistry.get(form.material()).resolve();
+            if (!supportsMaterial(material)) continue;
+            if (taggedMatch != null && taggedMatch != material) return null;
+            taggedMatch = material;
+        }
+        return taggedMatch;
+    }
+
+    /** Matches one non-variable slot of the 3x3 direct-assembly grid. */
+    public boolean matchesFixedSlot(char symbol, ItemStack stack) {
+        if (stack.isEmpty()) return symbol == ' ';
+        return switch (symbol) {
+            case 'd' -> CraftingTools.matches(stack, GTToolType.SCREWDRIVER);
+            case 'h' -> CraftingTools.matches(stack, GTToolType.HARD_HAMMER);
+            case 'f' -> CraftingTools.matches(stack, GTToolType.FILE);
+            case 'T' -> matchesChassisForm(MaterialPrefix.screw, stack);
+            case 'X' -> matchesChassisForm(MaterialPrefix.plateCurved, stack);
+            case 'Y' ->
+                matchesChassisForm(id.equals("electric_buzzsaw") ? MaterialPrefix.plate : MaterialPrefix.ring, stack);
+            case 'Z' ->
+                matchesChassisForm(
+                        id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate, stack);
+            case 'W' -> stack.is(motorOrPistonItem());
+            default -> false;
+        };
+    }
+
+    public boolean isCraftingToolSymbol(char symbol) {
+        return symbol == 'd' || symbol == 'h' || symbol == 'f';
+    }
+
+    /** Whether {@code stack} matches any non-variable fixed slot in this tool's 3x3 direct-assembly pattern. */
+    public boolean matchesAnyFixedSlot(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        for (String row : rows) {
+            for (int c = 0; c < row.length(); c++) {
+                char symbol = row.charAt(c);
+                if (symbol == ' ' || symbol == 'A' || symbol == 'S' || symbol == 'V') continue;
+                if (matchesFixedSlot(symbol, stack)) return true;
+            }
+        }
+        return false;
+    }
+
+    public Item motorOrPistonItem() {
+        return Objects.requireNonNull(GTTechnological.get(
+                "compact_electric_" + (id.equals("electric_trimmer") ? "piston_" : "motor_") + definition.tierName()));
+    }
+
+    /** Builds the static 3x3 empty-chassis recipe for this tool. */
+    public @Nullable ToolShapedRecipe chassisRecipe() {
+        var ingredients = NonNullList.withSize(9, Ingredient.EMPTY);
+        for (int i = 0; i < 9; i++) {
+            char symbol = chassisRows[i / 3].charAt(i % 3);
+            if (symbol == ' ') continue;
+            var ingredient = fixedIngredient(symbol);
+            if (ingredient.isEmpty()) return null;
+            ingredients.set(i, ingredient);
+        }
+        var base = RecipeLookupCompat.shaped(
+                chassisRecipeId(),
+                "gt6ce.electric_tools",
+                CraftingBookCategory.EQUIPMENT,
+                3,
+                3,
+                ingredients,
+                canonicalEmptyChassis());
+        return new ToolShapedRecipe(base, false);
+    }
+
+    /** Ingredient accepting any compatible EU chemical battery for this tool's voltage tier. */
+    public Ingredient batteryIngredient() {
+        var batteries = compatibleBatteries();
+        if (batteries.isEmpty()) return Ingredient.EMPTY;
+        return Ingredient.of(batteries.stream().map(ItemStack::new));
+    }
+
+    /** Ingredient accepting the head-part form (or rod for drill/mixer) for {@code material}. */
+    public Ingredient headIngredient(GTMaterial material) {
+        if (!supportsMaterial(material)) return Ingredient.EMPTY;
+        return form(inputHeadPrefix, material);
+    }
+
+    /** Display ingredient for one fixed slot symbol, expanding crafting tools ({@code d/h/f}). */
+    public Ingredient fixedDisplayIngredient(char symbol) {
+        var ingredient = fixedIngredient(symbol);
+        return isCraftingToolSymbol(symbol) ? CraftingTools.expand(ingredient) : ingredient;
+    }
+
+    public ResourceLocation directSummaryRecipeId() {
+        return Mc.gregtechId("electric_tools/direct/" + id);
+    }
+
+    public ResourceLocation modularSummaryRecipeId() {
+        return Mc.gregtechId("electric_tools/modular/" + id);
+    }
+
+    public ResourceLocation directDisplayRecipeId(GTMaterial material) {
+        return Mc.gregtechId(
+                "electric_tools/direct/" + id + "/" + material.getName().toLowerCase(Locale.ROOT));
+    }
+
+    public ResourceLocation modularDisplayRecipeId(GTMaterial material) {
+        return Mc.gregtechId(
+                "electric_tools/modular/" + id + "/" + material.getName().toLowerCase(Locale.ROOT));
+    }
+
+    /** Builds a concrete 3x3 direct-assembly display recipe for crafting viewers and MaterialAtlas. */
+    public @Nullable ShapedRecipe directDisplayRecipe(GTMaterial material) {
+        return directDisplayRecipe(material, batteryIngredient(), defaultBattery());
+    }
+
+    /** Builds a concrete 3x3 direct-assembly display recipe for a specific battery ingredient and output battery. */
+    public @Nullable ShapedRecipe directDisplayRecipe(
+            GTMaterial material, Ingredient batteryIngredient, ChemicalBatteryItem outputBattery) {
+        if (!supportsMaterial(material) || batteryIngredient.isEmpty()) {
+            return null;
+        }
+        var headIngredient = form(inputHeadPrefix, material);
+        if (headIngredient.isEmpty()) return null;
         var ingredients = NonNullList.withSize(9, Ingredient.EMPTY);
         for (int i = 0; i < 9; i++) {
             char symbol = rows[i / 3].charAt(i % 3);
-            if (symbol == 'V' && battery == null) continue;
-            var ingredient = symbol == 'V' ? Ingredient.of(battery) : ingredient(symbol, material);
-            if (ingredient.isEmpty()) return null; // Never turn a missing component into an empty slot.
+            if (symbol == ' ') continue;
+            Ingredient ingredient = switch (symbol) {
+                case 'A', 'S' -> headIngredient;
+                case 'V' -> batteryIngredient;
+                default -> fixedDisplayIngredient(symbol);
+            };
+            if (ingredient.isEmpty()) return null;
             ingredients.set(i, ingredient);
         }
-        return ingredients;
+        return RecipeLookupCompat.shaped(
+                directDisplayRecipeId(material),
+                "gt6ce.electric_tools",
+                CraftingBookCategory.EQUIPMENT,
+                3,
+                3,
+                ingredients,
+                item().assembled(material, outputBattery, 0L));
     }
 
-    private Ingredient ingredient(char symbol,GTMaterial material) {
+    /** Builds a concrete shapeless modular-assembly display recipe for crafting viewers and MaterialAtlas. */
+    public @Nullable net.minecraft.world.item.crafting.ShapelessRecipe modularDisplayRecipe(GTMaterial material) {
+        return modularDisplayRecipe(material, batteryIngredient(), defaultBattery());
+    }
+
+    /** Builds a concrete shapeless modular-assembly display recipe for a specific battery ingredient and output battery. */
+    public @Nullable net.minecraft.world.item.crafting.ShapelessRecipe modularDisplayRecipe(
+            GTMaterial material, Ingredient batteryIngredient, ChemicalBatteryItem outputBattery) {
+        if (!supportsMaterial(material) || batteryIngredient.isEmpty()) {
+            return null;
+        }
+        var headIngredient = form(inputHeadPrefix, material);
+        if (headIngredient.isEmpty()) return null;
+        var ingredients = NonNullList.<Ingredient>create();
+        ingredients.add(Ingredient.of(canonicalEmptyChassis()));
+        for (int i = 0; i < headInputCount; i++) {
+            ingredients.add(headIngredient);
+        }
+        ingredients.add(batteryIngredient);
+        return RecipeLookupCompat.shapeless(
+                modularDisplayRecipeId(material),
+                "gt6ce.electric_tools",
+                CraftingBookCategory.EQUIPMENT,
+                item().assembled(material, outputBattery, 0L),
+                ingredients);
+    }
+
+    private boolean matchesChassisForm(MaterialPrefix prefix, ItemStack stack) {
+        String chassisMat = definition.chassisMaterial();
+        GTMaterial chassis = GTMaterialRegistry.get(chassisMat);
+        var canonicalTag = ItemTags.create(ResourceLocation.parse(
+                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(chassis))));
+        if (stack.is(canonicalTag)) return true;
+        if (ItemMaterialForms.matches(prefix.getName(), chassisMat, stack)) return true;
+        String source = PrefixRegistry.sourceName(prefix.getName());
+        if (!source.equals(prefix.getName()) && ItemMaterialForms.matches(source, chassisMat, stack)) return true;
+        String common = MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(prefix, chassis));
+        return common != null && MaterialEquivalence.hasForgeTag(stack, common);
+    }
+
+    private Ingredient fixedIngredient(char symbol) {
+        GTMaterial chassis = GTMaterialRegistry.get(definition.chassisMaterial());
         return switch (symbol) {
             case 'd' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.SCREWDRIVER));
             case 'h' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.HARD_HAMMER));
             case 'f' -> Ingredient.of(GTToolHelper.displayTool(GTToolType.FILE));
-            case 'A' -> form(head,material);
-            case 'S' -> form(MaterialPrefix.stick,material);
-            case 'T' -> form(MaterialPrefix.screw,material);
-            case 'X' -> form(MaterialPrefix.plateCurved,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'Y' -> form(id.equals("electric_buzzsaw")?MaterialPrefix.plate:MaterialPrefix.ring,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'Z' -> form(id.equals("electric_trimmer")?MaterialPrefix.stickLong:MaterialPrefix.plate,GTMaterialRegistry.get(definition().chassisMaterial()));
-            case 'W' -> Ingredient.of(Objects.requireNonNull(GTTechnological.get("compact_electric_"+(id.equals("electric_trimmer")?"piston_":"motor_")+definition().tierName())));
+            case 'T' -> form(MaterialPrefix.screw, chassis);
+            case 'X' -> form(MaterialPrefix.plateCurved, chassis);
+            case 'Y' -> form(id.equals("electric_buzzsaw") ? MaterialPrefix.plate : MaterialPrefix.ring, chassis);
+            case 'Z' -> form(id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate, chassis);
+            case 'W' -> Ingredient.of(motorOrPistonItem());
             default -> Ingredient.EMPTY;
         };
     }
-    private static Ingredient form(MaterialPrefix prefix,GTMaterial material) {
-        var stack=GTItems.getStack(prefix,material,1);
-        if (stack.isEmpty()) return Ingredient.EMPTY;
-        // Include the concrete item and common Forge material forms (rods/screws/rings/plates).
-        String common=MaterialEquivalence.tagPath(new MaterialEquivalence.Form(prefix,material));
-        return common == null ? Ingredient.of(stack) : gregtech.content.recipe.CraftingRecipeCompat.unionWithCommonTag(stack, common);
+
+    private static Ingredient form(MaterialPrefix prefix, GTMaterial material) {
+        if (GTItems.getStack(prefix, material, 1).isEmpty()) return Ingredient.EMPTY;
+        String tag =
+                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material));
+        return Ingredient.of(ItemTags.create(ResourceLocation.parse(tag)));
     }
-    public static int contribute(
-            gregtech.content.recipe.GeneratedCraftingSink sink,
-            @Nullable java.util.function.Consumer<ResourceLocation> onAdded) {
-        record AssemblyBattery(ItemStack stack, String suffix, long capacity) {}
-        Map<Integer, List<AssemblyBattery>> batteriesByTier = new HashMap<>();
-        for (var entry : GTChemicalBatteries.all()) {
-            var block = entry.get();
-            var stack = new ItemStack(block.asItem());
-            var battery = chemicalBattery(stack);
-            if (battery == null || battery.spec().tier() != block.spec().tier()) continue;
-            long capacity = battery.getEnergyCapacity(stack, GregTechTags.Energy.EU);
-            if (capacity <= 0) continue;
-            var batteryId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-            batteriesByTier
-                    .computeIfAbsent(block.spec().tier(), tier -> new ArrayList<>())
-                    .add(new AssemblyBattery(stack, "/" + batteryId.getPath(), capacity));
-        }
+
+    /** Registers the 8 static empty-chassis recipes plus the 2 dynamic electric tool recipes. */
+    public static int contribute(GeneratedCraftingSink sink, @Nullable Consumer<ResourceLocation> onAdded) {
         int added = 0;
-        var assemblies = values();
-        for (var material : GTMaterialRegistry.allMaterials()) {
-            for (var assembly : assemblies) {
-                var batteries = batteriesByTier.get(assembly.definition().tier());
-                if (batteries == null) continue;
-                var template = assembly.prepareIngredients(material, null);
-                if (template == null) continue;
-//? if >=1.21.1 {
-                /*for (var battery : batteries) {
-                    var recipe = assembly.recipe(material, battery.stack(), battery.suffix());
-                    if (recipe == null) continue;
-                    var id = gregtech.platform.Mc.gregtechId(
-                            "electric_tools/" + assembly.id + "/"
-                                    + material.getName().toLowerCase(Locale.ROOT) + battery.suffix());
-                    sink.custom(id, recipe);
-                    if (onAdded != null) onAdded.accept(id);
-                    added++;
-                }
-*///?} else {
-                template.replaceAll(gregtech.content.recipe.CraftingTools::expand);
-                for (var battery : batteries) {
-                    // Each recipe owns its slot list. The non-battery ingredients keep their lazy tag values.
-                    var slots = template.toArray(Ingredient[]::new);
-                    for (int i = 0; i < slots.length; i++) {
-                        if (assembly.rows[i / 3].charAt(i % 3) == 'V') {
-                            slots[i] = Ingredient.of(battery.stack().copy());
-                        }
-                    }
-                    var recipe = assembly.forgeRecipe(
-                            material,
-                            battery.suffix(),
-                            NonNullList.of(Ingredient.EMPTY, slots),
-                            battery.capacity(),
-                            true);
-                    sink.custom(recipe.getId(), recipe);
-                    if (onAdded != null) onAdded.accept(recipe.getId());
-                    added++;
-                }
-//?}
-            }
+        for (var assembly : values()) {
+            if (!assembly.isChassisCarrier()) continue;
+            var chassis = assembly.chassisRecipe();
+            if (chassis == null) continue;
+            var id = assembly.chassisRecipeId();
+            sink.custom(id, chassis);
+            if (onAdded != null) onAdded.accept(id);
+            added++;
         }
+        sink.custom(
+                MODULAR_RECIPE_ID, new ElectricToolModularRecipe(MODULAR_RECIPE_ID, CraftingBookCategory.EQUIPMENT));
+        if (onAdded != null) onAdded.accept(MODULAR_RECIPE_ID);
+        added++;
+        sink.custom(
+                DIRECT_RECIPE_ID,
+                new ElectricToolDirectAssemblyRecipe(DIRECT_RECIPE_ID, CraftingBookCategory.EQUIPMENT));
+        if (onAdded != null) onAdded.accept(DIRECT_RECIPE_ID);
+        added++;
         return added;
     }
 }

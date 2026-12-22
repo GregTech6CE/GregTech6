@@ -135,7 +135,10 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
                 var tool = stack.copyWithCount(1);
                 electric.consumeInteractionEnergy(
                         tool, gregtech.content.tool.ElectricToolWear.craftEnergy(electric), null);
-                remaining.set(i, gregtech.content.tool.ElectricToolWear.broken(electric, tool) ? ItemStack.EMPTY : tool);
+                if (gregtech.content.tool.ElectricToolWear.broken(electric, tool)) {
+                    tool = electric.normalizedHeadless(tool);
+                }
+                remaining.set(i, tool);
                 continue;
             }
             int cost = GTToolHelper.craftDamage(stack);
