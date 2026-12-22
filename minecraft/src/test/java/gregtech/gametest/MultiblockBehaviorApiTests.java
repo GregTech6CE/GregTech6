@@ -176,6 +176,12 @@ public final class MultiblockBehaviorApiTests {
                         player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
                         helper.assertTrue(gregtech.engine.multiblock.MultiblockMenus.use(player, hand, part)
                                 == net.minecraft.world.InteractionResult.PASS, "Fluid container interaction was intercepted");
+                        player.setItemInHand(
+                                hand, gregtech.content.tool.ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis());
+                        helper.assertTrue(
+                                gregtech.engine.multiblock.MultiblockMenus.use(player, hand, part)
+                                        == net.minecraft.world.InteractionResult.PASS,
+                                "Empty electric power unit opened multiblock controller GUI");
                         player.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
                         helper.assertTrue(gregtech.engine.multiblock.MultiblockMenus.use(player, hand, part).consumesAction(), "Part menu did not reopen");
                         var menu = player.containerMenu;
