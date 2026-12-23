@@ -5,7 +5,7 @@ import gregtech.api.energy.EnergyType;
 import net.minecraft.core.Direction;
 import org.jspecify.annotations.Nullable;
 
-/** GregTech's packet gate for an {@link EnergyBlock}. Cables call the block; the block calls this for the default rule. */
+/** Default packet gate for addon endpoints. For native blocks this dispatches to their own transfer entry point. */
 public final class AddonEnergy {
     private AddonEnergy() {}
 

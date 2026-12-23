@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 
 import gregtech.engine.multiblock.MultiblockLayout;
@@ -154,12 +155,12 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity 
 
     /** Current port: EU enters the controller bottom or the base walls. */
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
         return !emitting && type == GregTechTags.Energy.ELECTRICITY && (side == null || side == Direction.DOWN);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return side == null || side == Direction.DOWN ? List.of(GregTechTags.Energy.ELECTRICITY) : List.of();
     }
 
@@ -169,38 +170,38 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity 
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
         return 2048;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, @Nullable Direction side) {
         return 256;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, @Nullable Direction side) {
         return 4096;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         return type == GregTechTags.Energy.ELECTRICITY && size > 0 && size <= 4096
         ? Math.max(0, CAPACITY - energy) / size : 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, @Nullable Direction side,
+    public long doInject(EnergyType type, @Nullable Direction side,
             long size, long amount, boolean execute) {
         if (!isEnergyType(type, side, false) || size == Long.MIN_VALUE || amount <= 0) return 0;
         long packet = Math.abs(size);
@@ -216,12 +217,12 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity 
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergyStored(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.ELECTRICITY ? energy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.ELECTRICITY ? CAPACITY : 0;
     }
 
@@ -231,37 +232,37 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity 
     }
 
     @Override
-    public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_INPUT ? List.of(GregTechTags.Energy.ELECTRICITY) : List.of();
     }
 
     @Override
-    public long portEnergyInputRecommended(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputRecommended(MultiblockLayout.Role role, EnergyType type) {
         return 2048;
     }
 
     @Override
-    public long portEnergyInputMin(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMin(MultiblockLayout.Role role, EnergyType type) {
         return 256;
     }
 
     @Override
-    public long portEnergyInputMax(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMax(MultiblockLayout.Role role, EnergyType type) {
         return 4096;
     }
 
     @Override
-    public long portEnergyStored(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
         return getEnergyStored(type, null);
     }
 
     @Override
-    public long portEnergyCapacity(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
         return getEnergyCapacity(type, null);
     }
 
     @Override
-    public long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type,
+    public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type,
             long size, long amount, boolean execute) {
         return role == MultiblockLayout.Role.ENERGY_INPUT && isStructureOk()
         ? doInject(type, null, size, amount, execute) : 0;

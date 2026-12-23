@@ -1,5 +1,7 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
@@ -64,8 +66,8 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
 
     protected abstract long outputRate();
     protected abstract long inputRate();
-    protected abstract GregTechTags.Tag inputEnergyType();
-    protected GregTechTags.Tag outputEnergyType() { return GregTechTags.Energy.KU; }
+    protected abstract EnergyType inputEnergyType();
+    protected EnergyType outputEnergyType() { return GregTechTags.Energy.KU; }
     public abstract FaceConfig defaultFaceConfig();
 
     /** Whether the engine is ready to output KU to the energy network.
@@ -87,24 +89,24 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
 
     public void setFaceConfig(FaceConfig fc) { this.faceConfig = fc; invalidateBlockCapabilities(); setChanged(); }
 
-    // ── IEnergyBlock — type checks ────────────────────────────────────────
+    // ── EnergyBlock — type checks ────────────────────────────────────────
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         if (emitting) return energyType == outputEnergyType();
         return energyType == inputEnergyType();
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        List<GregTechTags.Tag> types = new ArrayList<>(2);
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        List<EnergyType> types = new ArrayList<>(2);
         types.add(outputEnergyType());
         types.add(inputEnergyType());
         return types;
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         if (energyType == GregTechTags.Energy.KU) return false;
         if (energyType != inputEnergyType()) return false;
         if (side == null) return true;
@@ -112,7 +114,7 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         if (energyType != outputEnergyType()) return false;
         if (side == null) return true;
         int rel = relativeDir(side);
@@ -121,24 +123,24 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
         return !FaceConfig.has(resolvedFaceConfig().energyInputs(), rel);
     }
 
-    // ── IEnergyBlock — size queries ───────────────────────────────────────
+    // ── EnergyBlock — size queries ───────────────────────────────────────
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         if (energyType != inputEnergyType()) return 0;
         return GregTechTags.Energy.isSizeIrrelevant(energyType) ? 1 : inputRate();
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         if (energyType != outputEnergyType()) return 0;
         return outputRate();
     }
 
-    // ── IEnergyBlock — offered/demanded (returns packet count) ────────────
+    // ── EnergyBlock — offered/demanded (returns packet count) ────────────
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         if (energyType != inputEnergyType() || size <= 0) return 0;
         long capacity = outputRate() * 2;
         long free = Math.max(0, capacity - kuEnergy);
@@ -146,7 +148,7 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         if (energyType == inputEnergyType()) return 0;
         if (energyType == outputEnergyType() && size > 0 && isReadyToOutput()) {
             return Math.min(kuEnergy, maxKuOutputPerTick()) / size;
@@ -154,10 +156,10 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
         return 0;
     }
 
-    // ── IEnergyBlock — injection/extraction hooks (packet-count model) ────
+    // ── EnergyBlock — injection/extraction hooks (packet-count model) ────
 
     @Override
-    public long doInject(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+    public long doInject(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (energyType != inputEnergyType() || amount <= 0) return 0;
         long total = amount * size;
         long capacity = outputRate() * 2;
@@ -173,7 +175,7 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public long doExtract(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+    public long doExtract(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
         if (energyType != outputEnergyType() || amount <= 0 || size <= 0 || !isReadyToOutput()) return 0;
         long total = amount * size;
         long toTake = Math.min(kuEnergy, total);
@@ -187,12 +189,12 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyStored(EnergyType energyType, @Nullable Direction side) {
         return energyType == outputEnergyType() ? kuEnergy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyCapacity(EnergyType energyType, @Nullable Direction side) {
         return energyType == outputEnergyType() ? outputRate() * 2 : 0;
     }
 
@@ -240,7 +242,7 @@ public abstract class EngineBaseBlockEntity extends GTEnergyBlockEntity {
             if (kuEnergy >= capacity) break;
 
             var be = level.getBlockEntity(worldPosition.relative(dir));
-            if (!(be instanceof gregtech.engine.energy.IEnergyBlock source)) continue;
+            if (!(be instanceof EnergyBlock source)) continue;
             Direction srcSide = dir.getOpposite();
             if (!source.isEnergyEmittingTo(inputEnergyType(), srcSide, false)) continue;
 

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidTankGT;
@@ -100,7 +101,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
 
     @Override protected long outputRate() { return spec != null ? spec.outputRate() : clientOutputRate; }
     @Override protected long inputRate() { return 0; }
-    @Override protected GregTechTags.Tag inputEnergyType() { return GregTechTags.Energy.STEAM; }
+    @Override protected EnergyType inputEnergyType() { return GregTechTags.Energy.STEAM; }
 
     public long energyCapacity() { return outputRate() * 2000; }
 
@@ -133,14 +134,14 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity impleme
         return computeOutput();
     }
 
-    @Override public long getEnergySizeOutputRecommended(GregTechTags.Tag type,@Nullable Direction side){return type==GregTechTags.Energy.KU?outputRate():0;}
+    @Override public long getEnergySizeOutputRecommended(EnergyType type,@Nullable Direction side){return type==GregTechTags.Energy.KU?outputRate():0;}
     // The original steam engine actively pushes one piston stroke and spends it even if rejected.
-    @Override public long getEnergyOffered(GregTechTags.Tag type,@Nullable Direction side,long size){return 0;}
-    @Override public long doExtract(GregTechTags.Tag type,@Nullable Direction side,long size,long amount,boolean execute){return 0;}
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type,@Nullable Direction side,boolean theoretical){return false;}
-    @Override public long doInject(GregTechTags.Tag type,@Nullable Direction side,long size,long amount,boolean execute){return 0;}
-    @Override public long getEnergyDemanded(GregTechTags.Tag type,@Nullable Direction side,long size){return 0;}
-    @Override public long getEnergyCapacity(GregTechTags.Tag type,@Nullable Direction side){return type==GregTechTags.Energy.KU?energyCapacity():0;}
+    @Override public long getEnergyOffered(EnergyType type,@Nullable Direction side,long size){return 0;}
+    @Override public long doExtract(EnergyType type,@Nullable Direction side,long size,long amount,boolean execute){return 0;}
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type,@Nullable Direction side,boolean theoretical){return false;}
+    @Override public long doInject(EnergyType type,@Nullable Direction side,long size,long amount,boolean execute){return 0;}
+    @Override public long getEnergyDemanded(EnergyType type,@Nullable Direction side,long size){return 0;}
+    @Override public long getEnergyCapacity(EnergyType type,@Nullable Direction side){return type==GregTechTags.Energy.KU?energyCapacity():0;}
 
     // ---- Status display ---------------------------------------------------
 

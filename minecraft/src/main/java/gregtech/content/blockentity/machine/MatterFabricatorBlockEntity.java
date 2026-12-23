@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import net.minecraft.core.*;
@@ -13,17 +14,17 @@ public final class MatterFabricatorBlockEntity extends LargeRecipeMachineBlockEn
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.QU ? 1 : 0;
     }
 
     @Override
-    public long portEnergyInputRecommended(Role role, GregTechTags.Tag type) {
+    public long portEnergyInputRecommended(Role role, EnergyType type) {
         return getEnergySizeInputRecommended(type, null);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.QU
                 && isStructureOk()
                 && super.isEnergyAcceptingFrom(type, side, theoretical);

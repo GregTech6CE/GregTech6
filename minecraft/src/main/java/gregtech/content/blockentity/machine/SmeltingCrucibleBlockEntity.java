@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.GregTechConstants;
@@ -874,17 +875,17 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(type);
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return !emitting && gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return gregtech.engine.machine.crucible.CrucibleEnergyRules.INPUTS;
     }
 
@@ -894,34 +895,34 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType)
                 ? CrucibleSpec.MIN_HU_PER_TICK
                 : 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType) ? 2048 : 0;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType) ? Long.MAX_VALUE : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         if (!gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType)) {
             return 0;
         }
@@ -930,7 +931,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     @Override
     public long doInject(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (!gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType) || amount <= 0) {
             return 0;
         }

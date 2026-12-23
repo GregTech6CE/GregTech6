@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 
 import gregtech.engine.fluid.FluidTankGT;
@@ -321,48 +322,48 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     // ── HU acceptance (any face, from the burning box below) ──────────────────
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return !emitting && energyType == GregTechTags.Energy.HU;
     }
 
     @Override
-    public java.util.Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public java.util.Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return List.of(GregTechTags.Energy.HU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return energyType == GregTechTags.Energy.HU;
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return energyType == GregTechTags.Energy.HU && spec != null ? spec.heatInputRecommended() : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         if (energyType != GregTechTags.Energy.HU || size <= 0 || spec == null) return 0;
         return (Long.MAX_VALUE-heat)/size;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+    public long doInject(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (energyType != GregTechTags.Energy.HU || amount <= 0 || size <= 0 || spec == null) return 0;
         long accepted=Math.min(amount,(Long.MAX_VALUE-heat)/size);
         if (doInject && accepted > 0) {
@@ -374,12 +375,12 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregte
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyStored(EnergyType energyType, @Nullable Direction side) {
         return energyType == GregTechTags.Energy.HU ? heat : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyCapacity(EnergyType energyType, @Nullable Direction side) {
         return energyType == GregTechTags.Energy.HU && spec != null ? spec.heatCapacity() : 0;
     }
 

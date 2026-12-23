@@ -1,11 +1,11 @@
 package gregtech.content.blockentity.behavior;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 import java.util.List;
 
 /** Input/output rate limits (GT6 {@code TE_Behavior_Energy_Stats}). */
 public final class EnergyStatsBehavior {
-    public final GregTechTags.Tag type;
+    public final EnergyType type;
     public long min;
     public long recommended;
     public long max;
@@ -14,7 +14,7 @@ public final class EnergyStatsBehavior {
     private final EnergyCapacitorBehavior storage;
 
     public EnergyStatsBehavior(
-            GregTechTags.Tag type, EnergyCapacitorBehavior storage, long sizeMin, long sizeRec, long sizeMax) {
+            EnergyType type, EnergyCapacitorBehavior storage, long sizeMin, long sizeRec, long sizeMax) {
         this.type = type;
         this.storage = storage;
         this.min = Math.abs(sizeMin);
@@ -22,19 +22,19 @@ public final class EnergyStatsBehavior {
         this.max = Math.abs(sizeMax);
     }
 
-    public boolean isType(GregTechTags.Tag energyType) {
+    public boolean isType(EnergyType energyType) {
         return type == energyType;
     }
 
-    public long sizeMin(GregTechTags.Tag energyType) {
+    public long sizeMin(EnergyType energyType) {
         return isType(energyType) ? min : 0;
     }
 
-    public long sizeRec(GregTechTags.Tag energyType) {
+    public long sizeRec(EnergyType energyType) {
         return isType(energyType) ? recommended : 0;
     }
 
-    public long sizeMax(GregTechTags.Tag energyType) {
+    public long sizeMax(EnergyType energyType) {
         return isType(energyType) ? max : 0;
     }
 
@@ -61,6 +61,6 @@ public final class EnergyStatsBehavior {
 
     public void addTooltips(List<String> list, boolean emitting) {
         String role = emitting ? "Output" : "Input";
-        list.add(role + ": " + recommended + " " + type.getShortName() + "/t (up to " + max + ")");
+        list.add(role + ": " + recommended + " " + type.name() + "/t (up to " + max + ")");
     }
 }

@@ -1,5 +1,7 @@
 package gregtech.engine.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.util.GTEnergySides;
@@ -13,7 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public final class EnergyTransfer {
     private EnergyTransfer() {}
 
-    public static long emitEnergyToNetwork(GregTechTags.Tag energyType, long size, long amount, IEnergyBlock emitter) {
+    public static long emitEnergyToNetwork(EnergyType energyType, long size, long amount, EnergyBlock emitter) {
         if (!(emitter instanceof BlockEntity blockEntity) || blockEntity.isRemoved() || amount <= 0) {
             return 0;
         }
@@ -33,7 +35,7 @@ public final class EnergyTransfer {
     }
 
     public static long emitEnergyToSide(
-            GregTechTags.Tag energyType, Direction sideOutOf, long size, long amount, BlockEntity emitter) {
+            EnergyType energyType, Direction sideOutOf, long size, long amount, BlockEntity emitter) {
         if (emitter == null || emitter.isRemoved() || amount <= 0 || emitter.getLevel() == null) {
             return 0;
         }
@@ -45,27 +47,25 @@ public final class EnergyTransfer {
     }
 
     public static long insertEnergyInto(
-            GregTechTags.Tag energyType, @Nullable Direction sideInto, long size, long amount, BlockEntity receiver) {
+            EnergyType energyType, @Nullable Direction sideInto, long size, long amount, BlockEntity receiver) {
         if (receiver == null || receiver.isRemoved() || amount <= 0 || size == 0) return 0;
-        IEnergyBlock energyBlock = EnergyBlockViews.view(receiver);
-        if (energyBlock != null) {
+        if (receiver instanceof EnergyBlock energyBlock) {
             return energyBlock.doEnergyInjection(energyType, sideInto, size, amount, true);
         }
         return EnergyCompat.insertEnergyInto(energyType, sideInto, size, amount, receiver);
     }
 
     public static long extractEnergyFrom(
-            GregTechTags.Tag energyType, @Nullable Direction sideOutOf, long size, long amount, BlockEntity receiver) {
+            EnergyType energyType, @Nullable Direction sideOutOf, long size, long amount, BlockEntity receiver) {
         if (receiver == null || receiver.isRemoved()) return 0;
-        IEnergyBlock energyBlock = EnergyBlockViews.view(receiver);
-        if (energyBlock != null) {
+        if (receiver instanceof EnergyBlock energyBlock) {
             return energyBlock.doEnergyExtraction(energyType, sideOutOf, size, amount, true);
         }
         return EnergyCompat.extractEnergyFrom(energyType, sideOutOf, size, amount, receiver);
     }
 
     /** Units transferred per tick at rated output (HU/Steam amount or EU packet count). */
-    public static long unitsFromEuRate(long euPerTick, GregTechTags.Tag energyType) {
+    public static long unitsFromEuRate(long euPerTick, EnergyType energyType) {
         if (energyType == GregTechTags.Energy.STEAM) {
             return euPerTick * GregTechConstants.STEAM_PER_EU;
         }

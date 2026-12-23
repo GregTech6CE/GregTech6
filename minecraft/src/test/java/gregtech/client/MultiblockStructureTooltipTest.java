@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.compat.guideme.GuideMeBridge;
@@ -163,7 +164,7 @@ class MultiblockStructureTooltipTest {
                 name,
                 new BasicMachineSpec.Casing(validMaterial(), 6.0F, 6.0F),
                 map,
-                new BasicMachineSpec.Energy("RU", 1, 64, 0, new BasicMachineSpec.InputRange(64, 64, false)),
+                new BasicMachineSpec.Energy(EnergyType.RU, 1, 64, 0, new BasicMachineSpec.InputRange(64, 64, false)),
                 new BasicMachineSpec.Processing(1, 10000, true, false, false, true, 0, false, false),
                 new BasicMachineSpec.Layout(
                         kind,

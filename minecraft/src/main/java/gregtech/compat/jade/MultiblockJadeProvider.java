@@ -1,9 +1,9 @@
 package gregtech.compat.jade;
 
+import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.capability.BlockCapabilities;
-import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.multiblock.StructureController;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
@@ -66,7 +66,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
         if (!(entity instanceof BasicMachineBlockEntity)) {
             final var inspectedController = entity;
             var energies = new ListTag();
-            if (entity instanceof IEnergyBlock machine) {
+            if (entity instanceof EnergyBlock machine) {
                 // Include fuel heat and rear-port RU buffers even when the controller itself has no energy port.
                 for (var type : java.util.List.of(
                         GregTechTags.Energy.EU,
@@ -76,7 +76,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
                     long capacity = machine.getEnergyCapacity(type, null);
                     if (capacity <= 0) continue;
                     var row = new CompoundTag();
-                    row.putString("unit", type.getShortName());
+                    row.putString("unit", type.name());
                     row.putLong("stored", machine.getEnergyStored(type, null));
                     row.putLong("capacity", capacity);
                     energies.add(row);

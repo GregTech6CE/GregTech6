@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.cover.ComponentCoverAccess;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.capability.BlockCapabilities;
@@ -136,7 +136,7 @@ final class SteamTurbineNode implements MachineControl {
         // The turbine discards condensate that no adjacent tank recovers.
     }
 
-    long inject(GregTechTags.Tag energyType, @Nullable Direction side, long packetSize, long packetCount,
+    long inject(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount,
             boolean execute) {
         if (packetCount <= 0 || packetSize == 0 || packetSize == Long.MIN_VALUE
                 || !host.isEnergyAcceptingFrom(energyType, side, false)) {

@@ -1,8 +1,8 @@
 package gregtech.engine.addon;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.EnergyRange;
 import gregtech.content.data.FuelRecipeMaps;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.multiblock.SharedLargeMachineLayouts;
 import gregtech.engine.energy.FaceConfig;
@@ -50,7 +50,7 @@ public final class AddonMachineRuntime {
             throw new IllegalStateException("Addon '" + accepted.addonId() + "' machine '" + parameters.machineName()
                     + "' uses unknown recipe map '" + definition.recipeMapName() + "'");
         var profile = parameters.energy();
-        String energyType = AddonPlatformServices.tag(profile.type().name()).getShortName();
+        EnergyType energyType = profile.type();
         boolean large = definition.kind() == MachineControllerKind.LARGE_RECIPE;
         var range = new BasicMachineSpec.InputRange(
                 profile.acceptedEnergyInMin(large),
@@ -61,7 +61,7 @@ public final class AddonMachineRuntime {
 
         var options = parameters.options();
         var cheap = options.cheapOverclocking();
-        boolean timed = "TU".equals(energyType);
+        boolean timed = energyType.time();
         boolean cheapOverclocking =
                 cheap == CheapOverclocking.ENABLED || (cheap == CheapOverclocking.UNSPECIFIED && large && !timed);
         var processing = new BasicMachineSpec.Processing(
@@ -98,15 +98,18 @@ public final class AddonMachineRuntime {
         var definition = accepted.definition();
         String type = definition.auxiliaryEnergyType();
         if (type == null) return null;
-        var tag = GregTechTags.Energy.ALL.stream()
-                .filter(candidate -> candidate.getShortName().equalsIgnoreCase(type))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Addon '" + accepted.addonId()
-                        + "' machine '" + definition.parameters().machineName()
-                        + "' uses unknown auxiliary energy type '"
-                        + type + "'"));
+        EnergyType auxiliary;
+        try {
+            auxiliary = EnergyType.known(type);
+        } catch (IllegalArgumentException failure) {
+            throw new IllegalStateException(
+                    "Addon '" + accepted.addonId()
+                            + "' machine '" + definition.parameters().machineName()
+                            + "' uses unknown auxiliary energy type '" + type + "'",
+                    failure);
+        }
         return new BasicMachineSpec.AuxiliaryEnergy(
-                tag,
+                auxiliary,
                 definition.auxiliaryEnergyIn(),
                 definition.auxiliaryEnergyMin(),
                 definition.auxiliaryEnergyMax(),

@@ -21,7 +21,7 @@ public enum MagicFieldAbsorberJadeProvider implements IBlockComponentProvider, I
             tag.putBoolean("gt.magic.active", absorber.active());
             if (absorber.active()) {
                 tag.putLong("gt.magic.output", absorber.output().amount());
-                tag.putString("gt.magic.type", absorber.output().type().getShortName());
+                tag.putString("gt.magic.type", absorber.output().type().name());
                 tag.putString("gt.magic.face", absorber.outputSide().getName());
             }
         }

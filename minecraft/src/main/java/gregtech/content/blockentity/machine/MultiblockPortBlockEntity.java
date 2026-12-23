@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import net.minecraft.server.level.ServerLevel;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
-import gregtech.content.data.GregTechTags;
 import gregtech.platform.ModelValues;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -309,24 +309,24 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
     }
     @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) { return itemView(side); }
     @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return fluidView(side); }
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {var o=owner();return o==null?List.of():o.portEnergyTypes(role).stream().filter(t ->
+    @Override public Collection<EnergyType> getEnergyTypes(Direction side) {var o=owner();return o==null?List.of():o.portEnergyTypes(role).stream().filter(t ->
             o.emitsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side)
             ||o.acceptsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side)).toList();}
-    @Override public boolean isEnergyType(GregTechTags.Tag t,Direction side,boolean emitting) {var o=owner();return o!=null&&(emitting?o.emitsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side):o.acceptsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side));}
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag t,Direction side,boolean theoretical) {var o=owner();return isEnergyType(t,side,false)&&o!=null&&o.isStructureOk();}
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag t,Direction side,boolean theoretical) {var o=owner();return o!=null&&o.emitsPortEnergy(role,t)&&o.isStructureOk()&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side);}
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag t,Direction side) {var o=owner();return o!=null&&isEnergyType(t,side,false)?o.portEnergyInputRecommended(role,t):0;}
-    @Override public long getEnergySizeInputMin(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyInputMin(role,t);}
-    @Override public long getEnergySizeInputMax(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyInputMax(role,t);}
-    @Override public void onInsufficientEnergy(GregTechTags.Tag type, Direction side) {
+    @Override public boolean isEnergyType(EnergyType t,Direction side,boolean emitting) {var o=owner();return o!=null&&(emitting?o.emitsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side):o.acceptsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side));}
+    @Override public boolean isEnergyAcceptingFrom(EnergyType t,Direction side,boolean theoretical) {var o=owner();return isEnergyType(t,side,false)&&o!=null&&o.isStructureOk();}
+    @Override public boolean isEnergyEmittingTo(EnergyType t,Direction side,boolean theoretical) {var o=owner();return o!=null&&o.emitsPortEnergy(role,t)&&o.isStructureOk()&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side);}
+    @Override public long getEnergySizeInputRecommended(EnergyType t,Direction side) {var o=owner();return o!=null&&isEnergyType(t,side,false)?o.portEnergyInputRecommended(role,t):0;}
+    @Override public long getEnergySizeInputMin(EnergyType t,Direction side) {var o=owner();return o==null?0:o.portEnergyInputMin(role,t);}
+    @Override public long getEnergySizeInputMax(EnergyType t,Direction side) {var o=owner();return o==null?0:o.portEnergyInputMax(role,t);}
+    @Override public void onInsufficientEnergy(EnergyType type, Direction side) {
         if (owner() instanceof gregtech.engine.energy.IEnergyBlock target) target.onInsufficientEnergy(type, null);
     }
-    @Override public long getEnergySizeOutputRecommended(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyOutputSize(role,t);}
-    @Override public long getEnergyOffered(GregTechTags.Tag t,Direction side,long size) {return 0;}
-    @Override public long getEnergyDemanded(GregTechTags.Tag t,Direction side,long size) {var o=owner();return o!=null&&isEnergyAcceptingFrom(t,side,false)?o.portEnergyDemanded(role,t,size):0;}
-    @Override public long getEnergyStored(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyStored(role,t);}
-    @Override public long getEnergyCapacity(GregTechTags.Tag t,Direction side) {var o=owner();return o==null?0:o.portEnergyCapacity(role,t);}
-    @Override public long doInject(GregTechTags.Tag t,Direction side,long size,long amount,boolean execute) {var o=owner();return o!=null&&o.isStructureOk()&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side)?o.injectPortEnergy(role,t,portFace(o,side),size,amount,execute):0;}
+    @Override public long getEnergySizeOutputRecommended(EnergyType t,Direction side) {var o=owner();return o==null?0:o.portEnergyOutputSize(role,t);}
+    @Override public long getEnergyOffered(EnergyType t,Direction side,long size) {return 0;}
+    @Override public long getEnergyDemanded(EnergyType t,Direction side,long size) {var o=owner();return o!=null&&isEnergyAcceptingFrom(t,side,false)?o.portEnergyDemanded(role,t,size):0;}
+    @Override public long getEnergyStored(EnergyType t,Direction side) {var o=owner();return o==null?0:o.portEnergyStored(role,t);}
+    @Override public long getEnergyCapacity(EnergyType t,Direction side) {var o=owner();return o==null?0:o.portEnergyCapacity(role,t);}
+    @Override public long doInject(EnergyType t,Direction side,long size,long amount,boolean execute) {var o=owner();return o!=null&&o.isStructureOk()&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT,side)?o.injectPortEnergy(role,t,portFace(o,side),size,amount,execute):0;}
 
     @Override
     protected ModelValues buildModelData() {

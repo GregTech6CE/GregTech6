@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
-import gregtech.content.data.GregTechTags;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -20,7 +20,7 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
         super(type, pos, state);
     }
 
-    protected abstract GregTechTags.Tag energyType();
+    protected abstract EnergyType energyType();
 
     public abstract void tick();
 
@@ -51,7 +51,7 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
 
     /** Short name of the accepted energy type, e.g. {@code EU} or {@code KU}. */
     public String energyUnit() {
-        return energyType().getShortName();
+        return energyType().name();
     }
 
     /** True while the tool is visibly working; drives the shared three-state row. */
@@ -69,39 +69,39 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == energyType();
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(energyType());
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return isEnergyType(type, side, false) && (theoretical || !stopped) && acceptsSide(side);
     }
 
     protected abstract boolean acceptsSide(Direction side);
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return isEnergyAcceptingFrom(type, side, false) ? 1 : 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return input();
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 

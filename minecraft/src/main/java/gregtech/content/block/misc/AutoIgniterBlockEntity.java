@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.tool.PoweredToolTarget;
 import javax.annotation.Nullable;
@@ -19,7 +20,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
     }
 
     @Override
-    protected GregTechTags.Tag energyType() {
+    protected EnergyType energyType() {
         return GregTechTags.Energy.EU;
     }
 
@@ -29,7 +30,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size <= 0 || amount <= 0) return 0;
         if (execute) {
             if (gregtech.content.tool.AutomaticToolRules.overvoltage(size, input())) {

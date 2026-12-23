@@ -1,5 +1,6 @@
 package gregtech.engine.multiblock;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.*;
 import gregtech.content.multiblock.LargeMachineLayouts;
@@ -26,7 +27,7 @@ public final class StructurePortHandlers {
     private StructurePortHandlers() {}
 
     /** Returns accepted packets; the controller retains responsibility for its energy accounting. */
-    public static long emitEnergy(TrackedMultiblock machine, gregtech.content.data.GregTechTags.Tag type, long size, long amount) {
+    public static long emitEnergy(TrackedMultiblock machine, EnergyType type, long size, long amount) {
         var entity = machine.trackedEntity();
         var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(entity);
         if (tracker == null || entity.isRemoved() || amount <= 0) return 0;
@@ -42,7 +43,7 @@ public final class StructurePortHandlers {
 
     /** Explicit face variant lets native machines retain their GT6 output ordering. */
     public static long emitEnergy(TrackedMultiblock machine, net.minecraft.core.BlockPos position,
-                                  net.minecraft.core.Direction side, gregtech.content.data.GregTechTags.Tag type,
+                                  net.minecraft.core.Direction side, EnergyType type,
                                   long size, long amount) {
         var entity = machine.trackedEntity();
         var level = entity.getLevel();

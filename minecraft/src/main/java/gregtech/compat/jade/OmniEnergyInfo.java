@@ -107,7 +107,7 @@ final class OmniEnergyInfo {
                     node.getEnergySizeOutputRecommended(output, null),
                     node.getEnergySizeOutputMin(output, null),
                     node.getEnergySizeOutputMax(output, null),
-                    output.getShortName());
+                    output.name());
         } else {
             appendNodeConversion(info, node, spec);
         }
@@ -164,7 +164,7 @@ final class OmniEnergyInfo {
         EnergyRateText.efficiency(info, efficiency);
         long capacity = node.getEnergyCapacity(input, null);
         if (capacity > 0 && spec.kind() != Kind.TURBINE) {
-            info.detail("buffer", node.stored(), capacity, input.getShortName());
+            info.detail("buffer", node.stored(), capacity, input.name());
         }
     }
 }

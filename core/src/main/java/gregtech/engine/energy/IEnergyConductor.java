@@ -1,15 +1,15 @@
 package gregtech.engine.energy;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 
 /** Metadata for energy conductors (GT6 {@code ITileEntityEnergyDataConductor}). */
 public interface IEnergyConductor {
 
-    boolean isEnergyConducting(GregTechTags.Tag energyType);
+    boolean isEnergyConducting(EnergyType energyType);
 
-    long getEnergyMaxSize(GregTechTags.Tag energyType);
+    long getEnergyMaxSize(EnergyType energyType);
 
-    long getEnergyMaxPackets(GregTechTags.Tag energyType);
+    long getEnergyMaxPackets(EnergyType energyType);
 
-    long getEnergyLossPerMeter(GregTechTags.Tag energyType);
+    long getEnergyLossPerMeter(EnergyType energyType);
 }

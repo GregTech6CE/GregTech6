@@ -1,6 +1,7 @@
 /* Derived from GregTech-6 Team MultiTileEntitySmeltery.doInject; LGPL-3.0-or-later. */
 package gregtech.engine.machine.crucible;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.GregTechTags;
 import java.math.BigInteger;
@@ -10,11 +11,11 @@ import java.util.List;
 public final class CrucibleEnergyRules {
     private CrucibleEnergyRules() {}
 
-    public static final List<GregTechTags.Tag> INPUTS = List.of(
+    public static final List<EnergyType> INPUTS = List.of(
             GregTechTags.Energy.KU, GregTechTags.Energy.HU,
             GregTechTags.Energy.CU, GregTechTags.Energy.VIS_IGNIS);
 
-    public static boolean accepts(GregTechTags.Tag type) {
+    public static boolean accepts(EnergyType type) {
         return INPUTS.contains(type);
     }
 

@@ -2,6 +2,7 @@
  * MultiTileEntityLargeHeatExchanger: source defaults and bounded fuel-loop arithmetic. */
 package gregtech.engine.multiblock;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import java.math.BigInteger;
@@ -16,7 +17,7 @@ public final class HeatExchangerRules {
             efficiency = Math.max(0, Math.min(10000, efficiency));
         }
 
-        public GregTechTags.Tag energyType() {
+        public EnergyType energyType() {
             return GregTechTags.Energy.byId(energyId);
         }
 
@@ -37,7 +38,7 @@ public final class HeatExchangerRules {
             OriginalGeneratorParameters.HEAT_EXCHANGER_RATE,
             10000,
             "gt.recipe.fuels.hot",
-            GregTechTags.Energy.HU.getId());
+            GregTechTags.Energy.id(EnergyType.HU));
 
     public static long multiple(long value, int factor) {
         return value > Long.MAX_VALUE / factor ? Long.MAX_VALUE : Math.max(0, value) * factor;

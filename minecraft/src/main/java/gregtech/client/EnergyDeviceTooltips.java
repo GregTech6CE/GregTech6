@@ -3,6 +3,7 @@
  * and the battery box / solar / bidirectional converter tooltip chains. */
 package gregtech.client;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.OriginalEnergyDeviceTooltipData;
 import gregtech.content.machine.OriginalFunctionalTooltipData;
@@ -99,7 +100,7 @@ public final class EnergyDeviceTooltips {
 
     public static Component energyLine(
             OriginalEnergyDeviceTooltipData.Stats stats,
-            GregTechTags.Tag type,
+            EnergyType type,
             String faceKey,
             boolean emitting,
             boolean alwaysShowRange) {

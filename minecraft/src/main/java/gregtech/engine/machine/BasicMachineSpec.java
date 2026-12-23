@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.addon.AddonLimits;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.material.GTMaterial;
@@ -38,8 +39,9 @@ public record BasicMachineSpec(
     /** Effective packet limits, with the declaration flag used by large recipe controllers. */
     public record InputRange(long min, long max, boolean declared) {}
 
-    public record Energy(String type, int tier, long inputPerTick, long outputPerTick, InputRange range) {
+    public record Energy(EnergyType type, int tier, long inputPerTick, long outputPerTick, InputRange range) {
         public Energy {
+            EnergyType.known(type);
             Objects.requireNonNull(range, "Machine input range");
         }
     }
@@ -80,13 +82,7 @@ public record BasicMachineSpec(
 
     /** Optional second input. Startup charging uses the recipe's special value. */
     public record AuxiliaryEnergy(
-            GregTechTags.Tag type,
-            long inputPerTick,
-            long min,
-            long max,
-            long capacity,
-            int faceMask,
-            boolean startup) {
+            EnergyType type, long inputPerTick, long min, long max, long capacity, int faceMask, boolean startup) {
         public AuxiliaryEnergy {
             Objects.requireNonNull(type, "Auxiliary energy type");
         }
@@ -102,7 +98,6 @@ public record BasicMachineSpec(
         Objects.requireNonNull(energy, "Machine energy");
         Objects.requireNonNull(processing, "Machine processing");
         Objects.requireNonNull(layout, "Machine layout");
-        requireEnergy(energy.type());
         if (energy.tier() < 1
                 || processing.parallelLimit() < 1
                 || energy.inputPerTick() < 0
@@ -158,7 +153,7 @@ public record BasicMachineSpec(
     public static BasicMachineSpec builtIn(BasicMachineParameters parameters, RecipeMap recipeMap) {
         String machineName = parameters.machineName();
         var profile = parameters.energy();
-        String energyType = profile.type().name();
+        EnergyType energyType = profile.type();
         int tier = profile.tier();
         var range = new InputRange(profile.energyInMin(), profile.energyInMax(), false);
         var energy = new Energy(energyType, tier, profile.energyIn(), profile.energyOut(), range);
@@ -218,10 +213,10 @@ public record BasicMachineSpec(
     }
 
     /** Cheap overclocking without marking the value as an addon declaration. */
-    private static boolean builtInCheapOverclocking(String machineName, int tier, String energyType) {
+    private static boolean builtInCheapOverclocking(String machineName, int tier, EnergyType energyType) {
         var kind = builtInController(machineName);
         if (kind == MachineControllerKind.COMPACT_MATTER) return true;
-        if (usesLargeBuiltinProcessing(machineName, kind)) return !"TU".equals(energyType);
+        if (usesLargeBuiltinProcessing(machineName, kind)) return !energyType.time();
         return OriginalBasicMachineRules.cheapOverclocking(machineName, tier);
     }
 
@@ -229,9 +224,9 @@ public record BasicMachineSpec(
      * Parallel-duration flag the block entity uses today. Large controllers, including the cryo
      * tower, follow “not TU”. A single block uses its original row, or true when it has none.
      */
-    private static boolean builtInParallelScalesDuration(String machineName, int tier, String energyType) {
+    private static boolean builtInParallelScalesDuration(String machineName, int tier, EnergyType energyType) {
         var kind = builtInController(machineName);
-        if (usesLargeBuiltinProcessing(machineName, kind)) return !"TU".equals(energyType);
+        if (usesLargeBuiltinProcessing(machineName, kind)) return !energyType.time();
         return BasicMachineCatalog.parallelScalesDuration(machineName, tier);
     }
 
@@ -284,13 +279,6 @@ public record BasicMachineSpec(
         return List.copyOf(sources);
     }
 
-    private static GregTechTags.Tag requireEnergy(String shortName) {
-        return GregTechTags.Energy.ALL.stream()
-                .filter(t -> t.getShortName().equalsIgnoreCase(shortName))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown machine energy type: " + shortName));
-    }
-
     public GTMaterial material() {
         return casing.material();
     }
@@ -304,7 +292,7 @@ public record BasicMachineSpec(
     }
 
     public String energyType() {
-        return energy.type();
+        return energy.type().name();
     }
 
     public int tier() {
@@ -327,8 +315,8 @@ public record BasicMachineSpec(
         return energy.range().max();
     }
 
-    public GregTechTags.Tag energyTag() {
-        return requireEnergy(energy.type());
+    public EnergyType energyTag() {
+        return energy.type();
     }
 
     public int parallelLimit() {

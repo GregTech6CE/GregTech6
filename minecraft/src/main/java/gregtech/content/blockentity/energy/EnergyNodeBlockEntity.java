@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
@@ -372,7 +373,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         return batteryCapacityOf(stack, GregTechTags.Energy.EU);
     }
 
-    public static long batteryCapacityOf(ItemStack stack, GregTechTags.Tag type) {
+    public static long batteryCapacityOf(ItemStack stack, EnergyType type) {
         return BatteryBoxInventory.capacityOf(stack, type);
     }
 
@@ -533,7 +534,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         if (level.getGameTime() % 600 == 5 && !conversionPossible && overloadCount > 0) overloadCount--;
     }
 
-    void handleConverterOverload(long packetSize, GregTechTags.Tag energyType) {
+    void handleConverterOverload(long packetSize, EnergyType energyType) {
         if (overloadCount < 100) {
             bufferedInput = 0;
             overloadCount++;
@@ -560,89 +561,89 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     // IEnergyBlock
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return emitting ? behavior.acceptsOutputType(energyType) : behavior.acceptsInputType(energyType);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return behavior.types();
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return behavior.acceptsInputType(energyType) && behavior.acceptsFrom(side, theoretical);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return behavior.acceptsOutputType(energyType) && behavior.emitsTo(energyType, side, theoretical);
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return behavior.acceptsInputType(energyType) ? behavior.inputRate() : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return behavior.recommendedOutput(energyType, side);
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return behavior.minInput(energyType, side);
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return behavior.maxInput(energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return behavior.minOutput(energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return behavior.maxOutput(energyType, side);
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long packetSize) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long packetSize) {
         return behavior.demanded(energyType, side, packetSize);
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long packetSize) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long packetSize) {
         return behavior.offered(energyType, side, packetSize);
     }
 
     @Override
-    public long doInject(GregTechTags.Tag energyType, @Nullable Direction side, long packetSize, long packetCount,
+    public long doInject(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount,
             boolean execute) {
         return behavior.inject(energyType, side, packetSize, packetCount, execute);
     }
 
     @Override
-    public long doExtract(GregTechTags.Tag energyType, @Nullable Direction side, long packetSize, long packetCount,
+    public long doExtract(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount,
             boolean execute) {
         return behavior.extract(energyType, side, packetSize, packetCount, execute);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyCapacitorTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyCapacitorTypes(@Nullable Direction side) {
         return behavior.capacitorTypes(side);
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyStored(EnergyType energyType, @Nullable Direction side) {
         return behavior.energyStored(energyType);
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergyCapacity(EnergyType energyType, @Nullable Direction side) {
         return behavior.energyCapacity(energyType);
     }
 
@@ -658,7 +659,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         return behavior.control();
     }
 
-    Collection<GregTechTags.Tag> defaultCapacitorTypes(@Nullable Direction side) {
+    Collection<EnergyType> defaultCapacitorTypes(@Nullable Direction side) {
         return super.getEnergyCapacitorTypes(side);
     }
 

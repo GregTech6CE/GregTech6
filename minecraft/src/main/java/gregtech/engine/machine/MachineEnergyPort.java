@@ -1,6 +1,6 @@
 package gregtech.engine.machine;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.machine.MachineInputAverage;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -16,19 +16,19 @@ public final class MachineEnergyPort {
         BasicMachineSpec spec();
 
         @Nullable
-        GregTechTags.Tag auxiliaryTag();
+        EnergyType auxiliaryTag();
 
         Level getLevel();
 
         long energyInputMaximum();
 
-        boolean usesAuxiliaryInput(GregTechTags.Tag type, @Nullable Direction side);
+        boolean usesAuxiliaryInput(EnergyType type, @Nullable Direction side);
 
-        boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical);
+        boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical);
 
         void markEnergyDataChanged();
 
-        void overloadEnergy(long size, GregTechTags.Tag type);
+        void overloadEnergy(long size, EnergyType type);
     }
 
     private long stored;
@@ -131,31 +131,29 @@ public final class MachineEnergyPort {
         startup = 0;
     }
 
-    public boolean isEnergyType(Host host, GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(Host host, EnergyType energyType, @Nullable Direction side, boolean emitting) {
         BasicMachineSpec spec = host.spec();
         if (energyType == null || spec == null) return false;
-        return spec.energyType().equalsIgnoreCase(energyType.getShortName())
-                || (host.auxiliaryTag() != null && host.auxiliaryTag() == energyType);
+        return spec.energyTag() == energyType || (host.auxiliaryTag() != null && host.auxiliaryTag() == energyType);
     }
 
-    public Collection<GregTechTags.Tag> getEnergyTypes(Host host, @Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Host host, @Nullable Direction side) {
         BasicMachineSpec spec = host.spec();
         if (spec == null) return Collections.emptyList();
-        var tags = new ArrayList<GregTechTags.Tag>(2);
-        GregTechTags.Tag tag = spec.energyTag();
+        var tags = new ArrayList<EnergyType>(2);
+        EnergyType tag = spec.energyTag();
         if (tag != null) tags.add(tag);
-        GregTechTags.Tag aux = host.auxiliaryTag();
+        EnergyType aux = host.auxiliaryTag();
         if (aux != null && !tags.contains(aux)) tags.add(aux);
         return tags;
     }
 
-    public boolean isEnergyEmittingTo(
-            Host host, GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(Host host, EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return false;
     }
 
     public long doInject(
-            Host host, GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean execute) {
+            Host host, EnergyType energyType, @Nullable Direction side, long size, long amount, boolean execute) {
         if (size == 0 || size == Long.MIN_VALUE || amount <= 0 || !host.isEnergyAcceptingFrom(energyType, side, false))
             return 0;
         long sizeAbs = Math.abs(size);
@@ -189,11 +187,11 @@ public final class MachineEnergyPort {
     }
 
     public long doExtract(
-            Host host, GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean execute) {
+            Host host, EnergyType energyType, @Nullable Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
-    public long getEnergyDemanded(Host host, GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(Host host, EnergyType energyType, @Nullable Direction side, long size) {
         if (size == 0 || size == Long.MIN_VALUE || !host.isEnergyAcceptingFrom(energyType, side, false)) return 0;
         if (host.usesAuxiliaryInput(energyType, side))
             return BasicMachineEnergy.demanded(
@@ -201,37 +199,37 @@ public final class MachineEnergyPort {
         return BasicMachineEnergy.demanded(stored, host.energyInputMaximum(), size);
     }
 
-    public long getEnergyOffered(Host host, GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(Host host, EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
-    public long getEnergySizeInputRecommended(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(Host host, EnergyType energyType, @Nullable Direction side) {
         if (host.usesAuxiliaryInput(energyType, side))
             return host.spec().auxiliaryEnergy().inputPerTick();
         return host.spec() != null ? host.spec().energyIn() : 1;
     }
 
-    public long getEnergySizeInputMin(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(Host host, EnergyType energyType, @Nullable Direction side) {
         if (host.usesAuxiliaryInput(energyType, side))
             return host.spec().auxiliaryEnergy().min();
         return host.spec() != null ? host.spec().energyInMin() : 1;
     }
 
-    public long getEnergySizeInputMax(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(Host host, EnergyType energyType, @Nullable Direction side) {
         if (host.usesAuxiliaryInput(energyType, side))
             return host.spec().auxiliaryEnergy().max();
         return host.spec() != null ? host.energyInputMaximum() : 1;
     }
 
-    public long getEnergySizeOutputRecommended(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(Host host, EnergyType energyType, @Nullable Direction side) {
         return 1;
     }
 
-    public long getEnergySizeOutputMin(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(Host host, EnergyType energyType, @Nullable Direction side) {
         return 1;
     }
 
-    public long getEnergySizeOutputMax(Host host, GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(Host host, EnergyType energyType, @Nullable Direction side) {
         return 1;
     }
 }

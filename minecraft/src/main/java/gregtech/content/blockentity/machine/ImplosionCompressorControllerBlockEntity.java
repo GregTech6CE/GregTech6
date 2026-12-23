@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.multiblock.*;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
@@ -89,5 +90,5 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     @Override public IItemHandler portItems(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ITEM_IO ? gregtech.engine.capability.BlockCapabilities.itemHandler(this, null) : null;
     }
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type,Direction side,boolean theoretical) { return false; }
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type,Direction side,boolean theoretical) { return false; }
 }

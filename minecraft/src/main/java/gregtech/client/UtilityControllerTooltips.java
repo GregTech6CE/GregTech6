@@ -55,8 +55,8 @@ public final class UtilityControllerTooltips {
     private static Component heatUnit(gregtech.engine.multiblock.HeatExchangerRules.Settings settings) {
         var type = settings.energyType();
         if (type == null) return Component.literal(settings.energyId()).withStyle(ChatFormatting.WHITE);
-        var color = EnergyText.color(type.getShortName());
-        return Component.translatable("gt.td.short." + type.getId().toLowerCase(java.util.Locale.ROOT))
+        var color = EnergyText.color(type.name());
+        return Component.translatable("gt.td.short." + settings.energyId().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(color);
     }
 

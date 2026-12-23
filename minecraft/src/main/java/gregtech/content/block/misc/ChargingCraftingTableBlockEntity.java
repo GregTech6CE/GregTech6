@@ -27,32 +27,27 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
         return type != null && !emitting;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return GregTechTags.Energy.ALL;
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return !isRemoved() && isEnergyType(type, side, false);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
-        return EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute);
-    }
-
-    @Override
-    public long doInject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         if (level == null || level.isClientSide || isRemoved() || type == null || size == 0 || size == Long.MIN_VALUE
                 || amount <= 0) return 0;
         long accepted = 0;
@@ -70,47 +65,47 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         return doEnergyInjection(type, side, size, Long.MAX_VALUE, false);
     }
 
     @Override
-    public long doEnergyExtraction(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    public long doEnergyExtraction(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, @Nullable Direction side) {
         return 1;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, @Nullable Direction side) {
         return Long.MAX_VALUE;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
         return Long.MAX_VALUE;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
         return 0;
     }
     private final IEnergyStorage fluxHandler = new IEnergyStorage() {

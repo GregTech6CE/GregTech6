@@ -1,11 +1,11 @@
 package gregtech.content.blockentity;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
-import gregtech.content.data.GregTechTags;
-import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
 import java.util.Collection;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -83,62 +83,32 @@ public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEner
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return EnergyBlockDefaults.isEnergyEmittingTo(this, energyType, side, theoretical);
-    }
-
-    @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
-        return EnergyBlockDefaults.isEnergyAcceptingFrom(this, energyType, side, theoretical);
-    }
-
-    @Override
     public synchronized long doEnergyInjection(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        return EnergyBlockDefaults.doEnergyInjection(this, energyType, side, size, amount, doInject);
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+        return IEnergyBlock.super.doEnergyInjection(energyType, side, size, amount, doInject);
     }
 
     @Override
     public synchronized long doEnergyExtraction(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
-        return EnergyBlockDefaults.doEnergyExtraction(this, energyType, side, size, amount, doExtract);
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+        return IEnergyBlock.super.doEnergyExtraction(energyType, side, size, amount, doExtract);
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeOutputMin(this, energyType, side);
-    }
-
-    @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeOutputMax(this, energyType, side);
-    }
-
-    @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeInputMin(this, energyType, side);
-    }
-
-    @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeInputMax(this, energyType, side);
-    }
-
-    @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        return EnergyBlockDefaults.emptyTypes();
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        return List.of();
     }
 
     /** Capacitor discovery follows actual storage implementations, not input/output conversion. */
     @Override
-    public Collection<GregTechTags.Tag> getEnergyCapacitorTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyCapacitorTypes(@Nullable Direction side) {
         return getEnergyTypes(side).stream()
                 .filter(type -> getEnergyCapacity(type, side) > 0)
                 .toList();
     }
 
     @Override
-    public boolean isEnergyCapacitorType(GregTechTags.Tag type, @Nullable Direction side) {
+    public boolean isEnergyCapacitorType(EnergyType type, @Nullable Direction side) {
         return getEnergyCapacitorTypes(side).contains(type);
     }
 

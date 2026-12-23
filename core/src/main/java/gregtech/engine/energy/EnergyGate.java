@@ -18,6 +18,7 @@
  */
 package gregtech.engine.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import java.util.function.LongSupplier;
 
@@ -42,7 +43,7 @@ public final class EnergyGate {
 
     /** Upstream TileEntityBase01Root (doEnergyInjection gate). */
     public static long gateInjection(
-            GregTechTags.Tag aEnergyType,
+            EnergyType aEnergyType,
             boolean aAccepting,
             long aSize,
             long aInputMin,
@@ -56,7 +57,7 @@ public final class EnergyGate {
 
     /** Upstream TileEntityBase01Root (doEnergyExtraction gate). */
     public static long gateExtraction(
-            GregTechTags.Tag aEnergyType,
+            EnergyType aEnergyType,
             boolean aEmitting,
             long aSize,
             long aOutputMin,

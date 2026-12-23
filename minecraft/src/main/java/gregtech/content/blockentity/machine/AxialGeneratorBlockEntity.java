@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.multiblock.*;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
@@ -188,7 +189,7 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
         super.setRemoved();
     }
 
-    protected GregTechTags.Tag outputType() {
+    protected EnergyType outputType() {
         return grade().steam() ? GregTechTags.Energy.RU : GregTechTags.Energy.EU;
     }
 
@@ -218,73 +219,73 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
     }
 
     @Override
-    public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_OUTPUT ? List.of(outputType()) : List.of();
     }
 
     @Override
-    public boolean emitsPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public boolean emitsPortEnergy(MultiblockLayout.Role role, EnergyType type) {
         return role == MultiblockLayout.Role.ENERGY_OUTPUT && type == outputType();
     }
 
     @Override
-    public long portEnergyOutputSize(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyOutputSize(MultiblockLayout.Role role, EnergyType type) {
         return emitsPortEnergy(role, type) ? grade().output() : 0;
     }
     // Output is exclusively pushed at the rear port: no second extractable buffer at the main housing.
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return false;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of();
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return type == outputType() ? grade().output() : 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return 0;
     }
     @Override

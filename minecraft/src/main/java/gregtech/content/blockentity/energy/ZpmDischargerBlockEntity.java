@@ -1,4 +1,5 @@
 package gregtech.content.blockentity.energy;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.energy.ZpmEnergy;
@@ -69,7 +70,7 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
 
     public boolean stopped(){return stopped;}
     public void toggleStopped(){stopped=!stopped;setChanged();}
-    public GregTechTags.Tag outputType(){return ((ZpmDischargerBlock)getBlockState().getBlock()).electric()?GregTechTags.Energy.EU:GregTechTags.Energy.QU;}
+    public EnergyType outputType(){return ((ZpmDischargerBlock)getBlockState().getBlock()).electric()?GregTechTags.Energy.EU:GregTechTags.Energy.QU;}
     private Direction front(){return getBlockState().getValue(ZpmDischargerBlock.FACING);}
     public long totalEnergy(){return buffer+ZpmEnergy.stored(inventory.getStackInSlot(0));}
     public void tick(){
@@ -92,19 +93,19 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
             level.setBlockAndUpdate(worldPosition,state.setValue(ZpmDischargerBlock.ACTIVE,active).setValue(ZpmDischargerBlock.LOADED,loaded));
         if (hadOutput) MachineEnvironmentalChecks.tick(this);
     }
-    @Override public boolean isEnergyType(GregTechTags.Tag t,Direction side,boolean emitting){return emitting&&t==outputType();}
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side){return List.of(outputType());}
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag t,Direction s,boolean theoretical){return false;}
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag t,Direction s,boolean theoretical){return t==outputType()&&(s==null||s==front())&&(theoretical||!stopped);}
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag t,Direction s){return 0;}
-    @Override public long getEnergySizeOutputRecommended(GregTechTags.Tag t,Direction s){return ZpmEnergy.PACKET;}
-    @Override public long getEnergySizeOutputMin(GregTechTags.Tag t,Direction s){return ZpmEnergy.PACKET;}
-    @Override public long getEnergySizeOutputMax(GregTechTags.Tag t,Direction s){return ZpmEnergy.PACKET;}
-    @Override public long getEnergyDemanded(GregTechTags.Tag t,Direction s,long size){return 0;}
-    @Override public long getEnergyOffered(GregTechTags.Tag t,Direction s,long size){return 0;}
-    @Override public Collection<GregTechTags.Tag> getEnergyCapacitorTypes(Direction side){return List.of(GregTechTags.Energy.QU);}
-    @Override public long getEnergyStored(GregTechTags.Tag t,Direction s){return t==GregTechTags.Energy.QU?totalEnergy():0;}
-    @Override public long getEnergyCapacity(GregTechTags.Tag t,Direction s){return t==GregTechTags.Energy.QU?ZpmEnergy.CAPACITY+ZpmEnergy.PACKET*320:0;}
+    @Override public boolean isEnergyType(EnergyType t,Direction side,boolean emitting){return emitting&&t==outputType();}
+    @Override public Collection<EnergyType> getEnergyTypes(Direction side){return List.of(outputType());}
+    @Override public boolean isEnergyAcceptingFrom(EnergyType t,Direction s,boolean theoretical){return false;}
+    @Override public boolean isEnergyEmittingTo(EnergyType t,Direction s,boolean theoretical){return t==outputType()&&(s==null||s==front())&&(theoretical||!stopped);}
+    @Override public long getEnergySizeInputRecommended(EnergyType t,Direction s){return 0;}
+    @Override public long getEnergySizeOutputRecommended(EnergyType t,Direction s){return ZpmEnergy.PACKET;}
+    @Override public long getEnergySizeOutputMin(EnergyType t,Direction s){return ZpmEnergy.PACKET;}
+    @Override public long getEnergySizeOutputMax(EnergyType t,Direction s){return ZpmEnergy.PACKET;}
+    @Override public long getEnergyDemanded(EnergyType t,Direction s,long size){return 0;}
+    @Override public long getEnergyOffered(EnergyType t,Direction s,long size){return 0;}
+    @Override public Collection<EnergyType> getEnergyCapacitorTypes(Direction side){return List.of(GregTechTags.Energy.QU);}
+    @Override public long getEnergyStored(EnergyType t,Direction s){return t==GregTechTags.Energy.QU?totalEnergy():0;}
+    @Override public long getEnergyCapacity(EnergyType t,Direction s){return t==GregTechTags.Energy.QU?ZpmEnergy.CAPACITY+ZpmEnergy.PACKET*320:0;}
     @Override
     protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
         return inventory;

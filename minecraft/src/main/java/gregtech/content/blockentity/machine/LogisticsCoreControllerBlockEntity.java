@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.PartBindings;
@@ -271,62 +272,62 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
 
     /** Original doInject accepts EU on every controller face as well as the bound walls. */
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(GregTechTags.Energy.EU);
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == GregTechTags.Energy.EU;
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return isEnergyType(type, side, false);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return type == GregTechTags.Energy.EU ? 1024 : 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? 256 : 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? 512 : 0;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? 1024 : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? energy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? energyCapacity() : 0;
     }
 
@@ -335,7 +336,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (type != GregTechTags.Energy.EU) return 0;
         isStructureOk();
         return injectEU(size, amount, execute);
@@ -347,43 +348,43 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     @Override
-    public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_INPUT ? List.of(GregTechTags.Energy.EU) : List.of();
     }
 
     @Override
-    public long portEnergyInputMin(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMin(MultiblockLayout.Role role, EnergyType type) {
         return acceptsEU(role, type) ? 256 : 0;
     }
 
     @Override
-    public long portEnergyInputRecommended(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputRecommended(MultiblockLayout.Role role, EnergyType type) {
         return acceptsEU(role, type) ? 512 : 0;
     }
 
     @Override
-    public long portEnergyInputMax(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMax(MultiblockLayout.Role role, EnergyType type) {
         return acceptsEU(role, type) ? 1024 : 0;
     }
 
     @Override
-    public long portEnergyStored(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
         return acceptsEU(role, type) ? energy : 0;
     }
 
     @Override
-    public long portEnergyCapacity(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
         return acceptsEU(role, type) && processors != null ? processors.energyCapacity() : 0;
     }
 
     @Override
-    public long portEnergyDemanded(MultiblockLayout.Role role, GregTechTags.Tag type, long size) {
+    public long portEnergyDemanded(MultiblockLayout.Role role, EnergyType type, long size) {
         // GT6 getEnergyDemanded returns the fixed value 1024, even near its nominal capacity.
         return acceptsEU(role, type) && size > 0 && processors != null ? 1024 : 0;
     }
 
     @Override
-    public long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type,
+    public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type,
             long size, long amount, boolean execute) {
         if (!acceptsEU(role, type) || !isStructureOk()) return 0;
         return injectEU(size, amount, execute);
@@ -399,7 +400,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
         return plan.accepted();
     }
 
-    private static boolean acceptsEU(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    private static boolean acceptsEU(MultiblockLayout.Role role, EnergyType type) {
         return role == MultiblockLayout.Role.ENERGY_INPUT && type == GregTechTags.Energy.EU;
     }
 

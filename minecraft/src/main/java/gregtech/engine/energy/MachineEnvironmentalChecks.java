@@ -1,6 +1,7 @@
 package gregtech.engine.energy;
 
 import gregtech.GregTechConfig;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalRules.Hazard;
@@ -69,7 +70,7 @@ public final class MachineEnvironmentalChecks {
 
         BlockPos origin = machine.getBlockPos();
         RandomSource random = world.random();
-        for (GregTechTags.Tag type : energy.getEnergyTypes(null)) {
+        for (EnergyType type : energy.getEnergyTypes(null)) {
             if (rules.active(Hazard.FIRE) && GregTechTags.Energy.ALL_WEAK_TO_FIRE.contains(type)) {
                 for (Direction side : Direction.values()) {
                     if (energy.isFireProof(side)) continue;
@@ -115,7 +116,7 @@ public final class MachineEnvironmentalChecks {
     }
 
     private static boolean trigger(
-            BlockEntity machine, GregTechTags.Tag type, Hazard hazard, RuleState rules, DamageAction damage) {
+            BlockEntity machine, EnergyType type, Hazard hazard, RuleState rules, DamageAction damage) {
         float power = rules.power(hazard, GregTechTags.Energy.ALL_EXPLODING.contains(type));
         if (power <= 0.0F) return true;
         damage.apply(machine, power);

@@ -154,14 +154,14 @@ public class EnergyNodeBlock extends GTDirectionalBlock
                     spec, data.getBoolean("gt.inverted"), getExplosionResistance(), tooltip);
             return;
         }
-        String outUnit = spec.outType().getShortName();
+        String outUnit = spec.outType().name();
         switch (spec.kind()) {
             case MAGNET -> {
                 tooltip.add(gregtech.client.TooltipHelper.energyInLine(
                         spec.inputRate(),
                         spec.inputRate(),
                         spec.inputRate() * 2,
-                        spec.inType().getShortName(),
+                        spec.inType().name(),
                         Component.translatable("gt.lang.face.sides").getString()));
                 tooltip.add(gregtech.client.TooltipHelper.energyOutLine(spec.outputRate(), outUnit)
                         .append(Component.literal(" (+ ")
@@ -199,7 +199,7 @@ public class EnergyNodeBlock extends GTDirectionalBlock
                         spec.inputRate(),
                         spec.inputRate(),
                         spec.inputRate(),
-                        spec.inType().getShortName(),
+                        spec.inType().name(),
                         Component.translatable(
                                         (rotationTransformer || electricTransformer)
                                                 ? "gt.lang.face.front"

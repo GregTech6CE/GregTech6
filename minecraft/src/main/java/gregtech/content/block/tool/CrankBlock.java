@@ -1,9 +1,9 @@
 package gregtech.content.block.tool;
 
+import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.content.block.GTDirectionalBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -182,7 +182,7 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
         BlockPos mount = pos.relative(handle.getOpposite());
         if (!level.hasChunkAt(mount)) return;
         var target = level.getBlockEntity(mount);
-        long accepted = EnergyBlockViews.view(target) == null
+        long accepted = !(target instanceof EnergyBlock)
                 ? 0
                 : EnergyTransfer.insertEnergyInto(
                         GregTechTags.Energy.RU,

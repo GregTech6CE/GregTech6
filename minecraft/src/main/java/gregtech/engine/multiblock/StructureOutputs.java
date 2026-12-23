@@ -1,10 +1,10 @@
 package gregtech.engine.multiblock;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.PortRule;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.cover.ComponentCoverAccess;
@@ -185,7 +185,7 @@ public final class StructureOutputs {
     }
 
     /** Energy accounting (including deliberate GT6 dissipation) remains with the converter. */
-    public static long energy(TrackedMultiblock machine, StructureOutput output, GregTechTags.Tag type, long size, long packets) {
+    public static long energy(TrackedMultiblock machine, StructureOutput output, EnergyType type, long size, long packets) {
         if (output.channel() != PortChannel.ENERGY_OUTPUT) throw new IllegalArgumentException("Not an energy outlet");
         Outlet outlet = resolve(machine, output);
         if (outlet == null || packets <= 0) return 0;

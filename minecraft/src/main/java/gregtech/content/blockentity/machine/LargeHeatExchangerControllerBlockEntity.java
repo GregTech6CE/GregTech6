@@ -2,6 +2,7 @@
  * Source LargeHeatExchanger settings, fluid storage and eight-outlet cycle. */
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.HeatExchangerData;
 import gregtech.engine.multiblock.HeatExchangerRules;
@@ -393,62 +394,62 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         return this;
     }
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return emitting && type != null && type == settings.energyType();
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return (side == null || side == Direction.UP) && super.isEnergyEmittingTo(type, side, theoretical);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return settings.energyType() == null ? List.of() : List.of(settings.energyType());
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return settings.rate();
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, Direction side) {
         return settings.rate();
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, Direction side) {
         return settings.rate();
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return Math.min(settings.rate(), heat);
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type != null && type == settings.energyType() ? heat : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type != null && type == settings.energyType() ? settings.bufferTarget() : 0;
     }
     @Override

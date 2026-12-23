@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.tool.PoweredToolTarget;
 import javax.annotation.Nullable;
@@ -23,7 +24,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
     }
 
     @Override
-    protected GregTechTags.Tag energyType() {
+    protected EnergyType energyType() {
         return GregTechTags.Energy.KU;
     }
 
@@ -33,12 +34,12 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity {
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return Math.max(1, input() / 8);
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         if (execute) {
             if (size > 0) {

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
@@ -142,14 +143,14 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity implements 
         return portFuelTank(tank, input(role), output(role));
     }
 
-    @Override public java.util.Collection<gregtech.content.data.GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    @Override public java.util.Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role != null && role.allows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT) && energyType() != null
                 ? List.of(energyType()) : List.of();
     }
-    @Override public boolean emitsPortEnergy(MultiblockLayout.Role role, gregtech.content.data.GregTechTags.Tag type) {
+    @Override public boolean emitsPortEnergy(MultiblockLayout.Role role, EnergyType type) {
         return portEnergyTypes(role).contains(type);
     }
-    @Override public long portEnergyOutputSize(MultiblockLayout.Role role, gregtech.content.data.GregTechTags.Tag type) {
+    @Override public long portEnergyOutputSize(MultiblockLayout.Role role, EnergyType type) {
         return emitsPortEnergy(role, type) ? declaration().output().perTick() : 0;
     }
     @Override protected long emitGeneratedEnergy(long packet, long packets) {

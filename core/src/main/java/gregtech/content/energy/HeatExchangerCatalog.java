@@ -18,7 +18,7 @@ public final class HeatExchangerCatalog {
 
         public HeatExchangerRules.Settings settings() {
             return new HeatExchangerRules.Settings(
-                    rate, efficiency, "gt.recipe.fuels.hot", gregtech.content.data.GregTechTags.Energy.HU.getId());
+                    rate, efficiency, "gt.recipe.fuels.hot", HeatExchangerRules.DEFAULTS.energyId());
         }
     }
 

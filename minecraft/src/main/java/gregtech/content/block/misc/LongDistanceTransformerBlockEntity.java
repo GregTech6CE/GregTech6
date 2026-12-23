@@ -18,9 +18,9 @@
  */
 package gregtech.content.block.misc;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
-import gregtech.engine.energy.EnergyBlockViews;
-import gregtech.engine.energy.IEnergyBlock;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -189,29 +189,29 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return type == GregTechTags.Energy.EU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(GregTechTags.Energy.EU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.EU
                 && (side == null || side == front())
                 && (theoretical || receiver() != null);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.EU && (side == null || side == front().getOpposite());
     }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (type != GregTechTags.Energy.EU
                 || stopped
                 || size == 0
@@ -251,8 +251,7 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
             var out = receiver.front().getOpposite();
             var pos = receiver.worldPosition.relative(out);
             if (!level.hasChunkAt(pos)) return 0;
-            IEnergyBlock sink = EnergyBlockViews.view(level.getBlockEntity(pos));
-            if (sink != null) {
+            if (level.getBlockEntity(pos) instanceof EnergyBlock sink) {
                 long used = Math.max(
                         0,
                         Math.min(
@@ -275,22 +274,22 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return isEnergyAcceptingFrom(type, side, false) ? Long.MAX_VALUE : 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? voltage() : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return getEnergySizeInputRecommended(type, side);
     }
 

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.machine.FluxEngineSpec;
 import net.minecraft.core.BlockPos;
@@ -35,7 +36,7 @@ public class KineticFluxEngineBlockEntity extends PistonEngineBlockEntity {
     }
 
     @Override
-    protected GregTechTags.Tag inputEnergyType() {
+    protected EnergyType inputEnergyType() {
         return GregTechTags.Energy.RF;
     }
 

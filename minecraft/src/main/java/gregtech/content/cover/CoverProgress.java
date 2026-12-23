@@ -1,5 +1,7 @@
 package gregtech.content.cover;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import net.minecraft.core.Direction;
 
@@ -60,10 +62,8 @@ public final class CoverProgress {
         }
         var items = host.componentItems(side);
         var fluids = host.componentFluids(side);
-        var energy = host.coverOwner() instanceof gregtech.engine.energy.IEnergyBlock block ? block : null;
-        var types = energy == null
-                ? java.util.List.<gregtech.content.data.GregTechTags.Tag>of()
-                : energy.getEnergyCapacitorTypes(side);
+        var energy = host.coverOwner() instanceof EnergyBlock block ? block : null;
+        var types = energy == null ? java.util.List.<EnergyType>of() : energy.getEnergyCapacitorTypes(side);
         if (items == null && fluids == null && types.isEmpty()) return null;
         return new MachineControl() {
             public boolean available() {

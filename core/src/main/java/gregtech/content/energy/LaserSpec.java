@@ -1,5 +1,6 @@
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.*;
 import gregtech.content.data.GregTechTags;
 
@@ -29,7 +30,7 @@ public record LaserSpec(Kind kind, int tier) {
         return 16L << (2 * (tier - 1));
     }
 
-    public GregTechTags.Tag inputType() {
+    public EnergyType inputType() {
         return switch (kind) {
             case ELECTRIC -> GregTechTags.Energy.EU;
             case FLUX -> GregTechTags.Energy.RF;
@@ -37,7 +38,7 @@ public record LaserSpec(Kind kind, int tier) {
         };
     }
 
-    public GregTechTags.Tag outputType() {
+    public EnergyType outputType() {
         return switch (kind) {
             case ELECTRIC, FLUX -> GregTechTags.Energy.LU;
             case ABSORBER -> GregTechTags.Energy.EU;

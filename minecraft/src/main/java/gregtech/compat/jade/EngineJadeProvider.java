@@ -71,8 +71,7 @@ public enum EngineJadeProvider implements IBlockComponentProvider, IServerDataPr
                     be.conversionMeter().averageInput(tick),
                     be.conversionMeter().averageOutput(tick));
             EnergyRateText.efficiency(info, ms.efficiency());
-            info.detail(
-                    "buffer", be.getEnergyStored(input, null), be.getEnergyCapacity(input, null), input.getShortName());
+            info.detail("buffer", be.getEnergyStored(input, null), be.getEnergyCapacity(input, null), input.name());
             info.write(tag);
             return;
         }

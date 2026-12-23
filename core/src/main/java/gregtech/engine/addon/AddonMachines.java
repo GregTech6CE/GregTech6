@@ -23,7 +23,6 @@ import gregtech.api.multiblock.LayoutCell;
 import gregtech.api.multiblock.LayoutRepeat;
 import gregtech.api.multiblock.StructureLayout;
 import gregtech.content.data.FuelRecipeMapDefinitions;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MachineRecipeMapDefinitions;
 import gregtech.content.machine.HostMachineFaces;
 import gregtech.content.multiblock.SharedLargeMachineLayouts;
@@ -268,17 +267,6 @@ public final class AddonMachines {
         return face == null ? -1 : face.index();
     }
 
-    private static GregTechTags.Tag energy(String shortName) {
-        return GregTechTags.Energy.ALL.stream()
-                .filter(tag -> tag.getShortName().equalsIgnoreCase(shortName))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown machine energy type: " + shortName));
-    }
-
-    private static GregTechTags.Tag energy(EnergyType type) {
-        return energy(type.name());
-    }
-
     /** Queues explicit declarations through the same validation as a discovered contributor. */
     public static synchronized void acceptContributor(
             String addonId, List<RecipeTable> tables, List<AddonMachine> machines, List<LayoutPart> parts) {
@@ -444,7 +432,7 @@ public final class AddonMachines {
                             + "' uses unknown material '" + declaration.material() + "'");
                 if (declaration.energyInput() != null) {
                     try {
-                        energy(declaration.energyInput().type());
+                        EnergyType.known(declaration.energyInput().type());
                     } catch (IllegalArgumentException failure) {
                         throw new IllegalStateException(
                                 "Addon '" + submission.addonId + "' structure part '" + name
@@ -620,7 +608,7 @@ public final class AddonMachines {
                     throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + id
                             + "' uses unknown material '" + materialName + "'");
                 try {
-                    energy(declaration.output().type());
+                    EnergyType.known(declaration.output().type());
                 } catch (IllegalArgumentException failure) {
                     throw new IllegalStateException(
                             "Addon '" + submission.addonId + "' machine '" + id + "' uses unknown energy type '"

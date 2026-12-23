@@ -1,5 +1,6 @@
 package gregtech.engine.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.GregTechConstants;
 import gregtech.engine.capability.BlockCapabilities;
@@ -19,7 +20,7 @@ public final class EnergyCompat {
         if (receiver == null || receiver.isRemoved()) return null;
         return BlockCapabilities.energyStorage(receiver, side);
     }
-    private static long fePacketSize(GregTechTags.Tag type, long size) {
+    private static long fePacketSize(EnergyType type, long size) {
         if (size == 0 || size == Long.MIN_VALUE || type == GregTechTags.Energy.KU && size < 0) return 0;
         long magnitude = Math.abs(size);
         int factor = type == GregTechTags.Energy.EU || type == GregTechTags.Energy.KU ? GregTechConstants.RF_PER_EU
@@ -27,7 +28,7 @@ public final class EnergyCompat {
                 : type == GregTechTags.Energy.RF ? 1 : 0;
         return factor == 0 || magnitude > Integer.MAX_VALUE / factor ? 0 : magnitude * factor;
     }
-    public static long insertEnergyInto(GregTechTags.Tag type, @Nullable Direction side, long size, long amount,
+    public static long insertEnergyInto(EnergyType type, @Nullable Direction side, long size, long amount,
                                         BlockEntity receiver) {
         if (amount <= 0 || type == GregTechTags.Energy.EU && !gregtech.GregTechConfig.Rule.EU_AS_RF.enabled()) return 0;
         long packet = fePacketSize(type, size);
@@ -38,7 +39,7 @@ public final class EnergyCompat {
                 ? EnergyBridge.pushPistonStroke(storage::receiveEnergy, packet, amount)
                 : EnergyBridge.pushPacketTrain(storage::receiveEnergy, packet, amount);
     }
-    public static long extractEnergyFrom(GregTechTags.Tag type, @Nullable Direction side, long size, long amount,
+    public static long extractEnergyFrom(EnergyType type, @Nullable Direction side, long size, long amount,
                                          BlockEntity receiver) {
         if (amount <= 0 || type != GregTechTags.Energy.EU || size == Long.MIN_VALUE) return 0;
         IEnergyStorage storage = fePacketSize(type, size) > 0 ? storage(receiver, side) : null;

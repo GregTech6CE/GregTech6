@@ -3,6 +3,7 @@
  * MultiTileEntityBatteryLU8..8192). */
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -76,7 +77,7 @@ public record EnergyCrystalSpec(boolean cyan, int tier) implements PortableBatte
         return cyan ? 0x00FFFF : 0xFF0000;
     }
 
-    public GregTechTags.Tag energyType() {
+    public EnergyType energyType() {
         return GregTechTags.Energy.LU;
     }
 

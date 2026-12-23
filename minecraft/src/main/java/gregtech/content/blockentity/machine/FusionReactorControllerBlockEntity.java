@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureClaims;
@@ -179,26 +180,26 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     @Override public int getProgressPercent(){return duration>0?(int)Math.min(100,100.0*progress/duration):0;}
     public long chargeRemaining(){return chargeRemaining;}
     public long outputEU(){return outputEU;}
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side){return List.of();}
-    @Override public boolean isEnergyType(GregTechTags.Tag type,Direction side,boolean emitting){return false;}
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type,Direction side,boolean theoretical){return false;}
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type,Direction side,boolean theoretical){return false;}
-    @Override public long doInject(GregTechTags.Tag type,Direction side,long size,long amount,boolean execute){return 0;}
-    @Override public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role){return role==MultiblockLayout.Role.ENERGY_INPUT?List.of(GregTechTags.Energy.LU):role==MultiblockLayout.Role.ENERGY_OUTPUT?List.of(GregTechTags.Energy.EU):List.of();}
-    @Override public boolean emitsPortEnergy(MultiblockLayout.Role role,GregTechTags.Tag type){return role==MultiblockLayout.Role.ENERGY_OUTPUT&&type==GregTechTags.Energy.EU;}
-    @Override public long portEnergyOutputSize(MultiblockLayout.Role role,GregTechTags.Tag type){return emitsPortEnergy(role,type)?8192:0;}
+    @Override public Collection<EnergyType> getEnergyTypes(Direction side){return List.of();}
+    @Override public boolean isEnergyType(EnergyType type,Direction side,boolean emitting){return false;}
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type,Direction side,boolean theoretical){return false;}
+    @Override public boolean isEnergyEmittingTo(EnergyType type,Direction side,boolean theoretical){return false;}
+    @Override public long doInject(EnergyType type,Direction side,long size,long amount,boolean execute){return 0;}
+    @Override public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role){return role==MultiblockLayout.Role.ENERGY_INPUT?List.of(GregTechTags.Energy.LU):role==MultiblockLayout.Role.ENERGY_OUTPUT?List.of(GregTechTags.Energy.EU):List.of();}
+    @Override public boolean emitsPortEnergy(MultiblockLayout.Role role,EnergyType type){return role==MultiblockLayout.Role.ENERGY_OUTPUT&&type==GregTechTags.Energy.EU;}
+    @Override public long portEnergyOutputSize(MultiblockLayout.Role role,EnergyType type){return emitsPortEnergy(role,type)?8192:0;}
     /** Recipe acceptance stays on the TU rule. The spec maximum is the port and tooltip cap. */
     @Override protected long inputMinimum() { return 1; }
     @Override protected long inputMaximum() { return 16; }
-    @Override public long portEnergyInputRecommended(MultiblockLayout.Role role,GregTechTags.Tag type){return 8192;}
-    @Override public long portEnergyInputMin(MultiblockLayout.Role role,GregTechTags.Tag type){return 1;}
-    @Override public long portEnergyInputMax(MultiblockLayout.Role role,GregTechTags.Tag type){return 16384;}
-    @Override public long portEnergyStored(MultiblockLayout.Role role,GregTechTags.Tag type){return chargeTotal-chargeRemaining;}
-    @Override public long portEnergyCapacity(MultiblockLayout.Role role,GregTechTags.Tag type){return chargeTotal;}
-    @Override public long portEnergyDemanded(MultiblockLayout.Role role,GregTechTags.Tag type,long size) {
+    @Override public long portEnergyInputRecommended(MultiblockLayout.Role role,EnergyType type){return 8192;}
+    @Override public long portEnergyInputMin(MultiblockLayout.Role role,EnergyType type){return 1;}
+    @Override public long portEnergyInputMax(MultiblockLayout.Role role,EnergyType type){return 16384;}
+    @Override public long portEnergyStored(MultiblockLayout.Role role,EnergyType type){return chargeTotal-chargeRemaining;}
+    @Override public long portEnergyCapacity(MultiblockLayout.Role role,EnergyType type){return chargeTotal;}
+    @Override public long portEnergyDemanded(MultiblockLayout.Role role,EnergyType type,long size) {
         return role==MultiblockLayout.Role.ENERGY_INPUT&&type==GregTechTags.Energy.LU&&size>0&&size<=16384&&chargeRemaining>0?1+(chargeRemaining-1)/size:0;
     }
-    @Override public long injectPortEnergy(MultiblockLayout.Role role,GregTechTags.Tag type,long size,long amount,boolean execute) {
+    @Override public long injectPortEnergy(MultiblockLayout.Role role,EnergyType type,long size,long amount,boolean execute) {
         if (role!=MultiblockLayout.Role.ENERGY_INPUT||type!=GregTechTags.Energy.LU||size<1||size>16384||amount<1||chargeRemaining<1||!isStructureOk())return 0;
         long accepted=Math.min(amount,1+(chargeRemaining-1)/size);
         if (execute){chargeRemaining=accepted>chargeRemaining/size?0:chargeRemaining-accepted*size;setChanged();}
