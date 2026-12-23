@@ -85,6 +85,7 @@ public final class ToolIconSets {
                 "power_unit_lv",
                 "power_unit_mv",
                 "power_unit_hv",
+                "jackhammer",
                 "handle_electric_drill",
                 "tip_electric_drill",
                 "handle_electric_mixer",

@@ -19,7 +19,8 @@ public final class ElectricToolCatalog {
             int quality,
             int blockCost,
             int attackCost,
-            float damage) {
+            float damage,
+            int durabilityMultiplier) {
         public long capacity() {
             return voltage() * 1000;
         }
@@ -32,10 +33,6 @@ public final class ElectricToolCatalog {
             return blockCost;
         }
 
-        public int durabilityMultiplier() {
-            return 1 << (tier - 1);
-        }
-
         public String handleMaterial() {
             return new String[] {"", "Orange", "Red", "Blue"}[tier];
         }
@@ -45,8 +42,9 @@ public final class ElectricToolCatalog {
         }
 
         public String original() {
-            return name.replace(" ", "").toUpperCase(java.util.Locale.ROOT) + "_"
+            String base = name.replace(" ", "").toUpperCase(java.util.Locale.ROOT) + "_"
                     + tierName().toUpperCase(java.util.Locale.ROOT);
+            return "JackHammer".equals(name) ? base + "_Normal" : base;
         }
 
         public String tierName() {
@@ -56,6 +54,7 @@ public final class ElectricToolCatalog {
 
     private static Definition tool(
             String id, String name, int tier, String headPrefix, List<String> rows, StatsBuilder stats) {
+        int durabilityMultiplier = stats.durabilityMultiplier > 0 ? stats.durabilityMultiplier : (1 << (tier - 1));
         return new Definition(
                 id,
                 name,
@@ -66,7 +65,8 @@ public final class ElectricToolCatalog {
                 stats.quality,
                 stats.blockCost,
                 stats.attackCost,
-                stats.damage);
+                stats.damage,
+                durabilityMultiplier);
     }
 
     private static final List<String> STANDARD_ASSEMBLY = List.of("dAT", "XWX", "XVX");
@@ -239,7 +239,20 @@ public final class ElectricToolCatalog {
                             .quality(1)
                             .blockCost(800)
                             .attackCost(6400)
-                            .damage(4.0F)));
+                            .damage(4.0F)),
+            tool(
+                    "electric_jackhammer_hv",
+                    "JackHammer",
+                    3,
+                    "toolHeadDrill",
+                    List.of("SVS", "XWX", "YSY"),
+                    new StatsBuilder()
+                            .speed(12.0F)
+                            .quality(1)
+                            .blockCost(200)
+                            .attackCost(800)
+                            .damage(3.0F)
+                            .durabilityMultiplier(2)));
 
     public static Definition get(String id) {
         return ALL.stream().filter(d -> d.id().equals(id)).findFirst().orElseThrow();
@@ -270,6 +283,7 @@ public final class ElectricToolCatalog {
         private int blockCost;
         private int attackCost;
         private float damage;
+        private int durabilityMultiplier;
 
         private StatsBuilder speed(float speed) {
             this.speed = speed;
@@ -293,6 +307,11 @@ public final class ElectricToolCatalog {
 
         private StatsBuilder damage(float damage) {
             this.damage = damage;
+            return this;
+        }
+
+        private StatsBuilder durabilityMultiplier(int durabilityMultiplier) {
+            this.durabilityMultiplier = durabilityMultiplier;
             return this;
         }
     }

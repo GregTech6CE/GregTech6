@@ -69,7 +69,7 @@ public final class ElectricToolModularTests {
     private ElectricToolModularTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void publishedRecipesCollapseToEightChassisAndTwoDynamic(GameTestHelper helper) {
+    public static void publishedRecipesCollapseToNineChassisAndTwoDynamic(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         int chassisCount = 0;
         int legacyCount = 0;
@@ -101,13 +101,13 @@ public final class ElectricToolModularTests {
             }
         }
 
-        helper.assertTrue(chassisCount == 8, "expected 8 static empty-chassis recipes, found " + chassisCount);
+        helper.assertTrue(chassisCount == 9, "expected 9 static empty-chassis recipes, found " + chassisCount);
         helper.assertTrue(legacyCount == 0, "expected 0 legacy electric_tools/* recipes, found " + legacyCount);
         helper.assertTrue(modular != null && modular.isSpecial(), "dynamic modular recipe is active");
         helper.assertTrue(direct != null && direct.isSpecial(), "dynamic direct assembly recipe is active");
 
-        // Verify all 3 shared power-unit chassis IDs and 5 dedicated LV chassis IDs exist,
-        // and dead dedicated electric tool heads (e.g. Copper/Aluminium/Superconductor) are pruned.
+        // Verify all 3 shared power-unit chassis IDs and 6 dedicated chassis IDs (5 LV + HV JackHammer)
+        // exist, and dead dedicated electric tool heads (e.g. Copper/Aluminium/Superconductor) are pruned.
         for (var assembly : ElectricToolAssembly.values()) {
             if (assembly.isChassisCarrier()) {
                 helper.assertTrue(
@@ -782,8 +782,8 @@ public final class ElectricToolModularTests {
                         .filter(t -> t.output().getItem() instanceof ElectricToolItem)
                         .count();
         helper.assertTrue(
-                bronzeElectric == 14,
-                "Bronze atlas must retain all 14 electric tool previews, found " + bronzeElectric);
+                bronzeElectric == 15,
+                "Bronze atlas must retain all 15 electric tool previews, found " + bronzeElectric);
 
         var creativeTools = OriginCreativeContents.contents("tools");
         long emptyCreative = creativeTools.stream()
@@ -795,12 +795,12 @@ public final class ElectricToolModularTests {
         long assembledCreative = creativeTools.stream()
                 .filter(s -> s.getItem() instanceof ElectricToolItem e && e.hasHead(s) && e.hasBattery(s))
                 .count();
-        helper.assertTrue(emptyCreative == 8, "creative tab includes 8 canonical empty chassis, found " + emptyCreative);
+        helper.assertTrue(emptyCreative == 9, "creative tab includes 9 canonical empty chassis, found " + emptyCreative);
         helper.assertTrue(
                 powerUnitsCreative == 3,
                 "creative tab includes 3 dedicated LV/MV/HV power units, found " + powerUnitsCreative);
         helper.assertTrue(
-                assembledCreative == 14, "creative tab includes 14 assembled electric tools, found " + assembledCreative);
+                assembledCreative == 15, "creative tab includes 15 assembled electric tools, found " + assembledCreative);
         helper.succeed();
     }
 

@@ -1,15 +1,21 @@
 package gregtech.content.data;
 
+import gregtech.content.block.OreBlock;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.ClubRockCrushing;
+import gregtech.content.tool.ElectricJackHammerHarvest;
+import gregtech.content.tool.ElectricToolWear;
 import gregtech.content.tool.ManualToolHarvest;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.tool.ElectricToolWearRules;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
@@ -19,13 +25,11 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * GT6 tool-driven block conversion.
  * <p>
- * In GregTech 6 a hard hammer (or jack hammer) hitting a block converts its drops through
- * {@code RM.Hammer}, a chisel does the same through {@code RM.Chisel}, and a club first crushes
- * rocky blocks into rocks before falling back to the hard-hammer rows
- * ({@code GT_Tool_HardHammer#convertBlockDrops}, {@code GT_Tool_Club#convertBlockDrops},
- * {@code ToolCompat}). This port registered hundreds of recipes into those maps — including the
- * 974 vanilla block processing routes — but nothing ever read them, so hammering a block in the
- * world did nothing.
+ * In GregTech 6 a hard hammer or HV electric jackhammer hitting a block converts its drops through
+ * {@code RM.Hammer}, a chisel does the same through {@code RM.Chisel}, a crowbar or universal spade
+ * unpacks block drops through {@code RM.Unboxinator}, and a club first crushes rocky blocks into
+ * rocks before falling back to the hard-hammer rows ({@code GT_Tool_HardHammer#convertBlockDrops},
+ * {@code GT_Tool_JackHammer_HV#convertBlockDrops}, {@code GT_Tool_Club#convertBlockDrops}).
  * </p>
  * <p>
  * 1.20.1 has no drop-modifying event, so the break is intercepted, the block is removed, and
@@ -51,27 +55,39 @@ public final class ToolBlockConversionEvents {
     private ToolBlockConversionEvents() {}
 
     /** {@code club} selects GT6's own club rows before the hard-hammer map the club inherits. */
-    private record Conversion(RecipeMap map, int blockBreakDamage, int perConversionDamage, boolean club) {}
+    private record Conversion(
+            RecipeMap map, int blockBreakDamage, int perConversionDamage, boolean club, boolean electric) {}
 
     /** Converted block drops, how many conversions were charged, and whether anything changed. */
     public record Result(List<ItemStack> drops, int conversions, boolean converted) {}
 
     private static Conversion conversionFor(ItemStack stack) {
+        if (stack.getItem() instanceof ElectricToolItem electric
+                && electric.toolName().equals("JackHammer")
+                && electric.isPoweredUsable(stack)) {
+            return new Conversion(
+                    MachineRecipeMaps.Hammer,
+                    electric.definition().blockCost(),
+                    ElectricToolWearRules.JACKHAMMER_CONVERSION_COST,
+                    false,
+                    true);
+        }
         if (GTToolHelper.matchesTool(stack, GTToolType.HARD_HAMMER)) {
-            return new Conversion(MachineRecipeMaps.Hammer, HAMMER_BLOCK_BREAK, HAMMER_PER_CONVERSION, false);
+            return new Conversion(MachineRecipeMaps.Hammer, HAMMER_BLOCK_BREAK, HAMMER_PER_CONVERSION, false, false);
         }
         if (GTToolHelper.matchesTool(stack, GTToolType.CLUB)) {
-            return new Conversion(MachineRecipeMaps.Hammer, CLUB_BLOCK_BREAK, CLUB_PER_CONVERSION, true);
+            return new Conversion(MachineRecipeMaps.Hammer, CLUB_BLOCK_BREAK, CLUB_PER_CONVERSION, true, false);
         }
         if (GTToolHelper.matchesTool(stack, GTToolType.CHISEL)) {
-            return new Conversion(MachineRecipeMaps.Chisel, CHISEL_BLOCK_BREAK, CHISEL_PER_CONVERSION, false);
+            return new Conversion(MachineRecipeMaps.Chisel, CHISEL_BLOCK_BREAK, CHISEL_PER_CONVERSION, false, false);
         }
         // GT6 GT_Tool_UniversalSpade / GT_Tool_Crowbar unpack the block's drops through RM.Unboxinator.
         if (GTToolHelper.matchesTool(stack, GTToolType.UNIVERSAL_SPADE)) {
-            return new Conversion(MachineRecipeMaps.Unboxinator, SPADE_BLOCK_BREAK, SPADE_PER_CONVERSION, false);
+            return new Conversion(MachineRecipeMaps.Unboxinator, SPADE_BLOCK_BREAK, SPADE_PER_CONVERSION, false, false);
         }
         if (GTToolHelper.matchesTool(stack, GTToolType.CROWBAR)) {
-            return new Conversion(MachineRecipeMaps.Unboxinator, CROWBAR_BLOCK_BREAK, CROWBAR_PER_CONVERSION, false);
+            return new Conversion(
+                    MachineRecipeMaps.Unboxinator, CROWBAR_BLOCK_BREAK, CROWBAR_PER_CONVERSION, false, false);
         }
         return null;
     }
@@ -83,6 +99,11 @@ public final class ToolBlockConversionEvents {
     public static Result convert(ServerLevel level, BlockState state, List<ItemStack> drops, ItemStack tool) {
         Conversion conversion = conversionFor(tool);
         if (conversion == null) return new Result(List.copyOf(drops), 0, false);
+        if (conversion.electric()
+                && tool.getItem() instanceof ElectricToolItem electric
+                && !ElectricJackHammerHarvest.target(state, electric.isJackHammerNoOresMode(tool))) {
+            return new Result(List.copyOf(drops), 0, false);
+        }
         // GT6's crowbar and universal spade only unpack blocks in BlocksGT.openableCrowbar; other
         // blocks keep their ordinary drops. Material crates open by interaction in the port.
         if (conversion.map() == MachineRecipeMaps.Unboxinator && !ManualToolHarvest.isUnboxable(state.getBlock()))
@@ -96,9 +117,12 @@ public final class ToolBlockConversionEvents {
 
         List<ItemStack> converted = new ArrayList<>();
         int conversions = 0;
+        ItemStack blockInput = state.getBlock() instanceof OreBlock
+                ? OreBlock.withStone(new ItemStack(state.getBlock()), state)
+                : new ItemStack(state.getBlock());
         Recipe blockRecipe = state.hasBlockEntity()
                 ? null
-                : conversion.map().findRecipe(List.of(new ItemStack(state.getBlock())), List.of(), false, 1, 1);
+                : conversion.map().findRecipe(List.of(blockInput), List.of(), false, 1, 1);
         if (blockRecipe != null) {
             converted.addAll(roll(level, blockRecipe));
             conversions = 1;
@@ -127,6 +151,32 @@ public final class ToolBlockConversionEvents {
 
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
+
+        if (conversion.electric() && tool.getItem() instanceof ElectricToolItem electric) {
+            float hardness = state.getDestroySpeed(level, pos);
+            if (hardness < 0.0F
+                    || GTToolHelper.isInstantHarvestTarget(state)
+                    || !player.mayBuild()
+                    || !level.mayInteract(player, pos)
+                    || electric.getDestroySpeed(tool, state) <= 0.0F) {
+                return false;
+            }
+            List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool);
+            Result result = convert(level, state, drops, tool);
+            if (!result.converted()) return false;
+            long totalCost = ElectricToolWearRules.jackHammerBreakConversionCost(
+                    hardness, conversion.blockBreakDamage(), result.conversions());
+            long remaining = ElectricToolWear.maximum(electric, tool) - ElectricToolWear.damage(tool);
+            if (remaining < totalCost) return false;
+
+            level.removeBlock(pos, false);
+            for (ItemStack stack : result.drops()) if (!stack.isEmpty()) Block.popResource(level, pos, stack);
+            electric.consumeInteractionEnergy(tool, totalCost, player);
+            player.awardStat(Stats.BLOCK_MINED.get(state.getBlock()));
+            player.causeFoodExhaustion(0.005F);
+            level.levelEvent(player, 2001, pos, Block.getId(state));
+            return true;
+        }
 
         List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool);
         Result result = convert(level, state, drops, tool);

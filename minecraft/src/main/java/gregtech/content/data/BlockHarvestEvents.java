@@ -3,6 +3,7 @@ package gregtech.content.data;
 import gregtech.content.block.machine.TankBlock;
 import gregtech.content.block.misc.SpikeBlock;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.tool.ElectricJackHammerHarvest;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -14,11 +15,15 @@ public final class BlockHarvestEvents {
     private BlockHarvestEvents() {}
 
     public static boolean rejectsBreakSpeed(Player player, BlockState state) {
-        return !player.isCreative() && rejectsDismantling(player.getMainHandItem(), state);
+        if (player.isCreative()) return false;
+        ItemStack held = player.getMainHandItem();
+        return rejectsDismantling(held, state) || ElectricJackHammerHarvest.rejectsBreak(held, state);
     }
 
     public static boolean rejectsBreakBlock(Player player, BlockState state) {
-        return !player.isCreative() && rejectsDismantling(player.getMainHandItem(), state);
+        if (player.isCreative()) return false;
+        ItemStack held = player.getMainHandItem();
+        return rejectsDismantling(held, state) || ElectricJackHammerHarvest.rejectsBreak(held, state);
     }
 
     private static boolean rejectsDismantling(ItemStack stack, BlockState state) {
@@ -30,6 +35,9 @@ public final class BlockHarvestEvents {
             return true;
         }
         ItemStack stack = player.getMainHandItem();
+        if (!player.isCreative() && ElectricJackHammerHarvest.rejectsBreak(stack, state)) {
+            return false;
+        }
         var oreDecision = OreHostHarvest.decision(stack, state);
         if (oreDecision.isPresent()) {
             return oreDecision.get();

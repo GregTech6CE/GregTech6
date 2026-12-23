@@ -53,6 +53,9 @@ public final class OreHostHarvest {
     public static Optional<Boolean> decision(ItemStack stack, BlockState state) {
         var params = rule(state);
         if (params.isEmpty()) return Optional.empty();
+        if (gregtech.content.tool.ElectricJackHammerHarvest.rejectsBreak(stack, state)) {
+            return Optional.of(false);
+        }
         // Source Forge canHarvestBlock checks the block material before any held-item class/tier/power.
         // This is drop permission, NOT effective mining speed; custom tool speed remains untouched.
         if (!params.get().requiresToolForDrops()) return Optional.of(true);
@@ -68,7 +71,10 @@ public final class OreHostHarvest {
             if (electric.isPowerUnitItem()) return Optional.of(false);
             if (!electric.hasNativeHarvestRules()) return Optional.empty();
             boolean tool = electric.toolName().equals("Mining Drill")
-                    && (p.tool().equals("PICKAXE") || p.tool().equals("SHOVEL"));
+                            && (p.tool().equals("PICKAXE") || p.tool().equals("SHOVEL"))
+                    || electric.toolName().equals("JackHammer")
+                            && !electric.isJackHammerNoOresMode(stack)
+                            && p.tool().equals("PICKAXE");
             return Optional.of(
                     tool && electric.isPoweredUsable(stack) && electric.harvestQuality(stack) >= p.harvest());
         }

@@ -34,7 +34,7 @@ public final class GTElectricItems {
         return List.copyOf(combined);
     }
 
-    /** The 14 concrete functional electric tool items. */
+    /** The 15 concrete functional electric tool items. */
     public static List<RegisteredItem<ElectricToolItem>> tools() {
         return List.copyOf(BY_ID.values());
     }
