@@ -10,7 +10,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | --- | --- | --- |
 | `content` | 内容层总体职责说明 | `package-info.java` |
 | `content.material` | 材料目录入口、物性规则和稳定符号门面 | `MaterialDefinitions`、`Materials`；读取符号不触发注册 |
-| `content.material.catalog` | 按清单解码内置材料、展开替代组并附加工艺规则 | `BuiltinMaterialCatalog`、`MaterialDeclarationDecoder`、`SpecialProcessMaterialFacts`、`DecompositionMaterials`；参数维护在[启动资源](../../../core/src/main/resources/gt6ce/materials)，不在这里注册游戏对象 |
+| `content.material.catalog` | 解码[内置材料](../resources.md#内置材料维护)、展开替代组，提供特殊工艺和分解规则 | `BuiltinMaterialCatalog`、`MaterialDeclarationDecoder`、`SpecialProcessMaterialFacts`、`DecompositionMaterials` |
 | `content.material.generated` | 既有 GT6 字段符号门面 | `ElementMaterials`、`CompoundMaterials`；引用规范目录中的已安装对象 |
 | `content.data` | 原版参数、跨领域内容事实与标识表 | `FluidCatalog`、`MaterialGroups`；仅跨领域事实放这里 |
 | `content.data.generated` | 尚留存的兼容查询门面和历史字段映射 | `MaterialForms`、`MaterialProcessingTargets`；内置材料事实见[规范目录](../../decisions/material-system/catalog-and-registration.md) |
@@ -123,7 +123,7 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集
-  - `:core:test` 中的 `MaterialCatalogIntegrityTest` 核对材料源码与生成清单，检查严格语法、未知字段、规范引用及正式初始化；`BuiltinMaterialCatalogTest` 和 `MaterialDeclarationDecoderTest` 覆盖路径格式、有序展开、缺省与显式值及字段边界。
+  - `MaterialCatalogIntegrityTest` 核对源码、生成清单和注册初始化；`BuiltinMaterialCatalogTest` 和 `MaterialDeclarationDecoderTest` 覆盖替代组展开与[字段约定](../../decisions/material-system/builtin-catalog-json.md)。
   - `MaterialRegistrationTest` 与 `MaterialCatalogTest` 提供材料目录、身份与规则校验，以及独立 JVM 内的附属 SPI 合并与冲突隔离回归；契约与不变量见[材料系统设计](../../decisions/material-system/README.md)。
   - core 静态 TSV 与 GameTest TSV 由对应 JUnit/GameTest 维护；用例覆盖物品管道路由与调度回归。
   - `core/src/test` 的材料目录、标签名翻译、熔融浇筑与配方引擎测试；`api/common` 的材料、机器、能源模型测试。

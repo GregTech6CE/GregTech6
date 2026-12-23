@@ -4,9 +4,7 @@
 
 ## check_packaged_resources.py
 
-核对发行 JAR 与处理后资源目录在内置材料、静态模型、方块状态 JSON、顶层 TSV 表与 PNG 资源上的完整性和字节一致性。
-
-输入是当前构建的发行 JAR、同一次构建的 core 和平台资源输出目录，以及 `--material-source` 指定的内置材料源码根。先完成对应平台的发行构建，再在仓库根目录执行，例如：
+核对发行 JAR、同一次构建的 core 和平台资源输出目录，以及 `--material-source` 指定的内置材料源码目录。完成对应平台的发行构建后，在仓库根目录执行：
 
 ```powershell
 python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neoforge/build/libs/gt6ce-neoforge-1.21.1-<version>.jar --material-source core/src/main/resources/gt6ce/materials --resources core/build/resources/main minecraft/versions/1.21.1-neoforge/build/resources/main
@@ -17,12 +15,12 @@ python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neo
 检查内容：
 
 - 包内不存在已退役的 `META-INF/gt6ce/model-json-aliases.json`，无重复 ZIP 条目或空目录条目。
-- `gt6ce/materials/` 下的材料与 `groups.json` 从源码到处理后资源再到发行 JAR 路径与字节一致。以源码目录为准，即使处理目录和发行包同时缺件也会失败。
-- 构建生成的 `index.json` 不属于源码。检查清单版本为 1、路径列表与按 ASCII 排序的材料源码路径完全一致（不含 `groups.json`），再核对处理目录和发行 JAR 中的清单字节。材料目录不占静态模型与方块状态预算；声明内容和注册初始化由[材料目录 JUnit](../../docs/development/validation/checks/junit.md#运行命令)检查。
+- `gt6ce/materials/` 下的材料和 `groups.json` 在源码、处理目录与发行 JAR 中路径和字节一致。
+- `index.json` 不得出现在源码中。处理目录中的[生成清单](../../docs/decisions/material-system/builtin-catalog-json.md#资源布局)须完整列出排序后的材料路径，且与 JAR 内清单逐字节一致。
 - 处理后资源目录与发行 JAR 均不携带 `assets/gt6ce/stack_groups/` 静态 JSON（改由 `StackGroupCatalog` 从代码规则与 `stack_groups_items.tsv`、`stack_groups_regex.tsv` 延迟提供）。
 - 静态模型、静态方块状态、`assets/gt6ce/` 顶层 `.tsv` 表（`model_definitions.tsv`、`blockstate_definitions.tsv`、`stack_groups_items.tsv`、`stack_groups_regex.tsv`、`machine_models.tsv`、`texture_palettes.tsv` 等）与全部 PNG 与 `build/resources/main` 逐字节一致，跨输入根无重复声明，且静态模型与方块状态总数不超过 `--max-static-json`。
 
-PNG 比较的是处理后产物：`processResources` 在复制时剥离贴图元数据块，JAR 与 `build/resources/main` 因此逐字节相同，两者都不同于提交树里的原始贴图。成功时输出 JAR 大小、条目数及各类资源数量；不匹配时以非零退出码结束。
+PNG 以 `processResources` 过滤后的文件为准，不与源码贴图比较。成功时输出 JAR 大小、条目数及各类资源数量；不匹配时以非零退出码结束。
 
 ## check_png_metadata.py
 
@@ -50,6 +48,6 @@ python tools/resources/check_png_metadata.py core/src/main/resources
 - `--baseline` 逐行读取允许列表，支持 `#` 注释与 shell 通配；未命中的发现即失败，用于源码审计。
 - `--strict` 与 `--baseline` 互斥，要求零元数据、零尾随字节、零 CRC 错误，用于打包产物。
 
-`-PdirectCoreResources=true` 会让 core 直接使用源码目录和清单生成目录，跳过 `processResources`，此时 PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
+`-PdirectCoreResources=true` 跳过 core 的 `processResources`，PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
 
 本工具不替代游戏内渲染及资源包重载验证。

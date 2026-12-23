@@ -8,7 +8,7 @@
 | --- | --- |
 | `core/src/main/resources/assets/gt6ce/` | 共享贴图、模型、声音、语言文件与 GuideME 引导手册 Markdown（`guides/gt6ce/guide/`，英文位于根目录，中文镜像位于 `_zh_cn/`） |
 | `core/src/main/resources/data/` | 共享数据资源 |
-| [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 随包发布的内置材料与替代组，在模组构造期按生成清单读取一次，不是数据包、资源包或配置 |
+| [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 启动时读取的[内置材料与替代组](#内置材料维护)，不参与数据包重载 |
 | `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，经 Stonecutter 处理 |
 | `minecraft/versions/<node>/src/main/resources/` | 原生元数据、Mixin/插件声明、版本格式的数据与资源 |
 | `core/src/main/resources/META-INF/licenses/` | 随模组分发的第三方许可与来源声明；项目许可由根目录文件在构建时注入 |
@@ -17,12 +17,9 @@
 
 ## 内置材料维护
 
-内置材料来自原 GT6 MT/TD 导入和移植端的显式修正。材料 JSON 是直接维护的生产输入，不从兼容符号或运行时结果反向生成。字段及示例见[内置目录 v1](../decisions/material-system/builtin-catalog-json.md)。
+材料数据来自原 GT6 MT/TD 导入和移植端修正。直接编辑对应材料的 JSON，替代关系改 `groups.json`，见[字段与示例](../decisions/material-system/builtin-catalog-json.md)。改完运行[材料目录 JUnit](../development/validation/checks/junit.md#运行命令)，仅编译 Java 不会校验声明。
 
-- 调整材料参数只改对应文件，替代关系只改 `groups.json`。删除或更改既有材料身份须评估存档兼容性。
-- 在仓库根目录运行 `./gradlew :core:test --tests "gregtech.content.material.catalog.*"`，一次完成清单生成、资源处理、声明校验和注册初始化检查。
-- [`:core:generateMaterialIndex`](../../gradle/material-index.gradle) 在资源处理前按分类目录生成 `core/build/generated/material-index/gt6ce/materials/index.json`。增删、移动或重命名材料后无需手动更新或提交清单。`-PdirectCoreResources=true` 跳过资源复制时，类路径同时包含源码目录和清单生成目录。
-- 发行前用[资源检查脚本](../../tools/resources/README.md)核对材料、替代组和生成清单。材料 JSON 不计入静态模型、方块状态预算。
+[`:core:generateMaterialIndex`](../../gradle/material-index.gradle) 在资源处理前自动生成 `core/build/generated/material-index/gt6ce/materials/index.json`，无需手工维护或提交。使用 `-PdirectCoreResources=true` 时，源码目录和清单生成目录都在类路径上。
 
 ## 两类生成内容
 

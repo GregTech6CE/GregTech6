@@ -32,6 +32,4 @@
 
 ## CI
 
-`verify` 运行 `:api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck`。内置材料清单随 core 资源自动生成；`:core:check` 通过 [JUnit](checks/junit.md) 校验清单、声明和注册初始化。两个模组节点的 [compileJava](checks/compile.md) 不依赖 core 测试。
-
-`build` 在 `verify` 通过后运行 `:api:jar`，并对 1.20.1 Forge 与 1.21.1 NeoForge 两个节点分别运行 `:api-platform:<node>:test`、`:minecraft:<node>:test`、`assemble`、`compileTestJava` 与 `spotlessCheck`。两节点均[检查发行资源](checks/assemble.md#运行命令)，包括内置材料、替代组和生成清单。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。
+`verify` 运行 `:api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck`；`build` 运行 `:api:jar`，并对 1.20.1 Forge 与 1.21.1 NeoForge 两个节点分别运行 `:api-platform:<node>:test`、`:minecraft:<node>:test`、`assemble`、`compileTestJava` 与 `spotlessCheck`。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。

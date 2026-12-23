@@ -46,13 +46,9 @@
 
 ## 子域目录
 
-1. [目录声明与生命周期安装](catalog-and-registration.md)：规范目录组织、五阶段安装状态机、附属合并与冲突策略、引用校验与冻结时机。
+1. [目录声明与生命周期安装](catalog-and-registration.md)：[内置材料与替代组的 JSON 格式](builtin-catalog-json.md)、五阶段安装状态机、附属合并与冲突策略、引用校验与冻结时机。
 2. [属性、形态与标签体系](properties-forms-and-tags.md)：主定义与辅助信息拆解、类型化规则、布尔闭包、定义期形态规则与原生绑定分离、四类 Tag 及替代组边界。
 3. [物品成分解析与运行时准入](item-composition.md)：结构化来源优先级、同级冲突与显式替换链、显式层封闭与 Tag 代次原子重载、耐久缩放及容器/模具形状区分。
 4. [统一回收计划与配方发布仲裁](recovery.md)：基于有效成分的纯粉碎/热回收计划、大份量拆栈与精度表达、生产端输入证明、所有权与冲突发布仲裁。
 5. [统一材料分解规则与计划](decomposition.md)：`MaterialDecompositionRule` 唯一权威、规范组成与精确单位计算、液/气替代相态与固体兜底、原生适配器与重载隔离。
 6. [公共数据 API 与多代发布契约](data-api-and-publication.md)：已实现的只读视图（目录、元数据、分类/组、形态规则与实际绑定）、`MaterialPublication.Stamp` 一致性保证。
-
-## 内置目录维护
-
-- [内置材料目录与启动期 JSON](builtin-catalog-json.md)：材料与替代组的字段约定、构建时生成的清单、启动时机与校验边界。

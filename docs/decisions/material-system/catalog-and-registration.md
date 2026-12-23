@@ -4,9 +4,9 @@
 
 ## 规范目录与惰性收集
 
-- **内置目录**：[启动资源](../../../core/src/main/resources/gt6ce/materials)按元素、化合物、矿石、石材、木材、特殊材料分目录，每种材料一个文件，替代组集中在 `groups.json`。[BuiltinMaterialCatalog](../../../core/src/main/java/gregtech/content/material/catalog/BuiltinMaterialCatalog.java) 通过自身的类路径按构建时生成的清单读取，不扫描 JAR，也不参与世界数据包或资源重载。材料由文件内的规范名和数值 ID 标识，而不是由文件名标识。字段、单位、缺省值和校验边界见[格式约定](builtin-catalog-json.md)。
+- **内置目录**：[BuiltinMaterialCatalog](../../../core/src/main/java/gregtech/content/material/catalog/BuiltinMaterialCatalog.java) 按构建时生成的清单从类路径读取[材料声明](builtin-catalog-json.md)，再展开替代组。清单顺序不决定安装顺序。
 - **主次信息拆分**：`MaterialDefinition` 仅承载身份（数值 ID、规范名、别名）、展示（本地化键、色号、纹理集）、热学与原子物性、基础属性及来源；工具参数、化学组成与 `divider`、关联组及机器处理规则归入 `MaterialInfoDefinition`，通过 `MaterialInfoRegistry` 按键关联。
-- **稳定排序与兼容符号**：`MaterialDefinitions` 在装配期收集目录，依次应用 `SpecialProcessMaterialFacts` 的特殊工艺和 `DecompositionMaterials` 的离心、电解分解规则，按规范名稳定排序建立键索引，避免依赖 `HashMap`/`HashSet` 遍历顺序影响下游分配。读取 `Materials`、`GT6Materials`、`ImportedMaterialData` 等兼容门面不会隐式触发材料注册，这些符号仅解析指向已安装的同一规范对象。
+- **稳定排序与兼容符号**：`MaterialDefinitions.collect()` 依次附加 `SpecialProcessMaterialFacts` 的特殊工艺和 `DecompositionMaterials` 的分解规则，再按规范名排序。读取 `Materials`、`GT6Materials`、`ImportedMaterialData` 等兼容门面不会触发注册，只解析已安装的同一规范对象。
 
 ## 五阶段安装状态机
 
@@ -18,7 +18,7 @@
 | `LINKS` | `MaterialLinker` 校验所有跨材料引用与替代组无环路后写入成员关系与附属联系 | 禁止普通调用方在链接窗口外创建新真实材料 |
 | `FINALIZING` | 写入石材角色，冻结 `MaterialInfoRegistry`，从材料形态和专用定义准备共享流体目录，再构建材料目录视图 | 完成后主信息与辅助状态一并不可变 |
 | `READY` | 发布不可变 `MaterialCatalog` 与定义期元数据；触发 `MaterialPublication.materialDefinitionsPublished()` | `postInit()` 仅校验处于此状态，不再补写静态事实 |
-| `FAILED` | 目录读取、解码、安装或链接失败后拒绝重试与公开查询，不回退旧表 | 不允许通过重置标记位掩盖半完成状态 |
+| `FAILED` | 初始化失败后拒绝重试与公开查询 | 不允许通过重置标记位掩盖半完成状态 |
 
 ## 原子安装内核与模式隔离
 

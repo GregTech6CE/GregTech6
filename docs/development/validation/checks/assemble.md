@@ -25,7 +25,6 @@
 - Forge 中间 `jar` 与 `reobfJar` 输出到 `build/forge-intermediates/`，不作为最终安装包。
 - SDK、sources、javadoc JAR 不是模组，不能放进 `mods/`。
 - 不使用 `runData` 代替只读检查；它会写生产资源。
-- `gt6ce/materials/` 下的材料文件与 `groups.json` 必须从源码原样复制到处理后资源和两个发行 JAR。生成的 `index.json` 必须准确列出所有材料路径，且从处理目录到 JAR 字节一致。三者均不计入静态模型与方块状态预算。
 - 资源路径大小写、有效 JSON、目标版本路径、引用存在、发行包不含临时文件；各 package 的具体规则写在对应 package 文档的验收章节。
 
 ## 运行命令
@@ -50,6 +49,6 @@ python tools/resources/check_png_metadata.py <发行JAR> --strict
 python tools/resources/check_png_metadata.py core/build/resources/main minecraft/versions/<node>/build/resources/main --strict
 ```
 
-`check_packaged_resources.py` 逐字节核对处理后资源与发行 JAR 中的内置材料（含替代组和清单）、静态模型、静态方块状态、顶层 TSV 表与 PNG 贴图，确认包内不含已退役模板索引与运行期 `stack_groups/`，且静态模型与方块状态总数不超过预算（默认 450）。审计工具的参数与判定见[发行资源检查](../../../../tools/resources/README.md)。
+`check_packaged_resources.py` 逐字节比对处理目录与发行 JAR 中的内置材料（含替代组和生成清单）、静态模型、方块状态、顶层 TSV 和 PNG。材料还要与源码目录核对，静态 JSON 预算只计模型和方块状态。完整规则见[发行资源检查](../../../../tools/resources/README.md)。
 
-`processResources` 复制贴图时剥离元数据块，处理后的 PNG 只保留 `IHDR`、`PLTE`、`tRNS`、`IDAT`、`IEND`，字节可能不同于源码贴图。`-PdirectCoreResources=true` 跳过 core 的 `processResources`，没有块过滤，只能用于本地运行，不能作为打包验收依据。
+验收时不要启用 `-PdirectCoreResources=true`：它会跳过 core 的 `processResources`，不执行[PNG 块过滤](../../../architecture/resources.md#数据生成与打包)。
