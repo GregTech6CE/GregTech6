@@ -50,25 +50,23 @@
 
 ### `ServiceLoader` 扩展点
 
-下列 10 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
+下列 6 个 SPI 通过附属 JAR 的 `META-INF/services/<全限定接口名>` 声明，实现类须返回匹配的 `addonId()`：
 
 | SPI | 所在层 | 作用与收集时机 |
 | --- | --- | --- |
 | [AddonMaterialContributor](../../api/common/src/main/java/gregtech/api/addon/material/AddonMaterialContributor.java) | `:api` | 材料开放期提交材料、前缀、元数据和加工规则；`link()` 在内置材料链接后执行 |
 | [AddonCrucibleContributor](../../api/common/src/main/java/gregtech/api/addon/recipe/AddonCrucibleContributor.java) | `:api` | 材料开放期收集坩埚反应与移除声明，链接后解析 |
 | [AddonWorldgenContributor](../../api/common/src/main/java/gregtech/api/addon/worldgen/AddonWorldgenContributor.java) | `:api` | 材料开放期收集矿脉、小矿和基岩矿，链接后解析 |
-| [AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java) | `:api` | 材料就绪后、机器注册前提交配方表、机器、多方块布局、部件、管道与压缩气罐声明 |
+| [AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java) | `:api` | 材料就绪后、机器注册前提交配方表、配方机、燃料发电机、绑定的多方块布局、结构部件和管道声明 |
 | [MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java) | `:api` | 内置机器规格冻结前提交内置机器变体的显式参数覆盖 |
-| [BehaviorMachineContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineContributor.java) | SDK | 平台侧提供行为机实例工厂（按已放置方块实体创建） |
-| [LayoutPartContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartContributor.java) | SDK | 平台侧提供功能部件行为工厂（按已放置方块实体创建） |
 | [AddonSensorContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonSensorContributor.java) | SDK | 方块注册前声明自定义传感器种类 |
-| [BehaviorMachineClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineClient.java) | SDK（仅客户端） | 注册行为机自定义 Screen 与附加方块实体渲染器 |
-| [LayoutPartClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartClient.java) | SDK（仅客户端） | 注册功能部件附加渲染器 |
 
-客户端 SPI 仅在客户端入口加载，不得将客户端类型泄漏到公共 API 或服务端路径；SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API JAR。
+SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API JAR。不得将客户端类型泄漏到公共 API 或服务端路径。
+
+标准加工和燃料发电使用[声明式机器](contracts.md#机器与多方块)。需要自定义 tick、库存、界面或渲染的机器由附属自行注册和实现，再通过[互操作协议](contracts.md#互操作与查询)接入 GT 能源、信号等系统。原行为机附属请先阅读[迁移说明](migration.md#1190-机器扩展迁移)。
 
 ## 参考实现与验证入口
 
 - 仓库当前不维护独立的完整附属样例工程（未来计划放于仓库根 `examples/`）；仓库内仅依赖公共 API 的双平台消费者可参考 [StructureApiTestAddon.java](../../minecraft/src/test/java/gregtech/gametest/StructureApiTestAddon.java)。
-- 附属开发与升级时，重点核对：SDK 平台与 Java 版本匹配、SPI 类型集合完整覆盖、`META-INF/services/` 可加载且无重复、专用服务端不触碰客户端 SPI、以及数据包重载与区块卸载下的行为一致性。
+- 附属开发与升级时，重点核对：SDK 平台与 Java 版本匹配、`META-INF/services/` 可加载且无重复、专用服务端不加载客户端类型、以及数据包重载与区块卸载下的行为一致性。
 - 主库内修改 API 或 SDK 后的检查命令见 [API 契约检查](../development/validation/checks/api-contracts.md) 与 [验证与验收](../development/validation/README.md)。

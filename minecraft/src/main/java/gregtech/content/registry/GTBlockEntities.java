@@ -42,7 +42,6 @@ import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.blockentity.inventory.UsbSwitchBlockEntity;
 import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
-import gregtech.content.blockentity.machine.AddonFunctionalPartBlockEntity;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.BurningBoxBlockEntity;
@@ -117,11 +116,6 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register("addon_energy_part", () -> BlockEntityType.Builder.of(
                     AddonEnergyPartBlockEntity::new,
                     GTMultiblocks.energyPartBlocks()).build(null));
-
-    public static final Supplier<BlockEntityType<AddonFunctionalPartBlockEntity>> ADDON_FUNCTIONAL_PART =
-            BLOCK_ENTITIES.register("addon_functional_part", () -> BlockEntityType.Builder.of(
-                    AddonFunctionalPartBlockEntity::new,
-                    GTMultiblocks.functionalPartBlocks()).build(null));
 
     public static final Supplier<BlockEntityType<AdvancedButtonBlockEntity>> ADVANCED_BUTTON =
             BLOCK_ENTITIES.register("advanced_button", () -> BlockEntityType.Builder.of(

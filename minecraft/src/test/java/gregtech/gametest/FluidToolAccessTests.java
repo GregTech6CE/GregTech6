@@ -385,7 +385,7 @@ public final class FluidToolAccessTests {
                         && pipe.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE) == 2000,
                 "Fixtures did not accept initial water");
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
         try {
             player.initInventoryMenu();
@@ -440,7 +440,7 @@ public final class FluidToolAccessTests {
         drum.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
         pipe.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
         try {
             player.initInventoryMenu();
@@ -597,35 +597,30 @@ public final class FluidToolAccessTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
-    public static void partialPortableContainerTopsUpOnTapNozzleAndGasTank(GameTestHelper helper) {
+    public static void partialPortableContainerTopsUpOnTapNozzleAndFullDrum(GameTestHelper helper) {
         var level = helper.getLevel();
         var drumPos = helper.absolutePos(new BlockPos(2, 1, 2));
         var tapPos = drumPos.north();
         var nozzlePos = drumPos.east();
-        var gasPos = helper.absolutePos(new BlockPos(4, 1, 2));
 
         Block drumBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         Block tapBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
         Block nozzleBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "nozzle_steel"));
-        Block gasBlock = BuiltInRegistries.BLOCK.get(
-                ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "compressed_gas_api_test"));
         level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
         level.setBlockAndUpdate(tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.SOUTH));
         level.setBlockAndUpdate(
                 nozzlePos, nozzleBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
-        level.setBlockAndUpdate(gasPos, gasBlock.defaultBlockState());
 
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
-        var gasTank = (gregtech.content.blockentity.machine.CompressedGasTankBlockEntity) level.getBlockEntity(gasPos);
         var gas = GTFluids.stack("Nitrogen", 4000);
-        helper.assertTrue(drum != null && gasTank != null && gas != null, "Tap/nozzle/gas tank fixture incomplete");
+        helper.assertTrue(drum != null && gas != null, "Tap/nozzle/drum fixture incomplete");
 
         var measuringPot = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
         var gasCylinder = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_barometer_gas_cylinder"));
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             // 1. Failed tap interaction with non-drink measuring pot must consume the click and NOT place the pot block.
@@ -679,7 +674,7 @@ public final class FluidToolAccessTests {
                             && countFilledContainerAmount(player, measuringPot, 1000) == 2,
                     "Creative partial measuring pot tap fallback did not swap hand container directly to 1000 mB");
 
-            // 4. Survival & Creative partial gas cylinder on nozzle_steel (default rule=true).
+            // 4. Survival partial gas cylinder on nozzle_steel (default rule=true).
             drum.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue(drum.fill(gas.copy(), IFluidHandler.FluidAction.EXECUTE) == 4000,
                     "Drum did not accept Nitrogen");
@@ -701,35 +696,26 @@ public final class FluidToolAccessTests {
                             + " hand=" + containedFluid(player.getMainHandItem()).getAmount()
                             + " drum=" + drum.getFluidInTank(0).getAmount());
 
-            // 5. Direct CompressedGasTankBlock with overrideTanksRequireFluidToolsForTesting(false), Survival & Creative.
+            // 5. A full drum refuses the initial pour, so the partial cylinder should fill instead.
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
-            helper.assertTrue(gasTank.fillCompressed(GTFluids.stack("Nitrogen", 5000)) == 5000,
-                    "CompressedGasTank did not accept Nitrogen");
-            var gasHit = new net.minecraft.world.phys.BlockHitResult(gasPos.getCenter(), Direction.UP, gasPos, false);
-            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            player.getInventory().clearContent();
-            player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.getFluid(), 1000));
-            var survivalGasRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, gasHit);
-            helper.assertTrue(
-                    survivalGasRes.consumesAction()
-                            && containedFluid(player.getMainHandItem()).getAmount() == 6000
-                            && gasTank.getFluidInTank(0).isEmpty(),
-                    "Survival partial gas cylinder did not top up directly from CompressedGasTankBlock");
-
-            helper.assertTrue(gasTank.fillCompressed(GTFluids.stack("Nitrogen", 5000)) == 5000,
-                    "CompressedGasTank did not refill Nitrogen");
-            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-            player.getInventory().clearContent();
-            player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.getFluid(), 1000));
-            var creativeGasRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, gasHit);
-            helper.assertTrue(
-                    creativeGasRes.consumesAction()
-                            && containedFluid(player.getMainHandItem()).getAmount() == 6000
-                            && gasTank.getFluidInTank(0).isEmpty()
-                            && countFilledContainerAmount(player, gasCylinder, 6000) == 1,
-                    "Creative partial gas cylinder on CompressedGasTankBlock did not swap hand item to 6000 mB");
+            var drumHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
+            int capacity = drum.getTankCapacity(0);
+            for (var mode : java.util.List.of(
+                    net.minecraft.world.level.GameType.SURVIVAL, net.minecraft.world.level.GameType.CREATIVE)) {
+                drum.fill(GTFluids.stack("Nitrogen", capacity), IFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(drum.getFluidInTank(0).getAmount() == capacity, "Drum did not fill with Nitrogen");
+                player.setGameMode(mode);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.getFluid(), 1000));
+                var result = player.gameMode.useItemOn(
+                        player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
+                helper.assertTrue(
+                        result.consumesAction()
+                                && containedFluid(player.getMainHandItem()).getAmount() == 8000
+                                && drum.getFluidInTank(0).getAmount() == capacity - 7000
+                                && countItem(player, gasCylinder) == 1,
+                        mode + " did not top up exactly one gas cylinder from the full drum");
+            }
         } finally {
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
@@ -761,7 +747,7 @@ public final class FluidToolAccessTests {
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
         var portableTankItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             var funnelHit = new net.minecraft.world.phys.BlockHitResult(
@@ -886,7 +872,7 @@ public final class FluidToolAccessTests {
                 "gt6ce",
                 gregtech.content.tool.WoodenBucketCatalog.itemId(band, gregtech.content.tool.WoodenBucketCatalog.water())));
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             var tapHit = new net.minecraft.world.phys.BlockHitResult(tapPos.getCenter(), Direction.NORTH, tapPos, false);
@@ -936,7 +922,7 @@ public final class FluidToolAccessTests {
         var boilerPos = helper.absolutePos(new BlockPos(2, 1, 2));
         var potPos = helper.absolutePos(new BlockPos(3, 1, 2));
         var mixerPos = helper.absolutePos(new BlockPos(4, 1, 2));
-        var behaviorPos = helper.absolutePos(new BlockPos(5, 1, 2));
+        var secondMixerPos = helper.absolutePos(new BlockPos(5, 1, 2));
 
         Block burningBlock = BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "burning_box_liquid_tungsten"));
@@ -944,18 +930,16 @@ public final class FluidToolAccessTests {
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "large_boiler_bronze"));
         Block potBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
         Block mixerBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "mixer_bronze"));
-        Block behaviorBlock = BuiltInRegistries.BLOCK.get(
-                ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_receiver"));
         level.setBlockAndUpdate(burningPos, burningBlock.defaultBlockState());
         level.setBlockAndUpdate(boilerPos, boilerBlock.defaultBlockState());
         level.setBlockAndUpdate(potPos, potBlock.defaultBlockState());
         level.setBlockAndUpdate(mixerPos, mixerBlock.defaultBlockState());
-        level.setBlockAndUpdate(behaviorPos, behaviorBlock.defaultBlockState());
+        level.setBlockAndUpdate(secondMixerPos, mixerBlock.defaultBlockState());
 
         var burning = (gregtech.content.blockentity.machine.BurningBoxBlockEntity) level.getBlockEntity(burningPos);
         var mixer = (BasicMachineBlockEntity) level.getBlockEntity(mixerPos);
-        var behavior = (gregtech.content.blockentity.machine.BehaviorMachineBlockEntity) level.getBlockEntity(behaviorPos);
-        helper.assertTrue(burning != null && mixer != null && behavior != null, "Machine fixtures incomplete");
+        var secondMixer = (BasicMachineBlockEntity) level.getBlockEntity(secondMixerPos);
+        helper.assertTrue(burning != null && mixer != null && secondMixer != null, "Machine fixtures incomplete");
 
         var burningCap = fluidCapability(level, burningPos, Direction.UP);
         var potCap = fluidCapability(level, potPos, Direction.UP);
@@ -966,7 +950,7 @@ public final class FluidToolAccessTests {
         var measuringPot = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -1006,26 +990,18 @@ public final class FluidToolAccessTests {
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET),
                     "Unformed LargeBoiler unexpectedly consumed bucket");
 
-            // 2. BasicMachineBlock & BehaviorMachineBlock creative pour matches survival + one-way GUI.
-            var behaviorHit = new net.minecraft.world.phys.BlockHitResult(
-                    behaviorPos.getCenter(), Direction.UP, behaviorPos, false);
-            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            // 2. Creative bucket exchange and stacked survival pours through the same machine input.
+            var secondMixerHit = new net.minecraft.world.phys.BlockHitResult(
+                    secondMixerPos.getCenter(), Direction.UP, secondMixerPos, false);
             player.getInventory().clearContent();
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
-            var creativeBehavRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, behaviorHit);
+            var creativePour = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, secondMixerHit);
             helper.assertTrue(
-                    creativeBehavRes.consumesAction()
+                    creativePour.consumesAction()
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
-                            && behavior.fluidHandler(Direction.UP).getFluidInTank(0).getAmount() == 1000,
-                    "Creative BehaviorMachineBlock pour did not swap water bucket to empty bucket");
-
-            var behavior2Pos = behaviorPos.south();
-            level.setBlockAndUpdate(behavior2Pos, behaviorBlock.defaultBlockState());
-            var behavior2 = (gregtech.content.blockentity.machine.BehaviorMachineBlockEntity) level.getBlockEntity(behavior2Pos);
-            helper.assertTrue(behavior2 != null, "Second behavior fixture missing");
-            var behavior2Hit = new net.minecraft.world.phys.BlockHitResult(
-                    behavior2Pos.getCenter(), Direction.UP, behavior2Pos, false);
+                            && secondMixer.getTanksInput()[0].getAmount() == 1000,
+                    "Creative mixer pour did not swap water bucket to empty bucket");
 
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().clearContent();
@@ -1041,18 +1017,17 @@ public final class FluidToolAccessTests {
                             && countEmptyContainers(player, measuringPot) == 1,
                     "BasicMachineBlock stacked survival pour did not consume only one item and keep remaining stack intact");
 
-            var behaviorRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, behavior2Hit);
+            var secondPour = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, mixerHit);
             helper.assertTrue(
-                    behaviorRes.consumesAction()
+                    secondPour.consumesAction()
                             && player.getMainHandItem().getCount() == 1
                             && containedFluid(player.getMainHandItem()).getAmount() == 400
-                            && behavior2.fluidHandler(Direction.UP).getFluidInTank(0).getAmount() == 400
+                            && mixer.getTanksInput()[0].getAmount() == 800
                             && countEmptyContainers(player, measuringPot) == 2,
-                    "BehaviorMachineBlock stacked survival pour did not consume only one item");
+                    "Stacked survival pour into a partially filled mixer did not consume only one item");
 
-            // Empty bucket must NOT reverse-drain BasicMachineBlock or BehaviorMachineBlock and must open GUI.
-            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            // Empty buckets open the GUI even when enough water is available to fill one.
             player.getInventory().clearContent();
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
             player.closeContainer();
@@ -1060,19 +1035,19 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, mixerHit);
             helper.assertTrue(
                     mixerGuiRes.consumesAction()
-                            && mixer.getTanksInput()[0].getAmount() == 400
+                            && mixer.getTanksInput()[0].getAmount() == 800
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
                             && player.containerMenu != player.inventoryMenu,
                     "Empty bucket on BasicMachineBlock drained input or failed to open GUI");
             player.closeContainer();
-            var behaviorGuiRes = player.gameMode.useItemOn(
-                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, behavior2Hit);
+            var secondMixerGuiRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, secondMixerHit);
             helper.assertTrue(
-                    behaviorGuiRes.consumesAction()
-                            && behavior2.fluidHandler(Direction.UP).getFluidInTank(0).getAmount() == 400
+                    secondMixerGuiRes.consumesAction()
+                            && secondMixer.getTanksInput()[0].getAmount() == 1000
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
                             && player.containerMenu != player.inventoryMenu,
-                    "Empty bucket on BehaviorMachineBlock drained input or failed to open GUI");
+                    "Empty bucket drained a full bucket of mixer input or failed to open GUI");
         } finally {
             player.closeContainer();
             player.discard();
@@ -1175,7 +1150,7 @@ public final class FluidToolAccessTests {
         var lavaDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
                 new FluidStack(Fluids.LAVA, 1000), lookup);
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -1330,7 +1305,7 @@ public final class FluidToolAccessTests {
                 .findFirst()
                 .orElseThrow();
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(true);
         try {
             player.initInventoryMenu();
@@ -1608,7 +1583,7 @@ public final class FluidToolAccessTests {
         level.setBlockAndUpdate(cheapBarrelPos, cheapBarrelBlock.defaultBlockState());
         var cheapBarrel = (TankBlockEntity) level.getBlockEntity(cheapBarrelPos);
         helper.assertTrue(cheapBarrel != null, "Cheap wooden barrel fixture failed");
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -1712,7 +1687,7 @@ public final class FluidToolAccessTests {
         var barrel = (TankBlockEntity) level.getBlockEntity(barrelPos);
         helper.assertTrue(barrel != null, "Barrel fixture failed to initialize");
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
         try {
             player.initInventoryMenu();
@@ -1827,7 +1802,7 @@ public final class FluidToolAccessTests {
                 20,
                 16,
                 0);
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             helper.assertTrue(pot.recipes().addRecipe(bucketRecipe) == bucketRecipe, "Fixture bucket recipe rejected");
             // Automation (hopper) accepts recipe-declared items even if they carry a fluid capability.
@@ -1932,7 +1907,7 @@ public final class FluidToolAccessTests {
                 tapPos, tapBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
         level.setBlockAndUpdate(dumpPos, dumpBlock.defaultBlockState());
 
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         try {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);

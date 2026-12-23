@@ -2,7 +2,6 @@ package gregtech.engine.addon;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.machine.BehaviorMachine;
 import gregtech.api.addon.machine.MachineTuning;
 import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.energy.EnergyInput;
@@ -11,6 +10,7 @@ import gregtech.api.machine.MachineCasing;
 import gregtech.api.multiblock.CellMatch;
 import gregtech.api.multiblock.StructureLayout;
 import gregtech.api.multiblock.StructureRole;
+import gregtech.content.material.MaterialTestFixture;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -49,13 +49,18 @@ class AddonMachineSubmissionTest {
         }
     }
 
+    private static RecipeMachine controller() {
+        return RecipeMachine.builder(MachineCasing.builder("controller", "Iron").build())
+                .energy(EnergyInput.builder(EnergyType.EU, 32).build())
+                .recipeMap("test_map")
+                .largeRecipe()
+                .build();
+    }
+
     @Test
     void directSubmissionAcceptsAnExplicitStructure() {
-        var machine = BehaviorMachine.builder(
-                        MachineCasing.builder("controller", "iron").build())
-                .energy(EnergyInput.builder(EnergyType.EU, 32).build())
-                .gui("gt6ce:textures/gui/test.png")
-                .build();
+        MaterialTestFixture.ensureInitialized();
+        var machine = controller();
         var layout = StructureLayout.pattern("shared_shape")
                 .layer(0, "SA")
                 .where('A', CellMatch.block("minecraft:stone"), StructureRole.CASING)
@@ -69,12 +74,7 @@ class AddonMachineSubmissionTest {
 
     @Test
     void directSubmissionRejectsMissingStructuresBeforeMaterialLookup() {
-        var machine = RecipeMachine.builder(
-                        MachineCasing.builder("controller", "iron").build())
-                .energy(EnergyInput.builder(EnergyType.EU, 32).build())
-                .recipeMap("test_map")
-                .largeRecipe()
-                .build();
+        var machine = controller();
 
         var failure = assertThrows(
                 IllegalArgumentException.class,

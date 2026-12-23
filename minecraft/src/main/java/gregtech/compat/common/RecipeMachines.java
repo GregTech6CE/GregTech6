@@ -1,7 +1,6 @@
 package gregtech.compat.common;
 
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.registry.BehaviorMachineRegistration;
 import gregtech.content.registry.FuelGeneratorRegistration;
 import gregtech.content.registry.GTBasicMachines;
 import gregtech.content.registry.GTBurningBoxes;
@@ -77,22 +76,6 @@ public final class RecipeMachines {
                     + ":"
                     + block.declaration().casing().machineType();
             accumulator.add(RecipeMap.RECIPE_MAPS.get(block.declaration().fuelMap()), key, new ItemStack(block));
-        }
-
-        for (var entry : BehaviorMachineRegistration.all()) {
-            if (!entry.isPresent()) continue;
-            var block = entry.get();
-            var names = block.declaration().recipeMaps();
-            if (names == null || names.isEmpty()) continue;
-            String key = "addon_behavior:"
-                    + block.accepted().addonId()
-                    + ":"
-                    + block.declaration().casing().machineType();
-            var stack = new ItemStack(block);
-            for (String name : names) {
-                if (name == null) continue;
-                accumulator.add(RecipeMap.RECIPE_MAPS.get(name), key, stack);
-            }
         }
 
         for (var entry : GTBurningBoxes.fuelBoxes()) {

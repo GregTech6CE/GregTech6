@@ -2,7 +2,6 @@ package gregtech.api.energy;
 
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
-import gregtech.api.machine.MachineFace;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,7 +18,6 @@ class EnergyTypeTest {
         assertSame(EnergyType.STEAM, EnergyType.of("steam"));
         assertSame(EnergyType.ORDO, EnergyType.of("ordo"));
         assertSame(EnergyType.AER, EnergyType.of("AER"));
-        assertSame(EnergyType.ANY, EnergyType.of("*"));
     }
 
     @Test
@@ -36,12 +34,13 @@ class EnergyTypeTest {
         assertThrows(IllegalArgumentException.class, () -> EnergyType.of(""));
         assertThrows(IllegalArgumentException.class, () -> EnergyType.of(" EU"));
         assertThrows(IllegalArgumentException.class, () -> EnergyType.of("1EU"));
+        assertThrows(IllegalArgumentException.class, () -> EnergyType.of("*"));
     }
 
     @Test
     void knownRejectsCustomNamesAndWildcards() {
         assertThrows(IllegalArgumentException.class, () -> EnergyType.known("Custom"));
-        assertThrows(IllegalArgumentException.class, () -> EnergyType.known(EnergyType.ANY));
+        assertThrows(IllegalArgumentException.class, () -> EnergyType.known("*"));
         assertThrows(IllegalArgumentException.class, () -> EnergyType.known((String) null));
         assertThrows(IllegalArgumentException.class, () -> EnergyType.known((EnergyType) null));
         assertSame(EnergyType.EU, EnergyType.known("eu"));
@@ -50,16 +49,7 @@ class EnergyTypeTest {
     }
 
     @Test
-    void energyAndFuelOutputsCompareCustomTypesTheSameWay() {
-        EnergyOutput output = EnergyOutput.builder(EnergyType.of("Custom"), 32, 1)
-                .faces(MachineFace.FRONT).build();
-        EnergyOutput sameSpelling = EnergyOutput.builder(EnergyType.of("Custom"), 32, 1)
-                .faces(MachineFace.FRONT).build();
-        EnergyOutput differentCase = EnergyOutput.builder(EnergyType.of("custom"), 32, 1)
-                .faces(MachineFace.FRONT).build();
-        assertEquals(output, sameSpelling);
-        assertNotEquals(output, differentCase);
-
+    void fuelOutputsCompareCustomTypesByExactName() {
         FuelOutput fuel = FuelOutput.builder(EnergyType.of("Custom"), 32).build();
         FuelOutput fuelSameSpelling = FuelOutput.builder(EnergyType.of("Custom"), 32).build();
         FuelOutput fuelDifferentCase = FuelOutput.builder(EnergyType.of("custom"), 32).build();
@@ -91,13 +81,11 @@ class EnergyTypeTest {
     }
 
     @Test
-    void signTimeAndWildcardFlagsFollowTheType() {
+    void signAndTimeFlagsFollowTheType() {
         assertTrue(EnergyType.RU.signedDirection());
         assertTrue(EnergyType.of("ku").signedDirection());
         assertFalse(EnergyType.EU.signedDirection());
         assertTrue(EnergyType.TU.time());
         assertFalse(EnergyType.HU.time());
-        assertTrue(EnergyType.ANY.wildcard());
-        assertFalse(EnergyType.EU.wildcard());
     }
 }

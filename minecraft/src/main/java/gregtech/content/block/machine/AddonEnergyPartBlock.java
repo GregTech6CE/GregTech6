@@ -2,10 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.energy.EnergyInput;
-import gregtech.api.energy.EnergyOutput;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
-import gregtech.content.blockentity.machine.FunctionalPartRuntime;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,72 +19,27 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * Addon energy part. Faces are relative to {@link #FACING}.
- * {@link #SATISFIED} is written by the server when a condition input was paid this tick.
- * Casings do not use this block. One part either emits or accepts.
- * Slots, a tick, a click or named fields may be added on the same part.
+ * Input faces of this condition part are relative to {@link #FACING}.
+ * {@link #SATISFIED} indicates whether the server paid the energy cost this tick.
  */
 public class AddonEnergyPartBlock extends GTHorizontalDirectionalBlock implements EntityBlock {
-    @Override
-    protected net.minecraft.world.InteractionResult useBlock(
-            BlockState state,
-            Level level,
-            BlockPos pos,
-            net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.InteractionHand hand,
-            net.minecraft.world.phys.BlockHitResult hit) {
-        if (!declaration.functional()) return net.minecraft.world.InteractionResult.PASS;
-        return FunctionalPartInteraction.interact(level, pos, player, hand, hit);
-    }
-
     public static final BooleanProperty SATISFIED = BooleanProperty.create("satisfied");
 
-    private final String addonId;
     private final LayoutPart declaration;
 
-    public AddonEnergyPartBlock(Properties properties, String addonId, LayoutPart declaration) {
+    public AddonEnergyPartBlock(Properties properties, LayoutPart declaration) {
         super(properties);
-        this.addonId = addonId;
         this.declaration = declaration;
         registerDefaultState(
                 stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SATISFIED, false));
     }
 
-    public String addonId() {
-        return addonId;
-    }
-
-    public LayoutPart declaration() {
-        return declaration;
-    }
-
-    public boolean functional() {
-        return declaration.functional();
-    }
-
-    /** Null when this part does not emit. */
-    @Nullable
-    public EnergyOutput energy() {
-        return declaration.energy();
-    }
-
-    /** Output buffer cap. Zero when this part does not emit. */
-    public long capacity() {
-        return declaration.energyCapacity();
-    }
-
-    /** Null when this part does not accept energy. */
-    @Nullable
     public EnergyInput input() {
         return declaration.energyInput();
     }
 
     public long conditionPerTick() {
         return declaration.conditionPerTick();
-    }
-
-    public boolean condition() {
-        return declaration.condition();
     }
 
     @Override
@@ -118,10 +71,6 @@ public class AddonEnergyPartBlock extends GTHorizontalDirectionalBlock implement
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof FunctionalPartRuntime.Host host
-                && host.function() != null) host.function().dropInto(level, pos);
         if (!state.is(next.getBlock())
                 && !level.isClientSide
                 && level.getBlockEntity(pos)

@@ -6,6 +6,7 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.MultiblockRegistration;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
@@ -107,7 +108,7 @@ public final class MultiblockPortApiTests {
         var origin = helper.absolutePos(new BlockPos(2, 1, 2));
         var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
         var receiver = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_receiver"));
-        var machine = new BehaviorMachineBlockEntity[1];
+        var machine = new LargeRecipeMachineBlockEntity[1];
         var sequence = helper.startSequence();
         for (var front : Direction.Plane.HORIZONTAL) {
             var part = origin.relative(front.getClockWise());
@@ -116,14 +117,13 @@ public final class MultiblockPortApiTests {
             var shell = java.util.List.of(part, part.above(), origin.relative(front.getClockWise(), 2), origin.relative(front.getOpposite()));
             sequence.thenExecute(() -> {
                 level.setBlockAndUpdate(origin, controller.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
-                machine[0] = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
+                machine[0] = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
                 for (var pos : shell) level.setBlockAndUpdate(pos, LargeMachineParts.block(18009).defaultBlockState());
                 level.setBlockAndUpdate(target, receiver.defaultBlockState());
                 level.setBlockAndUpdate(blocked, receiver.defaultBlockState());
-                ((StructureApiTestAddon.PortsBehavior) machine[0].behavior()).seed = true;
-            }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk()
-                    && ((StructureApiTestAddon.PortsBehavior) machine[0].behavior()).seeded, "Active output fixture not formed"))
+            }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Active output fixture not formed"))
                     .thenExecute(() -> {
+                        seedOutputs(machine[0]);
                         var itemOut = gregtech.engine.multiblock.StructureOutputs.at(machine[0], PortChannel.ITEM_OUTPUT, target, front, false);
                         var wrong = gregtech.engine.multiblock.StructureOutputs.at(machine[0], PortChannel.ITEM_OUTPUT, blocked, front.getOpposite(), false);
                         var source = machine[0].portItems(Role.ITEM_IO);
@@ -151,6 +151,14 @@ public final class MultiblockPortApiTests {
                         helper.assertTrue(fluids(level, target, front).getFluidInTank(0).getAmount() == 250
                                 && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).getAmount() == 150,
                                 "Active fluid transfer duplicated or lost contents");
+                        var processor = (BasicMachineBlockEntity) level.getBlockEntity(target);
+                        helper.assertTrue(processor.doInject(GregTechTags.Energy.EU, front, 32, 1, true) == 1,
+                                "The single-block recipe machine rejected its rated input");
+                        BasicMachineBlockEntity.serverTick(level, target, processor.getBlockState(), processor);
+                        helper.assertTrue(processor.inventory().getStackInSlot(0).getCount() == 3
+                                        && processor.getFluidInTank(0).isEmpty()
+                                        && processor.inventory().getStackInSlot(2).is(Items.DIAMOND),
+                                "The registered receiver did not process exactly one coal and 250 mB lava");
                         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
 //? if >=1.21.1 {
                         /*var eject = new net.neoforged.neoforge.items.ItemStackHandler(4);
@@ -180,26 +188,32 @@ public final class MultiblockPortApiTests {
         sequence.thenSucceed();
     }
 
-    // Reloads also invalidate tagged structures, so run after the callback-count fixtures.
+    private static void seedOutputs(LargeRecipeMachineBlockEntity machine) {
+        machine.inventory().setStackInSlot(2, new ItemStack(Items.IRON_INGOT, 2));
+        machine.inventory().setStackInSlot(3, new ItemStack(Items.COAL, 4));
+        machine.getTanksOutput()[0].setFluid(new FluidStack(Fluids.WATER, 300));
+        machine.getTanksOutput()[1].setFluid(new FluidStack(Fluids.LAVA, 400));
+    }
+
+    // Keep the global layout reload separate from tests of tagged structures.
     @GameTest(template = "test_empty", batch = "structure_port_reload", timeoutTicks = 300)
     public static void cellPoliciesGuardActualCapabilitiesAndCachedViews(GameTestHelper helper) {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 1, 2));
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
-        var machine = new BehaviorMachineBlockEntity[1];
+        var machine = new LargeRecipeMachineBlockEntity[1];
         var sequence = helper.startSequence();
         for (var front : Direction.Plane.HORIZONTAL) {
             var portPos = origin.relative(front.getClockWise());
             var energyPos = origin.relative(front.getClockWise(), 2);
             sequence.thenExecute(() -> {
                 level.setBlockAndUpdate(origin, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
-                machine[0] = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
+                machine[0] = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
                 for (var pos : java.util.List.of(portPos, portPos.above(), energyPos, origin.relative(front.getOpposite())))
                     level.setBlockAndUpdate(pos, LargeMachineParts.block(18009).defaultBlockState());
-                ((StructureApiTestAddon.PortsBehavior) machine[0].behavior()).seed = true;
-            }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk()
-                    && ((StructureApiTestAddon.PortsBehavior) machine[0].behavior()).seeded, "Ports structure did not form: " + front))
+            }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Ports structure did not form: " + front))
                     .thenExecute(() -> {
+                seedOutputs(machine[0]);
                 var input = items(level, portPos, front);
                 var output = items(level, portPos, front.getOpposite());
                 var fluidsIn = fluids(level, portPos, front);
@@ -231,12 +245,15 @@ public final class MultiblockPortApiTests {
                 helper.assertTrue(fluidsOut.getFluidInTank(3).getAmount() == 200, "Drain simulation consumed fluid");
                 helper.assertTrue(fluids(level, portPos.above(), front).fill(water, IFluidHandler.FluidAction.EXECUTE) == 200, "Repeat cell lost its policy");
                 helper.assertTrue(fluids(level, portPos.above(), front.getOpposite()).fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Repeat cell used unrestricted policy");
-                var behavior = (StructureApiTestAddon.PortsBehavior) machine[0].behavior();
-                helper.assertTrue(behavior.itemFace == gregtech.api.machine.MachineFace.FRONT
-                        && behavior.fluidFace == gregtech.api.machine.MachineFace.FRONT, "Behavior did not receive the actual part side");
-                helper.assertTrue(machine[0].portItems(Role.ITEM_IO).insertItem(0, new ItemStack(Items.COAL), false).getCount() == 1,
-                        "Sided override bypassed the machine-wide item policy");
-                helper.assertTrue(machine[0].portFluids(Role.FLUID_INPUT).fill(lava, IFluidHandler.FluidAction.EXECUTE) == 0, "Behavior canFill bypassed");
+                // Coal and lava are valid map inputs, rejected above only by this cell's filters.
+                var directItems = machine[0].portItems(Role.ITEM_IO);
+                var directFluids = machine[0].portFluids(Role.FLUID_INPUT);
+                helper.assertTrue(directItems.insertItem(0, new ItemStack(Items.COAL), true).isEmpty()
+                                && directFluids.fill(lava, IFluidHandler.FluidAction.SIMULATE) == 200,
+                        "The controller did not accept the unfiltered recipe inputs");
+                helper.assertTrue(directItems.insertItem(0, new ItemStack(Items.STONE), false).getCount() == 1
+                                && directFluids.fill(GTFluids.stack("Diesel", 200), IFluidHandler.FluidAction.EXECUTE) == 0,
+                        "The controller accepted inputs absent from its recipe map");
                 var combined = machine[0].portFluids(Role.FLUID_OUTPUT).drain(1000, IFluidHandler.FluidAction.SIMULATE);
                 helper.assertTrue(combined.getFluid() == Fluids.WATER && combined.getAmount() == 300, "Unrestricted handler merged water and lava");
                 var energy = (MultiblockPortBlockEntity) level.getBlockEntity(energyPos);
@@ -247,7 +264,7 @@ public final class MultiblockPortApiTests {
                         && energy.doInject(eu, null, 32, 1, true) == 0, "Energy side bypass");
                 helper.assertTrue(energy.doInject(eu, front.getClockWise(), 32, 1, false) == 1
                         && energy.doInject(eu, front.getClockWise(), 32, 1, true) == 1, "Relative energy face did not rotate");
-                helper.assertTrue(behavior.energyFace == gregtech.api.machine.MachineFace.LEFT, "Energy callback lost the actual part side");
+                helper.assertTrue(machine[0].getEnergyTick() == 32, "Energy simulation or transfer changed packet accounting");
                 var selected = StructurePorts.builder().fluidInput(PortRule.ALL.slots(0, 1).filter("minecraft:water"))
                         .fluidOutput(PortRule.ALL.slots(2, 3).filter("minecraft:water", "minecraft:lava")).build();
                 var multiple = StructurePortHandlers.fluids(() -> new StructurePortHandlers.View(machine[0], Role.FLUID_IO, selected, null));
@@ -279,7 +296,7 @@ public final class MultiblockPortApiTests {
         var portPos = origin.east();
         sequence.thenExecute(() -> {
             level.setBlockAndUpdate(origin, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-            machine[0] = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
+            machine[0] = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
             for (var pos : java.util.List.of(portPos, portPos.above(), origin.east(2), origin.south()))
                 level.setBlockAndUpdate(pos, LargeMachineParts.block(18009).defaultBlockState());
         }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Reload fixture not formed"))
@@ -304,43 +321,73 @@ public final class MultiblockPortApiTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void conditionPartGatesRecipeProcessing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(1, 1, 1));
+        var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "condition_api_test"));
+        var part = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition"));
+        level.setBlockAndUpdate(origin, controller.defaultBlockState());
+        level.setBlockAndUpdate(origin.east(), part.defaultBlockState());
+        var machine = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
+        var condition = (AddonEnergyPartBlockEntity) level.getBlockEntity(origin.east());
+        var eu = GregTechTags.Energy.EU;
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Condition fixture did not form"))
+                .thenExecute(() -> {
+                    helper.assertTrue(items(level, origin, Direction.NORTH).insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty()
+                                    && machine.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 100
+                                    && machine.doInject(eu, null, 32, 1, true) == 1,
+                            "The large recipe machine rejected its ingredients or energy");
+                }).thenIdle(2).thenExecute(() -> {
+                    helper.assertTrue(!condition.satisfied() && machine.inventory().getStackInSlot(0).is(Items.IRON_INGOT)
+                                    && machine.getFluidInTank(0).getAmount() == 100 && machine.getEnergyTick() == 32,
+                            "An unpaid condition consumed recipe inputs");
+                    helper.assertTrue(condition.doInject(eu, Direction.SOUTH, 32, 1, true) == 0
+                                    && condition.doInject(eu, Direction.NORTH, 32, 1, true) == 1,
+                            "The condition part did not honor its declared input face");
+                }).thenWaitUntil(() -> helper.assertTrue(machine.inventory().getStackInSlot(2).is(Items.COPPER_INGOT),
+                        "A paid condition did not enable the declared recipe"))
+                .thenExecute(() -> helper.assertTrue(condition.satisfied() && machine.inventory().getStackInSlot(0).isEmpty()
+                                && machine.getFluidInTank(0).isEmpty() && machine.getEnergyTick() == 0,
+                        "The large recipe machine did not consume the declared inputs"))
+                .thenWaitUntil(() -> helper.assertTrue(!condition.satisfied() && condition.getEnergyStored(eu, null) == 0,
+                        "The condition did not expire after exhausting its own buffer"))
+                .thenSucceed();
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 160)
     public static void outputPartsRespectSidesAndEnergyAccounting(GameTestHelper helper) {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 1, 1));
-        var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
+        var outlet = origin.east();
+        var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "turbine_api_test"));
         var receiver = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_receiver"));
-        level.setBlockAndUpdate(origin, controller.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        var machine = (BehaviorMachineBlockEntity) level.getBlockEntity(origin);
-        var behavior = (StructureApiTestAddon.PortsBehavior) machine.behavior();
-        for (var pos : java.util.List.of(origin.east(), origin.east().above(), origin.east(2), origin.south()))
-            level.setBlockAndUpdate(pos, LargeMachineParts.block(18009).defaultBlockState());
-        level.setBlockAndUpdate(origin.south(2), receiver.defaultBlockState());
-        level.setBlockAndUpdate(origin.south().above(), receiver.defaultBlockState());
-        var allowed = (BehaviorMachineBlockEntity) level.getBlockEntity(origin.south(2));
-        var blocked = (BehaviorMachineBlockEntity) level.getBlockEntity(origin.south().above());
-        var eu = gregtech.api.energy.EnergyType.EU;
+        level.setBlockAndUpdate(origin, controller.defaultBlockState());
+        level.setBlockAndUpdate(outlet, LargeMachineParts.block(18009).defaultBlockState());
+        level.setBlockAndUpdate(outlet.above(), receiver.defaultBlockState());
+        var machine = (FuelTurbineBlockEntity) level.getBlockEntity(origin);
+        var blocked = (BasicMachineBlockEntity) level.getBlockEntity(outlet.above());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Output fixture not formed"))
-                .thenExecute(() -> behavior.emit = true)
-                .thenWaitUntil(() -> helper.assertTrue(behavior.emitted >= 0, "Output callback did not run"))
+                .thenExecute(() -> helper.assertTrue(machine.fill(GTFluids.stack("Diesel", 1), IFluidHandler.FluidAction.EXECUTE) == 1,
+                        "The declared fuel table rejected diesel"))
+                .thenWaitUntil(() -> helper.assertTrue(machine.fuelAmount() == 0 && machine.exhaustAmount() == 1,
+                        "The turbine did not burn the diesel charge"))
                 .thenExecute(() -> {
-                    helper.assertTrue(behavior.emitted == 32 && machine.getEnergyStored(eu, null) == 0, "Source energy accounting differs from accepted output");
-                    helper.assertTrue(allowed.getEnergyStored(eu, null) == 32 && blocked.getEnergyStored(eu, null) == 0, "Energy left through the wrong part face");
-                    level.setBlockAndUpdate(origin.south(2), Blocks.AIR.defaultBlockState());
-                    behavior.directTarget = origin.south().above();
-                    behavior.emitted = -1;
-                    behavior.emit = true;
-                }).thenWaitUntil(() -> helper.assertTrue(behavior.emitted >= 0, "Blocked output callback did not run"))
-                .thenExecute(() -> {
-                    helper.assertTrue(behavior.emitted == 0 && machine.getEnergyStored(eu, null) == 32, "Rejected energy was consumed");
-                    helper.assertTrue(blocked.getEnergyStored(eu, null) == 0, "Blocked face accepted energy");
-                    level.setBlockAndUpdate(origin.east(2), Blocks.AIR.defaultBlockState());
-                    behavior.directTarget = null;
-                    behavior.emitted = -1;
-                    behavior.emit = true;
-                }).thenWaitUntil(() -> helper.assertTrue(behavior.emitted >= 0, "Unformed output callback did not run"))
-                .thenExecute(() -> helper.assertTrue(behavior.emitted == 0 && machine.getEnergyStored(eu, null) == 64,
-                        "Unformed output consumed energy"))
+                    // A diesel charge is 64 EU/t for seven ticks. With no valid receiver it stays buffered.
+                    helper.assertTrue(machine.storedEnergy() == 64 * 7 && blocked.getEnergyTick() == 0,
+                            "The closed face consumed energy or received output");
+                    level.setBlockAndUpdate(outlet.south(), receiver.defaultBlockState());
+                    var allowed = (BasicMachineBlockEntity) level.getBlockEntity(outlet.south());
+                    // Inspect the packet before the receiving machine's next tick drains its input buffer.
+                    machine.tick();
+                    helper.assertTrue(machine.storedEnergy() == 64 * 7 - 32 && allowed.getEnergyTick() == 32
+                                    && blocked.getEnergyTick() == 0, "Output face or source energy accounting is incorrect");
+                    level.setBlockAndUpdate(outlet, Blocks.AIR.defaultBlockState());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!machine.isStructureOk(), "Removing the outlet did not break the turbine"))
+                .thenIdle(2)
+                .thenExecute(() -> helper.assertTrue(machine.storedEnergy() == 64 * 7 - 32,
+                        "Unformed turbine consumed stored energy"))
                 .thenSucceed();
     }
 

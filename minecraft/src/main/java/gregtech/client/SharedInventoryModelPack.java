@@ -132,7 +132,6 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         // Many material items refer to the same template. Cache each alias/classpath lookup per parent.
         Map<ResourceLocation, Boolean> templates = new HashMap<>();
         emitStructureParts(result);
-        emitCompressedTanks(result);
         emitAddonBlockPrefixes(result);
         // Shared material models live only in this pack; blockstates and item references below
         // resolve their templates from the same map. Material sprites come from the mounted
@@ -455,7 +454,6 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             ResourceLocation id = part.block().getId();
             String texture = part.texture() == null ? "" : part.texture();
             boolean energy = part.block().get() instanceof gregtech.content.block.machine.AddonEnergyPartBlock;
-            boolean functional = part.block().get() instanceof gregtech.content.block.machine.AddonFunctionalPartBlock;
             String model = texture.isEmpty()
                     ? "gt6ce:block/machine/multiblock/steel_wall"
                     : id.getNamespace() + ":block/" + id.getPath();
@@ -466,7 +464,6 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             }
             String blockstate = energy
                     ? facingBlockstate(model)
-                    : functional ? facingOnlyBlockstate(model)
                     : "{\"variants\":{\"\":{\"model\":\"" + model + "\"}}}";
             result.put(named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"), blockstate.getBytes(StandardCharsets.UTF_8));
             result.put(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"),
@@ -498,33 +495,6 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             }
         }
         return json.append("}}").toString();
-    }
-
-    private static String facingOnlyBlockstate(String model) {
-        String variant = "{\"model\":\"" + model + "\"}";
-        return "{\"variants\":{"
-                + "\"facing=north\":" + variant + ","
-                + "\"facing=south\":" + variant + ","
-                + "\"facing=west\":" + variant + ","
-                + "\"facing=east\":" + variant
-                + "}}";
-    }
-
-    /** Iron cube so a drum has a model before an addon ships its own. */
-    private static void emitCompressedTanks(Map<ResourceLocation, byte[]> result) {
-        byte[] model = "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/iron_block\"}}"
-                .getBytes(StandardCharsets.UTF_8);
-        for (var block : BuiltInRegistries.BLOCK) {
-            if (!(block instanceof gregtech.content.block.machine.CompressedGasTankBlock)) continue;
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-            String path = id.getPath();
-            result.put(named(id.getNamespace(), "models/block/" + path + ".json"), model);
-            result.put(named(id.getNamespace(), "blockstates/" + path + ".json"),
-                    ("{\"variants\":{\"\":{\"model\":\"" + id.getNamespace() + ":block/" + path + "\"}}}")
-                            .getBytes(StandardCharsets.UTF_8));
-            result.put(named(id.getNamespace(), "models/item/" + path + ".json"),
-                    ("{\"parent\":\"" + id.getNamespace() + ":block/" + path + "\"}").getBytes(StandardCharsets.UTF_8));
-        }
     }
 
     /**
@@ -595,9 +565,6 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             names.add(prefix.itemNamespace());
         for (var part : gregtech.content.registry.GTMultiblocks.addonParts())
             names.add(part.block().getId().getNamespace());
-        for (var block : BuiltInRegistries.BLOCK)
-            if (block instanceof gregtech.content.block.machine.CompressedGasTankBlock)
-                names.add(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
         names.addAll(gregtech.content.registry.AddonPipeRegistration.namespaces());
         for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials())
             names.addAll(gregtech.engine.addon.AddonMaterials.owners(material));

@@ -19,7 +19,7 @@ public enum StructureRole {
     ITEM_FLUID_ENERGY,
     ENERGY_OUTPUT;
 
-    /** Shared transport semantics for recipe, behavior and fuel controllers. */
+    /** Shared transport semantics for recipe and fuel controllers. */
     public boolean allows(PortChannel channel) {
         return switch (channel) {
             case ITEM_INPUT -> this == ITEM_IO || this == ITEM_FLUID_IO || this == ITEM_FLUID_INPUT

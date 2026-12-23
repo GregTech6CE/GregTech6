@@ -2,7 +2,6 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
-import gregtech.content.blockentity.machine.BehaviorMachineBlockEntity;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.multiblock.ControllerDeclaration;
 import gregtech.engine.multiblock.tracking.*;
@@ -102,14 +101,12 @@ public final class MultiblockRegistration {
         var entity = machine.trackedEntity();
         var declaration = declaration(entity);
         if (declaration.binding() != null) return declaration.binding().bind(entity);
-        if (entity instanceof BehaviorMachineBlockEntity) return StructureDefinition.Immediate.INSTANCE;
         throw new IllegalStateException("Multiblock declared as a single block: " + declaration.id());
     }
 
     public static LargeMachineLayouts.Layout layout(TrackedMultiblock machine) {
         var declaration = declaration(machine.trackedEntity());
         var binding = declaration.binding();
-        if (binding == null && machine instanceof BehaviorMachineBlockEntity) return null;
         if (binding == null || binding.layout() == null)
             throw new IllegalStateException("Controller has no bound cell layout: " + declaration.id());
         return Objects.requireNonNull(binding.layout().get(), "Missing layout for " + declaration.id());
@@ -140,17 +137,12 @@ public final class MultiblockRegistration {
                 continue;
             }
             if (declared == null) throw new IllegalStateException("Missing controller declaration: " + id);
-            if (binding == null) {
-                if (!(entity instanceof BehaviorMachineBlockEntity))
-                    throw new IllegalStateException("Multiblock declared without a structure: " + id);
-                continue;
-            }
+            if (binding == null) throw new IllegalStateException("Multiblock declared without a structure: " + id);
             if (!binding.entityType().equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType()))
                     || !entity.getType().isValid(block.defaultBlockState()))
                 throw new IllegalStateException(
                         "Controller entity type mismatch: " + id + "; expected " + binding.entityType());
             var definition = binding.bind(entity);
-            if (definition.formsImmediately()) throw new IllegalStateException("Multiblock has no structure: " + id);
             var pattern = definition.compile(LayoutStructures.facing(entity));
             if (pattern == null || StructurePlan.minimum(pattern).isEmpty())
                 throw new IllegalStateException(

@@ -1,7 +1,6 @@
 package gregtech.event;
 
 import gregtech.GregTechConfig;
-import gregtech.content.blockentity.machine.CompressedGasTankBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
@@ -37,7 +36,6 @@ public final class TankContainerInteractionHandler {
 
     private static boolean tank(BlockEntity entity) {
         if (entity instanceof MultiblockPortBlockEntity port) entity = port.sensorTarget();
-        return entity instanceof TankBlockEntity || entity instanceof MultiblockTankControllerBlockEntity
-                || entity instanceof CompressedGasTankBlockEntity;
+        return entity instanceof TankBlockEntity || entity instanceof MultiblockTankControllerBlockEntity;
     }
 }

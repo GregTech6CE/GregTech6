@@ -11,7 +11,7 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.tool.GTToolType;
-import gregtech.gametest.MultiblockBehaviorApiTests;
+import gregtech.gametest.GameTestPlayers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -380,7 +380,7 @@ public final class ItemPipeRoutingTests {
         helper.assertTrue(pipe.attachCover(Direction.EAST, filter), "attach filter before wrench dismantle");
         helper.assertTrue(pipe.attachCover(Direction.WEST, retriever), "attach retriever before wrench dismantle");
 
-        var wrenchPlayer = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var wrenchPlayer = GameTestPlayers.menuPlayer(helper);
         wrenchPlayer.setGameMode(GameType.SURVIVAL);
         try {
             wrenchPlayer.setItemInHand(
@@ -400,7 +400,7 @@ public final class ItemPipeRoutingTests {
 
         ItemPipeBlockEntity fullPipe = placePipe(helper, 2, "brass");
         helper.assertTrue(fullPipe.attachCover(Direction.EAST, filter), "attach filter for full-inventory spill check");
-        var fullPlayer = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var fullPlayer = GameTestPlayers.menuPlayer(helper);
         fullPlayer.setGameMode(GameType.SURVIVAL);
         try {
             fullPlayer.setItemInHand(

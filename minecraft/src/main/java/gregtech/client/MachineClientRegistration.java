@@ -1,10 +1,6 @@
 package gregtech.client;
 
 import gregtech.client.gui.BasicMachineScreen;
-import gregtech.client.gui.BehaviorMachineCustomScreen;
-import gregtech.client.gui.BehaviorMachineHostScreen;
-import gregtech.client.gui.BehaviorMachineScreen;
-import gregtech.client.gui.PartScreen;
 import gregtech.content.block.machine.CrucibleCrossingBlock;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
 import gregtech.content.block.machine.EngineBlock;
@@ -14,7 +10,6 @@ import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import gregtech.content.blockentity.machine.PistonEngineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import gregtech.content.registry.BehaviorMachineRegistration;
 import gregtech.content.registry.GTBasicMachines;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBoilers;
@@ -25,13 +20,9 @@ import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTPumps;
 import gregtech.content.registry.GTSmeltery;
-import gregtech.engine.inventory.menu.BehaviorMachineMenu;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.EngineType;
-import java.util.LinkedHashSet;
 import java.util.List;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -184,20 +175,6 @@ public final class MachineClientRegistration {
         renderers.blockEntity(GTBlockEntities.LARGE_TURBINE.get(), LargeTurbineRotorRenderer::new);
         renderers.blockEntity(GTBlockEntities.LARGE_GAS_TURBINE.get(), LargeTurbineRotorRenderer::new);
 
-        LayoutPartClients.collect();
-        renderers.blockEntity(GTBlockEntities.ADDON_FUNCTIONAL_PART.get(), FunctionalPartRenderer::new);
-        renderers.blockEntity(GTBlockEntities.ADDON_ENERGY_PART.get(), FunctionalPartRenderer::new);
-
-        BehaviorMachineClients.collect();
-        var behaviorTypes = new LinkedHashSet<BlockEntityType<?>>();
-        for (var holder : BehaviorMachineRegistration.all()) {
-            var type = holder.get().blockEntityType();
-            if (type != null) behaviorTypes.add(type);
-        }
-        for (var type : behaviorTypes) {
-            renderers.blockEntity((BlockEntityType<BlockEntity>) (Object) type, BehaviorMachineRenderer::new);
-        }
-
         MaterialFluidVisuals.linkAllMoltenMaterials();
         renderers.blockEntity(GTBlockEntities.SMELTING_CRUCIBLE.get(), SmeltingCrucibleRenderer::new);
         renderers.blockEntity(GTBlockEntities.LARGE_CRUCIBLE.get(), LargeCrucibleRenderer::new);
@@ -215,17 +192,6 @@ public final class MachineClientRegistration {
 
     public static void registerScreens(ClientRegistrar.Screens screens) {
         screens.register(GTMenuTypes.BASIC_MACHINE.get(), BasicMachineScreen::new);
-        screens.register(GTMenuTypes.BEHAVIOR_MACHINE.get(), (MenuScreens.ScreenConstructor<
-                        BehaviorMachineMenu, BehaviorMachineHostScreen>)
-                (menu, inventory, title) -> {
-                    var machine = menu.machine();
-                    Screen custom = BehaviorMachineClients.screen(
-                            menu, machine.addonId(), machine.machineType(), inventory, title);
-                    return custom != null
-                            ? new BehaviorMachineCustomScreen(menu, inventory, title, custom)
-                            : new BehaviorMachineScreen(menu, inventory, title);
-                });
-        screens.register(GTMenuTypes.PART.get(), PartScreen::new);
     }
 
     private static int engineCoreColor(EngineType type, int tint) {

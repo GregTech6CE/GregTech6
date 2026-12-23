@@ -1,4 +1,4 @@
-/** Addon machine declarations, functional parts and machine tuning. */
+/** Addon machine declarations, structure parts and machine tuning. */
 @NullMarked
 package gregtech.api.addon.machine;
 

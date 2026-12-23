@@ -4,7 +4,7 @@ import gregtech.api.internal.AddonNames;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Block id, material, and the optional machine type and tier shared by the three machine templates.
+ * Block id, material, and the optional machine type and tier used by recipe machines and fuel generators.
  * A missing machine type or tier is filled in by the template, and the rules are not the same.
  *
  * @param id the block registry path

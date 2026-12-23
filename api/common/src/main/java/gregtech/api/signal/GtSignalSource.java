@@ -9,7 +9,6 @@ import gregtech.api.machine.BlockFace;
  * <p>{@code side} is the absolute direction from the wire toward this block, the same direction
  * the wire would pass to {@code Level.getSignal(neighborPos, side)}. The host maps
  * {@link BlockFace} to {@code Direction}.
- * A behavior machine implements {@code MachineBehavior.gtSignal(context, Direction)} instead.
  * Machine-relative faces stay {@code MachineFace}.
  */
 public interface GtSignalSource {

@@ -32,8 +32,7 @@ public final class ControllerStructureLayouts {
             Block block = entry.getKey();
             var tracked = entry.getValue();
             var definition = tracked.structureDefinition();
-            if (definition.formsImmediately() || !(definition instanceof StructureDefinition.Declarative declarative))
-                continue;
+            if (!(definition instanceof StructureDefinition.Declarative declarative)) continue;
             var pattern = declarative.compile(Direction.NORTH);
             if (pattern == null) continue;
             // Do not retain detached controllers/inventories through the matchers in a client cache.

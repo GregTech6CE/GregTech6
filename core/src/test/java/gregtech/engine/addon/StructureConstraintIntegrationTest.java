@@ -2,7 +2,7 @@ package gregtech.engine.addon;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import gregtech.api.addon.machine.BehaviorMachine;
+import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineCasing;
@@ -32,10 +32,11 @@ class StructureConstraintIntegrationTest {
                 .require(StructureConstraint.sameBlock(choices))
                 .require(StructureConstraint.count(CellMatch.part("steel_wall"), 0, 6))
                 .build();
-        var machine = BehaviorMachine.builder(
+        var machine = RecipeMachine.builder(
                         MachineCasing.builder("controller", "iron").build())
                 .energy(EnergyInput.builder(EnergyType.EU, 32).build())
-                .gui("minecraft:textures/gui/container/furnace.png")
+                .recipeMap("test_map")
+                .largeRecipe()
                 .build();
         var resolved = AddonMachineDeclarations.resolve(List.of(machine.withStructure(source)))
                 .layouts()

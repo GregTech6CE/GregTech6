@@ -25,7 +25,6 @@ public final class StructureDiagnostic {
         if (!(entity.getLevel() instanceof ServerLevel level) || entity.isRemoved())
             return List.of(new StructureProblem.Unavailable(origin));
         var definition = machine.structureDefinition();
-        if (definition.formsImmediately()) return List.of();
         if (!(definition instanceof StructureDefinition.Declarative))
             return List.of(new StructureProblem.Unavailable(origin));
         var pattern = StructurePlan.compile(machine);

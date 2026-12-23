@@ -31,6 +31,6 @@ Forge 1.20.1 与 NeoForge 1.21.1 节点各自通过 `kubejs.plugins.txt` 注册�
 
 ## 能力边界与开发运行
 
-- KubeJS 当前只覆盖上述声明与数据子集，**不暴露**自定义行为机逻辑、材料声明、世界生成、传感器或管道 SPI；需要这些能力时应改用 [Java 附属 API](../addon/README.md)。
+- KubeJS 当前只覆盖上述声明与数据子集。材料声明、世界生成、传感器或管道 SPI 使用 [Java 附属 API](../addon/README.md)。自定义机器逻辑、库存和界面由附属自行实现，KubeJS 和 Java 附属 API 均不提供通用机器行为回调。
 - 两个节点的 KubeJS 插件、事件对象与序列化实现不同，不能将另一 Minecraft 版本的脚本语法直接照搬运行，必须使用匹配目标加载器的 KubeJS 版本。
 - 仓库内使用 `-PkubejsRuntime=true` 启动带原生 KubeJS 依赖的开发实例，运行命令见 [游戏内验收](../development/validation/checks/manual-ingame.md#运行命令)；编写脚本前以目标节点的 `gregtech.compat.kubejs` 实现为准，纯 JSON 解析测试不能替代游戏内脚本加载验收。

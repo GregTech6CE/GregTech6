@@ -47,9 +47,7 @@ public final class GTBasicMachines {
             });
             TYPES.add(type);
         }
-        BehaviorMachineRegistration.register(registrar);
         FuelGeneratorRegistration.register(registrar);
-        CompressedGasTankRegistration.register(registrar);
     }
 
     private static BlockBehaviour.Properties properties(BasicMachineSpec spec) {

@@ -19,16 +19,12 @@ public interface AddonMachineContributor {
     default List<RecipeTable> recipeTables() { return List.of(); }
 
     /**
-     * Recipe machines, behavior machines and fuel generators.
+     * Recipe machines and fuel generators.
      * Bind a multiblock controller to its layout with {@link AddonMachine#withStructure}.
-     * Pair each behavior machine type with a platform {@code BehaviorMachineContributor}.
      */
     default List<AddonMachine> addonMachines() { return List.of(); }
 
-    /**
-     * Casings, energy parts and functional parts.
-     * A functional part also needs a {@code LayoutPartContributor} for its name.
-     */
+    /** Casings and parts that require a steady energy supply. */
     default List<LayoutPart> layoutParts() { return List.of(); }
 
     /**
@@ -42,11 +38,4 @@ public interface AddonMachineContributor {
      * {@code idSuffix} must not match a built-in item pipe or another addon's item pipe.
      */
     default List<ItemPipeDeclaration> itemPipes() { return List.of(); }
-
-    /**
-     * Compressed gas drums. Ordinary fluid insertion is closed.
-     * A behavior fills one through {@code MachineBehaviorContext#pushCompressedGas}.
-     * Fuel machines and pipes drain it.
-     */
-    default List<CompressedGasTankDeclaration> compressedGasTanks() { return List.of(); }
 }

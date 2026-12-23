@@ -4,8 +4,6 @@ import gregtech.api.addon.*;
 import gregtech.api.addon.AddonFailures;
 import gregtech.api.addon.machine.AddonMachine;
 import gregtech.api.addon.machine.AddonMachineContributor;
-import gregtech.api.addon.machine.BehaviorMachine;
-import gregtech.api.addon.machine.CompressedGasTankDeclaration;
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.machine.LayoutPart;
@@ -55,7 +53,6 @@ public final class AddonMachines {
     private static List<AcceptedRecipeMap> recipeMaps = List.of();
     private static List<AcceptedRecipeMap> fuelMaps = List.of();
     private static List<AcceptedMachine> machines = List.of();
-    private static List<AcceptedBehavior> behaviorMachines = List.of();
     private static List<AcceptedFuel> fuelGenerators = List.of();
     private static java.util.Map<String, String> controllerStructures = java.util.Map.of();
 
@@ -64,7 +61,6 @@ public final class AddonMachines {
         return controllerStructures.get(namespace + ":" + blockId);
     }
 
-    private static List<AcceptedCompressedGas> compressedGasTanks = List.of();
     private static List<StructurePart> structureParts = List.of();
     private static java.util.Map<String, StructurePart> partsByName = java.util.Map.of();
     /** Block ids and tags named by layouts. Checked after the block registry exists. */
@@ -81,26 +77,18 @@ public final class AddonMachines {
 
     public record AcceptedMachine(String addonId, AddonMachineDefinition definition) {}
 
-    public record AcceptedBehavior(
-            String addonId, BehaviorMachine declaration, long energyInMin, long energyInMax, String blockEntityPath) {}
-
     public record AcceptedFuel(String addonId, FuelGenerator declaration) {}
-
-    /** A compressed gas drum whose temperature ceiling is the material melting point. */
-    public record AcceptedCompressedGas(String addonId, CompressedGasTankDeclaration declaration, int meltingPoint) {}
 
     private record Submission(
             String addonId,
             List<RecipeMapSpec> recipeMaps,
             List<AddonMachineDefinition> machines,
             List<StructureLayout> layouts,
-            List<BehaviorMachine> behavior,
             List<RecipeMapSpec> fuelMaps,
             List<FuelGenerator> generators,
             List<LayoutPart> parts,
             List<FluidPipeDeclaration> fluidPipes,
-            List<ItemPipeDeclaration> itemPipes,
-            List<CompressedGasTankDeclaration> tanks) {}
+            List<ItemPipeDeclaration> itemPipes) {}
     /** Pipe rows queued before install, in addon-id order. */
     public record QueuedPipes(
             String addonId, List<FluidPipeDeclaration> fluidPipes, List<ItemPipeDeclaration> itemPipes) {}
@@ -155,20 +143,6 @@ public final class AddonMachines {
             boolean multi,
             int amperes) {}
 
-    private record BehaviorSignature(
-            EnergyType energy,
-            EnergyType auxiliary,
-            EnergyType energyOut,
-            List<BehaviorMachine.SlotRole> items,
-            List<BehaviorMachine.SlotRole> fluids,
-            List<String> toggleKeys,
-            Set<MachineFace> itemIn,
-            Set<MachineFace> itemOut,
-            Set<MachineFace> fluidIn,
-            Set<MachineFace> fluidOut,
-            long outMin,
-            boolean outNegative) {}
-
     private record PreparedLayout(String addonId, String machineName, SharedLargeMachineLayouts.Layout layout) {}
 
     public static void collectContributors() {
@@ -191,8 +165,7 @@ public final class AddonMachines {
                         contributor.addonMachines(),
                         contributor.layoutParts(),
                         contributor.fluidPipes(),
-                        contributor.itemPipes(),
-                        contributor.compressedGasTanks());
+                        contributor.itemPipes());
             } catch (RuntimeException | Error failure) {
                 String provider = contributor.getClass().getName();
                 throw AddonFailures.of(
@@ -309,8 +282,7 @@ public final class AddonMachines {
     /** Queues explicit declarations through the same validation as a discovered contributor. */
     public static synchronized void acceptContributor(
             String addonId, List<RecipeTable> tables, List<AddonMachine> machines, List<LayoutPart> parts) {
-        enqueueContributor(
-                AddonNames.requireAddonId(addonId), tables, machines, parts, List.of(), List.of(), List.of());
+        enqueueContributor(AddonNames.requireAddonId(addonId), tables, machines, parts, List.of(), List.of());
     }
 
     /** Service loading and direct/script submissions must share structure normalization and validation. */
@@ -320,66 +292,21 @@ public final class AddonMachines {
             List<AddonMachine> machines,
             List<LayoutPart> parts,
             List<FluidPipeDeclaration> fluidPipes,
-            List<ItemPipeDeclaration> itemPipes,
-            List<CompressedGasTankDeclaration> tanks) {
+            List<ItemPipeDeclaration> itemPipes) {
         var declarations = AddonMachineDeclarations.resolve(Objects.requireNonNull(machines, "machines"));
         var recipes = new ArrayList<RecipeMapSpec>();
         var fuels = new ArrayList<RecipeMapSpec>();
         for (RecipeTable table : Objects.requireNonNull(tables, "tables"))
             (table.fuel() ? fuels : recipes).add(spec(table));
         var definitions = new ArrayList<AddonMachineDefinition>();
-        var behavior = new ArrayList<BehaviorMachine>();
         var generators = new ArrayList<FuelGenerator>();
         for (AddonMachine machine : declarations.machines()) {
             if (machine instanceof RecipeMachine recipe) definitions.add(definition(recipe));
-            else if (machine instanceof BehaviorMachine behaviorMachine) behavior.add(behaviorMachine);
             else if (machine instanceof FuelGenerator generator) generators.add(generator);
             else
                 throw new IllegalArgumentException(
                         "Unsupported machine declaration: " + machine.getClass().getName());
         }
-        enqueue(
-                addonId,
-                recipes,
-                definitions,
-                declarations.layouts(),
-                behavior,
-                fuels,
-                generators,
-                Objects.requireNonNull(parts, "parts"),
-                fluidPipes,
-                itemPipes,
-                tanks);
-    }
-
-    /** Direct queue for {@link LayoutPart}, including parts that declare slots, a tick, a click or a field. */
-    public static synchronized void acceptLayoutParts(String addonId, List<LayoutPart> parts) {
-        enqueue(
-                AddonNames.requireAddonId(addonId),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.copyOf(Objects.requireNonNull(parts, "parts")),
-                List.of(),
-                List.of(),
-                List.of());
-    }
-
-    private static synchronized void enqueue(
-            String addonId,
-            List<RecipeMapSpec> recipeMaps,
-            List<AddonMachineDefinition> machines,
-            List<StructureLayout> layouts,
-            List<BehaviorMachine> behavior,
-            List<RecipeMapSpec> fuelMaps,
-            List<FuelGenerator> generators,
-            List<LayoutPart> parts,
-            List<FluidPipeDeclaration> fluidPipes,
-            List<ItemPipeDeclaration> itemPipes,
-            List<CompressedGasTankDeclaration> tanks) {
         if (installed) throw new IllegalStateException("Addon machine queue is closed: " + addonId);
         if (QUEUE.containsKey(addonId))
             throw new IllegalStateException("Addon '" + addonId + "' already submitted machines");
@@ -387,16 +314,18 @@ public final class AddonMachines {
                 addonId,
                 new Submission(
                         addonId,
-                        List.copyOf(Objects.requireNonNull(recipeMaps, "recipeMaps")),
-                        List.copyOf(Objects.requireNonNull(machines, "machines")),
-                        List.copyOf(Objects.requireNonNull(layouts, "layouts")),
-                        List.copyOf(Objects.requireNonNull(behavior, "behaviorMachines")),
-                        List.copyOf(Objects.requireNonNull(fuelMaps, "fuelMaps")),
-                        List.copyOf(Objects.requireNonNull(generators, "fuelGenerators")),
-                        List.copyOf(Objects.requireNonNull(parts, "parts")),
-                        List.copyOf(Objects.requireNonNull(fluidPipes, "fluidPipes")),
-                        List.copyOf(Objects.requireNonNull(itemPipes, "itemPipes")),
-                        List.copyOf(Objects.requireNonNull(tanks, "compressedGasTanks"))));
+                        List.copyOf(recipes),
+                        List.copyOf(definitions),
+                        declarations.layouts(),
+                        List.copyOf(fuels),
+                        List.copyOf(generators),
+                        List.copyOf(parts),
+                        List.copyOf(fluidPipes),
+                        List.copyOf(itemPipes)));
+    }
+
+    public static synchronized void acceptLayoutParts(String addonId, List<LayoutPart> parts) {
+        acceptContributor(addonId, List.of(), List.of(), parts);
     }
 
     /** Queued pipe rows, in addon-id order. Empty until a contributor submits pipes. */
@@ -513,17 +442,6 @@ public final class AddonMachines {
                 if (material == null || !material.isValid())
                     throw new IllegalStateException("Addon '" + submission.addonId + "' structure part '" + name
                             + "' uses unknown material '" + declaration.material() + "'");
-                if (declaration.energy() != null) {
-                    try {
-                        energy(declaration.energy().type());
-                    } catch (IllegalArgumentException failure) {
-                        throw new IllegalStateException(
-                                "Addon '" + submission.addonId + "' structure part '" + name
-                                        + "' uses unknown energy type '"
-                                        + declaration.energy().type() + "'",
-                                failure);
-                    }
-                }
                 if (declaration.energyInput() != null) {
                     try {
                         energy(declaration.energyInput().type());
@@ -535,12 +453,6 @@ public final class AddonMachines {
                                 failure);
                     }
                 }
-                if (declaration.functional()
-                        && (!LayoutPartFactories.ready()
-                                || !LayoutPartFactories.names(submission.addonId)
-                                        .contains(name)))
-                    throw new IllegalStateException(
-                            "Addon '" + submission.addonId + "' structure part '" + name + "' has no part factory");
                 if (nextPartId < 0) throw new IllegalStateException("Addon structure part ids overflowed");
                 var part = new StructurePart(submission.addonId, nextPartId, declaration);
                 nextPartId++;
@@ -607,12 +519,8 @@ public final class AddonMachines {
         }
         var acceptedGenerators = generators(
                 machineOwner, machineSignature, idOwner, reservedMachineNames, fuelOwner, acceptedFuelMaps, largeNames);
-        var behaviorNames = new HashSet<String>();
-        for (Submission submission : QUEUE.values())
-            for (BehaviorMachine declaration : submission.behavior)
-                behaviorNames.add(declaration.casing().machineType());
         for (PreparedLayout layout : preparedLayouts) {
-            if (!largeNames.contains(layout.machineName) && !behaviorNames.contains(layout.machineName))
+            if (!largeNames.contains(layout.machineName))
                 throw new IllegalStateException(
                         "Addon '" + layout.addonId + "' layout '" + layout.machineName + "' has no controller");
         }
@@ -628,11 +536,6 @@ public final class AddonMachines {
                 throw new IllegalStateException(
                         "Addon '" + generator.addonId() + "' machine '" + name + "' has no structure");
         }
-        var generatorNames = new HashSet<String>();
-        for (AcceptedFuel generator : acceptedGenerators)
-            generatorNames.add(generator.declaration().casing().machineType());
-        var acceptedBehavior = behavior(
-                machineOwner, machineSignature, idOwner, reservedMachineNames, generatorNames, mapOwner, fuelOwner);
         var bindings = new LinkedHashMap<String, String>();
         for (var machine : acceptedMachines) {
             var parameters = machine.definition().parameters();
@@ -644,20 +547,13 @@ public final class AddonMachines {
             if (generator.declaration().multi())
                 bindings.put(generator.addonId() + ":" + casing.id(), casing.machineType());
         }
-        for (var machine : acceptedBehavior) {
-            var casing = machine.declaration().casing();
-            if (layoutNames.contains(casing.machineType()))
-                bindings.put(machine.addonId() + ":" + casing.id(), casing.machineType());
-        }
         controllerStructures = java.util.Map.copyOf(bindings);
         for (PreparedLayout layout : preparedLayouts) SharedLargeMachineLayouts.add(layout.machineName, layout.layout);
         SharedLargeMachineLayouts.freeze();
         recipeMaps = List.copyOf(acceptedMaps);
         fuelMaps = List.copyOf(acceptedFuelMaps);
         machines = List.copyOf(acceptedMachines);
-        behaviorMachines = List.copyOf(acceptedBehavior);
         fuelGenerators = List.copyOf(acceptedGenerators);
-        compressedGasTanks = gasTanks();
         installed = true;
     }
 
@@ -687,16 +583,8 @@ public final class AddonMachines {
         return machines;
     }
 
-    public static List<AcceptedBehavior> behaviorMachines() {
-        return behaviorMachines;
-    }
-
     public static List<AcceptedFuel> fuelGenerators() {
         return fuelGenerators;
-    }
-
-    public static List<AcceptedCompressedGas> compressedGasTanks() {
-        return compressedGasTanks;
     }
 
     public static List<StructurePart> structureParts() {
@@ -711,24 +599,6 @@ public final class AddonMachines {
 
     public static boolean installed() {
         return installed;
-    }
-
-    private static List<AcceptedCompressedGas> gasTanks() {
-        var accepted = new ArrayList<AcceptedCompressedGas>();
-        for (Submission submission : QUEUE.values()) {
-            var seen = new HashSet<String>();
-            for (CompressedGasTankDeclaration declaration : submission.tanks) {
-                if (!seen.add(declaration.id()))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' uses compressed gas tank '"
-                            + declaration.id() + "' twice");
-                var material = GTMaterialRegistry.get(declaration.material());
-                if (material == null || !material.isValid())
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' compressed gas tank '"
-                            + declaration.id() + "' uses unknown material '" + declaration.material() + "'");
-                accepted.add(new AcceptedCompressedGas(submission.addonId, declaration, material.getMeltingPoint()));
-            }
-        }
-        return List.copyOf(accepted);
     }
 
     private static List<AcceptedFuel> generators(
@@ -813,150 +683,6 @@ public final class AddonMachines {
             }
         }
         return -1;
-    }
-
-    private static List<AcceptedBehavior> behavior(
-            java.util.Map<String, String> machineOwner,
-            java.util.Map<String, Signature> machineSignature,
-            java.util.Map<String, String> idOwner,
-            Set<String> reservedMachineNames,
-            Set<String> generatorNames,
-            java.util.Map<String, String> mapOwner,
-            java.util.Map<String, String> fuelOwner) {
-        var signatures = new LinkedHashMap<String, BehaviorSignature>();
-        var accepted = new ArrayList<AcceptedBehavior>();
-        var byPath = new LinkedHashMap<String, AcceptedBehavior>();
-        for (Submission submission : QUEUE.values()) {
-            for (BehaviorMachine declaration : submission.behavior) {
-                String id = declaration.casing().id();
-                String materialName = declaration.casing().material();
-                var material = GTMaterialRegistry.get(materialName);
-                if (material == null || !material.isValid())
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + id
-                            + "' uses unknown material '" + materialName + "'");
-                EnergyType energyType = null;
-                long min = 0;
-                long max = 0;
-                if (declaration.energy() != null) {
-                    energyType = declaration.energy().type();
-                    if (!declaration.energy().dynamic()) {
-                        try {
-                            energy(energyType);
-                        } catch (IllegalArgumentException failure) {
-                            throw new IllegalStateException(
-                                    "Addon '" + submission.addonId + "' machine '" + id + "' uses unknown energy type '"
-                                            + energyType + "'",
-                                    failure);
-                        }
-                    }
-                    if (declaration.energy().anyPacket() || declaration.energy().dynamic()) {
-                        min = 1;
-                        max = Long.MAX_VALUE;
-                    } else if (declaration.energy().rangeSpecified()) {
-                        min = declaration.energy().rangeMin();
-                        max = declaration.energy().rangeMax();
-                    } else {
-                        min = BasicMachineParameters.defaultEnergyInMin(
-                                energyType, declaration.energy().perTick());
-                        max = BasicMachineParameters.defaultEnergyInMax(
-                                energyType, declaration.energy().perTick());
-                    }
-                }
-                if (declaration.auxiliary() != null) {
-                    if (declaration.auxiliary().dynamic())
-                        throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + id
-                                + "' auxiliary energy cannot pick its type");
-                    try {
-                        energy(declaration.auxiliary().type());
-                    } catch (IllegalArgumentException failure) {
-                        throw new IllegalStateException(
-                                "Addon '" + submission.addonId + "' machine '" + id + "' uses unknown energy type '"
-                                        + declaration.auxiliary().type() + "'",
-                                failure);
-                    }
-                }
-                if (declaration.emitsEnergy()) {
-                    try {
-                        energy(declaration.output().type());
-                    } catch (IllegalArgumentException failure) {
-                        throw new IllegalStateException(
-                                "Addon '" + submission.addonId + "' machine '" + id + "' uses unknown energy output '"
-                                        + declaration.output().type() + "'",
-                                failure);
-                    }
-                }
-                for (String name : declaration.recipeMaps()) {
-                    String recipeOwner = mapOwner.get(name);
-                    String fuel = fuelOwner.get(name);
-                    boolean ownRecipe =
-                            recipeOwner != null && (recipeOwner.isEmpty() || recipeOwner.equals(submission.addonId));
-                    boolean ownFuel = fuel != null && (fuel.isEmpty() || fuel.equals(submission.addonId));
-                    if (!ownRecipe && !ownFuel)
-                        throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + id
-                                + "' uses unknown recipe map '" + name + "'");
-                }
-                String machineName = declaration.casing().machineType();
-                String previousId = idOwner.putIfAbsent(submission.addonId + ":" + id, submission.addonId);
-                if (previousId != null)
-                    throw new IllegalStateException(
-                            "Addon '" + submission.addonId + "' machine id '" + id + "' is already used");
-                if (reservedMachineNames.contains(machineName))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + machineName
-                            + "' uses a built-in machine name");
-                String previousOwner = machineOwner.putIfAbsent(machineName, submission.addonId);
-                if (previousOwner != null && !previousOwner.equals(submission.addonId))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + machineName
-                            + "' uses the same machine name as addon '" + previousOwner + "'");
-                if (machineSignature.containsKey(machineName) || generatorNames.contains(machineName))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + machineName
-                            + "' disagrees with an earlier definition of that machine");
-                var signature = new BehaviorSignature(
-                        energyType,
-                        declaration.auxiliary() == null
-                                ? null
-                                : declaration.auxiliary().type(),
-                        declaration.output() == null
-                                ? null
-                                : declaration.output().type(),
-                        declaration.items().stream()
-                                .map(BehaviorMachine.ItemSlot::role)
-                                .toList(),
-                        declaration.fluids().stream()
-                                .map(BehaviorMachine.FluidSlot::role)
-                                .toList(),
-                        declaration.toggles().stream()
-                                .map(BehaviorMachine.Toggle::translationKey)
-                                .toList(),
-                        declaration.itemInputFaces(),
-                        declaration.itemOutputFaces(),
-                        declaration.fluidInputFaces(),
-                        declaration.fluidOutputFaces(),
-                        declaration.output() == null ? 0 : declaration.output().minSize(),
-                        declaration.output() != null && declaration.output().allowNegative());
-                BehaviorSignature existing = signatures.putIfAbsent(machineName, signature);
-                if (existing != null && !existing.equals(signature))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' machine '" + machineName
-                            + "' disagrees with an earlier definition of that machine");
-                if (!BehaviorMachineFactories.ready())
-                    throw new IllegalStateException(
-                            "Addon '" + submission.addonId + "' machine '" + machineName + "' has no behavior factory");
-                if (!BehaviorMachineFactories.types(submission.addonId).contains(machineName))
-                    throw new IllegalStateException(
-                            "Addon '" + submission.addonId + "' machine '" + machineName + "' has no behavior factory");
-                var row =
-                        new AcceptedBehavior(submission.addonId, declaration, min, max, declaration.blockEntityPath());
-                AcceptedBehavior shared = byPath.putIfAbsent(submission.addonId + ":" + row.blockEntityPath(), row);
-                if (shared != null
-                        && (!shared.declaration().casing().machineType().equals(machineName)
-                                || !signatures
-                                        .get(shared.declaration().casing().machineType())
-                                        .equals(signature)))
-                    throw new IllegalStateException("Addon '" + submission.addonId + "' block entity '"
-                            + row.blockEntityPath() + "' is shared by machines that disagree");
-                accepted.add(row);
-            }
-        }
-        return accepted;
     }
 
     private static SharedLargeMachineLayouts.Layout cells(String addonId, StructureLayout layout) {

@@ -1,355 +1,142 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.engine.addon.BehaviorEnergyRules;
 import gregtech.api.energy.EnergyInput;
-import gregtech.api.energy.EnergyOutput;
-import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.machine.MachineFace;
-import gregtech.engine.addon.PartEnergyRules;
-import gregtech.api.addon.platform.PartClientView;
-import gregtech.engine.energy.EnergyTransfer;
-import gregtech.engine.machine.BasicMachineEnergy;
-import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.content.block.machine.AddonEnergyPartBlock;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.addon.PartEnergyRules;
+import gregtech.engine.machine.BasicMachineEnergy;
+import gregtech.engine.machine.MachineDirections;
+import java.util.Collection;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-//?}
 
-import javax.annotation.Nullable;
-import java.util.Collection;
-import java.util.List;
-
-/**
- * Energy buffer owned by one controller coordinate. An output part pushes only while the
- * cell's role is {@link MultiblockLayout.Role#ENERGY_OUTPUT} and {@link #setOutput} has armed it.
- * An input part keeps a separate buffer, drains its condition each tick, and does not emit.
- */
-public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity
-        implements FunctionalPartRuntime.Host, PartClientView {
-    @javax.annotation.Nullable private final FunctionalPartRuntime function;
-    private long stored;
+/** A condition part pays its own per-tick energy cost, independently of the controller's buffer. */
+public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
     private long inputStored;
     private boolean satisfied;
-    private long outputSize;
-    private long outputAmount;
-    private boolean stopped = true;
-    private GregTechTags.Tag outputTag;
+    private boolean satisfiedStateSynced;
     private GregTechTags.Tag inputTag;
 
     public AddonEnergyPartBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get(), pos, state);
-        this.function = block().functional() ? new FunctionalPartRuntime(this) : null;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AddonEnergyPartBlockEntity part) {
-        part.serverTick();
+        var drained = PartEnergyRules.drain(part.inputStored, part.block().conditionPerTick());
+        boolean changed = drained.stored() != part.inputStored || drained.satisfied() != part.satisfied;
+        part.inputStored = drained.stored();
+        part.satisfied = drained.satisfied();
+        if (!changed && part.satisfiedStateSynced) return;
+        part.satisfiedStateSynced = true;
+        if (state.getValue(AddonEnergyPartBlock.SATISFIED) != part.satisfied)
+            level.setBlock(pos, state.setValue(AddonEnergyPartBlock.SATISFIED, part.satisfied), 3);
+        if (changed) part.setChanged();
     }
 
-    @Override public FunctionalPartRuntime function() { return function; }
-    @Override public Level level() { return level; }
-    @Override public BlockPos pos() { return worldPosition; }
-    @Override public BlockState blockState() { return getBlockState(); }
-    @Override public String addonId() { return block().addonId(); }
-    @Override public LayoutPart declaration() { return block().declaration(); }
-    @Override public boolean removed() { return isRemoved(); }
-    @Override public BlockPos controllerPos() { return super.controllerPos(); }
-    @Override public boolean boundTo(BlockPos owner) { return owner != null && isBoundTo(owner); }
-    @Override public void markChanged() { setChanged(); }
-    @Override public void syncToClient() {
-        if (level != null && !level.isClientSide && function != null)
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-    @Override public String name() { return path(); }
-    @Override public int slots() { return function == null ? 0 : function.slotCount(); }
-    @Override public ItemStack item(int slot) { return function == null ? ItemStack.EMPTY : function.item(slot); }
-    @Override public boolean occupied(int slot) { return !item(slot).isEmpty(); }
-    @Override public int getInt(String key) { return function == null ? 0 : function.context().state().getInt(key); }
-    @Override public long getLong(String key) { return function == null ? 0L : function.context().state().getLong(key); }
-    @Override public boolean getBoolean(String key) { return function != null && function.context().state().getBoolean(key); }
-    @Override public String getString(String key) { return function == null ? "" : function.context().state().getString(key); }
-
-    /** Output buffer, or the input buffer when this part only accepts energy. */
-    public long stored() { return energy() != null ? stored : inputStored; }
-
-    public long capacity() { return energy() != null ? block().capacity() : input() != null ? input().capacity() : 0; }
-
-    public boolean condition() { return block().condition(); }
-
-    public boolean satisfied() { return condition() && satisfied; }
-
-    public String path() {
-        var id = BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock());
-        return id == null ? "" : id.getPath();
-    }
-
-    /** Adds up to the free space. The caller decides whether this part is bound. */
-    public long charge(long amount) {
-        if (energy() != null) {
-            long accepted = accept(stored, block().capacity(), amount);
-            if (accepted <= 0) return 0;
-            stored += accepted;
-            setChanged();
-            return accepted;
-        }
-        if (input() != null) return storeInput(amount);
-        return 0;
-    }
-
-    public void setOutput(long size, long amount) {
-        EnergyOutput output = energy();
-        if (output == null) throw new IllegalStateException("Energy part declares no output");
-        BehaviorEnergyRules.requireEmit(size, amount, output.minSize(), output.maxSize(), output.maxAmount(),
-                output.allowNegative());
-        if (boundRole() != MultiblockLayout.Role.ENERGY_OUTPUT)
-            throw new IllegalStateException("Energy part is not an ENERGY_OUTPUT cell");
-        if (outputSize == size && outputAmount == amount && !stopped) return;
-        outputSize = size;
-        outputAmount = amount;
-        stopped = false;
-        setChanged();
-    }
-
-    public void stop() {
-        if (!stopped) {
-            stopped = true;
-            setChanged();
-        }
-    }
-
-    @Override public boolean canBind(BlockPos owner) {
-        return super.canBind(owner);
-    }
-
-    @Override public void release(BlockPos owner) {
-        boolean mine = isBoundTo(owner);
-        super.release(owner);
-        if (mine) stop();
-    }
-
-    private void serverTick() {
-        if (level == null || level.isClientSide) return;
-        drainCondition();
-        emitTick();
-        if (function != null) function.tick();
-    }
-
-    private boolean satisfiedStateSynced;
-
-    private void drainCondition() {
-        if (!condition()) return;
-        var drained = PartEnergyRules.drain(inputStored, block().conditionPerTick());
-        boolean changed = drained.stored() != inputStored || drained.satisfied() != satisfied;
-        inputStored = drained.stored();
-        satisfied = drained.satisfied();
-        if (!changed && satisfiedStateSynced) return;
-        satisfiedStateSynced = true;
-        applySatisfied(satisfied);
-        if (changed) setChanged();
-    }
-
-    private void applySatisfied(boolean value) {
-        if (level == null || level.isClientSide) return;
-        BlockState state = getBlockState();
-        if (state.hasProperty(AddonEnergyPartBlock.SATISFIED) && state.getValue(AddonEnergyPartBlock.SATISFIED) != value)
-            level.setBlock(worldPosition, state.setValue(AddonEnergyPartBlock.SATISFIED, value), 3);
-    }
-
-    private long packetMagnitude(EnergyOutput output) {
-        if (output == null || outputSize == Long.MIN_VALUE) return 0;
-        return output.allowNegative() ? Math.abs(outputSize) : outputSize;
-    }
-
-    private void emitTick() {
-        EnergyOutput output = energy();
-        if (level == null || level.isClientSide || output == null || stopped) return;
-        if (boundRole() != MultiblockLayout.Role.ENERGY_OUTPUT || !controllerLive()) {
-            stop();
-            return;
-        }
-        long magnitude = packetMagnitude(output);
-        if (magnitude < 1 || outputAmount < 1 || stored < magnitude) return;
-        long left = Math.min(outputAmount, stored / magnitude);
-        long sent = 0;
-        for (MachineFace face : output.faces()) {
-            if (left <= 0) break;
-            long used = EnergyTransfer.emitEnergyToSide(outputTag(), world(face), outputSize, left, this);
-            sent += used;
-            left -= used;
-        }
-        if (sent > 0) {
-            stored -= Math.multiplyExact(magnitude, sent);
-            setChanged();
-        }
-    }
-
-    private boolean controllerLive() {
-        BlockPos owner = controllerPos();
-        if (owner == null || level == null || !level.hasChunkAt(owner)) return false;
-        var occupant = level.getBlockEntity(owner);
-        if (occupant == null || occupant.isRemoved()) return false;
-        var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(occupant);
-        return tracker != null && tracker.formed();
+    public boolean satisfied() {
+        return satisfied;
     }
 
     private AddonEnergyPartBlock block() {
         return (AddonEnergyPartBlock) getBlockState().getBlock();
     }
 
-    private EnergyOutput energy() { return block().energy(); }
-
-    private EnergyInput input() { return block().input(); }
-
-    /** How much of {@code amount} fits in the remaining capacity. Does not change the buffer. */
-    private long accept(long stored, long cap, long amount) {
-        if (amount < 0) throw new IllegalArgumentException("negative charge");
-        long held = Math.max(0, Math.min(stored, cap));
-        return Math.min(amount, cap - held);
+    private EnergyInput input() {
+        return block().input();
     }
-
-    private long storeInput(long amount) {
-        long accepted = accept(inputStored, input().capacity(), amount);
-        if (accepted <= 0) return 0;
-        inputStored += accepted;
-        setChanged();
-        return accepted;
-    }
-
-    private GregTechTags.Tag outputTag() {
-        if (outputTag != null) return outputTag;
-        outputTag = tag(energy().type().name());
-        return outputTag;
-    }
-
-    /** The part's output energy type, or an empty string when it does not emit. */
-    public String outputType() { return energy() == null ? "" : energy().type().name(); }
-
-    /** The part's output tag, or null when it does not emit. */
-    public GregTechTags.Tag outputEnergyTag() { return energy() == null ? null : outputTag(); }
 
     private GregTechTags.Tag inputTag() {
-        if (inputTag != null) return inputTag;
-        inputTag = tag(input().type().name());
+        if (inputTag == null) {
+            String name = input().type().name();
+            inputTag = GregTechTags.Energy.ALL.stream()
+                    .filter(candidate -> candidate.getShortName().equalsIgnoreCase(name))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Unknown energy type: " + name));
+        }
         return inputTag;
     }
 
-    private static GregTechTags.Tag tag(String name) {
-        return GregTechTags.Energy.ALL.stream().filter(candidate -> candidate.getShortName().equalsIgnoreCase(name))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Unknown energy type: " + name));
-    }
-
-    private boolean outputSide(Direction side) {
-        EnergyOutput output = energy();
-        if (output == null || side == null) return false;
-        for (MachineFace face : output.faces())
-            if (world(face) == side) return true;
-        return false;
-    }
-
-    private boolean inputSide(Direction side) {
-        EnergyInput input = input();
-        if (input == null) return false;
-        // A two-way part names no input faces; its input is the controller channel only.
-        if (side == null) return !input.faces().isEmpty();
-        for (MachineFace face : input.faces())
-            if (world(face) == side) return true;
-        return false;
+    private boolean inputSide(@Nullable Direction side) {
+        if (side == null) return true;
+        Direction facing = getBlockState().getValue(AddonEnergyPartBlock.FACING);
+        return input().faces().contains(MachineFace.all().get(MachineDirections.relative(facing, side)));
     }
 
     private boolean acceptsInput(GregTechTags.Tag type, Direction side) {
-        return input() != null && type != null && type.equals(inputTag()) && inputSide(side);
+        return type != null && type.equals(inputTag()) && inputSide(side);
     }
 
-    private Direction world(MachineFace face) {
-        Direction facing = getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
-                ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
-        return switch (face) {
-            case BOTTOM -> Direction.DOWN;
-            case TOP -> Direction.UP;
-            case FRONT -> facing;
-            case BACK -> facing.getOpposite();
-            case LEFT -> facing.getClockWise();
-            case RIGHT -> facing.getCounterClockWise();
-        };
+    @Override
+    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+        return inputSide(side) ? List.of(inputTag()) : List.of();
     }
 
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
-        if (acceptsInput(input() == null ? null : inputTag(), side)) return List.of(inputTag());
-        if (energy() != null && (side == null || outputSide(side))) return List.of(outputTag());
-        return List.of();
-    }
-
-    @Override public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
-        if (type == null) return false;
-        if (energy() != null && type.equals(outputTag()) && (side == null || outputSide(side))) return true;
+    @Override
+    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
         return !emitting && acceptsInput(type, side);
     }
 
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    @Override
+    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
         return acceptsInput(type, side);
     }
 
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
-        return energy() != null && !stopped && boundRole() == MultiblockLayout.Role.ENERGY_OUTPUT && controllerLive()
-                && isEnergyType(type, side, true);
+    @Override
+    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+        return false;
     }
 
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    @Override
+    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
         return acceptsInput(type, side) ? input().perTick() : 0;
     }
 
-    @Override public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    @Override
+    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
         return acceptsInput(type, side) ? input().rangeMin() : 0;
     }
 
-    @Override public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
+    @Override
+    public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
         return acceptsInput(type, side) ? input().rangeMax() : 0;
     }
 
-    @Override public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    @Override
+    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
         if (!acceptsInput(type, side) || size == 0 || size == Long.MIN_VALUE) return 0;
         long sizeAbs = Math.abs(size);
         if (sizeAbs < input().rangeMin() || sizeAbs > input().rangeMax()) return 0;
         return BasicMachineEnergy.demanded(inputStored, input().capacity(), size);
     }
 
-    @Override public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
-        long magnitude = packetMagnitude(energy());
-        if (!isEnergyEmittingTo(type, side, false) || size != outputSize || magnitude < 1) return 0;
-        return Math.min(outputAmount, stored / magnitude);
+    @Override
+    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+        return acceptsInput(type, side) ? inputStored : 0;
     }
 
-    @Override public long getEnergyStored(GregTechTags.Tag type, Direction side) {
-        if (acceptsInput(type, side)) return inputStored;
-        return energy() != null && type != null && type.equals(outputTag()) ? stored : 0;
+    @Override
+    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+        return acceptsInput(type, side) ? input().capacity() : 0;
     }
 
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
-        if (acceptsInput(type, side)) return input().capacity();
-        return energy() != null && type != null && type.equals(outputTag()) ? block().capacity() : 0;
+    @Override
+    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+        return 0;
     }
 
-    @Override public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
-        return isEnergyEmittingTo(type, side, true) ? outputSize : 0;
-    }
-
-    @Override public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    @Override
+    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
         if (!acceptsInput(type, side)) return 0;
-        var decision = PartEnergyRules.admit(inputStored, input().capacity(), size, amount,
-                input().rangeMin(), input().rangeMax(), false);
+        var decision = PartEnergyRules.admit(
+                inputStored, input().capacity(), size, amount, input().rangeMin(), input().rangeMax());
         if (decision.overload()) {
             if (execute) gregtech.engine.energy.MachineOverload.apply(this, Math.abs(size), type);
             return decision.packets();
@@ -360,69 +147,23 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity
         return decision.packets();
     }
 
-    private void saveEnergy(CompoundTag tag) {
-        tag.putLong("gt.part_energy", stored);
-        tag.putLong("gt.part_output", outputSize);
-        tag.putLong("gt.part_amount", outputAmount);
-        tag.putBoolean("gt.part_stopped", stopped);
-        if (input() != null) {
-            tag.putLong("gt.part_input", inputStored);
-            tag.putBoolean("gt.part_satisfied", satisfied);
-        }
-    }
-
-    private void saveFunction(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (function != null) function.save(tag, lookup);
-    }
-    private void loadFunction(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (function != null) function.load(tag, lookup);
-    }
-
-    private void loadEnergy(CompoundTag tag) {
-        stored = Math.max(0, tag.getLong("gt.part_energy"));
-        if (energy() != null && stored > block().capacity()) stored = block().capacity();
-        long savedOutput = tag.getLong("gt.part_output");
-        outputSize = energy() != null && energy().allowNegative() ? savedOutput : Math.max(0, savedOutput);
-        outputAmount = Math.max(0, tag.getLong("gt.part_amount"));
-        stopped = !tag.contains("gt.part_stopped") || tag.getBoolean("gt.part_stopped");
-        inputStored = 0;
-        satisfied = false;
-        if (input() != null && tag.contains("gt.part_input")) {
-            inputStored = Math.max(0, Math.min(input().capacity(), tag.getLong("gt.part_input")));
-            satisfied = tag.getBoolean("gt.part_satisfied");
-        }
-    }
-
-    @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    @Override
+    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        saveEnergy(tag);
-        saveFunction(tag, lookup);
+        tag.putLong("gt.part_input", inputStored);
+        tag.putBoolean("gt.part_satisfied", satisfied);
     }
-    @Override protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        loadEnergy(tag);
-        loadFunction(tag, lookup);
+        inputStored = Math.max(0, Math.min(input().capacity(), tag.getLong("gt.part_input")));
+        satisfied = tag.contains("gt.part_input") && tag.getBoolean("gt.part_satisfied");
     }
-    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return function == null ? null : net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
-    }
-    @Override protected void handleDataPacket(net.minecraft.network.Connection net,
-            net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) loadFromTag(packet.getTag(), lookup);
-    }
-    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
-        if (function != null) {
-            var own = function.items(side);
-            if (own != null) return own;
-        }
-        return super.getItemCapability(side);
-    }
-    @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
-        if (function != null) {
-            var own = function.fluids(side);
-            if (own != null) return own;
-        }
-        return super.getFluidCapability(side);
+
+    /** The block state already syncs whether the energy cost was paid. */
+    @Override
+    public @Nullable ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return null;
     }
 }
