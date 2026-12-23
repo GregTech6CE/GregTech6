@@ -1,0 +1,42 @@
+{
+  "id": 8311,
+  "name": "Peridot",
+  "localName": "Olivine",
+  "color": "#96FF96",
+  "texture": "RUBY",
+  "chemicalFormula": "(SiO₂)₂FeMg₂",
+  "source": {"id": "BiomesOPlenty", "name": "Biomes O' Plenty"},
+  "physical": {"meltingPointKelvin": 1525, "boilingPointKelvin": 2460, "density": 2.5809944},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "SiliconDioxide", "amount": 1297296000},
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Magnesium", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Obsidian", "MagnesiumCarbonate"]},
+    "smelting": {"material": "Peridot", "amount": 0}
+  }
+}

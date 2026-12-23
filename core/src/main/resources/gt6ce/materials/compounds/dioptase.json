@@ -1,0 +1,39 @@
+{
+  "id": 8325,
+  "name": "Dioptase",
+  "localName": "Dioptase",
+  "color": "#00B4B4",
+  "texture": "EMERALD",
+  "chemicalFormula": "(SiO₂)CuO(H₂O)",
+  "physical": {"meltingPointKelvin": 1023, "boilingPointKelvin": 1713, "density": 1.7867359},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "SiliconDioxide", "amount": 1945944000},
+      {"material": "Copper", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000},
+      {"material": "Water", "amount": 1945944000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Dioptase", "amount": 0}}
+}

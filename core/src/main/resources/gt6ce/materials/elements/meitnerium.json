@@ -1,0 +1,31 @@
+{
+  "id": 1090,
+  "name": "Meitnerium",
+  "localName": "Mt",
+  "aliases": ["Mt"],
+  "color": "#6DA702",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 3000,
+    "density": 37.4,
+    "atomicProperties": {"protons": 109, "electrons": 109, "neutrons": 167, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

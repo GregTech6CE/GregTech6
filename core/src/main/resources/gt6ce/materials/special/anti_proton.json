@@ -1,0 +1,12 @@
+{
+  "id": 4004,
+  "name": "AntiProton",
+  "localName": "Anti-Proton",
+  "displayName": "Anti-Proton",
+  "color": "#FFFFFF",
+  "texture": null,
+  "chemicalFormula": "p",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

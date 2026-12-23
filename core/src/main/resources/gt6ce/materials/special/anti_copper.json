@@ -1,0 +1,11 @@
+{
+  "id": 4290,
+  "name": "AntiCopper",
+  "localName": "Anti-Copper",
+  "displayName": "Anti-Copper",
+  "color": "#FFFFFF",
+  "texture": "DULL",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 2000, "density": 1.0},
+  "properties": ["ANTIMATTER", "ELEMENT", "HIDDEN"],
+  "forms": []
+}

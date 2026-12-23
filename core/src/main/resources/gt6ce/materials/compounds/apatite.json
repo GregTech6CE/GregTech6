@@ -1,0 +1,38 @@
+{
+  "id": 8209,
+  "name": "Apatite",
+  "localName": "Apatite",
+  "color": "#78B4FA",
+  "texture": "DIAMOND",
+  "chemicalFormula": "Ca₅(PO₄)₃Cl",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 771, "boilingPointKelvin": 1269, "density": 0.97762704},
+  "properties": ["MAGICAL", "UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Calcium", "amount": 3243240000},
+      {"material": "Phosphate", "amount": 1945944000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": ["Phosphorite", "BluePhosphorus", "BlueFluorite", "Phosphate"],
+      "oreMultiplier": 4
+    }
+  }
+}

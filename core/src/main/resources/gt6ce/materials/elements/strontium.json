@@ -1,0 +1,36 @@
+{
+  "id": 380,
+  "name": "Strontium",
+  "localName": "Sr",
+  "aliases": ["Sr"],
+  "color": "#C8C8C8",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sr",
+  "physical": {
+    "meltingPointKelvin": 1050,
+    "boilingPointKelvin": 1655,
+    "density": 2.64,
+    "atomicProperties": {"protons": 38, "electrons": 38, "neutrons": 49, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

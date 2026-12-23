@@ -1,0 +1,31 @@
+{
+  "id": 1180,
+  "name": "Oganesson",
+  "localName": "Og",
+  "aliases": ["Og"],
+  "color": "#76B002",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 258,
+    "boilingPointKelvin": 263,
+    "density": 5.0,
+    "atomicProperties": {"protons": 118, "electrons": 118, "neutrons": 176, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

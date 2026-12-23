@@ -1,0 +1,20 @@
+{
+  "id": 9813,
+  "name": "TritiatedWater",
+  "localName": "Tritiated Water",
+  "aliases": ["T2O"],
+  "displayName": "Tritiated Water",
+  "color": "#FF6464",
+  "texture": "FINE",
+  "chemicalFormula": "T₂O",
+  "physical": {"meltingPointKelvin": 280, "boilingPointKelvin": 377, "density": 1.2112},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Tritium", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": 9006,
+  "name": "QuartzSand",
+  "localName": "Quartz Sand",
+  "displayName": "Quartz Sand",
+  "color": "#C8C8C8",
+  "texture": "SAND",
+  "chemicalFormula": "((SiO₂))((SiO₂))",
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "QUARTZ"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "CertusQuartz", "amount": 648648000},
+      {"material": "MilkyQuartz", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["CertusQuartz", "Quartzite", "Barite"]},
+    "smelting": {"material": "SiliconDioxide", "amount": 216216000}
+  }
+}

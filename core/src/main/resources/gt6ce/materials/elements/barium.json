@@ -1,0 +1,36 @@
+{
+  "id": 560,
+  "name": "Barium",
+  "localName": "Ba",
+  "aliases": ["Ba"],
+  "color": "#83824C",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ba",
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 2170,
+    "density": 3.594,
+    "atomicProperties": {"protons": 56, "electrons": 56, "neutrons": 81, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

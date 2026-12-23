@@ -1,0 +1,31 @@
+{
+  "id": 150,
+  "name": "Phosphor",
+  "localName": "P",
+  "aliases": ["P"],
+  "color": "#FFFF00",
+  "texture": "FINE",
+  "chemicalFormula": "P",
+  "physical": {
+    "meltingPointKelvin": 317,
+    "boilingPointKelvin": 550,
+    "density": 1.82,
+    "atomicProperties": {"protons": 15, "electrons": 15, "neutrons": 15, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "EXPLOSIVE", "FLAMMABLE", "UUM"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
+  "processes": {
+    "fuel": {"burnTime": 1000},
+    "oreProcessing": {
+      "byproducts": [
+        "Phosphorus",
+        "Apatite",
+        "YellowFluorite",
+        "Phosphate",
+        "RedPhosphorus",
+        "WhitePhosphorus"
+      ]
+    }
+  }
+}

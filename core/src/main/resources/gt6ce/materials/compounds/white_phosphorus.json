@@ -1,0 +1,46 @@
+{
+  "id": 8460,
+  "name": "WhitePhosphorus",
+  "localName": "White Phosphorus",
+  "aliases": ["PhosphorusWhite"],
+  "displayName": "White Phosphorus",
+  "color": "#ECEADD",
+  "texture": "FLINT",
+  "chemicalFormula": "Ca₃(PO₄)₂",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {"meltingPointKelvin": 829, "boilingPointKelvin": 1374, "density": 1.0700573},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Calcium", "amount": 1945944000},
+      {"material": "Phosphate", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Phosphorite",
+        "Apatite",
+        "WhiteFluorite",
+        "Phosphate",
+        "RedPhosphorus",
+        "BluePhosphorus"
+      ],
+      "oreMultiplier": 3
+    }
+  }
+}

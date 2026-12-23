@@ -1,0 +1,11 @@
+{
+  "id": 9880,
+  "name": "FryingOilHot",
+  "localName": "FryingOilHot",
+  "color": "#C8C400",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["GAS", "LIQUID"],
+  "processingFlags": ["FOOD"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"]
+}

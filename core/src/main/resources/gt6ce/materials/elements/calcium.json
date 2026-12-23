@@ -1,0 +1,36 @@
+{
+  "id": 200,
+  "name": "Calcium",
+  "localName": "Ca",
+  "aliases": ["Ca"],
+  "color": "#FFF5F5",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ca",
+  "physical": {
+    "meltingPointKelvin": 1115,
+    "boilingPointKelvin": 1757,
+    "density": 1.54,
+    "atomicProperties": {"protons": 20, "electrons": 20, "neutrons": 20, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

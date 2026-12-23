@@ -1,0 +1,23 @@
+{
+  "id": 9103,
+  "name": "Asbestos",
+  "localName": "Chrysotile",
+  "color": "#E6E6E6",
+  "texture": "LAPIS",
+  "chemicalFormula": "Mg₃(SiO₂)₂(H₂O)₂O₃",
+  "source": {"id": "hbm", "name": "HBM's Nuclear Tech Mod"},
+  "physical": {"meltingPointKelvin": 915, "boilingPointKelvin": 1439, "density": 0.88240016},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "Magnesium", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 3891888000},
+      {"material": "Water", "amount": 3891888000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mica", "Biotite", "Talc", "Jade"]}}
+}

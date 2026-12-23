@@ -1,0 +1,13 @@
+{
+  "id": 9779,
+  "name": "SoylentGreen",
+  "localName": "Soylent Green",
+  "displayName": "Soylent Green",
+  "color": "#00DE00",
+  "texture": "FOOD",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 422, "boilingPointKelvin": 500, "density": 1.0},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "PLANTS", "PLATES", "STICKS"]
+}

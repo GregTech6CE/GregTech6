@@ -1,0 +1,20 @@
+{
+  "id": 9159,
+  "name": "Trona",
+  "localName": "Trona",
+  "color": "#87875F",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Na₂(CO₃))(H₂O)₂",
+  "physical": {"meltingPointKelvin": 698, "boilingPointKelvin": 1310, "density": 1.7022145},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "SodiumCarbonate", "amount": 3891888000},
+      {"material": "Water", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mirabilite", "Gypsum", "SodiumHydrogencarbonate"]}}
+}

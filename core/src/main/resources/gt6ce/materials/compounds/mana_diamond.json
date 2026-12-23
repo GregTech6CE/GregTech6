@@ -1,0 +1,42 @@
+{
+  "id": 8278,
+  "name": "ManaDiamond",
+  "localName": "Mana Diamond",
+  "displayName": "Mana Diamond",
+  "color": "#80FFFF",
+  "texture": "RUBY",
+  "chemicalFormula": "C₄Ma",
+  "source": {"id": "Botania", "name": "Botania"},
+  "physical": {"meltingPointKelvin": 4200, "boilingPointKelvin": 4300, "density": 3.53},
+  "properties": ["MELTING"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 10.0, "durability": 1280, "quality": 3},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Carbon", "amount": 2594592000},
+      {"material": "Magic", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Graphite", "Diamond"]},
+    "smelting": {"material": "Carbon", "amount": 1297296000}
+  }
+}

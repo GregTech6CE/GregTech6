@@ -1,0 +1,31 @@
+{
+  "id": 1150,
+  "name": "Moscovium",
+  "localName": "Mc",
+  "aliases": ["Mc"],
+  "color": "#73AE02",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 700,
+    "boilingPointKelvin": 1400,
+    "density": 13.5,
+    "atomicProperties": {"protons": 115, "electrons": 115, "neutrons": 174, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

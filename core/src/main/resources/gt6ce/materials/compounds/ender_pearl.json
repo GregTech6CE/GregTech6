@@ -1,0 +1,37 @@
+{
+  "id": 8318,
+  "name": "EnderPearl",
+  "localName": "Ender",
+  "color": "#6CDCC8",
+  "texture": "SHINY",
+  "chemicalFormula": "BeK₄N₅Ma₆",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 2723, "boilingPointKelvin": 3785, "density": 0.5304253},
+  "properties": ["MAGICAL", "MELTING"],
+  "processingFlags": ["BRITTLE"],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 1.0, "durability": 16, "quality": 1},
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Beryllium", "amount": 648648000},
+      {"material": "Potassium", "amount": 2594592000},
+      {"material": "Nitrogen", "amount": 3243240000},
+      {"material": "Magic", "amount": 3891888000}
+    ]
+  }
+}

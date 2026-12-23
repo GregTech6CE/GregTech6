@@ -1,0 +1,10 @@
+{
+  "id": 9863,
+  "name": "Diesel",
+  "localName": "Diesel",
+  "color": "#FFFF00",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

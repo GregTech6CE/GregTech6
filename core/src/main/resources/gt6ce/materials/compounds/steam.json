@@ -1,0 +1,18 @@
+{
+  "id": 9814,
+  "name": "Steam",
+  "localName": "Steam",
+  "color": "#C8C8C8",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 0.001},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

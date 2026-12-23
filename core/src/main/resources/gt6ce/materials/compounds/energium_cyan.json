@@ -1,0 +1,30 @@
+{
+  "id": 8299,
+  "name": "EnergiumCyan",
+  "localName": "EnergiumCyan",
+  "color": "#00FFFF",
+  "texture": "DIAMOND",
+  "chemicalFormula": "((Al₂O₃))₄(((Al₂O₃)₃(SiO₂)Na₄Cl)₅Cu₃(SiO₂)Ar)₅",
+  "physical": {"meltingPointKelvin": 1875, "boilingPointKelvin": 3111, "density": 2.1755323},
+  "properties": ["UUM"],
+  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Sapphire", "amount": 2594592000},
+      {"material": "Nikolite", "amount": 3243240000}
+    ]
+  }
+}

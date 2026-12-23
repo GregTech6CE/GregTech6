@@ -1,0 +1,34 @@
+{
+  "id": 610,
+  "name": "Promethium",
+  "localName": "Pm",
+  "aliases": ["Pm"],
+  "color": "#3D5302",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1315,
+    "boilingPointKelvin": 3273,
+    "density": 7.26,
+    "atomicProperties": {"protons": 61, "electrons": 61, "neutrons": 83, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

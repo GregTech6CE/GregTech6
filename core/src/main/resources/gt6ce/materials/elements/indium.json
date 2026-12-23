@@ -1,0 +1,38 @@
+{
+  "id": 490,
+  "name": "Indium",
+  "localName": "In",
+  "aliases": ["In"],
+  "color": "#400080",
+  "texture": "SHINY",
+  "chemicalFormula": "In",
+  "source": {"id": "ReactorCraft", "name": "ReactorCraft"},
+  "physical": {
+    "meltingPointKelvin": 429,
+    "boilingPointKelvin": 2345,
+    "density": 7.31,
+    "atomicProperties": {"protons": 49, "electrons": 49, "neutrons": 65, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Selenium"]}}
+}

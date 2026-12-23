@@ -1,0 +1,43 @@
+{
+  "id": 8308,
+  "name": "Tanzanite",
+  "localName": "Tanzanite",
+  "color": "#4000C8",
+  "texture": "GEM_HORIZONTAL",
+  "chemicalFormula": "(Al₂O₃)₃(SiO₂)₆Ca₄(H₂O)O₄",
+  "physical": {"meltingPointKelvin": 1736, "boilingPointKelvin": 2618, "density": 0.8945756},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 44,
+    "parts": [
+      {"material": "Alumina", "amount": 9729720000},
+      {"material": "SiliconDioxide", "amount": 11675664000},
+      {"material": "Calcium", "amount": 2594592000},
+      {"material": "Water", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Opal"]},
+    "smelting": {"material": "Tanzanite", "amount": 0}
+  }
+}

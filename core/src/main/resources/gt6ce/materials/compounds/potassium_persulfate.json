@@ -1,0 +1,22 @@
+{
+  "id": 8022,
+  "name": "PotassiumPersulfate",
+  "localName": "PotassiumPersulphate",
+  "aliases": ["KSO4"],
+  "displayName": "Potassium Persulfate",
+  "color": "#FAB482",
+  "texture": "CUBE",
+  "chemicalFormula": "KSO₄",
+  "physical": {"meltingPointKelvin": 156, "boilingPointKelvin": 351, "density": 0.48911932},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

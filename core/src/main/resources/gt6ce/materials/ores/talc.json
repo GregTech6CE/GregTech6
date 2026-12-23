@@ -1,0 +1,20 @@
+{
+  "id": 9169,
+  "name": "Talc",
+  "localName": "Soapstone",
+  "color": "#5F915F",
+  "texture": "DULL",
+  "chemicalFormula": "Mg₃(SiO₂)₄(H₂O)O₃",
+  "physical": {"meltingPointKelvin": 1313, "boilingPointKelvin": 2100, "density": 0.8356247},
+  "properties": ["UUM"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 21,
+    "parts": [
+      {"material": "Magnesium", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 7783776000},
+      {"material": "Water", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  }
+}

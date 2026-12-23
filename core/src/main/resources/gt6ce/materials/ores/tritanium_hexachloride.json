@@ -1,0 +1,22 @@
+{
+  "id": 9206,
+  "name": "TritaniumHexachloride",
+  "localName": "Tritanium Hexachloride",
+  "displayName": "Tritanium Hexachloride",
+  "color": "#37B99B",
+  "texture": "DULL",
+  "chemicalFormula": "TnCl₆",
+  "physical": {"meltingPointKelvin": 432, "boilingPointKelvin": 653, "density": 3.5741835},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 648648000},
+      {"material": "Chlorine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Salt", "Sylvite"]}}
+}

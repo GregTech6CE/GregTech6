@@ -1,0 +1,43 @@
+{
+  "id": 8305,
+  "name": "GreenSapphire",
+  "localName": "Green Sapphire",
+  "displayName": "Green Sapphire",
+  "color": "#64C882",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Mg",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 2108, "boilingPointKelvin": 2935, "density": 1.1897146},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Magnesium", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "Ruby", "YellowSapphire", "BlueSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

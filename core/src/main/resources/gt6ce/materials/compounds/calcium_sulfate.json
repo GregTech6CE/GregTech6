@@ -1,0 +1,22 @@
+{
+  "id": 8274,
+  "name": "CalciumSulfate",
+  "localName": "CalciumSulphate",
+  "aliases": ["CaSO4"],
+  "displayName": "Calcium Sulfate",
+  "color": "#F0DCD2",
+  "texture": "CUBE",
+  "chemicalFormula": "CaSO₄",
+  "physical": {"meltingPointKelvin": 1730, "boilingPointKelvin": 3000, "density": 0.6021193},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

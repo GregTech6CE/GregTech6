@@ -1,0 +1,22 @@
+{
+  "id": 9200,
+  "name": "DuraniumHexachloride",
+  "localName": "Duranium Hexachloride",
+  "displayName": "Duranium Hexachloride",
+  "color": "#4BAF91",
+  "texture": "DULL",
+  "chemicalFormula": "DnCl₆",
+  "physical": {"meltingPointKelvin": 318, "boilingPointKelvin": 560, "density": 2.8598976},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "DuraniumElemental", "amount": 648648000},
+      {"material": "Chlorine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["DiduraniumTrioxide", "Salt", "Sylvite"]}}
+}

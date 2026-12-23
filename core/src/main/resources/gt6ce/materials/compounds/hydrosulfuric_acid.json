@@ -1,0 +1,20 @@
+{
+  "id": 8024,
+  "name": "HydrosulfuricAcid",
+  "localName": "Hydrosulfuric Acid",
+  "aliases": ["H2S"],
+  "displayName": "Hydrosulfuric Acid",
+  "color": "#F1BC85",
+  "texture": "FINE",
+  "chemicalFormula": "H₂S",
+  "physical": {"meltingPointKelvin": 191, "boilingPointKelvin": 213, "density": 0.6890599},
+  "properties": ["ACID", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  }
+}

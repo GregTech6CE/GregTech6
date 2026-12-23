@@ -1,0 +1,37 @@
+{
+  "id": 480,
+  "name": "Cadmium",
+  "localName": "Cd",
+  "aliases": ["Cd"],
+  "color": "#32323C",
+  "texture": "SHINY",
+  "chemicalFormula": "Cd",
+  "physical": {
+    "meltingPointKelvin": 594,
+    "boilingPointKelvin": 1040,
+    "density": 8.69,
+    "atomicProperties": {"protons": 48, "electrons": 48, "neutrons": 64, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Chalcopyrite", "Sphalerite", "Selenium"]}}
+}

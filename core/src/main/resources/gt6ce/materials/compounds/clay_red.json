@@ -1,0 +1,23 @@
+{
+  "id": 8455,
+  "name": "ClayRed",
+  "localName": "ClayRed",
+  "color": "#E62819",
+  "texture": "ROUGH",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.334331},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "PotassiumHydroxide", "amount": 648648000},
+      {"material": "Clay", "amount": 11675664000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Bentonite", "ClayBrown"]},
+    "smelting": {"material": "Ceramic", "amount": 648648000}
+  }
+}

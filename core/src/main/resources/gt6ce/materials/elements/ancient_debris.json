@@ -1,0 +1,38 @@
+{
+  "id": 8744,
+  "name": "AncientDebris",
+  "localName": "Ancient",
+  "displayName": "Ancient Debris",
+  "color": "#6E505A",
+  "texture": "SPACE",
+  "source": {"id": "netheriteplus", "name": "Netherite Plus"},
+  "physical": {
+    "meltingPointKelvin": 2011,
+    "boilingPointKelvin": 3334,
+    "density": 1.0,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN", "WASH_MERCURY"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "tools": {"types": 0, "speed": 1.0, "durability": 16, "quality": 3},
+  "processes": {"oreProcessing": {"byproducts": ["Soulsand", "Efrine", "Huebnerite", "Firestone"]}}
+}

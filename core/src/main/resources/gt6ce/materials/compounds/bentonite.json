@@ -1,0 +1,23 @@
+{
+  "id": 9153,
+  "name": "Bentonite",
+  "localName": "Bentonite",
+  "color": "#FFC004",
+  "texture": "ROUGH",
+  "source": {"id": "PFAAGeologica", "name": "Per Fabrica Ad Astra"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.3363496},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "SodiumHydroxide", "amount": 648648000},
+      {"material": "Clay", "amount": 11675664000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["ClayRed", "Palygorskite"]},
+    "smelting": {"material": "Ceramic", "amount": 648648000}
+  }
+}

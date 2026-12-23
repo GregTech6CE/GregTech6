@@ -1,0 +1,37 @@
+{
+  "id": 8420,
+  "name": "Azurite",
+  "localName": "Azurite",
+  "color": "#6DA4F7",
+  "texture": "QUARTZ",
+  "chemicalFormula": "Cu₃(CO₃)₂O(H₂O)",
+  "source": {"id": "tropicraft", "name": "Tropicraft"},
+  "physical": {"meltingPointKelvin": 382, "boilingPointKelvin": 754, "density": 2.2949336},
+  "properties": ["MAGICAL", "MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 15,
+    "parts": [
+      {"material": "Copper", "amount": 1945944000},
+      {"material": "CarbonTrioxide", "amount": 5189184000},
+      {"material": "Oxygen", "amount": 648648000},
+      {"material": "Water", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Zircon", "Malachite", "Hafnium"], "oreMultiplier": 5},
+    "smelting": {"material": "Copper", "amount": 72072000}
+  }
+}

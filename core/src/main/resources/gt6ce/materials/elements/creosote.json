@@ -1,0 +1,12 @@
+{
+  "id": 9870,
+  "name": "Creosote",
+  "localName": "Creosote Oil",
+  "displayName": "Creosote Oil",
+  "color": "#804000",
+  "texture": "FINE",
+  "source": {"id": "Railcraft", "name": "Railcraft"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

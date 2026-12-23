@@ -1,0 +1,21 @@
+{
+  "id": 8010,
+  "name": "AluminiumFluoride",
+  "localName": "Aluminium Fluoride",
+  "aliases": ["AlF3"],
+  "displayName": "Aluminium Fluoride",
+  "color": "#C8BEBE",
+  "texture": "DULL",
+  "chemicalFormula": "AlF₃",
+  "physical": {"meltingPointKelvin": 1560, "boilingPointKelvin": 3120, "density": 0.675772},
+  "properties": ["ACID", "LIQUID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Aluminium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 1945944000}
+    ]
+  }
+}

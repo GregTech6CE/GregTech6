@@ -1,0 +1,39 @@
+{
+  "id": 8708,
+  "name": "Signalum",
+  "localName": "Signalum",
+  "color": "#FF4000",
+  "texture": "METALLIC",
+  "chemicalFormula": "CuAg₂(Cu((FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr))₄)₅",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1353, "boilingPointKelvin": 2735, "density": 9.34525},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Copper", "amount": 648648000},
+      {"material": "Silver", "amount": 1297296000},
+      {"material": "RedAlloy", "amount": 3243240000}
+    ]
+  }
+}

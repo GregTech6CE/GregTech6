@@ -1,0 +1,24 @@
+{
+  "id": 9005,
+  "name": "GarnetSand",
+  "localName": "Garnet Sand",
+  "displayName": "Garnet Sand",
+  "color": "#C86400",
+  "texture": "SAND",
+  "chemicalFormula": "((Al₂O₃)Fe₃(SiO₂)₃O₃)(Ca₃Fe₂(SiO₂)₃O₆)((Al₂O₃)Ca₃(SiO₂)₃O₃)((Al₂O₃)Mg₃(SiO₂)₃O₃)((Al₂O₃)Mn₃(SiO₂)₃O₃)(Ca₃Cr₂(SiO₂)₃O₆)",
+  "physical": {"meltingPointKelvin": 1551, "boilingPointKelvin": 2412, "density": 1.3223641},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Almandine", "amount": 648648000},
+      {"material": "Andradite", "amount": 648648000},
+      {"material": "Grossular", "amount": 648648000},
+      {"material": "Pyrope", "amount": 648648000},
+      {"material": "Spessartine", "amount": 648648000},
+      {"material": "Uvarovite", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": 8205,
+  "name": "PotassiumNitrate",
+  "localName": "Saltpeter",
+  "aliases": ["KNO3"],
+  "displayName": "Potassium Nitrate",
+  "color": "#E6E6E6",
+  "texture": "FINE",
+  "chemicalFormula": "KNO₃",
+  "source": {"id": "Railcraft", "name": "Railcraft"},
+  "physical": {"meltingPointKelvin": 607, "boilingPointKelvin": 1214, "density": 0.17350753},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Nitrogen", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["SodiumNitrate", "Niter"], "oreMultiplier": 3}}
+}

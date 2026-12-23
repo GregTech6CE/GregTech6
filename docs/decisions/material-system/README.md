@@ -14,14 +14,14 @@
 | 源码层 | 核心包与入口 | 承担职责 | 禁止越界行为 |
 | --- | --- | --- | --- |
 | `api` | `gregtech.api.material` 与 `gregtech.api.addon.material` | 公开稳定键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）、`AddonMaterialContributor`、类型化规则对象与只读目录/形态视图契约 | 不引用 `core` 实现类或游戏 `Item` / `Fluid` |
-| `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 七类材料规范目录与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
+| `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 内置材料 JSON 解码、替代组展开、特殊工艺与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
 | `minecraft` | `gregtech.engine.material`<br>`gregtech.content.material`<br>`gregtech.content.recipe` | 运行时形态与实体绑定（`MaterialFormContent`、`MaterialEquivalence`）、物品成分安装与重载（`ItemMaterialRegistry`、`MaterialItemCompositions`）、堆栈内容策略（`ItemMaterialContentFacts`）、回收与分解配方适配器及统一发布边界（`RecoveryRecipePublisher`、`DecompositionRecipeLoader`） | 不绕过裁决器直接覆写 `EFFECTIVE` 成分或绕过发布仲裁直接写入回收配方 |
 
 ## 生命周期与数据流向
 
 ```
 [1. 进程静态初始化（一次性）]
-  content.material.catalog + Addon SPI
+  gt6ce/materials/ → BuiltinMaterialCatalog → MaterialDefinitions + Addon SPI
         │
         ▼  GTMaterialRegistry.init()
   MaterialRegistryState（身份/别名原子校验）
@@ -46,7 +46,7 @@
 
 ## 子域目录
 
-1. [目录声明与生命周期安装](catalog-and-registration.md)：规范目录组织、五阶段安装状态机、附属合并与冲突策略、引用校验与冻结时机。
+1. [目录声明与生命周期安装](catalog-and-registration.md)：[内置材料与替代组的 JSON 格式](builtin-catalog-json.md)、五阶段安装状态机、附属合并与冲突策略、引用校验与冻结时机。
 2. [属性、形态与标签体系](properties-forms-and-tags.md)：主定义与辅助信息拆解、类型化规则、布尔闭包、定义期形态规则与原生绑定分离、四类 Tag 及替代组边界。
 3. [物品成分解析与运行时准入](item-composition.md)：结构化来源优先级、同级冲突与显式替换链、显式层封闭与 Tag 代次原子重载、耐久缩放及容器/模具形状区分。
 4. [统一回收计划与配方发布仲裁](recovery.md)：基于有效成分的纯粉碎/热回收计划、大份量拆栈与精度表达、生产端输入证明、所有权与冲突发布仲裁。

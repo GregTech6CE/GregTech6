@@ -1,0 +1,22 @@
+{
+  "id": 8021,
+  "name": "PotassiumSulfite",
+  "localName": "PotassiumSulphite",
+  "aliases": ["K2SO3"],
+  "displayName": "Potassium Sulfite",
+  "color": "#8CBEBE",
+  "texture": "CUBE",
+  "chemicalFormula": "K₂SO₃",
+  "physical": {"meltingPointKelvin": 306, "boilingPointKelvin": 612, "density": 0.63254786},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": 8241,
+  "name": "Leather",
+  "localName": "Leather",
+  "color": "#8D4125",
+  "texture": "ROUGH",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["FLAMMABLE", "MELTING"],
+  "forms": ["DUSTS"],
+  "processes": {"smelting": {"material": "Ashes", "amount": 72072000}}
+}

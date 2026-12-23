@@ -1,0 +1,23 @@
+{
+  "id": 8472,
+  "name": "Sculk",
+  "localName": "Sculk",
+  "color": "#111B21",
+  "texture": "FINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 4000, "boilingPointKelvin": 8000, "density": 1.0},
+  "properties": [],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 1}
+}

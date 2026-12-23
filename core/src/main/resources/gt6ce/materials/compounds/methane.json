@@ -1,0 +1,19 @@
+{
+  "id": 9832,
+  "name": "Methane",
+  "localName": "Methane",
+  "aliases": ["CH4"],
+  "color": "#FAC8FA",
+  "texture": "FINE",
+  "chemicalFormula": "CH₄",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 0.4534719},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 2594592000}
+    ]
+  }
+}

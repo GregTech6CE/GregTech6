@@ -1,0 +1,22 @@
+{
+  "id": 9205,
+  "name": "TritaniumHexafluoride",
+  "localName": "Tritanium Hexafluoride",
+  "displayName": "Tritanium Hexafluoride",
+  "color": "#557D7D",
+  "texture": "DULL",
+  "chemicalFormula": "TnF₆",
+  "physical": {"meltingPointKelvin": 331, "boilingPointKelvin": 521, "density": 3.5728822},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "MagentaFluorite"]}}
+}

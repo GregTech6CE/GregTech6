@@ -1,0 +1,34 @@
+{
+  "id": 160,
+  "name": "Sulfur",
+  "localName": "S",
+  "aliases": ["S"],
+  "color": "#EAEA00",
+  "texture": "FINE",
+  "chemicalFormula": "S",
+  "source": {"id": "Railcraft", "name": "Railcraft"},
+  "physical": {
+    "meltingPointKelvin": 388,
+    "boilingPointKelvin": 717,
+    "density": 2.067,
+    "atomicProperties": {"protons": 16, "electrons": 16, "neutrons": 16, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES"],
+  "processes": {
+    "fuel": {"burnTime": 1000},
+    "oreProcessing": {
+      "byproducts": [
+        "Pyrite",
+        "Sphalerite",
+        "Cinnabar",
+        "Chalcopyrite",
+        "Arsenopyrite",
+        "Galena",
+        "Stibnite",
+        "Gypsum"
+      ]
+    }
+  }
+}

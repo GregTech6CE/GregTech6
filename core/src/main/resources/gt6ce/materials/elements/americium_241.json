@@ -1,0 +1,42 @@
+{
+  "id": 951,
+  "name": "Americium241",
+  "localName": "Am-241",
+  "aliases": ["Am_241"],
+  "displayName": "Americium-241",
+  "color": "#D2D2D2",
+  "texture": "DULL",
+  "chemicalFormula": "Am-241",
+  "physical": {
+    "meltingPointKelvin": 1449,
+    "boilingPointKelvin": 2880,
+    "density": 13.69,
+    "atomicProperties": {"protons": 95, "electrons": 95, "neutrons": 146, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 4.0, "durability": 256, "quality": 2}
+}

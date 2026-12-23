@@ -1,0 +1,21 @@
+{
+  "id": 9140,
+  "name": "PotassiumFeldspar",
+  "localName": "Potassium Feldspar",
+  "displayName": "Potassium Feldspar",
+  "color": "#782828",
+  "texture": "FINE",
+  "chemicalFormula": "K₂(Al₂O₃)(SiO₂)₆O",
+  "physical": {"meltingPointKelvin": 1853, "boilingPointKelvin": 2937, "density": 0.81232554},
+  "properties": ["UUM"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 26,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "SiliconDioxide", "amount": 11675664000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

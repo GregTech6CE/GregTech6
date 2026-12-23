@@ -1,0 +1,10 @@
+{
+  "id": 9903,
+  "name": "Purpur",
+  "localName": "Purpur",
+  "color": "#AA7AAA",
+  "texture": "BRICK",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "forms": ["DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
+}

@@ -1,0 +1,36 @@
+{
+  "id": 580,
+  "name": "Cerium",
+  "localName": "Ce",
+  "aliases": ["Ce"],
+  "color": "#FFFFBE",
+  "texture": "SHINY",
+  "chemicalFormula": "Ce",
+  "physical": {
+    "meltingPointKelvin": 1068,
+    "boilingPointKelvin": 3716,
+    "density": 6.77,
+    "atomicProperties": {"protons": 58, "electrons": 58, "neutrons": 82, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

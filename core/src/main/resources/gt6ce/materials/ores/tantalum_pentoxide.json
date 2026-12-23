@@ -1,0 +1,21 @@
+{
+  "id": 8462,
+  "name": "TantalumPentoxide",
+  "localName": "Tantalum Pentoxide",
+  "aliases": ["Ta2O5"],
+  "displayName": "Tantalum Pentoxide",
+  "color": "#40320A",
+  "texture": "FINE",
+  "chemicalFormula": "Ta₂O₅",
+  "physical": {"meltingPointKelvin": 978, "boilingPointKelvin": 1701, "density": 4.7593064},
+  "properties": ["UUM"],
+  "processingFlags": ["WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Tantalum", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 3243240000}
+    ]
+  }
+}

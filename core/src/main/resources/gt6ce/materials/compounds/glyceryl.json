@@ -1,0 +1,20 @@
+{
+  "id": 9821,
+  "name": "Glyceryl",
+  "localName": "Glyceryl",
+  "color": "#009696",
+  "texture": "FINE",
+  "chemicalFormula": "C₃H₅N₃O₉",
+  "physical": {"meltingPointKelvin": 287, "boilingPointKelvin": 323, "density": 1.5},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Carbon", "amount": 1945944000},
+      {"material": "Hydrogen", "amount": 3243240000},
+      {"material": "Nitrogen", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 5837832000}
+    ]
+  }
+}

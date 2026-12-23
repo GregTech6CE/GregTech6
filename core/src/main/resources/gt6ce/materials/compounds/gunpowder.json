@@ -1,0 +1,21 @@
+{
+  "id": 8220,
+  "name": "Gunpowder",
+  "localName": "Gunpowder",
+  "color": "#808080",
+  "texture": "DULL",
+  "chemicalFormula": "C₂S(NaNO₃)",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 2148, "boilingPointKelvin": 2632, "density": 1.6990769},
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Carbon", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "SodiumNitrate", "amount": 648648000}
+    ]
+  }
+}

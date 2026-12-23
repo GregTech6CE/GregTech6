@@ -1,0 +1,36 @@
+{
+  "id": 570,
+  "name": "Lanthanium",
+  "localName": "La",
+  "aliases": ["La"],
+  "color": "#5D7575",
+  "texture": "METALLIC",
+  "chemicalFormula": "La",
+  "physical": {
+    "meltingPointKelvin": 1193,
+    "boilingPointKelvin": 3737,
+    "density": 6.145,
+    "atomicProperties": {"protons": 57, "electrons": 57, "neutrons": 81, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

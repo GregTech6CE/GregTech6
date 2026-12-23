@@ -1,0 +1,19 @@
+{
+  "id": 9804,
+  "name": "Saltwater",
+  "localName": "SaltWater",
+  "aliases": ["SaltWater"],
+  "color": "#FF00FF",
+  "texture": "FINE",
+  "chemicalFormula": "(H₂O)(NaCl)",
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 363, "density": 1.0},
+  "properties": ["LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Water", "amount": 1945944000},
+      {"material": "Salt", "amount": 648648000}
+    ]
+  }
+}

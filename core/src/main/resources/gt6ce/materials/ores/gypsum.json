@@ -1,0 +1,20 @@
+{
+  "id": 9161,
+  "name": "Gypsum",
+  "localName": "Gypsum",
+  "color": "#F0F0F0",
+  "texture": "POWDER",
+  "chemicalFormula": "(CaSO₄)(H₂O)₂",
+  "physical": {"meltingPointKelvin": 1730, "boilingPointKelvin": 3000, "density": 1.6021193},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PARTS", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "CalciumSulfate", "amount": 3891888000},
+      {"material": "Water", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Trona", "Mirabilite", "Asbestos", "Talc", "Sulfur"]}}
+}

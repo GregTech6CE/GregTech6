@@ -1,0 +1,24 @@
+{
+  "id": 9105,
+  "name": "Bauxite",
+  "localName": "Bauxite",
+  "color": "#C86400",
+  "texture": "DULL",
+  "chemicalFormula": "(TiO₂)(FeTiO₃)₂(Al₂O₃)₂",
+  "physical": {"meltingPointKelvin": 2800, "boilingPointKelvin": 5600, "density": 2.3340576},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 2},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Rutile", "amount": 648648000},
+      {"material": "Ilmenite", "amount": 1297296000},
+      {"material": "Alumina", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Kaolinite", "Ilmenite", "Hematite", "Alumina", "AluminiumHydroxide"]}
+  }
+}

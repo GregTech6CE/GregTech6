@@ -1,0 +1,35 @@
+{
+  "id": 9108,
+  "name": "Cassiterite",
+  "localName": "CassiteriteSand",
+  "color": "#DCDCDC",
+  "texture": "METALLIC",
+  "chemicalFormula": "SnO₂",
+  "physical": {"meltingPointKelvin": 757, "boilingPointKelvin": 1514, "density": 7.289858},
+  "properties": ["MELTING"],
+  "processingFlags": ["FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Tin", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Molybdenite",
+        "Wolframite",
+        "WhiteFluorite",
+        "Arsenopyrite",
+        "Stannite",
+        "Sperrylite",
+        "Huebnerite",
+        "Apatite"
+      ],
+      "oreMultiplier": 2
+    },
+    "smelting": {"material": "Tin", "amount": 486486000}
+  }
+}

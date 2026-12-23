@@ -1,0 +1,31 @@
+{
+  "id": 1160,
+  "name": "Livermorium",
+  "localName": "Lv",
+  "aliases": ["Lv"],
+  "color": "#74B102",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 708,
+    "boilingPointKelvin": 1085,
+    "density": 12.9,
+    "atomicProperties": {"protons": 116, "electrons": 116, "neutrons": 177, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

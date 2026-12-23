@@ -1,0 +1,25 @@
+{
+  "id": 9132,
+  "name": "Tetrahedrite",
+  "localName": "Tetrahedrite",
+  "color": "#C82000",
+  "texture": "DULL",
+  "chemicalFormula": "Cu₃SbFeS₃",
+  "physical": {"meltingPointKelvin": 993, "boilingPointKelvin": 1956, "density": 5.955},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["FURNACE", "MORTAR", "WASH_PERSULFATE"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Copper", "amount": 1945944000},
+      {"material": "Antimony", "amount": 648648000},
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Copper", "Antimony", "Zinc", "Kesterite", "Arsenic"]},
+    "smelting": {"material": "Copper", "amount": 162162000}
+  }
+}

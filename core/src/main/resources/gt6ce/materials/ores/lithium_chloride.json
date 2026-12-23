@@ -1,0 +1,22 @@
+{
+  "id": 8029,
+  "name": "LithiumChloride",
+  "localName": "Lithium Chloride",
+  "aliases": ["LiCl"],
+  "displayName": "Lithium Chloride",
+  "color": "#DEDEFA",
+  "texture": "CUBE",
+  "chemicalFormula": "LiCl",
+  "physical": {"meltingPointKelvin": 880, "boilingPointKelvin": 1655, "density": 0.268607},
+  "properties": ["LIQUID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "WASH_MERCURY"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Lithium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Lithium"]}}
+}

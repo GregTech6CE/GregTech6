@@ -1,0 +1,21 @@
+{
+  "id": 9844,
+  "name": "DisulfuricAcid",
+  "localName": "Disulfuric Acid",
+  "aliases": ["H2S2O7"],
+  "displayName": "Disulfuric Acid",
+  "color": "#FF9600",
+  "texture": "FINE",
+  "chemicalFormula": "H₂S₂O₇",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.5},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 11,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 4540536000}
+    ]
+  }
+}

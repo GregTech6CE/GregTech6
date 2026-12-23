@@ -1,0 +1,35 @@
+{
+  "id": 390,
+  "name": "Yttrium",
+  "localName": "Y",
+  "aliases": ["Y"],
+  "color": "#DCFADC",
+  "texture": "METALLIC",
+  "chemicalFormula": "Y",
+  "physical": {
+    "meltingPointKelvin": 1799,
+    "boilingPointKelvin": 3609,
+    "density": 4.469,
+    "atomicProperties": {"protons": 39, "electrons": 39, "neutrons": 50, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

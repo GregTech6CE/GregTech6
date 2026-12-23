@@ -1,0 +1,44 @@
+{
+  "id": 8208,
+  "name": "Phosphorus",
+  "localName": "Phosphorous",
+  "color": "#FFFF00",
+  "texture": "FLINT",
+  "chemicalFormula": "Ca₃(PO₄)₂",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 829, "boilingPointKelvin": 1374, "density": 1.0700573},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Calcium", "amount": 1945944000},
+      {"material": "Phosphate", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Phosphorite",
+        "Apatite",
+        "YellowFluorite",
+        "Phosphate",
+        "RedPhosphorus",
+        "WhitePhosphorus"
+      ],
+      "oreMultiplier": 3
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": 9214,
+  "name": "Stannite",
+  "localName": "Stannite",
+  "color": "#9B9137",
+  "texture": "METALLIC",
+  "chemicalFormula": "Cu₂FeSnS₄",
+  "physical": {"meltingPointKelvin": 822, "boilingPointKelvin": 1818, "density": 5.168625},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Copper", "amount": 1297296000},
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Tin", "amount": 648648000},
+      {"material": "Sulfur", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Germanium", "Pyrite", "Kesterite"]},
+    "smelting": {"material": "Copper", "amount": 72072000}
+  }
+}

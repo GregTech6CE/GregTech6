@@ -1,0 +1,41 @@
+{
+  "id": 8802,
+  "name": "TantalumHafniumCarbide",
+  "localName": "Tantalum Hafnium Carbide",
+  "aliases": ["Ta4HfC5"],
+  "displayName": "Tantalum Hafnium Carbide",
+  "color": "#208020",
+  "texture": "METALLIC",
+  "chemicalFormula": "Ta₄HfC₅",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 4263, "boilingPointKelvin": 8526, "density": 9.1261},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 2},
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Tantalum", "amount": 2594592000},
+      {"material": "Hafnium", "amount": 648648000},
+      {"material": "Carbon", "amount": 3243240000}
+    ]
+  }
+}

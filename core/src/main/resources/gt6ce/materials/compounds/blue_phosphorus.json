@@ -1,0 +1,46 @@
+{
+  "id": 8458,
+  "name": "BluePhosphorus",
+  "localName": "Blue Phosphorus",
+  "aliases": ["PhosphorusBlue"],
+  "displayName": "Blue Phosphorus",
+  "color": "#9BE3E4",
+  "texture": "FLINT",
+  "chemicalFormula": "Ca₃(PO₄)₂",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {"meltingPointKelvin": 829, "boilingPointKelvin": 1374, "density": 1.0700573},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Calcium", "amount": 1945944000},
+      {"material": "Phosphate", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Phosphorite",
+        "Apatite",
+        "BlueFluorite",
+        "Phosphate",
+        "RedPhosphorus",
+        "WhitePhosphorus"
+      ],
+      "oreMultiplier": 3
+    }
+  }
+}

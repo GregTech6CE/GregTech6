@@ -1,0 +1,52 @@
+{
+  "id": 500,
+  "name": "Tin",
+  "localName": "Sn",
+  "aliases": ["Sn"],
+  "color": "#DCDCDC",
+  "texture": "COPPER",
+  "chemicalFormula": "Sn",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {
+    "meltingPointKelvin": 505,
+    "boilingPointKelvin": 2875,
+    "density": 7.287,
+    "atomicProperties": {"protons": 50, "electrons": 50, "neutrons": 68, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "Molybdenite",
+        "Wolframite",
+        "BlackFluorite",
+        "Arsenopyrite",
+        "Stannite",
+        "Sperrylite",
+        "Huebnerite",
+        "Apatite"
+      ]
+    }
+  }
+}

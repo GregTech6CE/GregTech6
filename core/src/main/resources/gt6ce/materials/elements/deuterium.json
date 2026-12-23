@@ -1,0 +1,17 @@
+{
+  "id": 11,
+  "name": "Deuterium",
+  "localName": "D",
+  "aliases": ["D"],
+  "color": "#FFFF00",
+  "texture": "DULL",
+  "chemicalFormula": "D",
+  "physical": {
+    "meltingPointKelvin": 14,
+    "boilingPointKelvin": 20,
+    "density": 8.988e-05,
+    "atomicProperties": {"protons": 1, "electrons": 1, "neutrons": 1, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

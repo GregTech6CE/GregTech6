@@ -1,0 +1,24 @@
+{
+  "id": 9160,
+  "name": "Barite",
+  "localName": "Barite",
+  "color": "#E6EBFF",
+  "texture": "DULL",
+  "chemicalFormula": "BaSO₄",
+  "physical": {"meltingPointKelvin": 1853, "boilingPointKelvin": 3706, "density": 0.94445264},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Barium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["CertusQuartz", "Quartzite"]},
+    "smelting": {"material": "Barium", "amount": 72072000}
+  }
+}

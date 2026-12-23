@@ -1,0 +1,18 @@
+{
+  "id": 530,
+  "name": "Iodine",
+  "localName": "I",
+  "aliases": ["I"],
+  "color": "#FFF0F0",
+  "texture": "DULL",
+  "chemicalFormula": "I",
+  "source": {"id": "Forestry", "name": "Forestry"},
+  "physical": {
+    "meltingPointKelvin": 386,
+    "boilingPointKelvin": 457,
+    "density": 4.93,
+    "atomicProperties": {"protons": 53, "electrons": 53, "neutrons": 74, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["DUSTS", "GASES", "GEMS", "ORES", "PLANTS", "PROJECTILES"]
+}

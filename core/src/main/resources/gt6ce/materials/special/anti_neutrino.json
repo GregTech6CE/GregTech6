@@ -1,0 +1,12 @@
+{
+  "id": 4002,
+  "name": "AntiNeutrino",
+  "localName": "Anti-Neutrino",
+  "displayName": "Anti-Neutrino",
+  "color": "#FFFFFF",
+  "texture": null,
+  "chemicalFormula": "v",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

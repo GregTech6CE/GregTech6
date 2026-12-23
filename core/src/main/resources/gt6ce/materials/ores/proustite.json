@@ -1,0 +1,24 @@
+{
+  "id": 9905,
+  "name": "Proustite",
+  "localName": "Proustite",
+  "color": "#E02430",
+  "texture": "RUBY",
+  "chemicalFormula": "Ag₃AsS₃",
+  "physical": {"meltingPointKelvin": 763, "boilingPointKelvin": 1506, "density": 6.2114},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Silver", "amount": 1945944000},
+      {"material": "Arsenic", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Pyrargyrite", "Galena", "Realgar", "Silver"]},
+    "smelting": {"material": "Silver", "amount": 216216000}
+  }
+}

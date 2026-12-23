@@ -1,0 +1,26 @@
+{
+  "id": 8500,
+  "name": "Stone",
+  "localName": "Stone",
+  "color": "#CDCDCD",
+  "texture": "STONE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1100, "boilingPointKelvin": 2200, "density": 0.777486},
+  "properties": ["MELTING", "STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "DUSTS",
+    "MOLTEN",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 1}
+}

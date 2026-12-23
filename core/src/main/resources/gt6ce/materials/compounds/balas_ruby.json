@@ -1,0 +1,43 @@
+{
+  "id": 8303,
+  "name": "BalasRuby",
+  "localName": "FoolsRuby",
+  "displayName": "Balas Ruby",
+  "color": "#FF6464",
+  "texture": "GEM_VERTICAL",
+  "chemicalFormula": "Cr₂MgO₄",
+  "source": {"id": "Redpower", "name": "Redpower"},
+  "physical": {"meltingPointKelvin": 785, "boilingPointKelvin": 1087, "density": 2.2919595},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 384, "quality": 2},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Chromium", "amount": 1297296000},
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Chromite", "Spinel"]},
+    "smelting": {"material": "BalasRuby", "amount": 0}
+  }
+}

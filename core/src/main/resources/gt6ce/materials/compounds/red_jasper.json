@@ -1,0 +1,44 @@
+{
+  "id": 8309,
+  "name": "RedJasper",
+  "localName": "Jasper",
+  "aliases": ["Jasper"],
+  "displayName": "Red Jasper",
+  "color": "#C85050",
+  "texture": "RUBY",
+  "source": {"id": "terrafirmacraft", "name": "TerraFirmaCraft"},
+  "physical": {"meltingPointKelvin": 1927, "boilingPointKelvin": 3191, "density": 3.1429906},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "SiliconDioxide", "amount": 1297296000},
+      {"material": "Iron", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": ["OceanJasper", "RainforestJasper", "BlueJasper", "GreenJasper", "YellowJasper"]
+    },
+    "smelting": {"material": "RedJasper", "amount": 0}
+  }
+}

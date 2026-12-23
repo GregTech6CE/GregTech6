@@ -1,0 +1,20 @@
+{
+  "id": 8410,
+  "name": "GrayVitriol",
+  "localName": "Gray Vitriol",
+  "displayName": "Gray Vitriol",
+  "color": "#6F6F6F",
+  "texture": "FINE",
+  "chemicalFormula": "MnSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.5854527},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Manganese", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

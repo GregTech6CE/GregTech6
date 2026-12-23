@@ -1,0 +1,13 @@
+{
+  "id": 9876,
+  "name": "NutOil",
+  "localName": "Nut Oil",
+  "displayName": "Nut Oil",
+  "color": "#EBAD46",
+  "texture": "FINE",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "processingFlags": ["FOOD"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

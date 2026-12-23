@@ -1,0 +1,36 @@
+{
+  "id": 330,
+  "name": "Arsenic",
+  "localName": "As",
+  "aliases": ["As"],
+  "color": "#676756",
+  "texture": "SHINY",
+  "chemicalFormula": "As",
+  "physical": {
+    "meltingPointKelvin": 887,
+    "boilingPointKelvin": 1090,
+    "density": 5.776,
+    "atomicProperties": {"protons": 33, "electrons": 33, "neutrons": 42, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

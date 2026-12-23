@@ -1,0 +1,24 @@
+{
+  "id": 9130,
+  "name": "Sphalerite",
+  "localName": "Sphalerite",
+  "color": "#DEDE00",
+  "texture": "DULL",
+  "chemicalFormula": "ZnS",
+  "source": {"id": "HardcoreEnderExpansion", "name": "Hardcore Ender Expansion"},
+  "physical": {"meltingPointKelvin": 540, "boilingPointKelvin": 948, "density": 4.6005},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["FURNACE", "MORTAR", "WASH_PERSULFATE"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Zinc", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Cadmium", "Gallium", "Zinc", "Kesterite", "Selenium", "Indium"]},
+    "smelting": {"material": "Zinc", "amount": 216216000}
+  }
+}

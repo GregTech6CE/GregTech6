@@ -1,0 +1,36 @@
+{
+  "id": 9802,
+  "name": "Ice",
+  "localName": "Ice",
+  "color": "#C8C8FF",
+  "texture": "CUBE_SHINY",
+  "chemicalFormula": "H₂O",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "FOOD", "MORTAR", "NO_COMPRESSOR_GEM_PLATE"],
+  "forms": [
+    "ARMORS",
+    "CONTAINERS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 4, "quality": 0},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Water", "amount": 648648000}}
+}

@@ -1,0 +1,38 @@
+{
+  "id": 8313,
+  "name": "Amethyst",
+  "localName": "Amethyst",
+  "color": "#A678F1",
+  "texture": "RUBY",
+  "chemicalFormula": "(SiO₂)₄Fe",
+  "source": {"id": "BiomesOPlenty", "name": "Biomes O' Plenty"},
+  "physical": {"meltingPointKelvin": 1951, "boilingPointKelvin": 3202, "density": 2.1967888},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 128, "quality": 3},
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "SiliconDioxide", "amount": 2594592000},
+      {"material": "Iron", "amount": 648648000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Amethyst", "amount": 0}}
+}

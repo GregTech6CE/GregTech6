@@ -1,0 +1,20 @@
+{
+  "id": 9012,
+  "name": "Uranium235Hexafluoride",
+  "localName": "Uranium-235 Hexafluoride",
+  "aliases": ["U235F6"],
+  "displayName": "Uranium-235 Hexafluoride",
+  "color": "#426255",
+  "texture": "FINE",
+  "chemicalFormula": "U-235F₆",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 329, "density": 2.7085965},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Uranium235", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  }
+}

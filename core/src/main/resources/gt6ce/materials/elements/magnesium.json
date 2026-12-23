@@ -1,0 +1,40 @@
+{
+  "id": 120,
+  "name": "Magnesium",
+  "localName": "Mg",
+  "aliases": ["Mg"],
+  "color": "#FFC8C8",
+  "texture": "COPPER",
+  "chemicalFormula": "Mg",
+  "physical": {
+    "meltingPointKelvin": 923,
+    "boilingPointKelvin": 1363,
+    "density": 1.738,
+    "atomicProperties": {"protons": 12, "electrons": 12, "neutrons": 12, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {
+    "fuel": {"burnTime": 800},
+    "oreProcessing": {"byproducts": ["Peridot", "MagnesiumCarbonate"]}
+  }
+}

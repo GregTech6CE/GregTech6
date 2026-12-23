@@ -37,7 +37,7 @@ issue  source  kind  target  expected
 - 按修改范围运行对应模块，不要只跑一个空测试任务来证明覆盖。
 - `:minecraft:<node>:test` 运行 `minecraft/src/test` 下的 JUnit 5 + Mockito 单元测试（仅包含 `*Test.class`，排除 `gregtech/gametest/**`）；单元测试类不得标注 `@GameTestHolder`、`@EventBusSubscriber`、`@Mod` 或登记到 `META-INF/services/*`，并应避免触发需 `Bootstrap` 的静态注册表（如 `BlockState`、`ItemStack`、`Block`、`Item`），优先通过 `:core` 规则、值对象与接口 Seam + Mockito 验证。
 - 需要真实 Minecraft 服务器、世界、能力或注册表的运行时行为仍归 [gametest](gametest.md)（`*Tests.java`，通过 `runGameTestServer` 运行），且 GameTest 类与测试 SPI 夹具不得引入 `org.junit.*` 或 `org.mockito.*`。
-- core JUnit 随 `:core:check` 生命周期执行。
+- core JUnit 随 `:core:check` 执行。从 IDE 直接运行 `MaterialCatalogIntegrityTest` 时，将[生成清单](../../../architecture/resources.md#内置材料维护)所在的资源根加入类路径，工作目录设为 `core/` 或用 `gt6ce.materialRoot` 指定材料源码目录。
 - 配方根目录由 `core/build.gradle` 的 `gt6ce.recipeRoot` 系统属性提供；从 IDE 直接运行时回退到 `core/src/main/resources/data/gt6ce/recipes`。
 - 材料、机器、虚拟资源目录与动态贴图资源完整性测试（`MaterialIconIntegrityTest`、`MachineModelIntegrityTest`、`VirtualResourcesIntegrityTest`、`TexturePaletteAndBucketVisualTest`）由 `core/build.gradle` 的 `gt6ce.coreAssets`、`gt6ce.minecraftAssets`、`gt6ce.forgeAssets`、`gt6ce.neoforgeAssets` 系统属性提供各模块资产目录。
 - 不为通过而放宽断言、跳过测试或把测试改为空实现。
@@ -55,6 +55,7 @@ issue  source  kind  target  expected
 ./gradlew :minecraft:1.21.1-neoforge:test
 
 # 单个类或包
+./gradlew :core:test --tests "gregtech.content.material.catalog.*"
 ./gradlew :core:test --tests "gregtech.engine.recipe.*"
 ./gradlew :api:test --tests "gregtech.api.material.GTMaterialTest"
 ./gradlew :minecraft:1.20.1-forge:test --tests "gregtech.content.block.*"

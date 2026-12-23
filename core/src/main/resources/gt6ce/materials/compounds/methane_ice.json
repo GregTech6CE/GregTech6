@@ -1,0 +1,20 @@
+{
+  "id": 9833,
+  "name": "MethaneIce",
+  "localName": "Methane Ice",
+  "displayName": "Methane Ice",
+  "color": "#E1C8FA",
+  "texture": "SHINY",
+  "chemicalFormula": "(CH₄)(H₂O)₂",
+  "physical": {"meltingPointKelvin": 215, "boilingPointKelvin": 315, "density": 1.226736},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["CONTAINERS", "DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Methane", "amount": 648648000},
+      {"material": "Ice", "amount": 1297296000}
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": 8275,
+  "name": "Bark",
+  "localName": "Bark",
+  "color": "#502800",
+  "texture": "ROUGH",
+  "chemicalFormula": "C₆(H₂O)₅",
+  "source": {"id": "BinnieCore", "name": "Binnie's Mods"},
+  "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 500, "density": 1.362},
+  "properties": ["FLAMMABLE", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 21,
+    "parts": [
+      {"material": "Carbon", "amount": 3891888000},
+      {"material": "Water", "amount": 9729720000}
+    ]
+  },
+  "processes": {
+    "fuel": {"burnTime": 100, "residue": {"material": "Ashes", "amount": 72072000}},
+    "smelting": {"material": "Ashes", "amount": 162162000}
+  }
+}

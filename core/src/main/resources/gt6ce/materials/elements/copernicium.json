@@ -1,0 +1,35 @@
+{
+  "id": 1120,
+  "name": "Copernicium",
+  "localName": "Cn",
+  "aliases": ["Cn"],
+  "color": "#70AD96",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 150,
+    "boilingPointKelvin": 357,
+    "density": 23.7,
+    "atomicProperties": {"protons": 112, "electrons": 112, "neutrons": 173, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

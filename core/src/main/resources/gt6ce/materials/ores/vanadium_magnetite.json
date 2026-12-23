@@ -1,0 +1,22 @@
+{
+  "id": 9143,
+  "name": "VanadiumMagnetite",
+  "localName": "Ferrovanadium",
+  "aliases": ["Ferrovanadium"],
+  "displayName": "Vanadium Magnetite",
+  "color": "#23233C",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Fe₃O₄)(V₂O₅)",
+  "physical": {"meltingPointKelvin": 1236, "boilingPointKelvin": 2368, "density": 2.5610614},
+  "properties": ["MAGNETIC", "MELTING", "MOLTEN"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Magnetite", "amount": 648648000},
+      {"material": "VanadiumPentoxide", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Magnetite", "VanadiumPentoxide"]}}
+}

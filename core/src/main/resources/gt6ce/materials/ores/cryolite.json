@@ -1,0 +1,20 @@
+{
+  "id": 8009,
+  "name": "Cryolite",
+  "localName": "Cryolite",
+  "aliases": ["Na3AlF6"],
+  "color": "#C8BEBE",
+  "texture": "DULL",
+  "chemicalFormula": "Na₃AlF₆",
+  "physical": {"meltingPointKelvin": 1285, "boilingPointKelvin": 2570, "density": 0.5621176},
+  "properties": ["ACID", "LIQUID", "MELTING", "UUM"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Sodium", "amount": 1945944000},
+      {"material": "Aluminium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  }
+}

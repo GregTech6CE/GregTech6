@@ -1,0 +1,21 @@
+{
+  "id": 9009,
+  "name": "Uranium238Tetrafluoride",
+  "localName": "Uranium-238 Tetrafluoride",
+  "aliases": ["U238F4"],
+  "displayName": "Uranium-238 Tetrafluoride",
+  "color": "#567669",
+  "texture": "SHARDS",
+  "chemicalFormula": "UF₄",
+  "physical": {"meltingPointKelvin": 1309, "boilingPointKelvin": 1690, "density": 3.7913568},
+  "properties": ["MELTING", "MOLTEN"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Uranium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 2594592000}
+    ]
+  }
+}

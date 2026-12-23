@@ -1,0 +1,12 @@
+{
+  "id": 8103,
+  "name": "PlatinumGroupSludge",
+  "localName": "Platinum Group Sludge",
+  "displayName": "Platinum Group Sludge",
+  "color": "#323250",
+  "texture": "SAND",
+  "source": {"id": "gregtech", "name": "GregTech 5 Unofficial"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 21.46},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"]
+}

@@ -1,0 +1,17 @@
+{
+  "id": 5,
+  "name": "Electron",
+  "localName": "Electron",
+  "color": "#0000FF",
+  "texture": "DULL",
+  "alpha": 0,
+  "chemicalFormula": "e",
+  "physical": {
+    "meltingPointKelvin": 0,
+    "boilingPointKelvin": 0,
+    "density": 0.0,
+    "atomicProperties": {"protons": 0, "electrons": 1, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["HIDDEN", "PARTICLE"],
+  "forms": []
+}

@@ -1,0 +1,31 @@
+{
+  "id": 1110,
+  "name": "Roentgenium",
+  "localName": "Rg",
+  "aliases": ["Rg"],
+  "color": "#6FA902",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 1000,
+    "boilingPointKelvin": 3000,
+    "density": 28.7,
+    "atomicProperties": {"protons": 111, "electrons": 111, "neutrons": 169, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": 8669,
+  "name": "SolderingAlloy",
+  "localName": "Soldering Alloy",
+  "displayName": "Soldering Alloy",
+  "color": "#DCDCE6",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sn₉Sb",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 544, "boilingPointKelvin": 2773, "density": 7.2268},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Tin", "amount": 5837832000},
+      {"material": "Antimony", "amount": 648648000}
+    ]
+  }
+}

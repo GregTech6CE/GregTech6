@@ -1,0 +1,22 @@
+{
+  "id": 9208,
+  "name": "TritaniumHexaiodide",
+  "localName": "Tritanium Hexaiodide",
+  "displayName": "Tritanium Hexaiodide",
+  "color": "#55B9B9",
+  "texture": "DULL",
+  "chemicalFormula": "TnI₆",
+  "physical": {"meltingPointKelvin": 616, "boilingPointKelvin": 840, "density": 7.797143},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 4},
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "TritaniumElemental", "amount": 648648000},
+      {"material": "Iodine", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "IodineSalt"]}}
+}

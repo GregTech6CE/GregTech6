@@ -1,0 +1,22 @@
+{
+  "id": 8016,
+  "name": "MagnesiumCarbonate",
+  "localName": "Magnesite",
+  "aliases": ["MgCO3"],
+  "displayName": "Magnesium Carbonate",
+  "color": "#F0E6E6",
+  "texture": "DULL",
+  "chemicalFormula": "Mg(CO₃)",
+  "physical": {"meltingPointKelvin": 623, "boilingPointKelvin": 3000, "density": 0.8018574},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "CarbonTrioxide", "amount": 2594592000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Cobaltite", "Pyrolusite"]}}
+}

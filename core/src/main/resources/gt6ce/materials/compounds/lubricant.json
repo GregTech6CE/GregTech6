@@ -1,0 +1,11 @@
+{
+  "id": 9882,
+  "name": "Lubricant",
+  "localName": "Lubricant",
+  "color": "#FFC400",
+  "texture": "FINE",
+  "source": {"id": "RotaryCraft", "name": "RotaryCraft"},
+  "physical": {"meltingPointKelvin": 150, "boilingPointKelvin": 500, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

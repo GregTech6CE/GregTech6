@@ -1,0 +1,34 @@
+{
+  "id": 8330,
+  "name": "Lazurite",
+  "localName": "Lazurite",
+  "color": "#6478FF",
+  "texture": "LAPIS",
+  "chemicalFormula": "(Al₂O₃)₆(SiO₂)₂Ca₈Na₈",
+  "physical": {"meltingPointKelvin": 1352, "boilingPointKelvin": 2218, "density": 1.1154736},
+  "properties": ["MAGICAL", "UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 28,
+    "parts": [
+      {"material": "Alumina", "amount": 3891888000},
+      {"material": "SiliconDioxide", "amount": 3891888000},
+      {"material": "Calcium", "amount": 5189184000},
+      {"material": "Sodium", "amount": 5189184000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Sodalite", "Lapis"], "oreMultiplier": 5}}
+}

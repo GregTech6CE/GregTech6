@@ -1,0 +1,20 @@
+{
+  "id": 9826,
+  "name": "HydrochloricAcid",
+  "localName": "Hydrochloric Acid",
+  "aliases": ["HCl"],
+  "displayName": "Hydrochloric Acid",
+  "color": "#00FF80",
+  "texture": "FINE",
+  "chemicalFormula": "HCl",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 0.00165194},
+  "properties": ["ACID", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  }
+}

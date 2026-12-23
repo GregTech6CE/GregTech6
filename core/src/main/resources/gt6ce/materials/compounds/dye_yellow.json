@@ -1,0 +1,13 @@
+{
+  "id": 8261,
+  "name": "DyeYellow",
+  "localName": "DyeYellow",
+  "aliases": ["Yellow"],
+  "color": "#FFFF00",
+  "texture": "FINE",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

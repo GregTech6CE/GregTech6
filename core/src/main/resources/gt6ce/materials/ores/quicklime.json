@@ -1,0 +1,19 @@
+{
+  "id": 9271,
+  "name": "Quicklime",
+  "localName": "Quicklime",
+  "color": "#F0E6D2",
+  "texture": "POWDER",
+  "chemicalFormula": "CaO",
+  "physical": {"meltingPointKelvin": 2886, "boilingPointKelvin": 3120, "density": 0.7707145},
+  "properties": ["UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

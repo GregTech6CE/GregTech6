@@ -1,0 +1,20 @@
+{
+  "id": 9838,
+  "name": "CarbonMonoxide",
+  "localName": "Carbon Monoxide",
+  "aliases": ["CO"],
+  "displayName": "Carbon Monoxide",
+  "color": "#0A0A0A",
+  "texture": "FINE",
+  "chemicalFormula": "CO",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 1.1342145},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

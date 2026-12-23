@@ -1,0 +1,11 @@
+{
+  "id": 4020,
+  "name": "AntiHelium",
+  "localName": "Anti-Helium",
+  "displayName": "Anti-Helium",
+  "color": "#FFFFFF",
+  "texture": "DULL",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 2000, "density": 1.0},
+  "properties": ["ANTIMATTER", "ELEMENT", "HIDDEN"],
+  "forms": []
+}

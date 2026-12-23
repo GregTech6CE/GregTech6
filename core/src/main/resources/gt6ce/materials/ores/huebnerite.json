@@ -1,0 +1,26 @@
+{
+  "id": 9195,
+  "name": "Huebnerite",
+  "localName": "Gyubnera",
+  "color": "#373223",
+  "texture": "DULL",
+  "chemicalFormula": "Mn(WO₃)O",
+  "physical": {"meltingPointKelvin": 1426, "boilingPointKelvin": 1717, "density": 4.449286},
+  "properties": ["UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Manganese", "amount": 648648000},
+      {"material": "TungstenTrioxide", "amount": 2594592000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": ["Wolframite", "Molybdenite", "GreenFluorite", "Arsenopyrite", "Cassiterite", "Topaz"]
+    }
+  }
+}

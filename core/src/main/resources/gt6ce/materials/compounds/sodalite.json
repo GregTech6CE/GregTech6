@@ -1,0 +1,34 @@
+{
+  "id": 8331,
+  "name": "Sodalite",
+  "localName": "Sodalite",
+  "color": "#1414FF",
+  "texture": "LAPIS",
+  "chemicalFormula": "(Al₂O₃)₃(SiO₂)Na₄Cl",
+  "physical": {"meltingPointKelvin": 1331, "boilingPointKelvin": 2206, "density": 0.8599858},
+  "properties": ["MAGICAL", "UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "composition": {
+    "divider": 11,
+    "parts": [
+      {"material": "Alumina", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 1945944000},
+      {"material": "Sodium", "amount": 2594592000},
+      {"material": "Chlorine", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Lazurite", "Lapis"], "oreMultiplier": 5}}
+}

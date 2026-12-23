@@ -1,0 +1,10 @@
+{
+  "id": 9862,
+  "name": "Kerosine",
+  "localName": "Kerosine",
+  "color": "#0000FF",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

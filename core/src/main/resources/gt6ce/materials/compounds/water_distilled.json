@@ -1,0 +1,20 @@
+{
+  "id": 9808,
+  "name": "WaterDistilled",
+  "localName": "WaterDistilled",
+  "aliases": ["DistWater"],
+  "color": "#6E6EFF",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "source": {"id": "IC2", "name": "IndustrialCraft 2"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": 8407,
+  "name": "PinkVitriol",
+  "localName": "Pink Vitriol",
+  "displayName": "Pink Vitriol",
+  "color": "#DE6F6F",
+  "texture": "FINE",
+  "chemicalFormula": "MgSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 0.6351193},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Magnesium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

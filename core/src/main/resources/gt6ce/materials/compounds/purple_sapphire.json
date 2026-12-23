@@ -1,0 +1,42 @@
+{
+  "id": 8383,
+  "name": "PurpleSapphire",
+  "localName": "Purple Sapphire",
+  "displayName": "Purple Sapphire",
+  "color": "#DC32FF",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)V",
+  "physical": {"meltingPointKelvin": 2318, "boilingPointKelvin": 3321, "density": 1.9183812},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "bouleGt",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 512, "quality": 3},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Vanadium", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Alumina", "Ruby", "GreenSapphire", "BlueSapphire"]},
+    "smelting": {"material": "Alumina", "amount": 486486000}
+  }
+}

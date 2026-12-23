@@ -1,0 +1,23 @@
+{
+  "id": 9123,
+  "name": "Molybdenite",
+  "localName": "Molybdenite",
+  "color": "#191919",
+  "texture": "METALLIC",
+  "chemicalFormula": "MoS₂",
+  "physical": {"meltingPointKelvin": 1224, "boilingPointKelvin": 2115, "density": 4.7846665},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_FIRESTONE"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Molybdenum", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Powellite", "Scheelite", "Rhenium", "Wulfenite", "OsmiumElemental"]},
+    "smelting": {"material": "Molybdenum", "amount": 162162000}
+  }
+}

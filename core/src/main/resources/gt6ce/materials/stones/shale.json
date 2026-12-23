@@ -1,0 +1,32 @@
+{
+  "id": 9190,
+  "name": "Shale",
+  "localName": "Shale",
+  "color": "#8E8EA8",
+  "texture": "STONE",
+  "chemicalFormula": "(Ca(CO₃))₂((SiO₂))(((Al₂O₃)(SiO₂)₄)₂(H₂O))",
+  "physical": {"meltingPointKelvin": 1802, "boilingPointKelvin": 3305, "density": 0.9050852},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 0},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Calcite", "amount": 1297296000},
+      {"material": "MilkyQuartz", "amount": 648648000},
+      {"material": "Clay", "amount": 648648000}
+    ]
+  }
+}

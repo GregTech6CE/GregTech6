@@ -1,0 +1,24 @@
+{
+  "id": 9155,
+  "name": "Pitchblende",
+  "localName": "Pitchblende",
+  "color": "#646E00",
+  "texture": "DULL",
+  "chemicalFormula": "(UO₂)₃ThPb",
+  "physical": {"meltingPointKelvin": 845, "boilingPointKelvin": 2333, "density": 15.984115},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Uraninite", "amount": 1945944000},
+      {"material": "Thorium", "amount": 648648000},
+      {"material": "Lead", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Lead", "Radium", "RareEarth", "Thorium"]},
+    "smelting": {"material": "Uranium", "amount": 129729600}
+  }
+}

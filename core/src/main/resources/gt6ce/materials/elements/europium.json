@@ -1,0 +1,35 @@
+{
+  "id": 630,
+  "name": "Europium",
+  "localName": "Eu",
+  "aliases": ["Eu"],
+  "color": "#3F5800",
+  "texture": "METALLIC",
+  "physical": {
+    "meltingPointKelvin": 1099,
+    "boilingPointKelvin": 1802,
+    "density": 5.243,
+    "atomicProperties": {"protons": 63, "electrons": 63, "neutrons": 88, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

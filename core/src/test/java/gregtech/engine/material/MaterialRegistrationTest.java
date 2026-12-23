@@ -17,10 +17,12 @@ import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.MaterialDefinitions;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class MaterialRegistrationTest {
     @Test
@@ -38,39 +40,58 @@ class MaterialRegistrationTest {
                 "throw_id",
                 "duplicate",
                 "bad_form")) {
-            var classpath = new java.util.ArrayList<String>();
-            for (Class<?> type : List.of(MaterialAddonLifecycleProbe.class, GTMaterialRegistry.class, GTMaterial.class))
-                classpath.add(Path.of(type.getProtectionDomain()
-                                .getCodeSource()
-                                .getLocation()
-                                .toURI())
-                        .toString());
-            var bundledWorldgen = gregtech.content.worldgen.WorldgenDatapackConfig.class.getResource(
-                    "/data/gt6ce/gt6ce_worldgen/indicators.json");
-            if (bundledWorldgen != null && "file".equals(bundledWorldgen.getProtocol())) {
-                Path root = Path.of(bundledWorldgen.toURI())
-                        .getParent()
-                        .getParent()
-                        .getParent()
-                        .getParent();
-                classpath.add(root.toString());
-            }
-            var process = new ProcessBuilder(
-                            Path.of(System.getProperty("java.home"), "bin", "java")
-                                    .toString(),
-                            "-cp",
-                            String.join(java.io.File.pathSeparator, classpath),
-                            MaterialAddonLifecycleProbe.class.getName(),
-                            conflict)
-                    .redirectErrorStream(true)
-                    .start();
-            boolean finished = process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS);
-            if (!finished) process.destroyForcibly();
-            assertTrue(finished, "addon lifecycle probe timed out");
-            String output =
-                    new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            assertEquals(0, process.exitValue(), output);
+            runProbe(conflict, null);
         }
+    }
+
+    @Test
+    void invalidBundledCatalogPermanentlyFailsInitialization(@TempDir Path resources) throws Exception {
+        var catalog = Files.createDirectories(resources.resolve("gt6ce/materials"));
+        Files.writeString(catalog.resolve("index.json"), """
+                {"version":1,"materials":["elements/probe.json"]}
+                """);
+        runProbe("missing_catalog_file", resources);
+        Files.createDirectory(catalog.resolve("elements"));
+        Files.writeString(catalog.resolve("elements/probe.json"), """
+                {"name":"Probe","id":0}
+                """);
+        runProbe("invalid_catalog_file", resources);
+    }
+
+    private static void runProbe(String scenario, Path resources) throws Exception {
+        var classpath = new LinkedHashSet<String>();
+        if (resources != null) classpath.add(resources.toString());
+        for (Class<?> type : List.of(MaterialAddonLifecycleProbe.class, GTMaterialRegistry.class, GTMaterial.class))
+            classpath.add(Path.of(type.getProtectionDomain()
+                            .getCodeSource()
+                            .getLocation()
+                            .toURI())
+                    .toString());
+        // Direct resource runs keep the static resources and generated index in separate roots.
+        for (String file : List.of("groups.json", "index.json")) {
+            var resource = GTMaterialRegistry.class.getResource("/gt6ce/materials/" + file);
+            assertNotNull(resource, file);
+            if ("file".equals(resource.getProtocol())) {
+                classpath.add(Path.of(resource.toURI())
+                        .getParent()
+                        .getParent()
+                        .getParent()
+                        .toString());
+            }
+        }
+        var process = new ProcessBuilder(
+                        Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-cp",
+                        String.join(java.io.File.pathSeparator, classpath),
+                        MaterialAddonLifecycleProbe.class.getName(),
+                        scenario)
+                .redirectErrorStream(true)
+                .start();
+        boolean finished = process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS);
+        if (!finished) process.destroyForcibly();
+        assertTrue(finished, "addon lifecycle probe timed out");
+        String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(0, process.exitValue(), output);
     }
 
     @Test

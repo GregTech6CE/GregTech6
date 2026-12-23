@@ -1,0 +1,22 @@
+{
+  "id": 8270,
+  "name": "SodiumSulfate",
+  "localName": "SodiumSulphate",
+  "aliases": ["Na2SO4"],
+  "displayName": "Sodium Sulfate",
+  "color": "#BEBE8C",
+  "texture": "CUBE",
+  "chemicalFormula": "Na₂SO₄",
+  "physical": {"meltingPointKelvin": 1157, "boilingPointKelvin": 1702, "density": 0.57353085},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Sodium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

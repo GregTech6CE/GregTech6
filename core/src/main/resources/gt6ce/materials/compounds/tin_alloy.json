@@ -1,0 +1,44 @@
+{
+  "id": 8667,
+  "name": "TinAlloy",
+  "localName": "Tin Alloy",
+  "displayName": "Tin Alloy",
+  "color": "#C8C8C8",
+  "texture": "METALLIC",
+  "chemicalFormula": "Sn(Fe)",
+  "source": {"id": "Railcraft", "name": "Railcraft"},
+  "physical": {"meltingPointKelvin": 1258, "boilingPointKelvin": 3004, "density": 7.5805},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "SOFT", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.5, "durability": 96, "quality": 2},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Tin", "amount": 648648000},
+      {"material": "WroughtIron", "amount": 648648000}
+    ]
+  }
+}

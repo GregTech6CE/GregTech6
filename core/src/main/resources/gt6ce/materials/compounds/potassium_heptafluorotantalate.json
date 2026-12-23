@@ -1,0 +1,22 @@
+{
+  "id": 8038,
+  "name": "PotassiumHeptafluorotantalate",
+  "localName": "Potassium Heptafluorotantalate",
+  "aliases": ["K2TaF7"],
+  "displayName": "Potassium Heptafluorotantalate",
+  "color": "#A4C8E1",
+  "texture": "FINE",
+  "chemicalFormula": "K₂TaF₇",
+  "physical": {"meltingPointKelvin": 433, "boilingPointKelvin": 839, "density": 1.8389872},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Tantalum", "amount": 648648000},
+      {"material": "Fluorine", "amount": 4540536000}
+    ]
+  }
+}

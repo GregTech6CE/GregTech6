@@ -1,0 +1,35 @@
+{
+  "id": 450,
+  "name": "Rhodium",
+  "localName": "Rh",
+  "aliases": ["Rh"],
+  "color": "#909090",
+  "texture": "SHINY",
+  "chemicalFormula": "Rh",
+  "physical": {
+    "meltingPointKelvin": 2237,
+    "boilingPointKelvin": 3968,
+    "density": 12.41,
+    "atomicProperties": {"protons": 45, "electrons": 45, "neutrons": 58, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

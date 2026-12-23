@@ -1,0 +1,37 @@
+{
+  "id": 310,
+  "name": "Gallium",
+  "localName": "Ga",
+  "aliases": ["Ga"],
+  "color": "#DCDCFF",
+  "texture": "COPPER",
+  "chemicalFormula": "Ga",
+  "physical": {
+    "meltingPointKelvin": 302,
+    "boilingPointKelvin": 2477,
+    "density": 5.907,
+    "atomicProperties": {"protons": 31, "electrons": 31, "neutrons": 39, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "processes": {"oreProcessing": {"byproducts": ["Zinc", "Selenium"]}}
+}

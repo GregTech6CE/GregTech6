@@ -1,0 +1,42 @@
+{
+  "id": 9129,
+  "name": "Spessartine",
+  "localName": "Garnet",
+  "color": "#FF6464",
+  "texture": "RUBY",
+  "chemicalFormula": "(Al₂O₃)Mn₃(SiO₂)₃O₃",
+  "physical": {"meltingPointKelvin": 1715, "boilingPointKelvin": 2625, "density": 1.7360975},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Manganese", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 5837832000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Almandine", "Grossular", "Pyrope", "Andradite", "Uvarovite"]},
+    "smelting": {"material": "Spessartine", "amount": 0}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": 4003,
+  "name": "AntiNeutron",
+  "localName": "Anti-Neutron",
+  "displayName": "Anti-Neutron",
+  "color": "#FFFFFF",
+  "texture": null,
+  "chemicalFormula": "n",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

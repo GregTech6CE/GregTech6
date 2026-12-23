@@ -1,0 +1,30 @@
+{
+  "id": 9189,
+  "name": "Limestone",
+  "localName": "Limestone",
+  "color": "#E6C882",
+  "texture": "STONE",
+  "chemicalFormula": "(Ca(CO₃))",
+  "physical": {"meltingPointKelvin": 1612, "boilingPointKelvin": 3000, "density": 0.7622574},
+  "properties": ["MELTING", "STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.5, "durability": 16, "quality": 1},
+  "composition": {"divider": 1, "parts": [{"material": "Calcite", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["Calcite", "Phosphorite"]},
+    "smelting": {"material": "Calcite", "amount": 324324000}
+  }
+}

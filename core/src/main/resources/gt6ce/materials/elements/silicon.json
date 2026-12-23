@@ -1,0 +1,39 @@
+{
+  "id": 140,
+  "name": "Silicon",
+  "localName": "Si",
+  "aliases": ["Si"],
+  "color": "#3C3C50",
+  "texture": "COPPER",
+  "chemicalFormula": "Si",
+  "source": {"id": "appliedenergistics2", "name": "Applied Energistics"},
+  "physical": {
+    "meltingPointKelvin": 1687,
+    "boilingPointKelvin": 3538,
+    "density": 2.3296,
+    "atomicProperties": {"protons": 14, "electrons": 14, "neutrons": 14, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_PLATE_GEM", "NO_CRUSHED_FORMS", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "bouleGt",
+    "plateGem",
+    "round"
+  ]
+}

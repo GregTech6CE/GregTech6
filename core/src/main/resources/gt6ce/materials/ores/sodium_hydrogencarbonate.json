@@ -1,0 +1,24 @@
+{
+  "id": 8039,
+  "name": "SodiumHydrogencarbonate",
+  "localName": "Soda",
+  "aliases": ["NaHCO3"],
+  "displayName": "Sodium Hydrogencarbonate",
+  "color": "#E6EBF0",
+  "texture": "FINE",
+  "chemicalFormula": "NaHCO₃",
+  "source": {"id": "SaltMod", "name": "Salty Mod"},
+  "physical": {"meltingPointKelvin": 724, "boilingPointKelvin": 957, "density": 0.54039615},
+  "properties": ["UUM"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mirabilite", "Gypsum", "Trona"]}}
+}

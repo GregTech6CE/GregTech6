@@ -1,0 +1,26 @@
+{
+  "id": 9106,
+  "name": "BrownLimonite",
+  "localName": "Brown Limonite",
+  "displayName": "Brown Limonite",
+  "color": "#C86400",
+  "texture": "METALLIC",
+  "chemicalFormula": "FeHO₂",
+  "physical": {"meltingPointKelvin": 1523, "boilingPointKelvin": 3046, "density": 1.969237},
+  "properties": ["MAGNETIC", "MELTING"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Malachite", "YellowLimonite"]},
+    "smelting": {"material": "Hematite", "amount": 324324000}
+  }
+}

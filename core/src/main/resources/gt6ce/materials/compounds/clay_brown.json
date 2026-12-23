@@ -1,0 +1,23 @@
+{
+  "id": 8276,
+  "name": "ClayBrown",
+  "localName": "ClayBrown",
+  "color": "#E68C4B",
+  "texture": "ROUGH",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.328257},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "LithiumHydroxide", "amount": 648648000},
+      {"material": "Clay", "amount": 11675664000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Clay", "ClayRed"]},
+    "smelting": {"material": "Ceramic", "amount": 648648000}
+  }
+}

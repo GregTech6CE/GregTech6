@@ -1,0 +1,32 @@
+{
+  "id": 1170,
+  "name": "Farnsium",
+  "localName": "Fa",
+  "aliases": ["Fa"],
+  "color": "#3C4650",
+  "texture": "DULL",
+  "chemicalFormula": "Fa",
+  "physical": {
+    "meltingPointKelvin": 673,
+    "boilingPointKelvin": 823,
+    "density": 7.2,
+    "atomicProperties": {"protons": 117, "electrons": 117, "neutrons": 177, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "round"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": 8447,
+  "name": "YellowAventurine",
+  "localName": "Yellow Aventurine",
+  "aliases": ["AventurineYellow"],
+  "displayName": "Yellow Aventurine",
+  "color": "#C8B379",
+  "texture": "RUBY",
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 256, "quality": 2},
+  "composition": {"divider": 1, "parts": [{"material": "SiliconDioxide", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {
+      "byproducts": [
+        "GreenAventurine",
+        "BrownAventurine",
+        "BlackAventurine",
+        "BlueAventurine",
+        "RedAventurine"
+      ]
+    },
+    "smelting": {"material": "YellowAventurine", "amount": 0}
+  }
+}

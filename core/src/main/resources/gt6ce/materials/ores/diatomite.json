@@ -1,0 +1,21 @@
+{
+  "id": 9001,
+  "name": "Diatomite",
+  "localName": "Diatomite",
+  "color": "#E1E1E1",
+  "texture": "DULL",
+  "chemicalFormula": "((SiO₂))₈(Fe₂O₃)((Al₂O₃))",
+  "physical": {"meltingPointKelvin": 1944, "boilingPointKelvin": 3142, "density": 1.0270393},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Flint", "amount": 5189184000},
+      {"material": "Hematite", "amount": 648648000},
+      {"material": "Sapphire", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Mica", "Opal", "Biotite", "Perlite", "Sapphire"]}}
+}

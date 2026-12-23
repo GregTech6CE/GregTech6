@@ -1,0 +1,22 @@
+{
+  "id": 9822,
+  "name": "SodiumPersulfate",
+  "localName": "SodiumPersulphate",
+  "aliases": ["NaSO4"],
+  "displayName": "Sodium Persulfate",
+  "color": "#82B4FA",
+  "texture": "CUBE",
+  "chemicalFormula": "NaSO₄",
+  "physical": {"meltingPointKelvin": 162, "boilingPointKelvin": 372, "density": 0.507286},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

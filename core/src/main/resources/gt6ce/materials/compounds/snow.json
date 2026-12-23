@@ -1,0 +1,21 @@
+{
+  "id": 9801,
+  "name": "Snow",
+  "localName": "Snow",
+  "color": "#FAFAFA",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "FOOD", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {"smelting": {"material": "Water", "amount": 648648000}}
+}

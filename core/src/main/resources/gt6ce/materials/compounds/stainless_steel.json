@@ -1,0 +1,47 @@
+{
+  "id": 8636,
+  "name": "StainlessSteel",
+  "localName": "Stainless Steel",
+  "displayName": "Stainless Steel",
+  "color": "#C8C8DC",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Fe)₄((Fe)₂Ni)CrMn",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1943, "boilingPointKelvin": 3029, "density": 7.8606668},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 480, "quality": 2},
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "WroughtIron", "amount": 2594592000},
+      {"material": "Invar", "amount": 1945944000},
+      {"material": "Chromium", "amount": 648648000},
+      {"material": "Manganese", "amount": 648648000}
+    ]
+  }
+}

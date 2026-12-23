@@ -1,0 +1,23 @@
+{
+  "id": 9149,
+  "name": "Lepidolite",
+  "localName": "Lepidolite",
+  "color": "#F0328C",
+  "texture": "FINE",
+  "chemicalFormula": "(Al₂O₃)₂KLi₃F₂O₆",
+  "physical": {"meltingPointKelvin": 1162, "boilingPointKelvin": 1769, "density": 0.6034791},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 22,
+    "parts": [
+      {"material": "Alumina", "amount": 6486480000},
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Lithium", "amount": 1945944000},
+      {"material": "Fluorine", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 3891888000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["LithiumChloride", "Caesium", "Rubidium"]}}
+}

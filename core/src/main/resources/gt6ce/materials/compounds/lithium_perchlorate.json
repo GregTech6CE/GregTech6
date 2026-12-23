@@ -1,0 +1,22 @@
+{
+  "id": 8034,
+  "name": "LithiumPerchlorate",
+  "localName": "Lithium Perchlorate",
+  "aliases": ["LiClO4"],
+  "displayName": "Lithium Perchlorate",
+  "color": "#DEF4FA",
+  "texture": "ROUGH",
+  "chemicalFormula": "LiClO₄",
+  "physical": {"meltingPointKelvin": 509, "boilingPointKelvin": 703, "density": 0.09048834},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Lithium", "amount": 648648000},
+      {"material": "Chlorine", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

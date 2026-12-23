@@ -49,7 +49,7 @@ routes:
   - paths: ["tools/README.md", "tools/worldgen/**"]
     packages: [content]
     checks: [junit, format]
-  - paths: ["tools/recipes/**"]
+  - paths: ["tools/recipes/**", "tools/resources/**"]
     packages: [content]
     checks: [assemble]
   - paths:

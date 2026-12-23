@@ -1,0 +1,34 @@
+{
+  "id": 690,
+  "name": "Thulium",
+  "localName": "Tm",
+  "aliases": ["Tm"],
+  "color": "#456300",
+  "texture": "METALLIC",
+  "physical": {
+    "meltingPointKelvin": 1818,
+    "boilingPointKelvin": 2223,
+    "density": 9.321,
+    "atomicProperties": {"protons": 69, "electrons": 69, "neutrons": 99, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": 791,
+  "name": "Gold198",
+  "localName": "Au-198",
+  "aliases": ["Au_198"],
+  "displayName": "Gold-198",
+  "color": "#FFE650",
+  "texture": "SHINY",
+  "chemicalFormula": "Au-198",
+  "physical": {
+    "meltingPointKelvin": 1337,
+    "boilingPointKelvin": 3129,
+    "density": 19.282,
+    "atomicProperties": {"protons": 79, "electrons": 79, "neutrons": 119, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["SOFT", "THERMAL_MOLTEN", "WASH_MERCURY"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

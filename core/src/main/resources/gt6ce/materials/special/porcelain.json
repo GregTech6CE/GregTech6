@@ -1,0 +1,26 @@
+{
+  "id": 8273,
+  "name": "Porcelain",
+  "localName": "Porcelain",
+  "color": "#EBEBF5",
+  "texture": "FINE",
+  "chemicalFormula": "((Al₂O₃)(SiO₂)₄)₂(SiO₂)(K₂(Al₂O₃)(SiO₂)₆O)",
+  "physical": {"meltingPointKelvin": 1800, "boilingPointKelvin": 3600, "density": 0.80662286},
+  "properties": ["UUM"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Ceramic", "amount": 1297296000},
+      {"material": "SiliconDioxide", "amount": 648648000},
+      {"material": "PotassiumFeldspar", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "bending": {"material": "Porcelain", "amount": 0},
+    "compressing": {"material": "Porcelain", "amount": 0},
+    "forging": {"material": "Porcelain", "amount": 0},
+    "smashing": {"material": "Porcelain", "amount": 0}
+  }
+}

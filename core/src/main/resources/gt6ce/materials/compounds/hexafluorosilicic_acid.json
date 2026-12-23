@@ -1,0 +1,21 @@
+{
+  "id": 8011,
+  "name": "HexafluorosilicicAcid",
+  "localName": "Hexafluorosilicic Acid",
+  "aliases": ["H2SiF6"],
+  "displayName": "Hexafluorosilicic Acid",
+  "color": "#BEC8BE",
+  "texture": "SHINY",
+  "chemicalFormula": "H₂SiF₆",
+  "physical": {"meltingPointKelvin": 250, "boilingPointKelvin": 381, "density": 1.5},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Silicon", "amount": 648648000},
+      {"material": "Fluorine", "amount": 3891888000}
+    ]
+  }
+}

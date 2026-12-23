@@ -1,0 +1,12 @@
+{
+  "id": 9796,
+  "name": "Hazelnut",
+  "localName": "Hazelnut",
+  "color": "#F0C88C",
+  "texture": "FINE",
+  "source": {"id": "BinnieCore", "name": "Binnie's Mods"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

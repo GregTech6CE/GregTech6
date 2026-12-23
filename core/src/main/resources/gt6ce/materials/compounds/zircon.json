@@ -1,0 +1,42 @@
+{
+  "id": 8419,
+  "name": "Zircon",
+  "localName": "Zircon",
+  "color": "#63181D",
+  "texture": "EMERALD",
+  "chemicalFormula": "Zr(SiO₂)O₂",
+  "source": {"id": "tropicraft", "name": "Tropicraft"},
+  "physical": {"meltingPointKelvin": 1365, "boilingPointKelvin": 2420, "density": 1.4735527},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "WASH_FIRESTONE"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 384, "quality": 2},
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Zirconium", "amount": 648648000},
+      {"material": "SiliconDioxide", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Rutile", "Hafnium", "Uraninite"], "oreMultiplier": 2},
+    "smelting": {"material": "Zirconium", "amount": 72072000}
+  }
+}

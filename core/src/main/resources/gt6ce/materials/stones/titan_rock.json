@@ -1,0 +1,25 @@
+{
+  "id": 9261,
+  "name": "TitanRock",
+  "localName": "TitanRock",
+  "color": "#BDBDBD",
+  "texture": "STONE",
+  "source": {"id": "ExtraPlanets", "name": "Extra Planets"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 5.0, "durability": 128, "quality": 1}
+}

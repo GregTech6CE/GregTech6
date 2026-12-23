@@ -1,0 +1,25 @@
+{
+  "id": 8014,
+  "name": "AluminiumHydroxide",
+  "localName": "Gibbsite",
+  "aliases": ["AlO3H3"],
+  "displayName": "Aluminium Hydroxide",
+  "color": "#BEBEC8",
+  "texture": "DULL",
+  "chemicalFormula": "AlO₃H₃",
+  "physical": {"meltingPointKelvin": 573, "boilingPointKelvin": 1146, "density": 0.38607952},
+  "properties": ["MELTING", "UUM"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Aluminium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000},
+      {"material": "Hydrogen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Bauxite", "Ilmenite", "Hematite", "Alumina"]},
+    "smelting": {"material": "Alumina", "amount": 231660000}
+  }
+}

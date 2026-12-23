@@ -1,0 +1,23 @@
+{
+  "id": 9167,
+  "name": "Kaolinite",
+  "localName": "Kaolinite",
+  "color": "#F5EBEB",
+  "texture": "ROUGH",
+  "source": {"id": "PFAAGeologica", "name": "Per Fabrica Ad Astra"},
+  "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 1.4038955},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES"],
+  "composition": {
+    "divider": 18,
+    "parts": [
+      {"material": "Calcium", "amount": 648648000},
+      {"material": "Clay", "amount": 11675664000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["ClayBrown", "Clay"]},
+    "smelting": {"material": "Ceramic", "amount": 648648000}
+  }
+}

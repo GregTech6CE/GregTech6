@@ -44,9 +44,11 @@
 资源 JAR 检查：
 
 ```bash
-python tools/resources/check_packaged_resources.py <发行JAR> --resources core/build/resources/main minecraft/versions/<node>/build/resources/main
+python tools/resources/check_packaged_resources.py <发行JAR> --material-source core/src/main/resources/gt6ce/materials --resources core/build/resources/main minecraft/versions/<node>/build/resources/main
 python tools/resources/check_png_metadata.py <发行JAR> --strict
 python tools/resources/check_png_metadata.py core/build/resources/main minecraft/versions/<node>/build/resources/main --strict
 ```
 
-`processResources` 复制贴图时剥离元数据块，`build/resources/main` 与发行 JAR 因此只含 `IHDR`、`PLTE`、`tRNS`、`IDAT`、`IEND`，两者逐字节相同且都不等于提交树中的原始贴图；`check_packaged_resources.py` 校验两者在静态模型、静态方块状态、顶层 TSV 表与 PNG 贴图上的逐字节一致性，确认包内不含已退役模板索引与运行期 `stack_groups/`，且静态模型与方块状态总数不超过预算（默认 450）。`-PdirectCoreResources=true` 跳过 core 的 `processResources`，该优化下没有块过滤，只能用于本地运行，不能作为打包验收依据。审计工具的参数与判定见 [发行资源检查](../../../../tools/resources/README.md)。
+`check_packaged_resources.py` 逐字节比对处理目录与发行 JAR 中的内置材料（含替代组和生成清单）、静态模型、方块状态、顶层 TSV 和 PNG。材料还要与源码目录核对，静态 JSON 预算只计模型和方块状态。完整规则见[发行资源检查](../../../../tools/resources/README.md)。
+
+验收时不要启用 `-PdirectCoreResources=true`：它会跳过 core 的 `processResources`，不执行[PNG 块过滤](../../../architecture/resources.md#数据生成与打包)。

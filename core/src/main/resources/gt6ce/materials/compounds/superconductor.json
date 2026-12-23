@@ -1,0 +1,28 @@
+{
+  "id": 9516,
+  "name": "Superconductor",
+  "localName": "Superconductor",
+  "color": "#FFFFFF",
+  "texture": "METALLIC",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "forms": [
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "toolHeadHammer"
+  ]
+}

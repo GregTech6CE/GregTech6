@@ -1,0 +1,17 @@
+{
+  "id": 70,
+  "name": "Nitrogen",
+  "localName": "N",
+  "aliases": ["N"],
+  "color": "#0096C8",
+  "texture": "DULL",
+  "chemicalFormula": "N",
+  "physical": {
+    "meltingPointKelvin": 63,
+    "boilingPointKelvin": 77,
+    "density": 0.0012506,
+    "atomicProperties": {"protons": 7, "electrons": 7, "neutrons": 7, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS_GAS", "GASES"]
+}

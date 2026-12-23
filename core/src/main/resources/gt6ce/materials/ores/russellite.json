@@ -1,0 +1,25 @@
+{
+  "id": 9196,
+  "name": "Russellite",
+  "localName": "Russellite",
+  "color": "#373223",
+  "texture": "DULL",
+  "chemicalFormula": "Bi₂(WO₃)O₃",
+  "physical": {"meltingPointKelvin": 914, "boilingPointKelvin": 1313, "density": 4.319175},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "WASH_FIRESTONE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 3},
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Bismuth", "amount": 1297296000},
+      {"material": "TungstenTrioxide", "amount": 2594592000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Tungstate", "Bismuth"]},
+    "smelting": {"material": "TungstenTrioxide", "amount": 288288000}
+  }
+}

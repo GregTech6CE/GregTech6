@@ -1,0 +1,21 @@
+{
+  "id": 8020,
+  "name": "PotassiumCarbonate",
+  "localName": "Potassium Carbonate",
+  "aliases": ["K2CO3"],
+  "displayName": "Potassium Carbonate",
+  "color": "#E6E1E1",
+  "texture": "FINE",
+  "chemicalFormula": "K₂(CO₃)",
+  "physical": {"meltingPointKelvin": 1164, "boilingPointKelvin": 2328, "density": 0.66588116},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "CarbonTrioxide", "amount": 2594592000}
+    ]
+  }
+}

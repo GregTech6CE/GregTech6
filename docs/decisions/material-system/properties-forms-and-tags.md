@@ -13,7 +13,7 @@
 
 系统将“设计规则允许生成什么形态”与“游戏中实际注册了什么对象”明确拆为两层：
 
-- **目录声明**。内置材料通过 `.forms(...)` 声明生成资格。粉末、锭、零件等复用形态组，铁轨使用 `RAILS`，四种机器外壳使用独立的 `MACHINE_CASINGS`。形态组和精确前缀均使用固定名称，目录构造时拒绝拼写或大小写错误。
+- **目录声明**。内置材料通过 [JSON](builtin-catalog-json.md) 的 `forms` 数组声明生成资格。粉末、锭、零件等复用形态组，铁轨使用 `RAILS`，四种机器外壳使用独立的 `MACHINE_CASINGS`。形态组和精确前缀均使用固定名称，目录构造时拒绝拼写或大小写错误。
 - **精确前缀与迁移**。`round`、`toolHeadArrow`、`toolHeadHammer`、`plateGem` 和部分 `lens` 暂以精确前缀声明保留迁移前的注册集合。资格相同的前缀留待形态和矿石链审查时合并。当前 `LENSES` 同时参与原版车床的宝石板转环判定，精确的 `lens` 只开放透镜物品。合并前需同时核对物品和车床配方。 [#469](https://github.com/GregTech6CE/GregTech6/issues/469) · [#470](https://github.com/GregTech6CE/GregTech6/issues/470)
 - **矿石与世界生成**。内置材料用 `ORES` 同时开放常规矿石、小矿石、原矿储存块和加工形态。`MaterialInfoRegistry.hasOreInput` 复用 `oreRaw` 的生成条件，副产物表不授予选矿资格。只需要小石块的非矿石材单独声明 `rockGt`。底层仍支持只开放加工形态的 `ORE_PROCESSING` 和单独开放储存块的 `blockRaw`，内置目录不使用这两项例外。实际矿脉由矿源目录及世界生成声明配置。详见[多余形态清理](../parity/illusion.md)。
 - **加工属性**。鱼肉和兽肉的生、熟、腐烂形态都具有 `MEAT`、`FOOD` 和 `MORTAR`，允许研磨。可烧制的生肉粉按 `FOOD` 进入烟熏炉。树皮每 U 燃烧 100 tick，产出 1/9 U 灰烬，干树皮按半 U 计。燃料时间和灰烬量取自同一条 `FuelRule`。
@@ -34,7 +34,7 @@
 | --- | --- | --- | --- |
 | **描述性分类 Tag** | `DataKey` 与 `Material.tags()`（内置分类源自目录；附属可声明带自身命名空间的分类与包含关系） | UI 展示、筛选、附属按分类检索；包含环与未知引用在 `READY` 前失败 | 赋予物品生成、回收、燃料或分解等机械能力（“金属分类”不自动生成锭或熔融能力） |
 | **行为能力 Flag** | `MaterialProperty` 布尔标志集合（经确定性闭包收敛） | 表达可锻造、酸性、易燃等加工或物理性质 | 作为形态声明的回退入口，或绕过 `MaterialDecompositionRule` 开放分解配方 |
-| **材料替代组** | `MaterialGroupKey` / `MaterialGroup`（来自 `GroupMaterials` 与 `AddonMaterialContributor` 组声明） | 承接 `Any*` 等等价组匹配（如工具头与特定工艺槽位中的材料替代） | 通过 `setRegistration` 将组成员合并为同一真实材料；组本身不可拥有独立物性与 ID；组嵌套禁止环路 |
+| **材料替代组** | `MaterialGroupKey` / `MaterialGroup`（来自 [groups.json](../../../core/src/main/resources/gt6ce/materials/groups.json) 与 `AddonMaterialContributor` 组声明） | 承接 `Any*` 等等价组匹配（如工具头与特定工艺槽位中的材料替代） | 通过 `setRegistration` 将组成员合并为同一真实材料；组本身不可拥有独立物性与 ID；组嵌套禁止环路 |
 | **原生资源 Tag** | `MaterialEquivalence` 集中维护常见前缀的拼写别名（如 `aluminium`/`aluminum`）与资源 Tag 映射 | 从已确认纯形态导出官方资源 Tag；在 Tag 加载后作为 `FORM_TAG` 低优先级候选提交给成分裁决 | 反写材料目录生成规则、凭多 Tag 猜测材料份量，或在重载时创建/删除原生物品 |
 
 ## 配方输入与公共标签

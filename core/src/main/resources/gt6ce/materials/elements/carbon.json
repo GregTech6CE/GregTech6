@@ -1,0 +1,19 @@
+{
+  "id": 60,
+  "name": "Carbon",
+  "localName": "C",
+  "aliases": ["C"],
+  "color": "#141414",
+  "texture": "FINE",
+  "chemicalFormula": "C",
+  "physical": {
+    "meltingPointKelvin": 3800,
+    "boilingPointKelvin": 4300,
+    "density": 2.267,
+    "atomicProperties": {"protons": 6, "electrons": 6, "neutrons": 6, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS", "STICKS"],
+  "processes": {"fuel": {"burnTime": 800}}
+}

@@ -1,0 +1,25 @@
+{
+  "id": 9144,
+  "name": "Bastnasite",
+  "localName": "Bastnasite",
+  "color": "#C86E2D",
+  "texture": "FINE",
+  "chemicalFormula": "CeCFO₃",
+  "physical": {"meltingPointKelvin": 847, "boilingPointKelvin": 1395, "density": 1.5071639},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Cerium", "amount": 648648000},
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Fluorine", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Monazite", "RareEarth", "Neodymium"], "oreMultiplier": 3},
+    "smelting": {"material": "Cerium", "amount": 72072000}
+  }
+}

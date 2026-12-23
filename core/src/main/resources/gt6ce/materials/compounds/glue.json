@@ -1,0 +1,11 @@
+{
+  "id": 9881,
+  "name": "Glue",
+  "localName": "Glue",
+  "color": "#C8C400",
+  "texture": "FINE",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 150, "boilingPointKelvin": 500, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
+}

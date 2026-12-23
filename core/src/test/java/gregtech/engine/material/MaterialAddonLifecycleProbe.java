@@ -25,6 +25,7 @@ import gregtech.api.material.property.PropertyKey;
 import gregtech.api.mod.ModData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
+import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.machine.crucible.CrucibleReactions;
@@ -257,6 +258,19 @@ public final class MaterialAddonLifecycleProbe {
         expectUnpublished(() -> BlockMaterialPrefix.defineAddon(
                 "blockIngot", "Block", "", " Block", GTValues.U, "alpha_addon", "block", "blocks", material -> true));
         MaterialPrefixes.bootstrap();
+        if (args[0].equals("missing_catalog_file") || args[0].equals("invalid_catalog_file")) {
+            expectCatalogFailure(
+                    args[0].equals("missing_catalog_file")
+                            ? "elements/probe.json: missing resource"
+                            : "elements/probe.json (Probe): id");
+            return;
+        }
+        if (args[0].equals("false")) {
+            MaterialDefinitions.declarations();
+            if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.DEFINITIONS
+                    || GTMaterialRegistry.get("Iron").isValid())
+                throw new AssertionError("Reading the directory installed materials before bootstrap");
+        }
         if (PrefixRegistry.byName("dust") != dustPrefix
                 || BlockPrefixRegistry.byName("blockIngot") != ingotBlock
                 || PrefixRegistry.byName("casingSmall") != MaterialPrefix.itemCasing)
@@ -270,6 +284,27 @@ public final class MaterialAddonLifecycleProbe {
         try (var loader = new java.net.URLClassLoader(
                 new java.net.URL[] {directory.toUri().toURL()}, MaterialAddonLifecycleProbe.class.getClassLoader())) {
             run(args, loader);
+        }
+    }
+
+    private static void expectCatalogFailure(String message) {
+        try {
+            GTMaterialRegistry.init();
+            throw new AssertionError("Invalid bundled catalog was accepted");
+        } catch (ExceptionInInitializerError error) {
+            if (!(error.getCause() instanceof IllegalArgumentException cause)
+                    || !cause.getMessage().contains(message)
+                    || !(cause.getCause() instanceof IllegalArgumentException)) throw error;
+        }
+        if (GTMaterialRegistry.registrationPhase() != GTMaterialRegistry.RegistrationPhase.FAILED)
+            throw new AssertionError("Catalog failure did not close registration");
+        for (Runnable retry : List.<Runnable>of(GTMaterialRegistry::init, () -> GTMaterialRegistry.get("Iron"))) {
+            try {
+                retry.run();
+                throw new AssertionError("Failed catalog accepted a retry or lookup");
+            } catch (IllegalStateException expected) {
+                if (!expected.getMessage().contains("previously failed")) throw expected;
+            }
         }
     }
 

@@ -1,0 +1,34 @@
+{
+  "id": 710,
+  "name": "Lutetium",
+  "localName": "Lu",
+  "aliases": ["Lu"],
+  "color": "#476700",
+  "texture": "METALLIC",
+  "physical": {
+    "meltingPointKelvin": 1925,
+    "boilingPointKelvin": 3675,
+    "density": 9.84,
+    "atomicProperties": {"protons": 71, "electrons": 71, "neutrons": 103, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

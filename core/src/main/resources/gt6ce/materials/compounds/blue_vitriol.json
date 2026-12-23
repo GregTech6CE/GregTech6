@@ -1,0 +1,20 @@
+{
+  "id": 8404,
+  "name": "BlueVitriol",
+  "localName": "RomanVitriol",
+  "displayName": "Blue Vitriol",
+  "color": "#4242DE",
+  "texture": "FINE",
+  "chemicalFormula": "CuSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.838786},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Copper", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

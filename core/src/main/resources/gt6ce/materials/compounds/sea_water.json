@@ -1,0 +1,19 @@
+{
+  "id": 9806,
+  "name": "SeaWater",
+  "localName": "Sea Water",
+  "displayName": "Sea Water",
+  "color": "#5A5AFF",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

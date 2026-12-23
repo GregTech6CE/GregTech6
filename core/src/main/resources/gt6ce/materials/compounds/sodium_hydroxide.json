@@ -1,0 +1,23 @@
+{
+  "id": 8268,
+  "name": "SodiumHydroxide",
+  "localName": "Sodium Hydroxide",
+  "aliases": ["NaOH"],
+  "displayName": "Sodium Hydroxide",
+  "color": "#DCFADC",
+  "texture": "CUBE",
+  "chemicalFormula": "NaOH",
+  "source": {"id": "ihl", "name": "IHL"},
+  "physical": {"meltingPointKelvin": 596, "boilingPointKelvin": 1661, "density": 0.32417297},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000}
+    ]
+  }
+}

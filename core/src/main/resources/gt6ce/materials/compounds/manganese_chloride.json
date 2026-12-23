@@ -1,0 +1,21 @@
+{
+  "id": 8031,
+  "name": "ManganeseChloride",
+  "localName": "Manganese Chloride",
+  "aliases": ["MnCl2"],
+  "displayName": "Manganese Chloride",
+  "color": "#FFD5D5",
+  "texture": "CUBE",
+  "chemicalFormula": "MnCl₂",
+  "physical": {"meltingPointKelvin": 927, "boilingPointKelvin": 1498, "density": 2.4821427},
+  "properties": ["MELTING", "MOLTEN", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Manganese", "amount": 648648000},
+      {"material": "Chlorine", "amount": 1297296000}
+    ]
+  }
+}

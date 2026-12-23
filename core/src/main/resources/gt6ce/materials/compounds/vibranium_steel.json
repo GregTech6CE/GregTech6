@@ -1,0 +1,43 @@
+{
+  "id": 8704,
+  "name": "VibraniumSteel",
+  "localName": "Vibranium Steel",
+  "displayName": "Vibranium Steel",
+  "color": "#281832",
+  "texture": "METALLIC",
+  "chemicalFormula": "Vb((Fe))₃",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 2747, "boilingPointKelvin": 4704, "density": 6.715446},
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 50.0, "durability": 2048, "quality": 10},
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Vibranium", "amount": 648648000},
+      {"material": "Steel", "amount": 1945944000}
+    ]
+  }
+}

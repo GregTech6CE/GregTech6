@@ -1,0 +1,21 @@
+{
+  "id": 9800,
+  "name": "Water",
+  "localName": "Water",
+  "aliases": ["H2O"],
+  "color": "#6464FF",
+  "texture": "FINE",
+  "chemicalFormula": "H₂O",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
+  "properties": ["LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  },
+  "processes": {"solidifying": {"material": "Ice", "amount": 648648000}}
+}

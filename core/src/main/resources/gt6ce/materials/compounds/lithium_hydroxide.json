@@ -1,0 +1,22 @@
+{
+  "id": 8032,
+  "name": "LithiumHydroxide",
+  "localName": "Lithium Hydroxide",
+  "aliases": ["LiOH"],
+  "displayName": "Lithium Hydroxide",
+  "color": "#DECAFA",
+  "texture": "CUBE",
+  "chemicalFormula": "LiOH",
+  "physical": {"meltingPointKelvin": 735, "boilingPointKelvin": 1197, "density": 0.1785063},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Lithium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000}
+    ]
+  }
+}

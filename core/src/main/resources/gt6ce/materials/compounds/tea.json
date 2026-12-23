@@ -1,0 +1,11 @@
+{
+  "id": 9792,
+  "name": "Tea",
+  "localName": "Tea",
+  "color": "#64FA64",
+  "texture": "FINE",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"]
+}

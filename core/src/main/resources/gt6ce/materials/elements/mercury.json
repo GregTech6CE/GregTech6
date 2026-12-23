@@ -1,0 +1,37 @@
+{
+  "id": 800,
+  "name": "Mercury",
+  "localName": "Hg",
+  "aliases": ["Hg"],
+  "color": "#E6DCDC",
+  "texture": "COPPER",
+  "chemicalFormula": "Hg",
+  "source": {"id": "Thaumcraft", "name": "Thaumcraft"},
+  "physical": {
+    "meltingPointKelvin": 234,
+    "boilingPointKelvin": 629,
+    "density": 13.5336,
+    "atomicProperties": {"protons": 80, "electrons": 80, "neutrons": 120, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "LIQUID", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "LIQUID",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

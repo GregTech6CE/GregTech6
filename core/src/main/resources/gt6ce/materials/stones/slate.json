@@ -1,0 +1,23 @@
+{
+  "id": 9222,
+  "name": "Slate",
+  "localName": "Slate",
+  "color": "#94979C",
+  "texture": "STONE",
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": ["STONE"],
+  "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "rockGt",
+    "round",
+    "toolHeadArrow"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 0}
+}

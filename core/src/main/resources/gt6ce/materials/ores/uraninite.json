@@ -1,0 +1,23 @@
+{
+  "id": 9134,
+  "name": "Uraninite",
+  "localName": "Uraninite",
+  "color": "#232323",
+  "texture": "DULL",
+  "chemicalFormula": "UO₂",
+  "physical": {"meltingPointKelvin": 504, "boilingPointKelvin": 1528, "density": 18.952858},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Uranium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Lead", "Radium", "RareEarth", "Thorium"]},
+    "smelting": {"material": "Uranium", "amount": 216216000}
+  }
+}

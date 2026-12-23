@@ -1,0 +1,16 @@
+{
+  "id": 1,
+  "name": "Photon",
+  "localName": "Photon",
+  "color": "#FFFFFF",
+  "texture": "DULL",
+  "chemicalFormula": "y",
+  "physical": {
+    "meltingPointKelvin": 0,
+    "boilingPointKelvin": 0,
+    "density": 0.0,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["HIDDEN", "PARTICLE"],
+  "forms": []
+}

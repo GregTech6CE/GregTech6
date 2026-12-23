@@ -1,0 +1,24 @@
+{
+  "id": 9211,
+  "name": "Smithsonite",
+  "localName": "Smithsonite",
+  "color": "#6EDFD2",
+  "texture": "DULL",
+  "chemicalFormula": "ZnCO₃",
+  "physical": {"meltingPointKelvin": 930, "boilingPointKelvin": 1150, "density": 1.8810574},
+  "properties": ["MELTING"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_MERCURY", "WASH_PERSULFATE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 5,
+    "parts": [
+      {"material": "Zinc", "amount": 648648000},
+      {"material": "Carbon", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1945944000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Zinc", "Bromargyrite"]},
+    "smelting": {"material": "Zinc", "amount": 108108000}
+  }
+}

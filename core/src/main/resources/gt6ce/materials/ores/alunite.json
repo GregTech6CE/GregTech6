@@ -1,0 +1,23 @@
+{
+  "id": 9162,
+  "name": "Alunite",
+  "localName": "Alunite",
+  "color": "#E1B441",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Al₂O₃)₃(KOH)₂(SO₃)₄(H₂O)₅O₉",
+  "physical": {"meltingPointKelvin": 740, "boilingPointKelvin": 1114, "density": 0.67583454},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 61,
+    "parts": [
+      {"material": "Alumina", "amount": 9729720000},
+      {"material": "PotassiumHydroxide", "amount": 3891888000},
+      {"material": "SulfurTrioxide", "amount": 10378368000},
+      {"material": "Water", "amount": 9729720000},
+      {"material": "Oxygen", "amount": 5837832000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Quartzite"]}}
+}

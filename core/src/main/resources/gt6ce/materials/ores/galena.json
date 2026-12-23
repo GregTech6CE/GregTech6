@@ -1,0 +1,25 @@
+{
+  "id": 9117,
+  "name": "Galena",
+  "localName": "Galena",
+  "color": "#643C64",
+  "texture": "DULL",
+  "chemicalFormula": "Pb₃Ag₃S₂",
+  "source": {"id": "factorization", "name": "Factorization"},
+  "physical": {"meltingPointKelvin": 784, "boilingPointKelvin": 1850, "density": 8.707875},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["FURNACE", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "Lead", "amount": 1945944000},
+      {"material": "Silver", "amount": 1945944000},
+      {"material": "Sulfur", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Sphalerite", "Silver", "Lead", "Selenium", "RedFluorite", "Calcite"]},
+    "smelting": {"material": "Lead", "amount": 216216000}
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": 8445,
+  "name": "MilkyQuartz",
+  "localName": "Milky Quartz",
+  "displayName": "Milky Quartz",
+  "color": "#D2D2D2",
+  "texture": "FINE",
+  "chemicalFormula": "(SiO₂)",
+  "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR", "QUARTZ"],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.5, "durability": 32, "quality": 3},
+  "composition": {"divider": 1, "parts": [{"material": "SiliconDioxide", "amount": 648648000}]},
+  "processes": {
+    "oreProcessing": {"byproducts": ["CertusQuartz", "Barite"], "oreMultiplier": 2},
+    "smelting": {"material": "SiliconDioxide", "amount": 648648000}
+  }
+}

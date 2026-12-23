@@ -1,0 +1,19 @@
+{
+  "id": 8249,
+  "name": "Dynamite",
+  "localName": "Dynamite",
+  "color": "#6F836F",
+  "texture": "ROUGH",
+  "chemicalFormula": "(C₃H₅N₃O₉)(C₆(H₂O)₅)",
+  "physical": {"meltingPointKelvin": 343, "boilingPointKelvin": 411, "density": 1.431},
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Glyceryl", "amount": 648648000},
+      {"material": "Wood", "amount": 648648000}
+    ]
+  }
+}

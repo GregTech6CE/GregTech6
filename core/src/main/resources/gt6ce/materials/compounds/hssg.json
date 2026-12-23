@@ -1,0 +1,47 @@
+{
+  "id": 8796,
+  "name": "HSSG",
+  "localName": "HSS-G",
+  "displayName": "HSS-G",
+  "color": "#999900",
+  "texture": "METALLIC",
+  "chemicalFormula": "(((Fe))W)₅CrMo₂V",
+  "source": {"id": "gregtech", "name": "GregTech 5 Unofficial"},
+  "physical": {"meltingPointKelvin": 2722, "boilingPointKelvin": 4317, "density": 11.278889},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "RAILS",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 10.0, "durability": 4000, "quality": 3},
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "Tungstensteel", "amount": 3243240000},
+      {"material": "Chromium", "amount": 648648000},
+      {"material": "Molybdenum", "amount": 1297296000},
+      {"material": "Vanadium", "amount": 648648000}
+    ]
+  }
+}

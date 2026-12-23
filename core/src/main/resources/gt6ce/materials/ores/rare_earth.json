@@ -1,0 +1,12 @@
+{
+  "id": 9100,
+  "name": "RareEarth",
+  "localName": "Rare Earth",
+  "displayName": "Rare Earth",
+  "color": "#808064",
+  "texture": "FINE",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 7.007},
+  "properties": [],
+  "forms": ["DUSTS", "ORES", "PLANTS"]
+}

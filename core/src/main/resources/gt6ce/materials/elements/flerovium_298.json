@@ -1,0 +1,36 @@
+{
+  "id": 1148,
+  "name": "Flerovium298",
+  "localName": "Fl-298",
+  "aliases": ["Fl_298"],
+  "displayName": "Flerovium-298",
+  "color": "#72B802",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 340,
+    "boilingPointKelvin": 420,
+    "density": 14.0,
+    "atomicProperties": {"protons": 114, "electrons": 114, "neutrons": 184, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

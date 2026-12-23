@@ -1,0 +1,35 @@
+{
+  "id": 8319,
+  "name": "EnderEye",
+  "localName": "EnderEye",
+  "color": "#A0FAE6",
+  "texture": "SHINY",
+  "chemicalFormula": "(BeK₄N₅Ma₆)₉Blaze",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 3447, "boilingPointKelvin": 4978, "density": 0.6415364},
+  "properties": ["MELTING"],
+  "processingFlags": ["BRITTLE"],
+  "forms": [
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 1.0, "durability": 16, "quality": 1},
+  "composition": {
+    "divider": 9,
+    "parts": [
+      {"material": "EnderPearl", "amount": 5837832000},
+      {"material": "Blaze", "amount": 648648000}
+    ]
+  }
+}

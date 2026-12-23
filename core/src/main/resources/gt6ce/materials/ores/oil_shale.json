@@ -1,0 +1,22 @@
+{
+  "id": 9853,
+  "name": "OilShale",
+  "localName": "Oilshale",
+  "aliases": ["Oilshale"],
+  "displayName": "Oil Shale",
+  "color": "#32323C",
+  "texture": "STONE",
+  "chemicalFormula": "(Ca(CO₃))₂((SiO₂))(((Al₂O₃)(SiO₂)₄)₂(H₂O))",
+  "physical": {"meltingPointKelvin": 500, "boilingPointKelvin": 1000, "density": 0.9050852},
+  "properties": ["FLAMMABLE"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Calcite", "amount": 1297296000},
+      {"material": "MilkyQuartz", "amount": 648648000},
+      {"material": "Clay", "amount": 648648000}
+    ]
+  },
+  "processes": {"fuel": {"burnTime": 400, "residue": {"material": "Stone", "amount": 324324000}}}
+}

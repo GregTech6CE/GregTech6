@@ -1,0 +1,25 @@
+{
+  "id": 9116,
+  "name": "Cooperite",
+  "localName": "Sheldonite",
+  "color": "#82A0E6",
+  "texture": "METALLIC",
+  "chemicalFormula": "Pt₃NiPdS",
+  "physical": {"meltingPointKelvin": 1677, "boilingPointKelvin": 3238, "density": 14.563167},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR", "WASH_MERCURY"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Platinum", "amount": 1945944000},
+      {"material": "Nickel", "amount": 648648000},
+      {"material": "Palladium", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Palladium", "Nickel", "Iridium"]},
+    "smelting": {"material": "Platinum", "amount": 216216000}
+  }
+}

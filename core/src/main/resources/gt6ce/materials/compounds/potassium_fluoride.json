@@ -1,0 +1,21 @@
+{
+  "id": 8036,
+  "name": "PotassiumFluoride",
+  "localName": "Potassium Fluoride",
+  "aliases": ["KF"],
+  "displayName": "Potassium Fluoride",
+  "color": "#C840E1",
+  "texture": "CUBE",
+  "chemicalFormula": "KF",
+  "physical": {"meltingPointKelvin": 1131, "boilingPointKelvin": 2262, "density": 0.431848},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Fluorine", "amount": 648648000}
+    ]
+  }
+}

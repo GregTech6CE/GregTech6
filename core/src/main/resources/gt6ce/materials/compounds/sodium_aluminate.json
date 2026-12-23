@@ -1,0 +1,22 @@
+{
+  "id": 8012,
+  "name": "SodiumAluminate",
+  "localName": "Sodium Aluminate",
+  "aliases": ["NaAlO2"],
+  "displayName": "Sodium Aluminate",
+  "color": "#E6E6FA",
+  "texture": "CUBE",
+  "chemicalFormula": "NaAlO₂",
+  "physical": {"meltingPointKelvin": 1920, "boilingPointKelvin": 3840, "density": 0.9179645},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Sodium", "amount": 648648000},
+      {"material": "Aluminium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  }
+}

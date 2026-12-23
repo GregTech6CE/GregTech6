@@ -1,0 +1,24 @@
+{
+  "id": 8248,
+  "name": "Blitz",
+  "localName": "Blitz",
+  "color": "#FADB00",
+  "texture": "FINE",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["MORTAR"],
+  "forms": [
+    "DUSTS",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 1}
+}

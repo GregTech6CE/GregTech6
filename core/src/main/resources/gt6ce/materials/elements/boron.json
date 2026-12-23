@@ -1,0 +1,36 @@
+{
+  "id": 50,
+  "name": "Boron",
+  "localName": "B",
+  "aliases": ["B"],
+  "color": "#FAFAFA",
+  "texture": "DULL",
+  "chemicalFormula": "B",
+  "physical": {
+    "meltingPointKelvin": 2349,
+    "boilingPointKelvin": 4200,
+    "density": 2.34,
+    "atomicProperties": {"protons": 5, "electrons": 5, "neutrons": 5, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": 8229,
+  "name": "CobaltHexahydrate",
+  "localName": "Cobalt Hexahydrate",
+  "displayName": "Cobalt Hexahydrate",
+  "color": "#5050FA",
+  "texture": "ROUGH",
+  "chemicalFormula": "Co(H₂O)₂",
+  "physical": {"meltingPointKelvin": 486, "boilingPointKelvin": 776, "density": 2.122857},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Cobalt", "amount": 648648000},
+      {"material": "Water", "amount": 3891888000}
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": 4001,
+  "name": "AntiPhoton",
+  "localName": "Anti-Photon",
+  "displayName": "Anti-Photon",
+  "color": "#FFFFFF",
+  "texture": null,
+  "chemicalFormula": "y",
+  "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
+  "properties": ["HIDDEN"],
+  "forms": []
+}

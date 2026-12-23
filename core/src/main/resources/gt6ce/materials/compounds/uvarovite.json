@@ -1,0 +1,42 @@
+{
+  "id": 9135,
+  "name": "Uvarovite",
+  "localName": "GarnetGreen",
+  "color": "#B4FFB4",
+  "texture": "RUBY",
+  "chemicalFormula": "Ca₃Cr₂(SiO₂)₃O₆",
+  "physical": {"meltingPointKelvin": 1295, "boilingPointKelvin": 2033, "density": 1.2962974},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "MACHINE_TOOL_HEADS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "plateGem",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 128, "quality": 2},
+  "composition": {
+    "divider": 20,
+    "parts": [
+      {"material": "Calcium", "amount": 1945944000},
+      {"material": "Chromium", "amount": 1297296000},
+      {"material": "SiliconDioxide", "amount": 5837832000},
+      {"material": "Oxygen", "amount": 3891888000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Almandine", "Grossular", "Pyrope", "Spessartine", "Andradite"]},
+    "smelting": {"material": "Uvarovite", "amount": 0}
+  }
+}

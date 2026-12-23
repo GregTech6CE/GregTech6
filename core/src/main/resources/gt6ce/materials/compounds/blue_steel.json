@@ -1,0 +1,46 @@
+{
+  "id": 8632,
+  "name": "BlueSteel",
+  "localName": "Blue Steel",
+  "displayName": "Blue Steel",
+  "color": "#64648C",
+  "texture": "METALLIC",
+  "chemicalFormula": "(CuAg₄)(Bi(Cu₃Zn))((Fe))₂(Ni(Cu₃(AgAu))((Fe))₃)₄",
+  "source": {"id": "terrafirmacraft", "name": "TerraFirmaCraft"},
+  "physical": {"meltingPointKelvin": 1717, "boilingPointKelvin": 2967, "density": 8.724785},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 7.0, "durability": 896, "quality": 2},
+  "composition": {
+    "divider": 8,
+    "parts": [
+      {"material": "SterlingSilver", "amount": 648648000},
+      {"material": "BismuthBronze", "amount": 648648000},
+      {"material": "Steel", "amount": 1297296000},
+      {"material": "BlackSteel", "amount": 2594592000}
+    ]
+  }
+}

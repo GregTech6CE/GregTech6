@@ -1,0 +1,20 @@
+{
+  "id": 8412,
+  "name": "VitriolOfClay",
+  "localName": "Vitriol Of Clay",
+  "displayName": "Vitriol Of Clay",
+  "color": "#42DEDE",
+  "texture": "FINE",
+  "chemicalFormula": "(Al₂O₃)S₃O₉",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 0.68318516},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 17,
+    "parts": [
+      {"material": "Alumina", "amount": 3243240000},
+      {"material": "Sulfur", "amount": 1945944000},
+      {"material": "Oxygen", "amount": 5837832000}
+    ]
+  }
+}

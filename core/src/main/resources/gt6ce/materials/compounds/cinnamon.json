@@ -1,0 +1,12 @@
+{
+  "id": 9785,
+  "name": "Cinnamon",
+  "localName": "Cinnamon",
+  "color": "#7A5335",
+  "texture": "FINE",
+  "source": {"id": "harvestcraft", "name": "HarvestCraft"},
+  "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
+  "properties": [],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS"]
+}

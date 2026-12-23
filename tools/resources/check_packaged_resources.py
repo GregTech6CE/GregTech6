@@ -1,14 +1,18 @@
 """Verify a packaged release against processed resource roots (stdlib only).
 
-Usage: python tools/resources/check_packaged_resources.py MOD.jar --resources CORE_OUTPUT NODE_OUTPUT
+Usage: python tools/resources/check_packaged_resources.py MOD.jar --material-source SOURCE --resources CORE_OUT NODE_OUT
+
 Checks that the jar carries no template index, no duplicate or empty entries and no runtime-served
-stack groups, and that every static model, blockstate, TSV table and PNG matches the processed
-output byte for byte. PNG bytes are compared with the processed output directories, which the build
+stack groups, and that every static model, blockstate, TSV table, PNG and material file matches the
+processed output byte for byte. Material declarations must match the source tree, and the generated
+index must list their paths in order.
+PNG bytes are compared with the processed output directories, which the build
 filters independently of the committed textures; check_png_metadata.py audits that filtering.
 This verifies packaging, not Minecraft's rendered appearance.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from zipfile import ZipFile
@@ -17,6 +21,7 @@ INDEX = "META-INF/gt6ce/model-json-aliases.json"
 STACK_GROUPS = "assets/gt6ce/stack_groups/"
 MODEL_DIRS = ("assets/gt6ce/models/", "assets/gt6ce/blockstates/")
 ASSET_DIR = "assets/gt6ce/"
+MATERIAL_DIR = "gt6ce/materials/"
 
 
 def is_table(path):
@@ -26,6 +31,8 @@ def is_table(path):
 
 def is_tracked(path):
     """A resource the release ships as a static file, compared byte for byte with the jar."""
+    if path.startswith(MATERIAL_DIR):
+        return not path.endswith("/")
     if path.endswith(".png"):
         return True
     if is_table(path):
@@ -57,8 +64,34 @@ def collect_roots(roots):
     return expected
 
 
-def verify(jar, roots, max_static_json):
+def verify_materials(source, processed):
+    """Derive the expected paths from source, independently of the generated index."""
+    files = {file.relative_to(source).as_posix(): file for file in source.rglob("*") if file.is_file()}
+    if "groups.json" not in files:
+        raise ValueError(f"Missing material source: {source / 'groups.json'}")
+    if "index.json" in files:
+        raise ValueError(f"Generated index in material sources: {source / 'index.json'}")
+    expected = files.keys() | {"index.json"}
+    paths = {path[len(MATERIAL_DIR):] for path in processed if path.startswith(MATERIAL_DIR)}
+    missing = sorted(expected - paths)
+    if missing:
+        raise ValueError(f"Missing processed materials: {missing[:5]}")
+    unexpected = sorted(paths - expected)
+    if unexpected:
+        raise ValueError(f"Unexpected processed materials: {unexpected[:5]}")
+    for path, file in files.items():
+        if processed[MATERIAL_DIR + path] != file.read_bytes():
+            raise ValueError(f"Material bytes changed during processing: {path}")
+    materials = sorted(files.keys() - {"groups.json"})
+    index = json.loads(processed[MATERIAL_DIR + "index.json"].decode("utf-8"))
+    if not materials or index != {"version": 1, "materials": materials} or type(index["version"]) is not int:
+        raise ValueError("Material index.json must list all material sources in sorted order (version 1)")
+    return len(paths)
+
+
+def verify(jar, roots, material_source, max_static_json):
     expected = collect_roots(roots)
+    materials = verify_materials(material_source, expected)
     with ZipFile(jar) as archive:
         infolist = archive.infolist()
         names = [info.filename for info in infolist]
@@ -95,18 +128,20 @@ def verify(jar, roots, max_static_json):
     pngs = sum(1 for path in expected if path.endswith(".png"))
     print(
         f"JAR: {jar.stat().st_size:,} bytes; entries: {len(infolist)}; "
-        f"static model/blockstate JSONs: {static_json}; TSV tables: {tables}; PNGs: {pngs}"
+        f"static model/blockstate JSONs: {static_json}; TSV tables: {tables}; PNGs: {pngs}; "
+        f"material files: {materials}"
     )
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("jar", type=Path)
+    parser.add_argument("--material-source", type=Path, required=True)
     parser.add_argument("--resources", nargs="+", type=Path, required=True)
     parser.add_argument("--max-static-json", type=int, default=450)
     args = parser.parse_args()
     try:
-        verify(args.jar, args.resources, args.max_static_json)
+        verify(args.jar, args.resources, args.material_source, args.max_static_json)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

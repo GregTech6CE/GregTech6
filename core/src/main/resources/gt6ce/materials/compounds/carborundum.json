@@ -1,0 +1,50 @@
+{
+  "id": 8003,
+  "name": "Carborundum",
+  "localName": "Carborundum",
+  "aliases": ["SiC"],
+  "color": "#4D4D4D",
+  "texture": "QUARTZ",
+  "chemicalFormula": "SiC",
+  "source": {"id": "ihl", "name": "IHL"},
+  "physical": {
+    "meltingPointKelvin": 3000,
+    "boilingPointKelvin": 3100,
+    "density": 2.2983,
+    "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["QUARTZ"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 8.0, "durability": 256, "quality": 3},
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Silicon", "amount": 648648000},
+      {"material": "Carbon", "amount": 648648000}
+    ]
+  }
+}

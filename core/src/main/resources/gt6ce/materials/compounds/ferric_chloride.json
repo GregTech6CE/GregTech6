@@ -1,0 +1,21 @@
+{
+  "id": 8017,
+  "name": "FerricChloride",
+  "localName": "Ferric Chloride",
+  "aliases": ["FeCl3"],
+  "displayName": "Ferric Chloride",
+  "color": "#B4B478",
+  "texture": "METALLIC",
+  "chemicalFormula": "FeCl₃",
+  "physical": {"meltingPointKelvin": 580, "boilingPointKelvin": 589, "density": 1.9709105},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Chlorine", "amount": 1945944000}
+    ]
+  }
+}

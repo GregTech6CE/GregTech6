@@ -114,6 +114,7 @@ jobs:
           done
           test -n "$jar"
           python tools/resources/check_packaged_resources.py "$jar" \
+            --material-source core/src/main/resources/gt6ce/materials \
             --resources core/build/resources/main minecraft/versions/${{ matrix.node }}/build/resources/main
           python tools/resources/check_png_metadata.py "$jar" --strict
           python tools/resources/check_png_metadata.py core/build/resources/main \

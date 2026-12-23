@@ -1,0 +1,20 @@
+{
+  "id": 9820,
+  "name": "NitroCarbon",
+  "localName": "Nitro Carbon",
+  "displayName": "Nitro Carbon",
+  "color": "#004B64",
+  "texture": "FINE",
+  "chemicalFormula": "NC",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1931, "boilingPointKelvin": 2188, "density": 1.1341254},
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "UUM"],
+  "forms": ["CONTAINERS", "PLANTS"],
+  "composition": {
+    "divider": 2,
+    "parts": [
+      {"material": "Nitrogen", "amount": 648648000},
+      {"material": "Carbon", "amount": 648648000}
+    ]
+  }
+}

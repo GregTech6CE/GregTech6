@@ -1,0 +1,19 @@
+{
+  "id": 9830,
+  "name": "Air",
+  "localName": "Air",
+  "color": "#A9D0F5",
+  "texture": "FINE",
+  "chemicalFormula": "N₄₀O₁₁Ar",
+  "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 0.0012},
+  "properties": ["GAS", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 52,
+    "parts": [
+      {"material": "Nitrogen", "amount": 25945920000},
+      {"material": "Oxygen", "amount": 7135128000},
+      {"material": "Argon", "amount": 648648000}
+    ]
+  }
+}

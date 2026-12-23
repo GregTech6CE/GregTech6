@@ -1,0 +1,38 @@
+{
+  "id": 8686,
+  "name": "VanadiumGallium",
+  "localName": "Vanadium-Gallium",
+  "displayName": "Vanadium-Gallium",
+  "color": "#80808C",
+  "texture": "METALLIC",
+  "chemicalFormula": "V₃Ga",
+  "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
+  "physical": {"meltingPointKelvin": 1712, "boilingPointKelvin": 3379, "density": 6.05925},
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["BRITTLE"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ],
+  "composition": {
+    "divider": 4,
+    "parts": [
+      {"material": "Vanadium", "amount": 1945944000},
+      {"material": "Gallium", "amount": 648648000}
+    ]
+  }
+}

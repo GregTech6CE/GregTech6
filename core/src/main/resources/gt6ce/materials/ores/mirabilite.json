@@ -1,0 +1,20 @@
+{
+  "id": 9157,
+  "name": "Mirabilite",
+  "localName": "Mirabilite",
+  "color": "#F0FAD2",
+  "texture": "DULL",
+  "chemicalFormula": "(Na₂SO₄)(H₂O)₁₀",
+  "physical": {"meltingPointKelvin": 440, "boilingPointKelvin": 624, "density": 4.8592453},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "SodiumSulfate", "amount": 4540536000},
+      {"material": "Water", "amount": 19459440000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Trona", "Gypsum"]}}
+}

@@ -1,0 +1,28 @@
+{
+  "id": 9156,
+  "name": "Malachite",
+  "localName": "Malachite",
+  "color": "#055F05",
+  "texture": "LAPIS",
+  "chemicalFormula": "Cu₂(CO₃)H₂O₂",
+  "physical": {"meltingPointKelvin": 325, "boilingPointKelvin": 669, "density": 2.0194325},
+  "properties": ["MELTING"],
+  "processingFlags": ["FURNACE", "MORTAR", "WASH_PERSULFATE"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Copper", "amount": 1297296000},
+      {"material": "CarbonTrioxide", "amount": 2594592000},
+      {"material": "Hydrogen", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {
+      "byproducts": ["Copper", "BrownLimonite", "Calcite", "Azurite", "Arsenic"],
+      "oreMultiplier": 5
+    },
+    "smelting": {"material": "Copper", "amount": 108108000}
+  }
+}

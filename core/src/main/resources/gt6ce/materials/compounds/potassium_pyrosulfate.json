@@ -1,0 +1,22 @@
+{
+  "id": 8233,
+  "name": "PotassiumPyrosulfate",
+  "localName": "PotassiumPyrosulphate",
+  "aliases": ["K2S2O7"],
+  "displayName": "Potassium Pyrosulfate",
+  "color": "#FFF0F0",
+  "texture": "FINE",
+  "chemicalFormula": "K₂S₂O₇",
+  "physical": {"meltingPointKelvin": 598, "boilingPointKelvin": 1196, "density": 0.53345484},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 11,
+    "parts": [
+      {"material": "Potassium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 1297296000},
+      {"material": "Oxygen", "amount": 4540536000}
+    ]
+  }
+}

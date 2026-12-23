@@ -1,0 +1,37 @@
+{
+  "id": 8333,
+  "name": "Redstone",
+  "localName": "Redstone",
+  "color": "#C80000",
+  "texture": "REDSTONE",
+  "chemicalFormula": "(FeS₂)₅Hg₃(SiO₂)((Al₂O₃)Cr)",
+  "source": {"id": "minecraft", "name": "Minecraft"},
+  "physical": {"meltingPointKelvin": 500, "boilingPointKelvin": 1500, "density": 6.3483334},
+  "properties": ["MELTING", "UUM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "LENSES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "plateGem"
+  ],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 10,
+    "parts": [
+      {"material": "Pyrite", "amount": 3243240000},
+      {"material": "Mercury", "amount": 1945944000},
+      {"material": "SiliconDioxide", "amount": 648648000},
+      {"material": "Ruby", "amount": 648648000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Cinnabar", "RareEarth", "Glowstone"], "oreMultiplier": 4}
+  }
+}

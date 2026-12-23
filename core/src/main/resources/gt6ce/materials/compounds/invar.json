@@ -1,0 +1,43 @@
+{
+  "id": 8661,
+  "name": "Invar",
+  "localName": "Invar",
+  "color": "#DCDC96",
+  "texture": "METALLIC",
+  "chemicalFormula": "(Fe)₂Ni",
+  "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
+  "physical": {"meltingPointKelvin": 1916, "boilingPointKelvin": 3151, "density": 8.22},
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "processingFlags": ["MORTAR", "THERMAL_MOLTEN"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MACHINE_CASINGS",
+    "MACHINE_TOOL_HEADS",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "TOOL_HEADS",
+    "WIRES",
+    "round",
+    "toolHeadArrow",
+    "toolHeadHammer"
+  ],
+  "tools": {"types": 3, "speed": 6.0, "durability": 256, "quality": 2},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "WroughtIron", "amount": 1297296000},
+      {"material": "Nickel", "amount": 648648000}
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": 9823,
+  "name": "SodiumSulfide",
+  "localName": "SodiumSulphide",
+  "aliases": ["Na2S"],
+  "displayName": "Sodium Sulfide",
+  "color": "#DCDC64",
+  "texture": "CUBE",
+  "chemicalFormula": "Na₂S",
+  "physical": {"meltingPointKelvin": 376, "boilingPointKelvin": 1009, "density": 1.3363333},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Sodium", "amount": 1297296000},
+      {"material": "Sulfur", "amount": 648648000}
+    ]
+  }
+}

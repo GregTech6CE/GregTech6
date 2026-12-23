@@ -1,0 +1,23 @@
+{
+  "id": 8232,
+  "name": "PotassiumBisulfate",
+  "localName": "PotassiumBisulphate",
+  "aliases": ["KHSO4"],
+  "displayName": "Potassium Bisulfate",
+  "color": "#FFF0F0",
+  "texture": "FINE",
+  "chemicalFormula": "KHSO₄",
+  "physical": {"meltingPointKelvin": 136, "boilingPointKelvin": 304, "density": 0.41925797},
+  "properties": ["UUM"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "forms": ["DUSTS", "PLANTS"],
+  "composition": {
+    "divider": 7,
+    "parts": [
+      {"material": "Potassium", "amount": 648648000},
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

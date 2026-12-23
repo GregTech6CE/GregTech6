@@ -1,0 +1,28 @@
+{
+  "id": 8440,
+  "name": "BlackFluorite",
+  "localName": "Black Fluorite",
+  "aliases": ["FluoriteBlack"],
+  "displayName": "Black Fluorite",
+  "color": "#303030",
+  "texture": "RUBY",
+  "physical": {"meltingPointKelvin": 1633, "boilingPointKelvin": 3266, "density": 0.514464},
+  "properties": ["ACID", "MELTING", "UUM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DUSTS",
+    "GEMS",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PROJECTILES",
+    "STICKS",
+    "lens",
+    "plateGem"
+  ],
+  "processes": {
+    "oreProcessing": {"byproducts": ["WhiteFluorite", "Fluorite"]},
+    "smelting": {"material": "Fluorite", "amount": 648648000}
+  }
+}

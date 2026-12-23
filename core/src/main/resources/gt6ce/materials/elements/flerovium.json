@@ -1,0 +1,35 @@
+{
+  "id": 1140,
+  "name": "Flerovium",
+  "localName": "Fl",
+  "aliases": ["Fl"],
+  "color": "#72AF03",
+  "texture": "DULL",
+  "physical": {
+    "meltingPointKelvin": 340,
+    "boilingPointKelvin": 420,
+    "density": 14.0,
+    "atomicProperties": {"protons": 114, "electrons": 114, "neutrons": 175, "additionalMass": 0}
+  },
+  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": [
+    "ARMORS",
+    "DENSEPLATES",
+    "DUSTS",
+    "FOILS",
+    "INGOTS",
+    "INGOTS_HOT",
+    "MOLTEN",
+    "MULTIINGOTS",
+    "MULTIPLATES",
+    "ORES",
+    "PARTS",
+    "PLANTS",
+    "PLATES",
+    "PROJECTILES",
+    "STICKS",
+    "WIRES",
+    "round"
+  ]
+}

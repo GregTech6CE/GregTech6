@@ -1,0 +1,23 @@
+{
+  "id": 9125,
+  "name": "Pyrite",
+  "localName": "Pyrite",
+  "color": "#FFE650",
+  "texture": "SHINY",
+  "chemicalFormula": "FeS₂",
+  "physical": {"meltingPointKelvin": 862, "boilingPointKelvin": 1522, "density": 4.0026665},
+  "properties": ["MAGNETIC", "UUM"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Iron", "amount": 648648000},
+      {"material": "Sulfur", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Sulfur", "Phosphorus", "Hematite", "Stannite", "Selenium"]}
+  }
+}

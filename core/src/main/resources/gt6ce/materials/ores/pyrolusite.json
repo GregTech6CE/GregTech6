@@ -1,0 +1,24 @@
+{
+  "id": 9126,
+  "name": "Pyrolusite",
+  "localName": "Pyrolusite",
+  "aliases": ["MnO2"],
+  "color": "#323246",
+  "texture": "DULL",
+  "chemicalFormula": "MnO₂",
+  "physical": {"meltingPointKelvin": 808, "boilingPointKelvin": 2334, "density": 7.442858},
+  "properties": ["MAGNETIC", "MELTING", "UUM"],
+  "processingFlags": ["MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Manganese", "amount": 648648000},
+      {"material": "Oxygen", "amount": 1297296000}
+    ]
+  },
+  "processes": {
+    "oreProcessing": {"byproducts": ["Bromargyrite", "Hematite", "Chromite"]},
+    "smelting": {"material": "Manganese", "amount": 486486000}
+  }
+}

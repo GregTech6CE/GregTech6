@@ -1,0 +1,20 @@
+{
+  "id": 8409,
+  "name": "WhiteVitriol",
+  "localName": "White Vitriol",
+  "displayName": "White Vitriol",
+  "color": "#DEDEDE",
+  "texture": "FINE",
+  "chemicalFormula": "ZnSO₄",
+  "physical": {"meltingPointKelvin": 200, "boilingPointKelvin": 400, "density": 1.5344527},
+  "properties": ["ACID", "LIQUID", "UUM"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
+  "composition": {
+    "divider": 6,
+    "parts": [
+      {"material": "Zinc", "amount": 648648000},
+      {"material": "Sulfur", "amount": 648648000},
+      {"material": "Oxygen", "amount": 2594592000}
+    ]
+  }
+}

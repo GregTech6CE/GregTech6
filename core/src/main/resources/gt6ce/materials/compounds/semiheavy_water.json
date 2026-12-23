@@ -1,0 +1,21 @@
+{
+  "id": 9811,
+  "name": "SemiheavyWater",
+  "localName": "Semiheavy Water",
+  "aliases": ["HDO"],
+  "displayName": "Semiheavy Water",
+  "color": "#C8C89B",
+  "texture": "FINE",
+  "chemicalFormula": "HDO",
+  "physical": {"meltingPointKelvin": 275, "boilingPointKelvin": 374, "density": 1.054},
+  "properties": ["GAS", "LIQUID"],
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
+  "composition": {
+    "divider": 3,
+    "parts": [
+      {"material": "Hydrogen", "amount": 648648000},
+      {"material": "Deuterium", "amount": 648648000},
+      {"material": "Oxygen", "amount": 648648000}
+    ]
+  }
+}

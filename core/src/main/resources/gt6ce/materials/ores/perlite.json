@@ -1,0 +1,20 @@
+{
+  "id": 9138,
+  "name": "Perlite",
+  "localName": "Perlite",
+  "color": "#1E141E",
+  "texture": "DULL",
+  "chemicalFormula": "(MgFe(SiO₂)₂O₄)(H₂O)",
+  "physical": {"meltingPointKelvin": 786, "boilingPointKelvin": 2186, "density": 1.2231661},
+  "properties": [],
+  "processingFlags": ["BLACKLISTED_SMELTER", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS"],
+  "composition": {
+    "divider": 1,
+    "parts": [
+      {"material": "Obsidian", "amount": 648648000},
+      {"material": "Water", "amount": 648648000}
+    ]
+  },
+  "processes": {"oreProcessing": {"byproducts": ["Peridot", "MagnesiumCarbonate"], "oreMultiplier": 8}}
+}
