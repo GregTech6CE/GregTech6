@@ -17,6 +17,7 @@ import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.content.material.MaterialDefinitions;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,7 +59,7 @@ class MaterialRegistrationTest {
     }
 
     private static void runProbe(String scenario, Path resources) throws Exception {
-        var classpath = new java.util.ArrayList<String>();
+        var classpath = new LinkedHashSet<String>();
         if (resources != null) classpath.add(resources.toString());
         for (Class<?> type : List.of(MaterialAddonLifecycleProbe.class, GTMaterialRegistry.class, GTMaterial.class))
             classpath.add(Path.of(type.getProtectionDomain()
@@ -66,15 +67,17 @@ class MaterialRegistrationTest {
                             .getLocation()
                             .toURI())
                     .toString());
-        var bundledWorldgen = gregtech.content.worldgen.WorldgenDatapackConfig.class.getResource(
-                "/data/gt6ce/gt6ce_worldgen/indicators.json");
-        if (bundledWorldgen != null && "file".equals(bundledWorldgen.getProtocol())) {
-            Path root = Path.of(bundledWorldgen.toURI())
-                    .getParent()
-                    .getParent()
-                    .getParent()
-                    .getParent();
-            classpath.add(root.toString());
+        // Direct resource runs keep the static resources and generated index in separate roots.
+        for (String file : List.of("groups.json", "index.json")) {
+            var resource = GTMaterialRegistry.class.getResource("/gt6ce/materials/" + file);
+            assertNotNull(resource, file);
+            if ("file".equals(resource.getProtocol())) {
+                classpath.add(Path.of(resource.toURI())
+                        .getParent()
+                        .getParent()
+                        .getParent()
+                        .toString());
+            }
         }
         var process = new ProcessBuilder(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),

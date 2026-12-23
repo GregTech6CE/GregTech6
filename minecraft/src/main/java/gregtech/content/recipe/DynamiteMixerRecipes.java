@@ -3,10 +3,11 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoDefinition.Relations;
+import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.recipe.Recipe;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -38,7 +39,7 @@ public final class DynamiteMixerRecipes {
         Set<GTMaterial> sources = new LinkedHashSet<>();
         for (var material : GTMaterialRegistry.allMaterials())
             if (material.isValid() && MaterialInfoRegistry.relations(material.getName())
-                    .classifications().contains("wood_family")) sources.add(material.resolve());
+                    .classifications().contains(Relations.WOOD_FAMILY)) sources.add(material.resolve());
         sources.add(GTMaterialRegistry.get("Bark").resolve());
         sources.add(GTMaterialRegistry.get("Paper").resolve());
         for (GTMaterial source : sources) {

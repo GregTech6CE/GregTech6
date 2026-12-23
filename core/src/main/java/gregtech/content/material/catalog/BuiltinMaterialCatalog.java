@@ -60,7 +60,7 @@ public final class BuiltinMaterialCatalog {
         }
     }
 
-    static List<String> index(Map<String, Object> input) {
+    private static List<String> index(Map<String, Object> input) {
         var fields = new CatalogFields(input, "");
         if (fields.integer("version") != 1) throw new IllegalArgumentException("version: expected 1");
         List<String> paths = fields.strings("materials");

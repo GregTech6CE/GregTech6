@@ -8,7 +8,7 @@
 | --- | --- |
 | `core/src/main/resources/assets/gt6ce/` | 共享贴图、模型、声音、语言文件与 GuideME 引导手册 Markdown（`guides/gt6ce/guide/`，英文位于根目录，中文镜像位于 `_zh_cn/`） |
 | `core/src/main/resources/data/` | 共享数据资源 |
-| [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 随包发布的内置材料、替代组和清单，在模组构造期读取一次，不是数据包、资源包或配置 |
+| [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 随包发布的内置材料与替代组，在模组构造期按生成清单读取一次，不是数据包、资源包或配置 |
 | `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，经 Stonecutter 处理 |
 | `minecraft/versions/<node>/src/main/resources/` | 原生元数据、Mixin/插件声明、版本格式的数据与资源 |
 | `core/src/main/resources/META-INF/licenses/` | 随模组分发的第三方许可与来源声明；项目许可由根目录文件在构建时注入 |
@@ -17,16 +17,17 @@
 
 ## 内置材料维护
 
-内置材料来自原 GT6 MT/TD 导入和移植端的显式修正。历史导入器已不可用；JSON 从 `bc5b79ca0` 的七张 Java 声明表迁移而来，现在直接维护，不从兼容符号或运行时结果反向生成。字段及示例见[内置目录 v1](../decisions/material-system/builtin-catalog-json.md)。
+内置材料来自原 GT6 MT/TD 导入和移植端的显式修正。材料 JSON 是直接维护的生产输入，不从兼容符号或运行时结果反向生成。字段及示例见[内置目录 v1](../decisions/material-system/builtin-catalog-json.md)。
 
-- 调整材料参数只改对应文件，替代关系只改 `groups.json`。改动后在仓库根目录运行 `./gradlew :core:verifyMaterialCatalog`，该任务不写源码。
-- 新增、删除、重命名或移动材料文件时，先单独执行 `./gradlew :core:updateMaterialIndex`，把生成的 `index.json` 和材料文件一起评审，再执行上述检查。不要把更新和校验合成一次调用：校验还会加载已处理的类路径资源。删除或更改既有身份须评估存档兼容性。
-- 发行前用[资源检查脚本](../../tools/resources/README.md)核对源码、处理目录和两个最终 JAR。材料 JSON 不计入静态模型、方块状态预算。
+- 调整材料参数只改对应文件，替代关系只改 `groups.json`。删除或更改既有材料身份须评估存档兼容性。
+- 在仓库根目录运行 `./gradlew :core:test --tests "gregtech.content.material.catalog.*"`，一次完成清单生成、资源处理、声明校验和注册初始化检查。
+- [`:core:generateMaterialIndex`](../../gradle/material-index.gradle) 在资源处理前按分类目录生成 `core/build/generated/material-index/gt6ce/materials/index.json`。增删、移动或重命名材料后无需手动更新或提交清单。`-PdirectCoreResources=true` 跳过资源复制时，类路径同时包含源码目录和清单生成目录。
+- 发行前用[资源检查脚本](../../tools/resources/README.md)核对材料、替代组和生成清单。材料 JSON 不计入静态模型、方块状态预算。
 
 ## 两类生成内容
 
 - **维护的生成输入**：`core/src/main/java/gregtech/content/{data,material,recipe}/generated/` 等内容表、正交机器模型表 `core/src/main/resources/assets/gt6ce/machine_models.tsv`（842 行、15 列，配合 `textures/block/machines/casing/` 与 `shared_overlay/` 归并贴图，机器目录贴图上限 950 张）、阶段 A 同构过渡表（`model_definitions.tsv` 4,214 行 strict 4 列扁平表配合 `ProceduralModels` 1,596 条共 5,810 个运行期模型；`blockstate_definitions.tsv` 1,228 行仅保留 6 种通用几何 `Kind`，配合 `FamilyBlockstateGenerators` 289 条与 `ProceduralModels` 390 条共 1,907 个运行期方块状态；另有 `VirtualAssetPackResources` / `SharedInventoryModelPack` 运行期为 145 个冶炼组件与 82 个占位漏斗生成石块方块状态占位、继承 `models/block/blocks/<id>` 的物品模型及兼容铁块父模型 `models/block/blocks/<id>.json`，并为 6 个既有六向漏斗生成共享六向方块状态与物品父模型；上述两张过渡表后续将在 [#419](https://github.com/GregTech6CE/GregTech6/issues/419) 阶段 C 彻底退役——可推导项迁入运行期虚拟包、历史异名特例回归标准静态 JSON，全程保持 0 `runData`）、`StackGroupCatalog`（111 条规则 `TAG` 分组由代码直接生成，配合单一用途同构薄表 `stack_groups_items.tsv` 304 行与 `stack_groups_regex.tsv` 45 行共 460 个分组延迟展开为 `stack_groups/material_forms/*.json`，源码树保留 320 个静态模型与 100 个静态方块状态共 420 份，静态 JSON 上限 450）以及动态调色合成表 `core/src/main/resources/assets/gt6ce/texture_palettes.tsv`（281 条 `tex` 映射 + 5 条 `mcmeta` 预设，由 `TexturePaletteTable` 两遍解析并与 `DynamicTextureSynthesis` 运行期从模板图按像素还原流体、瓶与罐头贴图，统一 `alpha == 0` 透明像素并由 `TexturePaletteAndBucketVisualTest` 逐条校验像素 CRC32）均参与生产编译、客户端模型烘焙或运行期资源合成，需要纳入版本控制；部分 Java 内容表文件头可能引用历史转换工具。
-- **可再生构建输出**：各节点 `build/generated/stonecutter/`、`build/generated/recipe-resources/`、编译类、资源副本、JAR 与构建报告由 Gradle 生成，Git 忽略，不能手工维护。
+- **可再生构建输出**：`core/build/generated/material-index/`、各节点 `build/generated/stonecutter/`、`build/generated/recipe-resources/`、编译类、资源副本、JAR 与构建报告由 Gradle 生成，Git 忽略，不能手工维护。
 
 `build/generated/recipe-resources/` 只出现在 1.21.1 NeoForge 节点：`tools/buildtools` 把 core 中按 1.20.1 形状维护的剩余静态配方（当前 546 条）与物品标签树转换为 `recipe/`、`tags/item/`，开发运行与发行 JAR 消费同一份结果。源数据、排除表与转换器纳入版本控制，生成树不纳入；输入、依赖、输出与运行命令见 [buildtools README](../../tools/buildtools/README.md)，生成树与源数据的对应关系由 `tools/recipes/audit_recipes.py --converted` 检查。强规则展开的配方家庭（如 `clay_molds`、`extruder_shapes`、`decorative_panels`、`bookshelves`、`scaffolds`、`chemical_batteries`、`engines`、`energy_nodes`、`long_distance`、`components`、`smeltery_survival` 等）则直接由 `RecipePublishing`（`gt6ce:generated_recipes`）在运行期按双平台格式发布并由单元测试与 GameTest 校验等价性。
 

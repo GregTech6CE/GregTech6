@@ -218,7 +218,9 @@ class MaterialDeclarationDecoderTest {
             physical.boilingPointKelvin | {"meltingPointKelvin":0,"boilingPointKelvin":2147483648,"density":0}
             physical.density | {"meltingPointKelvin":0,"boilingPointKelvin":0,"density":1e39}
             physical.density | {"meltingPointKelvin":0,"boilingPointKelvin":0,"density":-1}
+            physical.density | {"meltingPointKelvin":0,"boilingPointKelvin":0,"density":-0.0}
             tools.speed | {"types":0,"speed":1e400,"durability":1,"quality":0}
+            tools.speed | {"types":0,"speed":-0.0,"durability":1,"quality":0}
             tools.quality | {"types":0,"speed":0,"durability":1}
             composition.divider | {"divider":0,"parts":[{"material":"Water","amount":1}]}
             composition.parts | {"divider":1,"parts":[]}

@@ -84,6 +84,8 @@ public record MaterialInfoDefinition(
     }
 
     public record Relations(boolean group, Set<String> forms, Set<String> classifications, List<String> members) {
+        public static final String WOOD_FAMILY = "wood_family";
+
         public Relations {
             forms = Set.copyOf(forms);
             classifications = Set.copyOf(classifications);

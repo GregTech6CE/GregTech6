@@ -1,13 +1,10 @@
-# 内置材料目录迁移到启动期 JSON（#562）
+# 内置材料目录与启动期 JSON
 
-- 状态：**接受，已切换**。2026-12-19，Codex。关联：[议题 #562](https://github.com/GregTech6CE/GregTech6/issues/562)、[迁移与验证记录 #574](https://github.com/GregTech6CE/GregTech6/pull/574)。
-- 替代关系：无。只替换内置声明的存储方式，沿用[目录声明与生命周期安装](catalog-and-registration.md)。
+**状态：接受。** 内置材料按文件声明，替代组集中维护，材料规则仍由 Java 实现。安装与冻结遵循[目录声明与生命周期安装](catalog-and-registration.md)。
 
 ## 选择与取舍
 
-**每种材料一份 JSON，替代组集中维护，材料规则留在 Java。** 原来的七张 Java 表为避开 JVM 单方法字节码上限，拆成了 57 个分段方法。现在查改铁的熔点只需打开 [`elements/iron.json`](../../../core/src/main/resources/gt6ce/materials/elements/iron.json)，不再手动切表。
-
-逐文件读取增加一次性启动开销。[独立 core 对照](https://github.com/GregTech6CE/GregTech6/pull/574#issuecomment-7871883265)中，首次收集目录多用约 300 ms，未观察到常驻内存收益。这不是完整游戏的启动耗时。目录只收集一次，当前优先考虑查找和修改的便利，不引入构建期合并或二进制缓存。
+每种材料一份 JSON，例如修改铁的熔点只需编辑 [elements/iron.json](../../../core/src/main/resources/gt6ce/materials/elements/iron.json)。这样既能按材料查找和评审，也不必为 JVM 单方法字节码上限拆分声明表。逐文件解码会增加一次性启动开销；构建时只生成查找清单，不合并声明或维护第二套二进制格式。
 
 ## 为什么在静态注册前加载
 
@@ -15,23 +12,21 @@ Forge 1.20.1 和 NeoForge 1.21.1 都在模组构造期进入 [GregTechBootstrap.
 
 1. [GTMaterialRegistry.init](../../../core/src/main/java/gregtech/engine/material/GTMaterialRegistry.java) 先收集早期附属声明，再取内置目录。
 2. [BuiltinMaterialCatalog](../../../core/src/main/java/gregtech/content/material/catalog/BuiltinMaterialCatalog.java) 从自身类路径按清单逐份解码材料，再读取替代组，不扫描 JAR、不保留 JSON 树，也不自行注册对象。[MaterialDefinitions.collect](../../../core/src/main/java/gregtech/content/material/MaterialDefinitions.java) 依次附加特殊工艺和分解规则，按规范名排序后建立索引。清单顺序不决定注册顺序。
-3. 注册表依次安装内置和附属材料，完成链接和冻结，进入 `READY`，平台才枚举内容并提交注册。初始化失败进入 `FAILED`，不回退旧表。
+3. 注册表依次安装内置和附属材料，完成链接和冻结，进入 `READY`，平台才枚举内容并提交注册。初始化失败进入 `FAILED`，不发布不完整的目录。
 
-JSON 随模组发布，不接受数据包覆盖。修改后需重新打包、重启；`/reload` 可更新标签和配方，不重新读取材料或改变对象身份。迁移不改变注册键、附属契约、存档或网络格式，无需转换旧档。
+JSON 随模组发布，不接受数据包覆盖。修改后需重新打包、重启；`/reload` 可更新标签和配方，不重新读取材料或改变对象身份。清单路径不参与注册键、附属契约、存档或网络格式。
 
-## 资源布局与清单维护
+## 资源布局与生成清单
 
 资源根为 [`core/src/main/resources/gt6ce/materials/`](../../../core/src/main/resources/gt6ce/materials)，与 `data/`、`assets/` 分开。
 
-- 六个分类目录 `elements/`、`compounds/`、`ores/`、`stones/`、`woods/`、`special/` 只放直接子文件，文件名匹配 `[a-z][a-z0-9_]*[.]json`。目录中不允许符号链接。**路径只用于查找文件**，身份由文件内的 `name` 和 `id` 决定，删除或更改既有身份须另行评估兼容性。
+- 六个分类目录 `elements/`、`compounds/`、`ores/`、`stones/`、`woods/`、`special/` 只放直接子文件，文件名匹配 `[a-z][a-z0-9_]*[.]json`。**路径只用于查找文件**，身份由文件内的 `name` 和 `id` 决定，删除或更改既有身份须另行评估兼容性。
 - [`groups.json`](../../../core/src/main/resources/gt6ce/materials/groups.json) 固定单独读取，不列入清单。修改替代关系只改此文件。
-- [`index.json`](../../../core/src/main/resources/gt6ce/materials/index.json) 随源码提交，含整数 `version: 1` 和非空 `materials` 路径数组。路径以 `/` 分隔，按 ASCII 升序排列，不重复。工具按 UTF-8 无 BOM、两空格缩进和 LF（含末尾换行）生成，构建时逐字节核对。
-
-改参数或替代关系无需更新清单。增删、移动或重命名材料文件后，先运行 `./gradlew :core:updateMaterialIndex`，清单与材料一同评审。再单独运行只读的 `./gradlew :core:verifyMaterialCatalog`，详见[内置材料维护](../../architecture/resources.md#内置材料维护)。
+- [`:core:generateMaterialIndex`](../../../gradle/material-index.gradle) 从分类目录生成 `gt6ce/materials/index.json`，与源文件一起进入类路径和发行包。清单包含整数 `version: 1` 和非空 `materials` 数组，路径相对材料根目录，以 `/` 分隔，按 ASCII 升序排列且不重复。清单只写入构建目录，不纳入版本控制。
 
 ## JSON v1：真实材料
 
-每个文件的根是一个材料对象。完整示例见 [树皮的组成与燃料残留](../../../core/src/main/resources/gt6ce/materials/compounds/bark.json)和[铁的原子、工具与矿石参数](../../../core/src/main/resources/gt6ce/materials/elements/iron.json)。字段名与枚举值区分大小写，不允许重复键。仅 `texture` 接受显式 `null`。整数不接受字符串、小数或指数写法。
+每个文件的根是一个材料对象。完整示例见 [树皮的组成与燃料残留](../../../core/src/main/resources/gt6ce/materials/compounds/bark.json)和[铁的原子、工具与矿石参数](../../../core/src/main/resources/gt6ce/materials/elements/iron.json)。字段名与枚举值区分大小写，不允许重复键。仅 `texture` 接受显式 `null`。整数不接受字符串、小数或指数写法。密度和工具速度不接受负零（`-0.0`）。
 
 | 字段 | v1 约定 |
 | --- | --- |
@@ -71,15 +66,6 @@ JSON 随模组发布，不接受数据包覆盖。修改后需重新打包、重
 ## 校验与错误定位
 
 - [解码器](../../../core/src/main/java/gregtech/content/material/catalog/MaterialDeclarationDecoder.java)负责字段结构、类型、格式和取值范围。属性冲突、形态合法性等由 [Builder 与材料规则](../../../core/src/main/java/gregtech/engine/material/MaterialDefinition.java)判断。加载器补充文件路径和可用的材料名，保留原始异常，不重新校验或猜测出错字段。
-- [构建工具](../../../core/src/test/java/gregtech/content/material/catalog/MaterialCatalogTool.java)检查源码目录、清单、严格 JSON 语法和内置引用。允许前向引用，但组分、工艺目标、残留和副产物必须使用真实内置材料的规范名，不接受别名或附属兜底。正式初始化仍由注册表和链接器检查身份与引用，构建任务通过同一入口验证能到达 `READY`。
-- [字段审计](../../../core/src/test/java/gregtech/content/material/catalog/CatalogFieldAudit.java)只在构建时使用。它逐对象记录解码器对原始 Map 的 `get` 和 `containsKey` 查询，解码成功后报告未读键，如 `compounds/bark.json (Bark): processes.smelitng`。固定字段须按键读取，不能只遍历 `entrySet()` 或先复制 Map。替代组根键是动态组名，只审计对象形式的组值。绕过构建直接启动游戏不能保证发现未知键。
-
-两平台的 `compileJava` 和 `:core:check` 都依赖只读校验。CI 还会逐路径、逐字节核对源码、处理后资源和最终发行 JAR，详见[发行资源检查](../../development/validation/checks/assemble.md)。
-
-## 迁移验证与边界
-
-以下为 [#574](https://github.com/GregTech6CE/GregTech6/pull/574) 切换时的结果，不是后续版本的数量限制或构建保证。
-
-- 以 `bc5b79ca0` 的七张 Java 表为基线，在 JDK 17 和 21 无附属环境中，750 种材料和 53 个组的声明在附加工艺和分解规则前后均与基线相同。安装顺序、1,123 个名称映射、29,302 条材料物品定义、3,429 条材料方块定义及 537 条完整流体记录均无差异。这些是 core 结果，不是平台注册总数。两个发行包的 752 份目录资源与源码逐字节一致。
-- 两平台 GameTest 验证了两次重载后材料与别名仍指向原对象，物品注册键不变，标签和配方可更新。NeoForge 21.1.252 客户端用 1.0.10 发行包打开 1.0.9 单人旧档副本并正常保存退出。
-- 未验证 Forge 发行客户端及旧档、两平台发行版专用服务端、第三方材料附属和联机进服。
+- [材料完整性测试](../../../core/src/test/java/gregtech/content/material/catalog/MaterialCatalogIntegrityTest.java)独立遍历源码目录，核对类路径清单的路径与顺序，用严格 JSON 语法读取源码，并通过正式入口验证注册达到 `READY`。[引用检查](../../../core/src/test/java/gregtech/content/material/catalog/CatalogReferences.java)允许前向引用，但组分、工艺目标、残留和副产物必须使用真实内置材料的规范名，不接受别名或附属兜底。
+- [字段审计](../../../core/src/test/java/gregtech/content/material/catalog/CatalogFieldAudit.java)只在测试时运行。它逐对象记录解码器对原始 Map 的 `get` 和 `containsKey` 查询，解码成功后报告未读键，如 `compounds/bark.json (Bark): processes.smelitng`。固定字段须按键读取，不能只遍历 `entrySet()` 或先复制 Map。替代组根键是动态组名，只审计对象形式的组值。
+- 编译和游戏启动都不代替完整性测试。维护命令见[内置材料维护](../../architecture/resources.md#内置材料维护)，CI 对处理后资源和最终 JAR 的核对见[发行资源检查](../../development/validation/checks/assemble.md)。

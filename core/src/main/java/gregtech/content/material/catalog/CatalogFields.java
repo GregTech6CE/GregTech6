@@ -4,7 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-/** Reads the original JSON object by key so the build tool can observe even absent optional fields. */
+/** Reads the original JSON object by key so field audits can observe even absent optional fields. */
 record CatalogFields(Map<String, Object> values, String path) {
     @SuppressWarnings("unchecked")
     static CatalogFields object(Object value, String path) {
@@ -118,8 +118,11 @@ record CatalogFields(Map<String, Object> values, String path) {
     }
 
     float decimal(String key) {
-        if (!(required(key) instanceof Number value) || value.doubleValue() < 0 || !Float.isFinite(value.floatValue()))
-            throw invalid(path(key), "expected a nonnegative finite float");
+        if (!(required(key) instanceof Number value)
+                || Double.compare(value.doubleValue(), 0.0) < 0
+                || !Float.isFinite(value.floatValue())) {
+            throw invalid(path(key), "expected a nonnegative finite float, excluding negative zero");
+        }
         return value.floatValue();
     }
 }

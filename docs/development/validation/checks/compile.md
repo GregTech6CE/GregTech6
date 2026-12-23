@@ -12,7 +12,7 @@
 - 不替代资源处理与打包；涉及资源或发行包时使用 [assemble](assemble.md)。
 - 不替代格式检查；格式问题用 [format](format.md) 处理。
 - 修改共享输入后重新运行双平台编译；只编译一个节点时，写出未覆盖节点。
-- 两个模组节点的 `compileJava` 都依赖 `:core:verifyMaterialCatalog`。单独运行 `:core:compileJava` 不检查内置材料；只改材料 JSON 时可用 `./gradlew :core:verifyMaterialCatalog` 快速检查，无需启动游戏。
+- `compileJava` 不校验内置材料声明。修改材料 JSON 时运行[材料目录 JUnit](junit.md#运行命令)，无需启动游戏。
 - 检查节点 `build/generated/stonecutter/`，但不在生成副本上修复。
 
 ## 运行命令

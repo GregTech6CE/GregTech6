@@ -17,7 +17,8 @@ python tools/resources/check_packaged_resources.py minecraft/versions/1.21.1-neo
 检查内容：
 
 - 包内不存在已退役的 `META-INF/gt6ce/model-json-aliases.json`，无重复 ZIP 条目或空目录条目。
-- `gt6ce/materials/` 下的实际文件（含 `index.json`、`groups.json`）从源码到处理后资源再到发行 JAR，路径集合与字节均一致。即使后两者同时缺件也会失败。材料文件不占静态模型与方块状态预算；清单内容与材料声明由 `./gradlew :core:verifyMaterialCatalog` 检查。
+- `gt6ce/materials/` 下的材料与 `groups.json` 从源码到处理后资源再到发行 JAR 路径与字节一致。以源码目录为准，即使处理目录和发行包同时缺件也会失败。
+- 构建生成的 `index.json` 不属于源码。检查清单版本为 1、路径列表与按 ASCII 排序的材料源码路径完全一致（不含 `groups.json`），再核对处理目录和发行 JAR 中的清单字节。材料目录不占静态模型与方块状态预算；声明内容和注册初始化由[材料目录 JUnit](../../docs/development/validation/checks/junit.md#运行命令)检查。
 - 处理后资源目录与发行 JAR 均不携带 `assets/gt6ce/stack_groups/` 静态 JSON（改由 `StackGroupCatalog` 从代码规则与 `stack_groups_items.tsv`、`stack_groups_regex.tsv` 延迟提供）。
 - 静态模型、静态方块状态、`assets/gt6ce/` 顶层 `.tsv` 表（`model_definitions.tsv`、`blockstate_definitions.tsv`、`stack_groups_items.tsv`、`stack_groups_regex.tsv`、`machine_models.tsv`、`texture_palettes.tsv` 等）与全部 PNG 与 `build/resources/main` 逐字节一致，跨输入根无重复声明，且静态模型与方块状态总数不超过 `--max-static-json`。
 
@@ -49,6 +50,6 @@ python tools/resources/check_png_metadata.py core/src/main/resources
 - `--baseline` 逐行读取允许列表，支持 `#` 注释与 shell 通配；未命中的发现即失败，用于源码审计。
 - `--strict` 与 `--baseline` 互斥，要求零元数据、零尾随字节、零 CRC 错误，用于打包产物。
 
-`-PdirectCoreResources=true` 会让 core 直接以源码目录作为资源输出并跳过 `processResources`，此时 PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
+`-PdirectCoreResources=true` 会让 core 直接使用源码目录和清单生成目录，跳过 `processResources`，此时 PNG 块过滤不生效。检查 `build/resources/main` 或发行 JAR 时保持默认配置。
 
 本工具不替代游戏内渲染及资源包重载验证。

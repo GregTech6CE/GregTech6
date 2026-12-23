@@ -1,3 +1,2 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-core/src/main/resources/gt6ce/materials/index.json text eol=lf

@@ -32,6 +32,6 @@
 
 ## CI
 
-`verify` 运行 `:api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck`。其中 `:core:check` 包含内置材料目录的只读检查 `:core:verifyMaterialCatalog` 和 JUnit 回归；两个模组节点的 [compileJava](checks/compile.md) 也依赖该只读检查。增删或移动材料文件后手动运行 `./gradlew :core:updateMaterialIndex`，编译和 CI 不自动改清单。
+`verify` 运行 `:api:check :core:check :buildtools:check :worldgen-tools:check :minecraft:spotlessCheck`。内置材料清单随 core 资源自动生成；`:core:check` 通过 [JUnit](checks/junit.md) 校验清单、声明和注册初始化。两个模组节点的 [compileJava](checks/compile.md) 不依赖 core 测试。
 
-`build` 在 `verify` 通过后运行 `:api:jar`，并对 1.20.1 Forge 与 1.21.1 NeoForge 两个节点分别运行 `:api-platform:<node>:test`、`:minecraft:<node>:test`、`assemble`、`compileTestJava` 与 `spotlessCheck`。两节点均[检查发行资源](checks/assemble.md#运行命令)，包括逐路径、逐字节核对内置材料源码、处理后资源和发行 JAR。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。
+`build` 在 `verify` 通过后运行 `:api:jar`，并对 1.20.1 Forge 与 1.21.1 NeoForge 两个节点分别运行 `:api-platform:<node>:test`、`:minecraft:<node>:test`、`assemble`、`compileTestJava` 与 `spotlessCheck`。两节点均[检查发行资源](checks/assemble.md#运行命令)，包括内置材料、替代组和生成清单。GameTest 不在 CI 或 `check` 内，需要本地用两个节点的 `runGameTestServer` 单独运行。

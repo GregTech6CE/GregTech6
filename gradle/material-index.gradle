@@ -1,0 +1,49 @@
+import groovy.json.JsonOutput
+
+@CacheableTask
+abstract class GenerateMaterialIndex extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getMaterialRoot()
+
+    @OutputFile
+    abstract RegularFileProperty getIndexFile()
+
+    @TaskAction
+    void generate() {
+        // Only category/file.json entries belong in the index. The catalog decoder owns
+        // the allowed category and file names; groups.json is loaded separately.
+        List<String> paths = []
+        materialRoot.get().asFileTree.matching { include '*/*.json' }.visit { entry ->
+            if (!entry.directory) paths.add(entry.relativePath.pathString)
+        }
+        if (paths.empty) throw new GradleException("No materials in ${materialRoot.get()}")
+        def json = JsonOutput.toJson([version: 1, materials: paths.sort()])
+        indexFile.get().asFile.setText(json + '\n', 'UTF-8')
+    }
+}
+
+def catalogRoot = layout.projectDirectory.dir('src/main/resources/gt6ce/materials')
+def generatedRoot = layout.buildDirectory.dir('generated/material-index')
+def generateMaterialIndex = tasks.register('generateMaterialIndex', GenerateMaterialIndex) {
+    group = 'build'
+    description = 'Lists the bundled material declarations in deterministic path order.'
+    materialRoot.set(catalogRoot)
+    indexFile.set(generatedRoot.map { it.file('gt6ce/materials/index.json') })
+}
+
+sourceSets.main.resources.srcDir(files(generatedRoot).builtBy(generateMaterialIndex))
+// The incremental resource task fingerprints plain directories without their build dependencies.
+tasks.named('processResources').configure { dependsOn generateMaterialIndex }
+
+if (rootProject.findProperty('directCoreResources')?.toString() == 'true') {
+    // Development runs skip copying static assets, but still need the generated index.
+    sourceSets.main.output.resourcesDir = file('src/main/resources')
+    sourceSets.main.output.dir([builtBy: generateMaterialIndex], generatedRoot)
+    tasks.named('processResources').configure { enabled = false }
+}
+
+tasks.named('test').configure {
+    systemProperty 'gt6ce.materialRoot', catalogRoot.asFile.absolutePath
+    inputs.dir(catalogRoot).withPathSensitivity(PathSensitivity.RELATIVE)
+}

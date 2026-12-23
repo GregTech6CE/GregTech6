@@ -22,7 +22,7 @@
 | `tools/<scope>/` | 按 scope 分组、随代码演进的检查/验证脚本或构建期模块、其数据文件与 `README.md` | 一次性实验、上游导入/再生成脚本；散放在 `tools/` 根目录的文件 |
 | `examples/` | 将来可维护、可独立使用的附属/脚本示例 | 临时探针或未验证伪示例 |
 | `work/<任务名>/` | 当前任务原始材料与私有执行参数，Git 忽略 | 唯一一份尚未提炼的长期结论 |
-| 各级 `build/` | Gradle 生成（含 `generated/stonecutter/`、`generated/recipe-resources/`）、编译、打包、报告 | 手工维护的生产输入 |
+| 各级 `build/` | Gradle 生成（含 `generated/stonecutter/`、`generated/recipe-resources/`、`generated/material-index/`）、编译、打包、报告 | 手工维护的生产输入 |
 | 节点 `run/`、`run-*/` | 本地游戏实例、存档、配置与运行输出 | 要提交的源码 |
 
 现有工具见[工具目录](../../tools/README.md)；`examples/` 是未来独立示例的归属约定。工具说明与脚本、数据同放在 `tools/<scope>/`。构建期模块仍是 Gradle 子项目，由 `settings.gradle` 的 `projectDir` 指到这里（如 `tools/buildtools`），不用 `build` 作目录名以免被 `build/` 忽略规则覆盖。

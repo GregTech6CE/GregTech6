@@ -86,7 +86,7 @@ final class MaterialDeclarationDecoder {
             builder.processingFlags(constant(MaterialProcessingFlag.class, flags.get(i), "processingFlags[" + i + "]"));
         var classifications = root.optionalDistinctStrings("classifications");
         for (int i = 0; i < classifications.size(); i++) {
-            if (!classifications.get(i).equals("wood_family"))
+            if (!classifications.get(i).equals(MaterialInfoDefinition.Relations.WOOD_FAMILY))
                 throw invalid("classifications[" + i + "]", "unknown classification " + classifications.get(i));
         }
         builder.classifications(classifications.toArray(String[]::new));

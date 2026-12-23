@@ -123,7 +123,7 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集
-  - `:core:verifyMaterialCatalog` 检查材料源码、清单和正式初始化；`BuiltinMaterialCatalogTest`、`MaterialDeclarationDecoderTest` 与 `MaterialCatalogToolTest` 覆盖有序展开、缺省与显式值、拼写、引用及清单反例。
+  - `:core:test` 中的 `MaterialCatalogIntegrityTest` 核对材料源码与生成清单，检查严格语法、未知字段、规范引用及正式初始化；`BuiltinMaterialCatalogTest` 和 `MaterialDeclarationDecoderTest` 覆盖路径格式、有序展开、缺省与显式值及字段边界。
   - `MaterialRegistrationTest` 与 `MaterialCatalogTest` 提供材料目录、身份与规则校验，以及独立 JVM 内的附属 SPI 合并与冲突隔离回归；契约与不变量见[材料系统设计](../../decisions/material-system/README.md)。
   - core 静态 TSV 与 GameTest TSV 由对应 JUnit/GameTest 维护；用例覆盖物品管道路由与调度回归。
   - `core/src/test` 的材料目录、标签名翻译、熔融浇筑与配方引擎测试；`api/common` 的材料、机器、能源模型测试。
