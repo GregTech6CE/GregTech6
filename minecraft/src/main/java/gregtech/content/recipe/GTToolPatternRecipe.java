@@ -220,7 +220,7 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
         }
         if (letter == 'A') {
             if (type.headPrefix() == null) return null;
-            var form = MaterialEquivalence.form(stack);
+            var form = GTToolAssemblyRecipe.readForm(stack);
             if (form == null || form.prefix() != type.headPrefix()) return null;
             GTMaterial head = form.material().resolve();
             return head != null && type.canUseHead(head) ? head : null;

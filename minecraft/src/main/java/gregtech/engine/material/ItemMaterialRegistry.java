@@ -79,11 +79,8 @@ public final class ItemMaterialRegistry {
     private ItemMaterialRegistry() {}
 
     public static void register(Item item, @Nullable MaterialPrefix prefix, GTMaterial material) {
-        boolean compositeHead = prefix == MaterialPrefix.toolHeadWrench
-                || prefix == MaterialPrefix.toolHeadChainsaw
-                || prefix == MaterialPrefix.toolHeadDrill
-                || prefix == MaterialPrefix.toolHeadPickaxeGem;
-        if (item != null && material != null && prefix != null && (prefix.hasEmptyForm() || compositeHead)) {
+        boolean compositeHead = MaterialChemistry.isCompositeHead(prefix);
+        if (item != null && material != null && MaterialChemistry.hasCompositeComponents(prefix)) {
             var parts = MaterialChemistry.prefixMaterialWeights(material, prefix).stream()
                     .map(c -> MaterialComponent.of(c.material(), c.amount()))
                     .toList();

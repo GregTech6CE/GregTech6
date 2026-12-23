@@ -2,6 +2,9 @@ package gregtech.engine.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.material.ItemComposition;
+import gregtech.engine.material.MaterialChemistry;
+import gregtech.engine.material.MaterialFormItem;
 import java.util.List;
 
 /** Shared head/handle admission from saltnya's GTToolAssemblyRecipe; stacks stay on the platform. */
@@ -11,6 +14,26 @@ public final class ToolAssemblyRules {
     public record Form(MaterialPrefix prefix, GTMaterial material) {}
 
     public record Inputs(GTMaterial head, GTMaterial handle) {}
+
+    /**
+     * Resolves one crafting slot's material form from its effective composition.
+     *
+     * <p>Pure single-component forms follow {@code MaterialEquivalence.form} semantics (including
+     * unified vanilla sticks and tagged mod sticks). Composite tool heads
+     * ({@link MaterialChemistry#isCompositeHead}) require a genuine {@link MaterialFormItem} whose
+     * effective composition matches the prefix's declared components.</p>
+     */
+    public static Form resolveForm(ItemComposition data, MaterialFormItem materialItem) {
+        if (data == null || data.prefix() == null) return null;
+        MaterialPrefix prefix = data.prefix();
+        GTMaterial primary = data.material().resolve();
+        if (primary == null || !primary.isValid()) return null;
+        if (MaterialChemistry.isCompositeHead(prefix)) {
+            return MaterialChemistry.matchesCompositeForm(data, materialItem) ? new Form(prefix, primary) : null;
+        }
+        if (data.components().size() != 1 || data.amount() != prefix.getMaterialWeight()) return null;
+        return new Form(prefix, primary);
+    }
 
     /** Each form represents one nonempty crafting slot, regardless of its stack count. */
     public static Inputs match(ToolDefinition type, List<Form> forms) {

@@ -5,7 +5,8 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ToolAssemblyRules;
 import javax.annotation.Nullable;
@@ -69,11 +70,18 @@ public final class GTToolAssemblyRecipe extends GTShapelessCraftingRecipe {
             ItemStack stack = grid.getItem(slot);
             if (stack.isEmpty()) continue;
             if (forms.size() == 2) return null;
-            var form = MaterialEquivalence.form(stack);
+            var form = readForm(stack);
             if (form == null) return null;
-            forms.add(new ToolAssemblyRules.Form(form.prefix(), form.material()));
+            forms.add(form);
         }
         return ToolAssemblyRules.match(type.definition(), forms);
+    }
+
+    @Nullable
+    static ToolAssemblyRules.Form readForm(ItemStack stack) {
+        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        var materialItem = stack.getItem() instanceof MaterialFormItem item ? item : null;
+        return ToolAssemblyRules.resolveForm(data, materialItem);
     }
 
     @Override

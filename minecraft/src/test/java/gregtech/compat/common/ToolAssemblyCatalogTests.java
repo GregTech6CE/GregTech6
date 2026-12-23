@@ -1,12 +1,20 @@
 package gregtech.compat.common;
 
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.GTToolItem;
 import gregtech.content.item.MaterialItem;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.GTToolRecipes;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.SharpeningRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.stack.EnchantmentCompat;
+import gregtech.engine.stack.StackData;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
@@ -16,7 +24,12 @@ import java.util.Map;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -47,7 +60,12 @@ public final class ToolAssemblyCatalogTests {
         for (var row : rows) {
             var id = MaterialAtlas.toolId(row);
             if (!ids.add(id)) errors.add("duplicate viewer row " + id);
-            if (row.headAssembly()) continue;
+            if (row.headAssembly()) {
+                var path = "tools/" + row.type().id() + "_assembly";
+                if (!crafts(helper, path, row.grid(), row.output()))
+                    errors.add(id + " " + row.output() + " from " + row.grid());
+                continue;
+            }
             if (row.producesHead() && row.type() == GTToolType.CHISEL)
                 chisels.add(MaterialItem.getMaterial(row.output()).getName());
             var path = (row.producesHead() ? "tool_heads/" : "tools/") + row.type().id()
@@ -72,6 +90,9 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(rows.stream().anyMatch(row -> row.type() == GTToolType.PICKAXE && row.headAssembly())
                         && rows.stream().anyMatch(row -> row.type() == GTToolType.PICKAXE && !row.headAssembly()
                                 && !row.producesHead()), "pickaxe keeps assembly and early patterns");
+        helper.assertTrue(rows.stream().anyMatch(row -> row.type() == GTToolType.GEM_PICK && row.headAssembly()
+                        && GTToolHelper.getHead(row.output()) == Materials.Jade),
+                "viewer catalog includes Jade gem-tipped pickaxe assembly");
         // Check completeness independently of the viewer's candidate filtering, including coated materials.
         var craftable = new HashSet<String>();
         var excluded = new HashSet<String>();
@@ -123,6 +144,150 @@ public final class ToolAssemblyCatalogTests {
 //?}
         return recipe.matches(grid, level) == !expected.isEmpty()
                 && ItemStack.matches(expected, recipe.assemble(grid, level.registryAccess()));
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void gemTippedPickaxeAssemblyCraftsWithExpectedStatsAndRejectsInvalidInputs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
+        var access = level.registryAccess();
+
+        var jadeHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade, 1);
+        var vanillaStick = new ItemStack(Items.STICK);
+        var oakStick = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Oak"), 1);
+        var plasticStick = GTItems.getStack(MaterialPrefix.stick, Materials.Plastic, 1);
+        var ironStick = GTItems.getStack(MaterialPrefix.stick, Materials.Iron, 1);
+        var steelDrillHead = GTItems.getStack(MaterialPrefix.toolHeadDrill, Materials.Steel, 1);
+        helper.assertFalse(jadeHead.isEmpty() || oakStick.isEmpty() || plasticStick.isEmpty(),
+                "gem head and GT handle sticks must be registered");
+
+        // Preserve strict single-component semantics on MaterialEquivalence.form().
+        helper.assertTrue(MaterialEquivalence.form(jadeHead) == null,
+                "composite gem pickaxe head must not pass pure MaterialEquivalence.form()");
+        helper.assertTrue(MaterialEquivalence.form(steelDrillHead) == null,
+                "composite steel drill head must not pass pure MaterialEquivalence.form()");
+
+        // Jade gem-tipped pickaxe from crafting table (3x3) with vanilla wooden stick.
+        var jadeQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick));
+        var jadeMatch = jadeQuery.find(manager, level);
+        helper.assertTrue(jadeMatch != null, "Jade gem pickaxe head + vanilla stick must match crafting recipe");
+        var jadePick = jadeQuery.assemble(jadeMatch, access);
+        helper.assertTrue(jadePick.getItem() instanceof GTToolItem tool && tool.toolType() == GTToolType.GEM_PICK,
+                "assembled item must be GEM_PICK");
+        helper.assertTrue(GTToolHelper.isTool(jadePick) && GTToolHelper.isUsable(jadePick),
+                "assembled Jade gem pickaxe must be a usable GT tool");
+        helper.assertTrue(GTToolHelper.getHead(jadePick) == Materials.Jade
+                        && GTToolHelper.getHandle(jadePick) == GTMaterialRegistry.get("Wood"),
+                "assembled Jade gem pickaxe must store Jade head and Wood handle");
+        int expectedJadeDurability = GTToolHelper.computeMaxDurability(GTToolType.GEM_PICK, Materials.Jade);
+        helper.assertTrue(expectedJadeDurability == 12800
+                        && jadePick.getMaxDamage() == expectedJadeDurability
+                        && jadePick.getDamageValue() == 0,
+                "Jade gem pickaxe must have 12800 max durability and 0 damage");
+        helper.assertTrue(GTToolHelper.getHarvestLevel(jadePick) == Materials.Jade.getToolQuality()
+                        && GTToolHelper.getHarvestLevel(jadePick) == 2
+                        && GTToolHelper.getCombatDamage(jadePick) == 5.0F
+                        && jadePick.getDestroySpeed(Blocks.STONE.defaultBlockState()) == 8.0F,
+                "Jade gem pickaxe must expose Jade harvest level, speed, and combat damage");
+        helper.assertTrue(jadePick.isCorrectToolForDrops(Blocks.IRON_ORE.defaultBlockState())
+                        && !jadePick.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()),
+                "Jade gem pickaxe (quality 2) harvests iron ore but not obsidian");
+        helper.assertTrue(EnchantmentCompat.fortune(jadePick, level) == 3,
+                "Jade gem pickaxe must receive Fortune III from material enchantments");
+        var statsRoot = StackData.read(jadePick);
+        helper.assertTrue(statsRoot != null && statsRoot.contains(GTToolHelper.ROOT),
+                "assembled Jade gem pickaxe must carry GT.ToolStats data");
+//? if >=1.21.1 {
+        /*helper.assertTrue(Integer.valueOf(expectedJadeDurability)
+                                .equals(jadePick.get(net.minecraft.core.component.DataComponents.MAX_DAMAGE))
+                        && Integer.valueOf(0)
+                                .equals(jadePick.get(net.minecraft.core.component.DataComponents.DAMAGE))
+                        && jadePick.has(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS),
+                "1.21.1 Jade gem pickaxe must populate durability and attribute modifier components");
+*///?}
+
+        // GT handle sticks (Oak, Plastic) and 2x2 inventory grid also assemble with matching handle material.
+        var oakQuery = RecipeLookupCompat.craftingQuery(grid(2, 2, oakStick, jadeHead));
+        var oakMatch = oakQuery.find(manager, level);
+        helper.assertTrue(oakMatch != null, "Jade gem pickaxe head + Oak stick must match");
+        var oakPick = oakQuery.assemble(oakMatch, access);
+        helper.assertTrue(GTToolHelper.getHead(oakPick) == Materials.Jade
+                        && GTToolHelper.getHandle(oakPick) == GTMaterialRegistry.get("Oak"),
+                "Oak stick assembly must record Oak handle");
+
+        var plasticQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, plasticStick));
+        var plasticMatch = plasticQuery.find(manager, level);
+        helper.assertTrue(plasticMatch != null
+                        && GTToolHelper.getHandle(plasticQuery.assemble(plasticMatch, access)) == Materials.Plastic,
+                "Plastic stick assembly must record Plastic handle");
+
+        // Other gems: Diamond (quality 3, harvests obsidian) and ManaDiamond (requires magical wood handle).
+        var diamondHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Diamond, 1);
+        var diamondQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, diamondHead, vanillaStick));
+        var diamondMatch = diamondQuery.find(manager, level);
+        helper.assertTrue(diamondMatch != null, "Diamond gem pickaxe head + vanilla stick must match");
+        var diamondPick = diamondQuery.assemble(diamondMatch, access);
+        helper.assertTrue(GTToolHelper.getHead(diamondPick) == Materials.Diamond
+                        && GTToolHelper.getHarvestLevel(diamondPick) == 3
+                        && diamondPick.getMaxDamage()
+                                == GTToolHelper.computeMaxDurability(GTToolType.GEM_PICK, Materials.Diamond)
+                        && diamondPick.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()),
+                "Diamond gem pickaxe must harvest obsidian with quartered diamond durability");
+
+        var manaHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("ManaDiamond"), 1);
+        var greatwoodStick = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Greatwood"), 1);
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, vanillaStick)).find(manager, level) == null,
+                "ManaDiamond gem pickaxe must reject ordinary wood stick");
+        var manaQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, greatwoodStick));
+        var manaMatch = manaQuery.find(manager, level);
+        helper.assertTrue(manaMatch != null
+                        && GTToolHelper.getHead(manaQuery.assemble(manaMatch, access))
+                                == GTMaterialRegistry.get("ManaDiamond"),
+                "ManaDiamond gem pickaxe must assemble with Greatwood stick");
+
+        // Invalid head/handle/composite inputs must remain rejected.
+        var emptyGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty, 1);
+        var coalGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("Coal"), 1);
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, emptyGemHead, vanillaStick)).find(manager, level) == null,
+                "Empty gem pickaxe head must not craft");
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, coalGemHead, vanillaStick)).find(manager, level) == null,
+                "Coal gem pickaxe head (no tool stats) must not craft");
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, ironStick)).find(manager, level) == null,
+                "Jade gem pickaxe head must reject iron stick");
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, steelDrillHead, vanillaStick)).find(manager, level) == null,
+                "Composite drill head must not match manual tool assembly");
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick, vanillaStick.copy()))
+                        .find(manager, level) == null,
+                "Extra occupied slot must not match gem pickaxe assembly");
+
+        // Audited composite projectiles must match the Generifier recipes advertised by GenerifierRecipeFamily.
+        var rubyArrow = GTItems.getStack(MaterialPrefix.arrowGtWood, Materials.Ruby, 1);
+        var sapphireArrow = GTItems.getStack(MaterialPrefix.arrowGtWood, Materials.Sapphire, 1);
+        var generified = MachineRecipeMaps.Generifier.findRecipe(List.of(rubyArrow), List.of(), true, 1, 1);
+        helper.assertTrue(generified != null
+                        && generified.itemOutputs.length == 1
+                        && generified.itemOutputs[0].is(sapphireArrow.getItem()),
+                "composite Ruby wooden arrow must match Generifier recipe to Sapphire wooden arrow");
+        helper.succeed();
+    }
+
+    private static TransientCraftingContainer grid(int width, int height, ItemStack... items) {
+        var menu = new AbstractContainerMenu(null, 0) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int index) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return true;
+            }
+        };
+        var container = new TransientCraftingContainer(menu, width, height);
+        for (int i = 0; i < items.length && i < container.getContainerSize(); i++) {
+            container.setItem(i, items[i].copy());
+        }
+        return container;
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
