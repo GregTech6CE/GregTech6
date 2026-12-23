@@ -5,8 +5,7 @@ import gregtech.api.internal.AddonNames;
 import gregtech.api.machine.MachineCasing;
 
 /**
- * One addon fuel generator. It has no tier. Output is a {@link FuelOutput}, not an
- * {@link gregtech.api.energy.EnergyOutput}. A single block is the default. Tank capacity defaults to 4000.
+ * One addon fuel generator. It has no tier. Output is a {@link FuelOutput}. A single block is the default. Tank capacity defaults to 4000.
  * The machine type is the id unchanged; call {@code machineType(...)} when the id is not a valid
  * machine type (for example it contains a slash).
  *
@@ -24,7 +23,7 @@ public record FuelGenerator(MachineCasing casing, FuelOutput output, String fuel
     public static final int MAX_BEHIND = 8;
     /** Most packets one tick may push. The default is one. */
     public static final int MAX_AMPERES = 64;
-    /** Same tank bound as a behavior machine. */
+    /** Maximum fuel tank capacity in millibuckets. */
     public static final int MAX_TANK = AddonLimits.MAX_CAPACITY;
 
     public FuelGenerator {

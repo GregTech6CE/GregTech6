@@ -11,17 +11,13 @@ import java.util.regex.Pattern;
  *
  * <p>Known names are canonicalized and available as constants, so {@link #of(String)} maps
  * {@code "eu"} to {@link #EU}. A name that matches {@link #NAME} but is not known stays a custom
- * type and keeps the spelling it was written with; this is how addons and behavior machines
- * declare their own energy. {@link #ANY} ({@code *}) is the behavior-machine wildcard.</p>
+ * type and keeps the spelling it was written with.</p>
  *
  * <p>Equality compares the canonical name exactly. Known names therefore compare
  * case-insensitively at the factory boundary, while two custom names that differ only in case
- * are different types. This type replaces the short strings that used to travel through
- * {@code EnergyInput}, {@code EnergyOutput}, {@code FuelOutput} and the platform energy API.</p>
+ * are different types.</p>
  */
 public final class EnergyType implements Comparable<EnergyType> {
-    /** Behavior-machine main input that locks the type from the first accepted packet. */
-    public static final EnergyType ANY = new EnergyType("*");
     /** Layout-part and builder form: a letter, then up to 15 letters, digits or underscores. */
     public static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,15}");
 
@@ -59,11 +55,6 @@ public final class EnergyType implements Comparable<EnergyType> {
         return name;
     }
 
-    /** True for {@link #ANY}, the behavior-machine wildcard. */
-    public boolean wildcard() {
-        return this == ANY;
-    }
-
     /** KU and RU use the sign as direction. */
     public boolean signedDirection() {
         return this == KU || this == RU;
@@ -75,7 +66,7 @@ public final class EnergyType implements Comparable<EnergyType> {
     }
 
     /**
-     * Non-blank name. {@link #ANY} stays {@code *}. A known short name is returned in its
+     * Non-blank name. A known short name is returned in its
      * GregTech spelling; any other name that matches {@link #NAME} is kept as written.
      */
     public static EnergyType of(String name) {
@@ -84,20 +75,19 @@ public final class EnergyType implements Comparable<EnergyType> {
 
     public static EnergyType of(String name, String missing) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException(missing);
-        if (ANY.name.equals(name)) return ANY;
         if (!NAME.matcher(name).matches()) throw new IllegalArgumentException("Invalid energy type: " + name);
         EnergyType known = KNOWN.get(name.toLowerCase(Locale.ROOT));
         return known != null ? known : new EnergyType(name);
     }
 
-    /** Known machine energy only; unlike {@link #of(String)}, rejects wildcards and custom names. */
+    /** Known machine energy only; unlike {@link #of(String)}, rejects custom names. */
     public static EnergyType known(String name) {
         EnergyType known = name == null ? null : KNOWN.get(name.toLowerCase(Locale.ROOT));
         if (known == null) throw new IllegalArgumentException("Unknown machine energy type: " + name);
         return known;
     }
 
-    /** Known machine energy only; rejects {@link #ANY} and custom types. */
+    /** Known machine energy only; rejects custom types. */
     public static EnergyType known(EnergyType type) {
         EnergyType known = type == null ? null : KNOWN.get(type.name.toLowerCase(Locale.ROOT));
         if (known == null) throw new IllegalArgumentException("Unknown machine energy type: "

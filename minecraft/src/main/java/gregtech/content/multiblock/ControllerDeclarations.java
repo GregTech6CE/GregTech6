@@ -198,29 +198,7 @@ public final class ControllerDeclarations {
             }
             case BASIC -> BASIC;
             case COMPACT_MATTER -> COMPACT_MATTER;
-            case BEHAVIOR ->
-                throw new IllegalStateException("Behavior machines are not recipe controllers: " + spec.machineName());
         };
-    }
-
-    public static <B extends Block> ControllerDeclaration<B> behavior(
-            AddonMachines.AcceptedBehavior accepted, Supplier<B> block) {
-        String namespace = accepted.addonId(),
-                path = accepted.declaration().casing().id();
-        String name = AddonMachines.structureName(namespace, path);
-        return name == null
-                ? ControllerDeclaration.single(namespace, path, block)
-                : ControllerDeclaration.multiblock(
-                        namespace,
-                        path,
-                        block,
-                        binding(
-                                namespace,
-                                accepted.blockEntityPath(),
-                                name,
-                                BehaviorMachineBlockEntity.class,
-                                BehaviorMachineBlockEntity::createLayoutDefinition,
-                                () -> LargeMachineLayouts.layout(name)));
     }
 
     public static <B extends Block> ControllerDeclaration<B> fuel(

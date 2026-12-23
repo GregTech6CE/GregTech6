@@ -7,11 +7,6 @@ import net.minecraft.core.Direction;
 public sealed interface StructureDefinition permits StructureDefinition.Declarative, StructureDefinition.Custom {
     ClaimPolicy claimPolicy();
 
-    /** No layout: formed on attach, and again on epoch if a layout still has not appeared. */
-    default boolean formsImmediately() {
-        return false;
-    }
-
     /** After a scan, watch only the cells that scan read, plus the controller. */
     default boolean tightenWatch() {
         return false;
@@ -52,31 +47,4 @@ public sealed interface StructureDefinition permits StructureDefinition.Declarat
     }
 
     non-sealed interface Custom extends StructureDefinition {}
-
-    /** Behavior machines whose casing has no layout. */
-    final class Immediate implements Custom {
-        public static final Immediate INSTANCE = new Immediate();
-
-        private Immediate() {}
-
-        @Override
-        public ClaimPolicy claimPolicy() {
-            return ClaimPolicy.ATOMIC;
-        }
-
-        @Override
-        public boolean formsImmediately() {
-            return true;
-        }
-
-        @Override
-        public Footprint watchFootprint(TrackedMultiblock machine) {
-            return Footprint.EMPTY;
-        }
-
-        @Override
-        public Footprint declaredFootprint(TrackedMultiblock machine) {
-            return Footprint.EMPTY;
-        }
-    }
 }

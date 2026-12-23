@@ -212,9 +212,8 @@ public final class StructurePortHandlers {
         var part = cell.block();
         var entity = part instanceof net.minecraft.world.level.block.EntityBlock source
                 ? source.newBlockEntity(net.minecraft.core.BlockPos.ZERO, part.defaultBlockState()) : null;
-        if (entity instanceof gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity
-                || entity instanceof gregtech.content.blockentity.machine.AddonFunctionalPartBlockEntity)
-            throw new IllegalArgumentException("Per-cell ports address controller storage; use LayoutPart rules for a part's own storage");
+        if (entity instanceof gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity)
+            throw new IllegalArgumentException("Per-cell ports address controller storage, not a condition part's energy buffer");
         if (!(entity instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity)
                 || cell.plain() != null && cell.plain().startsWith("#"))
             throw new IllegalArgumentException("Per-cell ports require an explicit controller-proxy part: " + cell);

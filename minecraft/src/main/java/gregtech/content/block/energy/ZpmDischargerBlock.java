@@ -35,7 +35,7 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
                             "gt6ce.zpm.status",
                             z.totalEnergy(),
                             net.minecraft.network.chat.Component.translatable(
-                                    z.stopped() ? "gui.gt6ce.behavior.off" : "gui.gt6ce.behavior.on"),
+                                    z.stopped() ? "gt6ce.zpm.off" : "gt6ce.zpm.on"),
                             z.outputType().getShortName()),
                     true);
         }

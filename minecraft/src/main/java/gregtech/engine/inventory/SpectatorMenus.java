@@ -2,7 +2,6 @@ package gregtech.engine.inventory;
 
 import gregtech.content.block.inventory.DrawerQuadBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
-import gregtech.content.block.machine.FunctionalPartInteraction;
 import gregtech.content.block.misc.AdvancedCraftingTableBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.block.misc.FilterBlockEntity;
@@ -10,8 +9,6 @@ import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.blockentity.inventory.DrawerQuadBlockEntity;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
-import gregtech.content.blockentity.machine.BehaviorMachineBlockEntity;
-import gregtech.content.blockentity.machine.FunctionalPartRuntime;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.platform.Mc;
 import net.minecraft.core.Direction;
@@ -36,8 +33,7 @@ public final class SpectatorMenus {
                 .getNamespace()
                 .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return false;
         var entity = level.getBlockEntity(pos);
-        if (entity instanceof BasicMachineBlockEntity && state.getBlock() instanceof BasicMachineBlock
-                || entity instanceof BehaviorMachineBlockEntity) return true;
+        if (entity instanceof BasicMachineBlockEntity && state.getBlock() instanceof BasicMachineBlock) return true;
         if (entity instanceof AdvancedCraftingTableBlockEntity) {
             return hit.getDirection() == Direction.UP
                     || hit.getDirection().getAxis()
@@ -47,9 +43,6 @@ public final class SpectatorMenus {
             return hit.getDirection() == state.getValue(DrawerQuadBlock.FACING);
         return entity instanceof SafeBlockEntity
                 || entity instanceof EnergyNodeBlockEntity node && node.deviceMenu() != null
-                || entity instanceof FunctionalPartRuntime.Host host
-                        && host.function() != null
-                        && host.function().opensMenu()
                 || entity instanceof FilterBlockEntity
                 || entity instanceof MenuProvider;
     }
@@ -63,8 +56,6 @@ public final class SpectatorMenus {
         Component title = state.getBlock().getName();
         if (entity instanceof BasicMachineBlockEntity machine && state.getBlock() instanceof BasicMachineBlock block) {
             block.openMenu(player, machine);
-        } else if (entity instanceof BehaviorMachineBlockEntity machine) {
-            Mc.openMenu(player, machine, buf -> buf.writeBlockPos(pos));
         } else if (entity instanceof AdvancedCraftingTableBlockEntity table) {
             boolean upper = hit.getDirection() == Direction.UP;
             if (!upper
@@ -84,10 +75,6 @@ public final class SpectatorMenus {
             player.openMenu(new SimpleMenuProvider((id, inv, p) -> safe.createMenu(id, inv), title));
         } else if (deviceMenu != null) {
             player.openMenu(deviceMenu);
-        } else if (entity instanceof FunctionalPartRuntime.Host host
-                && host.function() != null
-                && host.function().opensMenu()) {
-            FunctionalPartInteraction.openMenu(player, host);
         } else if (entity instanceof FilterBlockEntity filter) {
             Mc.openMenu(player, filter, buf -> buf.writeBoolean(filter.prefixMode()));
         } else if (entity instanceof MenuProvider provider) {

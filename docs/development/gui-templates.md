@@ -1,6 +1,6 @@
 # 用碎片贴图制作机器 GUI
 
-本页说明机器界面与资源包使用的碎片贴图背景模板、图标表、自定义 Screen 接入与 JEI/EMI 布局规则；行为机客户端 SPI 见 [Java 附属开发指南](../addon/README.md)。
+本页说明机器界面与资源包使用的碎片贴图背景模板、图标表、宿主自定义 Screen 接入与 JEI/EMI 布局规则。
 
 机器背景由九宫格面板、槽位、装饰图和进度条组合，不再要求为每台机器画一张 256×256 PNG。素材全部来自 GT6CE；没有使用 GTCEu Modern 的贴图。
 
@@ -137,7 +137,7 @@ GuiTemplates.background(graphics, ResourceLocation.parse("example:textures/gui/c
 
 旧路径别名由 `GuiTemplates` 解析，不会给 Minecraft 的所有 PNG 请求添加全局重定向。外部 Screen 如果直接 `graphics.blit` 已移除的 `recipes/*.png`，应改用这个模板入口，或使用保留的 `machines/*.png` 路径。
 
-`GuiTemplates`、`GuiTemplate`、`GuiSprite` 属于客户端实现层，不要在公共静态注册、服务端或公共 API 类里引用它们。GUI 模板不是公共 API；公共 API 契约与边界见 [Java 附属开发指南](../addon/README.md)。已有 `BehaviorMachine`/`LayoutPart` 的特殊能量、长流体槽、开关仍沿用它们原有的 GUI sheet UV 契约；新模板可替换其背景，不自动替代这些动态控件。
+`GuiTemplates`、`GuiTemplate`、`GuiSprite` 属于客户端实现层，不要在公共静态注册、服务端或公共 API 类里引用它们。GUI 模板不是公共 API；公共 API 契约与边界见 [Java 附属开发指南](../addon/README.md)。
 
 ## JEI / EMI
 

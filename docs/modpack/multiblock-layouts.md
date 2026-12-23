@@ -1,6 +1,6 @@
 # 多方块布局数据包
 
-本页说明 `data/<namespace>/gt6ce_layouts/<machineType>.json` 的覆盖范围与字段规则。通过脚本生成布局见 [KubeJS 集成](kubejs.md)；Java 附属主控声明与多方块运行时边界见 [附属契约与边界](../addon/contracts.md#机器多方块与行为)。
+本页说明 `data/<namespace>/gt6ce_layouts/<machineType>.json` 的覆盖范围与字段规则。通过脚本生成布局见 [KubeJS 集成](kubejs.md)；Java 附属主控声明与多方块运行时边界见 [附属契约与边界](../addon/contracts.md#机器与多方块)。
 
 返回 [整合包与脚本扩展](README.md)。
 

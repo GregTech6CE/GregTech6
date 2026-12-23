@@ -152,10 +152,6 @@ public final class StructureTracking {
         StructureTracker tracker = StructureWatchIndex.attach(machine);
         StructureTrackingEvents.record("tracker.attach " + entity.getBlockPos().asLong());
         StructureDefinition definition = machine.structureDefinition();
-        if (definition.formsImmediately()) {
-            if (tracker.markFormed(StructureEpoch.get())) formedChanged(machine, true);
-            return tracker;
-        }
         install(server, tracker, definition.watchFootprint(machine));
         tracker.enqueue(false);
         StructureWatchIndex.enqueue(tracker);
@@ -189,15 +185,6 @@ public final class StructureTracking {
         }
         WorldStructureClaims.beginEvaluation(tracker);
         StructureDefinition definition = machine.structureDefinition();
-        if (definition.formsImmediately()) {
-            StructureWatchIndex.clearWatch(server, tracker);
-            boolean rose = tracker.markFormed(StructureEpoch.get());
-            if (rose) {
-                formedChanged(machine, true);
-                ClientFormedSync.send(entity);
-            }
-            return;
-        }
         boolean facingChanged = tracker.consumeFacing();
         boolean epochChanged = tracker.epoch() != StructureEpoch.get();
         boolean full = tracker.takeFullEval();

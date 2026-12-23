@@ -19,7 +19,7 @@ public record MultiblockMachine(AddonMachine controller, StructureLayout structu
             if (!recipe.largeRecipe()) throw new IllegalArgumentException("A multiblock recipe controller must use largeRecipe");
         } else if (controller instanceof FuelGenerator fuel) {
             if (!fuel.multi()) throw new IllegalArgumentException("A multiblock fuel controller must use multi");
-        } else if (!(controller instanceof BehaviorMachine)) {
+        } else {
             throw new IllegalArgumentException("Unsupported multiblock controller: " + controller.getClass().getName());
         }
     }

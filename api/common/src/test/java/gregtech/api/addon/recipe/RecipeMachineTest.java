@@ -56,15 +56,19 @@ class RecipeMachineTest {
     }
 
     @Test
-    void rejectsEnergyFeaturesOnlyBehaviorMachinesSupport() {
-        assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
-                .energy(EnergyInput.builder(EnergyType.EU, 32).anyType().build()).recipeMap("test_map").build());
+    void rejectsAuxiliaryOnlySettingsOnTheMainInput() {
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(EnergyInput.builder(EnergyType.EU, 32).capacity(64).build()).recipeMap("test_map").build());
         assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
                 .energy(EnergyInput.builder(EnergyType.EU, 32).anyPacket().build()).recipeMap("test_map").build());
-        assertThrows(IllegalArgumentException.class, () -> builder("test_machine")
-                .energy(EnergyInput.builder(EnergyType.EU, 32).overload(false).build()).recipeMap("test_map").build());
+    }
+
+    @Test
+    void auxiliaryInputCanAcceptAnyPacketIntoItsOwnBuffer() {
+        var input = EnergyInput.builder(EnergyType.HU, 32)
+                .anyPacket().capacity(100).faces(MachineFace.BOTTOM).build();
+        var machine = builder("test_machine").energy(eu(32)).auxiliaryEnergy(input).recipeMap("test_map").build();
+        assertEquals(input, machine.auxiliary());
     }
 
     @Test

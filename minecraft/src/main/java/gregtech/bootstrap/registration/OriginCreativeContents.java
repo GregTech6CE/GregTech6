@@ -77,7 +77,7 @@ public final class OriginCreativeContents {
             if (id.startsWith("pipe_")||id.startsWith("fluid_pipe_"))return "pipes";
             if (id.startsWith("item_pipe"))return "item_pipes";
             if (id.startsWith("hopper_")||id.startsWith("queue_hopper_"))return "hoppers";
-            if (id.startsWith("basic_machine")||type.equals("BasicMachineBlock")||type.equals("BehaviorMachineBlock")||type.equals("FuelGeneratorBlock"))return "basic_machines";
+            if (id.startsWith("basic_machine")||type.equals("BasicMachineBlock")||type.equals("FuelGeneratorBlock"))return "basic_machines";
             if (id.startsWith("usb_")||id.startsWith("hdd_"))return "computing";
             // Per-material variants whose base id is already in the source catalog.
             if (id.startsWith("bottle_crate")||id.startsWith("bookshelf")||id.startsWith("locker"))return "storage";
@@ -106,7 +106,7 @@ public final class OriginCreativeContents {
             if (id.contains("crucible")&&!id.contains("large"))return "smelting_crucibles";
             if (id.startsWith("mold")||id.contains("casting_basin"))return "molds";
             if (id.contains("faucet")||id.contains("crossing"))return "crucibles_faucets";
-            if (id.startsWith("large_")||idClass.contains("Controller")||idClass.equals("MultiblockPortBlock")||idClass.equals("AddonEnergyPartBlock")||idClass.equals("AddonFunctionalPartBlock"))return "multiblocks";
+            if (id.startsWith("large_")||idClass.contains("Controller")||idClass.equals("MultiblockPortBlock")||idClass.equals("AddonEnergyPartBlock"))return "multiblocks";
             if (idClass.contains("Leaves")||idClass.contains("Sapling"))return "iconsets";
             if (idClass.contains("Wood")||idClass.contains("Log")||id.contains("planks"))return "woods";
             if (idClass.contains("Wire"))return id.contains("redstone")?"redstone_wires":"wires";
@@ -125,21 +125,16 @@ public final class OriginCreativeContents {
         for (var item:BuiltInRegistries.ITEM) {
             var itemId = BuiltInRegistries.ITEM.getKey(item);
             boolean addonMachine = item instanceof BlockItem blockItem
-                    && (blockItem.getBlock() instanceof gregtech.content.block.machine.BasicMachineBlock machine
-                    && !REGISTRY_NAMESPACE.equals(machine.basicSpec().namespace())
-                    || blockItem.getBlock() instanceof gregtech.content.block.machine.BehaviorMachineBlock behavior
-                    && !REGISTRY_NAMESPACE.equals(behavior.accepted().addonId()));
+                    && blockItem.getBlock() instanceof gregtech.content.block.machine.BasicMachineBlock machine
+                    && !REGISTRY_NAMESPACE.equals(machine.basicSpec().namespace());
             boolean addonPipe = item instanceof BlockItem pipeItem
                     && (pipeItem.getBlock() instanceof gregtech.content.transport.pipe.fluid.FluidPipeBlock
                     || pipeItem.getBlock() instanceof gregtech.content.transport.pipe.item.ItemPipeBlock);
             boolean addonPart = item instanceof BlockItem partItem
                     && (partItem.getBlock() instanceof gregtech.content.block.machine.MultiblockPortBlock
-                    || partItem.getBlock() instanceof gregtech.content.block.machine.AddonEnergyPartBlock
-                    || partItem.getBlock() instanceof gregtech.content.block.machine.AddonFunctionalPartBlock);
-            boolean addonDrum = item instanceof BlockItem drumItem
-                    && drumItem.getBlock() instanceof gregtech.content.block.machine.CompressedGasTankBlock;
+                    || partItem.getBlock() instanceof gregtech.content.block.machine.AddonEnergyPartBlock);
             boolean addonFluid = itemId.getPath().startsWith("fluid_item_");
-            if ((!itemId.getNamespace().equals(REGISTRY_NAMESPACE) && !addonMachine && !addonPipe && !addonPart && !addonDrum && !addonFluid)
+            if ((!itemId.getNamespace().equals(REGISTRY_NAMESPACE) && !addonMachine && !addonPipe && !addonPart && !addonFluid)
                     || item instanceof MaterialFormItem && !(item instanceof EnergyCrystalItem) || item instanceof CreativeTabIconItem) continue;
             if (item instanceof BlockItem b && b.getBlock() instanceof MaterialBlockLike)continue;
             if (java.util.Set.of("fluid_spring","tap","fluid_funnel","cap_nozzle","nozzle").contains(BuiltInRegistries.ITEM.getKey(item).getPath()))continue;

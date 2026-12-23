@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Defines one basic machine variant (GT6 {@code MultiTileEntityBasicMachine}).
  * Host-side machine parameter model; addons declare machines through
- * {@link gregtech.api.addon.machine.BehaviorMachine} or {@link gregtech.api.addon.recipe.RecipeMachine}.
+ * {@link gregtech.api.addon.recipe.RecipeMachine}.
  *
  * @param energy energy type, tier, nominal transfer and accepted input range
  * @param options parallelism, overclocking, light and tank settings

@@ -8,7 +8,6 @@ import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.addon.recipe.RecipeTable;
 import gregtech.api.energy.EnergyInput;
-import gregtech.api.energy.EnergyOutput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineCasing;
 import gregtech.api.machine.MachineFace;
@@ -69,10 +68,6 @@ public final class GT6CEMachinesEvent implements KubeEvent {
 
     public EnergyInput.Builder energy(String type, long perTick) {
         return EnergyInput.builder(EnergyType.of(type), perTick);
-    }
-
-    public EnergyOutput.Builder energyOutput(String type, long maxSize, long maxAmount) {
-        return EnergyOutput.builder(EnergyType.of(type), maxSize, maxAmount);
     }
 
     public FuelOutput.Builder fuelOutput(String type, long perTick) {

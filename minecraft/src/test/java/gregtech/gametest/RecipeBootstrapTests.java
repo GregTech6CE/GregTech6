@@ -48,6 +48,7 @@ public final class RecipeBootstrapTests implements GregTechAddon {
 
     @Override public void onRecipesReady(Context context) {
         visibleAtCallback = visibleInputs();
+        StructureApiTestAddon.registerRecipes();
     }
 
     @SubscribeEvent

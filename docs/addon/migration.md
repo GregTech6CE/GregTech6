@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.18.0**（当前） | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
+| **1.19.0**（当前） | 移除行为机、功能部件、部件主动供能和压缩气罐。依赖这些入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
+| **1.18.0** | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
 | **1.17.0** | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
 | **1.16.0** | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
 | **1.15.0** | 退役 `MaterialProperty` 的固态形态与生成标记，统一使用材料声明和形态视图 |
@@ -22,6 +23,22 @@
 | **1.7.0** | 公开 `gregtech.api.addon.recipe` 机器配方文档模型与 `MachineRecipeDocumentTypes`（移出内部 `engine.recipe.data`）；材料目录新增 `forms()` 与 `formBindings()` 视图 |
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
+
+## 1.19.0 机器扩展迁移
+
+本次变更不兼容旧源码和二进制签名，不保留行为机注册入口。请同时更新公共 API 和目标平台 SDK，删除 `META-INF/services/` 中对应 `BehaviorMachineContributor`、`BehaviorMachineClient`、`LayoutPartContributor`、`LayoutPartClient` 的服务文件，移除实现类对这些接口的引用，再重新编译。兼任多个 SPI 的实现类仍须为保留的接口单独声明服务。
+
+| 原用法 | 迁移方式 |
+| --- | --- |
+| `BehaviorMachine`、`MachineBehavior` 和 `MachineBehaviorContext` | 标准加工改用 `RecipeMachine`，燃料发电改用 `FuelGenerator` 和 `FuelOutput`。需要独立加工逻辑、tick、库存、流体、状态保存、菜单或渲染时，由附属在加载器中自行实现和注册，不再由 GT 创建实例或提供上下文 |
+| 行为机主控、结构回调和 `StructureAccess` | 标准多方块用 `largeRecipe()` 或 `multi()` 构建主控，再调用 `withStructure(layout)`。约束与端口规则保留。`AddonStructures.diagnose` 可按需诊断，不能代替运行期快照或成型回调 |
+| `LayoutPart` 的 `PartSlots`、`PartTanks`、界面、字段、交互、tick、`energyOutput(...)` 和 `PartBehavior` | 仅保留普通外壳与[耗能条件部件](contracts.md#机器与多方块)。旧部件的主动缓冲输出、独立库存、逻辑和渲染由附属自行实现。标准主控的结构输出端口仍可用 |
+| `CompressedGasTankDeclaration`、`compressedGasTanks()` 和 `pushCompressedGas` | 附属自行处理压缩、储存与输送。燃料发电机不再从相邻压缩气罐抽气，仍可通过正常流体入口输入燃料 |
+| `EnergyOutput`、`gregtech.api.energy.EnergyTransfer`、`EnergyType.ANY`、`EnergyInput.Builder.anyType()` 和 `overload(boolean)` | 指定具体能源类型，不再用 `*` 或自定义过载开关。配方机副能源仍用 `auxiliaryEnergy(...)`。自有机器通过 [EnergyBlock 与信号协议](contracts.md#互操作与查询) 接入 |
+| 直接构造 `LayoutPart` 或 `EnergyInput`、使用 `MachineFace.exceptFront()` | 两个构造签名已变，建议改用 builder，显式列出所需输入面。移除 `EnergyInput.dynamic()`、`EnergyInput.overload()` 和 `EnergyType.wildcard()` |
+| `PartContext.controller()`、`PartContext.crucible()`、`CrucibleContent` 和 `CrucibleMold` | 不再提供主控或坩埚代理。坩埚反应的声明与移除仍使用 `AddonCrucibleContributor` |
+
+**注册项和存档**：升级前备份世界，核对附属命名空间下原行为机、功能部件、主动供能部件和压缩气罐的方块、物品及对应方块实体。行为机和压缩气罐的方块实体路径默认为 `be_<id>`（`/` 换成 `_`），行为机还可能指定自定义路径。宿主移除 `gt6ce:addon_functional_part` 方块实体类型及 `gt6ce:behavior_machine`、`gt6ce:part` 菜单；`gt6ce:addon_energy_part` 仅供耗能条件部件使用。宿主不转换旧方块或 NBT；若附属没有处理原注册项和数据，已放置机器、容器内物品、流体及运行状态可能丢失。仅沿用注册名不能保证旧数据可读。
 
 ## 1.18.0 配方候选输入迁移
 
@@ -85,8 +102,8 @@ var updated = line.withInputChoices(items, line.fluidChoices());
 | `GregTechMaterials.find(String)` / `Material.resolve()` | 1.10.0 移除 | 在 `link()` 或就绪后用 `GregTechMaterials.resolve(name)` 获取 `Optional<MaterialKey>`，1.17.0 起就绪后可用 `GregTechMaterials.find(name)` 获取 `Optional<Material>` |
 | `GregTechMaterials.find(int)` / `all()` / `invalid()` | 1.10.0 移除 | 就绪后枚举 `catalog().materials()`，必要时比对 `material.info().id()` |
 | `Material.mass()` | 1.10.0 移除 | 在 `Material` 上读取 `property(MaterialProperties.MASS)` |
-| 接受旧 `Material` 句柄的 `Registrar` 重载与 `CrucibleMold.fillMold(Material, ...)` | 1.10.0 移除 | 传入 `MaterialKey` |
-| `BehaviorMachineMenuView.energy()` | 1.10.0 弃用 | `storedEnergy()`（返回完整 `long`） |
+| 接受旧 `Material` 句柄的 `Registrar` 重载 | 1.10.0 移除 | 传入 `MaterialKey` |
+| `BehaviorMachineMenuView.energy()` 和 `CrucibleMold.fillMold(...)` | 1.19.0 移除所属接口 | 见[机器扩展迁移](#1190-机器扩展迁移) |
 | `MaterialDeclaration.centrifuge()` / `electrolyzer()` | 1.16.0 移除 | 在 `materialInfo(MaterialRegistrar)` 注册 `MaterialProcessKeys.DECOMPOSITION` |
 | `AddonMachineContributor.structureLayouts()` / KubeJS `addLayout()` | 1.3.0 弃用，现已移除 | `controller.withStructure(layout)` |
 | `StructureLayout` 三参、`LayoutCell` 六参构造器 | 1.3.0 弃用，现已移除 | 布局 builder、`LayoutCell.at` / `relative` 或完整构造器 |
@@ -97,7 +114,7 @@ var updated = line.withInputChoices(items, line.fluidChoices());
 当前版本**不提供**以下公开能力，附属不应通过反射或内部包绕过：
 
 - 无公开的 Cover 注册 API；无新的工具身份注册 API（`AddonTools` 仅查询宿主已有工具）。
-- 配方机与燃料发电机未暴露自定义 Screen / Renderer SPI（需要自定义界面或渲染时应使用 `BehaviorMachine`）。
+- 配方机与燃料发电机不提供自定义 Screen / Renderer SPI。独立界面与渲染由附属为自有机器实现。
 - 无生产环境的生命周期 `reset` 入口（需要全新生命周期的测试须使用独立 JVM）。
 - 以下类型属于宿主安装契约或内部专用模型，不属于附属可扩展 API，严禁依赖或替换：
   - 宿主通过 `AddonRuntime.Services`、`gregtech.api.addon.platform.internal.AddonPlatform` 和 `MaterialBridge.Host` 绑定服务。

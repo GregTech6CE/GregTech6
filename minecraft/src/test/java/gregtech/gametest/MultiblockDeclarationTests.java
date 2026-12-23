@@ -61,32 +61,32 @@ public final class MultiblockDeclarationTests {
                 "the registered centrifuge uses both layers of its declared layout");
 
         var level = helper.getLevel();
-        var behaviorPos = helper.absolutePos(new BlockPos(1, 1, 3));
-        var behaviorBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
-        level.setBlockAndUpdate(behaviorPos, behaviorBlock.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        var addonPos = helper.absolutePos(new BlockPos(1, 1, 3));
+        var addonBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_test"));
+        level.setBlockAndUpdate(addonPos, addonBlock.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
         var wall = LargeMachineParts.block(18009).defaultBlockState();
-        for (var pos : java.util.List.of(behaviorPos.east(), behaviorPos.east().above(), behaviorPos.east(2), behaviorPos.south()))
+        for (var pos : java.util.List.of(addonPos.east(), addonPos.east().above(), addonPos.east(2), addonPos.south()))
             level.setBlockAndUpdate(pos, wall);
-        var behavior = (TrackedMultiblock) level.getBlockEntity(behaviorPos);
-        helper.assertTrue("ports_api_test".equals(behavior.structureDefinition().overlayMachine())
-                        && !behavior.structureDefinition().usesTags(),
-                "the behavior controller tracks its untagged ports layout");
+        var addon = (TrackedMultiblock) level.getBlockEntity(addonPos);
+        helper.assertTrue("ports_api_test".equals(addon.structureDefinition().overlayMachine())
+                        && !addon.structureDefinition().usesTags(),
+                "the addon recipe controller tracks its untagged ports layout");
 
         var fuelPos = helper.absolutePos(new BlockPos(1, 1, 1));
         var fuelBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "turbine_api_test"));
         level.setBlockAndUpdate(fuelPos, fuelBlock.defaultBlockState());
-        level.setBlockAndUpdate(fuelPos.east(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(fuelPos.east(), wall);
         var fuel = (TrackedMultiblock) level.getBlockEntity(fuelPos);
         helper.assertTrue("test_fuel_turbine".equals(fuel.structureDefinition().overlayMachine())
                         && !fuel.structureDefinition().usesTags(),
                 "the fuel controller uses its declared machine type, distinct from its block and layout template names");
 
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(fuel) && StructureTracking.query(behavior),
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(fuel) && StructureTracking.query(addon),
                         "both untagged structures must form before the layout epoch changes"))
                 .thenExecute(() -> {
                     StructureEpoch.bump(java.util.Set.of("test_fuel_turbine"));
                     helper.assertFalse(StructureTracking.query(fuel), "the changed fuel machine immediately loses its formed state");
-                    helper.assertTrue(StructureTracking.query(behavior), "the unaffected behavior machine stays formed");
+                    helper.assertTrue(StructureTracking.query(addon), "the unaffected recipe machine stays formed");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(StructureTracking.query(fuel), "the fuel structure reforms on rescan"))
                 .thenSucceed();
@@ -100,7 +100,7 @@ public final class MultiblockDeclarationTests {
             if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("gt6ce")
                     || !(block instanceof EntityBlock source)) continue;
             var placed = source.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
-            if (!(placed instanceof TrackedMultiblock tracked) || tracked.structureDefinition().formsImmediately()) continue;
+            if (!(placed instanceof TrackedMultiblock tracked)) continue;
             discovered++;
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             helper.assertTrue(controllers.containsKey(block), "Missing declared controller " + id);

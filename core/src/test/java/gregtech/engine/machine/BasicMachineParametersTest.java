@@ -78,8 +78,6 @@ class BasicMachineParametersTest {
                 IllegalArgumentException.class,
                 () -> machine(EnergyType.of("Custom")).build());
         assertThrows(
-                IllegalArgumentException.class, () -> machine(EnergyType.ANY).build());
-        assertThrows(
                 IllegalArgumentException.class,
                 () -> machine(EnergyType.EU).energyRange(10, 5).build());
 

@@ -1,7 +1,6 @@
 package gregtech.api.addon.recipe;
 
 import gregtech.api.addon.AddonLimits;
-import gregtech.api.addon.AuxiliaryEnergy;
 import gregtech.api.addon.machine.AddonMachine;
 import gregtech.api.energy.EnergyInput;
 import gregtech.api.internal.AddonNames;
@@ -52,14 +51,10 @@ public record RecipeMachine(MachineCasing casing, EnergyInput energy, @Nullable 
         if (tier < 1)
             throw new IllegalArgumentException("Invalid tier for " + id + ": " + tier);
         if (energy == null) throw new IllegalArgumentException("Missing energy type for " + id);
-        if (energy.dynamic())
-            throw new IllegalArgumentException("Recipe machine '" + id + "' cannot pick its energy type");
         if (energy.capacitySpecified())
             throw new IllegalArgumentException("Recipe machine '" + id + "' cannot declare energy capacity");
         if (energy.anyPacket())
             throw new IllegalArgumentException("Recipe machine '" + id + "' cannot ignore packet size");
-        if (!energy.overload())
-            throw new IllegalArgumentException("Recipe machine '" + id + "' cannot disable overload");
         if (energy.perTick() < 1 || energy.perTick() > AddonLimits.MAX_PER_TICK)
             throw new IllegalArgumentException("Invalid energy per tick for " + id + ": " + energy.perTick());
         if (energy.rangeSpecified()
@@ -70,8 +65,8 @@ public record RecipeMachine(MachineCasing casing, EnergyInput energy, @Nullable 
             throw new IllegalArgumentException("TU machines cannot declare an energy range: " + id);
         var mainFaces = energy.facesSpecified() ? energy.faces() : MachineFace.all();
         var storedEnergy = energy.withFaces(mainFaces);
-        var storedAuxiliary = AuxiliaryEnergy.validate("Recipe", id, storedEnergy, auxiliary);
-        if (storedAuxiliary == null && startupEnergy)
+        if (auxiliary != null) validateAuxiliary(id, storedEnergy, auxiliary);
+        else if (startupEnergy)
             throw new IllegalArgumentException("Recipe machine '" + id + "' startup energy needs auxiliary energy");
         if (!AddonNames.matches(AddonNames.RECIPE_MAP, recipeMap))
             throw new IllegalArgumentException("Invalid recipe map name: " + recipeMap);
@@ -96,8 +91,31 @@ public record RecipeMachine(MachineCasing casing, EnergyInput energy, @Nullable 
             throw new IllegalArgumentException("IO targets require a large recipe machine: " + id);
         casing = casing.resolve(machineType, true, tier);
         energy = storedEnergy;
-        auxiliary = storedAuxiliary;
         structureKeys = keys;
+    }
+
+    private static void validateAuxiliary(String id, EnergyInput main, EnergyInput auxiliary) {
+        if (!auxiliary.anyPacket() && !auxiliary.rangeSpecified())
+            throw new IllegalArgumentException("Recipe machine '" + id
+                    + "' auxiliary energy needs a packet range or anyPacket");
+        if (auxiliary.perTick() < 1 || auxiliary.perTick() > AddonLimits.MAX_PER_TICK)
+            throw new IllegalArgumentException("Invalid auxiliary energy per tick for " + id + ": "
+                    + auxiliary.perTick());
+        if (!auxiliary.capacitySpecified() || auxiliary.capacity() < 1)
+            throw new IllegalArgumentException("Recipe machine '" + id
+                    + "' auxiliary energy capacity must be positive");
+        if (!auxiliary.facesSpecified() || auxiliary.faces().isEmpty())
+            throw new IllegalArgumentException("Recipe machine '" + id + "' auxiliary energy needs a face");
+        if (auxiliary.rangeSpecified()
+                && (auxiliary.perTick() < auxiliary.rangeMin() || auxiliary.perTick() > auxiliary.rangeMax()))
+            throw new IllegalArgumentException("Recipe machine '" + id
+                    + "' auxiliary energy per tick must sit inside the packet range");
+        if (auxiliary.type().equals(main.type())) {
+            for (MachineFace face : auxiliary.faces())
+                if (main.faces().contains(face))
+                    throw new IllegalArgumentException("Recipe machine '" + id
+                            + "' auxiliary energy overlaps an input face");
+        }
     }
 
     public boolean basic() { return !largeRecipe; }

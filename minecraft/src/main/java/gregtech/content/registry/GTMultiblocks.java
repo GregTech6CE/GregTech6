@@ -101,35 +101,19 @@ public final class GTMultiblocks {
         for (var part : gregtech.engine.addon.AddonMachines.structureParts()) {
             var declaration = part.declaration();
             float hardness = declaration.hardness();
-            boolean energyPart = declaration.energy() != null || declaration.energyInput() != null;
-            boolean functional = declaration.functional();
+            boolean energyPart = declaration.condition();
             var properties = BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(hardness, hardness)
                     .requiresCorrectToolForDrops();
-            if (energyPart)
-                properties = properties.lightLevel(state -> state.hasProperty(AddonEnergyPartBlock.SATISFIED)
-                                && state.getValue(AddonEnergyPartBlock.SATISFIED)
-                        ? 12
-                        : 0);
-            var partProperties = properties;
-            var block = energyPart
-                    ? registerAddon(
-                            registrar,
-                            part.addonId(),
-                            declaration.name(),
-                            () -> new AddonEnergyPartBlock(partProperties, part.addonId(), declaration))
-                    : functional
-                            ? registerAddon(
-                                    registrar,
-                                    part.addonId(),
-                                    declaration.name(),
-                                    () -> new AddonFunctionalPartBlock(partProperties, part.addonId(), declaration))
-                            : registerAddon(
-                                    registrar,
-                                    part.addonId(),
-                                    declaration.name(),
-                                    () -> new MultiblockPortBlock(partProperties));
+            if (energyPart) properties.lightLevel(state -> state.getValue(AddonEnergyPartBlock.SATISFIED) ? 12 : 0);
+            var block = registerAddon(
+                    registrar,
+                    part.addonId(),
+                    declaration.name(),
+                    () -> energyPart
+                            ? new AddonEnergyPartBlock(properties, declaration)
+                            : new MultiblockPortBlock(properties));
             if (NAMED.put(part.id(), block) != null)
                 throw new IllegalStateException("Addon structure part id already used: " + part.id());
             ADDON_PARTS.add(new AddonPart(block, declaration.material(), declaration.texture()));
@@ -188,23 +172,13 @@ public final class GTMultiblocks {
         for (var part : parts()) {
             blocks.add(part.get());
         }
-        for (var part : ADDON_PARTS)
-            if (!(part.block().get() instanceof AddonEnergyPartBlock)
-                    && !(part.block().get() instanceof AddonFunctionalPartBlock))
-                blocks.add(part.block().get());
+        for (var part : ADDON_PARTS) if (part.block().get() instanceof MultiblockPortBlock port) blocks.add(port);
         return blocks.toArray(Block[]::new);
     }
     /** Addon energy parts. Empty when no addon declared one. Not valid for {@code gt6ce:multiblock_port}. */
     public static Block[] energyPartBlocks() {
         var blocks = new ArrayList<Block>();
         for (var part : ADDON_PARTS) if (part.block().get() instanceof AddonEnergyPartBlock energy) blocks.add(energy);
-        return blocks.toArray(Block[]::new);
-    }
-    /** Addon functional parts with no energy role. Empty when no addon declared one. */
-    public static Block[] functionalPartBlocks() {
-        var blocks = new ArrayList<Block>();
-        for (var part : ADDON_PARTS)
-            if (part.block().get() instanceof AddonFunctionalPartBlock functional) blocks.add(functional);
         return blocks.toArray(Block[]::new);
     }
 

@@ -52,7 +52,7 @@ public final class LargeCrucibleCavityTests {
         var machine = buildCrucible(helper, origin);
         var cavity1 = origin.above();
         var cavity2 = origin.above(2);
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
                         "Large crucible fixture did not form"))
@@ -83,7 +83,7 @@ public final class LargeCrucibleCavityTests {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 1, 2));
         var machine = buildCrucible(helper, origin);
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
                         "Large crucible fixture did not form"))
@@ -170,7 +170,7 @@ public final class LargeCrucibleCavityTests {
         var aboveMouth = origin.above(3);
         var cavity1 = origin.above();
         var cavity2 = origin.above(2);
-        var player = MultiblockBehaviorApiTests.menuPlayer(helper);
+        var player = GameTestPlayers.menuPlayer(helper);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
                         "Large crucible fixture did not form"))

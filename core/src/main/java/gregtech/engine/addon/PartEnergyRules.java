@@ -4,7 +4,7 @@ import gregtech.engine.machine.BasicMachineEnergy;
 
 /**
  * Internal: not part of the addon contract; may change without notice.
- * Packet admission and the per-tick condition drain for an energy part or an auxiliary buffer.
+ * Packet admission and the per-tick condition drain for an energy part.
  * Overload effects stay with the block entity. This class only decides the numbers.
  */
 public final class PartEnergyRules {
@@ -14,16 +14,13 @@ public final class PartEnergyRules {
      * How many packets may enter {@code stored}.
      * {@code overload} means the packet is larger than {@code max}: the caller consumes
      * {@link Admission#packets()} and does not add them to the buffer.
-     * A packet below {@code min} is refused. {@code anyPacket} skips both checks.
+     * A packet below {@code min} is refused.
      */
-    public static Admission admit(
-            long stored, long capacity, long size, long amount, long min, long max, boolean anyPacket) {
+    public static Admission admit(long stored, long capacity, long size, long amount, long min, long max) {
         if (size == 0 || size == Long.MIN_VALUE || amount <= 0 || capacity < 1) return new Admission(0, false);
         long sizeAbs = Math.abs(size);
-        if (!anyPacket) {
-            if (sizeAbs < min) return new Admission(0, false);
-            if (sizeAbs > max) return new Admission(amount, true);
-        }
+        if (sizeAbs < min) return new Admission(0, false);
+        if (sizeAbs > max) return new Admission(amount, true);
         return new Admission(BasicMachineEnergy.accepted(stored, capacity, size, amount), false);
     }
 

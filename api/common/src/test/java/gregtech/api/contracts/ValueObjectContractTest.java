@@ -1,15 +1,11 @@
 package gregtech.api.contracts;
 
-import gregtech.api.addon.machine.BehaviorMachine;
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.machine.LayoutPart;
-import gregtech.api.addon.machine.PartSlots;
-import gregtech.api.addon.machine.PartTanks;
 import gregtech.api.addon.recipe.RecipeMachine;
 import gregtech.api.addon.recipe.RecipeTable;
 import gregtech.api.energy.EnergyInput;
-import gregtech.api.energy.EnergyOutput;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.machine.MachineCasing;
@@ -47,9 +43,8 @@ class ValueObjectContractTest {
     @Test
     void recordsUseGeneratedValueMethods() {
         for (Class<?> type : List.of(
-                RecipeMachine.class, RecipeTable.class, BehaviorMachine.class, FuelGenerator.class,
-                FuelOutput.class, LayoutPart.class, PartSlots.class, PartTanks.class,
-                EnergyInput.class, EnergyOutput.class, MachineCasing.class, MachineIo.class,
+                RecipeMachine.class, RecipeTable.class, FuelGenerator.class, FuelOutput.class,
+                LayoutPart.class, EnergyInput.class, MachineCasing.class, MachineIo.class,
                 IoTarget.class, StructureLayout.class, LayoutCell.class, LayoutRepeat.class)) {
             assertTrue(type.isRecord(), type.getSimpleName() + " must stay a record");
         }
@@ -84,13 +79,6 @@ class ValueObjectContractTest {
                 .faces(MachineFace.TOP, MachineFace.FRONT).build();
         assertEquals(inputA, inputB);
         assertEquals(List.of(MachineFace.TOP, MachineFace.FRONT), inputA.faces());
-
-        EnergyOutput outputA = EnergyOutput.builder(EnergyType.EU, 32, 1)
-                .faces(MachineFace.FRONT, MachineFace.TOP).build();
-        EnergyOutput outputB = EnergyOutput.builder(EnergyType.EU, 32, 1)
-                .faces(MachineFace.TOP, MachineFace.FRONT).build();
-        assertEquals(outputA, outputB);
-        assertEquals(List.of(MachineFace.TOP, MachineFace.FRONT), outputA.faces());
     }
 
     private static Map<String, Supplier<Object>> variant(String field, Object value) {

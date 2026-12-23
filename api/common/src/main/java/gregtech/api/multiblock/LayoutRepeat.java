@@ -6,8 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * A group of layers that repeats as a whole. The key names the group for
- * {@code MachineBehaviorContext.structureRepeats(key)}. {@code up} is the anchor layer;
+ * A group of layers that repeats as a whole. The key identifies the group in diagnostics.
+ * {@code up} is the anchor layer;
  * a cell's {@code up} is its distance from the anchor along {@code step}. {@code step} is
  * {@code 1} upward or {@code -1} downward. {@code max} {@code -1} repeats until a layer
  * fails to match, bounded by {@link #MAX_COPIES}.

@@ -15,8 +15,6 @@ public enum MachineFace {
     BOTTOM(0), TOP(1), RIGHT(2), FRONT(3), LEFT(4), BACK(5);
 
     private static final List<MachineFace> ALL = List.of(values());
-    /** Behavior-machine default input order: every face except the front. */
-    private static final List<MachineFace> EXCEPT_FRONT = List.of(BOTTOM, TOP, LEFT, RIGHT, BACK);
 
     private final int index;
 
@@ -26,9 +24,6 @@ public enum MachineFace {
 
     /** All six faces, in {@link #index()} order. */
     public static List<MachineFace> all() { return ALL; }
-
-    /** Bottom, top, left, right, back. This is the behavior-machine input default. */
-    public static List<MachineFace> exceptFront() { return EXCEPT_FRONT; }
 
     /** Copies {@code faces}, rejecting a null entry or a repeated face. */
     public static List<MachineFace> distinct(@Nullable List<MachineFace> faces, String label) {

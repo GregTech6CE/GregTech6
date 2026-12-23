@@ -4,7 +4,6 @@ import gregtech.api.addon.platform.AddonTool;
 import gregtech.api.addon.platform.AddonTools;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
-import gregtech.content.blockentity.machine.BehaviorMachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.engine.inventory.MultiblockMenuAccess;
@@ -45,18 +44,15 @@ public final class MultiblockMenus {
         if (!(player instanceof ServerPlayer server) || !(level instanceof ServerLevel world))
             return InteractionResult.PASS;
         BlockEntity controller = StructureWatchIndex.formedController(world, part);
-        if (controller == null || controller.getBlockPos().equals(part) || !hasMenu(controller)
+        if (!(controller instanceof BasicMachineBlockEntity machine)
+                || !(controller.getBlockState().getBlock() instanceof BasicMachineBlock block)
+                || controller.getBlockPos().equals(part)
                 || !level.mayInteract(player, part) || !level.mayInteract(player, controller.getBlockPos()))
             return InteractionResult.PASS;
         var access = new MultiblockMenuAccess(controller);
         if (!access.fromPart(part) || !access.stillValid(player)) return InteractionResult.PASS;
         var previousMenu = server.containerMenu;
-        if (controller instanceof BasicMachineBlockEntity machine
-                && controller.getBlockState().getBlock() instanceof BasicMachineBlock block) {
-            block.openMenu(server, machine);
-        } else if (controller instanceof BehaviorMachineBlockEntity machine) {
-            gregtech.platform.Mc.openMenu(server, machine, buf -> buf.writeBlockPos(machine.getBlockPos()));
-        }
+        block.openMenu(server, machine);
         if (server.containerMenu == previousMenu) return InteractionResult.PASS;
         if (!(server.containerMenu instanceof MultiblockMenuAccess.Host menu)
                 || !menu.multiblockMenuAccess().fromPart(part)) {
@@ -67,8 +63,7 @@ public final class MultiblockMenus {
     }
 
     private static boolean hasMenu(BlockEntity entity) {
-        return entity instanceof BehaviorMachineBlockEntity
-                || entity instanceof BasicMachineBlockEntity && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
+        return entity instanceof BasicMachineBlockEntity && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
     }
 
     private static boolean reservedItem(ItemStack held) {

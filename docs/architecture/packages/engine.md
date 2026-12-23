@@ -59,7 +59,7 @@
 
 ## 多方块运行时
 
-结构数量与同类方块规则从公共 `StructureConstraint` 进入统一匹配缓存，不再由具体主控重复扫描世界。`SameBlock` 还要求监视方块身份变化，即使旧、新方块同属一个标签也不能沿用先前结果。行为机的结构快照和状态回调由宿主维护；区块卸载造成的失效不是物品掉落事件。
+结构数量与同类方块规则从公共 `StructureConstraint` 进入统一匹配缓存，不再由具体主控重复扫描世界。`SameBlock` 还要求监视方块身份变化，即使旧、新方块同属一个标签也不能沿用先前结果。区块卸载造成的失效不是物品掉落事件。
 
 成型后的部件外观由声明的 `design` 进入 `StructureTracker` 持有的 `StructureDesigns` 缓存。主控只在工作状态改变时调用 `StructureTracking.refreshDesigns`，不为动画重新认领或扫描整座结构；GT6 的方向和工作状态编号由 `OriginalMultiblockDesigns` 解释。结构失效时恢复部件原有外观，即使该部件仍保留工具路由；区块卸载期间不发送外观更新以避免意外加载区块。部件通过现有 `gt.design` 更新包同步，客户端同时更新模型数据、渲染层和区块网格。
 
@@ -67,7 +67,7 @@
 
 `StructureOutputs` 执行主动输出，复用单元端口限制与实时邻居能力；`StructureOutput` 区分有效部件出口和 GT6 原有缓存排空出口。内置目标与分层分配位于 content 的 `OriginalMultiblockOutputRules`，通用配方主控复用已有的 `IoTarget`，执行器不按机器名分支。转换器仍负责能量扣减和原版耗散。
 
-`StructureDiagnostic` 按同一编译定义进行按需只读扫描，产出公开的 `StructureProblem`。`AddonStructures` 和行为机 `StructureAccess` 通过宿主桥接提供给附属；放大镜复用同一结果和本地化格式。诊断不得触发 claim、成型回调或加载未知区块。
+`StructureDiagnostic` 按同一编译定义进行按需只读扫描，产出公开的 `StructureProblem`。附属通过 `AddonStructures.diagnose` 查询；放大镜复用同一结果和本地化格式。诊断不得触发 claim、改变成型状态或加载未知区块。
 
 `MultiblockMenus` 将已成型结构部件的普通右键交给主控现有菜单；库存、流体和菜单同步仍属于主控。`StructureWatchIndex.formedController` 读取成功匹配的非空气单元，包含普通方块和实际匹配的重复层，不重新扫描结构；没有唯一归属的共享普通壁板不自动选主控。`MultiblockMenuAccess` 为每次开窗保存点击位置，距离按该部件计算，并持续检查主控身份、结构成型和部件归属。覆盖板、工具、液体容器和潜行交互优先；没有 GUI 的主控不生成新菜单。
 

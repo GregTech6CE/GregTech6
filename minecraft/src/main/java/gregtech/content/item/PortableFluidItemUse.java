@@ -5,9 +5,7 @@ import gregtech.content.block.inventory.EnderGarbageBlock;
 import gregtech.content.block.inventory.EnderGarbageDumpBlock;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
-import gregtech.content.block.machine.BehaviorMachineBlock;
 import gregtech.content.block.machine.BurningBoxBlock;
-import gregtech.content.block.machine.CompressedGasTankBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
 import gregtech.content.block.machine.LargeHeatExchangerControllerBlock;
@@ -50,7 +48,6 @@ final class PortableFluidItemUse {
         Block block = state.getBlock();
         if (block instanceof FluidAttachmentBlock
                 || block instanceof TankBlock
-                || block instanceof CompressedGasTankBlock
                 || block instanceof TankControllerBlock
                 || block instanceof FluidPipeBlock
                 || block instanceof PortableContainerBlock
@@ -63,7 +60,6 @@ final class PortableFluidItemUse {
                 || block instanceof LargeHeatExchangerControllerBlock
                 || block instanceof LargeGasTurbineControllerBlock
                 || block instanceof BasicMachineBlock
-                || block instanceof BehaviorMachineBlock
                 || block instanceof EnderGarbageBlock
                 || block instanceof EnderGarbageDumpBlock) {
             return true;

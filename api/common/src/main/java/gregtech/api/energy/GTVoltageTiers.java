@@ -43,8 +43,7 @@ public final class GTVoltageTiers {
      * GT6 {@code UT.Code.tier}/{@code tierMax}: the index of the tier {@code size} belongs to.
      * A value above the table returns 16, as GT6 does; that is not a valid index, so clamp it to
      * 15 before indexing. {@code Long.MIN_VALUE} keeps GT6's signed-magnitude behavior and returns
-     * tier 0 here, although {@link EnergyTransfer} rejects it as a packet size because it cannot
-     * represent a magnitude.
+     * tier 0 here.
      */
     public static int tierMax(long size) {
         long value = Math.abs(size);

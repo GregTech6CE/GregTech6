@@ -30,22 +30,19 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 需要生成配方时，等平台完成绑定后再查 `GregTechMaterials.formBindings().find(iron.key())`。标签重载后应重新获取绑定集合。
 
-## 机器、多方块与行为
+## 机器与多方块
 
-核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)、[BehaviorMachineContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineContributor.java)、[LayoutPartContributor](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartContributor.java)、[BehaviorMachineClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/BehaviorMachineClient.java)、[LayoutPartClient](../../api/minecraft/src/main/java/gregtech/api/addon/platform/LayoutPartClient.java)。
+核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[LayoutPart](../../api/common/src/main/java/gregtech/api/addon/machine/LayoutPart.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)。
 
-- **声明式优先**：配方表、配方机、燃料机、多方块、部件、管道与压缩气罐优先通过纯数据声明交由宿主统一注册，严禁在声明阶段手工注册方块/方块实体/菜单或扫描世界。只有宿主内置处理器无法表达的状态机才进入 `BehaviorMachine` / `LayoutPart` 行为工厂，且 `machineTypes()` / `partNames()` 必须完整覆盖对应声明集合。
+- **机器声明**：通过 `recipeTables()` 提交配方表和燃料表，通过 `addonMachines()` 提交 [RecipeMachine](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeMachine.java)（标准加工或换皮）和 [FuelGenerator](../../api/common/src/main/java/gregtech/api/addon/machine/FuelGenerator.java)（标准燃料发电）。宿主负责注册和运行。声明阶段只返回数据，不注册方块、方块实体或菜单，也不扫描世界。
+- **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，按需接入[互操作协议](#互操作与查询)。宿主不提供机器或部件行为回调。
 - **内置机器调参**：`MachineTuningContributor` 仅覆盖内置机器变体（`machineName + tier`），在启动期重建规格且不写入存档；多个附属对同一字段提交不同值会直接启动失败，不可用于附属自有机器或运行期动态改参。
-- **显式多方块绑定**：通过 `controller.withStructure(layout)` 提交多方块；多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
+- **显式多方块绑定**：配方机选择 `largeRecipe()`，燃料发电机选择 `multi()`，构建后通过 `controller.withStructure(layout)` 提交。多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
+- **结构部件**：`layoutParts()` 可提交普通外壳或耗能条件部件。后者须同时声明 `energyInput(input)` 和 `condition(perTick)`，指定输入面、包大小范围和容量。条件部件每 tick 从自己的缓冲扣能，不依赖主控是否运行。大型配方机要求所有条件部件均满足供能条件才能加工。
 - **约束与端口权限**：
   - `StructurePattern.count` 只校验字符层图展开结果，`StructureConstraint`（`exactly` / `sameBlock`）校验世界实际匹配结果，二者不可互代。
   - `StructurePorts` 只能在 `StructureRole` 权限内收紧面（相对主控的 `MachineFace`）、槽位与资源过滤，不能让纯壁板获得传输能力或把主控输入槽变为输出槽。
-  - 主动输出与被管道抽取共用同一套端口限制，行为机多方块发能（`emitFromPorts` / `emitTo`）同样受部件角色与面约束；缓存能力每次访问都会复验成型状态与规则，结构失效或重载后立即作废。
-- **行为上下文与生命周期**：
-  - 每个已放置方块实体独立持有一个 `MachineBehavior` / `PartBehavior` 实例；`MachineBehaviorContext` 与 `PartContext` 仅在当前回调内有效，严禁缓存或跨线程访问。
-  - 行为上下文的内部库存/流体写入绕过自动化侧准入；对外自动化过滤必须通过行为准入回调声明。
-  - `onStructureFormed` / `onStructureBroken` 是服务端状态边沿回调，区块卸载也会触发失效，**严禁当作拆机掉落或退款事件**。
-  - `StructureAccess.cells()` 返回最近一次成功匹配的只读快照，不触发世界重扫；行为机与部件客户端视图只暴露预先声明的 `clientState` / `field` 键，客户端回调不可做服务端权威判断。
+  - 主动输出与被管道抽取共用同一套端口限制。缓存能力每次访问都会复验成型状态与规则，不能在结构失效或重载后沿用旧权限。
 - **预览、开窗与界面资源**：GuideME 多方块指南与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
 
 ## 互操作与查询
@@ -53,6 +50,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
 
 - **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
+- **能源与信号**：自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。默认注入和抽取通过 `AddonEnergy` 校验能量包，再调用 `doInject` 或 `doExtract`。GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
 - **控制面边界**：`MachineControl.Provider` 仅向覆盖板、中继器与放大镜暴露声明的能力位与只读状态，不隐含完整 GT6 检测器细分状态；未实现该接口的普通方块不会被宿主包装为可控机器。
 - **自定义数据包配方接入 overlay**：
   1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型。使用附属自己的命名空间，避开保留的 `gt6ce`、`gregtech6` 和 `minecraft`。注册窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭。文档类型只负责将 `Map<String, Object>` 树转为追加或移除文档，不可访问世界或执行注册。API 不内置 JSON 解析器。

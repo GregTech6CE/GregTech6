@@ -260,7 +260,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
     @Override public void onStructureFormed() {
         java.util.ArrayList<AddonEnergyPartBlockEntity> found = new java.util.ArrayList<>();
         if (level != null) for (BlockPos pos : bindings.positions())
-            if (level.getBlockEntity(pos) instanceof AddonEnergyPartBlockEntity part && part.condition()) found.add(part);
+            if (level.getBlockEntity(pos) instanceof AddonEnergyPartBlockEntity part) found.add(part);
         conditionParts = java.util.List.copyOf(found);
     }
     @Override public void onStructureBroken() { conditionParts = java.util.List.of(); }

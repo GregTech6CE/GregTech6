@@ -3,15 +3,12 @@ package gregtech.api.contracts;
 import gregtech.api.addon.AddonLimits;
 import gregtech.api.addon.GregTechAddon;
 import gregtech.api.addon.GregTechAddons;
-import gregtech.api.addon.machine.BehaviorMachine;
-import gregtech.api.addon.machine.CompressedGasTankDeclaration;
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.addon.material.MaterialDeclaration;
 import gregtech.api.addon.material.PrefixDeclaration;
 import gregtech.api.addon.material.SmeltingTargetDeclaration;
 import gregtech.api.addon.pipe.FluidPipeDeclaration;
 import gregtech.api.addon.pipe.ItemPipeDeclaration;
-import gregtech.api.addon.recipe.CrucibleContent;
 import gregtech.api.addon.recipe.MachineRecipeDocumentType;
 import gregtech.api.addon.recipe.MachineRecipeDocumentTypes;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
@@ -241,7 +238,7 @@ public final class ApiContracts {
 
     private static void checkEnergyContracts() {
         check(EnergyType.of("Custom").name().equals("Custom"), "Extensible energy names must remain supported");
-        check(EnergyType.of("*").equals(EnergyType.ANY), "Dynamic behavior energy must remain supported");
+        reject(() -> EnergyType.of("*"));
         check(EnergyType.known("steam") == EnergyType.STEAM, "Known names canonicalize");
         check(EnergyType.of("ordo") == EnergyType.ORDO, "Aspect names are known constants");
         for (String type : new String[] {null, "", "*", "Custom", " EU", "SU"})
@@ -283,10 +280,8 @@ public final class ApiContracts {
         check(
                 EnergyInput.builder(EnergyType.EU, 32).range(1, 4).build().rangeSpecified(),
                 "A declared range is reported as specified");
-        EnergyInput dynamic = EnergyInput.builder(EnergyType.EU, 32).anyType().build();
-        check(dynamic.dynamic() && dynamic.type().wildcard(), "A dynamic input must use the wildcard type");
-        reject(() -> EnergyInput.builder(EnergyType.ANY, 32).build());
-        reject(() -> new EnergyInput(EnergyType.EU, 32, 0, 0, false, List.of(), 0, false, true, true));
+        reject(() -> EnergyInput.builder(EnergyType.EU, 32).range(0, 0).build());
+        reject(() -> new EnergyInput(EnergyType.EU, 32, 1, 64, false, List.of(), 0, true));
         check(
                 EnergyInput.builder(EnergyType.EU, 32)
                         .faces(MachineFace.FRONT, MachineFace.TOP)
@@ -348,18 +343,16 @@ public final class ApiContracts {
             check(expected.getMessage().contains("machineType("), "Slash ids should point at machineType(...)");
         }
 
-        try {
-            BehaviorMachine.builder(MachineCasing.builder("addon/slash_behavior", "iron")
-                            .build())
-                    .energy(EnergyInput.builder(EnergyType.EU, 32).build())
-                    .gui("gt6ce:textures/gui/test.png")
-                    .build();
-            throw new AssertionError("A behavior slash id must fail without an explicit machine type");
-        } catch (IllegalArgumentException expected) {
-            check(
-                    expected.getMessage().contains("machineType("),
-                    "Behavior slash ids should point at machineType(...)");
-        }
+        var input = EnergyInput.builder(EnergyType.HU, 32)
+                .range(16, 64).faces(MachineFace.BOTTOM).capacity(128).build();
+        var part = LayoutPart.builder("heater", "Iron").hardness(2).energyInput(input).condition(32).build();
+        check(part.condition() && part.conditionPerTick() == 32 && part.energyInput().equals(input),
+                "Condition parts must preserve their buffer and drain");
+        check(!LayoutPart.builder("wall", "Iron").hardness(2).build().condition(),
+                "Plain casings have no energy cost");
+        reject(() -> LayoutPart.builder("heater", "Iron").hardness(2).condition(32).build());
+        reject(() -> LayoutPart.builder("heater", "Iron").hardness(2).energyInput(input).build());
+        reject(() -> LayoutPart.builder("heater", "Iron").hardness(2).energyInput(input).condition(129).build());
     }
 
     private static void checkUnifiedValidationContracts() {
@@ -368,17 +361,11 @@ public final class ApiContracts {
             reject(() -> LayoutPart.builder("part", bad).hardness(1).build());
             reject(() -> new ItemPipeDeclaration("fast", bad, 4, 1));
             reject(() -> new FluidPipeDeclaration("fast", bad, 1, true, true, true, true, 0, 0));
-            reject(() -> new CompressedGasTankDeclaration("tank", bad, 1, true, true, true));
         }
 
         reject(() ->
                 RecipeTable.machine("test_map").title("Test").gui("test.png").build());
         reject(() -> RecipeTable.machine("test_map").title("Test").gui(null).build());
-        reject(() -> BehaviorMachine.builder(
-                        MachineCasing.builder("addon_behavior", "iron").build())
-                .energy(EnergyInput.builder(EnergyType.EU, 32).build())
-                .gui("test.png")
-                .build());
 
         reject(() -> new SmeltingTargetDeclaration("Iron", "Steel", 1));
         reject(() -> new SmeltingTargetDeclaration(null, "Steel", GTValues.U));
@@ -396,7 +383,6 @@ public final class ApiContracts {
         reject(() ->
                 LayoutPart.builder("part", "Iron").hardness(1).texture(null).build());
         reject(() -> new MaterialKey(" Iron"));
-        reject(() -> new CrucibleContent(null, 0, 0));
         reject(() -> new GregTechMaterials.StackComposition(null, List.of()));
         reject(() -> new GregTechMaterials.StackComposition("", null));
         reject(() -> GregTechMaterials.StackComposition.of(null, List.of()));

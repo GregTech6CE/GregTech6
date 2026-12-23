@@ -11,14 +11,14 @@
 | `api` | API 包的总体契约说明 | `package-info.java` |
 | `api.addon` | 附属发现、身份、生命周期、命名限制与 SPI | `GregTechAddon`、`GregTechAddons`；声明失败应有上下文 |
 | `api.addon.material` | 附属材料和前缀的声明与注册 | `AddonMaterialContributor`、`MaterialRegistrar`、`MaterialDeclaration`、`PrefixDeclaration` |
-| `api.addon.machine` | 机器、行为、部件、布局及参数声明 | `AddonMachine.withStructure` 显式绑定；`MultiblockMachine`、`BehaviorMachine`、`LayoutPart`、`AddonMachineContributor` |
-| `api.addon.recipe` | 配方表、坩埚反应、模具、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `AddonCrucibleContributor`、`RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
+| `api.addon.machine` | 燃料发电机、结构部件、布局绑定与机器调参声明 | `AddonMachine.withStructure` 显式绑定；`MultiblockMachine`、`FuelGenerator`、`FuelOutput`、`LayoutPart`、`AddonMachineContributor` |
+| `api.addon.recipe` | 配方表、配方机、坩埚反应、保留输入与概率声明，以及 `gt6ce:machine` 数据包文档 | `AddonCrucibleContributor`、`RecipeMachine`、`CrucibleReactionDeclaration`、`RecipeOutputChances`、`MachineRecipeDocument`、`MachineRecipeDocuments`、`MachineRecipeDocumentType` |
 | `api.addon.pipe` | 附属物品/流体管道的定义 | `ItemPipeDeclaration`、`FluidPipeDeclaration` |
 | `api.addon.worldgen` | 矿脉、小矿与基岩矿生成声明、高度坐标系、宿主岩石偏好与命名规则 | `AddonWorldgenContributor`、`OreVeinDeclaration`（含可选 `hostRocks`）、`SmallOreDeclaration`、`BedrockOreDeclaration`、`HeightCoordinates` |
 | `api.material` | 材料键、成分、信息与查询入口 | `MaterialKey`、`DataKey`、`MaterialComposition`、`Material`、`MaterialCatalog`、`GregTechMaterials`。保留 `GTMaterial` 供宿主兼容 |
 | `api.material.form`、`.group`、`.property`、`.process` | 形态、组、属性和工艺模型 | `MaterialFormBindings`、`MaterialGroup`、`PropertyKey`、`MaterialProcessRule`、`SpecialProcessMethod` |
 | `api.internal`、`api.internal.material` | 宿主接线、共享校验和兼容投影 | `AddonRuntime`、`InstalledService`、`AddonNames`、`MaterialBridge`、`MaterialProcessRules`、`PublishedMaterial`，附属不得依赖 |
-| `api.energy` | 能源类型、输入输出与转移契约 | `EnergyType`、`EnergyInput`、`EnergyOutput`、`GTVoltageTiers` |
+| `api.energy` | 能源类型、输入声明与电压等级 | `EnergyType`、`EnergyInput`、`GTVoltageTiers` |
 | `api.machine` | 机器面、方向掩码、输入输出、能源范围和热处理契约 | `MachineFace`、`MachineFaceMasks`、`MachineIo`、`EnergyRange`、`HeatHandler` |
 | `api.multiblock` | 布局、单元、角色、重复段、匹配约束和位置端口规则 | `StructureLayout`、`StructurePattern`、`StructureConstraint`、`CellMatch`、`StructurePorts`；不直接查询世界 |
 | `api.sensor` | 压力、温度、重量和进度等观测源 | `TemperatureSource`、`ProgressSensorSource` |
@@ -36,7 +36,7 @@
 
 | 包 | 应当承担 | 边界 |
 | --- | --- | --- |
-| `api.addon.platform` | 附属使用的物品、流体、工具、能源、配方和结构接口 | 允许使用游戏类型。`StructureAccess.cells()` 提供成功匹配快照，`MachineBehavior` 提供结构状态回调，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
+| `api.addon.platform` | 附属使用的物品、流体、工具、能源、配方和结构接口 | 允许使用游戏类型。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
 | `api.addon.platform.internal` | 宿主与平台查询入口之间的内部桥接 | 宿主在材料初始化前绑定一次 `AddonPlatform`。附属通过 `api.addon.platform` 的公开接口访问服务 |
 | `api.platform.machine` | 游戏中的机器控制接口 | 当前有 `MachineControl` |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |
@@ -47,7 +47,7 @@
 
 宿主入口是 `ControllerDeclaration.multiblock(namespace, path, factory, binding)`。`ControllerBinding` 明确给出主控实体类、方块实体注册 ID 和结构工厂；配方机另外绑定单元布局供应器。声明在 `MultiblockRegistration` 注册后，共同驱动运行时识别、GuideME 3D 多方块指南和建筑之杖；独立主控的方块实体适用方块列表也从声明生成。启动时扫描实际方块注册表，校验漏登记、主控类/实体类型不匹配和空结构。
 
-多方块声明、端口与查询诊断的外部契约见 [附属契约与边界](../../addon/contracts.md#机器多方块与行为) 与 [互操作与查询](../../addon/contracts.md#互操作与查询)；内部执行见[engine 多方块运行时](engine.md#多方块运行时)。
+多方块声明、端口与查询诊断的外部契约见 [附属契约与边界](../../addon/contracts.md#机器与多方块) 与 [互操作与查询](../../addon/contracts.md#互操作与查询)；内部执行见[engine 多方块运行时](engine.md#多方块运行时)。
 
 ## 验收
 
@@ -65,4 +65,4 @@
   - `api/minecraft/src/test`：平台 API 契约与附属平台服务桥接。
   - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、材料字节码依赖方向、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
 - GameTest
-  - 公共契约层不使用 GameTest；平台运行期由 `MultiblockDeclarationTests` 检查原版主控声明、实体工厂与预览一致性，由 `MultiblockBehaviorApiTests` 检查仅调用公共 API 的附属注册、数量约束、同类方块、重复层及结构回调，`MultiblockPortApiTests` 检查真实能力调用、四向旋转、槽位/资源过滤、模拟守恒和失效后的缓存视图。
+  - 公共契约层不使用 GameTest；平台运行期由 `MultiblockDeclarationTests` 检查原版主控声明、实体工厂与预览一致性，`MultiblockStructureApiTests` 检查附属声明注册、数量约束、同类方块、重复层及结构诊断，`MultiblockPortApiTests` 检查真实能力调用、四向旋转、槽位/资源过滤、模拟守恒、失效后的缓存视图、耗能条件部件与燃料发电。

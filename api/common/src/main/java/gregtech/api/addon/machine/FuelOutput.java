@@ -1,14 +1,12 @@
 package gregtech.api.addon.machine;
 
 import gregtech.api.addon.AddonLimits;
-import gregtech.api.energy.EnergyOutput;
 import gregtech.api.energy.EnergyType;
 
 /**
- * One fuel-generator packet and where it leaves. This is not an {@link EnergyOutput}:
- * the packet is a single per-tick amount, and the position is {@link Placement#FRONT},
+ * One fuel-generator packet and where it leaves. The packet is a single per-tick amount, and the position is {@link Placement#FRONT},
  * {@link Placement#BACK}, or {@link Placement#BEHIND}. Equality compares the energy type by
- * its canonical name, the same as {@link EnergyOutput}.
+ * its canonical name.
  * <p>
  * A {@link Placement#BEHIND} distance of one is the adjacent back face and uses the same
  * transfer path as {@link Placement#BACK}, including its FE fallback; greater distances use

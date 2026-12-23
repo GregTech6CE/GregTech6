@@ -34,9 +34,7 @@ public final class AddonMachineDeclarations {
                 if (previous != null && !previous.equals(layout))
                     throw new IllegalArgumentException("Conflicting structures for controller type " + name);
             }
-            if (!(machine instanceof RecipeMachine
-                    || machine instanceof BehaviorMachine
-                    || machine instanceof FuelGenerator))
+            if (!(machine instanceof RecipeMachine || machine instanceof FuelGenerator))
                 throw new IllegalArgumentException(
                         "Unsupported machine declaration: " + machine.getClass().getName());
             machines.add(machine);
