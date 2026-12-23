@@ -174,6 +174,14 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
         // The early rows take any rock (a stone never has a tool-head form), and a fixed tool material
         // (flint, bone) is settled by the item itself.
         if (gate.skipHeadGate() || gate.toolMaterial() != null) return true;
+        if (headRecipe) {
+            var headPrefix = GTToolRecipes.headPrefix(type);
+            if (headPrefix == null
+                    || gregtech.content.registry.GTItems.getStack(headPrefix, material, 1)
+                            .isEmpty()) {
+                return false;
+            }
+        }
         return type.canUseHead(material) && OriginalToolMaterials.acceptsHead(type.definition(), material);
     }
 

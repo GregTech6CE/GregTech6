@@ -128,6 +128,16 @@ public final class GTToolHelper {
         return isTool(stack) || stack.getItem() instanceof PoweredToolItem;
     }
 
+    /**
+     * Suppresses non-tool block GUI fallback when either the active hand or the main hand (during
+     * Vanilla's empty off-hand fallback pass) holds an interaction tool.
+     */
+    public static boolean blocksGuiFallback(Player player, net.minecraft.world.InteractionHand hand) {
+        return isInteractionTool(player.getItemInHand(hand))
+                || (hand == net.minecraft.world.InteractionHand.OFF_HAND
+                        && isInteractionTool(player.getMainHandItem()));
+    }
+
     public static boolean isUsable(ItemStack stack) {
         return isTool(stack) && stack.getDamageValue() < getMaxDurability(stack);
     }
@@ -236,11 +246,16 @@ public final class GTToolHelper {
 
     /** Gem tip / tool head: sole material used for combat and mining stats. */
     public static GTMaterial getHead(ItemStack stack) {
-        CompoundTag stats = stats(stack);
-        if (stats == null) {
+        return getHead(StackData.read(stack));
+    }
+
+    /** Reads the tool head material from an already-copied {@link StackData} root tag. */
+    public static GTMaterial getHead(@Nullable CompoundTag root) {
+        if (root == null || !root.contains(ROOT, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             return GTMaterialRegistry.get("NULL");
         }
-        return GTMaterialRegistry.get(stats.getString(KEY_HEAD));
+        String name = root.getCompound(ROOT).getString(KEY_HEAD);
+        return name.isEmpty() ? GTMaterialRegistry.get("NULL") : GTMaterialRegistry.get(name);
     }
 
     /** Stick / handle material from assembly (wood rod for gem pick). */

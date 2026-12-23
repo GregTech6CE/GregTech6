@@ -86,6 +86,10 @@ public final class EnchantmentCompat {
                 world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), level);
     }
 
+    public static boolean hasAny(ItemStack stack) {
+        return !stack.isEmpty() && !stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty();
+    }
+
     public static void clear(ItemStack stack) {
         if (!stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
             stack.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
@@ -97,21 +101,24 @@ public final class EnchantmentCompat {
         if (stack.isEmpty() || canonicalIds.isEmpty()) return Map.of();
         var existing = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (existing.isEmpty()) return Map.of();
-        var mutable = new ItemEnchantments.Mutable(existing);
-        var removed = new LinkedHashMap<String, Integer>();
+        ItemEnchantments.Mutable mutable = null;
+        Map<String, Integer> removed = null;
         for (var entry : existing.entrySet()) {
             var key = entry.getKey().unwrapKey();
             if (key.isEmpty()) continue;
             String canonical = idRemapper.apply(key.get().location().toString());
             if (!canonicalIds.contains(canonical)) continue;
+            if (mutable == null) mutable = new ItemEnchantments.Mutable(existing);
+            if (removed == null) removed = new LinkedHashMap<>();
             removed.merge(canonical, entry.getIntValue(), Math::max);
             mutable.removeIf(holder -> holder.equals(entry.getKey()));
         }
-        if (!removed.isEmpty()) {
+        if (removed != null) {
             var updated = mutable.toImmutable();
             stack.set(DataComponents.ENCHANTMENTS, updated.isEmpty() ? ItemEnchantments.EMPTY : updated);
+            return removed;
         }
-        return removed;
+        return Map.of();
     }
 
     public static void copyAll(ItemStack from, ItemStack to) {
@@ -170,9 +177,10 @@ public final class EnchantmentCompat {
             UnaryOperator<String> idRemapper,
             Supplier<Map<String, Integer>> applicableSupplier) {
         if (stack.isEmpty() || lookup == null) return false;
-        var registry = lookup.lookupOrThrow(Registries.ENCHANTMENT);
         var existing = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        var enchantments = new ItemEnchantments.Mutable(existing);
+        if (alreadyApplied && existing.isEmpty()) return false;
+        var registry = lookup.lookupOrThrow(Registries.ENCHANTMENT);
+        ItemEnchantments.Mutable enchantments = null;
         boolean rebound = false;
         // Copies may outlive a world or cross from the integrated server's catalogue to its client.
         // Resolve by key without reapplying the material bonus or losing player levels/tooltip flags.
@@ -180,11 +188,15 @@ public final class EnchantmentCompat {
             var previous = entry.getKey();
             var key = previous.unwrapKey();
             if (key.isEmpty()) continue;
-            var currentKey = ResourceKey.<Enchantment>create(
-                    Registries.ENCHANTMENT,
-                    ResourceLocation.parse(idRemapper.apply(key.get().location().toString())));
+            var rawKey = key.get();
+            String rawId = rawKey.location().toString();
+            String remapped = idRemapper.apply(rawId);
+            var currentKey = remapped.equals(rawId)
+                    ? rawKey
+                    : ResourceKey.<Enchantment>create(Registries.ENCHANTMENT, ResourceLocation.parse(remapped));
             var current = registry.getOrThrow(currentKey);
             if (current == previous) continue;
+            if (enchantments == null) enchantments = new ItemEnchantments.Mutable(existing);
             enchantments.removeIf(holder -> holder == previous);
             enchantments.upgrade(current, entry.getIntValue());
             rebound = true;
@@ -193,12 +205,19 @@ public final class EnchantmentCompat {
             if (rebound) stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
             return false;
         }
-        for (var entry : applicableSupplier.get().entrySet()) {
+        var applicable = applicableSupplier.get();
+        if (applicable.isEmpty()) {
+            if (rebound) stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+            return true;
+        }
+        if (enchantments == null) enchantments = new ItemEnchantments.Mutable(existing);
+        var target = enchantments;
+        for (var entry : applicable.entrySet()) {
             var key = ResourceKey.<Enchantment>create(
                     Registries.ENCHANTMENT, ResourceLocation.parse(idRemapper.apply(entry.getKey())));
-            registry.get(key).ifPresent(holder -> enchantments.upgrade(holder, entry.getValue()));
+            registry.get(key).ifPresent(holder -> target.upgrade(holder, entry.getValue()));
         }
-        stack.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+        stack.set(DataComponents.ENCHANTMENTS, target.toImmutable());
         return true;
     }
 
@@ -266,6 +285,10 @@ public final class EnchantmentCompat {
         stack.enchant(Enchantments.BLOCK_FORTUNE, level);
     }
 
+    public static boolean hasAny(ItemStack stack) {
+        return !stack.isEmpty() && stack.hasTag() && !stack.getTag().getList("Enchantments", 10).isEmpty();
+    }
+
     public static void clear(ItemStack stack) {
         if (stack.hasTag() && stack.getTag().contains("Enchantments")) {
             stack.removeTagKey("Enchantments");
@@ -274,25 +297,27 @@ public final class EnchantmentCompat {
 
     public static Map<String, Integer> stripSpecific(
             ItemStack stack, Set<String> canonicalIds, UnaryOperator<String> idRemapper) {
-        if (stack.isEmpty() || canonicalIds.isEmpty() || !stack.hasTag() || !stack.getTag().contains("Enchantments")) {
+        if (stack.isEmpty() || canonicalIds.isEmpty() || !hasAny(stack)) {
             return Map.of();
         }
         var enchantments = EnchantmentHelper.getEnchantments(stack);
         if (enchantments.isEmpty()) return Map.of();
-        var removed = new LinkedHashMap<String, Integer>();
+        Map<String, Integer> removed = null;
         for (var entry : List.copyOf(enchantments.entrySet())) {
             var id = BuiltInRegistries.ENCHANTMENT.getKey(entry.getKey());
             if (id == null) continue;
             String canonical = idRemapper.apply(id.toString());
             if (!canonicalIds.contains(canonical)) continue;
+            if (removed == null) removed = new LinkedHashMap<>();
             removed.merge(canonical, entry.getValue(), Math::max);
             enchantments.remove(entry.getKey());
         }
-        if (!removed.isEmpty()) {
+        if (removed != null) {
             if (enchantments.isEmpty()) stack.removeTagKey("Enchantments");
             else EnchantmentHelper.setEnchantments(enchantments, stack);
+            return removed;
         }
-        return removed;
+        return Map.of();
     }
 
     public static void copyAll(ItemStack from, ItemStack to) {

@@ -249,13 +249,15 @@ public final class CraftingTools {
                     ? item.assembledCharged(steel, battery)
                     : item.emptyChassis();
             var active = item.interactionType(sample);
-            if (active != null && kinds.contains(active.id()) && stacks.stream().noneMatch(s -> s.is(item))) {
+            if (active != null
+                    && kinds.contains(active.id())
+                    && stacks.stream().noneMatch(s -> s.is(item) && !item.monkeyWrenchMode(s))) {
                 stacks.add(sample);
             }
             if ("Wrench".equals(item.toolName())
                     && kinds.contains(gregtech.engine.tool.GTToolType.MONKEY_WRENCH.id())
                     && assembly.supportsMaterial(steel)
-                    && stacks.stream().noneMatch(s -> s.is(item))) {
+                    && stacks.stream().noneMatch(s -> s.is(item) && item.monkeyWrenchMode(s))) {
                 var monkey = item.assembledCharged(steel, battery);
                 gregtech.engine.stack.StackData.putBoolean(monkey, "gt.monkey_wrench", true);
                 stacks.add(monkey);

@@ -25,12 +25,17 @@ import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Aggregated vanilla-crafting EMI views for dynamic modular and 3x3 direct electric tool assembly.
+ * Display-only aggregated vanilla-crafting EMI views for dynamic modular and 3x3 direct electric
+ * tool assembly.
  *
  * <p>Registers 2 entries per electric tool (28 total: 14 modular + 14 3x3 direct) instead of
  * expanding all 168 materials into thousands of separate crafting pages. Head, battery, and output
  * slots share a deterministic {@link GeneratedSlotWidget} seed so head material, battery chemistry,
- * and assembled tool capacity cycle in lockstep every second.</p>
+ * and assembled tool capacity cycle in lockstep every second. Like EMI's built-in
+ * {@code EmiPatternCraftingRecipe}, these cycling views return {@code false} from
+ * {@link #supportsRecipeTree()} so EMI keeps recipe-tree / {@code +} transfer focused on the 8
+ * static empty-chassis recipes ({@code gt6ce:electric_tools/chassis/*}) rather than binding a
+ * single steel/NiCd placeholder into BoM or AE2 pattern encoding.</p>
  */
 final class ElectricToolCraftingEmiRecipe extends EmiCraftingRecipe {
     private final ElectricToolAssembly assembly;

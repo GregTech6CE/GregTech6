@@ -39,13 +39,10 @@ public final class GTToolEnchantments {
     public static void clear(ItemStack stack) {
         if (stack.isEmpty()) return;
         var data = StackData.read(stack);
-        if (data != null && data.contains(GTToolHelper.ROOT)) {
-            EnchantmentCompat.stripSpecific(stack, applicableCanonicalIds(stack), MaterialToolEnchantments::id);
+        if (data != null && data.contains(GTToolHelper.ROOT) && EnchantmentCompat.hasAny(stack)) {
+            EnchantmentCompat.stripSpecific(stack, applicableCanonicalIds(stack, data), MaterialToolEnchantments::id);
         }
-        if (data != null
-                && (data.contains("gt.material_enchantments.v1")
-                        || data.contains(APPLIED)
-                        || data.contains(SUSPENDED))) {
+        if (hasTrackingMarkers(data)) {
             StackData.update(stack, tag -> {
                 tag.remove("gt.material_enchantments.v1");
                 tag.remove(APPLIED);
@@ -60,14 +57,57 @@ public final class GTToolEnchantments {
      */
     public static void suspend(ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric && !electric.hasHead(stack)) {
-            clear(stack);
+        var data = StackData.read(stack);
+        boolean hasHead =
+                !(stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) || electric.hasHead(data);
+        suspendWithData(stack, data, hasHead);
+    }
+
+    /**
+     * Single-snapshot tick entry point for {@link gregtech.content.item.ElectricToolItem#inventoryTick}
+     * to avoid redundant {@link StackData#read(ItemStack)} copies and steady-state allocations.
+     */
+    public static void applyElectricTick(
+            ItemStack stack,
+            @Nullable HolderLookup.Provider lookup,
+            @Nullable CompoundTag data,
+            boolean hasHead,
+            boolean poweredUsable) {
+        if (stack.isEmpty()) return;
+        if (!poweredUsable) {
+            suspendWithData(stack, data, hasHead);
+            return;
+        }
+        if (data == null || !data.contains(GTToolHelper.ROOT)) return;
+        applyWithData(stack, lookup, data);
+    }
+
+    /** Enchantment holders resolve against the active data pack, so a detached lookup is a no-op. */
+    public static void apply(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (stack.isEmpty()) return;
+        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            if (!StackData.hasCustomData(stack)) return;
+            var data = StackData.read(stack);
+            boolean hasHead = electric.hasHead(data);
+            boolean poweredUsable = electric.isPoweredUsable(stack, data);
+            applyElectricTick(stack, lookup, data, hasHead, poweredUsable);
             return;
         }
         var data = StackData.read(stack);
         if (data == null || !data.contains(GTToolHelper.ROOT)) return;
-        var removed =
-                EnchantmentCompat.stripSpecific(stack, applicableCanonicalIds(stack), MaterialToolEnchantments::id);
+        applyWithData(stack, lookup, data);
+    }
+
+    private static void suspendWithData(ItemStack stack, @Nullable CompoundTag data, boolean hasHead) {
+        if (!hasHead) {
+            if (data != null && (data.contains(GTToolHelper.ROOT) || hasTrackingMarkers(data))) {
+                clear(stack);
+            }
+            return;
+        }
+        if (data == null || !data.contains(GTToolHelper.ROOT) || !EnchantmentCompat.hasAny(stack)) return;
+        var removed = EnchantmentCompat.stripSpecific(
+                stack, applicableCanonicalIds(stack, data), MaterialToolEnchantments::id);
         if (removed.isEmpty()) return;
         StackData.update(stack, tag -> {
             CompoundTag suspended =
@@ -80,19 +120,11 @@ public final class GTToolEnchantments {
         });
     }
 
-    /** Enchantment holders resolve against the active data pack, so a detached lookup is a no-op. */
-    public static void apply(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
-        if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
-                && !electric.isPoweredUsable(stack)) {
-            suspend(stack);
-            return;
-        }
-        var data = StackData.readOrEmpty(stack);
-        if (!data.contains(GTToolHelper.ROOT)) return;
-        if (data.contains(SUSPENDED, 10)) {
+    private static void applyWithData(ItemStack stack, @Nullable HolderLookup.Provider lookup, CompoundTag data) {
+        CompoundTag current = data;
+        if (current.contains(SUSPENDED, 10)) {
             if (lookup == null) return;
-            CompoundTag suspended = data.getCompound(SUSPENDED);
+            CompoundTag suspended = current.getCompound(SUSPENDED);
             var restored = new LinkedHashMap<ResourceLocation, Integer>();
             for (String key : suspended.getAllKeys()) {
                 int level = suspended.getInt(key);
@@ -104,14 +136,16 @@ public final class GTToolEnchantments {
                 EnchantmentCompat.upgradeAll(stack, restored, lookup);
             }
             StackData.update(stack, tag -> tag.remove(SUSPENDED));
-            data = StackData.readOrEmpty(stack);
+            current = StackData.readOrEmpty(stack);
         }
+        boolean alreadyApplied = current.getBoolean(APPLIED);
+        CompoundTag snapshot = current;
         boolean applied = EnchantmentCompat.rebindAndApply(
                 stack,
                 lookup,
-                data.getBoolean(APPLIED),
+                alreadyApplied,
                 MaterialToolEnchantments::id,
-                () -> applicableEnchantments(stack));
+                alreadyApplied ? Map::of : () -> applicableEnchantments(stack, snapshot));
         if (applied) {
             StackData.update(stack, tag -> {
                 tag.remove("gt.material_enchantments.v1");
@@ -120,16 +154,21 @@ public final class GTToolEnchantments {
         }
     }
 
-    private static Set<String> applicableCanonicalIds(ItemStack stack) {
+    private static boolean hasTrackingMarkers(@Nullable CompoundTag data) {
+        return data != null
+                && (data.contains("gt.material_enchantments.v1") || data.contains(APPLIED) || data.contains(SUSPENDED));
+    }
+
+    private static Set<String> applicableCanonicalIds(ItemStack stack, CompoundTag data) {
         var ids = new LinkedHashSet<String>();
-        for (String raw : applicableEnchantments(stack).keySet()) {
+        for (String raw : applicableEnchantments(stack, data).keySet()) {
             ids.add(MaterialToolEnchantments.id(raw));
         }
         return ids;
     }
 
-    private static Map<String, Integer> applicableEnchantments(ItemStack stack) {
-        var material = GTToolHelper.getHead(stack);
+    private static Map<String, Integer> applicableEnchantments(ItemStack stack, CompoundTag data) {
+        var material = GTToolHelper.getHead(data);
         if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
             if (electric.isPowerUnitItem()) return Map.of();
             String original = electric.definition().original();

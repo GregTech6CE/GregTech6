@@ -23,7 +23,22 @@ public final class ElectricToolWear {
     }
 
     public static boolean broken(ElectricToolItem tool, ItemStack stack) {
-        return tool.hasHead(stack) && damage(stack) >= maximum(tool, stack);
+        var tag = StackData.read(stack);
+        return broken(tool, tool.readHead(tag), tag);
+    }
+
+    /** Single-snapshot wear break check reusing an already-copied {@link StackData} tag. */
+    public static boolean broken(
+            ElectricToolItem tool,
+            @javax.annotation.Nullable gregtech.api.material.GTMaterial head,
+            @javax.annotation.Nullable net.minecraft.nbt.CompoundTag tag) {
+        if (head == null || !head.isValid() || tag == null) return false;
+        if (!tag.contains("GT.ToolStats", net.minecraft.nbt.Tag.TAG_COMPOUND)) return false;
+        long wear = Math.max(0L, tag.getCompound("GT.ToolStats").getLong("k"));
+        if (wear <= 0L) return false;
+        return wear
+                >= ElectricToolWearRules.maximum(head.getToolDurability())
+                        * tool.definition().durabilityMultiplier();
     }
 
     public static int chanceBound(ElectricToolItem tool, ItemStack stack) {
