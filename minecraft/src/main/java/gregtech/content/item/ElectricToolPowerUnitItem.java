@@ -5,7 +5,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -76,10 +75,5 @@ public final class ElectricToolPowerUnitItem extends ElectricToolItem {
             return GTMaterialRegistry.get(handleMaterialName()).getColor();
         }
         return 0xFFFFFF;
-    }
-
-    @Override
-    public Component getName(ItemStack stack) {
-        return Component.translatable("item.gt6ce.electric_tool.empty", super.getName(stack));
     }
 }

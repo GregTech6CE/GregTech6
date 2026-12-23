@@ -1,9 +1,11 @@
 package gregtech.content.recipe;
 
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.engine.stack.StackData;
+import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -122,6 +124,10 @@ public final class CraftingToolIngredient extends AbstractIngredient {
                     return stack;
                 }
                 return electric.emptyChassis();
+            }
+            if (item instanceof GTToolItem tool) {
+                var displayed = GTToolHelper.displayTool(tool.toolType());
+                return displayed.is(item) ? displayed : new ItemStack(item);
             }
             return new ItemStack(item);
         }

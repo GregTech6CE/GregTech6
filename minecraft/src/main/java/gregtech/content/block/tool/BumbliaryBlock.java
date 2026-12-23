@@ -109,11 +109,7 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock {
         if (hit.getDirection() == Direction.UP && level.getBlockEntity(pos) instanceof BumbliaryBlockEntity machine) {
             ItemStack held = player.getItemInHand(hand);
             boolean scoop = GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.SCOOP);
-            if (player.isCreative()
-                    || scoop
-                    || (!GTToolHelper.isInteractionTool(held)
-                            && !(hand == InteractionHand.OFF_HAND
-                                    && GTToolHelper.isInteractionTool(player.getMainHandItem())))) {
+            if (player.isCreative() || scoop || !GTToolHelper.blocksGuiFallback(player, hand)) {
                 if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
                     // disturbance delays breeding and the queen defends the nest.
                     if (!player.isCreative()) {

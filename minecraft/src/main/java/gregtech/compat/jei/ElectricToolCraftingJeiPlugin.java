@@ -183,7 +183,7 @@ public final class ElectricToolCraftingJeiPlugin {
         for (var assembly : ElectricToolAssembly.values()) {
             GTMaterial headMaterial = assembly.matchHeadInput(stack);
             if (headMaterial != null) {
-                appendConcretePair(result, seen, assembly, headMaterial, modular, direct, wrap);
+                appendConcretePair(result, seen, assembly, headMaterial, null, modular, direct, wrap);
             }
             ChemicalBatteryItem matchedBattery = assembly.matchBattery(stack);
             if (matchedBattery != null) {
@@ -225,8 +225,9 @@ public final class ElectricToolCraftingJeiPlugin {
         GTMaterial material = electric.headMaterial(stack);
         if (!assembly.supportsMaterial(material)) return List.of();
 
+        ChemicalBatteryItem focusedBattery = electric.batteryItem(stack);
         var result = new ArrayList<R>(2);
-        appendConcretePair(result, new HashSet<>(), assembly, material, modular, direct, wrap);
+        appendConcretePair(result, new HashSet<>(), assembly, material, focusedBattery, modular, direct, wrap);
         return result;
     }
 
@@ -235,22 +236,25 @@ public final class ElectricToolCraftingJeiPlugin {
             Set<ResourceLocation> seen,
             ElectricToolAssembly assembly,
             GTMaterial material,
+            @Nullable ChemicalBatteryItem focusedBattery,
             boolean modular,
             boolean direct,
             BiFunction<ResourceLocation, CraftingRecipe, R> wrap) {
-        var batteryIngredient = assembly.batteryIngredient();
-        var defaultBattery = assembly.defaultBattery();
+        var batteryIngredient = focusedBattery != null
+                ? net.minecraft.world.item.crafting.Ingredient.of(new ItemStack(focusedBattery))
+                : assembly.batteryIngredient();
+        var previewBattery = focusedBattery != null ? focusedBattery : assembly.defaultBattery();
         if (modular) {
             var id = assembly.modularDisplayRecipeId(material);
             if (seen.add(id)) {
-                var recipe = assembly.modularDisplayRecipe(material, batteryIngredient, defaultBattery);
+                var recipe = assembly.modularDisplayRecipe(material, batteryIngredient, previewBattery);
                 if (recipe != null) out.add(wrap.apply(id, recipe));
             }
         }
         if (direct) {
             var id = assembly.directDisplayRecipeId(material);
             if (seen.add(id)) {
-                var recipe = assembly.directDisplayRecipe(material, batteryIngredient, defaultBattery);
+                var recipe = assembly.directDisplayRecipe(material, batteryIngredient, previewBattery);
                 if (recipe != null) out.add(wrap.apply(id, recipe));
             }
         }

@@ -178,10 +178,33 @@ public final class MultiblockBehaviorApiTests {
                                 == net.minecraft.world.InteractionResult.PASS, "Fluid container interaction was intercepted");
                         player.setItemInHand(
                                 hand, gregtech.content.tool.ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis());
+                        player.setItemInHand(
+                                net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                        var emptyChassisHit =
+                                new net.minecraft.world.phys.BlockHitResult(part.getCenter(), Direction.UP, part, false);
                         helper.assertTrue(
                                 gregtech.engine.multiblock.MultiblockMenus.use(player, hand, part)
                                         == net.minecraft.world.InteractionResult.PASS,
-                                "Empty electric power unit opened multiblock controller GUI");
+                                "Empty electric power unit opened multiblock controller GUI on MAIN_HAND");
+                        helper.assertTrue(
+                                gregtech.engine.multiblock.MultiblockMenus.use(
+                                                player, net.minecraft.world.InteractionHand.OFF_HAND, part)
+                                        == net.minecraft.world.InteractionResult.PASS,
+                                "Empty off-hand fallback bypassed main-hand empty electric power unit in MultiblockMenus");
+                        var mainClick = player.gameMode.useItemOn(
+                                player, level, player.getMainHandItem(), hand, emptyChassisHit);
+                        var offClick = player.gameMode.useItemOn(
+                                player,
+                                level,
+                                player.getOffhandItem(),
+                                net.minecraft.world.InteractionHand.OFF_HAND,
+                                emptyChassisHit);
+                        helper.assertTrue(
+                                !mainClick.consumesAction()
+                                        && !offClick.consumesAction()
+                                        && !(player.containerMenu
+                                                instanceof gregtech.engine.inventory.menu.BehaviorMachineMenu),
+                                "Two-hand right-click sequence with main-hand empty electric power unit must not open multiblock GUI");
                         player.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
                         helper.assertTrue(gregtech.engine.multiblock.MultiblockMenus.use(player, hand, part).consumesAction(), "Part menu did not reopen");
                         var menu = player.containerMenu;

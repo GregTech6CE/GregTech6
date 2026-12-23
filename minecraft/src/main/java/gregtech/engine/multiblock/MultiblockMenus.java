@@ -29,7 +29,10 @@ public final class MultiblockMenus {
     private MultiblockMenus() {}
 
     public static InteractionResult use(Player player, InteractionHand hand, BlockPos part) {
-        if (player.isSpectator() || player.isSecondaryUseActive() || reservedItem(player.getItemInHand(hand)))
+        if (player.isSpectator()
+                || player.isSecondaryUseActive()
+                || reservedItem(player.getItemInHand(hand))
+                || (hand == InteractionHand.OFF_HAND && reservedItem(player.getMainHandItem())))
             return InteractionResult.PASS;
         var level = player.level();
         if (!level.hasChunkAt(part)) return InteractionResult.PASS;

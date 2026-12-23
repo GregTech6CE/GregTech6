@@ -140,6 +140,52 @@ public final class ElectricToolModularTests {
         helper.assertFalse(
                 GTItems.getStack(MaterialPrefix.toolHeadScrewdriver, Materials.Copper, 1).isEmpty(),
                 "manual-compatible Copper screwdriver head must remain registered");
+
+        // Pruned tool_heads/wrench recipe must reject Aluminium (head item pruned), keep Steel,
+        // and leave manual Aluminium wrench crafting (tools/wrench) intact.
+        var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
+        var screwdriver = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+        var alPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Aluminium, 1);
+        var alScrew = GTItems.getStack(MaterialPrefix.screw, Materials.Aluminium, 1);
+        var alRing = GTItems.getStack(MaterialPrefix.ring, Materials.Aluminium, 1);
+        var alWrenchHeadGrid = grid(3, 3, hammer, alPlate, alScrew, alPlate, alRing, alPlate, alScrew, alPlate, screwdriver);
+        helper.assertTrue(
+                RecipeLookupCompat.craftingQuery(alWrenchHeadGrid).find(manager, helper.getLevel()) == null,
+                "tool_heads/wrench must return matches()==false for pruned Aluminium wrench head");
+        var steelPlate = GTItems.getStack(MaterialPrefix.plate, Materials.Steel, 1);
+        var steelScrew = GTItems.getStack(MaterialPrefix.screw, Materials.Steel, 1);
+        var steelRing = GTItems.getStack(MaterialPrefix.ring, Materials.Steel, 1);
+        var steelWrenchHeadGrid =
+                grid(3, 3, hammer, steelPlate, steelScrew, steelPlate, steelRing, steelPlate, steelScrew, steelPlate, screwdriver);
+        var steelHeadQuery = RecipeLookupCompat.craftingQuery(steelWrenchHeadGrid);
+        var steelHeadMatch = steelHeadQuery.find(manager, helper.getLevel());
+        helper.assertTrue(
+                steelHeadMatch != null
+                        && steelHeadQuery
+                                .assemble(steelHeadMatch, helper.getLevel().registryAccess())
+                                .is(GTItems.getStack(MaterialPrefix.toolHeadWrench, Materials.Steel, 1).getItem()),
+                "tool_heads/wrench must still craft Steel wrench head");
+        var alManualWrenchGrid = grid(
+                3,
+                3,
+                alPlate,
+                hammer,
+                alPlate,
+                ItemStack.EMPTY,
+                alPlate,
+                ItemStack.EMPTY,
+                ItemStack.EMPTY,
+                alPlate,
+                ItemStack.EMPTY);
+        var alManualWrenchQuery = RecipeLookupCompat.craftingQuery(alManualWrenchGrid);
+        var alManualWrenchMatch = alManualWrenchQuery.find(manager, helper.getLevel());
+        helper.assertTrue(
+                alManualWrenchMatch != null
+                        && GTToolHelper.matchesTool(
+                                alManualWrenchQuery.assemble(
+                                        alManualWrenchMatch, helper.getLevel().registryAccess()),
+                                GTToolType.WRENCH),
+                "manual Aluminium wrench crafting (tools/wrench) must remain unaffected");
         helper.succeed();
     }
 
@@ -161,6 +207,28 @@ public final class ElectricToolModularTests {
                         && Mc.gregtechId(GTElectricItems.POWER_UNIT_MV_ID).equals(Mc.itemId(powerUnitMv))
                         && Mc.gregtechId(GTElectricItems.POWER_UNIT_HV_ID).equals(Mc.itemId(powerUnitHv)),
                 "LV/MV/HV power units use neutral electric_tool_power_unit_{lv,mv,hv} registry IDs");
+        for (var unit : new ElectricToolItem[] {powerUnitLv, powerUnitMv, powerUnitHv}) {
+            var displayName = unit.getName(unit.emptyChassis());
+            helper.assertTrue(
+                    displayName.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents outer
+                            && "item.gt6ce.electric_tool.empty".equals(outer.getKey())
+                            && outer.getArgs().length == 1
+                            && outer.getArgs()[0] instanceof net.minecraft.network.chat.Component inner
+                            && inner.getContents()
+                                    instanceof net.minecraft.network.chat.contents.TranslatableContents innerKey
+                            && innerKey.getKey().startsWith("item.gt6ce.electric_tool_power_unit_"),
+                    "power unit name must wrap electric_tool.empty exactly once without duplicating Empty: "
+                            + displayName);
+        }
+        boolean rejectedCrossTierOnUnit = false;
+        try {
+            powerUnitLv.installBattery(powerUnitLv.emptyChassis(), mvBattery, 0L);
+        } catch (IllegalArgumentException expected) {
+            rejectedCrossTierOnUnit = true;
+        }
+        helper.assertTrue(
+                rejectedCrossTierOnUnit,
+                "power unit installBattery must throw IllegalArgumentException on incompatible tier");
         var empty = ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis();
         helper.assertTrue(empty.is(powerUnitLv), "LV canonical empty chassis is electric_tool_power_unit_lv");
         helper.assertFalse(powerUnitLv.hasHead(empty), "empty power unit has no head");
@@ -805,6 +873,19 @@ public final class ElectricToolModularTests {
                         && EnchantmentCompat.fortune(chainsaw, level) == 1,
                 "recharging restores suspended Sharpness while keeping Fortune I");
 
+        // Steady-state inventoryTick fast paths preserve enchantments on powered tools, stay no-op
+        // on 0-EU tools and empty chassis, and never resurrect cleared enchantments.
+        for (int tick = 0; tick < 8; tick++) {
+            chainsawItem.inventoryTick(chainsaw, level, survival, 0, true);
+            chainsawItem.inventoryTick(noBatChainsaw, level, survival, 1, false);
+            GTElectricItems.powerUnit(1).inventoryTick(lvPowerUnit, level, survival, 2, false);
+        }
+        helper.assertTrue(
+                EnchantmentCompat.level(chainsaw, "sharpness", level) > 0
+                        && EnchantmentCompat.fortune(chainsaw, level) == 1
+                        && EnchantmentCompat.level(noBatChainsaw, "sharpness", level) == 0,
+                "repeated steady-state inventoryTick preserves powered enchantments and keeps unpowered tools clear");
+
         // External disenchanting simulation: clearing enchantments while powered must NOT be
         // resurrected by draining and recharging (gt.material_enchantments.v2 stays set).
         EnchantmentCompat.clear(chainsaw);
@@ -989,6 +1070,51 @@ public final class ElectricToolModularTests {
                 screwdriverSlot.test(bronzeScrewdriver),
                 "CraftingToolIngredient must accept charged non-steel electric screwdriver");
 
+        // CraftingToolIngredient display samples for manual GTToolItem (and PocketToolItem) must
+        // carry GT.ToolStats and pass real ToolShapedRecipe crafting matching on power_unit_lv.
+        var powerUnitRecipe = RecipeLookupCompat.byKey(
+                manager, ElectricToolAssembly.MINING_DRILL.chassisRecipeId());
+        helper.assertTrue(
+                powerUnitRecipe instanceof ToolShapedRecipe,
+                "power_unit_lv chassis recipe must be present in RecipeManager");
+        var powerUnitScrewdriverSlot = ((ToolShapedRecipe) powerUnitRecipe).getIngredients().get(0);
+        ItemStack manualDisplayScrewdriver = ItemStack.EMPTY;
+        ItemStack pocketDisplayScrewdriver = ItemStack.EMPTY;
+        for (var candidate : powerUnitScrewdriverSlot.getItems()) {
+            if (candidate.getItem() instanceof gregtech.content.item.PocketToolItem) {
+                pocketDisplayScrewdriver = candidate;
+            } else if (candidate.getItem() instanceof GTToolItem) {
+                manualDisplayScrewdriver = candidate;
+            }
+        }
+        helper.assertTrue(
+                GTToolHelper.isUsable(manualDisplayScrewdriver) && GTToolHelper.isUsable(pocketDisplayScrewdriver),
+                "CraftingToolIngredient.getItems() must emit usable manual and pocket GTToolItem samples with GT.ToolStats");
+        var lvChassisMat = GTMaterialRegistry.get(ElectricToolAssembly.MINING_DRILL.definition().chassisMaterial());
+        var lvScrew = GTItems.getStack(MaterialPrefix.screw, lvChassisMat, 1);
+        var lvCurved = GTItems.getStack(MaterialPrefix.plateCurved, lvChassisMat, 1);
+        var lvMotorItem = new ItemStack(ElectricToolAssembly.MINING_DRILL.motorOrPistonItem());
+        for (var toolSample : new ItemStack[] {manualDisplayScrewdriver, pocketDisplayScrewdriver}) {
+            var sampleChassisGrid = grid(
+                    3,
+                    3,
+                    toolSample,
+                    ItemStack.EMPTY,
+                    lvScrew,
+                    lvCurved,
+                    lvMotorItem,
+                    lvCurved,
+                    lvCurved,
+                    ItemStack.EMPTY,
+                    lvCurved);
+            var sampleMatch = RecipeLookupCompat.craftingQuery(sampleChassisGrid).find(manager, level);
+            helper.assertTrue(
+                    sampleMatch != null
+                            && ElectricToolAssembly.MINING_DRILL.chassisRecipeId().equals(sampleMatch.id()),
+                    "CraftingToolIngredient display sample must pass real power_unit_lv crafting match: "
+                            + toolSample);
+        }
+
         // Monkey-wrench expanded crafting-tool slot includes electric wrenches in monkey-wrench mode
         // and distinguishes wrench mode from monkey-wrench mode at Ingredient.test level.
         var expandedMonkey = CraftingTools.expand(
@@ -1023,6 +1149,30 @@ public final class ElectricToolModularTests {
                         && concreteOutRecipes.stream()
                                 .noneMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe),
                 "JEI output lookup for Bronze buzzsaw returns 2 concrete single-material recipes");
+        var lvLiCoBattery = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
+        var bronzeBuzzsawLiCo = ElectricToolAssembly.BUZZSAW
+                .item()
+                .assembled(Materials.Bronze, lvLiCoBattery, 0L);
+        var liCoOutRecipes = ElectricToolCraftingJeiPlugin.recipesForOutput(manager, bronzeBuzzsawLiCo);
+        helper.assertTrue(
+                liCoOutRecipes.size() == 2,
+                "JEI output lookup for Bronze buzzsaw with LV LiCo battery returns 2 concrete recipes");
+        var defaultLvBatteryStack = new ItemStack(ElectricToolAssembly.BUZZSAW.defaultBattery());
+        var liCoBatteryStack = new ItemStack(lvLiCoBattery);
+        for (var recipe : liCoOutRecipes) {
+            var out = RecipeLookupCompat.resultItem(recipe, level.registryAccess());
+            helper.assertTrue(
+                    out.getItem() instanceof ElectricToolItem outElectric
+                            && outElectric.batteryItem(out) == lvLiCoBattery
+                            && outElectric.getEnergyCapacity(out, GregTechTags.Energy.EU)
+                                    == lvLiCoBattery.spec().capacity(),
+                    "JEI concrete output recipe must preserve focused LV LiCo battery and capacity");
+            boolean hasFocusedBatterySlot = recipe.getIngredients().stream()
+                    .anyMatch(ing -> ing.test(liCoBatteryStack) && !ing.test(defaultLvBatteryStack));
+            helper.assertTrue(
+                    hasFocusedBatterySlot,
+                    "JEI concrete output recipe must narrow battery ingredient to focused LV LiCo battery");
+        }
         var bronzeBuzzsawHead = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, Materials.Bronze, 1);
         var concreteHeadRecipes = ElectricToolCraftingJeiPlugin.recipesForInput(manager, bronzeBuzzsawHead);
         helper.assertTrue(

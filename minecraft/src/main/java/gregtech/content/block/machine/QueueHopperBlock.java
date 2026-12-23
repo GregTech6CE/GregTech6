@@ -134,9 +134,7 @@ public class QueueHopperBlock extends GTDirectionalBlock
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             // Empty hand / non-tool: open GUI (never let empty off-hand bypass a main-hand tool click)
-            if (!GTToolHelper.isInteractionTool(held)
-                    && !(hand == InteractionHand.OFF_HAND
-                            && GTToolHelper.isInteractionTool(player.getMainHandItem()))) {
+            if (!GTToolHelper.blocksGuiFallback(player, hand)) {
                 if (!level.isClientSide && player instanceof ServerPlayer sp) {
                     sp.openMenu(queue);
                 }
