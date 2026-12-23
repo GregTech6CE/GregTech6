@@ -42,7 +42,7 @@ public final class ChemicalBatteryBlock extends GTBlock implements EntityBlock, 
                             "tooltip.gt6ce.portable_battery.energy",
                             be.stored(),
                             spec.capacity(),
-                            spec.energyType().getShortName()),
+                            spec.energyType().name()),
                     true);
             gregtech.engine.tool.GTToolHelper.damageForToolClickReturn(
                     tool,

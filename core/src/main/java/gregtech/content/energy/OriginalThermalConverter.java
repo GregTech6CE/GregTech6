@@ -3,6 +3,7 @@
  * Heater/Cooler Electric/Flux classes, TileEntityBase11Twotypes and LH. */
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.material.Materials;
@@ -23,7 +24,7 @@ public final class OriginalThermalConverter {
             String texture,
             String englishName,
             DeviceType deviceType,
-            GregTechTags.Tag inputType) {
+            EnergyType inputType) {
         public Variant(
                 String id,
                 int sourceId,

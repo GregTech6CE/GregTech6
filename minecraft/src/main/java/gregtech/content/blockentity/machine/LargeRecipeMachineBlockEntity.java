@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.LayoutStructures;
@@ -234,9 +235,9 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
     }
     @Override protected boolean usesTimeEnergy() { return spec()!=null&&spec().energyTag()==GregTechTags.Energy.TU; }
     @Override protected int efficiency() { return spec().processingEfficiency(); }
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type,Direction side) { return usesTimeEnergy()?1:512; }
-    @Override public long getEnergySizeInputMin(GregTechTags.Tag type,Direction side) { return inputMinimum(); }
-    @Override public long getEnergySizeInputMax(GregTechTags.Tag type,Direction side) { return inputMaximum(); }
+    @Override public long getEnergySizeInputRecommended(EnergyType type,Direction side) { return usesTimeEnergy()?1:512; }
+    @Override public long getEnergySizeInputMin(EnergyType type,Direction side) { return inputMinimum(); }
+    @Override public long getEnergySizeInputMax(EnergyType type,Direction side) { return inputMaximum(); }
     @Override protected boolean structureComplete() { return structureOk() && conditionPartsMet(); }
     protected boolean structureOk() {
         return structureFormed;
@@ -404,10 +405,10 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
                 input && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
                 !input && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
     }
-    @Override public long portEnergyInputMin(MultiblockLayout.Role role,GregTechTags.Tag type) {return inputMinimum();}
-    @Override public long portEnergyInputMax(MultiblockLayout.Role role,GregTechTags.Tag type) {return inputMaximum();}
-    @Override public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role){return role!=null&&!usesTimeEnergy()&&role.allows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT)?List.of(spec().energyTag()):List.of();}
-    @Override public long portEnergyStored(MultiblockLayout.Role role,GregTechTags.Tag type){return portEnergyTypes(role).contains(type)?getEnergyTick():0;}
-    @Override public long portEnergyCapacity(MultiblockLayout.Role role,GregTechTags.Tag type){return portEnergyTypes(role).contains(type)?inputMaximum():0;}
-    @Override public long injectPortEnergy(MultiblockLayout.Role role,GregTechTags.Tag type,long size,long amount,boolean execute){return portEnergyTypes(role).contains(type)&&isStructureOk()?doEnergyInjection(type,null,size,amount,execute):0;}
+    @Override public long portEnergyInputMin(MultiblockLayout.Role role,EnergyType type) {return inputMinimum();}
+    @Override public long portEnergyInputMax(MultiblockLayout.Role role,EnergyType type) {return inputMaximum();}
+    @Override public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role){return role!=null&&!usesTimeEnergy()&&role.allows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT)?List.of(spec().energyTag()):List.of();}
+    @Override public long portEnergyStored(MultiblockLayout.Role role,EnergyType type){return portEnergyTypes(role).contains(type)?getEnergyTick():0;}
+    @Override public long portEnergyCapacity(MultiblockLayout.Role role,EnergyType type){return portEnergyTypes(role).contains(type)?inputMaximum():0;}
+    @Override public long injectPortEnergy(MultiblockLayout.Role role,EnergyType type,long size,long amount,boolean execute){return portEnergyTypes(role).contains(type)&&isStructureOk()?doEnergyInjection(type,null,size,amount,execute):0;}
 }

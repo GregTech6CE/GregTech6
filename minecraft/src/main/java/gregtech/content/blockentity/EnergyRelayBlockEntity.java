@@ -1,9 +1,9 @@
 package gregtech.content.blockentity;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.capability.BlockCapabilities;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.IEnergyBlock;
-import gregtech.content.data.GregTechTags.Tag;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -75,7 +75,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
             return forward(side, BlockCapabilities::energyStorage, false, IEnergyStorage::canReceive);
         }
     }
-    private <T> T forwardEnergy(Direction side, T absent, BiFunction<IEnergyBlock, Direction, T> operation) {
+    private <T> T forwardEnergy(Direction side, T absent, BiFunction<EnergyBlock, Direction, T> operation) {
         if (!supportsEnergy() || side == null || level == null || isRemoved()) return absent;
         var visited = ACTIVE.get();
         if (!visited.add(this)) return absent;
@@ -86,8 +86,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
             if (!destinationLevel.hasChunkAt(destination.position())) return absent;
             var entity = destinationLevel.getBlockEntity(destination.position());
             if (entity == null || entity.isRemoved()) return absent;
-            IEnergyBlock energy = EnergyBlockViews.view(entity);
-            if (energy == null) return absent;
+            if (!(entity instanceof EnergyBlock energy)) return absent;
             return operation.apply(energy, destination.side());
         } finally {
             visited.remove(this);
@@ -96,74 +95,74 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
     }
 
     @Override
-    public boolean isEnergyType(Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return forwardEnergy(side, false, (recipient, recipientSide) -> recipient.isEnergyType(type, recipientSide, emitting));
     }
 
     @Override
-    public Collection<Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return forwardEnergy(side, List.of(), (recipient, recipientSide) -> List.copyOf(recipient.getEnergyTypes(recipientSide)));
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return forwardEnergy(side, false, (recipient, recipientSide) -> recipient.isEnergyAcceptingFrom(type, recipientSide, theoretical));
     }
 
     @Override
-    public boolean isEnergyEmittingTo(Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return forwardEnergy(side, false, (recipient, recipientSide) -> recipient.isEnergyEmittingTo(type, recipientSide, theoretical));
     }
 
     @Override
-    public long doEnergyInjection(Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.doEnergyInjection(type, recipientSide, size, amount, execute));
     }
 
     @Override
-    public long doEnergyExtraction(Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doEnergyExtraction(EnergyType type, Direction side, long size, long amount, boolean execute) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.doEnergyExtraction(type, recipientSide, size, amount, execute));
     }
 
     @Override
-    public long getEnergyDemanded(Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return size == 0 || size == Long.MIN_VALUE ? 0 :
                 forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergyDemanded(type, recipientSide, size));
     }
 
     @Override
-    public long getEnergyOffered(Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return size == 0 || size == Long.MIN_VALUE ? 0 :
                 forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergyOffered(type, recipientSide, size));
     }
 
     @Override
-    public long getEnergySizeInputMin(Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeInputMin(type, recipientSide));
     }
 
     @Override
-    public long getEnergySizeInputRecommended(Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeInputRecommended(type, recipientSide));
     }
 
     @Override
-    public long getEnergySizeInputMax(Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeInputMax(type, recipientSide));
     }
 
     @Override
-    public long getEnergySizeOutputMin(Tag type, Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeOutputMin(type, recipientSide));
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeOutputRecommended(type, recipientSide));
     }
 
     @Override
-    public long getEnergySizeOutputMax(Tag type, Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergySizeOutputMax(type, recipientSide));
     }
 
@@ -173,22 +172,22 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
     }
 
     @Override
-    public boolean isEnergyCapacitorType(Tag type, Direction side) {
+    public boolean isEnergyCapacitorType(EnergyType type, Direction side) {
         return forwardEnergy(side, false, (recipient, recipientSide) -> recipient.isEnergyCapacitorType(type, recipientSide));
     }
 
     @Override
-    public long getEnergyStored(Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergyStored(type, recipientSide));
     }
 
     @Override
-    public long getEnergyCapacity(Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.getEnergyCapacity(type, recipientSide));
     }
 
     @Override
-    public Collection<Tag> getEnergyCapacitorTypes(Direction side) {
+    public Collection<EnergyType> getEnergyCapacitorTypes(Direction side) {
         return forwardEnergy(side, List.of(), (recipient, recipientSide) -> List.copyOf(recipient.getEnergyCapacitorTypes(recipientSide)));
     }
 }

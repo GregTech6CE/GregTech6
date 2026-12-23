@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.DieselEngineSpec;
@@ -65,28 +66,28 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
     @Override protected long outputRate() { return spec != null ? spec.outputRate() : 0; }
     @Override protected long inputRate() { return spec != null ? spec.inputRate() : 0; }
 
-    @Override protected GregTechTags.Tag outputEnergyType() { return GregTechTags.Energy.RU; }
-    @Override public boolean isEnergyType(GregTechTags.Tag type, @Nullable Direction side, boolean emitting) { return emitting && type==GregTechTags.Energy.RU; }
-    @Override public java.util.Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) { return java.util.List.of(GregTechTags.Energy.RU); }
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) { return false; }
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) { return 0; }
-    @Override public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) { return 0; }
-    @Override public long doInject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) { return 0; }
+    @Override protected EnergyType outputEnergyType() { return GregTechTags.Energy.RU; }
+    @Override public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) { return emitting && type==GregTechTags.Energy.RU; }
+    @Override public java.util.Collection<EnergyType> getEnergyTypes(@Nullable Direction side) { return java.util.List.of(GregTechTags.Energy.RU); }
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) { return false; }
+    @Override public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) { return 0; }
+    @Override public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) { return 0; }
+    @Override public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) { return 0; }
     // The original motor only pushes one packet; pull must not produce a second packet in the same tick.
-    @Override public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) { return 0; }
-    @Override public long doExtract(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) { return 0; }
-    @Override public long getEnergySizeOutputMin(GregTechTags.Tag type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?outputRate():0; }
-    @Override public long getEnergySizeOutputMax(GregTechTags.Tag type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?outputRate():0; }
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?Math.max(kuEnergy,outputRate()*2):0; }
+    @Override public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) { return 0; }
+    @Override public long doExtract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) { return 0; }
+    @Override public long getEnergySizeOutputMin(EnergyType type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?outputRate():0; }
+    @Override public long getEnergySizeOutputMax(EnergyType type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?outputRate():0; }
+    @Override public long getEnergyCapacity(EnergyType type, @Nullable Direction side) { return type==GregTechTags.Energy.RU?Math.max(kuEnergy,outputRate()*2):0; }
 
     // GT6 fixes RU output to the front; legacy saved face masks must not redirect it.
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    @Override public boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.RU && (side == null || side == facing());
     }
 
     public boolean isEmitting() { return emitted; }
 
-    @Override protected GregTechTags.Tag inputEnergyType() { return GregTechTags.Energy.KU; } // doesn't accept external energy
+    @Override protected EnergyType inputEnergyType() { return GregTechTags.Energy.KU; } // doesn't accept external energy
 
     @Override
     public FaceConfig defaultFaceConfig() {

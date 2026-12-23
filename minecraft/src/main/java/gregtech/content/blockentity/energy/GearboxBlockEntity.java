@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.GearboxBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -11,6 +12,7 @@ import gregtech.engine.energy.GearboxSpec;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.platform.ModelValues;
 import java.util.Collection;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -248,28 +250,27 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
         return type == GregTechTags.Energy.RU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        return GregTechTags.Energy.RU.asList();
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        return List.of(EnergyType.RU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.RU && side != null && connected(side) && (theoretical || !jammed);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.RU && side != null && connected(side);
     }
 
     @Override
-    public long doEnergyInjection(
-            GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean doInject) {
+    public long doEnergyInjection(EnergyType type, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (type != GregTechTags.Energy.RU || side == null || !connected(side) || jammed || size == 0 || amount <= 0)
             return 0;
         if (!doInject) return amount;
@@ -392,47 +393,47 @@ public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean doExtract) {
+            EnergyType type, @Nullable Direction side, long size, long amount, boolean doExtract) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         return isEnergyAcceptingFrom(type, side, false) ? Long.MAX_VALUE - currentPower : 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
         return spec().maxSpeed() / 2;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
         return spec().maxSpeed() / 2;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, @Nullable Direction side) {
         return spec().maxSpeed();
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, @Nullable Direction side) {
         return spec().maxSpeed();
     }
 }

@@ -1,5 +1,7 @@
 package gregtech.compat.jade;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import snownee.jade.api.ITooltip;
@@ -37,9 +39,9 @@ final class EnergyRateText {
 
     static void conversion(
             JadeInspection info,
-            gregtech.engine.energy.IEnergyBlock energy,
-            gregtech.content.data.GregTechTags.Tag input,
-            gregtech.content.data.GregTechTags.Tag output,
+            EnergyBlock energy,
+            EnergyType input,
+            EnergyType output,
             double received,
             double transferred) {
         info.energyRate(
@@ -47,13 +49,13 @@ final class EnergyRateText {
                 received,
                 energy.getEnergySizeInputMin(input, null),
                 energy.getEnergySizeInputMax(input, null),
-                input.getShortName());
+                input.name());
         info.energyRate(
                 "average_output",
                 transferred,
                 energy.getEnergySizeOutputMin(output, null),
                 energy.getEnergySizeOutputMax(output, null),
-                output.getShortName());
+                output.name());
     }
 
     static void efficiency(JadeInspection info, int efficiency) {
@@ -68,11 +70,7 @@ final class EnergyRateText {
         return gregtech.content.machine.OriginalFunctionalTooltipData.efficiencyPercent(efficiency) + "%";
     }
 
-    static int efficiency(
-            long input,
-            long output,
-            gregtech.content.data.GregTechTags.Tag inType,
-            gregtech.content.data.GregTechTags.Tag outType) {
+    static int efficiency(long input, long output, EnergyType inType, EnergyType outType) {
         if (input <= 0) return 0;
         long factor = inType == gregtech.content.data.GregTechTags.Energy.RF ? 40000 : 10000;
         long divisor = outType == gregtech.content.data.GregTechTags.Energy.RF ? 4 : 1;

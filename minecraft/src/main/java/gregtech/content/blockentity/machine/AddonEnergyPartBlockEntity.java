@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyInput;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.content.block.machine.AddonEnergyPartBlock;
-import gregtech.content.data.GregTechTags;
 import gregtech.engine.addon.PartEnergyRules;
 import gregtech.engine.machine.BasicMachineEnergy;
 import gregtech.engine.machine.MachineDirections;
@@ -23,7 +23,6 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
     private long inputStored;
     private boolean satisfied;
     private boolean satisfiedStateSynced;
-    private GregTechTags.Tag inputTag;
 
     public AddonEnergyPartBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get(), pos, state);
@@ -53,64 +52,53 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
         return block().input();
     }
 
-    private GregTechTags.Tag inputTag() {
-        if (inputTag == null) {
-            String name = input().type().name();
-            inputTag = GregTechTags.Energy.ALL.stream()
-                    .filter(candidate -> candidate.getShortName().equalsIgnoreCase(name))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Unknown energy type: " + name));
-        }
-        return inputTag;
-    }
-
     private boolean inputSide(@Nullable Direction side) {
         if (side == null) return true;
         Direction facing = getBlockState().getValue(AddonEnergyPartBlock.FACING);
         return input().faces().contains(MachineFace.all().get(MachineDirections.relative(facing, side)));
     }
 
-    private boolean acceptsInput(GregTechTags.Tag type, Direction side) {
-        return type != null && type.equals(inputTag()) && inputSide(side);
+    private boolean acceptsInput(EnergyType type, Direction side) {
+        return type == input().type() && inputSide(side);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
-        return inputSide(side) ? List.of(inputTag()) : List.of();
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
+        return inputSide(side) ? List.of(input().type()) : List.of();
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && acceptsInput(type, side);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return acceptsInput(type, side);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return acceptsInput(type, side) ? input().perTick() : 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return acceptsInput(type, side) ? input().rangeMin() : 0;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return acceptsInput(type, side) ? input().rangeMax() : 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (!acceptsInput(type, side) || size == 0 || size == Long.MIN_VALUE) return 0;
         long sizeAbs = Math.abs(size);
         if (sizeAbs < input().rangeMin() || sizeAbs > input().rangeMax()) return 0;
@@ -118,22 +106,22 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return acceptsInput(type, side) ? inputStored : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return acceptsInput(type, side) ? input().capacity() : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!acceptsInput(type, side)) return 0;
         var decision = PartEnergyRules.admit(
                 inputStored, input().capacity(), size, amount, input().rangeMin(), input().rangeMax());

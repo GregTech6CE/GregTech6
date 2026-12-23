@@ -7,8 +7,12 @@ import net.minecraft.core.Direction;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Energy block an addon implements. {@code energy} is an {@link EnergyType}, such as
- * {@link EnergyType#EU}. A null side means every side. Packet model: {@code size} times {@code amount}.
+ * Shared energy endpoint for GregTech and addon block entities. {@code energy} is an {@link EnergyType}, such as
+ * {@link EnergyType#EU}. A null side is an unsided query; wires require a connected face for transfers.
+ * Each packet has {@code size} energy units, and {@code amount} is the packet count.
+ * Senders call {@link #doEnergyInjection} on the receiving block entity with the receiver's face,
+ * not the raw storage hook {@link #doInject}. The return value counts packets, not energy units.
+ * A simulation does not reserve downstream space; debit only the actual transfer.
  */
 public interface EnergyBlock {
     boolean isEnergyType(EnergyType energy, @Nullable Direction side, boolean emitting);
@@ -41,25 +45,28 @@ public interface EnergyBlock {
     long getEnergySizeOutputRecommended(EnergyType energy, @Nullable Direction side);
 
     default long getEnergySizeInputMin(EnergyType energy, @Nullable Direction side) {
-        long recommended = getEnergySizeInputRecommended(energy, side);
-        return recommended <= 0 ? 0 : Math.max(1, recommended / 2);
+        return defaultMinimum(getEnergySizeInputRecommended(energy, side));
     }
 
     default long getEnergySizeInputMax(EnergyType energy, @Nullable Direction side) {
-        return doubled(getEnergySizeInputRecommended(energy, side));
+        return defaultMaximum(getEnergySizeInputRecommended(energy, side));
     }
 
     default long getEnergySizeOutputMin(EnergyType energy, @Nullable Direction side) {
-        long recommended = getEnergySizeOutputRecommended(energy, side);
-        return recommended <= 0 ? 0 : Math.max(1, recommended / 2);
+        return defaultMinimum(getEnergySizeOutputRecommended(energy, side));
     }
 
     default long getEnergySizeOutputMax(EnergyType energy, @Nullable Direction side) {
-        return doubled(getEnergySizeOutputRecommended(energy, side));
+        return defaultMaximum(getEnergySizeOutputRecommended(energy, side));
+    }
+
+    /** Default lower packet bound for a positive rated size; zero for an inactive port. */
+    static long defaultMinimum(long recommended) {
+        return recommended <= 0 ? 0 : Math.max(1, recommended / 2);
     }
 
     /** Twice {@code recommended}, or {@link Long#MAX_VALUE} when that product does not fit in a long. */
-    private static long doubled(long recommended) {
+    static long defaultMaximum(long recommended) {
         if (recommended <= 0) return 0;
         return recommended > Long.MAX_VALUE / 2 ? Long.MAX_VALUE : recommended * 2;
     }

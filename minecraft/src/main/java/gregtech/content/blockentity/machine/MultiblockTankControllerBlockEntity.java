@@ -1,11 +1,11 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.multiblock.TankValveParameters;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.data.RegisteredFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -238,57 +238,57 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity imp
     // ── Energy (tank uses none) ──────────────────────────────────────────────
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag e, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType e, @Nullable Direction side, boolean emitting) {
         return false;
     }
 
     @Override
-    public java.util.Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public java.util.Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return List.of();
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag e, @Nullable Direction side, boolean th) {
+    public boolean isEnergyAcceptingFrom(EnergyType e, @Nullable Direction side, boolean th) {
         return false;
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag e, @Nullable Direction side, boolean th) {
+    public boolean isEnergyEmittingTo(EnergyType e, @Nullable Direction side, boolean th) {
         return false;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag e, @Nullable Direction s) {
+    public long getEnergySizeInputRecommended(EnergyType e, @Nullable Direction s) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag e, @Nullable Direction s) {
+    public long getEnergySizeOutputRecommended(EnergyType e, @Nullable Direction s) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag e, @Nullable Direction s, long size) {
+    public long getEnergyOffered(EnergyType e, @Nullable Direction s, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag e, @Nullable Direction s, long size) {
+    public long getEnergyDemanded(EnergyType e, @Nullable Direction s, long size) {
         return 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag e, @Nullable Direction s, long size, long amount, boolean doInject) {
+    public long doInject(EnergyType e, @Nullable Direction s, long size, long amount, boolean doInject) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag e, @Nullable Direction s) {
+    public long getEnergyStored(EnergyType e, @Nullable Direction s) {
         return 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag e, @Nullable Direction s) {
+    public long getEnergyCapacity(EnergyType e, @Nullable Direction s) {
         return 0;
     }
 

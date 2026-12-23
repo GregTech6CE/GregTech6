@@ -1,7 +1,7 @@
 package gregtech.compat.jade;
 
-import gregtech.content.data.GregTechTags;
-import gregtech.engine.energy.IEnergyBlock;
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -31,15 +31,15 @@ public enum EnergyBufferJadeProvider implements IBlockComponentProvider, IServer
         }
         if (accessor.getBlockEntity()
                 instanceof gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity battery) {
-            tag.putString(NBT_UNIT, battery.spec().energyType().getShortName());
+            tag.putString(NBT_UNIT, battery.spec().energyType().name());
             tag.putLong(NBT_STORED, battery.stored());
             tag.putLong(NBT_CAPACITY, battery.spec().capacity());
             return;
         }
-        if (!(accessor.getBlockEntity() instanceof IEnergyBlock energy)) {
+        if (!(accessor.getBlockEntity() instanceof EnergyBlock energy)) {
             return;
         }
-        for (GregTechTags.Tag type : energy.getEnergyTypes(null)) {
+        for (EnergyType type : energy.getEnergyTypes(null)) {
             if (!energy.isEnergyCapacitorType(type, null)) {
                 continue;
             }
@@ -47,7 +47,7 @@ public enum EnergyBufferJadeProvider implements IBlockComponentProvider, IServer
             if (capacity <= 0) {
                 continue;
             }
-            tag.putString(NBT_UNIT, type.getShortName());
+            tag.putString(NBT_UNIT, type.name());
             tag.putLong(NBT_STORED, energy.getEnergyStored(type, null));
             tag.putLong(NBT_CAPACITY, capacity);
             return;

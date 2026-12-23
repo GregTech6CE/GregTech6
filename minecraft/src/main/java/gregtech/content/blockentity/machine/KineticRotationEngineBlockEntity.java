@@ -1,11 +1,11 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
-import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.machine.RotationEngineSpec;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -86,12 +86,12 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     }
 
     @Override
-    protected GregTechTags.Tag inputEnergyType() {
+    protected EnergyType inputEnergyType() {
         return GregTechTags.Energy.RU;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, @Nullable Direction side) {
         if (type != GregTechTags.Energy.RU || inputRate() <= 0) return 0;
         return inputRate() <= 16 ? 1 : inputRate() / 2;
     }
@@ -106,17 +106,17 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
 
     /** The physical shaft axis, including vertical placement, determines the faces. */
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.RU && (side == null || side.getAxis() != facing().getAxis());
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.KU && (side == null || side.getAxis() == facing().getAxis());
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE) return 0;
         long magnitude = Math.abs(size);
         if (magnitude < getEnergySizeInputMin(type, side) || magnitude > inputRate() * 2) return 0;
@@ -124,7 +124,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         long magnitude = Math.abs(size);
         long capacity = inputRate() * 2;
@@ -158,22 +158,22 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
 
     /** This converter pushes KU in its own tick; it has no pullable KU buffer. */
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long doExtract(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    public long doExtract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergyStored(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.RU ? ruBuffer : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, @Nullable Direction side) {
+    public long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.RU ? inputRate() * 2 : 0;
     }
 
@@ -207,8 +207,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
             if (demand <= 0) break;
             BlockPos target = worldPosition.relative(side);
             if (!level.hasChunkAt(target)) continue;
-            IEnergyBlock source = EnergyBlockViews.view(level.getBlockEntity(target));
-            if (source == null) continue;
+            if (!(level.getBlockEntity(target) instanceof EnergyBlock source)) continue;
             Direction sourceSide = side.getOpposite();
             if (!source.isEnergyEmittingTo(GregTechTags.Energy.RU, sourceSide, false)) continue;
             long offered = source.getEnergyOffered(GregTechTags.Energy.RU, sourceSide, inputRate());

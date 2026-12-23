@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.multiblock.*;
@@ -227,84 +228,84 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
     }
 
     @Override
-    public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_INPUT ? List.of(GregTechTags.Energy.RU) : List.of();
     }
 
     @Override
-    public long portEnergyInputRecommended(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputRecommended(MultiblockLayout.Role role, EnergyType type) {
         return 2048;
     }
 
     @Override
-    public long portEnergyInputMin(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMin(MultiblockLayout.Role role, EnergyType type) {
         return 1024;
     }
 
     @Override
-    public long portEnergyInputMax(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyInputMax(MultiblockLayout.Role role, EnergyType type) {
         return 4096;
     }
 
     @Override
-    public long portEnergyStored(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
         return type == GregTechTags.Energy.RU ? energy : 0;
     }
 
     @Override
-    public long portEnergyCapacity(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
         return type == GregTechTags.Energy.RU ? ENERGY_CAPACITY : 0;
     }
 
     @Override
-    public long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type, long size, long amount, boolean execute) {
+    public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) {
         return role == MultiblockLayout.Role.ENERGY_INPUT && isStructureOk() ? doInject(type, null, size, amount, execute) : 0;
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == GregTechTags.Energy.RU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(GregTechTags.Energy.RU);
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 2048;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return 1024;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return 4096;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (type != GregTechTags.Energy.RU || size == Long.MIN_VALUE) return 0;
         long magnitude = Math.abs(size);
         return magnitude >= 1024 && magnitude <= 4096 ? 4096 : 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (type != GregTechTags.Energy.RU || size == Long.MIN_VALUE || amount <= 0 || !isStructureOk()) return 0;
         size = Math.abs(size);
         if (size < 1024) return 0;
@@ -318,12 +319,12 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? energy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? ENERGY_CAPACITY : 0;
     }
     @Override

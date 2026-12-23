@@ -1,6 +1,9 @@
 package gregtech.gametest;
 
 import gregtech.GregTechConfig;
+import gregtech.api.addon.platform.AddonEnergy;
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.block.misc.ChargingCraftingTableBlockEntity;
@@ -14,11 +17,13 @@ import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.energy.ChemicalBatterySpec;
+import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.energy.ElectricNetwork;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.content.transport.pipe.fluid.FluidPipeNetworks;
+import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.stack.NbtCompat;
@@ -98,6 +103,40 @@ public final class TransportSchedulingTests {
             ElectricNetwork rebuilt = ElectricNetworks.networkOf(lower);
             helper.assertTrue(rebuilt != null && rebuilt != network && rebuilt.contains(upper),
                     "reconnecting rebuilds the component");
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void addonEnergyPortCanPowerNativeWire(GameTestHelper helper) {
+        var wire = placeWire(helper, 2);
+        var table = placeChargingTable(helper, 1);
+        helper.runAfterDelay(2, () -> {
+            long voltage = wire.voltage();
+            var addon = new AddonEnergyPort(at(helper, 3), voltage);
+            var target = helper.getLevel().getBlockEntity(at(helper, 2));
+            helper.assertTrue(target instanceof EnergyBlock port && port.getEnergyTypes(Direction.UP).contains(EnergyType.EU),
+                    "a native wire exposes EU to the public API");
+            helper.assertTrue(helper.getLevel().getBlockEntity(at(helper, 1)) instanceof EnergyBlock,
+                    "the charging table is also a public energy endpoint");
+            helper.assertTrue(EnergyTransfer.insertEnergyInto(EnergyType.EU, Direction.DOWN, voltage, 1, addon) == 1,
+                    "GT can fill an addon port through its default gate");
+            helper.assertTrue(EnergyTransfer.extractEnergyFrom(EnergyType.EU, Direction.DOWN, voltage, 1, addon) == 1,
+                    "GT can extract from an addon port through its default gate");
+            helper.assertTrue(EnergyTransfer.insertEnergyInto(EnergyType.EU, Direction.DOWN, voltage, 1, addon) == 1,
+                    "the extracted packet frees the buffer");
+            helper.assertTrue(addon.sendTo(target, Direction.NORTH, true) == 0, "a disconnected face rejects the packet");
+            helper.assertTrue(AddonEnergy.inject(wire, EnergyType.EU, Direction.UP, voltage, 1, false) == 1,
+                    "the addon helper dispatches to the wire's simulation rather than its raw storage hook");
+            helper.assertTrue(addon.sendTo(target, Direction.UP, false) == 1, "an addon can simulate through the public port");
+            var battery = (ChemicalBatteryItem) table.items().getStackInSlot(16).getItem();
+            helper.assertTrue(wire.transferredAmperes() == 0 && battery.stored(table.items().getStackInSlot(16)) == 0,
+                    "simulation does not transfer energy");
+            helper.assertTrue(addon.sendTo(target, Direction.UP, true) == 1, "one addon packet enters the wire");
+            helper.assertTrue(addon.getEnergyOffered(EnergyType.EU, Direction.DOWN, voltage) == 0
+                            && wire.transferredAmperes() == 1
+                            && battery.stored(table.items().getStackInSlot(16)) == voltage - wire.lossPerBlock(),
+                    "the addon is debited once and the battery receives the post-loss voltage");
             finish(helper);
         });
     }

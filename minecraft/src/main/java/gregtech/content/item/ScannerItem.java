@@ -4,6 +4,7 @@
  */
 package gregtech.content.item;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.item.behavior.BehaviorCropnalyzer;
 import gregtech.content.item.behavior.BehaviorScanner;
@@ -59,39 +60,33 @@ public final class ScannerItem extends TechItem implements IItemEnergy {
     }
 
     @Override
-    public boolean isEnergyType(ItemStack stack, GregTechTags.Tag type) {
+    public boolean isEnergyType(ItemStack stack, EnergyType type) {
         return spec.debug() || type == null || type == GregTechTags.Energy.EU;
     }
 
     @Override
-    public long getEnergyCapacity(ItemStack stack, GregTechTags.Tag type) {
+    public long getEnergyCapacity(ItemStack stack, EnergyType type) {
         return isEnergyType(stack, type) ? spec.capacity() : 0;
     }
 
     @Override
-    public long getEnergyStored(ItemStack stack, GregTechTags.Tag type) {
+    public long getEnergyStored(ItemStack stack, EnergyType type) {
         return isEnergyType(stack, type) ? stored(stack) : 0;
     }
 
     @Override
-    public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyInjection(ItemStack stack, EnergyType type, long size) {
         return isEnergyType(stack, type) && spec.acceptsPacket(stack.getCount(), size);
     }
 
     @Override
-    public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyExtraction(ItemStack stack, EnergyType type, long size) {
         return spec.debug();
     }
 
     @Override
     public long doEnergyInjection(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         if (!isEnergyType(stack, type)) return 0;
         if (spec.debug()) return amount;
         long stored = stored(stack);
@@ -103,13 +98,7 @@ public final class ScannerItem extends TechItem implements IItemEnergy {
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         return spec.debug() ? amount : 0;
     }
 

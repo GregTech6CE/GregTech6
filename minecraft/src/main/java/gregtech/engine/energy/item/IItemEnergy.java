@@ -1,6 +1,6 @@
 package gregtech.engine.energy.item;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -13,23 +13,23 @@ public interface IItemEnergy {
         return stack;
     }
 
-    boolean isEnergyType(ItemStack stack, GregTechTags.Tag energyType);
+    boolean isEnergyType(ItemStack stack, EnergyType energyType);
 
     /** Theoretical capability, independent of current charge or free capacity. */
-    default boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
+    default boolean canEnergyInjection(ItemStack stack, EnergyType type, long size) {
         return stack.getCount() == 1 && size > 0 && isEnergyType(stack, type);
     }
 
-    default boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) {
+    default boolean canEnergyExtraction(ItemStack stack, EnergyType type, long size) {
         return canEnergyInjection(stack, type, size);
     }
 
-    long getEnergyCapacity(ItemStack stack, GregTechTags.Tag energyType);
+    long getEnergyCapacity(ItemStack stack, EnergyType energyType);
 
-    long getEnergyStored(ItemStack stack, GregTechTags.Tag energyType);
+    long getEnergyStored(ItemStack stack, EnergyType energyType);
 
     long doEnergyInjection(
-            GregTechTags.Tag energyType,
+            EnergyType energyType,
             ItemStack stack,
             long size,
             long amount,
@@ -38,7 +38,7 @@ public interface IItemEnergy {
             boolean doInject);
 
     long doEnergyExtraction(
-            GregTechTags.Tag energyType,
+            EnergyType energyType,
             ItemStack stack,
             long size,
             long amount,

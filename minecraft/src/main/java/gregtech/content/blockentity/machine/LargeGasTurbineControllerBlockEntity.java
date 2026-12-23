@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.recipe.FluidFuelBatch;
@@ -262,17 +263,17 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity im
     }
 
     @Override
-    public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_OUTPUT ? List.of(GregTechTags.Energy.RU) : List.of();
     }
 
     @Override
-    public boolean emitsPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public boolean emitsPortEnergy(MultiblockLayout.Role role, EnergyType type) {
         return role == MultiblockLayout.Role.ENERGY_OUTPUT && type == GregTechTags.Energy.RU;
     }
 
     @Override
-    public long portEnergyOutputSize(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    public long portEnergyOutputSize(MultiblockLayout.Role role, EnergyType type) {
         return emitsPortEnergy(role, type) ? grade().output() : 0;
     }
 
@@ -333,47 +334,47 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity im
     // Rotation exits the rear structural block, never directly from the front controller.
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return false;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of();
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? ruStored : type == GregTechTags.Energy.HU ? fuelEnergy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? grade().outputMaximum() : type == GregTechTags.Energy.HU ? grade().inputMaximum() : 0;
     }
     @Override

@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.data.GregTechTags;
-import gregtech.content.data.GregTechTags.Tag;
-import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.machine.AdjacentEnergyControl;
 import gregtech.engine.tool.GTToolHelper;
@@ -165,7 +165,7 @@ abstract class EnergyDeviceBehavior {
         return null;
     }
 
-    boolean acceptsInputType(Tag type) {
+    boolean acceptsInputType(EnergyType type) {
         return host.spec() != null && type == host.spec().inType();
     }
 
@@ -195,11 +195,11 @@ abstract class EnergyDeviceBehavior {
         return accepted;
     }
 
-    boolean acceptsOutputType(Tag type) {
+    boolean acceptsOutputType(EnergyType type) {
         return host.spec() != null && type == host.spec().outType();
     }
 
-    Collection<Tag> types() {
+    Collection<EnergyType> types() {
         var spec = host.spec();
         if (spec == null) return List.of();
         return spec.inType() == spec.outType() ? List.of(spec.outType()) : List.of(spec.inType(), spec.outType());
@@ -209,7 +209,7 @@ abstract class EnergyDeviceBehavior {
         return side == null || side != host.facing();
     }
 
-    boolean emitsTo(Tag type, @Nullable Direction side, boolean theoretical) {
+    boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return side == null || side == host.facing();
     }
 
@@ -221,40 +221,40 @@ abstract class EnergyDeviceBehavior {
         return host.effectiveOutputRate();
     }
 
-    long recommendedOutput(Tag type, @Nullable Direction side) {
+    long recommendedOutput(EnergyType type, @Nullable Direction side) {
         var spec = host.spec();
         return spec != null && type == spec.outType() ? outputRate() : 0;
     }
 
-    long minInput(Tag type, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeInputMin(host, type, side);
+    long minInput(EnergyType type, @Nullable Direction side) {
+        return EnergyBlock.defaultMinimum(host.getEnergySizeInputRecommended(type, side));
     }
 
-    long maxInput(Tag type, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeInputMax(host, type, side);
+    long maxInput(EnergyType type, @Nullable Direction side) {
+        return EnergyBlock.defaultMaximum(host.getEnergySizeInputRecommended(type, side));
     }
 
-    long minOutput(Tag type, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeOutputMin(host, type, side);
+    long minOutput(EnergyType type, @Nullable Direction side) {
+        return EnergyBlock.defaultMinimum(host.getEnergySizeOutputRecommended(type, side));
     }
 
-    long maxOutput(Tag type, @Nullable Direction side) {
-        return EnergyBlockDefaults.getEnergySizeOutputMax(host, type, side);
+    long maxOutput(EnergyType type, @Nullable Direction side) {
+        return EnergyBlock.defaultMaximum(host.getEnergySizeOutputRecommended(type, side));
     }
 
-    long demanded(Tag type, @Nullable Direction side, long size) {
+    long demanded(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
-    long offered(Tag type, @Nullable Direction side, long size) {
+    long offered(EnergyType type, @Nullable Direction side, long size) {
         return 0;
     }
 
-    long inject(Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
-    long extract(Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    long extract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         return 0;
     }
 
@@ -266,16 +266,16 @@ abstract class EnergyDeviceBehavior {
         return host.spec() == null ? 0 : host.spec().capacity();
     }
 
-    long energyStored(Tag type) {
+    long energyStored(EnergyType type) {
         var spec = host.spec();
         return spec != null && (type == spec.inType() || type == spec.outType()) ? host.bufferedInput : 0;
     }
 
-    long energyCapacity(Tag type) {
+    long energyCapacity(EnergyType type) {
         return capacity();
     }
 
-    Collection<Tag> capacitorTypes(@Nullable Direction side) {
+    Collection<EnergyType> capacitorTypes(@Nullable Direction side) {
         return host.defaultCapacitorTypes(side);
     }
 }

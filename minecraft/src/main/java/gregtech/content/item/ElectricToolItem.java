@@ -1,5 +1,6 @@
 package gregtech.content.item;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.*;
 import gregtech.content.tool.ElectricChainsawHarvest;
@@ -579,10 +580,10 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     // ── IItemEnergy ──────────────────────────────────────────────────────────
 
     @Override
-    public boolean isEnergyType(ItemStack stack, GregTechTags.Tag energyType) { return energyType == GregTechTags.Energy.EU; }
+    public boolean isEnergyType(ItemStack stack, EnergyType energyType) { return energyType == GregTechTags.Energy.EU; }
 
     @Override
-    public long getEnergyCapacity(ItemStack stack, GregTechTags.Tag energyType) {
+    public long getEnergyCapacity(ItemStack stack, EnergyType energyType) {
         if (energyType != GregTechTags.Energy.EU) return 0;
         return readEnergyCapacity(StackData.read(stack));
     }
@@ -596,7 +597,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     @Override
-    public long getEnergyStored(ItemStack stack, GregTechTags.Tag energyType) {
+    public long getEnergyStored(ItemStack stack, EnergyType energyType) {
         if (energyType != GregTechTags.Energy.EU) return 0;
         CompoundTag tag = StackData.read(stack);
         if (tag == null) return 0L;
@@ -607,7 +608,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         return tag != null && capacity > 0 ? Math.max(0L, Math.min(tag.getLong(KEY_CHARGE), capacity)) : 0L;
     }
 
-    @Override public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
+    @Override public boolean canEnergyInjection(ItemStack stack, EnergyType type, long size) {
         long voltage = GTVoltageTiers.tierVoltage(tier);
         return stack.getCount() == 1
                 && isEnergyType(stack, type)
@@ -615,10 +616,10 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                 && size >= voltage / 2
                 && size <= voltage * 2;
     }
-    @Override public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) { return false; }
+    @Override public boolean canEnergyExtraction(ItemStack stack, EnergyType type, long size) { return false; }
 
     @Override
-    public long doEnergyInjection(GregTechTags.Tag energyType, ItemStack stack, long size, long amount,
+    public long doEnergyInjection(EnergyType energyType, ItemStack stack, long size, long amount,
                                    Level level, BlockPos pos, boolean doInject) {
         if (amount <= 0 || size == Long.MIN_VALUE || !canEnergyInjection(stack,energyType,Math.abs(size))) return 0;
         size = Math.abs(size);
@@ -639,7 +640,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     @Override
-    public long doEnergyExtraction(GregTechTags.Tag energyType, ItemStack stack, long size, long amount,
+    public long doEnergyExtraction(EnergyType energyType, ItemStack stack, long size, long amount,
                                     Level level, BlockPos pos, boolean doExtract) {
         // GT6 EnergyStat.makeTool has mCanDecharge=false; use consumes energy internally.
         return 0;

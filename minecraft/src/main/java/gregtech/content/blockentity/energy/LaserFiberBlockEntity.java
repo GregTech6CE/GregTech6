@@ -1,10 +1,11 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.LaserPacketRouter;
 import java.util.*;
 import net.minecraft.core.*;
@@ -44,68 +45,68 @@ public final class LaserFiberBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return type == GregTechTags.Energy.LU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(GregTechTags.Energy.LU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.LU && connected(side);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return isEnergyAcceptingFrom(type, side, theoretical);
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.LU ? Long.MAX_VALUE : 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return getEnergySizeInputRecommended(type, side);
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return getEnergySizeInputRecommended(type, side);
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, Direction side) {
         return getEnergySizeInputRecommended(type, side);
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return isEnergyAcceptingFrom(type, side, false) ? Long.MAX_VALUE : 0;
     }
 
     @Override
     public synchronized long doEnergyInjection(
-            GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+            EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (level == null
                 || size == 0
                 || size == Long.MIN_VALUE
@@ -136,14 +137,12 @@ public final class LaserFiberBlockEntity extends GTEnergyBlockEntity {
                     }
 
                     public boolean accepts(BlockPos node, int direction) {
-                        var receiver = EnergyBlockViews.view(level.getBlockEntity(node));
-                        return receiver != null
+                        return level.getBlockEntity(node) instanceof EnergyBlock receiver
                                 && receiver.isEnergyAcceptingFrom(type, Direction.values()[direction], false);
                     }
 
                     public long inject(BlockPos node, int direction, long size, long amount, boolean execute) {
-                        var receiver = EnergyBlockViews.view(level.getBlockEntity(node));
-                        return receiver == null
+                        return !(level.getBlockEntity(node) instanceof EnergyBlock receiver)
                                 ? 0
                                 : receiver.doEnergyInjection(
                                         type, Direction.values()[direction], size, amount, execute);

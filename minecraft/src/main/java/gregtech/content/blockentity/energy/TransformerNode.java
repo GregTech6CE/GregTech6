@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ElectricTransformerBlock;
-import gregtech.content.data.GregTechTags.Tag;
 import gregtech.content.energy.ElectricTransformerControl;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
@@ -49,12 +49,12 @@ abstract class TransformerNode extends BufferedEnergyNode {
     }
 
     @Override
-    boolean acceptsPacket(Tag type, @Nullable Direction side) {
+    boolean acceptsPacket(EnergyType type, @Nullable Direction side) {
         return host.isEnergyAcceptingFrom(type, side, false);
     }
 
     @Override
-    long minInput(Tag type, @Nullable Direction side) {
+    long minInput(EnergyType type, @Nullable Direction side) {
         if (!acceptsInputType(type)) return super.minInput(type, side);
         var spec = host.spec();
         if (!inverted()) return spec.inputRate() <= 16 ? 1 : spec.inputRate() / 2;
@@ -63,7 +63,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
     }
 
     @Override
-    long maxInput(Tag type, @Nullable Direction side) {
+    long maxInput(EnergyType type, @Nullable Direction side) {
         if (!acceptsInputType(type)) return super.maxInput(type, side);
         var spec = host.spec();
         return inverted() ? Math.max(spec.inputRate(), spec.outputRate() * 8) : spec.inputRate() * 2;
@@ -73,7 +73,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
     void checkEnvironment(boolean hadOutput) {}
 
     @Override
-    long minOutput(Tag type, @Nullable Direction side) {
+    long minOutput(EnergyType type, @Nullable Direction side) {
         if (!acceptsOutputType(type)) return super.minOutput(type, side);
         var spec = host.spec();
         return inverted() ? Math.max(1, spec.inputRate() * 3 / 4) : Math.max(1, spec.outputRate() / 2);
@@ -132,12 +132,12 @@ abstract class TransformerNode extends BufferedEnergyNode {
         }
 
         @Override
-        boolean emitsTo(Tag type, @Nullable Direction side, boolean theoretical) {
+        boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
             return side == null || (inverted() ? side == host.facing() : side != host.facing());
         }
 
         @Override
-        boolean overloads(Tag type, @Nullable Direction side, long magnitude) {
+        boolean overloads(EnergyType type, @Nullable Direction side, long magnitude) {
             return magnitude > host.getEnergySizeInputMax(type, side);
         }
 
@@ -232,7 +232,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
         }
 
         @Override
-        boolean emitsTo(Tag type, @Nullable Direction side, boolean theoretical) {
+        boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
             return side == null || side == outputFace();
         }
 

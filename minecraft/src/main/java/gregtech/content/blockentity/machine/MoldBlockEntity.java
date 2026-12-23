@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.machine.MoldBlock;
@@ -826,48 +827,47 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     }
 
     @Override
-    public boolean isEnergyType(gregtech.content.data.GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == gregtech.content.data.GregTechTags.Energy.CU;
     }
 
     @Override
-    public java.util.Collection<gregtech.content.data.GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public java.util.Collection<EnergyType> getEnergyTypes(Direction side) {
         return java.util.List.of(gregtech.content.data.GregTechTags.Energy.CU);
     }
 
     @Override
-    public long getEnergySizeInputMin(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMin(EnergyType type, Direction side) {
         return 16;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 2048;
     }
 
     @Override
-    public long getEnergySizeInputMax(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputMax(EnergyType type, Direction side) {
         return Long.MAX_VALUE;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(gregtech.content.data.GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(gregtech.content.data.GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return isEnergyType(type, side, false) ? Math.max(0, temperature - 200) : 0;
     }
 
     @Override
-    public long doInject(
-            gregtech.content.data.GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyType(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         if (execute) {
             long packet = Math.abs(size);

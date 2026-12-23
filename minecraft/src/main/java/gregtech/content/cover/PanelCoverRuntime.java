@@ -1,7 +1,7 @@
 package gregtech.content.cover;
 
+import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.stack.StackData;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +83,7 @@ public final class PanelCoverRuntime {
     }
 
     private long[] energy(Direction side) {
-        if (host.coverOwner() instanceof IEnergyBlock energy) {
+        if (host.coverOwner() instanceof EnergyBlock energy) {
             var types = energy.getEnergyCapacitorTypes(side);
             if (!types.isEmpty()) {
                 var type = types.iterator().next();

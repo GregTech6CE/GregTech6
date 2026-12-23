@@ -9,13 +9,13 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.energy.EnergyBlockDefaults;
+import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
@@ -46,14 +46,6 @@ public final class AddonPlatformServices extends AddonPlatform {
 
     public static void bind() {
         AddonPlatform.bind(new AddonPlatformServices());
-    }
-
-    static GregTechTags.Tag tag(String energy) {
-        if (energy == null) throw new IllegalArgumentException("Missing energy type");
-        return GregTechTags.Energy.ALL.stream()
-                .filter(candidate -> candidate.getShortName().equalsIgnoreCase(energy))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown energy type: " + energy));
     }
 
     @Override
@@ -166,15 +158,17 @@ public final class AddonPlatformServices extends AddonPlatform {
     @Override
     public long inject(
             EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
-        return EnergyBlockDefaults.doEnergyInjection(
-                AddonEnergyAdapter.of(block), tag(energy.name()), side, size, amount, execute);
+        if (block instanceof IEnergyBlock nativeBlock)
+            return nativeBlock.doEnergyInjection(energy, side, size, amount, execute);
+        return EnergyBlockDefaults.doEnergyInjection(block, EnergyType.known(energy), side, size, amount, execute);
     }
 
     @Override
     public long extract(
             EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
-        return EnergyBlockDefaults.doEnergyExtraction(
-                AddonEnergyAdapter.of(block), tag(energy.name()), side, size, amount, execute);
+        if (block instanceof IEnergyBlock nativeBlock)
+            return nativeBlock.doEnergyExtraction(energy, side, size, amount, execute);
+        return EnergyBlockDefaults.doEnergyExtraction(block, EnergyType.known(energy), side, size, amount, execute);
     }
 
     @Override

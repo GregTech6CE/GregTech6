@@ -1,6 +1,6 @@
 package gregtech.engine.multiblock;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -27,23 +27,23 @@ public interface MultiblockPortOwner extends StructureController {
     default IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {
         return portFluidTank(role, tank);
     }
-    default Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) { return List.of(); }
+    default Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) { return List.of(); }
     /** Separate from emitting so a bidirectional role can use the same energy type both ways. */
-    default boolean acceptsPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    default boolean acceptsPortEnergy(MultiblockLayout.Role role, EnergyType type) {
         return portEnergyTypes(role).contains(type) && !emitsPortEnergy(role, type);
     }
-    default boolean emitsPortEnergy(MultiblockLayout.Role role,GregTechTags.Tag type) { return false; }
-    default long portEnergyOutputSize(MultiblockLayout.Role role,GregTechTags.Tag type) { return 0; }
-    default long portEnergyInputRecommended(MultiblockLayout.Role role,GregTechTags.Tag type) { return 512; }
-    default long portEnergyInputMin(MultiblockLayout.Role role,GregTechTags.Tag type) { return Math.max(1,portEnergyInputRecommended(role,type)/2); }
-    default long portEnergyInputMax(MultiblockLayout.Role role,GregTechTags.Tag type) { return portEnergyInputRecommended(role,type)*2; }
-    default long portEnergyStored(MultiblockLayout.Role role, GregTechTags.Tag type) { return 0; }
-    default long portEnergyCapacity(MultiblockLayout.Role role, GregTechTags.Tag type) { return 0; }
-    default long portEnergyDemanded(MultiblockLayout.Role role,GregTechTags.Tag type,long size) {
+    default boolean emitsPortEnergy(MultiblockLayout.Role role,EnergyType type) { return false; }
+    default long portEnergyOutputSize(MultiblockLayout.Role role,EnergyType type) { return 0; }
+    default long portEnergyInputRecommended(MultiblockLayout.Role role,EnergyType type) { return 512; }
+    default long portEnergyInputMin(MultiblockLayout.Role role,EnergyType type) { return Math.max(1,portEnergyInputRecommended(role,type)/2); }
+    default long portEnergyInputMax(MultiblockLayout.Role role,EnergyType type) { return portEnergyInputRecommended(role,type)*2; }
+    default long portEnergyStored(MultiblockLayout.Role role, EnergyType type) { return 0; }
+    default long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) { return 0; }
+    default long portEnergyDemanded(MultiblockLayout.Role role,EnergyType type,long size) {
         return size>0?Math.max(0,portEnergyCapacity(role,type)-portEnergyStored(role,type))/size:0;
     }
-    default long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type, long size, long amount, boolean execute) { return 0; }
-    default long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type, MachineFace face,
+    default long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) { return 0; }
+    default long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, MachineFace face,
                                   long size, long amount, boolean execute) {
         return injectPortEnergy(role, type, size, amount, execute);
     }

@@ -1,5 +1,6 @@
 package gregtech.engine.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GregTechTags;
 import java.util.Objects;
@@ -20,8 +21,8 @@ public record EnergyNodeSpec(
         GTMaterial material,
         Kind kind,
         String textureFolder,
-        GregTechTags.Tag inType,
-        GregTechTags.Tag outType,
+        EnergyType inType,
+        EnergyType outType,
         long inputRate,
         long outputRate,
         long capacity,
@@ -34,8 +35,8 @@ public record EnergyNodeSpec(
             GTMaterial material,
             Kind kind,
             String textureFolder,
-            GregTechTags.Tag inType,
-            GregTechTags.Tag outType,
+            EnergyType inType,
+            EnergyType outType,
             long inputRate,
             long outputRate,
             long capacity,
@@ -97,8 +98,8 @@ public record EnergyNodeSpec(
         private Kind kind;
         private DeviceType deviceType;
         private String texture;
-        private GregTechTags.Tag inputType;
-        private GregTechTags.Tag outputType;
+        private EnergyType inputType;
+        private EnergyType outputType;
         private long input;
         private long output;
         private long capacity;
@@ -125,13 +126,13 @@ public record EnergyNodeSpec(
             return this;
         }
 
-        public Builder input(GregTechTags.Tag type, long rate) {
+        public Builder input(EnergyType type, long rate) {
             inputType = type;
             input = rate;
             return this;
         }
 
-        public Builder output(GregTechTags.Tag type, long rate) {
+        public Builder output(EnergyType type, long rate) {
             outputType = type;
             output = rate;
             return this;
@@ -206,7 +207,7 @@ public record EnergyNodeSpec(
         }
 
         /** Resolve legacy naming conventions once, when binding an old-style specification. */
-        private static DeviceType fromLegacySpec(String id, Kind kind, GregTechTags.Tag inputType, int slots) {
+        private static DeviceType fromLegacySpec(String id, Kind kind, EnergyType inputType, int slots) {
             if (kind == Kind.MAGNET && (id.startsWith("electromagnet_") || id.startsWith("flux_magnet_")))
                 return MAGNET;
             if (kind == Kind.TURBINE && id.startsWith("steam_turbine_")) return STEAM_TURBINE;

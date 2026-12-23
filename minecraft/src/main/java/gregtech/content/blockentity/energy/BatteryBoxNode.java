@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.BatteryBoxBlock;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.energy.OriginalEnergyDeviceTooltipData;
 import gregtech.engine.energy.EnergyNodeSpec;
@@ -163,33 +163,33 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     }
 
     @Override
-    boolean emitsTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return (theoretical || energy.enabled()) && (side == null || side == host.facing());
     }
 
     @Override
-    long minInput(GregTechTags.Tag type, @Nullable Direction side) {
+    long minInput(EnergyType type, @Nullable Direction side) {
         return type == spec.inType() ? OriginalEnergyDeviceTooltipData.batteryInputMinimum(inputRate()) : 0;
     }
 
     @Override
-    long minOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long minOutput(EnergyType type, @Nullable Direction side) {
         return type == spec.outType() ? outputRate() : 0;
     }
 
     @Override
-    long maxOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long maxOutput(EnergyType type, @Nullable Direction side) {
         return type == spec.outType() ? outputRate() : 0;
     }
 
     @Override
-    long demanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    long demanded(EnergyType type, @Nullable Direction side, long size) {
         if (size == Long.MIN_VALUE || !host.isEnergyAcceptingFrom(type, side, false)) return 0;
         return energy.inject(Math.abs(size), Long.MAX_VALUE, false);
     }
 
     @Override
-    long inject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         if (size == Long.MIN_VALUE
                 || size == 0
                 || amount <= 0
@@ -225,17 +225,17 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
     }
 
     @Override
-    Collection<GregTechTags.Tag> capacitorTypes(@Nullable Direction side) {
+    Collection<EnergyType> capacitorTypes(@Nullable Direction side) {
         return List.of(spec.inType());
     }
 
     @Override
-    long energyStored(GregTechTags.Tag type) {
+    long energyStored(EnergyType type) {
         return type == spec.inType() ? energy.stored() : 0;
     }
 
     @Override
-    long energyCapacity(GregTechTags.Tag type) {
+    long energyCapacity(EnergyType type) {
         return type == spec.inType() ? energy.capacity() : 0;
     }
 

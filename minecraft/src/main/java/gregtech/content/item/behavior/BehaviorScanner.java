@@ -1,10 +1,10 @@
 package gregtech.content.item.behavior;
 
-import gregtech.engine.energy.IEnergyBlock;
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.data.BlockHarvestPolicy;
-import gregtech.content.data.GregTechTags;
 import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -127,23 +127,23 @@ public final class BehaviorScanner {
             }
 
             // WD — ITileEntityEnergy.
-            if (be instanceof IEnergyBlock energy) {
+            if (be instanceof EnergyBlock energy) {
                 cost += COST_PER_SECTION;
-                for (GregTechTags.Tag type : energy.getEnergyTypes(side)) {
+                for (EnergyType type : energy.getEnergyTypes(side)) {
                     lines.add("Input: " + energy.getEnergySizeInputMin(type, side) + " to "
-                            + energy.getEnergySizeInputMax(type, side) + type.getShortName());
+                            + energy.getEnergySizeInputMax(type, side) + type.name());
                     lines.add("Output: " + energy.getEnergySizeOutputMin(type, side) + " to "
-                            + energy.getEnergySizeOutputMax(type, side) + type.getShortName());
+                            + energy.getEnergySizeOutputMax(type, side) + type.name());
                 }
             }
             // WD — ITileEntityEnergyDataCapacitor.
-            if (be instanceof IEnergyBlock capacitor) {
+            if (be instanceof EnergyBlock capacitor) {
                 var capacitorTypes = capacitor.getEnergyCapacitorTypes(side);
                 if (!capacitorTypes.isEmpty()) {
                     cost += COST_PER_SECTION;
-                    for (GregTechTags.Tag type : capacitorTypes) {
+                    for (EnergyType type : capacitorTypes) {
                         lines.add("Stored: " + capacitor.getEnergyStored(type, side) + " of "
-                                + capacitor.getEnergyCapacity(type, side) + type.getShortName());
+                                + capacitor.getEnergyCapacity(type, side) + type.name());
                     }
                 }
             }

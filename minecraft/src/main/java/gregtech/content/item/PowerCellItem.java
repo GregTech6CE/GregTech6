@@ -2,6 +2,7 @@
  * Adapted from TileEntityBase09PowerCell and TileEntityBase08Battery. */
 package gregtech.content.item;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.PowerCellBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.ItemBatteryRules;
@@ -62,51 +63,39 @@ public final class PowerCellItem extends GTBlockItem implements IItemEnergy {
     }
 
     @Override
-    public boolean isEnergyType(ItemStack stack, GregTechTags.Tag type) {
+    public boolean isEnergyType(ItemStack stack, EnergyType type) {
         return type == GregTechTags.Energy.EU;
     }
 
     @Override
-    public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyInjection(ItemStack stack, EnergyType type, long size) {
         return false;
     }
 
     @Override
     public long doEnergyInjection(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         return 0;
     }
 
     @Override
-    public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyExtraction(ItemStack stack, EnergyType type, long size) {
         return isEnergyType(stack, type) && stack.getCount() == 1 && size >= 1 && size <= spec().voltage();
     }
 
     @Override
-    public long getEnergyCapacity(ItemStack stack, GregTechTags.Tag type) {
+    public long getEnergyCapacity(ItemStack stack, EnergyType type) {
         return isEnergyType(stack, type) ? spec().capacity() : 0;
     }
 
     @Override
-    public long getEnergyStored(ItemStack stack, GregTechTags.Tag type) {
+    public long getEnergyStored(ItemStack stack, EnergyType type) {
         return isEnergyType(stack, type) ? stored(stack) : 0;
     }
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         if (size == Long.MIN_VALUE || amount <= 0 || !canEnergyExtraction(stack, type, Math.abs(size))) return 0;
         long packet = Math.abs(size);
         long accepted = ItemBatteryRules.extractionPackets(stored(stack), spec().voltage(), packet, amount);

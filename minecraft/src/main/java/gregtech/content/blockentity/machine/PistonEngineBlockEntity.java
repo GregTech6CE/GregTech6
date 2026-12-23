@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
@@ -43,18 +44,18 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
     protected PistonEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
     @Override public FaceConfig defaultFaceConfig() { return FaceConfig.builder().energyIn(FaceConfig.BACK).energyOut(FaceConfig.FRONT).build(); }
     @Override protected FaceConfig resolvedFaceConfig() { return defaultFaceConfig(); }
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return type == inputEnergyType() && side == facing().getOpposite() && (theoretical || !pistonState.stopped());
     }
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    @Override public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.KU && side == facing();
     }
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) { return type == inputEnergyType() ? inputRate() : 0; }
-    @Override public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    @Override public long getEnergySizeInputRecommended(EnergyType type, Direction side) { return type == inputEnergyType() ? inputRate() : 0; }
+    @Override public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (!isEnergyAcceptingFrom(type, side, false)) return 0;
         return pistonState.accept(size, Long.MAX_VALUE, inputRate() * 2, false);
     }
-    @Override public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    @Override public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
         if (Math.abs(size) > inputRate() * 2) {
             if (execute) gregtech.engine.energy.MachineOverload.apply(this, Math.abs(size), type);
@@ -68,10 +69,10 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
         return accepted;
     }
     // A piston emits during its own tick. Extraction must not duplicate that emission.
-    @Override public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) { return 0; }
-    @Override public long doExtract(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) { return 0; }
-    @Override public long getEnergyStored(GregTechTags.Tag type, Direction side) { return type == inputEnergyType() ? pistonState.energy() : 0; }
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) { return type == inputEnergyType() ? inputRate() * 2 : 0; }
+    @Override public long getEnergyOffered(EnergyType type, Direction side, long size) { return 0; }
+    @Override public long doExtract(EnergyType type, Direction side, long size, long amount, boolean execute) { return 0; }
+    @Override public long getEnergyStored(EnergyType type, Direction side) { return type == inputEnergyType() ? pistonState.energy() : 0; }
+    @Override public long getEnergyCapacity(EnergyType type, Direction side) { return type == inputEnergyType() ? inputRate() * 2 : 0; }
     @Override
     protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
         if (inputEnergyType() != GregTechTags.Energy.RF || side == null || side != facing().getOpposite()) {
@@ -98,7 +99,7 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity impl
     }
     public net.minecraft.network.chat.Component statusDescription() {
         return net.minecraft.network.chat.Component.translatable("message.gt6ce.engine.piston.status",
-                pistonState.mode() + 1, operatingInput(), inputEnergyType().getShortName(), operatingOutput(),
+                pistonState.mode() + 1, operatingInput(), inputEnergyType().name(), operatingOutput(),
                 net.minecraft.network.chat.Component.translatable("message.gt6ce.engine.piston."
                         + (pistonState.stopped() ? "stopped" : pistonState.active() ? "running" : "idle")));
     }

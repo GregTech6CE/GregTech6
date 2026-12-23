@@ -1,7 +1,7 @@
 package gregtech.content.item;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ChemicalBatteryBlock;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.stack.StackCompat;
@@ -56,22 +56,22 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
     }
 
     @Override
-    public boolean isEnergyType(ItemStack s, GregTechTags.Tag type) {
+    public boolean isEnergyType(ItemStack s, EnergyType type) {
         return type == spec().energyType();
     }
 
     @Override
-    public long getEnergyCapacity(ItemStack s, GregTechTags.Tag type) {
+    public long getEnergyCapacity(ItemStack s, EnergyType type) {
         return isEnergyType(s, type) ? spec().capacity() : 0;
     }
 
     @Override
-    public long getEnergyStored(ItemStack s, GregTechTags.Tag type) {
+    public long getEnergyStored(ItemStack s, EnergyType type) {
         return isEnergyType(s, type) ? stored(s) : 0;
     }
 
     @Override
-    public boolean canEnergyInjection(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyInjection(ItemStack stack, EnergyType type, long size) {
         return isEnergyType(stack, type)
                 && stack.getCount() == 1
                 && size >= spec().minimumPacket()
@@ -79,11 +79,11 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
     }
 
     @Override
-    public boolean canEnergyExtraction(ItemStack stack, GregTechTags.Tag type, long size) {
+    public boolean canEnergyExtraction(ItemStack stack, EnergyType type, long size) {
         return canEnergyInjection(stack, type, size);
     }
 
-    private long packet(ItemStack s, GregTechTags.Tag type, long size, long amount) {
+    private long packet(ItemStack s, EnergyType type, long size, long amount) {
         if (!isEnergyType(s, type) || s.getCount() != 1 || amount < 1 || size == Long.MIN_VALUE) return 0;
         size = Math.abs(size);
         return size >= spec().minimumPacket() && size <= spec().maximumPacket() ? size : 0;
@@ -91,13 +91,7 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
 
     @Override
     public long doEnergyInjection(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         long packet = packet(stack, type, size, amount), stored = stored(stack);
         if (packet == 0 || stored >= spec().capacity()) return 0;
         // GT6 accepts the final packet even when it does not completely fit; excess is discarded.
@@ -109,13 +103,7 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag type,
-            ItemStack stack,
-            long size,
-            long amount,
-            Level level,
-            BlockPos pos,
-            boolean execute) {
+            EnergyType type, ItemStack stack, long size, long amount, Level level, BlockPos pos, boolean execute) {
         long packet = packet(stack, type, size, amount);
         if (packet == 0) return 0;
         long accepted = gregtech.content.energy.ItemBatteryRules.extractionPackets(
@@ -148,7 +136,7 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
                 spec().capacity(),
                 spec().minimumPacket(),
                 spec().maximumPacket(),
-                spec().energyType().getShortName(),
+                spec().energyType().name(),
                 tip);
         tip.add(Component.translatable("tooltip.gt6ce.chemical_battery.place")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));

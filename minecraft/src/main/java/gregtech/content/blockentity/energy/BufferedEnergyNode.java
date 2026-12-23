@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.data.GregTechTags;
-import gregtech.content.data.GregTechTags.Tag;
 import gregtech.engine.energy.EnergyPackets;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
@@ -58,25 +58,25 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
         }
     }
 
-    boolean acceptsPacket(Tag type, @Nullable Direction side) {
+    boolean acceptsPacket(EnergyType type, @Nullable Direction side) {
         return acceptsInputType(type);
     }
 
-    boolean overloads(Tag type, @Nullable Direction side, long magnitude) {
+    boolean overloads(EnergyType type, @Nullable Direction side, long magnitude) {
         return false;
     }
 
     void recordInput(long size) {}
 
     @Override
-    long demanded(Tag type, @Nullable Direction side, long size) {
+    long demanded(EnergyType type, @Nullable Direction side, long size) {
         long magnitude = EnergyPackets.magnitude(size, type == GregTechTags.Energy.RU);
         if (magnitude == 0 || !acceptsPacket(type, side)) return 0;
         return Math.max(0, capacity() - host.bufferedInput) / magnitude;
     }
 
     @Override
-    long inject(Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         long magnitude = EnergyPackets.magnitude(size, type == GregTechTags.Energy.RU);
         if (amount <= 0 || magnitude == 0 || !acceptsPacket(type, side)) return 0;
         if (overloads(type, side, magnitude)) {
@@ -155,14 +155,14 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
         }
 
         @Override
-        long offered(Tag type, @Nullable Direction side, long size) {
+        long offered(EnergyType type, @Nullable Direction side, long size) {
             if (!acceptsOutputType(type) || size <= 0) return 0;
             long available = availableOutputPackets();
             return Math.min(available, available * outputRate() / size);
         }
 
         @Override
-        long extract(Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+        long extract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
             if (!acceptsOutputType(type) || amount <= 0 || size <= 0) return 0;
             long available = availableOutputPackets();
             if (available <= 0) return 0;
@@ -205,7 +205,7 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
         }
 
         @Override
-        long inject(Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+        long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
             return turbine.inject(type, side, size, amount, execute);
         }
 
@@ -244,17 +244,17 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
         }
 
         @Override
-        boolean acceptsPacket(Tag type, @Nullable Direction side) {
+        boolean acceptsPacket(EnergyType type, @Nullable Direction side) {
             return host.isEnergyAcceptingFrom(type, side, false);
         }
 
         @Override
-        boolean overloads(Tag type, @Nullable Direction side, long magnitude) {
+        boolean overloads(EnergyType type, @Nullable Direction side, long magnitude) {
             return magnitude > host.getEnergySizeInputMax(type, side);
         }
 
         @Override
-        boolean emitsTo(Tag type, @Nullable Direction side, boolean theoretical) {
+        boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
             return side == null || side.getAxis() == host.facing().getAxis();
         }
     }

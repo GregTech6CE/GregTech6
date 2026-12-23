@@ -1,10 +1,10 @@
 package gregtech.content.block.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.content.block.GTBlock;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.tool.*;
 import gregtech.engine.transport.PlacementClickContext;
 import javax.annotation.Nullable;
@@ -76,8 +76,7 @@ public final class LaserFiberBlock extends GTBlock
     }
 
     private static boolean canConnectEnergyEndpoint(Level level, BlockPos neighbor, Direction faceOfNeighbor) {
-        var energy = EnergyBlockViews.view(level.getBlockEntity(neighbor));
-        return energy != null
+        return level.getBlockEntity(neighbor) instanceof EnergyBlock energy
                 && (energy.isEnergyAcceptingFrom(GregTechTags.Energy.LU, faceOfNeighbor, true)
                         || energy.isEnergyEmittingTo(GregTechTags.Energy.LU, faceOfNeighbor, true));
     }

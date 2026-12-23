@@ -3,6 +3,7 @@
  * TileEntityBase11Motor/Bipolar, TE_Behavior_Energy_Stats/Converter/Active_Trinary. */
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
@@ -40,7 +41,7 @@ public final class OriginalRotaryConverter {
         return (int) units(10000, input, output, false);
     }
 
-    public static float overloadPower(long packet, GregTechTags.Tag type) {
+    public static float overloadPower(long packet, EnergyType type) {
         if (!GregTechTags.Energy.ALL_EXPLODING.contains(type)) return 0.1F;
         long magnitude = packet == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(packet), voltage = 8;
         for (int tier = 0; tier < 16; tier++, voltage *= 4) if (magnitude <= voltage) return tier;

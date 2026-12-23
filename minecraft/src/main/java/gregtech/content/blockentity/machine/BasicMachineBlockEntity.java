@@ -1,6 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.GregTechConfig;
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.sensor.CompressionSensorSource;
@@ -18,9 +20,7 @@ import gregtech.content.item.behavior.ItemBehaviors;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.machine.OriginalBasicMachineRules;
 import gregtech.content.recipe.AutocraftingRecipes;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.FaceConfig;
-import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.fluid.FluidTankGT;
@@ -194,7 +194,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     public boolean isEnergyInsufficient() { return energyPort.insufficient(level); }
 
     @Override
-    public void onInsufficientEnergy(GregTechTags.Tag type, @Nullable Direction side) {
+    public void onInsufficientEnergy(EnergyType type, @Nullable Direction side) {
         if (!usesAuxiliaryInput(type, side)) energyPort.recordInsufficient(level);
     }
 
@@ -508,7 +508,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         for (int dir = 0; dir <= 5; dir++) {
             if (!FaceConfig.has(faceConfig.energyInputs(), dir)) continue;
             Direction side = relativeToAbsolute(dir);
-            IEnergyBlock source = energySource(level, pos, side, type);
+            EnergyBlock source = energySource(level, pos, side, type);
             if (source == null) continue;
             long offered = source.getEnergyOffered(type, side.getOpposite(), size);
             if (offered <= 0) continue;
@@ -526,7 +526,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         for (int dir = 0; dir <= 5; dir++) {
             if (!FaceConfig.has(auxiliary.faceMask(), dir)) continue;
             Direction side = relativeToAbsolute(dir);
-            IEnergyBlock source = energySource(level, pos, side, auxTag);
+            EnergyBlock source = energySource(level, pos, side, auxTag);
             if (source == null) continue;
             long offered = source.getEnergyOffered(auxTag, side.getOpposite(), auxSize);
             if (offered <= 0) continue;
@@ -541,13 +541,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     @Nullable
-    private IEnergyBlock energySource(Level level, BlockPos pos, Direction side, GregTechTags.Tag type) {
+    private EnergyBlock energySource(Level level, BlockPos pos, Direction side, EnergyType type) {
         BlockPos neighbor = pos.relative(side);
         if (!level.hasChunkAt(neighbor)) return null;
         BlockEntity entity = level.getBlockEntity(neighbor);
         if (entity instanceof BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
-        IEnergyBlock source = EnergyBlockViews.view(entity);
-        return source != null && source.isEnergyEmittingTo(type, side.getOpposite(), false) ? source : null;
+        return entity instanceof EnergyBlock source && source.isEnergyEmittingTo(type, side.getOpposite(), false) ? source : null;
     }
 
     // Machine control
@@ -919,34 +918,34 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     // Energy access
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return energyPort.isEnergyType(this, energyType, side, emitting);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return energyPort.getEnergyTypes(this, side);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         if (!isEnergyType(energyType, side, false) || (!theoretical && covers.stopped())) return false;
         if (side == null) return true;
-        return (spec.energyType().equalsIgnoreCase(energyType.getShortName())
+        return (spec.energyTag() == energyType
                 && FaceConfig.has(faceConfig.energyInputs(), relativeDir(side)))
                 || usesAuxiliaryInput(energyType, side);
     }
 
     /** Disjoint faces distinguish two inputs of the same type; unsided calls retain auxiliary priority. */
     @Override
-    public boolean usesAuxiliaryInput(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public boolean usesAuxiliaryInput(EnergyType energyType, @Nullable Direction side) {
         var auxiliary = spec == null ? null : spec.auxiliaryEnergy();
         return auxiliary != null && auxiliary.type() == energyType
                 && (side == null || FaceConfig.has(auxiliary.faceMask(), relativeDir(side)));
     }
 
     @Override
-    public GregTechTags.@Nullable Tag auxiliaryTag() {
+    public @Nullable EnergyType auxiliaryTag() {
         var auxiliary = spec == null ? null : spec.auxiliaryEnergy();
         return auxiliary == null ? null : auxiliary.type();
     }
@@ -955,66 +954,66 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     @Override public void markEnergyDataChanged() { markMachineDataChanged(); }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return energyPort.isEnergyEmittingTo(this, energyType, side, theoretical);
     }
 
     @Override
-    public long doInject(GregTechTags.Tag energyType, @Nullable Direction side,
+    public long doInject(EnergyType energyType, @Nullable Direction side,
                          long size, long amount, boolean doInject) {
         return energyPort.doInject(this, energyType, side, size, amount, doInject);
     }
 
     /** Original root overload policy, shared by EU, RU, KU and other machine inputs. */
     @Override
-    public void overloadEnergy(long size, GregTechTags.Tag energyType) {
+    public void overloadEnergy(long size, EnergyType energyType) {
         energyPort.recordOverload(level);
         MachineOverload.apply(this, size, energyType);
     }
 
     @Override
-    public long doExtract(GregTechTags.Tag energyType, @Nullable Direction side,
+    public long doExtract(EnergyType energyType, @Nullable Direction side,
                            long size, long amount, boolean doExtract) {
         return energyPort.doExtract(this, energyType, side, size, amount, doExtract);
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return energyPort.getEnergyDemanded(this, energyType, side, size);
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return energyPort.getEnergyOffered(this, energyType, side, size);
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeInputRecommended(this, energyType, side);
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeInputMin(this, energyType, side);
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeInputMax(this, energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeOutputRecommended(this, energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeOutputMin(this, energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return energyPort.getEnergySizeOutputMax(this, energyType, side);
     }
 

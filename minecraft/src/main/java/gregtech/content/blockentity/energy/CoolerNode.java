@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyTransfer;
@@ -23,17 +24,17 @@ final class CoolerNode extends OriginalConverterNode {
     }
 
     @Override
-    boolean acceptsOutputType(GregTechTags.Tag type) {
+    boolean acceptsOutputType(EnergyType type) {
         return type == host.spec().outType() || type == GregTechTags.Energy.HU;
     }
 
     @Override
-    Collection<GregTechTags.Tag> types() {
+    Collection<EnergyType> types() {
         return List.of(host.spec().inType(), host.spec().outType(), GregTechTags.Energy.HU);
     }
 
     @Override
-    boolean emitsTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return side == null
                 || side
                         == (type == host.spec().outType()

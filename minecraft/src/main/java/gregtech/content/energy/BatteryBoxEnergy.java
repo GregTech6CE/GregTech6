@@ -1,5 +1,6 @@
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.BatteryBoxState;
 import gregtech.engine.energy.item.IItemEnergy;
@@ -21,11 +22,11 @@ public final class BatteryBoxEnergy {
         this(inventory, voltage, GregTechTags.Energy.EU);
     }
 
-    public BatteryBoxEnergy(List<ItemStack> inventory, long voltage, GregTechTags.Tag type) {
+    public BatteryBoxEnergy(List<ItemStack> inventory, long voltage, EnergyType type) {
         this(inventory, voltage, type, () -> {});
     }
 
-    public BatteryBoxEnergy(List<ItemStack> inventory, long voltage, GregTechTags.Tag type, Runnable changed) {
+    public BatteryBoxEnergy(List<ItemStack> inventory, long voltage, EnergyType type, Runnable changed) {
         this.changed = changed;
         // Resolve each stack by its slot on every call, so replacements do not leave a stale item reference.
         var slots = java.util.stream.IntStream.range(0, inventory.size())
@@ -87,7 +88,7 @@ public final class BatteryBoxEnergy {
         return accepts(stack, GregTechTags.Energy.EU);
     }
 
-    public static boolean accepts(ItemStack stack, GregTechTags.Tag type) {
+    public static boolean accepts(ItemStack stack, EnergyType type) {
         return !stack.isEmpty() && stack.getItem() instanceof IItemEnergy energy && energy.isEnergyType(stack, type);
     }
 

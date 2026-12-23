@@ -2,6 +2,7 @@
  * MultiTileEntityMagicFieldAbsorber, adapted to the shared modern energy boundary. */
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.*;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.MagicFieldAbsorberBlock;
@@ -79,52 +80,52 @@ public final class MagicFieldAbsorberBlockEntity extends GTEnergyBlockEntity imp
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return emitting && GregTechTags.Energy.ALL_GT.contains(type);
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return GregTechTags.Energy.ALL_GT;
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return (side == null || side == outputSide()) && isEnergyType(type, side, true);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return 0;
     } // Push only; no duplicate pull generation.
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return output == null ? 64 : output.amount();
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMin(EnergyType type, Direction side) {
         return getEnergySizeOutputRecommended(type, side);
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputMax(EnergyType type, Direction side) {
         return getEnergySizeOutputRecommended(type, side);
     }
 

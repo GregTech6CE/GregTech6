@@ -1,5 +1,6 @@
 package gregtech.content.data;
 
+import gregtech.api.energy.EnergyType;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.Set;
 
 /**
  * Tag definitions from GT6 {@code gregapi.data.TD}.
- * {@link Energy} holds all GregTech energy types ({@link Tag}  - GT6 {@code TagData}).
+ * {@link Energy} groups the public energy types and preserves their GT6 tag metadata.
  */
 public class GregTechTags {
     protected GregTechTags() {}
@@ -57,12 +58,6 @@ public class GregTechTags {
 
     private static Tag tag(String field, String id, String display) {
         Tag t = new Tag(id, display);
-        REGISTRY.put(field, t);
-        return t;
-    }
-
-    private static Tag energyTag(String field, String id, String shortName, String longName) {
-        Tag t = new Tag(id, longName, shortName);
         REGISTRY.put(field, t);
         return t;
     }
@@ -121,53 +116,75 @@ public class GregTechTags {
     public static final class Energy {
         private Energy() {}
 
-        public static final Tag ELECTRICITY = energyTag("ELECTRICITY", "ENERGY.ELECTRICITY", "EU", "Electric Energy");
-        public static final Tag KINETIC_ROTATION =
-                energyTag("KINETIC_ROTATION", "ENERGY.KINETIC_ROTATION", "RU", "Rotation Energy");
-        public static final Tag KINETIC_PUSH = energyTag("KINETIC_PUSH", "ENERGY.KINETIC_PUSH", "KU", "Kinetic Energy");
-        public static final Tag HEAT = energyTag("HEAT", "ENERGY.HEAT", "HU", "Heat Energy");
-        public static final Tag CRYO = energyTag("CRYO", "ENERGY.CRYO", "CU", "Cryo Energy");
-        public static final Tag LIGHT = energyTag("LIGHT", "ENERGY.LIGHT", "LU", "Light Energy");
-        public static final Tag MAGNETIC = energyTag("MAGNETIC", "ENERGY.MAGNETIC", "MU", "Magnetic Energy");
-        public static final Tag NEUTRON = energyTag("NEUTRON", "ENERGY.NEUTRON", "NU", "Neutron Energy");
-        public static final Tag QUANTUM = energyTag("QUANTUM", "ENERGY.QUANTUM", "QU", "Quantum Energy");
-        public static final Tag TIME = energyTag("TIME", "ENERGY.TIME", "TU", "Time");
-        public static final Tag REDSTONE_FLUX =
-                energyTag("REDSTONE_FLUX", "ENERGY.REDSTONE_FLUX", "RF", "Redstone Flux");
-        public static final Tag MINECRAFT_JOULES =
-                energyTag("MINECRAFT_JOULES", "ENERGY.MINECRAFT_JOULES", "MJ", "Minecraft Joules");
-        public static final Tag STEAM = energyTag("STEAM", "ENERGY.STEAM", "Steam", "Steam");
-        public static final Tag AIR = energyTag("AIR", "ENERGY.AIR", "AU", "Air Pressure");
-        public static final Tag VIS_ORDO = energyTag("VIS_ORDO", "ENERGY.VIS_ORDO", "Ordo", "Ordo Vis");
-        public static final Tag VIS_AER = energyTag("VIS_AER", "ENERGY.VIS_AER", "Aer", "Aer Vis");
-        public static final Tag VIS_AQUA = energyTag("VIS_AQUA", "ENERGY.VIS_AQUA", "Aqua", "Aqua Vis");
-        public static final Tag VIS_TERRA = energyTag("VIS_TERRA", "ENERGY.VIS_TERRA", "Terra", "Terra Vis");
-        public static final Tag VIS_IGNIS = energyTag("VIS_IGNIS", "ENERGY.VIS_IGNIS", "Ignis", "Ignis Vis");
-        public static final Tag VIS_PERDITIO =
-                energyTag("VIS_PERDITIO", "ENERGY.VIS_PERDITIO", "Perditio", "Perditio Vis");
+        private static final Map<EnergyType, Tag> TAGS = new LinkedHashMap<>();
 
-        /** GT6-style short aliases (same Tag instance). */
-        public static final Tag EU = ELECTRICITY;
+        private static EnergyType energyTag(String field, String id, EnergyType type, String display) {
+            Tag tag = new Tag(id, display, type.name());
+            REGISTRY.put(field, tag);
+            TAGS.put(type, tag);
+            return type;
+        }
 
-        public static final Tag RU = KINETIC_ROTATION;
-        public static final Tag KU = KINETIC_PUSH;
-        public static final Tag HU = HEAT;
-        public static final Tag CU = CRYO;
-        public static final Tag LU = LIGHT;
-        public static final Tag MU = MAGNETIC;
-        public static final Tag NU = NEUTRON;
-        public static final Tag QU = QUANTUM;
-        public static final Tag TU = TIME;
-        public static final Tag TICK = TIME;
-        public static final Tag RF = REDSTONE_FLUX;
-        public static final Tag MJ = MINECRAFT_JOULES;
-        public static final Tag AU = AIR;
+        /** Original GT6 id used by saved settings and translation keys, not the short packet unit. */
+        public static String id(EnergyType type) {
+            return TAGS.get(type).getId();
+        }
+
+        public static final EnergyType ELECTRICITY =
+                energyTag("ELECTRICITY", "ENERGY.ELECTRICITY", EnergyType.EU, "Electric Energy");
+        public static final EnergyType KINETIC_ROTATION =
+                energyTag("KINETIC_ROTATION", "ENERGY.KINETIC_ROTATION", EnergyType.RU, "Rotation Energy");
+        public static final EnergyType KINETIC_PUSH =
+                energyTag("KINETIC_PUSH", "ENERGY.KINETIC_PUSH", EnergyType.KU, "Kinetic Energy");
+        public static final EnergyType HEAT = energyTag("HEAT", "ENERGY.HEAT", EnergyType.HU, "Heat Energy");
+        public static final EnergyType CRYO = energyTag("CRYO", "ENERGY.CRYO", EnergyType.CU, "Cryo Energy");
+        public static final EnergyType LIGHT = energyTag("LIGHT", "ENERGY.LIGHT", EnergyType.LU, "Light Energy");
+        public static final EnergyType MAGNETIC =
+                energyTag("MAGNETIC", "ENERGY.MAGNETIC", EnergyType.MU, "Magnetic Energy");
+        public static final EnergyType NEUTRON =
+                energyTag("NEUTRON", "ENERGY.NEUTRON", EnergyType.NU, "Neutron Energy");
+        public static final EnergyType QUANTUM =
+                energyTag("QUANTUM", "ENERGY.QUANTUM", EnergyType.QU, "Quantum Energy");
+        public static final EnergyType TIME = energyTag("TIME", "ENERGY.TIME", EnergyType.TU, "Time");
+        public static final EnergyType REDSTONE_FLUX =
+                energyTag("REDSTONE_FLUX", "ENERGY.REDSTONE_FLUX", EnergyType.RF, "Redstone Flux");
+        public static final EnergyType MINECRAFT_JOULES =
+                energyTag("MINECRAFT_JOULES", "ENERGY.MINECRAFT_JOULES", EnergyType.MJ, "Minecraft Joules");
+        public static final EnergyType STEAM = energyTag("STEAM", "ENERGY.STEAM", EnergyType.STEAM, "Steam");
+        public static final EnergyType AIR = energyTag("AIR", "ENERGY.AIR", EnergyType.AU, "Air Pressure");
+        public static final EnergyType VIS_ORDO = energyTag("VIS_ORDO", "ENERGY.VIS_ORDO", EnergyType.ORDO, "Ordo Vis");
+        public static final EnergyType VIS_AER = energyTag("VIS_AER", "ENERGY.VIS_AER", EnergyType.AER, "Aer Vis");
+        public static final EnergyType VIS_AQUA = energyTag("VIS_AQUA", "ENERGY.VIS_AQUA", EnergyType.AQUA, "Aqua Vis");
+        public static final EnergyType VIS_TERRA =
+                energyTag("VIS_TERRA", "ENERGY.VIS_TERRA", EnergyType.TERRA, "Terra Vis");
+        public static final EnergyType VIS_IGNIS =
+                energyTag("VIS_IGNIS", "ENERGY.VIS_IGNIS", EnergyType.IGNIS, "Ignis Vis");
+        public static final EnergyType VIS_PERDITIO =
+                energyTag("VIS_PERDITIO", "ENERGY.VIS_PERDITIO", EnergyType.PERDITIO, "Perditio Vis");
+
+        /** GT6-style short aliases (same instance). */
+        public static final EnergyType EU = ELECTRICITY;
+
+        public static final EnergyType RU = KINETIC_ROTATION;
+        public static final EnergyType KU = KINETIC_PUSH;
+        public static final EnergyType HU = HEAT;
+        public static final EnergyType CU = CRYO;
+        public static final EnergyType LU = LIGHT;
+        public static final EnergyType MU = MAGNETIC;
+        public static final EnergyType NU = NEUTRON;
+        public static final EnergyType QU = QUANTUM;
+        public static final EnergyType TU = TIME;
+        public static final EnergyType TICK = TIME;
+        public static final EnergyType RF = REDSTONE_FLUX;
+        public static final EnergyType MJ = MINECRAFT_JOULES;
+        public static final EnergyType AU = AIR;
         /** Community/wiki name for {@link #STEAM} (2 L/t Steam  - 1 EU). */
-        public static final Tag SU = STEAM;
+        public static final EnergyType SU = STEAM;
 
-        public static final List<Tag> VIS = List.of(VIS_ORDO, VIS_AER, VIS_AQUA, VIS_TERRA, VIS_IGNIS, VIS_PERDITIO);
+        public static final List<EnergyType> VIS =
+                List.of(VIS_ORDO, VIS_AER, VIS_AQUA, VIS_TERRA, VIS_IGNIS, VIS_PERDITIO);
 
-        public static final List<Tag> ALL = List.of(
+        public static final List<EnergyType> ALL = List.of(
                 VIS_ORDO,
                 VIS_AER,
                 VIS_AQUA,
@@ -189,52 +206,50 @@ public class GregTechTags {
                 NU,
                 TU);
 
-        public static final List<Tag> ALL_RF = List.of(MJ, RF, KU);
+        public static final List<EnergyType> ALL_RF = List.of(MJ, RF, KU);
 
-        public static final List<Tag> ALL_EU = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, CU);
+        public static final List<EnergyType> ALL_EU = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, CU);
 
         /** Energy types actively used by GT6 machines (excludes RF/MJ/Steam compat tags). */
-        public static final List<Tag> ALL_GT = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, CU, TU);
+        public static final List<EnergyType> ALL_GT = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, CU, TU);
 
-        public static final List<Tag> ALL_KINETIC = List.of(KU, RU);
+        public static final List<EnergyType> ALL_KINETIC = List.of(KU, RU);
 
-        public static final List<Tag> ALL_ELECTRIC = List.of(EU);
+        public static final List<EnergyType> ALL_ELECTRIC = List.of(EU);
 
-        public static final List<Tag> ALL_NEGATIVE_ALLOWED = List.of(AU, QU, MU, KU, RU, EU);
+        public static final List<EnergyType> ALL_NEGATIVE_ALLOWED = List.of(AU, QU, MU, KU, RU, EU);
 
-        public static final List<Tag> ALL_WEAK_TO_WATER = List.of(EU, HU, CU);
+        public static final List<EnergyType> ALL_WEAK_TO_WATER = List.of(EU, HU, CU);
 
-        public static final List<Tag> ALL_WEAK_TO_THUNDER = List.of(EU);
+        public static final List<EnergyType> ALL_WEAK_TO_THUNDER = List.of(EU);
 
-        public static final List<Tag> ALL_WEAK_TO_FIRE = List.of(EU, CU);
+        public static final List<EnergyType> ALL_WEAK_TO_FIRE = List.of(EU, CU);
 
-        public static final List<Tag> ALL_HOT_COLD = List.of(HU, CU, VIS_IGNIS);
+        public static final List<EnergyType> ALL_HOT_COLD = List.of(HU, CU, VIS_IGNIS);
 
-        public static final List<Tag> ALL_COMSUMPTION_LIMITED =
+        public static final List<EnergyType> ALL_COMSUMPTION_LIMITED =
                 List.of(EU, RF, VIS_ORDO, VIS_AER, VIS_AQUA, VIS_TERRA, VIS_IGNIS, VIS_PERDITIO);
 
-        public static final List<Tag> ALL_EXPLODING = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, MJ, STEAM);
+        public static final List<EnergyType> ALL_EXPLODING = List.of(AU, QU, MU, LU, KU, RU, EU, HU, NU, MJ, STEAM);
 
-        public static final List<Tag> ALL_ALTERNATING = List.of(KU);
+        public static final List<EnergyType> ALL_ALTERNATING = List.of(KU);
 
-        public static final List<Tag> ALL_SIZE_IRRELEVANT = List.of(
+        public static final List<EnergyType> ALL_SIZE_IRRELEVANT = List.of(
                 VIS_ORDO, VIS_AER, VIS_AQUA, VIS_TERRA, VIS_IGNIS, VIS_PERDITIO, STEAM, MJ, RF, HU, CU, NU, QU, TU);
 
-        private static final Set<Tag> SIZE_IRRELEVANT = Set.copyOf(ALL_SIZE_IRRELEVANT);
+        private static final Set<EnergyType> SIZE_IRRELEVANT = Set.copyOf(ALL_SIZE_IRRELEVANT);
 
-        public static boolean isSizeIrrelevant(Tag energyType) {
+        public static boolean isSizeIrrelevant(EnergyType energyType) {
             return SIZE_IRRELEVANT.contains(energyType);
         }
 
-        public static Tag byId(String id) {
+        public static EnergyType byId(String id) {
             if (id == null) {
                 return null;
             }
-            String key = id.toUpperCase();
-            for (Tag tag : ALL) {
-                if (tag.getId().equals(key)) {
-                    return tag;
-                }
+            String key = id.toUpperCase(java.util.Locale.ROOT);
+            for (EnergyType type : ALL) {
+                if (id(type).equals(key)) return type;
             }
             return null;
         }

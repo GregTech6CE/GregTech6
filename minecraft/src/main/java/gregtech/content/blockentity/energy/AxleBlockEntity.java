@@ -1,12 +1,13 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.content.block.energy.AxleBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTAxles;
 import gregtech.engine.energy.AxleSpec;
-import gregtech.engine.energy.EnergyBlockViews;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.energy.IEnergyConductor;
@@ -14,6 +15,7 @@ import gregtech.engine.transport.PipeConnections;
 import gregtech.platform.ModelValues;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -132,8 +134,7 @@ public class AxleBlockEntity extends GTBlockEntity
     }
 
     private static boolean canConnectTo(BlockEntity entity, Direction side) {
-        IEnergyBlock energy = EnergyBlockViews.view(entity);
-        return energy != null
+        return entity instanceof EnergyBlock energy
                 && (energy.isEnergyAcceptingFrom(GregTechTags.Energy.RU, side, true)
                         || energy.isEnergyEmittingTo(GregTechTags.Energy.RU, side, true));
     }
@@ -226,17 +227,17 @@ public class AxleBlockEntity extends GTBlockEntity
     // --- IEnergyBlock ---
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return energyType == GregTechTags.Energy.RU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        return GregTechTags.Energy.RU.asList();
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        return List.of(EnergyType.RU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return energyType == GregTechTags.Energy.RU
                 && !isRemoved()
                 && side != null
@@ -245,13 +246,13 @@ public class AxleBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return isEnergyAcceptingFrom(energyType, side, theoretical);
     }
 
     @Override
     public long doEnergyInjection(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (level == null
                 || level.isClientSide
                 || size == 0
@@ -262,48 +263,48 @@ public class AxleBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return maxSpeed();
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return maxSpeed();
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return maxSpeed();
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return maxSpeed();
     }
 
@@ -416,22 +417,22 @@ public class AxleBlockEntity extends GTBlockEntity
     // --- IEnergyConductor ---
 
     @Override
-    public boolean isEnergyConducting(GregTechTags.Tag energyType) {
+    public boolean isEnergyConducting(EnergyType energyType) {
         return energyType == GregTechTags.Energy.RU;
     }
 
     @Override
-    public long getEnergyMaxSize(GregTechTags.Tag energyType) {
+    public long getEnergyMaxSize(EnergyType energyType) {
         return energyType == GregTechTags.Energy.RU ? maxSpeed() : 0;
     }
 
     @Override
-    public long getEnergyMaxPackets(GregTechTags.Tag energyType) {
+    public long getEnergyMaxPackets(EnergyType energyType) {
         return energyType == GregTechTags.Energy.RU ? maxPower() : 0;
     }
 
     @Override
-    public long getEnergyLossPerMeter(GregTechTags.Tag energyType) {
+    public long getEnergyLossPerMeter(EnergyType energyType) {
         return energyType == GregTechTags.Energy.RU ? lossPerBlock() : 0;
     }
 

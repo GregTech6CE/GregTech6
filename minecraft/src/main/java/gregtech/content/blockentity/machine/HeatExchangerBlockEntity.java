@@ -2,6 +2,7 @@
  * MultiTileEntityGeneratorHotFluid: buffered fuel, top HU and front cooled fluid. */
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.*;
 import gregtech.engine.recipe.Recipe;
@@ -156,17 +157,17 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
     protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
         return this;
     }
-    @Override public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) { return emitting && type == GregTechTags.Energy.HU; }
-    @Override public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) { return (side == null || side == Direction.UP) && super.isEnergyEmittingTo(type, side, theoretical); }
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) { return List.of(GregTechTags.Energy.HU); }
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) { return 0; }
-    @Override public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) { return settings.rate(); }
-    @Override public long getEnergySizeOutputMin(GregTechTags.Tag type, Direction side) { return settings.rate(); }
-    @Override public long getEnergySizeOutputMax(GregTechTags.Tag type, Direction side) { return settings.rate(); }
-    @Override public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) { return Math.min(settings.rate(), heat); }
-    @Override public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) { return 0; }
-    @Override public long getEnergyStored(GregTechTags.Tag type, Direction side) { return type == GregTechTags.Energy.HU ? heat : 0; }
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, Direction side) { return type == GregTechTags.Energy.HU ? settings.bufferTarget() : 0; }
+    @Override public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) { return emitting && type == GregTechTags.Energy.HU; }
+    @Override public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) { return (side == null || side == Direction.UP) && super.isEnergyEmittingTo(type, side, theoretical); }
+    @Override public Collection<EnergyType> getEnergyTypes(Direction side) { return List.of(GregTechTags.Energy.HU); }
+    @Override public long getEnergySizeInputRecommended(EnergyType type, Direction side) { return 0; }
+    @Override public long getEnergySizeOutputRecommended(EnergyType type, Direction side) { return settings.rate(); }
+    @Override public long getEnergySizeOutputMin(EnergyType type, Direction side) { return settings.rate(); }
+    @Override public long getEnergySizeOutputMax(EnergyType type, Direction side) { return settings.rate(); }
+    @Override public long getEnergyOffered(EnergyType type, Direction side, long size) { return Math.min(settings.rate(), heat); }
+    @Override public long getEnergyDemanded(EnergyType type, Direction side, long size) { return 0; }
+    @Override public long getEnergyStored(EnergyType type, Direction side) { return type == GregTechTags.Energy.HU ? heat : 0; }
+    @Override public long getEnergyCapacity(EnergyType type, Direction side) { return type == GregTechTags.Energy.HU ? settings.bufferTarget() : 0; }
     @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         var input = new CompoundTag(); var output = new CompoundTag();

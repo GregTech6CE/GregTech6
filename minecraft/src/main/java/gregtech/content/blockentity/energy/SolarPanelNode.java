@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.SolarPanelBlock;
-import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.energy.SolarPanelEnergy;
@@ -68,17 +68,17 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
     }
 
     @Override
-    Collection<GregTechTags.Tag> capacitorTypes(@Nullable Direction side) {
+    Collection<EnergyType> capacitorTypes(@Nullable Direction side) {
         return List.of();
     }
 
     @Override
-    long energyCapacity(GregTechTags.Tag type) {
+    long energyCapacity(EnergyType type) {
         return 0;
     }
 
     @Override
-    long energyStored(GregTechTags.Tag type) {
+    long energyStored(EnergyType type) {
         return 0;
     }
 
@@ -108,33 +108,33 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
     }
 
     @Override
-    boolean acceptsInputType(GregTechTags.Tag type) {
+    boolean acceptsInputType(EnergyType type) {
         return false;
     }
 
     @Override
-    boolean emitsTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return (side == null || side == host.facing())
                 && (theoretical || side == null || !host.panels().shuttered(side));
     }
 
     @Override
-    long minOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long minOutput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().outType() ? host.spec().outputRate() / 8 : 0;
     }
 
     @Override
-    long maxOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long maxOutput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().outType() ? host.spec().outputRate() : 0;
     }
 
     @Override
-    long offered(GregTechTags.Tag type, @Nullable Direction side, long packetSize) {
+    long offered(EnergyType type, @Nullable Direction side, long packetSize) {
         return host.isEnergyEmittingTo(type, side, false) ? energy.energy() : 0;
     }
 
     @Override
-    long extract(GregTechTags.Tag type, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
+    long extract(EnergyType type, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
         if (!host.isEnergyEmittingTo(type, side, false)) return 0;
         long extracted = energy.extract(packetSize, packetCount, execute);
         if (execute && extracted > 0) host.setChanged();

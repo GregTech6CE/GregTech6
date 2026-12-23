@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.machine.FurnaceFuelHelper;
 import gregtech.engine.machine.MachineSpec;
@@ -14,6 +15,7 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -395,22 +397,22 @@ private void tickServer() {
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return emitting && energyType == GregTechTags.Energy.HU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        return GregTechTags.Energy.HU.asList();
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        return List.of(EnergyType.HU);
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return side == Direction.UP && super.isEnergyEmittingTo(energyType, side, theoretical);
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         if (energyType != GregTechTags.Energy.HU || side != Direction.UP || !burning) {
             return 0;
         }
@@ -418,27 +420,27 @@ private void tickServer() {
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return energyType == GregTechTags.Energy.HU ? spec.outputRate() : 0;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return getEnergySizeOutputRecommended(energyType, side);
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return getEnergySizeOutputRecommended(energyType, side);
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 

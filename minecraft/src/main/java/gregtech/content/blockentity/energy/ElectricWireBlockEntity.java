@@ -1,5 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.blockentity.GTBlockEntity;
@@ -14,6 +16,7 @@ import gregtech.engine.energy.WireSpec;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.platform.ModelValues;
 import java.util.Collection;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -161,14 +164,11 @@ public class ElectricWireBlockEntity extends GTBlockEntity
                     level.setBlockAndUpdate(
                             neighborPos, neighborState.setValue(ElectricWireBlock.propFor(clickedFace), true));
                 }
-            } else if (be != null) {
-                var endpoint = gregtech.engine.energy.EnergyBlockViews.view(be);
-                if (endpoint != null
-                        && (endpoint.isEnergyAcceptingFrom(GregTechTags.Energy.EU, clickedFace, true)
-                                || endpoint.isEnergyEmittingTo(GregTechTags.Energy.EU, clickedFace, true))) {
-                    BlockState state = getBlockState();
-                    level.setBlockAndUpdate(worldPosition, state.setValue(ElectricWireBlock.propFor(toNeighbor), true));
-                }
+            } else if (be instanceof EnergyBlock endpoint
+                    && (endpoint.isEnergyAcceptingFrom(EnergyType.EU, clickedFace, true)
+                            || endpoint.isEnergyEmittingTo(EnergyType.EU, clickedFace, true))) {
+                BlockState state = getBlockState();
+                level.setBlockAndUpdate(worldPosition, state.setValue(ElectricWireBlock.propFor(toNeighbor), true));
             }
         }
 
@@ -198,17 +198,17 @@ public class ElectricWireBlockEntity extends GTBlockEntity
     // --- IEnergyBlock ---
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag energyType, @Nullable Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return energyType == GregTechTags.Energy.EU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
-        return GregTechTags.Energy.EU.asList();
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+        return List.of(EnergyType.EU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return energyType == GregTechTags.Energy.EU
                 && !isRemoved()
                 && side != null
@@ -216,13 +216,13 @@ public class ElectricWireBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag energyType, @Nullable Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return isEnergyAcceptingFrom(energyType, side, theoretical);
     }
 
     @Override
     public long doEnergyInjection(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (level == null
                 || level.isClientSide
                 || size == 0
@@ -235,48 +235,48 @@ public class ElectricWireBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
     public long doEnergyExtraction(
-            GregTechTags.Tag energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag energyType, @Nullable Direction side, long size) {
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputMin(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return voltage();
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return voltage();
     }
 
     @Override
-    public long getEnergySizeInputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return voltage();
     }
 
     @Override
-    public long getEnergySizeOutputMax(GregTechTags.Tag energyType, @Nullable Direction side) {
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return voltage();
     }
 
@@ -347,22 +347,22 @@ public class ElectricWireBlockEntity extends GTBlockEntity
     // --- IEnergyConductor ---
 
     @Override
-    public boolean isEnergyConducting(GregTechTags.Tag energyType) {
+    public boolean isEnergyConducting(EnergyType energyType) {
         return energyType == GregTechTags.Energy.EU;
     }
 
     @Override
-    public long getEnergyMaxSize(GregTechTags.Tag energyType) {
+    public long getEnergyMaxSize(EnergyType energyType) {
         return energyType == GregTechTags.Energy.EU ? voltage() : 0;
     }
 
     @Override
-    public long getEnergyMaxPackets(GregTechTags.Tag energyType) {
+    public long getEnergyMaxPackets(EnergyType energyType) {
         return energyType == GregTechTags.Energy.EU ? amperage() : 0;
     }
 
     @Override
-    public long getEnergyLossPerMeter(GregTechTags.Tag energyType) {
+    public long getEnergyLossPerMeter(EnergyType energyType) {
         return energyType == GregTechTags.Energy.EU ? lossPerBlock() : 0;
     }
     // ── Client model data (dynamic pipe model neighbor sizes) ───────────────

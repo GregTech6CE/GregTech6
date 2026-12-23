@@ -2,12 +2,13 @@
  * MultiTileEntityMagicFieldAbsorber: trophy selection and alternating KU packets. */
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 
 public final class MagicFieldAbsorberRules {
     private MagicFieldAbsorberRules() {}
 
-    public record Output(GregTechTags.Tag type, long amount) {
+    public record Output(EnergyType type, long amount) {
         public long packetSize(long tick) {
             if (GregTechTags.Energy.isSizeIrrelevant(type)) return 1;
             return type == GregTechTags.Energy.KU && tick % 128 < 64 ? -amount : amount;

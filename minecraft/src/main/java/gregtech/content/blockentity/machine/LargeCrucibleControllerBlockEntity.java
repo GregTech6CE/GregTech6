@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
@@ -190,54 +191,54 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     @Override public IFluidHandler portFluids(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ITEM_FLUID_IO ? fluids : null;
     }
-    @Override public Collection<GregTechTags.Tag> portEnergyTypes(MultiblockLayout.Role role) {
+    @Override public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_INPUT
                 ? List.of(GregTechTags.Energy.HU, GregTechTags.Energy.KU, GregTechTags.Energy.CU) : List.of();
     }
-    @Override public long portEnergyInputRecommended(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    @Override public long portEnergyInputRecommended(MultiblockLayout.Role role, EnergyType type) {
         return role == MultiblockLayout.Role.ENERGY_INPUT && accepts(type) ? 2048 : 0;
     }
-    @Override public long portEnergyInputMin(MultiblockLayout.Role role, GregTechTags.Tag type) { return accepts(type) ? 1 : 0; }
-    @Override public long portEnergyInputMax(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    @Override public long portEnergyInputMin(MultiblockLayout.Role role, EnergyType type) { return accepts(type) ? 1 : 0; }
+    @Override public long portEnergyInputMax(MultiblockLayout.Role role, EnergyType type) {
         return accepts(type) ? Long.MAX_VALUE : 0;
     }
-    @Override public long portEnergyStored(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    @Override public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
         return type == GregTechTags.Energy.HU ? getEnergyBuffer() : 0;
     }
-    @Override public long portEnergyCapacity(MultiblockLayout.Role role, GregTechTags.Tag type) {
+    @Override public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
         return accepts(type) ? Long.MAX_VALUE : 0;
     }
-    @Override public long injectPortEnergy(MultiblockLayout.Role role, GregTechTags.Tag type,
+    @Override public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type,
                                             long size, long amount, boolean execute) {
         return role == MultiblockLayout.Role.ENERGY_INPUT ? doInject(type, null, size, amount, execute) : 0;
     }
 
-    private static boolean accepts(GregTechTags.Tag type) {
+    private static boolean accepts(EnergyType type) {
         return type == GregTechTags.Energy.HU || type == GregTechTags.Energy.KU || type == GregTechTags.Energy.CU;
     }
-    @Override public boolean isEnergyType(GregTechTags.Tag type, @Nullable Direction side, boolean emitting) {
+    @Override public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
         return !emitting && accepts(type);
     }
-    @Override public Collection<GregTechTags.Tag> getEnergyTypes(@Nullable Direction side) {
+    @Override public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return List.of(GregTechTags.Energy.HU, GregTechTags.Energy.KU, GregTechTags.Energy.CU);
     }
-    @Override public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    @Override public boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return accepts(type) && (side == Direction.DOWN || side == null) && (theoretical || isStructureOk());
     }
     @Override public boolean hasEnergySurface(@Nullable Direction side) { return side == Direction.DOWN; }
-    @Override public long getEnergySizeInputMin(GregTechTags.Tag type, @Nullable Direction side) { return accepts(type) ? 1 : 0; }
-    @Override public long getEnergySizeInputRecommended(GregTechTags.Tag type, @Nullable Direction side) { return accepts(type) ? 2048 : 0; }
-    @Override public long getEnergySizeInputMax(GregTechTags.Tag type, @Nullable Direction side) { return accepts(type) ? Long.MAX_VALUE : 0; }
-    @Override public long getEnergyDemanded(GregTechTags.Tag type, @Nullable Direction side, long size) {
+    @Override public long getEnergySizeInputMin(EnergyType type, @Nullable Direction side) { return accepts(type) ? 1 : 0; }
+    @Override public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) { return accepts(type) ? 2048 : 0; }
+    @Override public long getEnergySizeInputMax(EnergyType type, @Nullable Direction side) { return accepts(type) ? Long.MAX_VALUE : 0; }
+    @Override public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         return accepts(type) && size > 0 ? Long.MAX_VALUE - getEnergyBuffer() : 0;
     }
-    @Override public long getEnergyStored(GregTechTags.Tag type, @Nullable Direction side) {
+    @Override public long getEnergyStored(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.HU ? getEnergyBuffer() : 0;
     }
-    @Override public long getEnergyCapacity(GregTechTags.Tag type, @Nullable Direction side) {
+    @Override public long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
         return accepts(type) ? Long.MAX_VALUE : 0;
     }
-    @Override public long doInject(GregTechTags.Tag type, @Nullable Direction side, long size, long amount, boolean execute) {
+    @Override public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         if (!accepts(type) || size <= 0 || amount <= 0 || !isStructureOk()) return 0;
         if (execute) {
             long units = size > Long.MAX_VALUE / amount ? Long.MAX_VALUE : size * amount;

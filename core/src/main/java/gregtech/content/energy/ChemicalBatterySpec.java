@@ -1,5 +1,6 @@
 package gregtech.content.energy;
 
+import gregtech.api.energy.EnergyType;
 import java.util.*;
 
 /** GT6 Loader_MultiTileEntities 14000..14044: five chemistries, ULV through EV. */
@@ -8,7 +9,7 @@ public record ChemicalBatterySpec(Chemistry chemistry, int tier) implements Port
         return chemistry.color;
     }
 
-    public gregtech.content.data.GregTechTags.Tag energyType() {
+    public EnergyType energyType() {
         return gregtech.content.data.GregTechTags.Energy.EU;
     }
 

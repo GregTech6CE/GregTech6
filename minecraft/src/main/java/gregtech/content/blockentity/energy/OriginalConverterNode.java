@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.energy.OriginalMotorBlock;
 import gregtech.content.block.energy.RotaryConverterBlock;
@@ -128,28 +129,27 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
     }
 
     @Override
-    long minInput(GregTechTags.Tag type, @Nullable Direction side) {
+    long minInput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().inType() ? OriginalRotaryConverter.inputMinimum(host.spec()) : 0;
     }
 
     @Override
-    long maxInput(GregTechTags.Tag type, @Nullable Direction side) {
+    long maxInput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().inType() ? inputRate() * 2 : 0;
     }
 
     @Override
-    long minOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long minOutput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().outType() ? outputRate() / 2 : 0;
     }
 
     @Override
-    long maxOutput(GregTechTags.Tag type, @Nullable Direction side) {
+    long maxOutput(EnergyType type, @Nullable Direction side) {
         return type == host.spec().outType() ? outputRate() * 2 : 0;
     }
 
     @Override
-    long inject(
-            GregTechTags.Tag energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
+    long inject(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
         if (!host.isEnergyAcceptingFrom(energyType, side, false)) return 0;
         var injection = state.inject(host.bufferedInput, packetSize, packetCount, execute);
         if (execute) {

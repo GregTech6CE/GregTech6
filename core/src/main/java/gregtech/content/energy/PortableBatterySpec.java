@@ -1,6 +1,6 @@
 package gregtech.content.energy;
 
-import gregtech.content.data.GregTechTags;
+import gregtech.api.energy.EnergyType;
 
 /** Shared passive battery contract, used by chemical cells and GT6 energy crystals. */
 public interface PortableBatterySpec {
@@ -28,7 +28,7 @@ public interface PortableBatterySpec {
 
     int color();
 
-    GregTechTags.Tag energyType();
+    EnergyType energyType();
 
     default boolean barIndicator() {
         return true;

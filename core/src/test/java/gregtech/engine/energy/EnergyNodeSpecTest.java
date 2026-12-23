@@ -6,9 +6,12 @@ import static gregtech.content.data.GregTechTags.Energy.RF;
 import static gregtech.content.data.GregTechTags.Energy.RU;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.energy.EnergyType;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.CrystalChargerDefinitions;
 import gregtech.content.energy.GearboxCatalog;
 import gregtech.content.energy.OriginalAdjacentEnergyRules;
@@ -26,6 +29,17 @@ final class EnergyNodeSpecTest {
     @BeforeAll
     static void initializeMaterials() {
         MaterialTestFixture.ensureInitialized();
+    }
+
+    @Test
+    void publicEnergyTypesKeepTheirOriginalTagIds() {
+        assertEquals("ENERGY.HEAT", GregTechTags.Energy.id(EnergyType.HU));
+        assertSame(EnergyType.EU, GregTechTags.Energy.byId("energy.electricity"));
+        assertEquals("EU", GregTechTags.allTags().get("ELECTRICITY").getShortName());
+        for (EnergyType type : GregTechTags.Energy.ALL) {
+            assertSame(EnergyType.known(type.name()), type);
+            assertSame(type, GregTechTags.Energy.byId(GregTechTags.Energy.id(type)));
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.*;
@@ -136,47 +137,47 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return emitting && type == GregTechTags.Energy.EU;
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return List.of(GregTechTags.Energy.EU);
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return false;
     }
 
     @Override
-    public boolean isEnergyEmittingTo(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.EU && (side == null || side == Direction.DOWN) && (theoretical || isStructureOk());
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return 0;
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? PACKET : 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         return 0;
     }
 
     @Override
-    public long getEnergyOffered(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyOffered(EnergyType type, Direction side, long size) {
         return size == PACKET && isEnergyEmittingTo(type, side, false) ? Math.min(16, energy / size) : 0;
     }
 
     @Override
-    public long doExtract(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doExtract(EnergyType type, Direction side, long size, long amount, boolean execute) {
         long packets = Math.max(0, Math.min(amount, getEnergyOffered(type, side, size)));
         if (execute && packets > 0) {
             energy -= packets * size;
@@ -186,12 +187,12 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? energy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? ENERGY_CAPACITY : 0;
     }
     @Override

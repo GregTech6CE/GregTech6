@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.*;
@@ -26,27 +27,27 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
     }
 
     @Override
-    public boolean isEnergyType(GregTechTags.Tag type, Direction side, boolean emitting) {
+    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == GregTechTags.Energy.RU && (side == null || side == front());
     }
 
     @Override
-    public Collection<GregTechTags.Tag> getEnergyTypes(Direction side) {
+    public Collection<EnergyType> getEnergyTypes(Direction side) {
         return side == null || side == front() ? List.of(GregTechTags.Energy.RU) : List.of();
     }
 
     @Override
-    public boolean isEnergyAcceptingFrom(GregTechTags.Tag type, Direction side, boolean theoretical) {
+    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return isEnergyType(type, side, false) && (theoretical || !stopped && !overloaded && isStructureOk());
     }
 
     @Override
-    public long getEnergySizeInputRecommended(GregTechTags.Tag type, Direction side) {
+    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? grade().input() : 0;
     }
 
     @Override
-    public long getEnergyDemanded(GregTechTags.Tag type, Direction side, long size) {
+    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (size == Long.MIN_VALUE) return 0;
         size = Math.abs(size);
         return isEnergyAcceptingFrom(type, side, false) && size >= grade().input() / 2 && size <= grade().inputMaximum()
@@ -56,12 +57,12 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
 
     @Override
     public synchronized long doEnergyInjection(
-            GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+            EnergyType type, Direction side, long size, long amount, boolean execute) {
         return doInject(type, side, size, amount, execute);
     }
 
     @Override
-    public long doInject(GregTechTags.Tag type, Direction side, long size, long amount, boolean execute) {
+    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (amount <= 0 || size == Long.MIN_VALUE || !isEnergyAcceptingFrom(type, side, false)) return 0;
         size = Math.abs(size);
         if (size < grade().input() / 2) return 0;
@@ -79,12 +80,12 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
     }
 
     @Override
-    public long getEnergyStored(GregTechTags.Tag type, Direction side) {
+    public long getEnergyStored(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? energy : 0;
     }
 
     @Override
-    public long getEnergyCapacity(GregTechTags.Tag type, Direction side) {
+    public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.RU ? grade().inputMaximum() : 0;
     }
 

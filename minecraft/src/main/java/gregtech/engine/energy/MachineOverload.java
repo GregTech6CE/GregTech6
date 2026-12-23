@@ -3,6 +3,7 @@
 package gregtech.engine.energy;
 
 import gregtech.GregTechConfig;
+import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.OriginalRotaryConverter;
 import net.minecraft.sounds.SoundEvents;
@@ -18,14 +19,14 @@ public final class MachineOverload {
 
     public static void apply(BlockEntity machine, long size, String energy) {
         var type = GregTechTags.Energy.ALL.stream()
-                .filter(tag -> tag.getShortName().equalsIgnoreCase(energy)
-                        || tag.getId().equals(energy))
+                .filter(tag -> tag.name().equalsIgnoreCase(energy)
+                        || GregTechTags.Energy.id(tag).equals(energy))
                 .findFirst()
                 .orElse(null);
         apply(machine, size, type);
     }
 
-    public static void apply(BlockEntity machine, long size, GregTechTags.Tag type) {
+    public static void apply(BlockEntity machine, long size, EnergyType type) {
         var level = machine.getLevel();
         if (level == null || level.isClientSide) return;
         var pos = machine.getBlockPos();
@@ -37,11 +38,7 @@ public final class MachineOverload {
         boolean kinetic = type != null && GregTechTags.Energy.ALL_KINETIC.contains(type);
         var sound = kinetic ? SoundEvents.ITEM_BREAK : gregtech.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE);
         level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 1);
-        LOGGER.warn(
-                "Machine overcharged at {} with {} {}",
-                pos,
-                size,
-                type == null ? "unknown energy" : type.getShortName());
+        LOGGER.warn("Machine overcharged at {} with {} {}", pos, size, type == null ? "unknown energy" : type.name());
     }
 
     /** Direct source explode(), also used by the automatic hammer's deliberate overload exception. */

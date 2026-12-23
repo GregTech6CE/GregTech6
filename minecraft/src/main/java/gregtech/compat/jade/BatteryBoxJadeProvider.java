@@ -35,7 +35,7 @@ public enum BatteryBoxJadeProvider implements IServerDataProvider<BlockAccessor>
         var control = node.machineControl(null);
         data.putBoolean("enabled", control.enabled());
         data.putBoolean("running", control.running());
-        data.putString("unit", spec.outType().getShortName());
+        data.putString("unit", spec.outType().name());
         data.putLongArray("input", new long[] {
             node.getEnergySizeInputRecommended(spec.inType(), null),
             node.getEnergySizeInputMin(spec.inType(), null),

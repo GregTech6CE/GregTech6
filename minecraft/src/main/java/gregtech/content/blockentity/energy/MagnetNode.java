@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.MagnetMachineBlock;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.OriginalRotaryConverter;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyTransfer;
@@ -56,7 +56,7 @@ final class MagnetNode extends OriginalConverterNode {
     }
 
     @Override
-    boolean emitsTo(GregTechTags.Tag type, @Nullable Direction side, boolean theoretical) {
+    boolean emitsTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
         return side == null || side.getAxis() == host.facing().getAxis();
     }
 

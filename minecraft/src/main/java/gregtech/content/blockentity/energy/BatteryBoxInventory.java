@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.content.cover.ComponentCoverAccess;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.energy.EnergyNodeSpec;
@@ -32,7 +32,7 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 /** The menu, automation and energy transfer all see the same fixed battery slots. */
 final class BatteryBoxInventory implements IItemHandlerModifiable {
     private final EnergyNodeBlockEntity host;
-    private final GregTechTags.Tag energyType;
+    private final EnergyType energyType;
     final NonNullList<ItemStack> batteries;
     private boolean detached;
 
@@ -42,7 +42,7 @@ final class BatteryBoxInventory implements IItemHandlerModifiable {
         batteries = NonNullList.withSize(spec.batterySlots(), ItemStack.EMPTY);
     }
 
-    static long capacityOf(ItemStack stack, GregTechTags.Tag type) {
+    static long capacityOf(ItemStack stack, EnergyType type) {
         if (!BatteryBoxEnergy.accepts(stack, type)) return 0;
         return ((IItemEnergy) stack.getItem()).getEnergyCapacity(stack, type);
     }

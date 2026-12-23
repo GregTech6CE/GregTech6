@@ -2,8 +2,8 @@
  * LGPL-3.0-or-later. Adapted from ITileEntityAdjacentOnOff and BasicMachine source requests. */
 package gregtech.engine.machine;
 
-import gregtech.content.data.GregTechTags;
-import gregtech.engine.energy.IEnergyBlock;
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -16,11 +16,11 @@ public interface AdjacentEnergyControl {
         AdjacentEnergyControl adjacentEnergyControl();
     }
 
-    static void update(BlockEntity source, GregTechTags.Tag type, Direction outputFace, boolean enabled) {
+    static void update(BlockEntity source, EnergyType type, Direction outputFace, boolean enabled) {
         if (source == null
                 || source.isRemoved()
                 || !(source instanceof Provider provider)
-                || !(source instanceof IEnergyBlock energy)
+                || !(source instanceof EnergyBlock energy)
                 || !energy.isEnergyEmittingTo(type, outputFace, true)) return;
         var control = provider.adjacentEnergyControl();
         if (control != null) control.setAdjacentEnabled(enabled);
