@@ -292,6 +292,10 @@ public final class Mc {
         return Blocks.SHORT_GRASS;
     }
 
+    public static boolean isCrafterBlock(BlockState state) {
+        return state.is(Blocks.CRAFTER);
+    }
+
     public static boolean canShearsHarvest(ItemStack stack) {
         return stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST);
     }
@@ -423,6 +427,10 @@ public final class Mc {
 
     public static Block shortGrassBlock() {
         return Blocks.GRASS;
+    }
+
+    public static boolean isCrafterBlock(BlockState state) {
+        return false;
     }
 
     public static boolean canShearsHarvest(ItemStack stack) {

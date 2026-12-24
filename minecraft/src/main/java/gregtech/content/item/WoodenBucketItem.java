@@ -11,7 +11,6 @@ import gregtech.content.tool.WoodenBucketCatalog.Content;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -192,26 +191,14 @@ public final class WoodenBucketItem extends TechItem {
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
-    public IFluidHandlerItem handler(ItemStack stack) {
+    @Override
+    public IFluidHandlerItem createFluidHandler(ItemStack stack) {
         return new Handler(stack);
     }
 
-//? if <1.21.1 {
-    @Override
-    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, net.minecraft.nbt.CompoundTag tag) {
-        return new net.minecraftforge.common.capabilities.ICapabilityProvider() {
-            private final net.minecraftforge.common.util.LazyOptional<IFluidHandlerItem> handler =
-                    net.minecraftforge.common.util.LazyOptional.of(() -> WoodenBucketItem.this.handler(stack));
-
-            @Override
-            public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
-                    net.minecraftforge.common.capabilities.Capability<T> capability, Direction side) {
-                return capability == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM
-                        ? handler.cast() : net.minecraftforge.common.util.LazyOptional.empty();
-            }
-        };
+    public IFluidHandlerItem handler(ItemStack stack) {
+        return createFluidHandler(stack);
     }
-//?}
 
     private final class Handler implements IFluidHandlerItem {
         private ItemStack container;
