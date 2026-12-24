@@ -32,14 +32,7 @@ public final class ComponentCoverFallbackRenderer {
     private ComponentCoverFallbackRenderer() {}
 
     public static void receive(gregtech.network.PacketSyncComponentCovers packet) {
-        var level = Minecraft.getInstance().level;
-        if (level == null || !level.hasChunkAt(packet.pos())) return;
-        var owner = level.getBlockEntity(packet.pos());
-        var packetType = packet.entityTypeId();
-        if (owner != null
-                && packetType.equals(
-                        net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(owner.getType())))
-            ComponentCoverFallback.read(owner, packet.tag(), level.registryAccess());
+        packet.apply(Minecraft.getInstance().level);
     }
 
     public static void render(PoseStack pose, Vec3 camera, Frustum frustum) {

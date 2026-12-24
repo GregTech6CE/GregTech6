@@ -32,21 +32,20 @@ public final class StructureLayoutSyncTests {
         var clientbound = Optional.of(PacketFlow.CLIENTBOUND);
         var server = List.of(
                 new NegotiableNetworkComponent(
-                        PacketSyncComponentCovers.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false),
+                        PacketSyncComponentCovers.ID, MachinePayloads.PROTOCOL, clientbound, false),
+                new NegotiableNetworkComponent(PacketSyncFluids.ID, MachinePayloads.PROTOCOL, clientbound, false),
                 new NegotiableNetworkComponent(
-                        PacketSyncFluids.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false),
-                new NegotiableNetworkComponent(
-                        PacketSyncStructureLayouts.TYPE.id(), MachinePayloads.PROTOCOL, clientbound, false));
+                        PacketSyncStructureLayouts.ID, MachinePayloads.PROTOCOL, clientbound, false));
         var legacyClient = List.of(
-                new NegotiableNetworkComponent(PacketSyncComponentCovers.TYPE.id(), "1", clientbound, false),
-                new NegotiableNetworkComponent(PacketSyncFluids.TYPE.id(), "2", clientbound, false),
-                new NegotiableNetworkComponent(PacketSyncStructureLayouts.TYPE.id(), "1", clientbound, false));
+                new NegotiableNetworkComponent(PacketSyncComponentCovers.ID, "1", clientbound, false),
+                new NegotiableNetworkComponent(PacketSyncFluids.ID, "2", clientbound, false),
+                new NegotiableNetworkComponent(PacketSyncStructureLayouts.ID, "1", clientbound, false));
         var rejected = NetworkComponentNegotiator.negotiate(server, legacyClient);
         helper.assertTrue(!rejected.success(), "Legacy client payload versions must fail handshake negotiation");
         helper.assertTrue(
-                rejected.failureReasons().containsKey(PacketSyncComponentCovers.TYPE.id())
-                        && rejected.failureReasons().containsKey(PacketSyncFluids.TYPE.id())
-                        && rejected.failureReasons().containsKey(PacketSyncStructureLayouts.TYPE.id()),
+                rejected.failureReasons().containsKey(PacketSyncComponentCovers.ID)
+                        && rejected.failureReasons().containsKey(PacketSyncFluids.ID)
+                        && rejected.failureReasons().containsKey(PacketSyncStructureLayouts.ID),
                 "Every required GT6CE channel must report version mismatch against legacy clients");
 
         var matching = NetworkComponentNegotiator.negotiate(server, server);
@@ -82,7 +81,7 @@ public final class StructureLayoutSyncTests {
     private static long layoutPackets(EmbeddedChannel channel) {
         return channel.outboundMessages().stream()
                 .filter(packet -> packet instanceof ClientboundCustomPayloadPacket message
-                        && message.payload() instanceof PacketSyncStructureLayouts)
+                        && message.payload() instanceof MachinePayloads.StructureLayoutsPayload)
                 .count();
     }
 }
