@@ -25,18 +25,11 @@ import gregtech.engine.material.MaterialFormContent;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.platform.EventRegistrar;
 import gregtech.platform.LoaderHooks;
+import gregtech.platform.ModBus;
+import java.util.function.Consumer;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.slf4j.Logger;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
-*///?} else {
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
-//?}
 
 /** Construction queues content, common setup links native objects, load complete adds fallback rows. */
 public final class GregTechBootstrap {
@@ -44,7 +37,7 @@ public final class GregTechBootstrap {
 
     private GregTechBootstrap() {}
 
-    public static void start(IEventBus bus, PlatformBootstrap platform) {
+    public static void start(ModBus bus, PlatformBootstrap platform) {
         bind(platform);
         initializeData();
         GTMaterialRegistry.init();
@@ -70,26 +63,25 @@ public final class GregTechBootstrap {
         FuelRecipeMaps.bootstrap();
     }
 
-    private static void submit(IEventBus bus, PlatformBootstrap platform) {
-        DeferredRegistry.Binder binder = DeferredRegistry.binder(bus);
+    private static void submit(ModBus bus, PlatformBootstrap platform) {
+        DeferredRegistry.Binder binder = bus.binder();
         GTFluids.register(binder);
         GTItems.register(binder);
         GTBlocks.register(binder);
         GTBlockEntities.register(binder);
         GTMenuTypes.register(binder);
         ArmorMaterialBridge.register(binder);
-        GTCreativeTabs.TABS.register(bus);
-        GTSounds.REGISTRY.register(bus);
+        binder.register(GTCreativeTabs.TABS);
+        binder.register(GTSounds.REGISTRY);
         GTProjectiles.register(binder);
         GTFeatures.register(binder);
         platform.submit(bus);
         EventRegistrar.register(bus);
-        bus.addListener((FMLCommonSetupEvent event) -> commonSetup(event, platform));
-        bus.addListener((FMLLoadCompleteEvent event) ->
-                event.enqueueWork(BuiltinEventCentrifugeRecipes::registerAfterNativeLoad));
+        bus.onCommonSetup(enqueueWork -> commonSetup(enqueueWork, platform));
+        bus.onLoadComplete(enqueueWork -> enqueueWork.accept(BuiltinEventCentrifugeRecipes::registerAfterNativeLoad));
     }
 
-    private static void commonSetup(FMLCommonSetupEvent event, PlatformBootstrap platform) {
+    private static void commonSetup(Consumer<Runnable> enqueueWork, PlatformBootstrap platform) {
         MaterialItemCompositions.registerVanillaBindings();
         MaterialItemCompositions.registerCommon();
         MaterialFormContent.publish();
@@ -103,7 +95,7 @@ public final class GregTechBootstrap {
         MultiblockRegistration.validate();
         logRegistration();
 
-        event.enqueueWork(() -> {
+        enqueueWork.accept(() -> {
             GTProjectiles.registerDispensers();
             GTDungeonBlocks.registerPotPlants();
             platform.registerVanillaInteractions();
@@ -113,8 +105,10 @@ public final class GregTechBootstrap {
     private static void logRegistration() {
         LOGGER.info("GT addon API {} ready: {}", LoaderHooks.addonApiVersion(), GregTechAddons.registeredIds());
         var collapsed = RecipeMap.collapsedSamples();
-        LOGGER.info("Recipe tables: {} rows dropped as collapsed by optimization, per map {}, e.g. {}",
-                RecipeMap.collapsedRecipesDropped(), RecipeMap.collapsedByMap(),
+        LOGGER.info(
+                "Recipe tables: {} rows dropped as collapsed by optimization, per map {}, e.g. {}",
+                RecipeMap.collapsedRecipesDropped(),
+                RecipeMap.collapsedByMap(),
                 collapsed.subList(0, Math.min(8, collapsed.size())));
         long items = BuiltInRegistries.ITEM.keySet().stream()
                 .filter(id -> REGISTRY_NAMESPACE.equals(id.getNamespace()))
@@ -122,8 +116,14 @@ public final class GregTechBootstrap {
         long blocks = BuiltInRegistries.BLOCK.keySet().stream()
                 .filter(id -> REGISTRY_NAMESPACE.equals(id.getNamespace()))
                 .count();
-        LOGGER.info("{} loaded: {} materials, {} items, {} blocks",
-                MOD_ID, GTMaterialRegistry.allMaterials().size(), items, blocks);
-        if (items == 0) LOGGER.error("{} registered ZERO items - check MaterialPrefix bootstrap / DeferredRegister", MOD_ID);
+        LOGGER.info(
+                "{} loaded: {} materials, {} items, {} blocks",
+                MOD_ID,
+                GTMaterialRegistry.allMaterials().size(),
+                items,
+                blocks);
+        if (items == 0) {
+            LOGGER.error("{} registered ZERO items - check MaterialPrefix bootstrap / DeferredRegister", MOD_ID);
+        }
     }
 }

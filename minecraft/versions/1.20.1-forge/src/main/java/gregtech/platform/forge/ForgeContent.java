@@ -8,6 +8,7 @@ import gregtech.content.blockentity.OreBlockEntity;
 import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.registry.*;
 import gregtech.network.GTPackets;
+import gregtech.platform.ModBus;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
@@ -51,10 +52,11 @@ public final class ForgeContent implements PlatformBootstrap {
     }
 
     @Override
-    public void submit(IEventBus bus) {
-        ToolBootstrap.submit(bus);
-        GTEnchantments.register(bus);
-        bus.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
+    public void submit(ModBus bus) {
+        IEventBus raw = bus.raw();
+        ToolBootstrap.submit(raw);
+        GTEnchantments.register(raw);
+        raw.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
     }
 
     @Override

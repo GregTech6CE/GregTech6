@@ -239,11 +239,12 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     }
 
 
-//? if >=1.21.1 {
-/*    public static final net.minecraft.resources.ResourceLocation ATTACK_DAMAGE_MODIFIER_ID =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "tool_attack_damage");
+    public static final net.minecraft.resources.ResourceLocation ATTACK_DAMAGE_MODIFIER_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                    GregTechIdentity.REGISTRY_NAMESPACE, "tool_attack_damage");
 
-    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){
+//? if >=1.21.1 {
+/*    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){
         if (!GTToolHelper.isUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
         return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
           .add(Attributes.ATTACK_DAMAGE,new AttributeModifier(ATTACK_DAMAGE_MODIFIER_ID,GTToolHelper.getCombatDamage(stack),AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
