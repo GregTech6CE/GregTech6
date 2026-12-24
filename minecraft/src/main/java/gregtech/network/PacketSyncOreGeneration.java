@@ -18,24 +18,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import org.slf4j.Logger;
-//? if >=1.21.1 {
-/*import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
-*///?} else {
-import java.util.function.Supplier;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.PacketDistributor;
-//?}
 
 /** The ore atlas follows the same login and reload sequence as the recipes and tags. */
-public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenDatapackConfig.SyncPayload datapack)
-//? if >=1.21.1 {
-/*        implements CustomPacketPayload
-*///?}
-{
+public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenDatapackConfig.SyncPayload datapack) {
+    public static final ResourceLocation ID =
+            ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "ore_generation");
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_BASE_DOCS = 16;
     private static final int MAX_OVERRIDE_DOCS = 256;
@@ -48,33 +35,10 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
     public PacketSyncOreGeneration {
         datapack = datapack == null ? WorldgenDatapackConfig.SyncPayload.EMPTY : datapack;
     }
-    //? if >=1.21.1 {
-    /*public static final Type<PacketSyncOreGeneration> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "ore_generation"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketSyncOreGeneration> STREAM_CODEC =
-            StreamCodec.of((buffer, packet) -> encode(packet, buffer), PacketSyncOreGeneration::decode);
-
-    @Override
-    public Type<PacketSyncOreGeneration> type() {
-        return TYPE;
-    }
 
     private void send(ServerPlayer player) {
-        if (NetworkRegistry.hasChannel(player.connection, TYPE.id())) PacketDistributor.sendToPlayer(player, this);
+        PacketTransport.get().sendOreGeneration(player, this);
     }
-    *///?} else {
-    public static void handle(PacketSyncOreGeneration packet, Supplier<NetworkEvent.Context> context) {
-        var network = context.get();
-        network.enqueueWork(packet::apply);
-        network.setPacketHandled(true);
-    }
-
-    private void send(ServerPlayer player) {
-        if (GTPackets.ORE_GENERATION.isRemotePresent(player.connection.connection)) {
-            GTPackets.ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), this);
-        }
-    }
-    //?}
 
     public void apply() {
         if (!datapack.equals(WorldgenDatapackConfig.currentSyncPayload())) {
@@ -139,8 +103,8 @@ public record PacketSyncOreGeneration(OreGenerationSummary summary, WorldgenData
         for (int i = 0; i < count; i++) {
             String name = buffer.readResourceLocation().toString();
             var heights = new HeightRange(buffer.readVarInt(), buffer.readVarInt());
-            dimensions.put(name, new OreGenerationSummary.Dimension(
-                    heights, buffer.readBoolean(), buffer.readBoolean()));
+            dimensions.put(
+                    name, new OreGenerationSummary.Dimension(heights, buffer.readBoolean(), buffer.readBoolean()));
         }
         int density = buffer.readVarInt();
         if (density < 0) throw new IllegalArgumentException("bedrock density");

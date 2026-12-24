@@ -2,8 +2,14 @@ package gregtech.network;
 
 import gregtech.GregTech;
 import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class GTPackets {
@@ -29,28 +35,80 @@ public final class GTPackets {
                 PacketSyncComponentCovers.class,
                 PacketSyncComponentCovers::encode,
                 PacketSyncComponentCovers::decode,
-                PacketSyncComponentCovers::handle,
+                GTPackets::handleComponentCovers,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(
                 packetId++,
                 PacketSyncFluids.class,
                 PacketSyncFluids::encode,
                 PacketSyncFluids::decode,
-                PacketSyncFluids::handle,
+                GTPackets::handleFluids,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(
                 packetId++,
                 PacketSyncStructureLayouts.class,
                 PacketSyncStructureLayouts::encode,
                 PacketSyncStructureLayouts::decode,
-                PacketSyncStructureLayouts::handle,
+                GTPackets::handleStructureLayouts,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         ORE_GENERATION.registerMessage(
                 0,
                 PacketSyncOreGeneration.class,
                 PacketSyncOreGeneration::encode,
                 PacketSyncOreGeneration::decode,
-                PacketSyncOreGeneration::handle,
+                GTPackets::handleOreGeneration,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        PacketTransport.bind(new ForgeTransport());
+    }
+
+    private static void handleComponentCovers(
+            PacketSyncComponentCovers packet, Supplier<NetworkEvent.Context> context) {
+        context.get()
+                .enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                        Dist.CLIENT, () -> () -> gregtech.client.ComponentCoverFallbackRenderer.receive(packet)));
+        context.get().setPacketHandled(true);
+    }
+
+    private static void handleFluids(PacketSyncFluids packet, Supplier<NetworkEvent.Context> context) {
+        context.get()
+                .enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                        Dist.CLIENT, () -> () -> gregtech.client.MachineFluidClientSync.accept(packet)));
+        context.get().setPacketHandled(true);
+    }
+
+    private static void handleStructureLayouts(
+            PacketSyncStructureLayouts packet, Supplier<NetworkEvent.Context> context) {
+        context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> packet.apply()));
+        context.get().setPacketHandled(true);
+    }
+
+    private static void handleOreGeneration(PacketSyncOreGeneration packet, Supplier<NetworkEvent.Context> context) {
+        var network = context.get();
+        network.enqueueWork(packet::apply);
+        network.setPacketHandled(true);
+    }
+
+    private static final class ForgeTransport implements PacketTransport {
+        @Override
+        public void sendComponentCovers(ServerPlayer player, PacketSyncComponentCovers packet) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
+
+        @Override
+        public void sendFluids(ServerPlayer player, PacketSyncFluids packet) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
+
+        @Override
+        public void sendOreGeneration(ServerPlayer player, PacketSyncOreGeneration packet) {
+            if (ORE_GENERATION.isRemotePresent(player.connection.connection)) {
+                ORE_GENERATION.send(PacketDistributor.PLAYER.with(() -> player), packet);
+            }
+        }
+
+        @Override
+        public void sendStructureLayouts(ServerPlayer player, PacketSyncStructureLayouts packet) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+        }
     }
 }

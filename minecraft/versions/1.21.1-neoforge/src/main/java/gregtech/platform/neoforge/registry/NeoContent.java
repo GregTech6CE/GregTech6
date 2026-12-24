@@ -6,6 +6,7 @@ import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
 import gregtech.network.MachinePayloads;
+import gregtech.network.PacketTransport;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
@@ -27,6 +28,7 @@ public final class NeoContent implements PlatformBootstrap {
 
     @Override
     public void bind() {
+        PacketTransport.bind(MachinePayloads.transport());
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         container.registerConfig(
