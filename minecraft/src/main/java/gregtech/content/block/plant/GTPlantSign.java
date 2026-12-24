@@ -15,13 +15,7 @@ public final class GTPlantSign {
     private GTPlantSign() {}
 
     public static boolean isPlant(Block block) {
-        if (block instanceof BushBlock) return true;
-//? if >=1.21.1 {
-        /*return block instanceof net.minecraft.world.level.block.BushBlock;
-*///?} else {
-        return block instanceof net.minecraft.world.level.block.BushBlock
-                || block instanceof net.minecraftforge.common.IPlantable;
-//?}
+        return block instanceof BushBlock || gregtech.content.block.PlantSustain.isVanillaOrLoaderPlant(block);
     }
 
     public static boolean isPlant(BlockState state) {

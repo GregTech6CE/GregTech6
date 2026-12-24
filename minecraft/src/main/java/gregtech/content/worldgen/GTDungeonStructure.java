@@ -1,10 +1,10 @@
 package gregtech.content.worldgen;
 
-import com.mojang.serialization.Codec;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import gregtech.content.worldgen.dungeon.GTDungeonChunkRoomFarmMobs;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import gregtech.content.worldgen.dungeon.GTDungeonSharedState;
+import gregtech.platform.WorldgenCodecs;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -62,12 +62,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
  */
 public class GTDungeonStructure extends Structure {
 
-    /** The structure's codec: vanilla's structure settings, like every other structure. */
-//? if >=1.21.1 {
-    /*public static final com.mojang.serialization.MapCodec<GTDungeonStructure> CODEC = simpleCodec(GTDungeonStructure::new);
-*///?} else {
-    public static final Codec<GTDungeonStructure> CODEC = simpleCodec(GTDungeonStructure::new);
-//?}
+    /** The structure's type and codec: vanilla's structure settings, like every other structure. */
+    public static final StructureType<GTDungeonStructure> TYPE =
+            WorldgenCodecs.simpleStructureType(GTDungeonStructure::new);
 
     /**
      * The structures the dungeon yields to. Looked up by id at placement time, so a version that does not
@@ -117,8 +114,8 @@ public class GTDungeonStructure extends Structure {
                     if (!GTDungeonGenerator.writesCell(cells, shared, farm, i, j)) continue;
                     int chunkX = DungeonLayoutRules.cellChunkX(chunk.x, cells.length, i);
                     int chunkZ = DungeonLayoutRules.cellChunkZ(chunk.z, cells[0].length, j);
-                    BoundingBox box = new BoundingBox(
-                            chunkX * 16, minY, chunkZ * 16, chunkX * 16 + 15, maxY, chunkZ * 16 + 15);
+                    BoundingBox box =
+                            new BoundingBox(chunkX * 16, minY, chunkZ * 16, chunkX * 16 + 15, maxY, chunkZ * 16 + 15);
                     pieces.addPiece(new GTDungeonCellPiece(chunk, i, j, box));
                 }
             }

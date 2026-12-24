@@ -1,10 +1,14 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.material.Materials;
+import gregtech.content.block.GTFallingBlock;
+import gregtech.content.block.PlantSustain;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.platform.Mc;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,31 +23,20 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootParams;
-//? if <1.21.1 {
-import net.minecraftforge.common.IPlantable;
-import net.minecraftforge.common.PlantType;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 /**
  * GT6 {@code BlockDiggable} metadata 0–6 split into named blocks. Mud and turf have gravity and
  * halve a walking creature's horizontal motion; the five clays stay put and cannot grow plants.
  * Each variant always drops four of its exact GT6 ball/ingot item, independently of Fortune.
  */
-public final class DiggableBlock extends FallingBlock {
-//? if >=1.21.1 {
-    /*@Override protected com.mojang.serialization.MapCodec<? extends FallingBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-*///?}
+public final class DiggableBlock extends GTFallingBlock {
     public enum Variant {
         MUD("mud", "mud_2", MapColor.DIRT),
         BROWN_CLAY("clay_brown", "brown_clay", MapColor.CLAY),
@@ -63,12 +56,21 @@ public final class DiggableBlock extends FallingBlock {
             this.mapColor = mapColor;
         }
 
-        public String iconName() { return iconName; }
-        public boolean isClay() { return this != MUD && this != TURF; }
-        public boolean isLoose() { return !isClay(); }
+        public String iconName() {
+            return iconName;
+        }
+
+        public boolean isClay() {
+            return this != MUD && this != TURF;
+        }
+
+        public boolean isLoose() {
+            return !isClay();
+        }
 
         /** GT6's {@code OM.data}: four material units for every clay and peat block. */
-        @Nullable public GTMaterial material() {
+        @Nullable
+        public GTMaterial material() {
             return switch (this) {
                 case MUD -> null; // GT6's MT.UNUSED.Mud has no material composition.
                 case BROWN_CLAY -> Materials.ClayBrown;
@@ -89,12 +91,16 @@ public final class DiggableBlock extends FallingBlock {
     private final Variant variant;
 
     public DiggableBlock(Variant variant) {
-        super(BlockBehaviour.Properties.of().mapColor(variant.mapColor).strength(0.5F, 0.5F)
+        super(BlockBehaviour.Properties.of()
+                .mapColor(variant.mapColor)
+                .strength(0.5F, 0.5F)
                 .sound(SoundType.GRAVEL));
         this.variant = variant;
     }
 
-    public Variant variant() { return variant; }
+    public Variant variant() {
+        return variant;
+    }
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
@@ -109,24 +115,25 @@ public final class DiggableBlock extends FallingBlock {
         return List.of(new ItemStack(item, 4));
     }
 
-//? if >=1.21.1 {
-    /*@Override public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state,BlockGetter level,BlockPos pos,Direction side,BlockState plant){
-        if (variant.isClay())return net.neoforged.neoforge.common.util.TriState.FALSE;
-        if (plant.is(Blocks.SUGAR_CANE)||gregtech.content.block.plant.GTPlantSign.isPlant(plant.getBlock()))return net.neoforged.neoforge.common.util.TriState.TRUE;
-        return net.neoforged.neoforge.common.util.TriState.DEFAULT;
-    }
-*///?} else {
     @Override
-    public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos,
-                                   Direction side, IPlantable plant) {
-        if (variant.isClay()) return false;
-        if (plant == Blocks.SUGAR_CANE || plant instanceof BushBlock
-                || plant instanceof gregtech.content.block.plant.BushBlock) return true;
-        PlantType type = plant.getPlantType(level, pos.relative(side));
-        return type == PlantType.PLAINS || type == PlantType.WATER
-                || type == PlantType.DESERT || type == PlantType.BEACH;
+    protected PlantSustain.Result onCanSustainPlant(
+            BlockState state, BlockGetter level, BlockPos pos, Direction side, PlantSustain.Query plant) {
+        if (variant.isClay()) return PlantSustain.Result.DENY;
+        if (plant.plantState().is(Blocks.SUGAR_CANE)
+                || plant.plantBlock() instanceof BushBlock
+                || plant.plantBlock() instanceof gregtech.content.block.plant.BushBlock) {
+            return PlantSustain.Result.ALLOW;
+        }
+        if (plant.hasLegacyType()) {
+            return (plant.isLegacyType(PlantSustain.LegacyType.PLAINS)
+                            || plant.isLegacyType(PlantSustain.LegacyType.WATER)
+                            || plant.isLegacyType(PlantSustain.LegacyType.DESERT)
+                            || plant.isLegacyType(PlantSustain.LegacyType.BEACH))
+                    ? PlantSustain.Result.ALLOW
+                    : PlantSustain.Result.DENY;
+        }
+        return PlantSustain.Result.DEFAULT;
     }
-//?}
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
@@ -141,8 +148,13 @@ public final class DiggableBlock extends FallingBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor,
-                                  LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction side,
+            BlockState neighbor,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
         return variant.isLoose() ? super.updateShape(state, side, neighbor, level, pos, neighborPos) : state;
     }
 
@@ -157,12 +169,8 @@ public final class DiggableBlock extends FallingBlock {
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
-*///?} else {
-    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level,
-//?}
-                                List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (variant.isLoose()) {
             tooltip.add(Component.translatable("gt.lang.walkspeed").withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("gt.lang.gravity").withStyle(ChatFormatting.GOLD));

@@ -1,5 +1,7 @@
 package gregtech.content.block.tool;
 
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -8,13 +10,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
-//? if <1.21.1 {
-import net.minecraftforge.common.IPlantable;
-//?}
-
-import java.util.List;
-
-import javax.annotation.Nullable;
 
 /**
  * Universal plant pot with top-only plant support, independent of the plant's normal soil type.
@@ -27,21 +22,17 @@ public final class PlantPotBlock extends ShapedToolBlock {
         super("plant_pot", properties);
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    public net.neoforged.neoforge.common.util.TriState canSustainPlant(BlockState state, BlockGetter level, BlockPos pos,
-            Direction facing, BlockState plantable) {
-        return facing == Direction.UP
-                ? net.neoforged.neoforge.common.util.TriState.TRUE
-                : net.neoforged.neoforge.common.util.TriState.FALSE;
-    }
-*///?} else {
     @Override
-    public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos,
-            Direction facing, IPlantable plantable) {
-        return facing == Direction.UP;
+    protected gregtech.content.block.PlantSustain.Result onCanSustainPlant(
+            BlockState state,
+            BlockGetter level,
+            BlockPos pos,
+            Direction facing,
+            gregtech.content.block.PlantSustain.Query plant) {
+        return facing == Direction.UP
+                ? gregtech.content.block.PlantSustain.Result.ALLOW
+                : gregtech.content.block.PlantSustain.Result.DENY;
     }
-//?}
 
     /** GT6's pot has no inventory: breaking it returns the pot itself. */
     @Override
@@ -50,8 +41,8 @@ public final class PlantPotBlock extends ShapedToolBlock {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level,
-            List<Component> tooltip, TooltipFlag flag) {
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.multitileentity.plantpot.tooltip.1")
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
     }

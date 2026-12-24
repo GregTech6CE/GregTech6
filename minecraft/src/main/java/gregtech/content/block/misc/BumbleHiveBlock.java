@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.block.GTBlock;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -19,9 +21,6 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-import gregtech.content.block.GTBlock;
 /**
  * GT6's wild bumblebee hive ({@code MultiTileEntityBumbleHive}): a painted block that holds the
  * colony the world generator put in it.
@@ -37,13 +36,14 @@ import gregtech.content.block.GTBlock;
 public class BumbleHiveBlock extends GTBlock implements EntityBlock {
 
     /** Legacy colour state; current fixed variants omit this property. */
-    public static final EnumProperty<DyeColor> COLOR =
-            EnumProperty.create("color", DyeColor.class);
+    public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
 
     public BumbleHiveBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().hasProperty(COLOR)
-                ? stateDefinition.any().setValue(COLOR, DyeColor.LIGHT_GRAY) : stateDefinition.any());
+        registerDefaultState(
+                stateDefinition.any().hasProperty(COLOR)
+                        ? stateDefinition.any().setValue(COLOR, DyeColor.LIGHT_GRAY)
+                        : stateDefinition.any());
     }
 
     @Override
@@ -72,8 +72,11 @@ public class BumbleHiveBlock extends GTBlock implements EntityBlock {
 
     /** Physical properties only; fire behaviour is inherited from the native block defaults. */
     public static Properties defaultProperties() {
-        return Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.0F, 1.0F)
-                .sound(SoundType.WOOD).ignitedByLava();
+        return Properties.of()
+                .mapColor(MapColor.COLOR_ORANGE)
+                .strength(1.0F, 1.0F)
+                .sound(SoundType.WOOD)
+                .ignitedByLava();
     }
 
     @Override
@@ -86,22 +89,19 @@ public class BumbleHiveBlock extends GTBlock implements EntityBlock {
 
     /** GT6's thermometer tooltip ({@code addToolTips}), reusing the port's own lang key. */
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip,
-                                TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.gt6ce.crucible.thermometer").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+    protected void appendTooltip(
+            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("tooltip.gt6ce.crucible.thermometer")
+                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         super.appendTooltip(stack, level, tooltip, flag);
     }
 
-//? if >=1.21.1 {
-    /*@Override
-    public boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
-        return false;
-    }
-*///?} else {
     @Override
-    public boolean isPathfindable(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
-                                  net.minecraft.world.level.pathfinder.PathComputationType type) {
-        return false;
+    protected Boolean onIsPathfindable(
+            BlockState state,
+            @Nullable BlockGetter level,
+            @Nullable BlockPos pos,
+            net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return Boolean.FALSE;
     }
-//?}
 }

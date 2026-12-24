@@ -42,13 +42,13 @@ public final class GTStructures {
     public static final DeferredRegistry<StructurePieceType> PIECE_TYPES =
             DeferredRegistry.create(Registries.STRUCTURE_PIECE, GregTechIdentity.REGISTRY_NAMESPACE);
 
-    /** The dungeon structure's type; its codec is {@link GTDungeonStructure#CODEC}. */
+    /** The dungeon structure's type; see {@link GTDungeonStructure#TYPE}. */
     public static final Supplier<StructureType<GTDungeonStructure>> DUNGEON_TYPE =
-            STRUCTURE_TYPES.register("gt_dungeon", () -> () -> GTDungeonStructure.CODEC);
+            STRUCTURE_TYPES.register("gt_dungeon", () -> GTDungeonStructure.TYPE);
 
-    /** GT6's lattice as a placement type; its codec is {@link GTDungeonPlacement#CODEC}. */
+    /** GT6's lattice as a placement type; see {@link GTDungeonPlacement#TYPE}. */
     public static final Supplier<StructurePlacementType<GTDungeonPlacement>> DUNGEON_LATTICE =
-            PLACEMENT_TYPES.register("gt_dungeon_lattice", () -> () -> GTDungeonPlacement.CODEC);
+            PLACEMENT_TYPES.register("gt_dungeon_lattice", () -> GTDungeonPlacement.TYPE);
 
     /**
      * The legacy anchor piece's id. Worlds generated before the dungeon moved into structure pieces

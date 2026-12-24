@@ -1,34 +1,29 @@
 package gregtech.content.block;
 
 import gregtech.content.hazard.WorldFluidEffects;
+import java.util.Optional;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
-*///?} else {
-import net.minecraftforge.fluids.FluidInteractionRegistry;
-//?}
-
-import java.util.Optional;
-import java.util.function.Supplier;
 
 /**
- * The {@link LiquidBlock} the port uses for the fluids it actually puts into the world (the oil
+ * The {@code LiquidBlock} the port uses for the fluids it actually puts into the world (the oil
  * and gas springs).
  *
  * <p>Forge's {@code LiquidBlock(Supplier<? extends FlowingFluid>, Properties)} constructor - the one
@@ -47,33 +42,24 @@ import java.util.function.Supplier;
  * {@code LiquidBlock} changes: same state shape (level 0..15, source and falling), same collision,
  * render shape, drops and flow handling.
  */
-public class GTWorldFluidBlock extends LiquidBlock {
-//? if >=1.21.1 {
-    /*@Override public com.mojang.serialization.MapCodec<LiquidBlock> codec(){return com.mojang.serialization.MapCodec.unit(this);}
-    public GTWorldFluidBlock(FlowingFluid fluid, BlockBehaviour.Properties properties) {
-        super(fluid, properties);
-    }
-*///?} else {
+public class GTWorldFluidBlock extends GTLiquidBlock {
     public GTWorldFluidBlock(Supplier<? extends FlowingFluid> fluid, BlockBehaviour.Properties properties) {
         super(fluid, properties);
-    }
-//?}
-
-    private FlowingFluid sourceFluid() {
-//? if >=1.21.1 {
-        /*return this.fluid;
-*///?} else {
-        return getFluid();
-//?}
     }
 
     /** Loader_Blocks assigns 1000 to all four oils and natural gas. */
     @Override
     public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction face) {
-        String path = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(state.getFluidState().getType()).getPath();
+        String path = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                .getKey(state.getFluidState().getType())
+                .getPath();
         if (path.endsWith("_flowing")) path = path.substring(0, path.length() - 8);
         return switch (path) {
-            case "liquid_extra_heavy_oil", "liquid_heavy_oil", "liquid_medium_oil", "liquid_light_oil", "gas_natural_gas" -> 1000;
+            case "liquid_extra_heavy_oil",
+                    "liquid_heavy_oil",
+                    "liquid_medium_oil",
+                    "liquid_light_oil",
+                    "gas_natural_gas" -> 1000;
             default -> 0;
         };
     }
@@ -90,8 +76,11 @@ public class GTWorldFluidBlock extends LiquidBlock {
 
     /** BlockBaseFluid consumes oil/gas when a neighbouring fire or lava heats it. */
     @Override
-    public void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
-                     net.minecraft.util.RandomSource random) {
+    public void tick(
+            BlockState state,
+            net.minecraft.server.level.ServerLevel level,
+            BlockPos pos,
+            net.minecraft.util.RandomSource random) {
         if (getFlammability(state, level, pos, Direction.UP) == 0) return;
         for (Direction face : Direction.values()) {
             BlockState neighbor = level.getBlockState(pos.relative(face));
@@ -99,25 +88,19 @@ public class GTWorldFluidBlock extends LiquidBlock {
                     && !neighbor.getFluidState().is(FluidTags.LAVA)) continue;
             gregtech.engine.fluid.PipeIgnition.igniteNeighbors(level, pos);
             for (int i = 0; i < 3; i++)
-                gregtech.engine.fluid.PipeIgnition.igniteNeighbors(level,
-                        pos.offset(random.nextInt(9)-4, random.nextInt(9)-4, random.nextInt(9)-4));
+                gregtech.engine.fluid.PipeIgnition.igniteNeighbors(
+                        level, pos.offset(random.nextInt(9) - 4, random.nextInt(9) - 4, random.nextInt(9) - 4));
             level.setBlock(pos, Blocks.FIRE.defaultBlockState(), 3);
             return;
         }
     }
 
     /** {@code LiquidBlock.isPathfindable} with the fluid read through the supplier. */
-//? if >=1.21.1 {
-    /*@Override
-    public boolean isPathfindable(BlockState state, PathComputationType type) {
-        return !sourceFluid().is(FluidTags.LAVA);
-    }
-*///?} else {
     @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    protected boolean onIsPathfindable(
+            BlockState state, @Nullable BlockGetter level, @Nullable BlockPos pos, PathComputationType type) {
         return !sourceFluid().is(FluidTags.LAVA);
     }
-//?}
 
     /** {@code LiquidBlock.skipRendering} with the fluid read through the supplier. */
     @Override
@@ -129,43 +112,44 @@ public class GTWorldFluidBlock extends LiquidBlock {
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         scheduleIgnition(state, level, pos);
-        if (!FluidInteractionRegistry.canInteract(level, pos)) {
-            level.scheduleTick(pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
+        if (!canFluidInteract(level, pos)) {
+            level.scheduleTick(
+                    pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
         }
     }
 
     /** {@code LiquidBlock.updateShape} with the fluid read through the supplier. */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(
+            BlockState state,
+            Direction direction,
+            BlockState neighbor,
+            LevelAccessor level,
+            BlockPos pos,
+            BlockPos neighborPos) {
         if (state.getFluidState().isSource() || neighbor.getFluidState().isSource()) {
-            level.scheduleTick(pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
+            level.scheduleTick(
+                    pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
         }
         return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     /** {@code LiquidBlock.neighborChanged} with the fluid read through the supplier. */
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
-                                boolean isMoving) {
+    public void neighborChanged(
+            BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
         scheduleIgnition(state, level, pos);
-        if (!FluidInteractionRegistry.canInteract(level, pos)) {
-            level.scheduleTick(pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
+        if (!canFluidInteract(level, pos)) {
+            level.scheduleTick(
+                    pos, state.getFluidState().getType(), sourceFluid().getTickDelay(level));
         }
     }
 
     /** Resolve a usable bucket before removing the source; unsupported fluids must stay in place. */
-//? if >=1.21.1 {
-    /*@Override
-    public ItemStack pickupBlock(net.minecraft.world.entity.player.Player player, LevelAccessor level, BlockPos pos, BlockState state) {
-        return pickupFluid(level, pos, state);
-    }
-*///?} else {
     @Override
-    public ItemStack pickupBlock(LevelAccessor level, BlockPos pos, BlockState state) {
+    protected ItemStack onPickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
         return pickupFluid(level, pos, state);
     }
-//?}
 
     private ItemStack pickupFluid(LevelAccessor level, BlockPos pos, BlockState state) {
         if (state.getValue(LEVEL) == 0) {

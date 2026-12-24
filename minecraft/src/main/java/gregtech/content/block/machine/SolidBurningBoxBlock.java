@@ -1,9 +1,10 @@
 package gregtech.content.block.machine;
 
-import gregtech.engine.machine.MachineSpec;
 import gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.machine.MachineSpec;
 import gregtech.util.GTEntityHelper;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,15 +22,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
 /** Metal solid burning box shell (GT6 {@code MultiTileEntityGeneratorMetal}). */
 public class SolidBurningBoxBlock extends GTFacingMachineBlock implements EntityBlock {
     /** GT6 collision height {@code box(0,0,0,1,0.875,1)} — enables {@code entityInside} contact damage. */
     private static final VoxelShape COLLISION_SHAPE = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, 0.875D, 1.0D);
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof SolidBurningBoxBlockEntity burningBox) {
             InteractionResult tool = burningBox.handleToolUse(player, hand, hit);
@@ -41,16 +41,12 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
                 return result;
             }
         }
-//? if >=1.21.1 {
-        /*return InteractionResult.PASS;
-*///?} else {
-        return super.useBlock(state, level, pos, player, hand, hit);
-//?}
+        return InteractionResult.PASS;
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
-            net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
 
@@ -72,7 +68,8 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide || type != GTBlockEntities.SOLID_BURNING_BOX.get()) {
             return null;
         }

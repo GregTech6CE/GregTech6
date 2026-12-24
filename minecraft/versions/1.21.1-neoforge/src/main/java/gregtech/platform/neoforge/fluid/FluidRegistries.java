@@ -70,7 +70,7 @@ public final class FluidRegistries {
                         REGISTRY_NAMESPACE,
                         path,
                         () -> new gregtech.content.block.GTWorldFluidBlock(
-                                (FlowingFluid) stillRef.get().get(),
+                                () -> (FlowingFluid) stillRef.get().get(),
                                 BlockBehaviour.Properties.of()
                                         .mapColor(MapColor.WATER)
                                         .replaceable()

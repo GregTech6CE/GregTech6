@@ -5,9 +5,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
+import gregtech.platform.WorldgenCodecs;
 import java.util.Optional;
 import net.minecraft.core.Vec3i;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -83,8 +83,8 @@ public final class GTDungeonPlacement extends RandomSpreadStructurePlacement {
      * first broke the whole datapack load. {@code mapCodec(...)} plus the {@code MapCodec} overload of
      * {@code validate} keep it a {@code MapCodecCodec}, which is what vanilla's own placement is.</p>
      */
-    private static final MapCodec<GTDungeonPlacement> BASE_CODEC = RecordCodecBuilder.mapCodec(
-            instance -> placementCodec(instance)
+    private static final MapCodec<GTDungeonPlacement> BASE_CODEC =
+            RecordCodecBuilder.mapCodec(instance -> placementCodec(instance)
                     .and(instance.group(
                             Codec.intRange(0, 4096).fieldOf("spacing").forGetter(GTDungeonPlacement::spacing),
                             Codec.intRange(0, 4096).fieldOf("separation").forGetter(GTDungeonPlacement::separation)))
@@ -93,21 +93,30 @@ public final class GTDungeonPlacement extends RandomSpreadStructurePlacement {
     private static DataResult<GTDungeonPlacement> validate(GTDungeonPlacement placement) {
         return placement.spacing() == GTDungeonLayout.settings().period() && placement.separation() == SEPARATION
                 ? DataResult.success(placement)
-                : DataResult.error(() -> "gt6ce:gt_dungeon_lattice is GT6's fixed lattice: spacing must be "
-                        + SPACING + " and separation " + SEPARATION);
+                : DataResult.error(() -> "gt6ce:gt_dungeon_lattice is GT6's fixed lattice: spacing must be " + SPACING
+                        + " and separation " + SEPARATION);
     }
 
-//? if >=1.21.1 {
-    /*public static final MapCodec<GTDungeonPlacement> CODEC = BASE_CODEC.validate(GTDungeonPlacement::validate);
-*///?} else {
-    public static final Codec<GTDungeonPlacement> CODEC =
-            ExtraCodecs.validate(BASE_CODEC, GTDungeonPlacement::validate).codec();
-//?}
+    public static final StructurePlacementType<GTDungeonPlacement> TYPE =
+            WorldgenCodecs.validatedPlacementType(BASE_CODEC, GTDungeonPlacement::validate);
 
-    private GTDungeonPlacement(Vec3i locateOffset, StructurePlacement.FrequencyReductionMethod method,
-                               float frequency, int salt, Optional<StructurePlacement.ExclusionZone> exclusionZone,
-                               int spacing, int separation) {
-        super(locateOffset, method, frequency, salt, exclusionZone, GTDungeonLayout.settings().period(), separation, RandomSpreadType.LINEAR);
+    private GTDungeonPlacement(
+            Vec3i locateOffset,
+            StructurePlacement.FrequencyReductionMethod method,
+            float frequency,
+            int salt,
+            Optional<StructurePlacement.ExclusionZone> exclusionZone,
+            int spacing,
+            int separation) {
+        super(
+                locateOffset,
+                method,
+                frequency,
+                salt,
+                exclusionZone,
+                GTDungeonLayout.settings().period(),
+                separation,
+                RandomSpreadType.LINEAR);
     }
 
     /** GT6's anchor lattice: {@code abs(chunk) % GRID_PERIOD == ANCHOR_OFFSET} on both axes. */
@@ -124,7 +133,8 @@ public final class GTDungeonPlacement extends RandomSpreadStructurePlacement {
      */
     @Override
     public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
-        return new ChunkPos(GTDungeonLayout.anchorOfRegion(GTDungeonLayout.regionOf(chunkX)),
+        return new ChunkPos(
+                GTDungeonLayout.anchorOfRegion(GTDungeonLayout.regionOf(chunkX)),
                 GTDungeonLayout.anchorOfRegion(GTDungeonLayout.regionOf(chunkZ)));
     }
 
