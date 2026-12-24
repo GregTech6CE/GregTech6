@@ -42,11 +42,10 @@ public final class JackHammerMiningPolicy {
 
     /** GT6 {@code BlockStones} check in {@code GT_Tool_JackHammer_HV_No_Ores}: stone/cobble/mossy cobble only. */
     public static boolean isNaturalGtStone(StoneVariant variant) {
-        return variant != null && variant.meta() < 3;
+        return variant.meta() < 3;
     }
 
     public static boolean canMine(boolean noOresMode, BlockKind kind) {
-        if (kind == null) return false;
         if (noOresMode) {
             return switch (kind) {
                 case ROCK_ORE_LAYER, GT_STONE_NATURAL, NATURAL_ROCK, INFESTED_ROCK -> true;

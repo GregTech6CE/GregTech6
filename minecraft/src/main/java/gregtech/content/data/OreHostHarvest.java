@@ -70,9 +70,9 @@ public final class OreHostHarvest {
         if (stack.getItem() instanceof ElectricToolItem electric) {
             if (electric.isPowerUnitItem()) return Optional.of(false);
             if (!electric.hasNativeHarvestRules()) return Optional.empty();
-            boolean tool = electric.toolName().equals("Mining Drill")
+            boolean tool = electric.isMiningDrill()
                             && (p.tool().equals("PICKAXE") || p.tool().equals("SHOVEL"))
-                    || electric.toolName().equals("JackHammer")
+                    || electric.isJackHammer()
                             && !electric.isJackHammerNoOresMode(stack)
                             && p.tool().equals("PICKAXE");
             return Optional.of(

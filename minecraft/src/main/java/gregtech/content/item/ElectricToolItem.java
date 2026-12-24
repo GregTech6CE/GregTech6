@@ -5,6 +5,7 @@ import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.*;
 import gregtech.content.tool.ElectricChainsawHarvest;
 import gregtech.content.tool.ElectricJackHammerHarvest;
+import gregtech.content.tool.ElectricToolCatalog;
 import gregtech.content.tool.ElectricUtilityHarvest;
 import gregtech.content.tool.ElectricWrenchHarvest;
 import gregtech.engine.material.MaterialPresentation;
@@ -73,6 +74,8 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     public long tierVoltage() { return GTVoltageTiers.tierVoltage(tier); }
     public String handleMaterialName() { return new String[] {"", "Orange", "Red", "Blue"}[tier]; }
     public boolean isPowerUnitItem() { return false; }
+    public boolean isJackHammer() { return ElectricToolCatalog.JACKHAMMER_NAME.equals(toolName); }
+    public boolean isMiningDrill() { return "Mining Drill".equals(toolName); }
 
     /** Bare item stack with no head and no battery installed. */
     public ItemStack emptyChassis() {
@@ -146,7 +149,8 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
         boolean target = switch (toolName) {
             case "Wrench" -> ElectricWrenchHarvest.target(state);
             case "Chainsaw" -> ElectricChainsawHarvest.target(state);
-            case "JackHammer" -> ElectricJackHammerHarvest.target(state, isJackHammerNoOresMode(stack));
+            case ElectricToolCatalog.JACKHAMMER_NAME ->
+                ElectricJackHammerHarvest.target(state, isJackHammerNoOresMode(stack));
             default -> ElectricUtilityHarvest.target(this, state);
         };
         return target
@@ -157,8 +161,8 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     @Override public boolean mineBlock(ItemStack stack, Level level, net.minecraft.world.level.block.state.BlockState state,
                                        BlockPos pos, net.minecraft.world.entity.LivingEntity user) {
         if (!level.isClientSide && !GTToolHelper.isInstantHarvestTarget(state)
-                && (toolName.equals("Wrench") || toolName.equals("Chainsaw") || toolName.equals("Mining Drill")
-                        || toolName.equals("JackHammer") || toolName.equals("BuzzSaw") || toolName.equals("Trimmer"))
+                && (toolName.equals("Wrench") || toolName.equals("Chainsaw") || isMiningDrill()
+                        || isJackHammer() || toolName.equals("BuzzSaw") || toolName.equals("Trimmer"))
                 && isPoweredUsable(stack)) {
             float hardness=state.getDestroySpeed(level,pos);
             if (hardness>0) consumeInteractionEnergy(stack,(long)Math.ceil(definition().blockCost()*hardness),user);
@@ -187,7 +191,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
     public boolean isJackHammerNoOresMode(ItemStack stack) {
-        return toolName.equals("JackHammer") && StackData.getBoolean(stack, KEY_JACKHAMMER_NO_ORES, false);
+        return isJackHammer() && StackData.getBoolean(stack, KEY_JACKHAMMER_NO_ORES, false);
     }
 
     public static String jackHammerModeKey(boolean noOres) {
@@ -200,9 +204,9 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
         var player = context.getPlayer();
         var stack = context.getItemInHand();
-        if (toolName.equals("JackHammer")) {
+        if (isJackHammer() || isMiningDrill()) {
             if (!canUseAction(stack, player, false)) return net.minecraft.world.InteractionResult.PASS;
-            if (player != null && player.isShiftKeyDown()) {
+            if (isJackHammer() && player != null && player.isShiftKeyDown()) {
                 var level = context.getLevel();
                 var pos = context.getClickedPos();
                 if (!player.mayBuild() || !level.mayInteract(player, pos)) {
@@ -218,13 +222,6 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                 }
                 return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
             }
-            var plugged = gregtech.content.item.behavior.BehaviorPlugLeak.use(context);
-            return plugged.consumesAction()
-                    ? plugged
-                    : gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.placeTorch(context, true);
-        }
-        if (toolName.equals("Mining Drill")) {
-            if (!canUseAction(stack, player, false)) return net.minecraft.world.InteractionResult.PASS;
             var plugged = gregtech.content.item.behavior.BehaviorPlugLeak.use(context);
             return plugged.consumesAction()
                     ? plugged
@@ -584,7 +581,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
                     ? "item.gt6ce.tool.monkey_wrench" : "item.gt6ce.tool.wrench"));
             tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_wrench.switch"));
         }
-        if (hasHeadInstalled && toolName.equals("JackHammer")) {
+        if (hasHeadInstalled && isJackHammer()) {
             tooltip.add(net.minecraft.network.chat.Component.translatable(
                     jackHammerModeKey(isJackHammerNoOresMode(stack))));
             tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_jackhammer.switch"));

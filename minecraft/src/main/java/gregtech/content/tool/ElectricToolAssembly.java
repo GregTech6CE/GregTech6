@@ -43,17 +43,17 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Modular electric tool definitions: 9 static empty-chassis crafting rows (5 dedicated LV tools,
- * 1 dedicated HV JackHammer, plus 3 shared LV/MV/HV power units) and shared matching metadata for
- * dynamic modular assembly/swapping and 3x3 direct assembly.
+ * Modular electric tool definitions: static empty-chassis crafting rows (dedicated tool chassis
+ * plus shared LV/MV/HV power units) and shared matching metadata for dynamic modular
+ * assembly/swapping and 3x3 direct assembly.
  */
 public enum ElectricToolAssembly {
-    DRILL("electric_drill"),
+    DRILL("electric_drill", MaterialPrefix.stick),
     CHAINSAW("electric_chainsaw"),
     WRENCH("electric_wrench"),
     SCREWDRIVER("electric_screwdriver"),
     MINING_DRILL("electric_mining_drill"),
-    MIXER("electric_mixer"),
+    MIXER("electric_mixer", MaterialPrefix.stick),
     BUZZSAW("electric_buzzsaw"),
     TRIMMER("electric_trimmer"),
     WRENCH_MV("electric_wrench_mv"),
@@ -62,7 +62,7 @@ public enum ElectricToolAssembly {
     WRENCH_HV("electric_wrench_hv"),
     MINING_DRILL_HV("electric_mining_drill_hv"),
     CHAINSAW_HV("electric_chainsaw_hv"),
-    JACKHAMMER_HV("electric_jackhammer_hv");
+    JACKHAMMER_HV(ElectricToolCatalog.JACKHAMMER_HV_ID, MaterialPrefix.stick);
 
     public static final ResourceLocation MODULAR_RECIPE_ID = Mc.gregtechId("electric_tools/modular_assembly");
     public static final ResourceLocation DIRECT_RECIPE_ID = Mc.gregtechId("electric_tools/direct_assembly");
@@ -79,14 +79,15 @@ public enum ElectricToolAssembly {
     private final String[] chassisRows;
 
     ElectricToolAssembly(String id) {
+        this(id, null);
+    }
+
+    ElectricToolAssembly(String id, @Nullable MaterialPrefix inputHeadOverride) {
         this.id = id;
         this.definition = ElectricToolCatalog.get(id);
         this.head = PrefixRegistry.byName(definition.headPrefix());
         this.rows = definition.rows().toArray(String[]::new);
-        this.inputHeadPrefix =
-                ("electric_drill".equals(id) || "electric_mixer".equals(id) || "electric_jackhammer_hv".equals(id))
-                        ? MaterialPrefix.stick
-                        : this.head;
+        this.inputHeadPrefix = inputHeadOverride != null ? inputHeadOverride : this.head;
         int heads = 0;
         String[] stripped = new String[rows.length];
         for (int y = 0; y < rows.length; y++) {
@@ -143,7 +144,7 @@ public enum ElectricToolAssembly {
         return head;
     }
 
-    /** Input form consumed when installing or replacing the tool head (rods for drill/mixer). */
+    /** Input form consumed when installing or replacing the tool head (rods for drill/mixer/jackhammer). */
     public MaterialPrefix inputHeadPrefix() {
         return inputHeadPrefix;
     }
@@ -184,7 +185,7 @@ public enum ElectricToolAssembly {
         return isPowerUnit() ? GTElectricItems.powerUnit(definition.tier()) : item();
     }
 
-    /** Representative enum entry that emits one of the 9 static empty-chassis recipes. */
+    /** Representative enum entry that emits a static empty-chassis recipe. */
     public ElectricToolAssembly chassisCarrier() {
         if (!isPowerUnit()) return this;
         return switch (definition.tier()) {
@@ -195,7 +196,7 @@ public enum ElectricToolAssembly {
         };
     }
 
-    /** Whether this entry emits one of the 9 static empty-chassis recipes. */
+    /** Whether this entry emits a static empty-chassis recipe. */
     public boolean isChassisCarrier() {
         return chassisCarrier() == this;
     }
@@ -205,7 +206,7 @@ public enum ElectricToolAssembly {
         return chassisCarrierItem().emptyChassis();
     }
 
-    /** Whether {@code item} is one of the 9 canonical bare chassis items (3 power units + 6 dedicated tools). */
+    /** Whether {@code item} is a canonical bare chassis item (shared power unit or dedicated tool chassis). */
     public static boolean isCanonicalChassisItem(ElectricToolItem item) {
         if (item.isPowerUnitItem()) return true;
         var assembly = byItem(item);
@@ -269,8 +270,8 @@ public enum ElectricToolAssembly {
     }
 
     /**
-     * Exact material eligibility for this tool, preserving the 168-material set (drill and mixer
-     * require both {@code toolHeadDrill} and {@code stick} to exist on the material).
+     * Exact material eligibility for this tool (drill, mixer, and jackhammer require both their
+     * catalog head prefix and {@code stick} to exist on the material).
      */
     public boolean supportsMaterial(GTMaterial material) {
         if (!validMaterial(material)) return false;
@@ -351,20 +352,22 @@ public enum ElectricToolAssembly {
             case 'T' -> matchesChassisForm(MaterialPrefix.screw, stack);
             case 'X' -> matchesChassisForm(MaterialPrefix.plateCurved, stack);
             case 'Y' -> matchesChassisForm(ySlotPrefix(), stack);
-            case 'Z' ->
-                matchesChassisForm(
-                        id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate, stack);
+            case 'Z' -> matchesChassisForm(zSlotPrefix(), stack);
             case 'W' -> stack.is(motorOrPistonItem());
             default -> false;
         };
     }
 
     private MaterialPrefix ySlotPrefix() {
-        return switch (id) {
-            case "electric_buzzsaw" -> MaterialPrefix.plate;
-            case "electric_jackhammer_hv" -> MaterialPrefix.spring;
+        return switch (this) {
+            case BUZZSAW -> MaterialPrefix.plate;
+            case JACKHAMMER_HV -> MaterialPrefix.spring;
             default -> MaterialPrefix.ring;
         };
+    }
+
+    private MaterialPrefix zSlotPrefix() {
+        return this == TRIMMER ? MaterialPrefix.stickLong : MaterialPrefix.plate;
     }
 
     public boolean isCraftingToolSymbol(char symbol) {
@@ -385,7 +388,7 @@ public enum ElectricToolAssembly {
     }
 
     public Item motorOrPistonItem() {
-        boolean piston = id.equals("electric_trimmer") || id.equals("electric_jackhammer_hv");
+        boolean piston = this == TRIMMER || this == JACKHAMMER_HV;
         return Objects.requireNonNull(
                 GTTechnological.get("compact_electric_" + (piston ? "piston_" : "motor_") + definition.tierName()));
     }
@@ -422,7 +425,7 @@ public enum ElectricToolAssembly {
         return Ingredient.of(batteries.stream().map(ItemStack::new));
     }
 
-    /** Ingredient accepting the head-part form (or rod for drill/mixer) for {@code material}. */
+    /** Ingredient accepting the head-part form (or rod for drill/mixer/jackhammer) for {@code material}. */
     public Ingredient headIngredient(GTMaterial material) {
         if (!supportsMaterial(material)) return Ingredient.EMPTY;
         return form(inputHeadPrefix, material);
@@ -536,7 +539,7 @@ public enum ElectricToolAssembly {
             case 'T' -> form(MaterialPrefix.screw, chassis);
             case 'X' -> form(MaterialPrefix.plateCurved, chassis);
             case 'Y' -> form(ySlotPrefix(), chassis);
-            case 'Z' -> form(id.equals("electric_trimmer") ? MaterialPrefix.stickLong : MaterialPrefix.plate, chassis);
+            case 'Z' -> form(zSlotPrefix(), chassis);
             case 'W' -> Ingredient.of(motorOrPistonItem());
             default -> Ingredient.EMPTY;
         };
@@ -549,7 +552,7 @@ public enum ElectricToolAssembly {
         return Ingredient.of(ItemTags.create(ResourceLocation.parse(tag)));
     }
 
-    /** Registers the 9 static empty-chassis recipes plus the 2 dynamic electric tool recipes. */
+    /** Registers the static empty-chassis recipes plus the dynamic modular and direct assembly recipes. */
     public static int contribute(GeneratedCraftingSink sink, @Nullable Consumer<ResourceLocation> onAdded) {
         int added = 0;
         for (var assembly : values()) {

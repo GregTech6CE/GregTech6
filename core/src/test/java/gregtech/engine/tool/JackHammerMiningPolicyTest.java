@@ -15,7 +15,6 @@ final class JackHammerMiningPolicyTest {
             boolean expected = kind != BlockKind.SEDIMENT_ORE && kind != BlockKind.OTHER;
             assertEquals(expected, JackHammerMiningPolicy.canMine(false, kind), "Normal mode for " + kind);
         }
-        assertFalse(JackHammerMiningPolicy.canMine(false, null));
     }
 
     @Test
@@ -27,7 +26,6 @@ final class JackHammerMiningPolicyTest {
                     || kind == BlockKind.INFESTED_ROCK;
             assertEquals(expected, JackHammerMiningPolicy.canMine(true, kind), "No Ores mode for " + kind);
         }
-        assertFalse(JackHammerMiningPolicy.canMine(true, null));
     }
 
     @Test
@@ -52,6 +50,5 @@ final class JackHammerMiningPolicyTest {
                     || variant == StoneVariant.COBBLE_MOSSY;
             assertEquals(expected, JackHammerMiningPolicy.isNaturalGtStone(variant), "GT stone variant " + variant);
         }
-        assertFalse(JackHammerMiningPolicy.isNaturalGtStone(null));
     }
 }

@@ -11,6 +11,7 @@ import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.ElectricToolWearRules;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -63,7 +65,7 @@ public final class ToolBlockConversionEvents {
 
     private static Conversion conversionFor(ItemStack stack) {
         if (stack.getItem() instanceof ElectricToolItem electric
-                && electric.toolName().equals("JackHammer")
+                && electric.isJackHammer()
                 && electric.isPoweredUsable(stack)) {
             return new Conversion(
                     MachineRecipeMaps.Hammer,
@@ -152,45 +154,74 @@ public final class ToolBlockConversionEvents {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
 
-        if (conversion.electric() && tool.getItem() instanceof ElectricToolItem electric) {
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness < 0.0F
-                    || GTToolHelper.isInstantHarvestTarget(state)
-                    || !player.mayBuild()
-                    || !level.mayInteract(player, pos)
-                    || electric.getDestroySpeed(tool, state) <= 0.0F) {
-                return false;
-            }
-            List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool);
-            Result result = convert(level, state, drops, tool);
-            if (!result.converted()) return false;
-            long totalCost = ElectricToolWearRules.jackHammerBreakConversionCost(
-                    hardness, conversion.blockBreakDamage(), result.conversions());
-            long remaining = ElectricToolWear.maximum(electric, tool) - ElectricToolWear.damage(tool);
-            if (remaining < totalCost) return false;
-
-            level.removeBlock(pos, false);
-            for (ItemStack stack : result.drops()) if (!stack.isEmpty()) Block.popResource(level, pos, stack);
-            electric.consumeInteractionEnergy(tool, totalCost, player);
-            player.awardStat(Stats.BLOCK_MINED.get(state.getBlock()));
-            player.causeFoodExhaustion(0.005F);
-            level.levelEvent(player, 2001, pos, Block.getId(state));
-            return true;
+        ElectricToolItem electric = conversion.electric() ? (ElectricToolItem) tool.getItem() : null;
+        float hardness = state.getDestroySpeed(level, pos);
+        if (electric != null && !canElectricConvert(electric, tool, state, level, pos, player, hardness)) {
+            return false;
         }
 
-        List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, tool);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        List<ItemStack> drops = Block.getDrops(state, level, pos, blockEntity, player, tool);
         Result result = convert(level, state, drops, tool);
         if (!result.converted()) return false;
 
-        int damage = conversion.blockBreakDamage() + result.conversions() * conversion.perConversionDamage();
+        long cost = conversionCost(conversion, electric, hardness, result.conversions());
         // GT6 only converts while the tool can pay for it; otherwise the break happens normally.
-        int remaining = GTToolHelper.getMaxDurability(tool) - tool.getDamageValue();
-        if (remaining < damage) return false;
+        long remaining = remainingDurability(tool, electric);
+        if (remaining < cost) return false;
 
-        level.removeBlock(pos, false);
-        for (ItemStack stack : result.drops()) if (!stack.isEmpty()) Block.popResource(level, pos, stack);
-        GTToolHelper.damageForUse(tool, damage, player);
+        int exp = electric != null ? Mc.blockExpDrop(state, level, pos, blockEntity, player, tool) : 0;
+        boolean removed = electric != null
+                ? state.onDestroyedByPlayer(level, pos, player, true, state.getFluidState())
+                : level.removeBlock(pos, false);
+        if (!removed) return false;
+
+        if (electric != null) {
+            state.getBlock().destroy(level, pos, state);
+        }
+        for (ItemStack stack : result.drops()) {
+            if (!stack.isEmpty()) Block.popResource(level, pos, stack);
+        }
+        if (electric != null) {
+            if (exp > 0) state.getBlock().popExperience(level, pos, exp);
+            electric.consumeInteractionEnergy(tool, cost, player);
+            player.awardStat(Stats.BLOCK_MINED.get(state.getBlock()));
+            player.causeFoodExhaustion(0.005F);
+            level.levelEvent(player, 2001, pos, Block.getId(state));
+        } else {
+            GTToolHelper.damageForUse(tool, (int) cost, player);
+        }
         return true;
+    }
+
+    private static boolean canElectricConvert(
+            ElectricToolItem electric,
+            ItemStack tool,
+            BlockState state,
+            ServerLevel level,
+            BlockPos pos,
+            Player player,
+            float hardness) {
+        return hardness >= 0.0F
+                && !GTToolHelper.isInstantHarvestTarget(state)
+                && player.mayBuild()
+                && level.mayInteract(player, pos)
+                && electric.getDestroySpeed(tool, state) > 0.0F;
+    }
+
+    private static long conversionCost(
+            Conversion conversion, @javax.annotation.Nullable ElectricToolItem electric, float hardness, int count) {
+        if (electric != null) {
+            return ElectricToolWearRules.jackHammerBreakConversionCost(hardness, conversion.blockBreakDamage(), count);
+        }
+        return conversion.blockBreakDamage() + (long) count * conversion.perConversionDamage();
+    }
+
+    private static long remainingDurability(ItemStack tool, @javax.annotation.Nullable ElectricToolItem electric) {
+        if (electric != null) {
+            return ElectricToolWear.maximum(electric, tool) - ElectricToolWear.damage(tool);
+        }
+        return GTToolHelper.getMaxDurability(tool) - tool.getDamageValue();
     }
 
     /** One rolled output set of a conversion recipe, in GT6's {@code getOutputs(random)} sense. */

@@ -1,5 +1,7 @@
 package gregtech.engine.tool;
 
+import gregtech.content.tool.ElectricToolCatalog;
+
 /** Original GT6 electric material wear, shared independently of EU storage and platform NBT. */
 public final class ElectricToolWearRules {
     /** GT6 {@code GT_Tool_JackHammer_HV.getToolDamagePerDropConversion}. */
@@ -30,7 +32,7 @@ public final class ElectricToolWearRules {
     public static int scrapRandomBound(String tool) {
         return switch (tool) {
             case "Drill", "Mining Drill" -> 3;
-            case "Mixer", "JackHammer" -> 7;
+            case "Mixer", ElectricToolCatalog.JACKHAMMER_NAME -> 7;
             case "Chainsaw" -> 9;
             case "Wrench" -> 17;
             case "Screwdriver" -> 5;

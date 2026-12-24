@@ -15,12 +15,14 @@ public final class BlockHarvestEvents {
     private BlockHarvestEvents() {}
 
     public static boolean rejectsBreakSpeed(Player player, BlockState state) {
-        if (player.isCreative()) return false;
-        ItemStack held = player.getMainHandItem();
-        return rejectsDismantling(held, state) || ElectricJackHammerHarvest.rejectsBreak(held, state);
+        return rejectsBreak(player, state);
     }
 
     public static boolean rejectsBreakBlock(Player player, BlockState state) {
+        return rejectsBreak(player, state);
+    }
+
+    private static boolean rejectsBreak(Player player, BlockState state) {
         if (player.isCreative()) return false;
         ItemStack held = player.getMainHandItem();
         return rejectsDismantling(held, state) || ElectricJackHammerHarvest.rejectsBreak(held, state);

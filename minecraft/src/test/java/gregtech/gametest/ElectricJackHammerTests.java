@@ -6,8 +6,10 @@ import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.ToolBlockConversionEvents;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.registry.GTBlocks;
@@ -18,6 +20,8 @@ import gregtech.content.tool.ElectricToolWear;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.StackData;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -26,6 +30,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -152,20 +157,42 @@ public final class ElectricJackHammerTests {
                         && jackItem.getEnergyStored(directTool, GregTechTags.Energy.EU) == 400_000L,
                 "direct jackhammer assembly produces Steel HV JackHammer with 400,000 EU");
 
-        // 5. Durability multiplier matches GT6 (2x) and breaking head preserves empty chassis + battery & clears mode.
+        // 5. Durability multiplier matches GT6 (2x) and actual wear exhaustion triggers automatic
+        //    head stripping, preserves empty chassis + HV battery, clears No Ores flag, and awards scrapGt.
         long expectedMaxWear = (long) Materials.Steel.getToolDurability() * 100L * 2L;
         helper.assertTrue(
                 ElectricToolWear.maximum(jackItem, directTool) == expectedMaxWear,
                 "jackhammer durability uses GT6 2x multiplier");
         StackData.putBoolean(directTool, ElectricToolItem.KEY_JACKHAMMER_NO_ORES, true);
-        ItemStack stripped = jackItem.normalizedHeadless(directTool);
-        helper.assertTrue(
-                stripped.is(jackItem)
-                        && !jackItem.hasHead(stripped)
-                        && !jackItem.isJackHammerNoOresMode(stripped)
-                        && jackItem.batteryItem(stripped) == hvBattery
-                        && jackItem.getEnergyStored(stripped, GregTechTags.Energy.EU) == 400_000L,
-                "broken head preserves empty jackhammer chassis and battery while clearing No Ores flag");
+        StackData.update(directTool, tag -> {
+            var stats = tag.getCompound(GTToolHelper.ROOT);
+            stats.putLong("k", expectedMaxWear - 1L);
+            tag.put(GTToolHelper.ROOT, stats);
+        });
+        var survival = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            survival.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))));
+            survival.getInventory().setItem(0, directTool);
+            ElectricToolWear.apply(jackItem, directTool, 200L, bound -> 0);
+            helper.assertTrue(ElectricToolWear.broken(jackItem, directTool), "wear roll hits broken threshold");
+            jackItem.inventoryTick(directTool, level, survival, 0, true);
+            ItemStack afterBreak = survival.getInventory().getItem(0);
+            helper.assertTrue(
+                    afterBreak.is(jackItem)
+                            && !jackItem.hasHead(afterBreak)
+                            && !jackItem.isJackHammerNoOresMode(afterBreak)
+                            && jackItem.batteryItem(afterBreak) == hvBattery
+                            && jackItem.getEnergyStored(afterBreak, GregTechTags.Energy.EU) == 400_000L,
+                    "wear exhaustion strips head into empty jackhammer chassis, keeps HV battery/EU, and clears mode");
+            Item steelScrap = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Steel, 1).getItem();
+            int scrapCount = survival.getInventory().countItem(steelScrap)
+                    + countDropped(level, new AABB(helper.absolutePos(new BlockPos(1, 1, 1))).inflate(2.0D), steelScrap);
+            helper.assertTrue(
+                    scrapCount >= 1 && scrapCount <= 7,
+                    "wear exhaustion awards 1..7 Steel scrapGt, found " + scrapCount);
+        } finally {
+            survival.discard();
+        }
         helper.succeed();
     }
 
@@ -251,7 +278,8 @@ public final class ElectricJackHammerTests {
             var pos = helper.absolutePos(new BlockPos(2, 2, 2));
             var dropArea = new AABB(pos).inflate(1.0D);
 
-            // Quality check: Constantan (quality 1 + 1 = 2) cannot mine Obsidian (requires level 3); Steel (2 + 1 = 3) can.
+            // Quality & glass vs slime/honey checks: Constantan (quality 1 + 1 = 2) cannot mine Obsidian;
+            // Steel (2 + 1 = 3) mines Obsidian and Glass, while Slime/Honey (HalfTransparentBlock) are rejected.
             ItemStack constantanJack =
                     jackItem.assembledCharged(GTMaterialRegistry.get("Constantan"), assembly.defaultBattery());
             ItemStack steelJack = jackItem.assembledCharged(Materials.Steel, assembly.defaultBattery());
@@ -259,8 +287,13 @@ public final class ElectricJackHammerTests {
                     constantanJack.getDestroySpeed(Blocks.OBSIDIAN.defaultBlockState()) == 0.0F,
                     "Constantan jackhammer (quality 2) cannot mine Obsidian");
             helper.assertTrue(
-                    steelJack.getDestroySpeed(Blocks.OBSIDIAN.defaultBlockState()) > 50.0F,
-                    "Steel jackhammer (quality 3) mines Obsidian at high speed");
+                    steelJack.getDestroySpeed(Blocks.OBSIDIAN.defaultBlockState()) > 50.0F
+                            && steelJack.getDestroySpeed(Blocks.GLASS.defaultBlockState()) > 50.0F,
+                    "Steel jackhammer (quality 3) mines Obsidian and Glass at high speed");
+            helper.assertTrue(
+                    steelJack.getDestroySpeed(Blocks.SLIME_BLOCK.defaultBlockState()) == 0.0F
+                            && steelJack.getDestroySpeed(Blocks.HONEY_BLOCK.defaultBlockState()) == 0.0F,
+                    "jackhammer does not treat Slime or Honey blocks as mineable glass");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, steelJack);
 
@@ -288,22 +321,63 @@ public final class ElectricJackHammerTests {
             long cobbleSpent = chargeBeforeCobble - jackItem.getEnergyStored(steelJack, GregTechTags.Energy.EU);
             helper.assertTrue(cobbleSpent == 600L, "cobblestone conversion spends 600 EU, spent " + cobbleSpent);
 
-            // 3. GT OreBlock (Iron in Stone) in Normal mode converts through RM.Hammer to its target crushed ore (Hematite).
+            // 3. Non-default OreBlock host preservation (DEEPSLATE rock host & SAND sediment host)
+            //    for both HV JackHammer (Normal mode) and manual HardHammer.
             var ironOreBlock = (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.ore, Materials.Iron).get();
             var crushedTarget =
                     GTItems.getStack(MaterialPrefix.crushed, Materials.Iron.getTargetCrushingMaterial(), 1);
             helper.assertFalse(crushedTarget.isEmpty(), "target crushed ore for Iron exists");
+            var deepslateIronOre = ironOreBlock.stateFor(OreHostStone.DEEPSLATE);
             clearItemEntities(level, dropArea);
-            level.setBlockAndUpdate(pos, ironOreBlock.stateFor(OreHostStone.STONE));
+            level.setBlockAndUpdate(pos, deepslateIronOre);
             long chargeBeforeOre = jackItem.getEnergyStored(steelJack, GregTechTags.Energy.EU);
             player.gameMode.destroyBlock(pos);
-            helper.assertTrue(level.getBlockState(pos).isAir(), "normal-mode jackhammer breaks GT iron ore");
+            helper.assertTrue(level.getBlockState(pos).isAir(), "normal-mode jackhammer breaks deepslate GT iron ore");
             helper.assertTrue(
                     countDropped(level, dropArea, crushedTarget.getItem()) >= 1,
-                    "normal-mode jackhammer crushes GT iron ore into crushed Hematite");
+                    "normal-mode jackhammer crushes deepslate GT iron ore into crushed Hematite");
             helper.assertTrue(
                     jackItem.getEnergyStored(steelJack, GregTechTags.Energy.EU) < chargeBeforeOre,
                     "normal-mode ore conversion consumes EU");
+
+            // Manual HardHammer: deepslate host crushes to crushed Hematite, while non-default SAND
+            // sediment host (which has no RM.Hammer recipe) must NOT falsely match the default STONE row.
+            ItemStack hardHammer =
+                    GTToolItem.create(GTToolType.HARD_HAMMER, Materials.Steel, GTMaterialRegistry.get("Wood"));
+            var sandIronState = ironOreBlock.stateFor(OreHostStone.SAND);
+            ItemStack sandIronStack = OreBlock.withStone(new ItemStack(ironOreBlock), sandIronState);
+            var sandConvert =
+                    ToolBlockConversionEvents.convert(level, sandIronState, List.of(sandIronStack), hardHammer);
+            helper.assertFalse(
+                    sandConvert.converted(),
+                    "manual HardHammer must preserve SAND OreBlock host and not falsely match STONE Hammer recipe");
+            helper.assertTrue(
+                    sandConvert.drops().size() == 1
+                            && OreBlock.stoneOfStack(sandConvert.drops().get(0)) == OreHostStone.SAND,
+                    "unconverted SAND OreBlock retains its SAND host drop");
+            player.setItemInHand(InteractionHand.MAIN_HAND, hardHammer);
+            clearItemEntities(level, dropArea);
+            level.setBlockAndUpdate(pos, deepslateIronOre);
+            player.gameMode.destroyBlock(pos);
+            helper.assertTrue(
+                    level.getBlockState(pos).isAir() && countDropped(level, dropArea, crushedTarget.getItem()) >= 1,
+                    "manual HardHammer crushes deepslate GT iron ore into crushed Hematite");
+            player.setItemInHand(InteractionHand.MAIN_HAND, steelJack);
+
+            // 3b. Crushing an XP-bearing ore (Diamond Ore) in Normal mode still awards XP orbs and crushed Diamond.
+            var crushedDiamond = GTItems.getStack(MaterialPrefix.crushed, Materials.Diamond, 1);
+            clearItemEntities(level, dropArea);
+            for (var orb : level.getEntitiesOfClass(ExperienceOrb.class, dropArea)) orb.discard();
+            level.setBlockAndUpdate(pos, Blocks.DIAMOND_ORE.defaultBlockState());
+            player.gameMode.destroyBlock(pos);
+            helper.assertTrue(level.getBlockState(pos).isAir(), "normal-mode jackhammer breaks diamond ore");
+            helper.assertTrue(
+                    countDropped(level, dropArea, crushedDiamond.getItem()) >= 1
+                            && countDropped(level, dropArea, Items.DIAMOND) == 0,
+                    "normal-mode jackhammer crushes diamond ore into crushed Diamond");
+            helper.assertTrue(
+                    !level.getEntitiesOfClass(ExperienceOrb.class, dropArea).isEmpty(),
+                    "crushing an XP-bearing ore with jackhammer still spawns XP orbs");
 
             // 4. Netherrack has no Hammer recipe -> normal drop + block break EU ceil(200 * 0.4) = 80 EU.
             clearItemEntities(level, dropArea);
@@ -408,9 +482,14 @@ public final class ElectricJackHammerTests {
                     level.getBlockState(pos).isAir() && countDropped(level, dropArea, Items.COBBLESTONE) == 1,
                     "No Ores mode mines and crushes stone into cobblestone");
 
-            // 4. Massive layer ore (RockOreBlock) remains mineable and crushes in No Ores mode.
+            // 4. Massive layer ore (RockOreBlock) remains mineable and crushes via RM.Hammer in No Ores mode.
             Block bauxiteRockOre = Mc.block(Mc.gregtechId("block_ore_bauxite"));
-            helper.assertTrue(bauxiteRockOre != Blocks.AIR, "block_ore_bauxite layer ore is registered");
+            var bauxite = GTMaterialRegistry.get("Bauxite");
+            ItemStack crushedBauxite = GTItems.getStack(MaterialPrefix.crushed, bauxite, 1);
+            ItemStack rawBauxite = GTItems.getStack(MaterialPrefix.oreRaw, bauxite, 1);
+            helper.assertTrue(
+                    bauxiteRockOre != Blocks.AIR && !crushedBauxite.isEmpty() && !rawBauxite.isEmpty(),
+                    "block_ore_bauxite and Bauxite crushed/raw forms are registered");
             clearItemEntities(level, dropArea);
             level.setBlockAndUpdate(pos, bauxiteRockOre.defaultBlockState());
             helper.assertTrue(
@@ -420,8 +499,9 @@ public final class ElectricJackHammerTests {
             player.gameMode.destroyBlock(pos);
             helper.assertTrue(
                     level.getBlockState(pos).isAir()
-                            && !level.getEntitiesOfClass(ItemEntity.class, dropArea).isEmpty(),
-                    "No Ores mode breaks and drops layer ore");
+                            && countDropped(level, dropArea, crushedBauxite.getItem()) == 2
+                            && countDropped(level, dropArea, rawBauxite.getItem()) == 0,
+                    "No Ores mode crushes block_ore_bauxite into 2 crushed Bauxite rather than raw ore");
 
             // 5. Instant-harvest everyday blocks (torches) remain breakable without spending EU.
             level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());

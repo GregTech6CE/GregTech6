@@ -281,6 +281,20 @@ public final class Mc {
         return Tags.Items.GLASS_BLOCKS_COLORLESS;
     }
 
+    public static boolean isGlassBlock(BlockState state) {
+        return state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES);
+    }
+
+    public static int blockExpDrop(
+            BlockState state,
+            ServerLevel level,
+            BlockPos pos,
+            @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity,
+            Player player,
+            ItemStack tool) {
+        return state.getExpDrop(level, pos, blockEntity, player, tool);
+    }
+
     public static TagKey<Item> leatherItemsTag() {
         return Tags.Items.LEATHERS;
     }
@@ -385,6 +399,24 @@ public final class Mc {
 
     public static TagKey<Item> colorlessGlassItemsTag() {
         return Tags.Items.GLASS_COLORLESS;
+    }
+
+    public static boolean isGlassBlock(BlockState state) {
+        return state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES);
+    }
+
+    public static int blockExpDrop(
+            BlockState state,
+            ServerLevel level,
+            BlockPos pos,
+            @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity,
+            Player player,
+            ItemStack tool) {
+        int fortune = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, tool);
+        int silkTouch = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, tool);
+        return state.getExpDrop(level, level.random, pos, fortune, silkTouch);
     }
 
     public static TagKey<Item> leatherItemsTag() {

@@ -20,10 +20,8 @@ final class ElectricToolCatalogTest {
     @Test
     void allFifteenDefinitionsKeepValidChassisAndOriginalFlags() {
         assertEquals(15, ElectricToolCatalog.ALL.size());
-        Map<String, Integer> expectedHeadCounts = Map.of(
-                "electric_mixer", 3,
-                "electric_trimmer", 2,
-                "electric_jackhammer_hv", 3);
+        Map<String, Integer> expectedHeadCounts =
+                Map.of("electric_mixer", 3, "electric_trimmer", 2, ElectricToolCatalog.JACKHAMMER_HV_ID, 3);
 
         for (var def : ElectricToolCatalog.ALL) {
             List<String> rows = def.rows();
@@ -49,7 +47,7 @@ final class ElectricToolCatalogTest {
             assertEquals(expectedHeadCounts.getOrDefault(def.id(), 1), headSlots, def.id() + " head slot count");
             assertEquals(1, batterySlots, def.id() + " must have exactly 1 battery slot");
             int nonEmptyRows = (rowHasFixed[0] ? 1 : 0) + (rowHasFixed[1] ? 1 : 0) + (rowHasFixed[2] ? 1 : 0);
-            int expectedRows = "electric_jackhammer_hv".equals(def.id()) ? 2 : 3;
+            int expectedRows = def.isJackHammer() ? 2 : 3;
             assertEquals(expectedRows, nonEmptyRows, def.id() + " non-empty chassis row count");
             for (int x = 0; x < 3; x++) {
                 assertTrue(colHasFixed[x], def.id() + " chassis col " + x + " must remain non-empty");
@@ -62,8 +60,9 @@ final class ElectricToolCatalogTest {
 
     @Test
     void jackHammerMatchesOriginalGt6HvSpecsAndWearRules() {
-        var jack = ElectricToolCatalog.get("electric_jackhammer_hv");
-        assertEquals("JackHammer", jack.name());
+        var jack = ElectricToolCatalog.get(ElectricToolCatalog.JACKHAMMER_HV_ID);
+        assertTrue(jack.isJackHammer());
+        assertEquals(ElectricToolCatalog.JACKHAMMER_NAME, jack.name());
         assertEquals(3, jack.tier());
         assertEquals(512L, jack.voltage());
         assertEquals(512_000L, jack.capacity());
@@ -83,7 +82,7 @@ final class ElectricToolCatalogTest {
         var noOresFlags = OriginalToolFlags.of("JACKHAMMER_HV_NoOres");
         assertTrue(normalFlags.mining() && !normalFlags.weapon() && !normalFlags.ranged());
         assertEquals(normalFlags, noOresFlags);
-        assertEquals(7, ElectricToolWearRules.scrapRandomBound("JackHammer"));
+        assertEquals(7, ElectricToolWearRules.scrapRandomBound(ElectricToolCatalog.JACKHAMMER_NAME));
         assertEquals(500L, ElectricToolWearRules.jackHammerBreakConversionCost(1.5F, 200, 1));
         assertEquals(80L, ElectricToolWearRules.jackHammerBreakConversionCost(0.4F, 200, 0));
     }
@@ -119,7 +118,7 @@ final class ElectricToolCatalogTest {
                 ElectricToolCatalog.get("electric_chainsaw_hv").chassisMaterial());
         assertEquals(
                 "StainlessSteel",
-                ElectricToolCatalog.get("electric_jackhammer_hv").chassisMaterial());
+                ElectricToolCatalog.get(ElectricToolCatalog.JACKHAMMER_HV_ID).chassisMaterial());
 
         for (int tier = 1; tier <= 3; tier++) {
             int currentTier = tier;

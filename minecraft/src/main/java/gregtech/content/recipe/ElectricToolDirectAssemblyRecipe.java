@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Dynamic 3x3 unmirrored direct-assembly recipe for all 15 electric tools.
+ * Dynamic 3x3 unmirrored direct-assembly recipe for all electric tools.
  *
  * <p>Retains the classic single-step 3x3 crafting layout while using chassis-material screws
  * ({@code 'T'}), recording {@code gt.battery}, and preserving the input battery's current EU.</p>

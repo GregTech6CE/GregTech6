@@ -84,7 +84,7 @@ public final class GTToolBakedModel extends GTBakedModel {
                 return out;
             }
             var spec = electric.definition();
-            if ("JackHammer".equals(spec.name())) {
+            if (spec.isJackHammer()) {
                 var out = new ArrayList<BakedQuad>();
                 var icon = ToolIconSets.icon("jackhammer");
                 if (electric.hasHead(stack)) {

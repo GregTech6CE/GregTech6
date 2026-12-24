@@ -4,6 +4,8 @@ import gregtech.content.block.CrystalOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.RockOreBlock;
+import gregtech.content.block.misc.ColoredGlassBlock;
+import gregtech.content.block.misc.ColoredGlassSlabBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.engine.tool.JackHammerMiningPolicy;
@@ -14,7 +16,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.InfestedBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
@@ -52,12 +53,17 @@ public final class ElectricJackHammerHarvest {
 
     public static BlockKind classify(BlockState state) {
         Block block = state.getBlock();
+        // Gameplay exception: massive layer ores remain mineable even in No Ores mode.
+        if (block instanceof RockOreBlock) return BlockKind.ROCK_ORE_LAYER;
         if (block instanceof OreBlock) {
             if (OreBlock.isBedrockOre(state)) return BlockKind.OTHER;
             return OreBlock.stoneOf(state).isSediment() ? BlockKind.SEDIMENT_ORE : BlockKind.REGULAR_ORE;
         }
-        if (block instanceof RockOreBlock) return BlockKind.ROCK_ORE_LAYER;
         if (block instanceof CrystalOreBlock) return BlockKind.CRYSTAL_ORE;
+        // Check ore tags before stone/material classifications so datapack-tagged ores stay protected.
+        if (state.is(Mc.oresBlockTag()) || state.is(Blocks.ANCIENT_DEBRIS)) {
+            return state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? BlockKind.TAGGED_ORE : BlockKind.SEDIMENT_ORE;
+        }
         if (block instanceof InfestedBlock) return BlockKind.INFESTED_ROCK;
         if (block instanceof GTStoneBlock stone) {
             return JackHammerMiningPolicy.isNaturalGtStone(stone.variant())
@@ -66,9 +72,6 @@ public final class ElectricJackHammerHarvest {
         }
         if (block instanceof MaterialBlockLike) {
             return state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? BlockKind.PICKAXE_OTHER : BlockKind.OTHER;
-        }
-        if (state.is(Mc.oresBlockTag()) || state.is(Blocks.ANCIENT_DEBRIS)) {
-            return state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? BlockKind.TAGGED_ORE : BlockKind.SEDIMENT_ORE;
         }
         if (isNaturalRock(state, block)) return BlockKind.NATURAL_ROCK;
         if (isGlassOrIce(state, block)) return BlockKind.GLASS_OR_ICE;
@@ -102,7 +105,9 @@ public final class ElectricJackHammerHarvest {
         return state.is(BlockTags.ICE)
                 || block instanceof IceBlock
                 || block == Blocks.PACKED_ICE
-                || block instanceof HalfTransparentBlock
+                || Mc.isGlassBlock(state)
+                || block instanceof ColoredGlassBlock
+                || block instanceof ColoredGlassSlabBlock
                 || block instanceof StainedGlassBlock
                 || block instanceof StainedGlassPaneBlock
                 || state.is(Blocks.GLASS)

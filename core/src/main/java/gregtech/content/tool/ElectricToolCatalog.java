@@ -7,6 +7,9 @@ import java.util.List;
 
 /** GT6 Loader_Tools and inherited electric ToolStats, shared by both loaders. */
 public final class ElectricToolCatalog {
+    public static final String JACKHAMMER_HV_ID = "electric_jackhammer_hv";
+    public static final String JACKHAMMER_NAME = "JackHammer";
+
     private ElectricToolCatalog() {}
 
     public record Definition(
@@ -41,10 +44,14 @@ public final class ElectricToolCatalog {
             return new String[] {"", "SteelGalvanized", "Aluminium", "StainlessSteel"}[tier];
         }
 
+        public boolean isJackHammer() {
+            return JACKHAMMER_NAME.equals(name);
+        }
+
         public String original() {
             String base = name.replace(" ", "").toUpperCase(java.util.Locale.ROOT) + "_"
                     + tierName().toUpperCase(java.util.Locale.ROOT);
-            return "JackHammer".equals(name) ? base + "_Normal" : base;
+            return isJackHammer() ? base + "_Normal" : base;
         }
 
         public String tierName() {
@@ -241,8 +248,8 @@ public final class ElectricToolCatalog {
                             .attackCost(6400)
                             .damage(4.0F)),
             tool(
-                    "electric_jackhammer_hv",
-                    "JackHammer",
+                    JACKHAMMER_HV_ID,
+                    JACKHAMMER_NAME,
                     3,
                     "toolHeadDrill",
                     List.of("SVS", "XWX", "YSY"),
