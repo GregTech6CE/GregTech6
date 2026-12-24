@@ -1,6 +1,5 @@
 package gregtech.content.block;
 
-import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -45,7 +44,7 @@ public abstract class GTDirectionalBlock extends DirectionalBlock {
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = useBlock(state, level, pos, player, hand, hit);
         return result == null ? super.useItemOn(stack, state, level, pos, player, hand, hit)
-                : ToolInteractions.toItemResult(result);
+                : GTBlock.toItemResult(result);
     }
 
     @Override

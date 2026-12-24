@@ -1,7 +1,7 @@
 package gregtech.content.block;
 
-import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -45,7 +45,7 @@ public abstract class GTHorizontalDirectionalBlock extends HorizontalDirectional
             BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = useBlock(state, level, pos, player, hand, hit);
         return result == null ? super.useItemOn(stack, state, level, pos, player, hand, hit)
-                : ToolInteractions.toItemResult(result);
+                : GTBlock.toItemResult(result);
     }
 
     @Override
@@ -142,6 +142,37 @@ public abstract class GTHorizontalDirectionalBlock extends HorizontalDirectional
     @Nullable
     protected ItemStack onGetCloneItemStack(BlockState state, @Nullable HitResult target,
             BlockGetter level, BlockPos pos, @Nullable Player player) {
+        return null;
+    }
+
+//? if >=1.21.1 {
+    /*@Override
+    public net.neoforged.neoforge.common.util.TriState canSustainPlant(
+            BlockState state, BlockGetter level, BlockPos pos, Direction facing, BlockState plant) {
+        PlantSustain.Result result = onCanSustainPlant(state, level, pos, facing, PlantSustain.query(plant));
+        return result == null ? super.canSustainPlant(state, level, pos, facing, plant)
+                : PlantSustain.toTriState(result);
+    }
+*///?} else {
+    @Override
+    public boolean canSustainPlant(
+            BlockState state, BlockGetter level, BlockPos pos, Direction facing,
+            net.minecraftforge.common.IPlantable plant) {
+        PlantSustain.Result result = onCanSustainPlant(
+                state, level, pos, facing, PlantSustain.query(level, pos, facing, plant));
+        if (result == null) {
+            return super.canSustainPlant(state, level, pos, facing, plant);
+        }
+        return result == PlantSustain.Result.ALLOW
+                || (result == PlantSustain.Result.DEFAULT
+                        && super.canSustainPlant(state, level, pos, facing, plant));
+    }
+//?}
+
+    /** Returning non-null overrides plant sustain checks across 1.20.1 / 1.21.1. */
+    @Nullable
+    protected PlantSustain.Result onCanSustainPlant(
+            BlockState state, BlockGetter level, BlockPos pos, Direction facing, PlantSustain.Query plant) {
         return null;
     }
 }

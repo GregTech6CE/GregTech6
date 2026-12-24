@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.block.GTBaseRailBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.BlockPos;
@@ -11,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -24,46 +24,34 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6's {@code BlockRailRoad}: a 0.5-speed road-stripe rail, not a full road block. */
-public final class RoadStripeRailBlock extends BaseRailBlock {
+public final class RoadStripeRailBlock extends GTBaseRailBlock {
     public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
     public static final BooleanProperty REFLECTOR = BooleanProperty.create("reflector");
 
     public RoadStripeRailBlock(Properties properties) {
         super(true, properties.noCollission());
-        registerDefaultState(stateDefinition.any().setValue(SHAPE, RailShape.NORTH_SOUTH)
-                .setValue(REFLECTOR, false).setValue(WATERLOGGED, false));
+        registerDefaultState(stateDefinition
+                .any()
+                .setValue(SHAPE, RailShape.NORTH_SOUTH)
+                .setValue(REFLECTOR, false)
+                .setValue(WATERLOGGED, false));
     }
 
     /** GT6 tool-click toggles stripe/reflector metadata bit 8 in place. */
-//? if >=1.21.1 {
-    /*@Override
-    public com.mojang.serialization.MapCodec<? extends BaseRailBlock> codec() {
-        return com.mojang.serialization.MapCodec.unit(this);
-    }
-
     @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
-        return gregtech.engine.tool.ToolInteractions.toItemResult(use(state, level, pos, player, hand, hit));
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return use(state, level, pos, player, InteractionHand.MAIN_HAND, hit);
-    }
-*///?} else {
-    @Override
-//?}
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack tool = player.getItemInHand(hand);
         if (!isToggleTool(tool)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!level.setBlock(pos, state.cycle(REFLECTOR), Block.UPDATE_CLIENTS)) return InteractionResult.FAIL;
-        GTToolHelper.damageForToolClickReturn(tool, 1000, player,
+        GTToolHelper.damageForToolClickReturn(
+                tool,
+                1000,
+                player,
                 hand == InteractionHand.OFF_HAND
-                ? net.minecraft.world.entity.EquipmentSlot.OFFHAND
-                : net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                        ? net.minecraft.world.entity.EquipmentSlot.OFFHAND
+                        : net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         return InteractionResult.CONSUME;
     }
 
@@ -82,8 +70,8 @@ public final class RoadStripeRailBlock extends BaseRailBlock {
         BlockState state = super.getStateForPlacement(context);
         BlockPos pos = context.getClickedPos();
         double cross = state.getValue(SHAPE) == RailShape.EAST_WEST
-        ? context.getClickLocation().z - pos.getZ()
-        : context.getClickLocation().x - pos.getX();
+                ? context.getClickLocation().z - pos.getZ()
+                : context.getClickLocation().x - pos.getX();
         return state.setValue(REFLECTOR, cross > 0.5);
     }
 
@@ -96,12 +84,10 @@ public final class RoadStripeRailBlock extends BaseRailBlock {
     }
 
     @Override
-    protected void updateState(BlockState state, Level level, BlockPos pos, Block neighbor) {
-    }
+    protected void updateState(BlockState state, Level level, BlockPos pos, Block neighbor) {}
 
     @Override
-    public float getRailMaxSpeed(BlockState state, Level level, BlockPos pos,
-            @Nullable AbstractMinecart cart) {
+    public float getRailMaxSpeed(BlockState state, Level level, BlockPos pos, @Nullable AbstractMinecart cart) {
         return TrackBlock.railSpeed(0.5F, state, level, pos);
     }
 
@@ -113,9 +99,9 @@ public final class RoadStripeRailBlock extends BaseRailBlock {
 
     private static boolean isToggleTool(ItemStack tool) {
         return GTToolHelper.matchesTool(tool, GTToolType.CROWBAR)
-        || GTToolHelper.matchesTool(tool, GTToolType.CHISEL)
-        || GTToolHelper.matchesTool(tool, GTToolType.SCISSORS)
-        || GTToolHelper.matchesTool(tool, GTToolType.KNIFE)
-        || tool.is(Items.SHEARS);
+                || GTToolHelper.matchesTool(tool, GTToolType.CHISEL)
+                || GTToolHelper.matchesTool(tool, GTToolType.SCISSORS)
+                || GTToolHelper.matchesTool(tool, GTToolType.KNIFE)
+                || tool.is(Items.SHEARS);
     }
 }
