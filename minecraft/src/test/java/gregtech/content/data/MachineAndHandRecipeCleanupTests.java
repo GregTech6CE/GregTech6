@@ -5,6 +5,7 @@ import gregtech.content.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
 import gregtech.content.recipe.HandMaterialCraftingRecipes;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTBlocks;
@@ -14,7 +15,6 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -374,16 +374,16 @@ public final class MachineAndHandRecipeCleanupTests {
         var access = helper.getLevel().registryAccess();
         Set<ResourceLocation> sinkIds = new LinkedHashSet<>();
         Map<ResourceLocation, Recipe<?>> sinkById = new LinkedHashMap<>();
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> batch = new ArrayList<>();
+        var batch = RecipeLookupCompat.MutableBatch.empty();
         var sink = GeneratedCraftingSink.batch(batch);
         OriginalHandCraftingRows.add(sink, sinkIds::add);
-        for (var holder : batch) {
+        for (var entry : batch.entries()) {
             helper.assertTrue(
-                    sinkById.putIfAbsent(holder.id(), holder.value()) == null,
-                    "memory sink emitted duplicate recipe holder ID: " + holder.id());
+                    sinkById.putIfAbsent(entry.id(), entry.recipe()) == null,
+                    "memory sink emitted duplicate recipe ID: " + entry.id());
         }
-        Map<ResourceLocation, byte[]> datapackRows = new LinkedHashMap<>();
+//? if >=1.21.1 {
+        /*Map<ResourceLocation, byte[]> datapackRows = new LinkedHashMap<>();
         boolean rejectedDatapack = false;
         try {
             OriginalHandCraftingRows.add(GeneratedCraftingSink.datapack(datapackRows));
@@ -393,14 +393,6 @@ public final class MachineAndHandRecipeCleanupTests {
         helper.assertTrue(rejectedDatapack, "datapack sink is rejected upfront by OriginalHandCraftingRows");
         helper.assertTrue(datapackRows.isEmpty(), "rejected datapack sink writes zero partial rows");
 *///?} else {
-        List<Recipe<?>> batch = new ArrayList<>();
-        var sink = GeneratedCraftingSink.batch(batch);
-        OriginalHandCraftingRows.add(sink, sinkIds::add);
-        for (var recipe : batch) {
-            helper.assertTrue(
-                    sinkById.putIfAbsent(recipe.getId(), recipe) == null,
-                    "memory sink emitted duplicate recipe ID: " + recipe.getId());
-        }
         var runtimeScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
         var runtimeSink = GeneratedCraftingSink.runtime(runtimeScratch);
         OriginalHandCraftingRows.add(runtimeSink);
@@ -409,7 +401,7 @@ public final class MachineAndHandRecipeCleanupTests {
             if (GregTechConfig.recipeEnabled(recipeId.toString())) expectedRuntimeIds.add(recipeId);
         }
         Set<ResourceLocation> actualRuntimeIds = new LinkedHashSet<>();
-        for (var recipe : runtimeScratch.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        for (var entry : RecipeLookupCompat.entries(runtimeScratch)) actualRuntimeIds.add(entry.id());
         helper.assertTrue(
                 actualRuntimeIds.equals(expectedRuntimeIds),
                 "runtime(manager) sink commits enabled hand crafting IDs automatically inside"
@@ -423,11 +415,11 @@ public final class MachineAndHandRecipeCleanupTests {
             if (path.startsWith("hand/rod/") || path.startsWith("hand/machine_casing/")) earlyIds.add(recipeId);
         }
         actualRuntimeIds.clear();
-        for (var recipe : phased.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        for (var entry : RecipeLookupCompat.entries(phased)) actualRuntimeIds.add(entry.id());
         helper.assertTrue(actualRuntimeIds.equals(earlyIds), "first phase commits only rods and casings");
         OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.runtime(phased));
         actualRuntimeIds.clear();
-        for (var recipe : phased.getRecipes()) actualRuntimeIds.add(recipe.getId());
+        for (var entry : RecipeLookupCompat.entries(phased)) actualRuntimeIds.add(entry.id());
         helper.assertTrue(actualRuntimeIds.equals(expectedRuntimeIds), "both phases commit the same IDs as add");
 //?}
 

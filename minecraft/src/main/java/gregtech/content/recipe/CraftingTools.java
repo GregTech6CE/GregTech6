@@ -15,16 +15,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import org.jetbrains.annotations.Nullable;
 
 /** GT6 crafting-only identities. World/tool-click dispatch remains with real hand tools. */
 public final class CraftingTools {
     private record CacheKey(ItemMaterialRegistry.CompositionState state, boolean tagsBound) {}
 
-    private record Cache(
-            CacheKey key,
-            Map<String, Ingredient> forgeToolTags,
-            Map<Item, Ingredient> singleToolItems) {}
+    private record Cache(CacheKey key, Map<String, Ingredient> forgeToolTags, Map<Item, Ingredient> singleToolItems) {}
 
     private static volatile Cache cache;
 
@@ -72,72 +68,15 @@ public final class CraftingTools {
         return CraftingToolDefinitions.infinite(id(stack));
     }
 
-//? if >=1.21.1 {
-    /*private static Ingredient.@Nullable Value[] vanillaValues(Ingredient ingredient) {
-        return ingredient.isCustom() ? null : ingredient.getValues();
-    }
-
-    private static @Nullable ResourceLocation tagLocation(Ingredient.TagValue value) {
-        return value.tag().location();
-    }
-
-    private static Ingredient expandFallback(Ingredient ingredient) {
-        return ingredient;
-    }
-*///?} else {
-    private static Ingredient.@Nullable Value[] vanillaValues(Ingredient ingredient) {
-        if (ingredient.getClass() != Ingredient.class || ingredient.isEmpty()) return null;
-        return ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor
-                ? accessor.gt6ce$values()
-                : null;
-    }
-
-    private static @Nullable ResourceLocation tagLocation(Ingredient.TagValue value) {
-        return value instanceof gregtech.mixin.IngredientTagValueAccessor accessor
-                ? accessor.gt6ce$tag().location()
-                : null;
-    }
-
-    private static Ingredient expandFallback(Ingredient ingredient) {
-        if (ingredient.getClass() != Ingredient.class || ingredient.isEmpty()) return ingredient;
-        var json = ingredient.toJson();
-        String toolTag = forgeToolKind(json);
-        if (toolTag != null) return expandForgeToolTag(ingredient, toolTag);
-        if (!hasToolItem(json)) return ingredient;
-        return expandToolItemIngredient(ingredient, !json.isJsonArray());
-    }
-
-    private static boolean hasToolItem(com.google.gson.JsonElement json) {
-        if (json.isJsonArray()) {
-            for (var child : json.getAsJsonArray()) if (hasToolItem(child)) return true;
-        } else if (json.isJsonObject()) {
-            var object = json.getAsJsonObject();
-            return object.has("item") && object.get("item").getAsString().startsWith("gt6ce:tool_");
-        }
-        return false;
-    }
-
-    /** The kind of a {@code forge:tools/<kind>} tag ingredient, or null for any other ingredient. */
-    private static String forgeToolKind(com.google.gson.JsonElement json) {
-        if (!json.isJsonObject()) return null;
-        var object = json.getAsJsonObject();
-        if (!object.has("tag")) return null;
-        String tag = object.get("tag").getAsString();
-        return tag.startsWith("forge:tools/") ? tag.substring("forge:tools/".length()) : null;
-    }
-//?}
-
     private static String forgeToolKind(ResourceLocation tagId) {
         return "forge".equals(tagId.getNamespace()) && tagId.getPath().startsWith("tools/")
                 ? tagId.getPath().substring("tools/".length())
                 : null;
     }
 
-    private static boolean isGtToolItem(Item item) {
-        var key = BuiltInRegistries.ITEM.getKey(item);
-        return key != null
-                && key.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
-                && key.getPath().startsWith("tool_");
+    private static boolean isGtToolItemId(ResourceLocation id) {
+        return id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                && id.getPath().startsWith("tool_");
     }
 
     private static boolean isGtItem(Item item) {
@@ -147,28 +86,15 @@ public final class CraftingTools {
 
     public static Ingredient expand(Ingredient ingredient) {
         if (ingredient == null || ingredient == Ingredient.EMPTY) return ingredient;
-        var values = vanillaValues(ingredient);
-        if (values == null) return expandFallback(ingredient);
-        if (values.length == 0) return ingredient;
-        if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-            var tagId = tagLocation(tagValue);
-            String toolTag = tagId != null ? forgeToolKind(tagId) : null;
+        var kind = CraftingRecipeCompat.inspectPlainIngredient(ingredient, CraftingTools::isGtToolItemId);
+        if (kind instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag singleTag) {
+            String toolTag = forgeToolKind(singleTag.tagId());
             return toolTag != null ? expandForgeToolTag(ingredient, toolTag) : ingredient;
         }
-        boolean hasToolItem = false;
-        for (var value : values) {
-            if (value instanceof Ingredient.ItemValue itemValue) {
-                for (var stack : itemValue.getItems()) {
-                    if (isGtToolItem(stack.getItem())) {
-                        hasToolItem = true;
-                        break;
-                    }
-                }
-                if (hasToolItem) break;
-            }
+        if (kind instanceof CraftingRecipeCompat.PlainIngredientKind.Items items) {
+            return expandToolItemIngredient(ingredient, items.singleValue());
         }
-        if (!hasToolItem) return ingredient;
-        return expandToolItemIngredient(ingredient, values.length == 1);
+        return ingredient;
     }
 
     /**
@@ -203,13 +129,16 @@ public final class CraftingTools {
                 && !items[0].isDamaged()) {
             var cached = singleToolItems.get(tool);
             if (cached != null) return cached;
-            var expanded = buildExpandedTools(new ItemStack[] {new ItemStack(tool)}, Set.of(tool.toolType().id()));
+            var expanded = buildExpandedTools(
+                    new ItemStack[] {new ItemStack(tool)},
+                    Set.of(tool.toolType().id()));
             var raced = singleToolItems.putIfAbsent(tool, expanded);
             return raced != null ? raced : expanded;
         }
         var kinds = new HashSet<String>();
         for (var stack : items) {
-            if (stack.getItem() instanceof GTToolItem tool) kinds.add(tool.toolType().id());
+            if (stack.getItem() instanceof GTToolItem tool)
+                kinds.add(tool.toolType().id());
         }
         if (kinds.isEmpty()) return ingredient;
         return buildExpandedTools(items, kinds);
@@ -245,9 +174,7 @@ public final class CraftingTools {
             var assembly = gregtech.content.tool.ElectricToolAssembly.byId(spec.id());
             var battery = assembly.defaultBattery();
             var steel = gregtech.content.material.Materials.Steel;
-            var sample = assembly.supportsMaterial(steel)
-                    ? item.assembledCharged(steel, battery)
-                    : item.emptyChassis();
+            var sample = assembly.supportsMaterial(steel) ? item.assembledCharged(steel, battery) : item.emptyChassis();
             var active = item.interactionType(sample);
             if (active != null
                     && kinds.contains(active.id())
@@ -263,8 +190,8 @@ public final class CraftingTools {
                 stacks.add(monkey);
             }
         }
-        boolean hasElectric = stacks.stream()
-                .anyMatch(s -> s.getItem() instanceof gregtech.content.item.ElectricToolItem);
+        boolean hasElectric =
+                stacks.stream().anyMatch(s -> s.getItem() instanceof gregtech.content.item.ElectricToolItem);
         return hasElectric ? CraftingToolIngredient.of(stacks) : Ingredient.of(stacks.stream());
     }
 }

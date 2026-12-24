@@ -1,5 +1,6 @@
 package gregtech.mixin;
 
+import gregtech.content.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.FormConversionRecipeBook;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -21,6 +22,7 @@ public abstract class FormConversionGhostPlaceMixin {
     private void gregtech$placeFormGhost(RecipeBookComponent target, int width, int height, int resultSlot,
             net.minecraft.world.item.crafting.Recipe<?> recipe, Iterator<Ingredient> inputs, int count) {
 //?}
-        FormConversionRecipeBook.place(target, width, height, resultSlot, recipe, inputs, count);
+        CraftingRecipeCompat.placeRecipeWithFixedOffset(
+                target, width, height, resultSlot, recipe, inputs, count, FormConversionRecipeBook::fixedOffset);
     }
 }
