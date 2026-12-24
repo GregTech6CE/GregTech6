@@ -1,24 +1,21 @@
 package gregtech.content.item;
 
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.GTFluidHandlerItemStack;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
-
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 *///?} else {
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 //?}
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
@@ -40,24 +37,18 @@ public final class PortableFluidContainerItem extends GTBlockItem implements gre
     public String shapeId() {
         return spec.shapeId();
     }
-//? if >=1.21.1 {
-    /*public IFluidHandlerItem handler(ItemStack stack) {
-        return new VesselFluidHandler(stack);
-    }
-*///?} else {
     @Override
-    public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+    public IFluidHandlerItem createFluidHandler(ItemStack stack) {
         return new VesselFluidHandler(stack);
     }
-//?}
 
-    private final class VesselFluidHandler extends FluidHandlerItemStack {
+    public IFluidHandlerItem handler(ItemStack stack) {
+        return createFluidHandler(stack);
+    }
+
+    private final class VesselFluidHandler extends GTFluidHandlerItemStack {
         VesselFluidHandler(ItemStack container) {
-//? if >=1.21.1 {
-            /*super(gregtech.content.registry.GTFluidComponents.VESSEL_CONTENTS, container, spec.capacity());
-*///?} else {
             super(container, spec.capacity());
-//?}
         }
 
         @Override

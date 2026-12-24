@@ -8,14 +8,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+*///?} else {
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+//?}
 
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Thin {@link BlockItem} adapter that absorbs 1.20.1 / 1.21.1 tooltip signature differences
- * without holding gameplay fields or state.
+ * Thin {@link BlockItem} adapter that absorbs 1.20.1 / 1.21.1 tooltip and fluid capability
+ * signature differences without holding gameplay fields or state.
  */
 public class GTBlockItem extends BlockItem {
 
@@ -68,7 +73,43 @@ public class GTBlockItem extends BlockItem {
             }
         });
     }
+
+    @Override
+    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(
+            ItemStack stack, @Nullable net.minecraft.nbt.CompoundTag nbt) {
+        IFluidHandlerItem handler = createFluidHandler(stack);
+        if (handler == null) return super.initCapabilities(stack, nbt);
+        if (handler instanceof net.minecraftforge.common.capabilities.ICapabilityProvider provider) {
+            return provider;
+        }
+        return new net.minecraftforge.common.capabilities.ICapabilityProvider() {
+            private final net.minecraftforge.common.util.LazyOptional<IFluidHandlerItem> optional =
+                    net.minecraftforge.common.util.LazyOptional.of(() -> handler);
+
+            @Override
+            public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+                    net.minecraftforge.common.capabilities.Capability<T> capability,
+                    @Nullable net.minecraft.core.Direction side) {
+                return capability == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM
+                        ? optional.cast()
+                        : net.minecraftforge.common.util.LazyOptional.empty();
+            }
+        };
+    }
 //?}
+
+    /**
+     * Declares an item fluid capability handler across 1.20.1 / 1.21.1.
+     *
+     * <p>On 1.20.1 Forge, {@code initCapabilities} exposes non-null handlers as
+     * {@code FLUID_HANDLER_ITEM} (returning {@code handler} directly if it already implements
+     * {@code ICapabilityProvider}, otherwise wrapping it in a {@code LazyOptional}). On 1.21.1
+     * NeoForge, {@code FluidCapabilities} binds this hook during {@code RegisterCapabilitiesEvent}.</p>
+     */
+    @Nullable
+    public IFluidHandlerItem createFluidHandler(ItemStack stack) {
+        return null;
+    }
 
     /**
      * Lazy supplier of a client {@code BlockEntityWithoutLevelRenderer} for 1.20.1

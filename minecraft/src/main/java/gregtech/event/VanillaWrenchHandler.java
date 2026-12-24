@@ -1,12 +1,13 @@
 package gregtech.event;
 
-import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.tool.VanillaWrenchTargets;
 import gregtech.platform.BlockRightClickContext;
+import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
@@ -87,11 +88,14 @@ public final class VanillaWrenchHandler {
             return;
         }
         BlockState next = switch (action) {
-            case PILLAR -> state.setValue(BlockStateProperties.AXIS, nextAxis(state.getValue(BlockStateProperties.AXIS)));
+            case PILLAR ->
+                state.setValue(BlockStateProperties.AXIS, nextAxis(state.getValue(BlockStateProperties.AXIS)));
             case FACING -> state.setValue(VanillaWrenchTargets.facing(state), side);
             case CRAFTER -> crafterNext(state, side);
-            case DIODE -> state.setValue(BlockStateProperties.HORIZONTAL_FACING,
-                    state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise());
+            case DIODE ->
+                state.setValue(
+                        BlockStateProperties.HORIZONTAL_FACING,
+                        state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise());
             case POP, NONE -> state;
         };
         event.cancel(InteractionResult.SUCCESS);
@@ -104,8 +108,7 @@ public final class VanillaWrenchHandler {
             return;
         }
         playWrench(level, pos);
-        EquipmentSlot slot = event.hand() == InteractionHand.MAIN_HAND
-                ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+        EquipmentSlot slot = event.hand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
         GTToolHelper.damageForToolClickReturn(held, action == Action.PILLAR ? 5000L : 10000L, player, slot);
     }
 
@@ -116,12 +119,9 @@ public final class VanillaWrenchHandler {
         if (state.is(Blocks.CRAFTING_TABLE) || state.is(Blocks.BOOKSHELF)) {
             return Action.POP;
         }
-//? if >=1.21.1 {
-/*        // Blocks.CRAFTER is 1.21-only; the crafter does not exist on 1.20.1.
-        if (state.getBlock() == Blocks.CRAFTER) {
+        if (Mc.isCrafterBlock(state)) {
             return crafterFront(state) == side ? Action.POP : Action.CRAFTER;
         }
-*///?}
         MachineRotationType policy = VanillaWrenchTargets.policy(state);
         DirectionProperty facing = VanillaWrenchTargets.facing(state);
         if (policy == null || facing == null || !settled(state)) {
@@ -195,7 +195,6 @@ public final class VanillaWrenchHandler {
     }
 
     private static void playWrench(Level level, BlockPos pos) {
-        level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(),
-                SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, gregtech.content.registry.GTSounds.WRENCH.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 }

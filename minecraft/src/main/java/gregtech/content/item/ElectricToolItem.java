@@ -14,12 +14,13 @@ import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.ToolAttributeCompat;
 import gregtech.content.data.GregTechTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import gregtech.content.tool.ElectricToolWear;
@@ -27,12 +28,13 @@ import gregtech.platform.Mc;
 
 /** GT6 electric tool base — stores EU and consumes power on use. */
 
-public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtech.engine.tool.PoweredToolItem {
+public class ElectricToolItem extends GTTieredItem implements IItemEnergy, gregtech.engine.tool.PoweredToolItem {
 
     public static final String KEY_BATTERY = "gt.battery";
     public static final String KEY_CAPACITY = "gt.capacity";
     public static final String KEY_CHARGE = "gt.charge";
     public static final String KEY_JACKHAMMER_NO_ORES = "gt.jackhammer_no_ores";
+    private static final ResourceLocation POWERED_DAMAGE_MODIFIER_ID = Mc.gregtechId("powered_tool_damage");
 
     private final long capacity;
     private final int tier;
@@ -43,11 +45,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isBookEnchantable(ItemStack stack, ItemStack book) { return false; }
-//? if >=1.21.1 {
-    /*@Override public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) { return false; }
-*///?} else {
-    @Override public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) { return false; }
-//?}
+    @Override protected boolean allowsEnchanting(ItemStack stack) { return false; }
 
     public ElectricToolItem(String toolName, Tier toolTier, long capacity, int tier, long energyPerUse, Properties properties) {
         super(toolTier, properties);
@@ -543,13 +541,12 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     }
 
 
-//? if >=1.21.1 {
-/*    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
-*///?} else {
-    @Override public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level level,
-//?}
-
-            java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    @Override
+    protected void appendTooltip(
+            ItemStack stack,
+            @javax.annotation.Nullable Level level,
+            java.util.List<net.minecraft.network.chat.Component> tooltip,
+            net.minecraft.world.item.TooltipFlag flag) {
 
         long energyCapacity = getEnergyCapacity(stack, GregTechTags.Energy.EU);
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.electric_tool.energy",
@@ -612,11 +609,14 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
 
     @Override public boolean hurtEnemy(ItemStack stack,net.minecraft.world.entity.LivingEntity target,net.minecraft.world.entity.LivingEntity attacker){if (isPoweredUsable(stack))consumeInteractionEnergy(stack,definition().attackCost(),attacker);return true;}
 
-//? if >=1.21.1 {
-/*    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){if (!isPoweredUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;return net.minecraft.world.item.component.ItemAttributeModifiers.builder().add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(Mc.gregtechId("powered_tool_damage"),definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build().withTooltip(false);}
-*///?} else {
-    @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot,ItemStack stack){if (slot!=net.minecraft.world.entity.EquipmentSlot.MAINHAND||!isPoweredUsable(stack))return com.google.common.collect.ImmutableMultimap.of();return com.google.common.collect.ImmutableMultimap.of(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID,"GT powered tool damage",definition().damage()+headMaterial(stack).getToolQuality(),net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));}
-//?}
+    @Override
+    protected ToolAttributeCompat.MainhandStats mainhandCombatStats(ItemStack stack) {
+        if (!isPoweredUsable(stack)) return ToolAttributeCompat.MainhandStats.EMPTY;
+        return ToolAttributeCompat.MainhandStats.damageOnly(
+                POWERED_DAMAGE_MODIFIER_ID,
+                definition().damage() + headMaterial(stack).getToolQuality(),
+                false);
+    }
 
 
     // ── IItemEnergy ──────────────────────────────────────────────────────────

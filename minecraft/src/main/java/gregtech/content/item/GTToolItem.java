@@ -1,27 +1,25 @@
 package gregtech.content.item;
-import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.material.MaterialPresentation;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.client.GTToolTooltips;
+import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.registry.GTToolItems;
+import gregtech.engine.material.MaterialPresentation;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.client.GTToolTooltips;
-
-import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-
-import gregtech.content.registry.GTToolItems;
+import gregtech.engine.tool.ToolAttributeCompat;
+import gregtech.platform.Mc;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -30,10 +28,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 /** One registered item per {@link GTToolType} (GT6 {@code gt.metatool.01} split by tool kind). */
 public class GTToolItem extends GTItem {
+
+    public static final ResourceLocation ATTACK_DAMAGE_MODIFIER_ID = Mc.gregtechId("tool_attack_damage");
+    private static final ResourceLocation ATTACK_SPEED_MODIFIER_ID = Mc.gregtechId("tool_attack_speed");
 
     private final GTToolType toolType;
 
@@ -52,14 +51,25 @@ public class GTToolItem extends GTItem {
         return false;
     }
 
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public boolean isBookEnchantable(ItemStack stack, ItemStack book) { return false; }
-//? if >=1.21.1 {
-    /*@Override public boolean supportsEnchantment(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) { return false; }
-*///?} else {
-    @Override public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) { return false; }
-//?}
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 0;
+    }
+
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        return false;
+    }
+
+    @Override
+    protected boolean allowsEnchanting(ItemStack stack) {
+        return false;
+    }
 
     /** GT6 crucible shovel scrape — runs on server via {@code onItemUseFirst} before {@code Block#use}. */
     @Override
@@ -79,38 +89,61 @@ public class GTToolItem extends GTItem {
             float hy = (float) (context.getClickLocation().y - clicked.getY());
             float hz = (float) (context.getClickLocation().z - clicked.getZ());
             // Original Behavior_Tool runs the turbine's dedicated purge before generic fluid draining.
-            if (toolType == GTToolType.PLUNGER && GTToolHelper.matchesTool(stack, GTToolType.PLUNGER)
+            if (toolType == GTToolType.PLUNGER
+                    && GTToolHelper.matchesTool(stack, GTToolType.PLUNGER)
                     && context.getLevel().hasChunkAt(clicked)
                     && context.getLevel().getBlockEntity(clicked)
                             instanceof gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity turbine
                     && !turbine.isRemoved()) {
                 int purged = turbine.purgeFluid();
                 if (purged > 0) {
-                    GTToolHelper.damageForToolClickReturn(stack, purged, context.getPlayer(),
-                            context.getHand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                    GTToolHelper.damageForToolClickReturn(
+                            stack,
+                            purged,
+                            context.getPlayer(),
+                            context.getHand() == InteractionHand.MAIN_HAND
+                                    ? EquipmentSlot.MAINHAND
+                                    : EquipmentSlot.OFFHAND);
                     return InteractionResult.SUCCESS;
                 }
             }
             if (toolType == GTToolType.PLUNGER
                     && gregtech.content.item.behavior.BehaviorPlungerFluid.plungeFluid(
-                            context.getLevel(), clicked, context.getPlayer(), stack,
+                            context.getLevel(),
+                            clicked,
+                            context.getPlayer(),
+                            stack,
                             gregtech.content.item.behavior.BehaviorPlungerFluid.COSTS)) {
                 return InteractionResult.SUCCESS;
             }
             if (toolType == GTToolType.FLINT_AND_TINDER
                     && gregtech.content.item.behavior.BehaviorFlintAndTinder.useOn(
-                            context.getLevel(), clicked, context.getClickedFace(), context.getPlayer(),
-                            stack,
-                            gregtech.content.item.behavior.BehaviorFlintAndTinder.DEFAULT_FLINT_CHANCE,
-                            context.getLevel().getRandom(), hx, hy, hz).acted()) {
+                                    context.getLevel(),
+                                    clicked,
+                                    context.getClickedFace(),
+                                    context.getPlayer(),
+                                    stack,
+                                    gregtech.content.item.behavior.BehaviorFlintAndTinder.DEFAULT_FLINT_CHANCE,
+                                    context.getLevel().getRandom(),
+                                    hx,
+                                    hy,
+                                    hz)
+                            .acted()) {
                 return InteractionResult.SUCCESS;
             }
             // the builder's wand is a tool, not a multi-item, so its click lands here as well
             // (GT6 hangs Behavior_Builderwand on TOOL_builderwand, GT_Tool_Builderwand).
             if (toolType == GTToolType.BUILDER_WAND
                     && gregtech.content.item.behavior.BehaviorBuilderWand.useOn(
-                            context.getLevel(), clicked, context.getClickedFace(), context.getPlayer(),
-                            stack, hx, hy, hz).acted()) {
+                                    context.getLevel(),
+                                    clicked,
+                                    context.getClickedFace(),
+                                    context.getPlayer(),
+                                    stack,
+                                    hx,
+                                    hy,
+                                    hz)
+                            .acted()) {
                 return InteractionResult.SUCCESS;
             }
         }
@@ -122,16 +155,17 @@ public class GTToolItem extends GTItem {
         }
         BlockPos pos = context.getClickedPos();
 
-if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEntity crucible)) {
+        if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEntity crucible)) {
 
             return InteractionResult.PASS;
         }
         if (context.getLevel().isClientSide()) {
             return crucible.canHandleUse(context.getPlayer(), context.getHand())
-                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
+                    ? InteractionResult.SUCCESS
+                    : InteractionResult.PASS;
         }
-        BlockHitResult hit = new BlockHitResult(
-                context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
+        BlockHitResult hit =
+                new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
         InteractionResult result = crucible.tryUse(context.getPlayer(), context.getHand(), hit);
         return result != InteractionResult.PASS ? result : InteractionResult.PASS;
     }
@@ -160,9 +194,7 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     }
 
     private boolean isCrucibleShovelType() {
-        return toolType == GTToolType.SHOVEL
-                || toolType == GTToolType.SPADE
-                || toolType == GTToolType.UNIVERSAL_SPADE;
+        return toolType == GTToolType.SHOVEL || toolType == GTToolType.SPADE || toolType == GTToolType.UNIVERSAL_SPADE;
     }
 
     public static ItemStack create(GTToolType type, GTMaterial head, GTMaterial handle) {
@@ -174,17 +206,16 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+    public void inventoryTick(
+            ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
         if (!level.isClientSide) gregtech.engine.tool.GTToolEnchantments.apply(stack, level.registryAccess());
         super.inventoryTick(stack, level, entity, slot, selected);
     }
 
-//? if <1.21.1 {
     @Override
-    public boolean canBeDepleted() {
-        return true;
+    protected Boolean onCanBeDepleted() {
+        return Boolean.TRUE;
     }
-//?}
 
     @Override
     public int getMaxDamage(ItemStack stack) {
@@ -212,7 +243,8 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
         if (GTToolHelper.isUsable(stack))
-            gregtech.content.item.behavior.ToolPlantHarvest.harvest(GTToolHelper.getType(stack), stack, level, state, pos);
+            gregtech.content.item.behavior.ToolPlantHarvest.harvest(
+                    GTToolHelper.getType(stack), stack, level, state, pos);
         if (!level.isClientSide && !gregtech.content.item.behavior.AxeColumnHarvest.harvesting()) {
             if (state.getDestroySpeed(level, pos) != 0.0F) GTToolHelper.damageForBlockBreak(stack, state, entity);
             if (entity instanceof net.minecraft.server.level.ServerPlayer player)
@@ -225,9 +257,9 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         // GT6's onLeftClickEntity creeper branch (Behavior_FlintAndTinder) - a flint and
         // tinder lights a creeper instead of just hitting it.
-        if (toolType == GTToolType.FLINT_AND_TINDER && attacker instanceof Player player
-                && gregtech.content.item.behavior.BehaviorFlintAndTinder.igniteCreeper(
-                        target, stack, player)) {
+        if (toolType == GTToolType.FLINT_AND_TINDER
+                && attacker instanceof Player player
+                && gregtech.content.item.behavior.BehaviorFlintAndTinder.igniteCreeper(target, stack, player)) {
             return true;
         }
         if (attacker instanceof Player player && GTToolHelper.isUsable(stack) && GTToolHelper.isMachineWrench(stack)) {
@@ -238,41 +270,23 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
         return true;
     }
 
-
-    public static final net.minecraft.resources.ResourceLocation ATTACK_DAMAGE_MODIFIER_ID =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                    GregTechIdentity.REGISTRY_NAMESPACE, "tool_attack_damage");
-
-//? if >=1.21.1 {
-/*    @Override public net.minecraft.world.item.component.ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack){
-        if (!GTToolHelper.isUsable(stack))return net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
-        return net.minecraft.world.item.component.ItemAttributeModifiers.builder()
-          .add(Attributes.ATTACK_DAMAGE,new AttributeModifier(ATTACK_DAMAGE_MODIFIER_ID,GTToolHelper.getCombatDamage(stack),AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
-          .add(Attributes.ATTACK_SPEED,new AttributeModifier(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE,"tool_attack_speed"),toolType.attackSpeed()-4.0F,AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build().withTooltip(false);
-    }
-*///?} else {
     @Override
-    public com.google.common.collect.Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
-        if (slot != EquipmentSlot.MAINHAND || !GTToolHelper.isUsable(stack)) {
-            return super.getAttributeModifiers(slot, stack);
+    protected ToolAttributeCompat.MainhandStats mainhandCombatStats(ItemStack stack) {
+        if (!GTToolHelper.isUsable(stack)) {
+            return ToolAttributeCompat.MainhandStats.EMPTY;
         }
-        float damage = GTToolHelper.getCombatDamage(stack);
-        float speedModifier = toolType.attackSpeed() - 4.0F;
-        com.google.common.collect.ImmutableMultimap.Builder<Attribute, AttributeModifier> builder =
-                com.google.common.collect.ImmutableMultimap.builder();
-        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                BASE_ATTACK_DAMAGE_UUID, "GT tool modifier", damage, AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
-                BASE_ATTACK_SPEED_UUID, "GT tool modifier", speedModifier, AttributeModifier.Operation.ADDITION));
-        return builder.build();
+        return new ToolAttributeCompat.MainhandStats(
+                ATTACK_DAMAGE_MODIFIER_ID,
+                GTToolHelper.getCombatDamage(stack),
+                ATTACK_SPEED_MODIFIER_ID,
+                toolType.attackSpeed() - 4.0F,
+                false);
     }
-//?}
 
     @Override
     public String getDescriptionId() {
 
         return "item." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool." + toolType.id();
-
     }
 
     @Override
@@ -282,9 +296,10 @@ if (!(context.getLevel().getBlockEntity(pos) instanceof SmeltingCrucibleBlockEnt
         }
         GTMaterial head = GTToolHelper.getHead(stack);
 
-        return Component.translatable("item." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool." + toolType.id() + ".named",
-
-                MaterialPresentation.name(head), Component.translatable(toolType.translationKey()));
+        return Component.translatable(
+                "item." + GregTechIdentity.REGISTRY_NAMESPACE + ".tool." + toolType.id() + ".named",
+                MaterialPresentation.name(head),
+                Component.translatable(toolType.translationKey()));
     }
 
     @Override

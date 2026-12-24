@@ -22,7 +22,8 @@ public final class FluidCapabilities {
                         .toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) -> ((gregtech.content.item.WoodenBucketItem) stack.getItem()).handler(stack),
+                (stack, context) ->
+                        ((gregtech.content.item.WoodenBucketItem) stack.getItem()).createFluidHandler(stack),
                 gregtech.content.registry.GTMultiItems.all().stream()
                         .map(holder -> holder.get())
                         .filter(item -> item instanceof gregtech.content.item.WoodenBucketItem)
@@ -33,7 +34,8 @@ public final class FluidCapabilities {
                 FluidRegistries.allItems().map(holder -> holder.get()).toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) -> ((gregtech.content.item.PortableFluidContainerItem) stack.getItem()).handler(stack),
+                (stack, context) ->
+                        ((gregtech.content.item.PortableFluidContainerItem) stack.getItem()).createFluidHandler(stack),
                 gregtech.content.registry.GTToolBlocks.PORTABLE.stream()
                         .map(block -> block.get().asItem())
                         .toArray(net.minecraft.world.item.Item[]::new));
