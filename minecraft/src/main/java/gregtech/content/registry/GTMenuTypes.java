@@ -2,6 +2,7 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.BumbliaryContainerMenu;
@@ -11,31 +12,20 @@ import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.inventory.menu.MetalChestMenu;
 import gregtech.engine.inventory.menu.StorageContainerMenu;
-import gregtech.content.block.inventory.UsbSwitchBlock;
+import gregtech.platform.Mc;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredRegister;
-*///?} else {
-import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-//?}
 
 /** Shared menu catalog; only the platform menu-type factory differs. */
 public final class GTMenuTypes {
     private GTMenuTypes() {}
 
-    public static final DeferredRegister<MenuType<?>> MENU_TYPES =
-            DeferredRegister.create(Registries.MENU, REGISTRY_NAMESPACE);
+    public static final DeferredRegistry<MenuType<?>> MENU_TYPES =
+            DeferredRegistry.create(Registries.MENU, REGISTRY_NAMESPACE);
 
     public static final Supplier<MenuType<HopperContainerMenu>> METAL_CHEST = MENU_TYPES.register(
             "metal_chest", () -> create((id, inventory, buffer) -> new MetalChestMenu(id, inventory)));
@@ -59,16 +49,15 @@ public final class GTMenuTypes {
 
     public static final Supplier<MenuType<DataSwitchMenu>> USB_SWITCH = MENU_TYPES.register(
             "usb_switch",
-            () -> create((id, inventory, buffer) ->
-                    new DataSwitchMenu(id, inventory, UsbSwitchBlock.Kind.USB)));
+            () -> create((id, inventory, buffer) -> new DataSwitchMenu(id, inventory, UsbSwitchBlock.Kind.USB)));
     public static final Supplier<MenuType<DataSwitchMenu>> HDD_SWITCH = MENU_TYPES.register(
             "hdd_switch",
-            () -> create((id, inventory, buffer) ->
-                    new DataSwitchMenu(id, inventory, UsbSwitchBlock.Kind.HDD)));
+            () -> create((id, inventory, buffer) -> new DataSwitchMenu(id, inventory, UsbSwitchBlock.Kind.HDD)));
 
     /** GT6's bumbliary GUI (36 slots) and the advanced one (20 slots). */
     public static final Supplier<MenuType<BumbliaryContainerMenu>> BUMBLIARY = MENU_TYPES.register(
             "bumbliary", () -> create((id, inventory, buffer) -> new BumbliaryContainerMenu(id, inventory, false)));
+
     public static final Supplier<MenuType<BumbliaryContainerMenu>> ADVANCED_BUMBLIARY = MENU_TYPES.register(
             "advanced_bumbliary",
             () -> create((id, inventory, buffer) -> new BumbliaryContainerMenu(id, inventory, true)));
@@ -98,8 +87,8 @@ public final class GTMenuTypes {
         return BY_SIZE.values();
     }
 
-    public static void submit(IEventBus bus) {
-        MENU_TYPES.register(bus);
+    public static void register(DeferredRegistry.Binder binder) {
+        binder.register(MENU_TYPES);
     }
 
     public static MenuType<HopperContainerMenu> storageForSlotCount(int size) {
@@ -110,16 +99,7 @@ public final class GTMenuTypes {
         };
     }
 
-    private static <T extends AbstractContainerMenu> MenuType<T> create(MenuFactory<T> factory) {
-//? if >=1.21.1 {
-        return IMenuTypeExtension.create(factory::create);
-//?} else {
-        return IForgeMenuType.create(factory::create);
-//?}
-    }
-
-    @FunctionalInterface
-    private interface MenuFactory<T extends AbstractContainerMenu> {
-        T create(int id, Inventory inventory, FriendlyByteBuf buffer);
+    private static <T extends AbstractContainerMenu> MenuType<T> create(Mc.MenuFactory<T> factory) {
+        return Mc.createMenuType(factory);
     }
 }

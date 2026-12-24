@@ -5,6 +5,8 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.registry.ContentRegistrar;
+import gregtech.content.registry.DeferredRegistry;
+import gregtech.content.registry.GTFlowingFluid;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTGasFluid;
@@ -24,11 +26,9 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** Saltnya full fluid table and IDs with masson's Neo BaseFlowingFluid registration boundary. */
+/** Registers GT6 fluids and fluid display items on NeoForge. */
 public final class FluidRegistries {
     private static final List<RegisteredItem<? extends Item>> ALL_ITEMS = new ArrayList<>();
 
@@ -60,7 +60,7 @@ public final class FluidRegistries {
             if (!paths.add(path)) continue;
             String namespace = GTFluids.namespace(entry);
             var type = GTFluids.fluidTypes(namespace).register(path, () -> GTFluids.createFluidType(entry));
-            var stillRef = new AtomicReference<DeferredHolder<Fluid, ? extends Fluid>>();
+            var stillRef = new AtomicReference<DeferredRegistry.Entry<Fluid, ? extends Fluid>>();
             var blockRef = new AtomicReference<RegisteredBlock<? extends LiquidBlock>>();
             // Negative density is the original's densityDir = -1: these fluids rise instead of
             // falling. Air itself is density 0, so nothing neutrally buoyant is included.
@@ -87,14 +87,14 @@ public final class FluidRegistries {
                             path,
                             () -> lighterThanAir
                                     ? new GTGasFluid.Source(properties(field, type, blockRef))
-                                    : new BaseFlowingFluid.Source(properties(field, type, blockRef)));
+                                    : GTFlowingFluid.plainSource(properties(field, type, blockRef)));
             stillRef.set(still);
             var flowing = GTFluids.fluids(namespace)
                     .register(
                             path + "_flowing",
                             () -> lighterThanAir
                                     ? new GTGasFluid.Flowing(properties(field, type, blockRef))
-                                    : new BaseFlowingFluid.Flowing(properties(field, type, blockRef)));
+                                    : GTFlowingFluid.plainFlowing(properties(field, type, blockRef)));
             GTFluids.bindFluid(field, still, flowing, ResourceLocation.fromNamespaceAndPath(namespace, path), entry);
             var item = registrar.item(
                     namespace, "fluid_item_" + path, () -> new FluidDisplayItem(entry, new Item.Properties()));
@@ -113,11 +113,11 @@ public final class FluidRegistries {
         RegisteredFluids.closeDefinitions();
     }
 
-    private static BaseFlowingFluid.Properties properties(
+    private static GTFlowingFluid.Properties properties(
             String field,
-            DeferredHolder<FluidType, FluidType> type,
+            DeferredRegistry.Entry<FluidType, FluidType> type,
             AtomicReference<RegisteredBlock<? extends LiquidBlock>> block) {
-        var properties = new BaseFlowingFluid.Properties(
+        var properties = GTFlowingFluid.Properties.of(
                 type,
                 () -> GTFluids.still(field).get(),
                 () -> GTFluids.flowing(field).get());

@@ -21,7 +21,7 @@ public final class RadiationSuitItem extends ArmorItem {
 
     public RadiationSuitItem(Type type, String family) {
 //? if >=1.21.1 {
-        /*super(gregtech.content.registry.GTRadiationProtection.MATERIAL, type, new Properties().durability(128));
+        /*super(gregtech.content.registry.GTRadiationProtection.MATERIAL.holder(), type, new Properties().durability(128));
 *///?} else {
         super(SuitMaterial.INSTANCE, type, new Properties());
 //?}

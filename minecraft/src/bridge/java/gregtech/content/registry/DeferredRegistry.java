@@ -1,5 +1,10 @@
 package gregtech.content.registry;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -29,9 +34,29 @@ public final class DeferredRegistry<T> {
         return new DeferredRegistry<>(key, DeferredRegister.create(key, namespace));
     }
 
+    static <T> DeferredRegistry<T> wrap(ResourceKey<? extends Registry<T>> key, DeferredRegister<T> delegate) {
+        return new DeferredRegistry<>(key, delegate);
+    }
+
     public <I extends T> Entry<T, I> register(String path, Supplier<? extends I> factory) {
         var holder = delegate.register(path, factory);
-        return new Entry<>(ResourceKey.create(registryKey, holder.getId()), holder::get);
+//? if >=1.21.1 {
+        /*return new Entry<>(ResourceKey.create(registryKey, holder.getId()), holder::get, holder::isBound);
+*///?} else {
+        return new Entry<>(ResourceKey.create(registryKey, holder.getId()), holder::get, holder::isPresent);
+//?}
+    }
+
+    public Collection<Entry<T, ? extends T>> entries() {
+        List<Entry<T, ? extends T>> entries = new ArrayList<>();
+        for (var holder : delegate.getEntries()) {
+//? if >=1.21.1 {
+            /*entries.add(new Entry<T, T>(ResourceKey.create(registryKey, holder.getId()), holder::get, holder::isBound));
+*///?} else {
+            entries.add(new Entry<T, T>(ResourceKey.create(registryKey, holder.getId()), holder::get, holder::isPresent));
+//?}
+        }
+        return Collections.unmodifiableList(entries);
     }
 
     public void register(IEventBus bus) {
@@ -50,15 +75,21 @@ public final class DeferredRegistry<T> {
     public static final class Entry<R, T extends R> implements Supplier<T> {
         private final ResourceKey<R> key;
         private final Supplier<T> delegate;
+        private final BooleanSupplier present;
 
-        private Entry(ResourceKey<R> key, Supplier<T> delegate) {
+        private Entry(ResourceKey<R> key, Supplier<T> delegate, BooleanSupplier present) {
             this.key = key;
             this.delegate = delegate;
+            this.present = present;
         }
 
         @Override
         public T get() {
             return delegate.get();
+        }
+
+        public boolean isPresent() {
+            return present.getAsBoolean();
         }
 
         public ResourceKey<R> key() {

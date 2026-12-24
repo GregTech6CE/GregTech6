@@ -4,6 +4,7 @@ import gregtech.GregTechConfig;
 import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.bootstrap.content.ToolBootstrap;
+import gregtech.content.blockentity.OreBlockEntity;
 import gregtech.content.recipe.ForgePotionBrewing;
 import gregtech.content.registry.*;
 import gregtech.network.GTPackets;
@@ -23,6 +24,7 @@ public final class ForgeContent implements PlatformBootstrap {
     @Override
     public void bind() {
         GTPackets.register();
+        SpecialOreBlocks.bind(GTIconSetBlocks::all);
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         context.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         context.registerConfig(
@@ -36,6 +38,11 @@ public final class ForgeContent implements PlatformBootstrap {
         GTIconSetBlocks.registerAll(registrar);
         GTDecorBlocks.registerAll();
         GTMiscBlocks.registerAll(registrar);
+    }
+
+    @Override
+    public void remainingBlocks(ContentRegistrar registrar) {
+        OreBlockEntity.register(registrar);
     }
 
     @Override

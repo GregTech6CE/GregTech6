@@ -66,7 +66,8 @@ public final class GlowtusProcessingRecipes extends OriginalRecipeBatch {
                          int outputMb, int ticks, Set<String> seenFluids) {
         FluidStack input = GTFluids.stack(fluid, inputMb);
         FluidStack output = GTFluids.stack("Biomass", outputMb);
-        if (input == null || output == null) throw new IllegalStateException("Missing Glowtus fluid " + fluid);
+        if (input == null || input.isEmpty() || output == null || output.isEmpty())
+            throw new IllegalStateException("Missing Glowtus fluid " + fluid);
         String fluidId = Mc.fluidId(input.getFluid()).toString();
         if (!seenFluids.add(fluidId)) return; // field aliases can identify the same actual fluid.
         add(colour + "/biomass/" + fluid, MachineRecipeMaps.Fermenter, ticks, 16,

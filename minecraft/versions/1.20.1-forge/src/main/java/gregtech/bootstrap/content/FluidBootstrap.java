@@ -6,6 +6,8 @@ import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.item.FluidItem;
 import gregtech.content.registry.ContentRegistrar;
+import gregtech.content.registry.DeferredRegistry;
+import gregtech.content.registry.GTFlowingFluid;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTGasFluid;
@@ -22,8 +24,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.fluids.ForgeFlowingFluid;
-import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Registers GT6 fluids and fluid container items.
@@ -40,11 +40,11 @@ public final class FluidBootstrap {
     private FluidBootstrap() {}
 
     /** Both the block and the fluid reference each other, so both sides stay lazy. */
-    private static ForgeFlowingFluid.Properties properties(
-            RegistryObject<FluidType> type,
+    private static GTFlowingFluid.Properties properties(
+            DeferredRegistry.Entry<FluidType, FluidType> type,
             String field,
             AtomicReference<RegisteredBlock<? extends LiquidBlock>> blockRef) {
-        ForgeFlowingFluid.Properties properties = new ForgeFlowingFluid.Properties(
+        GTFlowingFluid.Properties properties = GTFlowingFluid.Properties.of(
                 type,
                 () -> GTFluids.still(field).get(),
                 () -> GTFluids.flowing(field).get());
@@ -87,7 +87,7 @@ public final class FluidBootstrap {
             }
 
             // FluidType
-            RegistryObject<FluidType> typeRO =
+            DeferredRegistry.Entry<FluidType, FluidType> typeEntry =
                     GTFluids.fluidTypes(namespace).register(path, () -> GTFluids.createFluidType(flEntry));
 
             // Negative density is the original's densityDir = -1: these fluids rise instead of
@@ -95,7 +95,7 @@ public final class FluidBootstrap {
             boolean lighterThanAir = FluidPhysicalProperties.density(flEntry) < 0;
 
             // World block for the spring fluids (created first: the fluid references it).
-            final AtomicReference<RegistryObject<Fluid>> stillRef = new AtomicReference<>();
+            final AtomicReference<DeferredRegistry.Entry<Fluid, ? extends Fluid>> stillRef = new AtomicReference<>();
             final AtomicReference<RegisteredBlock<? extends LiquidBlock>> blockRef = new AtomicReference<>();
             if (WORLD_FLUID_PATHS.contains(path)) {
                 // The spring blocks use vanilla water's block properties: replaceable, no
@@ -118,26 +118,26 @@ public final class FluidBootstrap {
             }
 
             // Still fluid
-            RegistryObject<Fluid> stillRO = GTFluids.fluids(namespace)
+            DeferredRegistry.Entry<Fluid, FlowingFluid> stillEntry = GTFluids.fluids(namespace)
                     .register(
                             path,
                             () -> lighterThanAir
-                                    ? new GTGasFluid.Source(properties(typeRO, field, blockRef))
-                                    : new ForgeFlowingFluid.Source(properties(typeRO, field, blockRef)));
-            stillRef.set(stillRO);
+                                    ? new GTGasFluid.Source(properties(typeEntry, field, blockRef))
+                                    : GTFlowingFluid.plainSource(properties(typeEntry, field, blockRef)));
+            stillRef.set(stillEntry);
 
             // Flowing fluid
-            RegistryObject<Fluid> flowingRO = GTFluids.fluids(namespace)
+            DeferredRegistry.Entry<Fluid, FlowingFluid> flowingEntry = GTFluids.fluids(namespace)
                     .register(
                             path + "_flowing",
                             () -> lighterThanAir
-                                    ? new GTGasFluid.Flowing(properties(typeRO, field, blockRef))
-                                    : new ForgeFlowingFluid.Flowing(properties(typeRO, field, blockRef)));
+                                    ? new GTGasFluid.Flowing(properties(typeEntry, field, blockRef))
+                                    : GTFlowingFluid.plainFlowing(properties(typeEntry, field, blockRef)));
 
             GTFluids.bindFluid(
                     field,
-                    stillRO,
-                    flowingRO,
+                    stillEntry,
+                    flowingEntry,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path),
                     flEntry);
 

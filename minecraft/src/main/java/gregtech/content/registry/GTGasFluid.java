@@ -1,5 +1,7 @@
 package gregtech.content.registry;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -10,14 +12,6 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-*///?} else {
-import net.minecraftforge.fluids.ForgeFlowingFluid;
-//?}
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The {@code FlowingFluid}s behind the GT6 fluids whose density is below air's, natural gas being
@@ -83,13 +77,8 @@ public final class GTGasFluid {
         }
     }
 
-//? if >=1.21.1 {
-    /*public static class Source extends BaseFlowingFluid.Source implements CanSpread {
-        public Source(BaseFlowingFluid.Properties properties) {
-*///?} else {
-    public static class Source extends ForgeFlowingFluid.Source implements CanSpread {
-        public Source(ForgeFlowingFluid.Properties properties) {
-//?}
+    public static class Source extends GTFlowingFluid.Source implements CanSpread {
+        public Source(GTFlowingFluid.Properties properties) {
             super(properties);
         }
 
@@ -158,20 +147,21 @@ public final class GTGasFluid {
         }
 
         @Override
-        public boolean gasCanSpreadTo(BlockGetter level, BlockPos pos, BlockState state, Direction direction,
-                                      BlockPos targetPos, BlockState targetState, FluidState targetFluid,
-                                      Fluid fluid) {
-            return canSpreadTo(level, pos, state, direction, targetPos, targetState, targetFluid, fluid);
+        public boolean gasCanSpreadTo(
+                BlockGetter level,
+                BlockPos pos,
+                BlockState state,
+                Direction direction,
+                BlockPos targetPos,
+                BlockState targetState,
+                FluidState targetFluid,
+                Fluid fluid) {
+            return canSpreadToBlock(level, pos, state, direction, targetPos, targetState, targetFluid, fluid);
         }
     }
 
-//? if >=1.21.1 {
-    /*public static class Flowing extends BaseFlowingFluid.Flowing implements CanSpread {
-        public Flowing(BaseFlowingFluid.Properties properties) {
-*///?} else {
-    public static class Flowing extends ForgeFlowingFluid.Flowing implements CanSpread {
-        public Flowing(ForgeFlowingFluid.Properties properties) {
-//?}
+    public static class Flowing extends GTFlowingFluid.Flowing implements CanSpread {
+        public Flowing(GTFlowingFluid.Properties properties) {
             super(properties);
         }
 
@@ -233,10 +223,16 @@ public final class GTGasFluid {
         }
 
         @Override
-        public boolean gasCanSpreadTo(BlockGetter level, BlockPos pos, BlockState state, Direction direction,
-                                      BlockPos targetPos, BlockState targetState, FluidState targetFluid,
-                                      Fluid fluid) {
-            return canSpreadTo(level, pos, state, direction, targetPos, targetState, targetFluid, fluid);
+        public boolean gasCanSpreadTo(
+                BlockGetter level,
+                BlockPos pos,
+                BlockState state,
+                Direction direction,
+                BlockPos targetPos,
+                BlockState targetState,
+                FluidState targetFluid,
+                Fluid fluid) {
+            return canSpreadToBlock(level, pos, state, direction, targetPos, targetState, targetFluid, fluid);
         }
     }
 
@@ -319,17 +315,29 @@ public final class GTGasFluid {
      * {@code FlowingFluid.canSpreadTo} is protected, so the shared quanta code needs this small
      * public bridge. The target state is asked with the flowing fluid, exactly like vanilla.
      */
-    private static boolean canSpread(Level level, BlockPos pos, BlockState here, Direction direction,
-                                     BlockPos target, BlockState targetState, FluidState targetFluid,
-                                     FlowingFluid self) {
+    private static boolean canSpread(
+            Level level,
+            BlockPos pos,
+            BlockState here,
+            Direction direction,
+            BlockPos target,
+            BlockState targetState,
+            FluidState targetFluid,
+            FlowingFluid self) {
         if (!(self instanceof CanSpread bridge)) return false;
         return bridge.gasCanSpreadTo(level, pos, here, direction, target, targetState, targetFluid, self.getFlowing());
     }
 
     /** Bridge implemented by both nested classes; widened from the protected parent method. */
     public interface CanSpread {
-        boolean gasCanSpreadTo(BlockGetter level, BlockPos pos, BlockState state, Direction direction,
-                               BlockPos targetPos, BlockState targetState, FluidState targetFluid,
-                               Fluid fluid);
+        boolean gasCanSpreadTo(
+                BlockGetter level,
+                BlockPos pos,
+                BlockState state,
+                Direction direction,
+                BlockPos targetPos,
+                BlockState targetState,
+                FluidState targetFluid,
+                Fluid fluid);
     }
 }
