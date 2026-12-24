@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** One-packet addon buffer. A vanilla block entity provides the host without registering a test block. */
-final class AddonEnergyPort extends BarrelBlockEntity implements EnergyBlock {
+class AddonEnergyPort extends BarrelBlockEntity implements EnergyBlock {
     private final long voltage;
     private long stored;
 

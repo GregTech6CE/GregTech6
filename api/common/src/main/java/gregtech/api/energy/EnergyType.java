@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
  *
  * <p>Known names are canonicalized and available as constants, so {@link #of(String)} maps
  * {@code "eu"} to {@link #EU}. A name that matches {@link #NAME} but is not known stays a custom
- * type and keeps the spelling it was written with.</p>
+ * type and keeps the spelling it was written with. Creating a name does not register it with
+ * GregTech. Machine declarations and the default packet rules support built-in types only.</p>
  *
  * <p>Equality compares the canonical name exactly. Known names therefore compare
  * case-insensitively at the factory boundary, while two custom names that differ only in case

@@ -13,6 +13,10 @@ import org.jspecify.annotations.Nullable;
  * Senders call {@link #doEnergyInjection} on the receiving block entity with the receiver's face,
  * not the raw storage hook {@link #doInject}. The return value counts packets, not energy units.
  * A simulation does not reserve downstream space; debit only the actual transfer.
+ *
+ * <p>The default injection and extraction methods use {@link AddonEnergy}. They reject custom
+ * or missing types with zero packets before calling storage hooks. Addons overriding the transfer
+ * methods are responsible for their own type checks.</p>
  */
 public interface EnergyBlock {
     boolean isEnergyType(EnergyType energy, @Nullable Direction side, boolean emitting);
