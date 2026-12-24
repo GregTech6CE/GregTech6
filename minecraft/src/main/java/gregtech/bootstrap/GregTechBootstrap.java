@@ -71,19 +71,15 @@ public final class GregTechBootstrap {
     }
 
     private static void submit(IEventBus bus, PlatformBootstrap platform) {
-        GTFluids.FLUID_TYPES.register(bus);
-        GTFluids.FLUIDS.register(bus);
-        GTFluids.registerAddonFluids(bus);
-        GTItems.ITEMS.register(bus);
-        GTItems.registerAddonItems(bus);
-        GTBlocks.BLOCKS.register(bus);
-        GTBlocks.BLOCK_ITEMS.register(bus);
-        GTBlocks.registerAddonBlocks(bus);
-        GTBlockEntities.register(bus);
-        GTMenuTypes.submit(bus);
+        DeferredRegistry.Binder binder = DeferredRegistry.binder(bus);
+        GTFluids.register(binder);
+        GTItems.register(binder);
+        GTBlocks.register(binder);
+        GTBlockEntities.register(binder);
+        GTMenuTypes.register(binder);
+        ArmorMaterialBridge.register(binder);
         GTCreativeTabs.TABS.register(bus);
         GTSounds.REGISTRY.register(bus);
-        DeferredRegistry.Binder binder = DeferredRegistry.binder(bus);
         GTProjectiles.register(binder);
         GTFeatures.register(binder);
         platform.submit(bus);

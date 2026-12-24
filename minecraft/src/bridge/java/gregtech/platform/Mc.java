@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,14 +24,19 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,12 +51,15 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.ItemInteractionResult;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 *///?} else {
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.Position;
+import net.minecraft.core.dispenser.AbstractProjectileDispenseBehavior;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraftforge.common.Tags;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.network.NetworkHooks;
 //?}
@@ -168,6 +177,16 @@ public final class Mc {
         return FakePlayerFactory.get(level, profile);
     }
 
+    @FunctionalInterface
+    public interface MenuFactory<T extends AbstractContainerMenu> {
+        T create(int id, Inventory inventory, FriendlyByteBuf buffer);
+    }
+
+    @FunctionalInterface
+    public interface DispenserProjectileFactory {
+        Projectile create(Level level, double x, double y, double z, ItemStack stack);
+    }
+
 //? if >=1.21.1 {
     /*public static BlockBehaviour.Properties copyBlockProperties(BlockBehaviour source) {
         return BlockBehaviour.Properties.ofFullCopy(source);
@@ -240,6 +259,14 @@ public final class Mc {
     public static void openMenu(
             ServerPlayer player, MenuProvider provider, Consumer<RegistryFriendlyByteBuf> extraData) {
         player.openMenu(provider, extraData);
+    }
+
+    public static <T extends AbstractContainerMenu> MenuType<T> createMenuType(MenuFactory<T> factory) {
+        return IMenuTypeExtension.create(factory::create);
+    }
+
+    public static void registerProjectileDispenser(Item item, DispenserProjectileFactory legacyFactory) {
+        DispenserBlock.registerProjectileBehavior(item);
     }
 
     public static FoodProperties foodProperties(int nutrition, float saturation, boolean alwaysEdible) {
@@ -361,6 +388,19 @@ public final class Mc {
 
     public static void openMenu(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> extraData) {
         NetworkHooks.openScreen(player, provider, extraData);
+    }
+
+    public static <T extends AbstractContainerMenu> MenuType<T> createMenuType(MenuFactory<T> factory) {
+        return IForgeMenuType.create(factory::create);
+    }
+
+    public static void registerProjectileDispenser(Item item, DispenserProjectileFactory legacyFactory) {
+        DispenserBlock.registerBehavior(item, new AbstractProjectileDispenseBehavior() {
+            @Override
+            protected Projectile getProjectile(Level level, Position pos, ItemStack stack) {
+                return legacyFactory.create(level, pos.x(), pos.y(), pos.z(), stack);
+            }
+        });
     }
 
     public static FoodProperties foodProperties(int nutrition, float saturation, boolean alwaysEdible) {

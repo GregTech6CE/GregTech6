@@ -96,7 +96,7 @@ public final class BedrockFlowerProcessingRecipes extends OriginalRecipeBatch {
                          int outputMb, int ticks, Set<String> seenFluids) {
         FluidStack liquid = GTFluids.stack(field, inputMb);
         FluidStack result = GTFluids.stack("Biomass", outputMb);
-        if (liquid == null || result == null)
+        if (liquid == null || liquid.isEmpty() || result == null || result.isEmpty())
             throw new IllegalStateException("Missing GT6 bedrock flower fluid " + field);
         String fluidId = Mc.fluidId(liquid.getFluid()).toString();
         if (!seenFluids.add(fluidId)) return;

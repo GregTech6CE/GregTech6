@@ -1,5 +1,4 @@
 package gregtech.content.registry;
-import gregtech.engine.mod.GregTechIdentity;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
@@ -8,6 +7,7 @@ import gregtech.content.item.EnergyCrystalItem;
 import gregtech.content.item.MaterialArrowItem;
 import gregtech.content.recipe.MaterialArrowRules;
 import gregtech.engine.material.MaterialItemDefinitions;
+import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -21,39 +21,39 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
-*///?} else {
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-//?}
 
 /** Material item handles over the single shared definition stream, bound by prefix and material. */
 public final class GTItems {
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(Registries.ITEM, GregTechIdentity.REGISTRY_NAMESPACE);
-    private static final java.util.Map<String, DeferredRegister<Item>> ADDON_ITEMS = new java.util.LinkedHashMap<>();
+    public static final DeferredRegistry<Item> ITEMS =
+            DeferredRegistry.create(Registries.ITEM, GregTechIdentity.REGISTRY_NAMESPACE);
+    private static final java.util.Map<String, DeferredRegistry<Item>> ADDON_ITEMS = new java.util.LinkedHashMap<>();
 
     /** Built-in forms stay on {@link #ITEMS}. An addon prefix uses that addon's namespace. */
-    public static DeferredRegister<Item> items(String namespace) {
+    public static DeferredRegistry<Item> items(String namespace) {
         if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)) return ITEMS;
-        return ADDON_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.ITEM, id));
+        return ADDON_ITEMS.computeIfAbsent(namespace, id -> DeferredRegistry.create(Registries.ITEM, id));
     }
 
     // Addon namespaces keep being created during bootstrap, so they are submitted by the entry point last.
-    public static void registerAddonItems(IEventBus bus) {
-        for (DeferredRegister<Item> register : ADDON_ITEMS.values()) register.register(bus);
+    public static void register(DeferredRegistry.Binder binder) {
+        binder.register(ITEMS);
+        for (DeferredRegistry<Item> register : ADDON_ITEMS.values()) binder.register(register);
     }
 
     public static java.util.Collection<RegisteredItem<Item>> addonEntries() {
         var entries = new java.util.ArrayList<RegisteredItem<Item>>();
-        for (DeferredRegister<Item> register : ADDON_ITEMS.values())
-            register.getEntries().forEach(holder -> entries.add(new RegisteredItem<>(holder.getId(), holder::get)));
+        for (DeferredRegistry<Item> register : ADDON_ITEMS.values()) {
+            for (var entry : register.entries()) {
+                entries.add(new RegisteredItem<>(entry.id(), entry::get));
+            }
+        }
         return entries;
     }
+
     private static final Logger LOGGER = LogUtils.getLogger();
+
     public record CreativeEntry(GTMaterial material, RegisteredItem<Item> item) {}
+
     private static final Map<String, NavigableMap<String, CreativeEntry>> BY_PREFIX = new HashMap<>();
     private static final List<RegisteredItem<Item>> ALL = new ArrayList<>();
 
@@ -85,8 +85,11 @@ public final class GTItems {
     }
 
     public static void bind(MaterialPrefix prefix, GTMaterial material, RegisteredItem<Item> item) {
-        BY_PREFIX.computeIfAbsent(prefix.getName(), ignored -> new TreeMap<>(
-                        String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder())))
+        BY_PREFIX
+                .computeIfAbsent(
+                        prefix.getName(),
+                        ignored ->
+                                new TreeMap<>(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder())))
                 .put(material.getName(), new CreativeEntry(material, item));
     }
 

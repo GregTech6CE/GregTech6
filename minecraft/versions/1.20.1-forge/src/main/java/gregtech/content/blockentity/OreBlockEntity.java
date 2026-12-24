@@ -2,10 +2,16 @@ package gregtech.content.blockentity;
 
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.registry.ContentRegistrar;
+import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.RegisteredBlock;
+import gregtech.content.registry.RegisteredBlockEntity;
+import gregtech.engine.mod.GregTechIdentity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -33,12 +39,29 @@ public class OreBlockEntity extends BlockEntity {
     /** Bedrock-background ores are unbreakable like bedrock (GT6 bedrock deposits). */
     public static final String BEDROCK_STONE = "bedrock";
 
+    private static RegisteredBlockEntity<OreBlockEntity> type;
+
+    public static void register(ContentRegistrar registrar) {
+        type = registrar.blockEntity(GregTechIdentity.REGISTRY_NAMESPACE, "ore", () -> {
+            Block[] blocks = GTBlocks.allEntries().stream()
+                    .filter(RegisteredBlock::isPresent)
+                    .map(RegisteredBlock::get)
+                    .filter(b -> b instanceof OreBlock)
+                    .toArray(Block[]::new);
+            return BlockEntityType.Builder.of(OreBlockEntity::new, blocks).build(null);
+        });
+    }
+
+    public static BlockEntityType<OreBlockEntity> blockEntityType() {
+        return type.get();
+    }
+
     private String stone = DEFAULT_STONE;
     /** The stone id the chunk tag carried — empty for entities that were not loaded from a chunk. */
     private String tagStone = "";
 
     public OreBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.ORE.get(), pos, state);
+        super(blockEntityType(), pos, state);
     }
 
     public String getStone() {

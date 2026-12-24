@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** Complete remaining original icon identities. Existing typed registrations retain ownership. */
 public final class GTRemainingIconBlocks {
@@ -22,8 +21,8 @@ public final class GTRemainingIconBlocks {
         return List.copyOf(ALL);
     }
 
-    private static void queued(Set<String> ids, DeferredRegister<Block> registry) {
-        for (var h : registry.getEntries()) ids.add(h.getId().getPath());
+    private static void queued(Set<String> ids, DeferredRegistry<Block> registry) {
+        for (var entry : registry.entries()) ids.add(entry.id().getPath());
     }
 
     public static void initialize(ContentRegistrar registrar) {

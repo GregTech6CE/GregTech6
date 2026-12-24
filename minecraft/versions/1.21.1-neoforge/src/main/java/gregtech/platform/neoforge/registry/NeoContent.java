@@ -29,6 +29,7 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void bind() {
         PacketTransport.bind(MachinePayloads.transport());
+        SpecialOreBlocks.bind(GTSpecialOreBlocks::all);
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         container.registerConfig(
@@ -60,7 +61,6 @@ public final class NeoContent implements PlatformBootstrap {
     public void submit(IEventBus bus) {
         GTEnchantmentEffectTypes.submit(bus);
         GTFluidComponents.TYPES.register(bus);
-        GTRadiationProtection.MATERIALS.register(bus);
         NeoRecipeSerializers.submit(bus);
         bus.addListener(MachinePayloads::register);
         bus.addListener(NeoContent::capabilities);

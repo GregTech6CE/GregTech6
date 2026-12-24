@@ -3,48 +3,43 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.content.block.stone.GTStoneSlabBlockItem;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
-*///?} else {
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-//?}
-
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 
 public final class GTBlocks {
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, REGISTRY_NAMESPACE);
-    public static final DeferredRegister<Item> BLOCK_ITEMS = DeferredRegister.create(Registries.ITEM, REGISTRY_NAMESPACE);
-    private static final Map<String, DeferredRegister<Block>> ADDON_BLOCKS = new HashMap<>();
-    private static final Map<String, DeferredRegister<Item>> ADDON_BLOCK_ITEMS = new HashMap<>();
+    public static final DeferredRegistry<Block> BLOCKS = DeferredRegistry.create(Registries.BLOCK, REGISTRY_NAMESPACE);
+    public static final DeferredRegistry<Item> BLOCK_ITEMS =
+            DeferredRegistry.create(Registries.ITEM, REGISTRY_NAMESPACE);
+    private static final Map<String, DeferredRegistry<Block>> ADDON_BLOCKS = new HashMap<>();
+    private static final Map<String, DeferredRegistry<Item>> ADDON_BLOCK_ITEMS = new HashMap<>();
 
     /** Built-in blocks stay on {@link #BLOCKS}; an addon namespace gets its own register. */
-    public static DeferredRegister<Block> blocks(String namespace) {
+    public static DeferredRegistry<Block> blocks(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCKS;
-        return ADDON_BLOCKS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.BLOCK, id));
+        return ADDON_BLOCKS.computeIfAbsent(namespace, id -> DeferredRegistry.create(Registries.BLOCK, id));
     }
 
-    public static DeferredRegister<Item> blockItems(String namespace) {
+    public static DeferredRegistry<Item> blockItems(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return BLOCK_ITEMS;
-        return ADDON_BLOCK_ITEMS.computeIfAbsent(namespace, id -> DeferredRegister.create(Registries.ITEM, id));
+        return ADDON_BLOCK_ITEMS.computeIfAbsent(namespace, id -> DeferredRegistry.create(Registries.ITEM, id));
     }
 
-    public static void registerAddonBlocks(IEventBus bus) {
-        for (DeferredRegister<Block> register : ADDON_BLOCKS.values()) register.register(bus);
-        for (DeferredRegister<Item> register : ADDON_BLOCK_ITEMS.values()) register.register(bus);
+    public static void register(DeferredRegistry.Binder binder) {
+        binder.register(BLOCKS);
+        binder.register(BLOCK_ITEMS);
+        for (DeferredRegistry<Block> register : ADDON_BLOCKS.values()) binder.register(register);
+        for (DeferredRegistry<Item> register : ADDON_BLOCK_ITEMS.values()) binder.register(register);
     }
 
     private static final Map<String, RegisteredBlock<? extends Block>> BY_KEY = new HashMap<>();
@@ -52,19 +47,41 @@ public final class GTBlocks {
     private static final Map<String, RegisteredBlock<? extends Block>> STONE_SLABS_BY_ID = new HashMap<>();
 
     /** Ground pebble carrying a material (GT6 surface rocks — vein indicators). */
-    public static final RegisteredBlock<Block> ROCK = RegisteredBlock.wrap("rock", BLOCKS.register("rock", () ->
-            new gregtech.content.block.RockBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .strength(0.25f, 0f).noCollission().noOcclusion().sound(net.minecraft.world.level.block.SoundType.STONE))));
+    public static final RegisteredBlock<Block> ROCK = RegisteredBlock.wrap(
+            "rock",
+            BLOCKS.register(
+                    "rock",
+                    () -> new gregtech.content.block.RockBlock(
+                            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                                    .strength(0.25f, 0f)
+                                    .noCollission()
+                                    .noOcclusion()
+                                    .sound(net.minecraft.world.level.block.SoundType.STONE))));
 
     /** Twigs on the forest floor (GT6 WorldgenSticks) — drop vanilla sticks. */
-    public static final RegisteredBlock<Block> TWIGS = RegisteredBlock.wrap("twigs", BLOCKS.register("twigs", () ->
-            new gregtech.content.block.TwigBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .instabreak().noCollission().noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD))));
+    public static final RegisteredBlock<Block> TWIGS = RegisteredBlock.wrap(
+            "twigs",
+            BLOCKS.register(
+                    "twigs",
+                    () -> new gregtech.content.block.TwigBlock(
+                            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                                    .instabreak()
+                                    .noCollission()
+                                    .noOcclusion()
+                                    .sound(net.minecraft.world.level.block.SoundType.WOOD))));
 
     /** Sticks put down by hand (GT6 multi-tile 32073) — picking one up returns the ordinary stick. */
-    public static final RegisteredBlock<Block> PLACED_TWIGS = RegisteredBlock.wrap("placed_twigs", BLOCKS.register("placed_twigs", () ->
-            new gregtech.content.block.TwigBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .instabreak().noCollission().noOcclusion().sound(net.minecraft.world.level.block.SoundType.WOOD), true)));
+    public static final RegisteredBlock<Block> PLACED_TWIGS = RegisteredBlock.wrap(
+            "placed_twigs",
+            BLOCKS.register(
+                    "placed_twigs",
+                    () -> new gregtech.content.block.TwigBlock(
+                            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                                    .instabreak()
+                                    .noCollission()
+                                    .noOcclusion()
+                                    .sound(net.minecraft.world.level.block.SoundType.WOOD),
+                            true)));
 
     private GTBlocks() {}
 
@@ -128,11 +145,11 @@ public final class GTBlocks {
 
     private static int materialStackLimit(Block block) {
         if (block instanceof gregtech.content.block.MaterialBlockLike material) {
-            var prefix=material.prefix();
-            if (prefix==BlockMaterialPrefix.casingMachine)return 8;
-            if (prefix==BlockMaterialPrefix.casingMachineDouble)return 4;
-            if (prefix==BlockMaterialPrefix.casingMachineQuadruple)return 2;
-            if (prefix==BlockMaterialPrefix.casingMachineDense)return 1;
+            var prefix = material.prefix();
+            if (prefix == BlockMaterialPrefix.casingMachine) return 8;
+            if (prefix == BlockMaterialPrefix.casingMachineDouble) return 4;
+            if (prefix == BlockMaterialPrefix.casingMachineQuadruple) return 2;
+            if (prefix == BlockMaterialPrefix.casingMachineDense) return 1;
         }
         return 64;
     }

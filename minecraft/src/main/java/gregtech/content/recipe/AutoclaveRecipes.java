@@ -73,7 +73,12 @@ public final class AutoclaveRecipes {
         int quality = material.getToolQuality() + 1;
         FluidStack steam = GTFluids.stack("Steam", Math.multiplyExact(row.steam(), quality));
         FluidStack distilledWater = byRegistryName("ic2distilledwater", Math.multiplyExact(row.distW(), quality));
-        if (input.isEmpty() || output.isEmpty() || steam == null || distilledWater == null) return;
+        if (input.isEmpty()
+                || output.isEmpty()
+                || steam == null
+                || steam.isEmpty()
+                || distilledWater == null
+                || distilledWater.isEmpty()) return;
         ItemStack tag = new ItemStack(GTTechnological.selectorTag(row.circuit()));
         // GT6 runs these on steam (aEUt = 0); the circuit selector is a required input.
         var template = RecipeBuilder.of(0, row.ticks())

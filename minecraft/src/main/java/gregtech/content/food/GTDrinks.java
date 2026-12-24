@@ -106,7 +106,7 @@ public final class GTDrinks {
         if (entry.isVanillaLava())
             return net.minecraft.world.level.material.Fluids.LAVA;
         for (var ro
-                : gregtech.content.registry.GTFluids.FLUIDS.getEntries()) {
+                : gregtech.content.registry.GTFluids.FLUIDS.entries()) {
             if (GTFluids.isPresent(ro) && gregtech.content.registry.GTFluids.entryForFluid(ro.get()) == entry) {
                 return ro.get();
             }

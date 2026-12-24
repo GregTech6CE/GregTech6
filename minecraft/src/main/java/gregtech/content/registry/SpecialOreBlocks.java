@@ -1,21 +1,24 @@
 package gregtech.content.registry;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
 
 /**
  * Membership lookup over the active platform node's registered special ore block list.
- * Keeps 1.21.1 {@code GTSpecialOreBlocks.all()} and 1.20.1 {@code GTIconSetBlocks.all()} semantics unchanged.
  */
 public final class SpecialOreBlocks {
+    private static volatile Supplier<List<RegisteredBlock<Block>>> source = List::of;
+
     private SpecialOreBlocks() {}
 
+    public static void bind(Supplier<List<RegisteredBlock<Block>>> provider) {
+        source = Objects.requireNonNull(provider, "special ore block provider");
+    }
+
     public static List<RegisteredBlock<Block>> all() {
-//? if >=1.21.1 {
-/*        return GTSpecialOreBlocks.all();
-*///?} else {
-        return GTIconSetBlocks.all();
-//?}
+        return source.get();
     }
 
     public static boolean contains(Block block) {
