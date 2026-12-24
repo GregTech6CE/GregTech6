@@ -105,6 +105,28 @@ public final class RecipeBootstrapTests implements GregTechAddon {
         }
     }
 
+//? if <1.21.1 {
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void forgeConditionsAreNotMachineFields(GameTestHelper helper) {
+        var json = com.google.gson.JsonParser.parseString("""
+                {
+                  "type": "gt6ce:machine",
+                  "conditions": [{"type":"forge:not","value":{"type":"forge:item_exists","item":"gt6ce:sliced_bread"}}],
+                  "map": "gt.recipe.slicer",
+                  "item_inputs": [{"item":"minecraft:bread"}],
+                  "item_outputs": [{"item":"minecraft:wheat"}],
+                  "duration": 16,
+                  "eu_per_tick": 16
+                }
+                """).getAsJsonObject();
+        var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/conditional_slicing");
+        var recipe = gregtech.content.recipe.MachineDatapackRecipe.ADDITION.fromJson(id, json);
+        helper.assertTrue(recipe.addition() != null && json.has("conditions"),
+                "The serializer must accept Forge's evaluated condition without mutating the source");
+        helper.succeed();
+    }
+//?}
+
     private static List<Item> inputs() {
         return List.of(Items.MAGMA_CREAM, Items.EGG, gtItem("egg"), Items.SLIME_BALL, gtItem("sticky_goo"));
     }
