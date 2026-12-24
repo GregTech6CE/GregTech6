@@ -1,5 +1,6 @@
 package gregtech.engine.machine;
 
+import gregtech.engine.capability.AdjacentCapabilityCache;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

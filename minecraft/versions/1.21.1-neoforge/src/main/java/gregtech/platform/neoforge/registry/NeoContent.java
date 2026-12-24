@@ -28,8 +28,9 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void bind() {
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
-        container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC, GregTechConfig.COMMON_FILE);
-        container.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
+        container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
+        container.registerConfig(
+                ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC.nativeSpec(), GregTechConfig.CLIENT_FILE);
     }
 
     @Override

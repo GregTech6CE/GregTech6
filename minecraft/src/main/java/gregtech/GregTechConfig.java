@@ -6,6 +6,7 @@ import gregtech.content.worldgen.SurfaceIndicatorSettings;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import gregtech.engine.energy.MachineEnvironmentalRules;
+import gregtech.platform.ConfigSpecBridge;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -13,12 +14,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.ModConfigSpec;
-*///?} else {
-import net.minecraftforge.common.ForgeConfigSpec;
-//?}
 
 /** Loader configuration for the selected original GT6 policies. */
 public final class GregTechConfig {
@@ -45,73 +40,14 @@ public final class GregTechConfig {
         }
     }
 
-//? if >=1.21.1 {
-    /*private static final ModConfigSpec.Builder COMMON = new ModConfigSpec.Builder();
-    private static final ModConfigSpec.Builder CLIENT = new ModConfigSpec.Builder();
-
-    private static ModConfigSpec.Builder gameRestart(ModConfigSpec.Builder builder) {
-        return builder.gameRestart();
-    }
+    private static final ConfigSpecBridge.Builder COMMON = ConfigSpecBridge.createBuilder();
+    private static final ConfigSpecBridge.Builder CLIENT = ConfigSpecBridge.createBuilder();
 
     private static BooleanSupplier option(
-            ModConfigSpec.Builder builder, String key, boolean defaultValue, String description) {
+            ConfigSpecBridge.Builder builder, String key, boolean defaultValue, String description) {
         if (builder == CLIENT) builder.translation("gt6ce.configuration." + key);
-        var value = builder.comment(description).define(key, defaultValue);
-        return () -> {
-            // Configs are not yet loaded during registry construction and some tooling tasks.
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return defaultValue;
-            }
-        };
+        return builder.defineBoolean(key, defaultValue, description);
     }
-
-    private static Supplier<FluidDistribution> enumOption(
-            ModConfigSpec.Builder builder, String key, FluidDistribution initial, String... description) {
-        var value = builder.comment(description).defineEnum(key, initial);
-        return () -> {
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return initial;
-            }
-        };
-    }
-*///?} else {
-    private static final ForgeConfigSpec.Builder COMMON = new ForgeConfigSpec.Builder();
-    private static final ForgeConfigSpec.Builder CLIENT = new ForgeConfigSpec.Builder();
-
-    private static ForgeConfigSpec.Builder gameRestart(ForgeConfigSpec.Builder builder) {
-        return builder.worldRestart();
-    }
-
-    private static BooleanSupplier option(
-            ForgeConfigSpec.Builder builder, String key, boolean defaultValue, String description) {
-        if (builder == CLIENT) builder.translation("gt6ce.configuration." + key);
-        var value = builder.comment(description).define(key, defaultValue);
-        return () -> {
-            // Configs are not yet loaded during registry construction and some tooling tasks.
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return defaultValue;
-            }
-        };
-    }
-
-    private static Supplier<FluidDistribution> enumOption(
-            ForgeConfigSpec.Builder builder, String key, FluidDistribution initial, String... description) {
-        var value = builder.comment(description).defineEnum(key, initial);
-        return () -> {
-            try {
-                return value.get();
-            } catch (IllegalStateException notLoaded) {
-                return initial;
-            }
-        };
-    }
-//?}
 
     /** How fluid moves between the pipes of one component. */
     public enum FluidDistribution {
@@ -125,11 +61,20 @@ public final class GregTechConfig {
 
     public enum Worldgen {
         NEXUS("nexus", false, "Generate the Nexus."),
-        GEOLOGY("geology", true, "Generate large ore veins, pure local rock pockets and small ores. Bedrock ores are separate."),
-        BEDROCK_ORES("bedrock_ores", true, "Generate bedrock ores and indicators, including veins placed by dungeons and coltan fields."),
+        GEOLOGY(
+                "geology",
+                true,
+                "Generate large ore veins, pure local rock pockets and small ores. Bedrock ores are separate."),
+        BEDROCK_ORES(
+                "bedrock_ores",
+                true,
+                "Generate bedrock ores and indicators, including veins placed by dungeons and coltan fields."),
         DEPOSITS("deposits", true, "Generate deposits and pits, including clay, peat and magnetite sand."),
         FLUID_SPRINGS("fluid_springs", true, "Generate natural fluid springs."),
-        VEGETATION("vegetation", true, "Generate natural trees, bushes, surface plants and twigs. Does not affect planted saplings."),
+        VEGETATION(
+                "vegetation",
+                true,
+                "Generate natural trees, bushes, surface plants and twigs. Does not affect planted saplings."),
         HIVES("hives", true, "Generate natural bee hives."),
         DUNGEONS("dungeons", true, "Generate GT large dungeons and new dungeon locate targets.");
 
@@ -150,28 +95,46 @@ public final class GregTechConfig {
 
     private static final Map<Worldgen, BooleanSupplier> WORLDGEN = worldgenSettings();
     // Retain the existing keys so upgrading does not reset a user's overload policy.
-    private static final BooleanSupplier OVERLOAD_EXPLOSIONS = option(COMMON,
-            "machines.explode_by_overload", false, "Explode and destroy machines on energy overload. Does not control boiler overpressure or other failures.");
-    private static final BooleanSupplier OVERLOAD_BREAKING = option(COMMON,
-            "machines.break_by_overload", false, "Destroy overloaded machines without an area explosion. Overload explosions always imply destruction.");
-    private static final BooleanSupplier EASY_U235_EXTRACTION = option(gameRestart(COMMON),
-            "general.EasyU235Extraction", false,
+    private static final BooleanSupplier OVERLOAD_EXPLOSIONS = option(
+            COMMON,
+            "machines.explode_by_overload",
+            false,
+            "Explode and destroy machines on energy overload. Does not control boiler overpressure or other failures.");
+    private static final BooleanSupplier OVERLOAD_BREAKING = option(
+            COMMON,
+            "machines.break_by_overload",
+            false,
+            "Destroy overloaded machines without an area explosion. Overload explosions always imply destruction.");
+    private static final BooleanSupplier EASY_U235_EXTRACTION = option(
+            COMMON.gameRestart(),
+            "general.EasyU235Extraction",
+            false,
             "Original GT6: enable only the two refined Uranium-238 centrifuge recipes. Disabled by default. Requires a full game/server process restart; /reload or reopening a world in the same process does not apply changes.");
-    private static final BooleanSupplier CHEMICAL_FORMULAS = option(CLIENT,
-            "tooltips.chemical_formulas", true, "Show chemical formulas in item and fluid tooltips.");
-    private static final BooleanSupplier MATERIAL_DETAILS = option(CLIENT,
-            "tooltips.material_details", true, "Show material amounts and properties with F3+H. Disabling also hides the corresponding hint.");
-    private static final BooleanSupplier FLUID_MILLIBUCKETS = option(CLIENT,
-            "display.fluid_in_mB", true,
+    private static final BooleanSupplier CHEMICAL_FORMULAS =
+            option(CLIENT, "tooltips.chemical_formulas", true, "Show chemical formulas in item and fluid tooltips.");
+    private static final BooleanSupplier MATERIAL_DETAILS = option(
+            CLIENT,
+            "tooltips.material_details",
+            true,
+            "Show material amounts and properties with F3+H. Disabling also hides the corresponding hint.");
+    private static final BooleanSupplier FLUID_MILLIBUCKETS = option(
+            CLIENT,
+            "display.fluid_in_mB",
+            true,
             "True: display fluids in mB/B/kB/MB/GB/TB/PB/EB. False: use L/KL/ML/GL/TL/PL/EL. Display only; stored amounts do not change.");
-    private static final BooleanSupplier STORAGE_LEADING_ZEROES = option(CLIENT,
-            "display.mass_storage_leading_zeroes", false,
+    private static final BooleanSupplier STORAGE_LEADING_ZEROES = option(
+            CLIENT,
+            "display.mass_storage_leading_zeroes",
+            false,
             "Pad mass storage counts to six digits with leading zeroes. Disabled: show only the actual count, as in original GT6.");
-    private static final BooleanSupplier FLUID_IDLE_SCHEDULING = option(COMMON,
-            "performance.fluid_idle_scheduling", true,
+    private static final BooleanSupplier FLUID_IDLE_SCHEDULING = option(
+            COMMON,
+            "performance.fluid_idle_scheduling",
+            true,
             "Skip the server tick for fluid pipes that are completely idle: no stored fluid, no backflow mask, no covers and no residual heat. Distribution math and timing are unchanged; disable to tick every loaded pipe for comparison and diagnosis.");
-    private static final Supplier<FluidDistribution> FLUID_DISTRIBUTION = enumOption(COMMON,
-            "fluid.distribution", FluidDistribution.LOCAL,
+    private static final Supplier<FluidDistribution> FLUID_DISTRIBUTION = COMMON.defineEnum(
+            "fluid.distribution",
+            FluidDistribution.LOCAL,
             "How fluid moves between the pipes of one component.",
             "LOCAL (default): original GT6 per-tick six-neighbour diffusion. Each pipe moves fluid one hop toward its local target level and pressure share.",
             "BALANCED: every 10 ticks, level the component per fluid over a spanning tree. Filters, shutters and either blocked pump direction cut the component; pressure valve, drain and air vent hosts are excluded. Machine and cauldron pushes stay per tick, and pressureShare is not used.",
@@ -180,6 +143,7 @@ public final class GregTechConfig {
 
     /** Set only by runtime tests that need a mode different from the loaded config file. */
     private static FluidDistribution fluidDistributionOverride;
+
     private static Boolean tanksRequireFluidToolsOverride;
     private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
     private static volatile Boolean overloadBreakingOverride;
@@ -257,7 +221,9 @@ public final class GregTechConfig {
         private final String key;
         private final boolean initial, client;
 
-        Rule(String key, boolean initial) { this(key, initial, false); }
+        Rule(String key, boolean initial) {
+            this(key, initial, false);
+        }
 
         Rule(String key, boolean initial, boolean client) {
             this.key = key;
@@ -288,8 +254,7 @@ public final class GregTechConfig {
         GLOWTUS_AMOUNT("worldgen.surface.glowtus.Amount", 16, 0, 64),
         GLOWTUS_PROBABILITY("worldgen.surface.glowtus.Probability", 2, 1, 1000000),
         SPRING_PROBABILITY("worldgen.fluid_springs_probability", 100, 1, 1000000),
-        BEDROCK_DENSITY("worldgen.bedrock.DensityPercent",
-                GTBedrockOres.DEFAULT_DENSITY_PERCENT, 0, 400),
+        BEDROCK_DENSITY("worldgen.bedrock.DensityPercent", GTBedrockOres.DEFAULT_DENSITY_PERCENT, 0, 400),
         OCEAN_HEIGHT("worldgen.water.ocean.Height", 63, -64, 319),
         RIVER_HEIGHT("worldgen.water.river.Height", 63, -64, 319),
         DUNGEON_PROBABILITY("worldgen.dungeon.Probability", DungeonLayoutRules.PROBABILITY, 1, 1000000),
@@ -309,7 +274,9 @@ public final class GregTechConfig {
             this.max = max;
         }
 
-        public int value() { return NUMBERS.get(this).getAsInt(); }
+        public int value() {
+            return NUMBERS.get(this).getAsInt();
+        }
     }
 
     private static final Map<Rule, BooleanSupplier> RULES = ruleSettings();
@@ -319,30 +286,52 @@ public final class GregTechConfig {
         var settings = new EnumMap<Rule, BooleanSupplier>(Rule.class);
         for (Rule rule : Rule.values()) {
             var builder = rule.client ? CLIENT : COMMON;
-            if (rule.client || rule.key.startsWith("worldgen.") || rule.key.startsWith("recipes.")) builder.worldRestart();
+            if (rule.client || rule.key.startsWith("worldgen.") || rule.key.startsWith("recipes."))
+                builder.worldRestart();
             String description = switch (rule) {
-                case SMALLER_VANILLA_TOOL_DURABILITY -> "Original GT6: wood/stone/gold/iron/diamond swords, pickaxes, shovels, axes and hoes use 8/16/32/128/512 durability. Netherite and custom stack durability are unchanged. Does not rewrite existing damage.";
-                case RANDOMIZE_VANILLA_FLINT_AND_STEEL -> "Use original GT6's 30 percent success chance for vanilla flint and steel on blocks. Failed attempts cost one durability. Creative players are exempt. Disable to restore vanilla ignition behavior.";
-                case DISABLE_VANILLA_ORES -> "Disable vanilla ore generation. Nether gold ore and ancient debris have independent settings.";
-                case DISABLE_VANILLA_DECORATIVE_STONE -> "Disable vanilla granite, diorite and andesite ore features in newly generated chunks.";
-                case VEINS_ENABLED -> "Generate whole-rock ore layers and large ore veins. Per-dimension layer and vein definitions live in datapack data/gt6ce/gt6ce_worldgen/{ore_layers,ore_veins}.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
-                case VEIN_HOST_MATCHING -> "Surround host-specific Overworld ore veins with elongated wall-rock host strata. Disable to embed all veins directly in surrounding stone.";
-                case ROCK_POCKETS_ENABLED -> "Generate pure (ore-free) GT rock strata across the Overworld. Strata specs and shallow/deep density live in datapack data/gt6ce/gt6ce_worldgen/rock_strata.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
-                case INDICATORS_ENABLED -> "Master switch for all ground indicators and scattered rocks. Per-pipeline settings live in datapack data/gt6ce/gt6ce_worldgen/indicators.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
-                case TOOL_MERGING -> "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
-                case GENERATE_NETHER_GOLD_ORE -> "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
+                case SMALLER_VANILLA_TOOL_DURABILITY ->
+                    "Original GT6: wood/stone/gold/iron/diamond swords, pickaxes, shovels, axes and hoes use 8/16/32/128/512 durability. Netherite and custom stack durability are unchanged. Does not rewrite existing damage.";
+                case RANDOMIZE_VANILLA_FLINT_AND_STEEL ->
+                    "Use original GT6's 30 percent success chance for vanilla flint and steel on blocks. Failed attempts cost one durability. Creative players are exempt. Disable to restore vanilla ignition behavior.";
+                case DISABLE_VANILLA_ORES ->
+                    "Disable vanilla ore generation. Nether gold ore and ancient debris have independent settings.";
+                case DISABLE_VANILLA_DECORATIVE_STONE ->
+                    "Disable vanilla granite, diorite and andesite ore features in newly generated chunks.";
+                case VEINS_ENABLED ->
+                    "Generate whole-rock ore layers and large ore veins. Per-dimension layer and vein definitions live in datapack data/gt6ce/gt6ce_worldgen/{ore_layers,ore_veins}.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
+                case VEIN_HOST_MATCHING ->
+                    "Surround host-specific Overworld ore veins with elongated wall-rock host strata. Disable to embed all veins directly in surrounding stone.";
+                case ROCK_POCKETS_ENABLED ->
+                    "Generate pure (ore-free) GT rock strata across the Overworld. Strata specs and shallow/deep density live in datapack data/gt6ce/gt6ce_worldgen/rock_strata.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
+                case INDICATORS_ENABLED ->
+                    "Master switch for all ground indicators and scattered rocks. Per-pipeline settings live in datapack data/gt6ce/gt6ce_worldgen/indicators.json (or data/<ns>/gt6ce_worldgen/overrides/*.json).";
+                case TOOL_MERGING ->
+                    "Allow two identical GT tools with matching head and handle materials to be crafted together to repair durability, with the vanilla 5 percent bonus.";
+                case GENERATE_NETHER_GOLD_ORE ->
+                    "Generate vanilla Nether gold ore, independently of DisableVanillaOres.";
                 case GENERATE_ANCIENT_DEBRIS -> "Generate vanilla ancient debris, independently of DisableVanillaOres.";
-                case VANILLA_STORAGE_BLOCK_RECIPES -> "Enable vanilla crafting recipes for compressing materials into storage blocks.";
-                case COVER_SNEAK -> "Require sneaking to place or preview covers. Disable to attach and preview covers with a plain right-click, as in original GT6.";
-                case TANKS_REQUIRE_FLUID_TOOLS -> "Require taps, funnels or other fluid-transfer tools to fill or empty GT tanks by hand. Disable to allow direct right-click transfer with buckets and other fluid containers. Does not affect pipes or automation.";
-                case FIRE_EXPLOSIONS -> "Original GT6 environmental fire hazard, disabled by default; enable to restore fire explosions for working machines weak to fire (EU, CU). explode_by_fire = true always destroys the machine even when break_by_fire is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
-                case FIRE_BREAKING -> "Original GT6 environmental fire hazard, disabled by default; enable to restore fire breaking for working machines weak to fire (EU, CU). With explode_by_fire = false, break_by_fire = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_fire = true always destroys the machine.";
-                case RAIN_EXPLOSIONS -> "Original GT6 environmental rain hazard, disabled by default; enable to restore rain explosions for working machines weak to water (EU, HU, CU). explode_by_rain = true always destroys the machine even when break_by_rain is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
-                case RAIN_BREAKING -> "Original GT6 environmental rain hazard, disabled by default; enable to restore rain breaking for working machines weak to water (EU, HU, CU). With explode_by_rain = false, break_by_rain = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_rain = true always destroys the machine.";
-                case WATER_EXPLOSIONS -> "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid explosions for working machines weak to water (EU, HU, CU). explode_by_water = true always destroys the machine even when break_by_water is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
-                case WATER_BREAKING -> "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid breaking for working machines weak to water (EU, HU, CU). With explode_by_water = false, break_by_water = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_water = true always destroys the machine.";
-                case THUNDER_EXPLOSIONS -> "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder explosions for working machines weak to thunder (EU). explode_by_thunder = true always destroys the machine even when break_by_thunder is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
-                case THUNDER_BREAKING -> "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder breaking for working machines weak to thunder (EU). With explode_by_thunder = false, break_by_thunder = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_thunder = true always destroys the machine.";
+                case VANILLA_STORAGE_BLOCK_RECIPES ->
+                    "Enable vanilla crafting recipes for compressing materials into storage blocks.";
+                case COVER_SNEAK ->
+                    "Require sneaking to place or preview covers. Disable to attach and preview covers with a plain right-click, as in original GT6.";
+                case TANKS_REQUIRE_FLUID_TOOLS ->
+                    "Require taps, funnels or other fluid-transfer tools to fill or empty GT tanks by hand. Disable to allow direct right-click transfer with buckets and other fluid containers. Does not affect pipes or automation.";
+                case FIRE_EXPLOSIONS ->
+                    "Original GT6 environmental fire hazard, disabled by default; enable to restore fire explosions for working machines weak to fire (EU, CU). explode_by_fire = true always destroys the machine even when break_by_fire is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case FIRE_BREAKING ->
+                    "Original GT6 environmental fire hazard, disabled by default; enable to restore fire breaking for working machines weak to fire (EU, CU). With explode_by_fire = false, break_by_fire = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_fire = true always destroys the machine.";
+                case RAIN_EXPLOSIONS ->
+                    "Original GT6 environmental rain hazard, disabled by default; enable to restore rain explosions for working machines weak to water (EU, HU, CU). explode_by_rain = true always destroys the machine even when break_by_rain is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case RAIN_BREAKING ->
+                    "Original GT6 environmental rain hazard, disabled by default; enable to restore rain breaking for working machines weak to water (EU, HU, CU). With explode_by_rain = false, break_by_rain = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_rain = true always destroys the machine.";
+                case WATER_EXPLOSIONS ->
+                    "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid explosions for working machines weak to water (EU, HU, CU). explode_by_water = true always destroys the machine even when break_by_water is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case WATER_BREAKING ->
+                    "Original GT6 environmental water hazard, disabled by default; enable to restore adjacent-fluid breaking for working machines weak to water (EU, HU, CU). With explode_by_water = false, break_by_water = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_water = true always destroys the machine.";
+                case THUNDER_EXPLOSIONS ->
+                    "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder explosions for working machines weak to thunder (EU). explode_by_thunder = true always destroys the machine even when break_by_thunder is false: exploding energy types use a 4.0F area explosion, others only remove the block with the sound.";
+                case THUNDER_BREAKING ->
+                    "Original GT6 environmental thunder hazard, disabled by default; enable to restore thunder breaking for working machines weak to thunder (EU). With explode_by_thunder = false, break_by_thunder = true only removes the machine block and plays the explosion sound (0.1F) without damaging terrain; explode_by_thunder = true always destroys the machine.";
                 default -> rule.key.substring(rule.key.lastIndexOf('.') + 1);
             };
             settings.put(rule, option(builder, rule.key, rule.initial, description));
@@ -353,31 +342,43 @@ public final class GregTechConfig {
     private static Map<Number, IntSupplier> numberSettings() {
         var settings = new EnumMap<Number, IntSupplier>(Number.class);
         for (Number number : Number.values()) {
-            var value = COMMON.worldRestart().comment(number.key.substring(number.key.lastIndexOf('.') + 1),
-                    number == Number.BEDROCK_DENSITY ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
-                    : number.name().contains("PROBABILITY") ? "One attempt in N. Spring/log/tree values scale the original relative probabilities."
-                    : number == Number.DUNGEON_MIN_Y || number == Number.DUNGEON_MAX_Y ? "GT6 Y coordinate; remapped to modern world depth."
-                    : "Restart required; affects newly generated chunks.")
-                    .defineInRange(number.key, number.initial, number.min, number.max);
-            settings.put(number, () -> {
-                try { return value.get(); } catch (IllegalStateException notLoaded) { return number.initial; }
-            });
+            String note = number == Number.BEDROCK_DENSITY
+                    ? "Percent of the usual per-mineral bedrock ore chance. Set to 0 to disable random deposits."
+                    : number.name().contains("PROBABILITY")
+                            ? "One attempt in N. Spring/log/tree values scale the original relative probabilities."
+                            : number == Number.DUNGEON_MIN_Y || number == Number.DUNGEON_MAX_Y
+                                    ? "GT6 Y coordinate; remapped to modern world depth."
+                                    : "Restart required; affects newly generated chunks.";
+            settings.put(
+                    number,
+                    COMMON.worldRestart()
+                            .defineIntInRange(
+                                    number.key,
+                                    number.initial,
+                                    number.min,
+                                    number.max,
+                                    number.key.substring(number.key.lastIndexOf('.') + 1),
+                                    note));
         }
         return settings;
     }
 
     private static final Supplier<List<? extends String>> DISABLED_LOOT =
             strings("worldgen.loot.disabled", "Disabled loot: category|item spec, or category|*.");
-    private static final Supplier<List<? extends String>> DISABLED_VEIN_DIMENSIONS =
-            strings("worldgen.veins.DisabledDimensions", "Dimension IDs where large ore veins are disabled, for example minecraft:overworld. Use * to disable all dimensions.");
-    private static final Supplier<List<? extends String>> DISABLED_BEDROCK_DIMENSIONS =
-            strings("worldgen.bedrock.DisabledDimensions", "Dimension IDs where natural bedrock ores are disabled, for example minecraft:the_nether. Use * to disable all dimensions.");
-    private static final Supplier<List<? extends String>> DISABLED_BEDROCK_ORES =
-            strings("worldgen.bedrock.DisabledOres", "Disabled natural bedrock ore names or material names. Use * to disable all natural deposits.");
+    private static final Supplier<List<? extends String>> DISABLED_VEIN_DIMENSIONS = strings(
+            "worldgen.veins.DisabledDimensions",
+            "Dimension IDs where large ore veins are disabled, for example minecraft:overworld. Use * to disable all dimensions.");
+    private static final Supplier<List<? extends String>> DISABLED_BEDROCK_DIMENSIONS = strings(
+            "worldgen.bedrock.DisabledDimensions",
+            "Dimension IDs where natural bedrock ores are disabled, for example minecraft:the_nether. Use * to disable all dimensions.");
+    private static final Supplier<List<? extends String>> DISABLED_BEDROCK_ORES = strings(
+            "worldgen.bedrock.DisabledOres",
+            "Disabled natural bedrock ore names or material names. Use * to disable all natural deposits.");
     private static final Supplier<List<? extends String>> DISABLED_BEDROCK_DEPTHS =
             strings("worldgen.bedrock.DisabledDepths", "Disabled natural bedrock ore groups: shallow, deep, neutral.");
-    private static final Supplier<List<? extends String>> BEDROCK_CHANCE_OVERRIDES =
-            strings("worldgen.bedrock.ChanceOverrides", "Override the final chance divisor before applying DensityPercent. Use material=divisor or deposit_name=divisor, for example gold=32000 or gold_b=16000.");
+    private static final Supplier<List<? extends String>> BEDROCK_CHANCE_OVERRIDES = strings(
+            "worldgen.bedrock.ChanceOverrides",
+            "Override the final chance divisor before applying DensityPercent. Use material=divisor or deposit_name=divisor, for example gold=32000 or gold_b=16000.");
     private static final Supplier<List<? extends String>> DISABLED_RECIPES =
             strings("recipes.disabled", "Disabled recipes: namespace:path.");
     private static final Supplier<List<? extends String>> DISABLED_TOOLS =
@@ -386,8 +387,7 @@ public final class GregTechConfig {
             strings("recipes.toolheadrecipe.disabled_materials", "Disabled tool head recipe materials.");
 
     private static Supplier<List<? extends String>> strings(String key, String comment) {
-        var value = COMMON.worldRestart().comment(comment, "Restart required.").defineListAllowEmpty(List.of(key.split("\\.")), List.<String>of(), entry -> entry instanceof String);
-        return () -> { try { return value.get(); } catch (IllegalStateException notLoaded) { return List.of(); } };
+        return COMMON.worldRestart().defineStringList(key, comment, "Restart required.");
     }
 
     public static boolean fallenLogEnabled(String id) {
@@ -403,11 +403,17 @@ public final class GregTechConfig {
         return !disabled.contains(category + "|*") && !disabled.contains(category + "|" + spec);
     }
 
-    public static List<? extends String> disabledVeinDimensions() { return DISABLED_VEIN_DIMENSIONS.get(); }
+    public static List<? extends String> disabledVeinDimensions() {
+        return DISABLED_VEIN_DIMENSIONS.get();
+    }
 
-    public static List<? extends String> disabledBedrockDimensions() { return DISABLED_BEDROCK_DIMENSIONS.get(); }
+    public static List<? extends String> disabledBedrockDimensions() {
+        return DISABLED_BEDROCK_DIMENSIONS.get();
+    }
 
-    public static List<? extends String> disabledBedrockOres() { return DISABLED_BEDROCK_ORES.get(); }
+    public static List<? extends String> disabledBedrockOres() {
+        return DISABLED_BEDROCK_ORES.get();
+    }
 
     public static boolean veinsEnabledIn(String dimension) {
         return veinsEnabledIn(
@@ -434,9 +440,13 @@ public final class GregTechConfig {
         return false;
     }
 
-    public static List<? extends String> disabledBedrockDepths() { return DISABLED_BEDROCK_DEPTHS.get(); }
+    public static List<? extends String> disabledBedrockDepths() {
+        return DISABLED_BEDROCK_DEPTHS.get();
+    }
 
-    public static List<? extends String> bedrockChanceOverrides() { return BEDROCK_CHANCE_OVERRIDES.get(); }
+    public static List<? extends String> bedrockChanceOverrides() {
+        return BEDROCK_CHANCE_OVERRIDES.get();
+    }
 
     public static SurfaceIndicatorSettings surfaceIndicators() {
         return WorldgenDatapackConfig.current().indicatorSettings(Rule.INDICATORS_ENABLED.enabled());
@@ -457,20 +467,17 @@ public final class GregTechConfig {
     }
 
     public static boolean toolRecipeEnabled(String material, boolean head) {
-        return (head ? DISABLED_HEADS : DISABLED_TOOLS).get().stream().noneMatch(name -> name.trim().equalsIgnoreCase(material));
+        return (head ? DISABLED_HEADS : DISABLED_TOOLS)
+                .get().stream().noneMatch(name -> name.trim().equalsIgnoreCase(material));
     }
 
-//? if >=1.21.1 {
-    /*public static final ModConfigSpec SPEC = COMMON.build();
-    public static final ModConfigSpec CLIENT_SPEC = CLIENT.build();
-*///?} else {
-    public static final ForgeConfigSpec SPEC = COMMON.build();
-    public static final ForgeConfigSpec CLIENT_SPEC = CLIENT.build();
-//?}
+    public static final ConfigSpecBridge.BuiltSpec SPEC = COMMON.build();
+    public static final ConfigSpecBridge.BuiltSpec CLIENT_SPEC = CLIENT.build();
 
     private static Map<Worldgen, BooleanSupplier> worldgenSettings() {
         var settings = new EnumMap<Worldgen, BooleanSupplier>(Worldgen.class);
-        COMMON.comment("World generation: restart after changes. Affects new chunks only; existing blocks and structures remain.")
+        COMMON.comment(
+                        "World generation: restart after changes. Affects new chunks only; existing blocks and structures remain.")
                 .push("worldgen");
         for (Worldgen feature : Worldgen.values()) {
             COMMON.worldRestart();
@@ -555,8 +562,14 @@ public final class GregTechConfig {
 
     private static boolean isEnvironmentalRule(Rule rule) {
         return switch (rule) {
-            case FIRE_EXPLOSIONS, FIRE_BREAKING, RAIN_EXPLOSIONS, RAIN_BREAKING, WATER_EXPLOSIONS, WATER_BREAKING,
-                    THUNDER_EXPLOSIONS, THUNDER_BREAKING -> true;
+            case FIRE_EXPLOSIONS,
+                    FIRE_BREAKING,
+                    RAIN_EXPLOSIONS,
+                    RAIN_BREAKING,
+                    WATER_EXPLOSIONS,
+                    WATER_BREAKING,
+                    THUNDER_EXPLOSIONS,
+                    THUNDER_BREAKING -> true;
             default -> false;
         };
     }

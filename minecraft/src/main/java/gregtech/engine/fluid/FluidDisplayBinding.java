@@ -9,6 +9,7 @@ import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,10 +43,8 @@ public final class FluidDisplayBinding {
      */
     public static ItemStack display(FluidStack fluid, @Nullable HolderLookup.Provider lookup) {
         if (fluid.isEmpty()) return ItemStack.EMPTY;
-//? if >=1.21.1 {
-        /*// The payload is saved against this lookup; without one the fluid cannot be encoded.
-        if (lookup == null) return ItemStack.EMPTY;
-*///?}
+        Tag encoded = NbtCompat.saveFluidOrNull(fluid, lookup);
+        if (encoded == null) return ItemStack.EMPTY;
         var source = ContainerFluidIdentity.source(fluid.getFluid());
         var fluidId = BuiltInRegistries.FLUID.getKey(source);
         Item carrierItem = fluidId != null && !"minecraft".equals(fluidId.getNamespace())
@@ -64,7 +63,7 @@ public final class FluidDisplayBinding {
         }
         if (!(carrierItem instanceof FluidDisplayItemLike)) return ItemStack.EMPTY;
         var displayStack = new ItemStack(carrierItem);
-        StackData.update(displayStack, tag -> tag.put(TAG, NbtCompat.saveFluid(fluid, lookup)));
+        StackData.update(displayStack, tag -> tag.put(TAG, encoded));
         return displayStack;
     }
 
