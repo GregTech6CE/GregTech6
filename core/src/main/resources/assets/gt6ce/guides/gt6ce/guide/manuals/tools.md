@@ -60,9 +60,9 @@ It mines man-made Blocks much faster, but is slow on Natural Rocks.
 
 In an exchange for a lot of Durability, you can put flawed Gems onto your Raw Steel Pickaxe Head, to give it the Quality of a Gem Tool. Amber, Sapphires and Diamonds are best for this.
 
-## JackHammers *(Not Currently Implemented)*
+## JackHammers
 
-This thing mines Blocks and crushes them like a Hammer at an insane Speed. Not much to say about it.
+An HV electric rock-breaking tool that mines stone and crushes block drops like a Hammer at an insane speed. Sneak-right-click a block without a block entity to toggle between **Normal Mode** (mines rocks, ores, glass, and ice) and **No Ores Mode** (mines natural rocks and massive layer ores while leaving regular ore blocks untouched). Right-click plugs nearby fluid leaks with expendable blocks or places a Torch from your inventory.
 
 ## Mining Drills
 

@@ -1989,6 +1989,7 @@ item/electric_chainsaw	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power
 item/electric_chainsaw_hv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_hv;layer1=gt6ce:item/iconsets/power_unit_hv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheadchainsaw
 item/electric_chainsaw_mv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_mv;layer1=gt6ce:item/iconsets/power_unit_mv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheadchainsaw
 item/electric_drill	minecraft:item/handheld		layer0=gt6ce:item/iconsets/handle_electric_drill;layer1=gt6ce:item/iconsets/handle_electric_drill_overlay;layer2=gt6ce:item/iconsets/tip_electric_drill;layer3=gt6ce:item/iconsets/tip_electric_drill_overlay
+item/electric_jackhammer_hv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/jackhammer_overlay;layer1=gt6ce:item/iconsets/jackhammer
 item/electric_mining_drill	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_lv;layer1=gt6ce:item/iconsets/power_unit_lv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheaddrill
 item/electric_mining_drill_hv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_hv;layer1=gt6ce:item/iconsets/power_unit_hv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheaddrill
 item/electric_mining_drill_mv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_mv;layer1=gt6ce:item/iconsets/power_unit_mv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheaddrill
@@ -4009,6 +4010,8 @@ item/tool_iconset/handle_screwdriver	minecraft:item/generated		layer0=gt6ce:item
 item/tool_iconset/handle_screwdriver_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_screwdriver_overlay
 item/tool_iconset/handle_sword	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_sword
 item/tool_iconset/handle_sword_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_sword_overlay
+item/tool_iconset/jackhammer	minecraft:item/generated		layer0=gt6ce:item/iconsets/jackhammer
+item/tool_iconset/jackhammer_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/jackhammer_overlay
 item/tool_iconset/knife	minecraft:item/generated		layer0=gt6ce:item/iconsets/knife
 item/tool_iconset/knife_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/knife_overlay
 item/tool_iconset/magnifying_glass	minecraft:item/generated		layer0=gt6ce:item/iconsets/magnifying_glass

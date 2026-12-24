@@ -45,7 +45,7 @@ class BlockHarvestPolicyTest {
         for (var mv : List.of("electric_wrench_mv", "electric_mining_drill_mv")) {
             assertEquals(1, ElectricToolCatalog.get(mv).quality());
         }
-        for (var hv : List.of("electric_wrench_hv", "electric_mining_drill_hv")) {
+        for (var hv : List.of("electric_wrench_hv", "electric_mining_drill_hv", ElectricToolCatalog.JACKHAMMER_HV_ID)) {
             assertEquals(1, ElectricToolCatalog.get(hv).quality());
         }
     }

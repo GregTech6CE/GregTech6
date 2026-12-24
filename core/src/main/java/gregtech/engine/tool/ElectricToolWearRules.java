@@ -1,6 +1,12 @@
 package gregtech.engine.tool;
+
+import gregtech.content.tool.ElectricToolCatalog;
+
 /** Original GT6 electric material wear, shared independently of EU storage and platform NBT. */
 public final class ElectricToolWearRules {
+    /** GT6 {@code GT_Tool_JackHammer_HV.getToolDamagePerDropConversion}. */
+    public static final int JACKHAMMER_CONVERSION_COST = 200;
+
     private ElectricToolWearRules() {}
 
     public static long maximum(long durability) {
@@ -16,10 +22,17 @@ public final class ElectricToolWearRules {
         return old > Long.MAX_VALUE - amount ? Long.MAX_VALUE : old + amount;
     }
 
+    /** Total EU/wear cost for a JackHammer block break with hammer drop conversion. */
+    public static long jackHammerBreakConversionCost(float hardness, int blockCost, int conversions) {
+        long breakCost = hardness > 0.0F ? (long) Math.ceil(blockCost * hardness) : 0L;
+        long conversionCost = Math.max(0L, conversions) * (long) JACKHAMMER_CONVERSION_COST;
+        return addDamage(breakCost, conversionCost);
+    }
+
     public static int scrapRandomBound(String tool) {
         return switch (tool) {
             case "Drill", "Mining Drill" -> 3;
-            case "Mixer" -> 7;
+            case "Mixer", ElectricToolCatalog.JACKHAMMER_NAME -> 7;
             case "Chainsaw" -> 9;
             case "Wrench" -> 17;
             case "Screwdriver" -> 5;
