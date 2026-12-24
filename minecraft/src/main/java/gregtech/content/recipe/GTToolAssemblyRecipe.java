@@ -6,6 +6,8 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialChemistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ToolAssemblyRules;
@@ -78,10 +80,16 @@ public final class GTToolAssemblyRecipe extends GTShapelessCraftingRecipe {
     }
 
     @Nullable
-    static ToolAssemblyRules.Form readForm(ItemStack stack) {
-        var data = ItemMaterialRegistry.get(stack).orElse(null);
+    private static ToolAssemblyRules.Form readForm(ItemStack stack) {
+        var form = MaterialEquivalence.form(stack);
+        if (form != null) {
+            return MaterialChemistry.isCompositeHead(form.prefix())
+                    ? null
+                    : new ToolAssemblyRules.Form(form.prefix(), form.material());
+        }
         var materialItem = stack.getItem() instanceof MaterialFormItem item ? item : null;
-        return ToolAssemblyRules.resolveForm(data, materialItem);
+        return ToolAssemblyRules.compositeHeadForm(
+                ItemMaterialRegistry.get(stack).orElse(null), materialItem);
     }
 
     @Override

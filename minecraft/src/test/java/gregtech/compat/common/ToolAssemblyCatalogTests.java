@@ -1,6 +1,5 @@
 package gregtech.compat.common;
 
-import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.MaterialItem;
@@ -131,16 +130,7 @@ public final class ToolAssemblyCatalogTests {
         var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, slots);
 *///?} else {
         var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) registered.get();
-        var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
-            @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
-                return ItemStack.EMPTY;
-            }
-            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) {
-                return true;
-            }
-        };
-        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 3, 3);
-        for (int slot = 0; slot < slots.size(); slot++) grid.setItem(slot, slots.get(slot));
+        var grid = grid(3, 3, slots);
 //?}
         return recipe.matches(grid, level) == !expected.isEmpty()
                 && ItemStack.matches(expected, recipe.assemble(grid, level.registryAccess()));
@@ -259,19 +249,14 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick, vanillaStick.copy()))
                         .find(manager, level) == null,
                 "Extra occupied slot must not match gem pickaxe assembly");
-
-        // Audited composite projectiles must match the Generifier recipes advertised by GenerifierRecipeFamily.
-        var rubyArrow = GTItems.getStack(MaterialPrefix.arrowGtWood, Materials.Ruby, 1);
-        var sapphireArrow = GTItems.getStack(MaterialPrefix.arrowGtWood, Materials.Sapphire, 1);
-        var generified = MachineRecipeMaps.Generifier.findRecipe(List.of(rubyArrow), List.of(), true, 1, 1);
-        helper.assertTrue(generified != null
-                        && generified.itemOutputs.length == 1
-                        && generified.itemOutputs[0].is(sapphireArrow.getItem()),
-                "composite Ruby wooden arrow must match Generifier recipe to Sapphire wooden arrow");
         helper.succeed();
     }
 
     private static TransientCraftingContainer grid(int width, int height, ItemStack... items) {
+        return grid(width, height, List.of(items));
+    }
+
+    private static TransientCraftingContainer grid(int width, int height, List<ItemStack> items) {
         var menu = new AbstractContainerMenu(null, 0) {
             @Override
             public ItemStack quickMoveStack(Player player, int index) {
@@ -284,8 +269,8 @@ public final class ToolAssemblyCatalogTests {
             }
         };
         var container = new TransientCraftingContainer(menu, width, height);
-        for (int i = 0; i < items.length && i < container.getContainerSize(); i++) {
-            container.setItem(i, items[i].copy());
+        for (int i = 0; i < items.size() && i < container.getContainerSize(); i++) {
+            container.setItem(i, items.get(i).copy());
         }
         return container;
     }

@@ -8,10 +8,7 @@ import gregtech.content.material.GenerificationTargets;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialChemistry;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.material.VanillaUnificationDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -90,12 +87,6 @@ public final class GenerifierRecipeFamily {
         var form = MaterialEquivalence.form(input);
         if (form != null && GenerifyingRules.simplifiable(form.prefix()))
             return row(form.prefix(), form.material());
-        if (input.getItem() instanceof MaterialFormItem materialItem
-                && GenerifyingRules.simplifiable(materialItem.getPrefix())
-                && MaterialChemistry.matchesCompositeForm(
-                        ItemMaterialRegistry.get(input).orElse(null), materialItem)) {
-            return row(materialItem.getPrefix(), materialItem.getMaterial().resolve());
-        }
         if (input.getItem() instanceof BlockItem item && item.getBlock() instanceof MaterialBlockLike block
                 && GenerifyingRules.simplifiable(block.prefix()))
             return row(block.prefix(), block.material().resolve());

@@ -5,7 +5,6 @@ import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -63,41 +62,6 @@ public final class MaterialChemistry {
                 || prefix == MaterialPrefix.toolHeadChainsaw
                 || prefix == MaterialPrefix.toolHeadDrill
                 || prefix == MaterialPrefix.toolHeadPickaxeGem;
-    }
-
-    /** Material prefixes whose registered item carries prefix-specific secondary components. */
-    public static boolean hasCompositeComponents(MaterialPrefix prefix) {
-        return prefix != null && (prefix.hasEmptyForm() || isCompositeHead(prefix));
-    }
-
-    /** Whether {@code data} matches the declared components of a genuine composite {@link MaterialFormItem}. */
-    public static boolean matchesCompositeForm(ItemComposition data, MaterialFormItem item) {
-        if (data == null || item == null) return false;
-        MaterialPrefix prefix = data.prefix();
-        if (!hasCompositeComponents(prefix) || item.getPrefix() != prefix) return false;
-        GTMaterial primary = data.material().resolve();
-        if (primary == null
-                || !primary.isValid()
-                || item.getMaterial() == null
-                || item.getMaterial().resolve() != primary) {
-            return false;
-        }
-        List<MaterialComponent> expected = prefixMaterialWeights(primary, prefix);
-        return !expected.isEmpty() && sameComponents(data.components(), expected);
-    }
-
-    private static boolean sameComponents(List<MaterialComponent> actual, List<MaterialComponent> expected) {
-        var merged = new LinkedHashMap<GTMaterial, Long>();
-        for (MaterialComponent component : expected) {
-            if (!component.material().isValid() || component.amount() <= 0) return false;
-            merged.merge(component.material().resolve(), component.amount(), Math::addExact);
-        }
-        if (actual.size() != merged.size()) return false;
-        for (MaterialComponent component : actual) {
-            Long expectedAmount = merged.get(component.material().resolve());
-            if (expectedAmount == null || expectedAmount.longValue() != component.amount()) return false;
-        }
-        return true;
     }
 
     /** F3+H rows including prefix-specific components (e.g. steel in wrench heads). */

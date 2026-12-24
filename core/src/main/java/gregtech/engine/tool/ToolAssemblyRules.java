@@ -16,23 +16,21 @@ public final class ToolAssemblyRules {
     public record Inputs(GTMaterial head, GTMaterial handle) {}
 
     /**
-     * Resolves one crafting slot's material form from its effective composition.
-     *
-     * <p>Pure single-component forms follow {@code MaterialEquivalence.form} semantics (including
-     * unified vanilla sticks and tagged mod sticks). Composite tool heads
-     * ({@link MaterialChemistry#isCompositeHead}) require a genuine {@link MaterialFormItem} whose
-     * effective composition matches the prefix's declared components.</p>
+     * Resolves a genuine composite tool head ({@link MaterialChemistry#isCompositeHead}) whose
+     * effective composition matches its prefix's declared components.
      */
-    public static Form resolveForm(ItemComposition data, MaterialFormItem materialItem) {
-        if (data == null || data.prefix() == null) return null;
+    public static Form compositeHeadForm(ItemComposition data, MaterialFormItem materialItem) {
+        if (data == null || materialItem == null) return null;
         MaterialPrefix prefix = data.prefix();
-        GTMaterial primary = data.material().resolve();
-        if (primary == null || !primary.isValid()) return null;
-        if (MaterialChemistry.isCompositeHead(prefix)) {
-            return MaterialChemistry.matchesCompositeForm(data, materialItem) ? new Form(prefix, primary) : null;
+        if (!MaterialChemistry.isCompositeHead(prefix) || materialItem.getPrefix() != prefix) return null;
+        GTMaterial primary = data.material();
+        if (!primary.isValid()
+                || materialItem.getMaterial() == null
+                || materialItem.getMaterial().resolve() != primary) {
+            return null;
         }
-        if (data.components().size() != 1 || data.amount() != prefix.getMaterialWeight()) return null;
-        return new Form(prefix, primary);
+        var expected = MaterialChemistry.prefixMaterialWeights(primary, prefix);
+        return !expected.isEmpty() && data.components().equals(expected) ? new Form(prefix, primary) : null;
     }
 
     /** Each form represents one nonempty crafting slot, regardless of its stack count. */
