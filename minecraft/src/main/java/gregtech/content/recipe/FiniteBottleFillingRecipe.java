@@ -1,5 +1,8 @@
 package gregtech.content.recipe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
 import gregtech.content.item.FluidDisplayItemLike;
@@ -21,20 +24,6 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
-*///?} else {
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.common.crafting.AbstractIngredient;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.common.crafting.IIngredientSerializer;
-//?}
 
 /**
  * GT6 MultiItemBottles: one finite 1000 mB fluid container and one to four empty
@@ -74,6 +63,10 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
         return containerIngredient(fluidKey, false);
     }
 
+    public static Ingredient containerIngredient(String fluidKey, boolean allowLubricantBottle) {
+        return new ContainerIngredient(fluidKey, allowLubricantBottle).asIngredient();
+    }
+
     /** The lubricant recipe explicitly accepts both source fluids; other keys remain exact. */
     private static Fluid[] acceptedFluids(String fluidKey) {
         var primary = GTDrinks.fluidForField(fluidKey);
@@ -89,68 +82,33 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
     }
 
     /** Accepts only a drainable finite 1000 mB item, never the creative/display fluid item. */
-//? if >=1.21.1 {
-    /*public static Ingredient containerIngredient(String fluidKey, boolean allowLubricantBottle) {
-        return new ContainerIngredient(fluidKey, allowLubricantBottle).toVanilla();
-    }
+    public static final class ContainerIngredient extends GTCustomIngredient {
+        public static final MapCodec<ContainerIngredient> CODEC =
+                RecordCodecBuilder.mapCodec(instance -> instance.group(
+                                Codec.STRING.fieldOf("fluid").forGetter(ContainerIngredient::fluidKey),
+                                Codec.BOOL
+                                        .optionalFieldOf("allow_lubricant_bottle", false)
+                                        .forGetter(ContainerIngredient::allowLubricantBottle))
+                        .apply(instance, ContainerIngredient::new));
 
-    public static final class ContainerIngredient implements ICustomIngredient {
-        public static final MapCodec<ContainerIngredient> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                        Codec.STRING.fieldOf("fluid").forGetter(ContainerIngredient::fluidKey),
-                        Codec.BOOL
-                                .optionalFieldOf("allow_lubricant_bottle", false)
-                                .forGetter(ContainerIngredient::allowLubricantBottle))
-                .apply(instance, ContainerIngredient::new));
-
-        public ContainerIngredient(String fluidKey, boolean allowLubricantBottle) {
-            validate(fluidKey, allowLubricantBottle);
-            this.fluidKey = fluidKey;
-            this.allowLubricantBottle = allowLubricantBottle;
-        }
-*///?} else {
-    public static Ingredient containerIngredient(String fluidKey, boolean allowLubricantBottle) {
-        return new ContainerIngredient(fluidKey, allowLubricantBottle);
-    }
-
-    public static void registerIngredient() {
-        CraftingHelper.register(
+        public static final Type<ContainerIngredient> TYPE = Type.of(
                 ResourceLocation.fromNamespaceAndPath(
                         GregTechIdentity.REGISTRY_NAMESPACE, "finite_fluid_container_1000"),
-                ContainerIngredient.SERIALIZER);
-    }
-
-    public static final class ContainerIngredient extends AbstractIngredient {
-        private static final IIngredientSerializer<ContainerIngredient> SERIALIZER = new IIngredientSerializer<>() {
-            @Override
-            public ContainerIngredient parse(FriendlyByteBuf buffer) {
-                return new ContainerIngredient(buffer.readUtf(), buffer.readBoolean());
-            }
-
-            @Override
-            public ContainerIngredient parse(JsonObject json) {
-                return new ContainerIngredient(
-                        json.get("fluid").getAsString(),
-                        json.has("allow_lubricant_bottle")
-                                && json.get("allow_lubricant_bottle").getAsBoolean());
-            }
-
-            @Override
-            public void write(FriendlyByteBuf buffer, ContainerIngredient ingredient) {
-                buffer.writeUtf(ingredient.fluidKey);
-                buffer.writeBoolean(ingredient.allowLubricantBottle);
-            }
-        };
-
-        public ContainerIngredient(String fluidKey, boolean allowLubricantBottle) {
-            super(examplesStream(fluidKey, allowLubricantBottle).map(Ingredient.ItemValue::new));
-            validate(fluidKey, allowLubricantBottle);
-            this.fluidKey = fluidKey;
-            this.allowLubricantBottle = allowLubricantBottle;
-        }
-//?}
+                CODEC,
+                buffer -> new ContainerIngredient(buffer.readUtf(), buffer.readBoolean()),
+                (buffer, ingredient) -> {
+                    buffer.writeUtf(ingredient.fluidKey);
+                    buffer.writeBoolean(ingredient.allowLubricantBottle);
+                });
 
         private final String fluidKey;
         private final boolean allowLubricantBottle;
+
+        public ContainerIngredient(String fluidKey, boolean allowLubricantBottle) {
+            validate(fluidKey, allowLubricantBottle);
+            this.fluidKey = fluidKey;
+            this.allowLubricantBottle = allowLubricantBottle;
+        }
 
         public ContainerIngredient(String fluidKey) {
             this(fluidKey, false);
@@ -158,9 +116,13 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
 
         private static void validate(String fluidKey, boolean allowLubricantBottle) {
             if (allowLubricantBottle && !"Lubricant".equals(fluidKey)) {
-                throw new IllegalArgumentException(
-                        "250mB bottle alternative is only valid for industrial lubricant");
+                throw new IllegalArgumentException("250mB bottle alternative is only valid for industrial lubricant");
             }
+        }
+
+        @Override
+        protected Type<ContainerIngredient> ingredientType() {
+            return TYPE;
         }
 
         public String fluidKey() {
@@ -178,10 +140,15 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
         private static Stream<ItemStack> examplesStream(String fluidKey, boolean allowBottle) {
             Stream<ItemStack> vessels = FiniteCraftingVessels.examples(acceptedFluids(fluidKey)).stream();
             if (!allowBottle) return vessels;
-            Item bottle = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
-                    GregTechIdentity.REGISTRY_NAMESPACE, "lubricant_bottle"));
+            Item bottle = BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "lubricant_bottle"));
             if (bottle == Items.AIR) throw new IllegalStateException("Missing industrial lubricant bottle");
             return Stream.concat(vessels, Stream.of(new ItemStack(bottle)));
+        }
+
+        @Override
+        protected Stream<ItemStack> displayItems() {
+            return examplesStream(fluidKey, allowLubricantBottle);
         }
 
         public boolean accepts(Fluid fluid) {
@@ -224,11 +191,6 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
         }
 
         @Override
-        public boolean isSimple() {
-            return false;
-        }
-
-        @Override
         public boolean equals(Object other) {
             return other instanceof ContainerIngredient that
                     && allowLubricantBottle == that.allowLubricantBottle
@@ -239,35 +201,5 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
         public int hashCode() {
             return Objects.hash(fluidKey, allowLubricantBottle);
         }
-
-//? if >=1.21.1 {
-        /*@Override
-        public Stream<ItemStack> getItems() {
-            return examplesStream(fluidKey, allowLubricantBottle);
-        }
-
-        @Override
-        public IngredientType<?> getType() {
-            return NeoRecipeSerializers.FINITE_CONTAINER.get();
-        }
-*///?} else {
-        @Override
-        public IIngredientSerializer<? extends Ingredient> getSerializer() {
-            return SERIALIZER;
-        }
-
-        @Override
-        public JsonElement toJson() {
-            JsonObject json = new JsonObject();
-            json.addProperty(
-                    "type",
-                    ResourceLocation.fromNamespaceAndPath(
-                                    GregTechIdentity.REGISTRY_NAMESPACE, "finite_fluid_container_1000")
-                            .toString());
-            json.addProperty("fluid", fluidKey);
-            if (allowLubricantBottle) json.addProperty("allow_lubricant_bottle", true);
-            return json;
-        }
-//?}
     }
 }

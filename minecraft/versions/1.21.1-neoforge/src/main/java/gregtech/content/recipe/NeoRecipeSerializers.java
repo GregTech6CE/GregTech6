@@ -6,7 +6,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.crafting.IngredientType;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class NeoRecipeSerializers {
     private NeoRecipeSerializers() {}
@@ -15,45 +18,26 @@ public final class NeoRecipeSerializers {
             DeferredRegister.create(Registries.RECIPE_TYPE, REGISTRY_NAMESPACE);
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, REGISTRY_NAMESPACE);
-    public static final DeferredRegister<net.neoforged.neoforge.common.crafting.IngredientType<?>> INGREDIENTS =
-            DeferredRegister.create(
-                    net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.INGREDIENT_TYPES, REGISTRY_NAMESPACE);
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
-                    net.neoforged.neoforge.common.crafting.IngredientType<
-                            FiniteBottleFillingRecipe.ContainerIngredient>>
-            FINITE_CONTAINER = INGREDIENTS.register(
-                    "finite_fluid_container_1000",
-                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
-                            FiniteBottleFillingRecipe.ContainerIngredient.CODEC));
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
-                    net.neoforged.neoforge.common.crafting.IngredientType<CreosoteAxleRecipe.ContainerIngredient>>
-            CREOSOTE_CONTAINER = INGREDIENTS.register(
-                    "creosote_container_1000",
-                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
-                            CreosoteAxleRecipe.ContainerIngredient.CODEC));
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
-                    net.neoforged.neoforge.common.crafting.IngredientType<BlockTagCraftingIngredient>>
-            BLOCK_TAG = INGREDIENTS.register(
-                    "block_tag",
-                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
-                            BlockTagCraftingIngredient.CODEC));
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
-                    net.neoforged.neoforge.common.crafting.IngredientType<QuarterFluidCraftingIngredient>>
-            QUARTER_CONTAINER = INGREDIENTS.register(
-                    "finite_fluid_container_250",
-                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
-                            QuarterFluidCraftingIngredient.CODEC));
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-                    net.neoforged.neoforge.common.crafting.IngredientType<?>,
-                    net.neoforged.neoforge.common.crafting.IngredientType<CraftingToolIngredient>>
-            CRAFTING_TOOL = INGREDIENTS.register(
-                    "crafting_tool",
-                    () -> new net.neoforged.neoforge.common.crafting.IngredientType<>(
-                            CraftingToolIngredient.CODEC, CraftingToolIngredient.STREAM_CODEC));
+    public static final DeferredRegister<IngredientType<?>> INGREDIENTS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, REGISTRY_NAMESPACE);
+
+    public static final DeferredHolder<IngredientType<?>, IngredientType<FiniteBottleFillingRecipe.ContainerIngredient>>
+            FINITE_CONTAINER = registerIngredient(FiniteBottleFillingRecipe.ContainerIngredient.TYPE);
+    public static final DeferredHolder<IngredientType<?>, IngredientType<CreosoteAxleRecipe.ContainerIngredient>>
+            CREOSOTE_CONTAINER = registerIngredient(CreosoteAxleRecipe.ContainerIngredient.TYPE);
+    public static final DeferredHolder<IngredientType<?>, IngredientType<BlockTagCraftingIngredient>> BLOCK_TAG =
+            registerIngredient(BlockTagCraftingIngredient.TYPE);
+    public static final DeferredHolder<IngredientType<?>, IngredientType<QuarterFluidCraftingIngredient>>
+            QUARTER_CONTAINER = registerIngredient(QuarterFluidCraftingIngredient.TYPE);
+    public static final DeferredHolder<IngredientType<?>, IngredientType<CraftingToolIngredient>> CRAFTING_TOOL =
+            registerIngredient(CraftingToolIngredient.TYPE);
+
+    private static <T extends GTCustomIngredient>
+            DeferredHolder<IngredientType<?>, IngredientType<T>> registerIngredient(GTCustomIngredient.Type<T> type) {
+        var holder = INGREDIENTS.register(type.id().getPath(), type::createNeoType);
+        type.bind(holder);
+        return holder;
+    }
 
     public static void queue() {
         SERIALIZERS.register("tool_repair", () -> GTToolRepairRecipe.SERIALIZER);

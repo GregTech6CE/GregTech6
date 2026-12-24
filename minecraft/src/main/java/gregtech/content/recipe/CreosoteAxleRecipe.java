@@ -2,28 +2,19 @@ package gregtech.content.recipe;
 
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.stack.StackCompat;
+import java.util.stream.Stream;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-//? if >=1.21.1 {
-/*import com.mojang.serialization.MapCodec;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.common.crafting.AbstractIngredient;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.common.crafting.IIngredientSerializer;
-import net.minecraftforge.fluids.FluidStack;
-//?}
+import net.minecraft.world.level.material.Fluids;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * GT6's huge treated-wood axle uses {@code OD.container1000creosote}. The normal GT fluid item is
@@ -37,7 +28,13 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
         private static final ContainerIngredient VALUE = new ContainerIngredient();
     }
 
-    public static ContainerIngredient creosote() { return IngredientHolder.VALUE; }
+    public static ContainerIngredient creosote() {
+        return IngredientHolder.VALUE;
+    }
+
+    public static Ingredient creosoteIngredient() {
+        return creosote().asIngredient();
+    }
 
     public static final RecipeSerializer<CreosoteAxleRecipe> SERIALIZER =
             CraftingRecipeCompat.wrapShapedSerializer(CreosoteAxleRecipe::new, r -> r);
@@ -46,7 +43,8 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
         super(base, false);
     }
 
-    @Override public RecipeSerializer<?> getSerializer() {
+    @Override
+    public RecipeSerializer<?> getSerializer() {
         return SERIALIZER;
     }
 
@@ -60,80 +58,54 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
         return remains;
     }
 
-//? if >=1.21.1 {
-    /*public static Ingredient creosoteIngredient() { return creosote().toVanilla(); }
-
-    // No registry-bound example is constructed during serializer registration.
-    public static final class ContainerIngredient implements ICustomIngredient {
-        public static final MapCodec<ContainerIngredient> CODEC = MapCodec.unit(CreosoteAxleRecipe::creosote);
-*///?} else {
-    public static Ingredient creosoteIngredient() { return creosote(); }
-
-    public static void registerIngredient() {
-        CraftingHelper.register(ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("creosote_container_1000").toLowerCase()), ContainerIngredient.SERIALIZER);
-    }
-
     /** A real, drainable 1000 mB creosote vessel; viewers show cells and wooden buckets. */
-    public static final class ContainerIngredient extends AbstractIngredient {
-        private static final IIngredientSerializer<ContainerIngredient> SERIALIZER = new IIngredientSerializer<>() {
-            @Override public ContainerIngredient parse(FriendlyByteBuf buffer) { return creosote(); }
-            @Override public ContainerIngredient parse(JsonObject json) { return creosote(); }
-            @Override public void write(FriendlyByteBuf buffer, ContainerIngredient ingredient) { }
-        };
+    public static final class ContainerIngredient extends GTCustomIngredient {
+        public static final Type<ContainerIngredient> TYPE = Type.unit(
+                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "creosote_container_1000"),
+                CreosoteAxleRecipe::creosote);
 
-        private ContainerIngredient() {
-            super(examples().map(Ingredient.ItemValue::new));
-        }
-//?}
+        private ContainerIngredient() {}
 
-        private static FluidStack required() {
-            var fluid = GTFluids.stillFluid("Oil_Creosote");
-            return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, 1000);
+        @Override
+        protected Type<ContainerIngredient> ingredientType() {
+            return TYPE;
         }
 
         /** Display every compatible native finite vessel, not just one representative cell. */
-        private static java.util.stream.Stream<ItemStack> examples() {
-            return FiniteCraftingVessels.examples(required().getFluid()).stream();
+        @Override
+        protected Stream<ItemStack> displayItems() {
+            var fluid = GTFluids.stillFluid("Oil_Creosote");
+            return FiniteCraftingVessels.examples(fluid == null ? Fluids.EMPTY : fluid).stream();
         }
-        @Override public boolean test(@org.jetbrains.annotations.Nullable ItemStack input) {
-            if (input == null || input.isEmpty() || input.getItem() instanceof FluidDisplayItemLike
+
+        @Override
+        public boolean test(@Nullable ItemStack input) {
+            if (input == null
+                    || input.isEmpty()
+                    || input.getItem() instanceof FluidDisplayItemLike
                     || FluidDisplayBinding.hasPayload(input)) return false;
-            FluidStack need = required();
+            var need = FluidCompat.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
             if (need.isEmpty()) return false;
-            ItemStack one = input.copyWithCount(1);
-            var handler = gregtech.engine.stack.StackCompat.fluidHandler(one);
+            var one = input.copyWithCount(1);
+            var handler = StackCompat.fluidHandler(one);
             if (handler == null) return false;
-            FluidStack before = gregtech.engine.stack.StackCompat.fluidContained(one);
-            if (before.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(before, need) || before.getAmount() < 1000)
-                return false;
-            FluidStack taken = handler.drain(need, gregtech.engine.fluid.FluidCompat.EXECUTE);
-            if (taken.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(taken, need) || taken.getAmount() != 1000)
-                return false;
-            FluidStack after = gregtech.engine.stack.StackCompat.fluidContained(handler.getContainer());
+            var before = StackCompat.fluidContained(one);
+            if (before.isEmpty() || !FluidCompat.sameFluid(before, need) || before.getAmount() < 1000) return false;
+            var taken = handler.drain(need, FluidCompat.EXECUTE);
+            if (taken.isEmpty() || !FluidCompat.sameFluid(taken, need) || taken.getAmount() != 1000) return false;
+            var after = StackCompat.fluidContained(handler.getContainer());
             // Reject creative/infinite handlers even if they claim to drain successfully.
             return before.getAmount() - after.getAmount() == 1000;
         }
 
         static ItemStack drainOne(ItemStack input) {
-            var handler = gregtech.engine.stack.StackCompat.fluidHandlerOrThrow(input.copyWithCount(1));
-            FluidStack need = required();
-            FluidStack drained = handler.drain(need, gregtech.engine.fluid.FluidCompat.EXECUTE);
-            if (drained.isEmpty() || !gregtech.engine.fluid.FluidCompat.sameFluid(drained, need) || drained.getAmount() != 1000)
+            var handler = StackCompat.fluidHandlerOrThrow(input.copyWithCount(1));
+            var need = FluidCompat.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
+            var drained = handler.drain(need, FluidCompat.EXECUTE);
+            if (drained.isEmpty() || !FluidCompat.sameFluid(drained, need) || drained.getAmount() != 1000) {
                 throw new IllegalStateException("Creosote axle did not drain 1000 mB");
+            }
             return handler.getContainer();
         }
-
-        @Override public boolean isSimple() { return false; }
-//? if >=1.21.1 {
-        /*@Override public java.util.stream.Stream<ItemStack> getItems() { return examples(); }
-        @Override public IngredientType<?> getType() { return NeoRecipeSerializers.CREOSOTE_CONTAINER.get(); }
-*///?} else {
-        @Override public IIngredientSerializer<? extends Ingredient> getSerializer() { return SERIALIZER; }
-        @Override public JsonElement toJson() {
-            JsonObject json = new JsonObject();
-            json.addProperty("type", ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, ("creosote_container_1000").toLowerCase()).toString());
-            return json;
-        }
-//?}
     }
 }

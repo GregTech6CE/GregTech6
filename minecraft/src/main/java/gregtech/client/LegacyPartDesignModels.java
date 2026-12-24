@@ -3,6 +3,7 @@ package gregtech.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.resource.VirtualAssetPackResources;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -24,11 +25,7 @@ public final class LegacyPartDesignModels {
 
         JsonObject model = new JsonObject();
         model.addProperty("parent", "minecraft:block/block");
-        //? if >=1.21.1 {
-        /*model.addProperty("loader", "neoforge:composite");
-        *///?} else {
-        model.addProperty("loader", "forge:composite");
-        //?}
+        model.addProperty("loader", VirtualAssetPackResources.COMPOSITE_LOADER);
         model.add("children", children);
         JsonObject firstLayer = children.entrySet().iterator().next().getValue().getAsJsonObject();
         JsonObject textures = new JsonObject();
@@ -37,8 +34,8 @@ public final class LegacyPartDesignModels {
         return model.toString();
     }
 
-    private static void addLayer(JsonObject children, ResourceManager resources, String path, String layer,
-                                 boolean tinted) {
+    private static void addLayer(
+            JsonObject children, ResourceManager resources, String path, String layer, boolean tinted) {
         JsonObject textures = new JsonObject();
         for (String face : FACE_TEXTURES) {
             String sprite = path + layer + "/" + face;

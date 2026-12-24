@@ -2,6 +2,7 @@ package gregtech.content.data;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import gregtech.platform.Mc;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,20 +17,17 @@ public final class GeneratedRecipeJson {
 
     /** Datapack directory holding recipe JSON; the 1.21 recipe format renamed it from {@code recipes}. */
     public static String recipeRoot() {
-//? if >=1.21.1 {
-        /*return "recipe";
-*///?} else {
-        return "recipes";
-//?}
+        return Mc.recipeRoot();
     }
 
     /** Key of the item id inside a recipe result object; the 1.21 result format renamed it from {@code item}. */
     public static String resultKey() {
-//? if >=1.21.1 {
-        /*return "id";
-*///?} else {
-        return "item";
-//?}
+        return Mc.recipeResultKey();
+    }
+
+    /** Marks a generated recipe JSON disabled with a false load condition for the active loader. */
+    public static void markDisabled(Map<String, Object> recipe) {
+        recipe.put(Mc.recipeConditionsKey(), List.of(Map.of("type", Mc.falseConditionType())));
     }
 
     /** Resource path of the generated recipe {@code path}, including the version-specific root. */
@@ -111,18 +109,12 @@ public final class GeneratedRecipeJson {
         return json;
     }
 
-    public static Map<String, Object> shapeless(
-            String type, List<Object> ingredients, String resultId, int count) {
+    public static Map<String, Object> shapeless(String type, List<Object> ingredients, String resultId, int count) {
         return shapeless(type, ingredients, resultId, count, null, null);
     }
 
     public static Map<String, Object> shapeless(
-            String type,
-            List<Object> ingredients,
-            String resultId,
-            int count,
-            String group,
-            String category) {
+            String type, List<Object> ingredients, String resultId, int count, String group, String category) {
         var json = new LinkedHashMap<String, Object>();
         json.put("type", type);
         if (category != null) json.put("category", category);
@@ -132,7 +124,8 @@ public final class GeneratedRecipeJson {
         return json;
     }
 
-    public static Map<String, Object> smelting(String ingredientSpec, String resultId, float experience, int cookingTime) {
+    public static Map<String, Object> smelting(
+            String ingredientSpec, String resultId, float experience, int cookingTime) {
         var json = new LinkedHashMap<String, Object>();
         json.put("type", "minecraft:smelting");
         json.put("ingredient", spec(ingredientSpec));

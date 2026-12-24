@@ -212,6 +212,22 @@ public final class Mc {
         return "loot_table";
     }
 
+    public static String recipeRoot() {
+        return "recipe";
+    }
+
+    public static String recipeResultKey() {
+        return "id";
+    }
+
+    public static String recipeConditionsKey() {
+        return "neoforge:conditions";
+    }
+
+    public static String falseConditionType() {
+        return "neoforge:false";
+    }
+
     public static TagKey<Item> sandstoneItemsTag() {
         return Tags.Items.SANDSTONE_BLOCKS;
     }
@@ -349,6 +365,22 @@ public final class Mc {
 
     public static String lootTableRoot() {
         return "loot_tables";
+    }
+
+    public static String recipeRoot() {
+        return "recipes";
+    }
+
+    public static String recipeResultKey() {
+        return "item";
+    }
+
+    public static String recipeConditionsKey() {
+        return "conditions";
+    }
+
+    public static String falseConditionType() {
+        return "forge:false";
     }
 
     public static TagKey<Item> sandstoneItemsTag() {

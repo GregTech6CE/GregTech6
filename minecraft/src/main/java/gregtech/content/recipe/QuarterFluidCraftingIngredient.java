@@ -1,59 +1,45 @@
 package gregtech.content.recipe;
 
+import com.mojang.serialization.Codec;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
+import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.stack.StackCompat;
+import java.util.Objects;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-//? if >=1.21.1 {
-/*import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
-import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-
-/^* The original container250 torch ingredient consumes one finite quarter-bucket portion. ^/
-public final class QuarterFluidCraftingIngredient implements ICustomIngredient {
-    public static final MapCodec<QuarterFluidCraftingIngredient> CODEC = Codec.STRING
-            .xmap(QuarterFluidCraftingIngredient::new, value -> value.fluidKey).fieldOf("fluid");
-*///?} else {
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.common.crafting.AbstractIngredient;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.common.crafting.IIngredientSerializer;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
 
 /** The original container250 torch ingredient consumes one finite quarter-bucket portion. */
-public final class QuarterFluidCraftingIngredient extends AbstractIngredient {
-    private static final IIngredientSerializer<QuarterFluidCraftingIngredient> SERIALIZER = new IIngredientSerializer<>() {
-        @Override public QuarterFluidCraftingIngredient parse(FriendlyByteBuf buffer) {
-            return new QuarterFluidCraftingIngredient(buffer.readUtf());
-        }
-        @Override public QuarterFluidCraftingIngredient parse(JsonObject json) {
-            return new QuarterFluidCraftingIngredient(json.get("fluid").getAsString());
-        }
-        @Override public void write(FriendlyByteBuf buffer, QuarterFluidCraftingIngredient ingredient) {
-            buffer.writeUtf(ingredient.fluidKey);
-        }
-    };
-    public static void registerIngredient() {
-        CraftingHelper.register(ResourceLocation.fromNamespaceAndPath("gt6ce", "finite_fluid_container_250"), SERIALIZER);
-    }
-//?}
+public final class QuarterFluidCraftingIngredient extends GTCustomIngredient {
+    public static final Type<QuarterFluidCraftingIngredient> TYPE = Type.of(
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "finite_fluid_container_250"),
+            Codec.STRING
+                    .xmap(QuarterFluidCraftingIngredient::new, value -> value.fluidKey)
+                    .fieldOf("fluid"),
+            buffer -> new QuarterFluidCraftingIngredient(buffer.readUtf()),
+            (buffer, ingredient) -> buffer.writeUtf(ingredient.fluidKey));
+
     private final String fluidKey;
 
-    public QuarterFluidCraftingIngredient(String fluidKey) { this.fluidKey = fluidKey; }
+    public QuarterFluidCraftingIngredient(String fluidKey) {
+        this.fluidKey = fluidKey;
+    }
 
-    @Override public boolean test(ItemStack stack) {
+    @Override
+    protected Type<QuarterFluidCraftingIngredient> ingredientType() {
+        return TYPE;
+    }
+
+    @Override
+    public boolean test(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty() || FluidDisplayBinding.hasPayload(stack)) return false;
-        if (stack.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return false;
+        if (stack.getItem() instanceof FluidDisplayItemLike) return false;
         var wanted = GTDrinks.fluidForField(fluidKey);
         if (wanted == null) return false;
         if (stack.getItem() instanceof BottleItem bottle) return bottle.fluid() == wanted;
@@ -61,8 +47,8 @@ public final class QuarterFluidCraftingIngredient extends AbstractIngredient {
         if (handler == null) return false;
         var before = StackCompat.fluidContained(handler.getContainer());
         if (before.isEmpty() || before.getFluid() != wanted || before.getAmount() != 250) return false;
-        var requested = new FluidStack(wanted, 250);
-        var taken = handler.drain(requested, IFluidHandler.FluidAction.EXECUTE);
+        var requested = FluidCompat.of(wanted, 250);
+        var taken = handler.drain(requested, FluidCompat.EXECUTE);
         if (!StackCompat.sameFluid(taken, requested) || taken.getAmount() != 250) return false;
         var after = StackCompat.fluidContained(handler.getContainer());
         return before.getAmount() - after.getAmount() == 250;
@@ -72,31 +58,33 @@ public final class QuarterFluidCraftingIngredient extends AbstractIngredient {
         if (!test(stack)) throw new IllegalStateException("Invalid finite 250 mB crafting ingredient");
         if (stack.getItem() instanceof BottleItem) return BottleItem.emptyBottle();
         var handler = StackCompat.fluidHandlerOrThrow(stack.copyWithCount(1));
-        var drained = handler.drain(new FluidStack(GTDrinks.fluidForField(fluidKey), 250), IFluidHandler.FluidAction.EXECUTE);
+        var drained = handler.drain(FluidCompat.of(GTDrinks.fluidForField(fluidKey), 250), FluidCompat.EXECUTE);
         if (drained.getAmount() != 250) throw new IllegalStateException("Torch recipe did not drain 250 mB");
         return handler.getContainer();
     }
 
-    private java.util.stream.Stream<ItemStack> examples() {
+    @Override
+    protected Stream<ItemStack> displayItems() {
         var fluid = GTDrinks.fluidForField(fluidKey);
-        var bottles = java.util.stream.StreamSupport.stream(BuiltInRegistries.ITEM.spliterator(), false)
+        var bottles = StreamSupport.stream(BuiltInRegistries.ITEM.spliterator(), false)
                 .filter(item -> item instanceof BottleItem bottle && fluid != null && bottle.fluid() == fluid)
                 .map(ItemStack::new);
-        return java.util.stream.Stream.concat(bottles, FiniteCraftingVessels.examples(250, fluid).stream());
+        return Stream.concat(bottles, FiniteCraftingVessels.examples(250, fluid).stream());
     }
-    @Override public boolean isSimple() { return false; }
-//? if >=1.21.1 {
-    /*@Override public java.util.stream.Stream<ItemStack> getItems() { return examples(); }
-    @Override public IngredientType<?> getType() { return NeoRecipeSerializers.QUARTER_CONTAINER.get(); }
-*///?} else {
-    @Override public ItemStack[] getItems() { return examples().toArray(ItemStack[]::new); }
-    @Override public boolean isEmpty() { return false; }
-    @Override public IIngredientSerializer<? extends Ingredient> getSerializer() { return SERIALIZER; }
-    @Override public JsonElement toJson() {
-        var json = new JsonObject();
-        json.addProperty("type", "gt6ce:finite_fluid_container_250");
-        json.addProperty("fluid", fluidKey);
-        return json;
+
+    @Override
+    protected boolean isDisplayEmpty() {
+        return false;
     }
-//?}
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other
+                || other instanceof QuarterFluidCraftingIngredient that && Objects.equals(fluidKey, that.fluidKey);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(fluidKey);
+    }
 }

@@ -1,9 +1,9 @@
 package gregtech.client;
 
-
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.platform.Mc;
 import java.util.function.Predicate;
 import net.minecraft.core.Direction;
@@ -59,35 +59,9 @@ public final class SmelteryModelHelper {
             return plainHullModelJson(base, elementsTinted);
         }
         String overlay = "gt6ce:" + MaterialIconDefinitions.blockIconPath(overlayOwner, icon + "_overlay");
-        //? if >=1.21.1 {
-        /*return """
-                {
-                  "loader": "neoforge:composite",
-                  "children": {
-                    "layer0": {
-                      "parent": "minecraft:block/block",
-                      "textures": {
-                        "particle": "minecraft:block/anvil",
-                        "wall": "%s"
-                      },
-                      "elements": %s,
-                      "render_type": "minecraft:solid"
-                    },
-                    "layer1": {
-                      "parent": "minecraft:block/block",
-                      "textures": {
-                        "wall": "%s"
-                      },
-                      "elements": %s,
-                      "render_type": "minecraft:cutout"
-                    }
-                  }
-                }
-                """.formatted(base, elementsTinted, overlay, elementsOverlay);
-*///?} else {
         return """
                 {
-                  "loader": "forge:composite",
+                  "loader": "%s",
                   "children": {
                     "layer0": {
                       "parent": "minecraft:block/block",
@@ -108,8 +82,8 @@ public final class SmelteryModelHelper {
                     }
                   }
                 }
-                """.formatted(base, elementsTinted, overlay, elementsOverlay);
-//?}
+                """.formatted(
+                        VirtualAssetPackResources.COMPOSITE_LOADER, base, elementsTinted, overlay, elementsOverlay);
     }
 
     /** Hull without a detail pass: the tinted faces sit directly under the block parent. */

@@ -1,6 +1,5 @@
 package gregtech.client;
 
-import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
@@ -13,12 +12,18 @@ import gregtech.content.registry.GTItemPipes;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.machine.OrthogonalMachineModels;
+import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.engine.resource.VirtualBlockstateCatalog;
 import gregtech.engine.resource.VirtualModelCatalog;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.core.Direction;
@@ -31,20 +36,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
-*///?} else {
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
-import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
-//?}
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -74,7 +65,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
 
     /** Material sprites, relative to {@code assets/<namespace>/}. */
     private static final String[] MATERIAL_ICON_DIRECTORIES = {
-            "textures/item/material_icons", "textures/block/material_icons"};
+        "textures/item/material_icons", "textures/block/material_icons"
+    };
+
     private Map<ResourceLocation, byte[]> resources;
     private Set<String> namespaces;
 
@@ -90,10 +83,19 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         });
     }
 
-    public static void loaders(ModelEvent.RegisterGeometryLoaders event) {
-        ClientPackFacade.registerGeometryLoader(event,
-                ResourceLocation.fromNamespaceAndPath(gregtech.engine.mod.GregTechIdentity.MOD_ID, "shared_inventory"),
-                (json, context) -> new Reference(ResourceLocation.parse(json.get("parent").getAsString())));
+    public static void loaders(ClientPackFacade.GeometryRegistrar registrar) {
+        registrar.register(
+                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.MOD_ID, "shared_inventory"), (json, context) -> {
+                    ResourceLocation parent =
+                            ResourceLocation.parse(json.get("parent").getAsString());
+                    return (bakingContext, baker, sprites, state, overrides, modelLocation) ->
+                            BlockItemModelHelper.applyContext(
+                                    baker.bake(parent, state),
+                                    bakingContext.transforms(),
+                                    overrides,
+                                    bakingContext.useAmbientOcclusion(),
+                                    bakingContext.useBlockLight());
+                });
     }
 
     /**
@@ -148,20 +150,27 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         emitLegacyPartDesignModels(result, manager);
         for (var item : BuiltInRegistries.ITEM) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            if (item instanceof gregtech.engine.material.MaterialFormItem material && material.getPrefix().isAddon()) {
-                result.put(itemModel(id), MaterialIconDefinitions.addonItemModel(material.getPrefix()).getBytes(StandardCharsets.UTF_8));
+            if (item instanceof gregtech.engine.material.MaterialFormItem material
+                    && material.getPrefix().isAddon()) {
+                result.put(
+                        itemModel(id),
+                        MaterialIconDefinitions.addonItemModel(material.getPrefix())
+                                .getBytes(StandardCharsets.UTF_8));
                 continue;
             }
-            if (id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE) && !id.getPath().equals("bottle_crate")
+            if (id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
+                    && !id.getPath().equals("bottle_crate")
                     && item instanceof BlockItem crateItem
                     && crateItem.getBlock() instanceof gregtech.content.block.inventory.BottleCrateBlock crate) {
                 String model = "block/inventory/" + id.getPath();
                 String blockJson = "{\"parent\":\"gt6ce:block/inventory/bottle_crate_tinted\",\"textures\":{\"wood\":\""
                         + crate.frameTexture(materialExists) + "\"}}";
                 result.put(location("models/" + model + ".json"), blockJson.getBytes(StandardCharsets.UTF_8));
-                result.put(location("blockstates/" + id.getPath() + ".json"),
+                result.put(
+                        location("blockstates/" + id.getPath() + ".json"),
                         ("{\"variants\":{\"\":{\"model\":\"gt6ce:" + model + "\"}}}").getBytes(StandardCharsets.UTF_8));
-                result.put(location("models/item/" + id.getPath() + ".json"),
+                result.put(
+                        location("models/item/" + id.getPath() + ".json"),
                         ("{\"parent\":\"gt6ce:" + model + "\"}").getBytes(StandardCharsets.UTF_8));
                 continue;
             }
@@ -176,11 +185,14 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             boolean materialForm = item instanceof gregtech.engine.material.MaterialFormItem material
                     && !material.getPrefix().isAddon();
             boolean fluidDisplay = item instanceof gregtech.content.item.FluidDisplayItemLike;
-            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && !materialForm && !fluidDisplay) continue;
+            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                    && !materialForm
+                    && !fluidDisplay) continue;
             if (staticOrVirtualItemModel(id)) continue;
             ResourceLocation parent = null;
             if (item instanceof gregtech.engine.material.MaterialFormItem material) {
-                parent = MaterialIcons.sharedModelLocation(MaterialIcons.resolveTextureSet(material.getMaterial()), material.getPrefix());
+                parent = MaterialIcons.sharedModelLocation(
+                        MaterialIcons.resolveTextureSet(material.getMaterial()), material.getPrefix());
             } else if (item instanceof gregtech.content.item.FluidDisplayItemLike) {
                 parent = location("item/fluid_item");
             } else if (item instanceof CreativeTabIconItem icon) {
@@ -198,15 +210,18 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                 } else if (blockItem.getBlock() instanceof MaterialBlockLike material) {
                     parent = material.prefix().isAddon()
                             ? BlockMaterialIcons.addonModel(material.prefix())
-                            : BlockMaterialIcons.sharedModelLocation(MaterialIcons.resolveTextureSet(material.material()), material.prefix());
+                            : BlockMaterialIcons.sharedModelLocation(
+                                    MaterialIcons.resolveTextureSet(material.material()), material.prefix());
                 }
             }
             // Do not invent a missing template or hide it behind a dummy model. Unsupported
             // references remain visible in the usual bakery warning and final model checks.
             if (parent == null) continue;
             if (!hasTemplate(result, templates, parent)) continue;
-            byte[] json = references.computeIfAbsent(parent, key ->
-                    MaterialIconDefinitions.sharedInventoryJson(key.toString()).getBytes(StandardCharsets.UTF_8));
+            byte[] json = references.computeIfAbsent(
+                    parent,
+                    key -> MaterialIconDefinitions.sharedInventoryJson(key.toString())
+                            .getBytes(StandardCharsets.UTF_8));
             result.put(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"), json);
         }
         // Material blocks without a static blockstate get one generated from the same template
@@ -223,7 +238,8 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                     || result.containsKey(location(statePath))) continue;
             ResourceLocation parent = block instanceof OreBlock
                     ? STONE_TEMPLATE
-                    : BlockMaterialIcons.sharedModelLocation(MaterialIcons.resolveTextureSet(material.material()), material.prefix());
+                    : BlockMaterialIcons.sharedModelLocation(
+                            MaterialIcons.resolveTextureSet(material.material()), material.prefix());
             if (!hasTemplate(result, templates, parent)) continue;
             byte[] json = ("{\"variants\":{\"\":{\"model\":\"" + parent + "\"}}}").getBytes(StandardCharsets.UTF_8);
             result.put(location(statePath), json);
@@ -241,14 +257,24 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         int smelteryPlaceholders = VirtualAssetPackResources.emitSmelteryAndHopperPlaceholders(result);
         int machines = emitMachineBlockstatesAndItems(result);
         com.mojang.logging.LogUtils.getLogger()
-                .info("[gregtech] Shared inventory resources: {} files, {} templates, {} shared material models,"
-                        + " {} smeltery hull models, {} metal bookshelf models,"
-                        + " {} virtual models, {} virtual blockstates,"
-                        + " {} missing static blockstates, {} machine model specs, {} machines,"
-                        + " {} transport placeholders, {} smeltery and hopper placeholders",
-                        result.size(), references.size(), sharedModels, smelteryModels, metalBookshelves,
-                        virtualModels, virtualBlockstates,
-                        states, specs, machines, transportPlaceholders, smelteryPlaceholders);
+                .info(
+                        "[gregtech] Shared inventory resources: {} files, {} templates, {} shared material models,"
+                                + " {} smeltery hull models, {} metal bookshelf models,"
+                                + " {} virtual models, {} virtual blockstates,"
+                                + " {} missing static blockstates, {} machine model specs, {} machines,"
+                                + " {} transport placeholders, {} smeltery and hopper placeholders",
+                        result.size(),
+                        references.size(),
+                        sharedModels,
+                        smelteryModels,
+                        metalBookshelves,
+                        virtualModels,
+                        virtualBlockstates,
+                        states,
+                        specs,
+                        machines,
+                        transportPlaceholders,
+                        smelteryPlaceholders);
         return Collections.unmodifiableMap(result);
     }
 
@@ -288,11 +314,13 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                 appendVariant(variants, variant);
             }
             if (variants.length() == 0) continue;
-            result.putIfAbsent(named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"),
+            result.putIfAbsent(
+                    named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"),
                     ("{\"variants\":{" + variants + "}}").getBytes(StandardCharsets.UTF_8));
             ResourceLocation itemRow = itemRow(block);
             if (itemRow != null) {
-                result.putIfAbsent(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"),
+                result.putIfAbsent(
+                        named(id.getNamespace(), "models/item/" + id.getPath() + ".json"),
                         MaterialIconDefinitions.sharedInventoryJson(itemRow.toString())
                                 .getBytes(StandardCharsets.UTF_8));
             }
@@ -322,20 +350,18 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
      * Shared {@code models/{item,block}/material/...} JSON, generated from the icon inheritance
      * chain instead of shipped as one file per texture set and prefix.
      */
-    private static int emitSharedMaterialModels(Map<ResourceLocation, byte[]> result,
-                                                Predicate<String> materialExists) {
+    private static int emitSharedMaterialModels(
+            Map<ResourceLocation, byte[]> result, Predicate<String> materialExists) {
         int emitted = 0;
         Map<String, byte[]> encoded = new HashMap<>();
         for (MaterialSharedModelIndex.ItemModel model : MaterialSharedModelIndex.items(materialExists)) {
-            String json = MaterialIconDefinitions.sharedModelJson(
-                    model.set(), model.prefix(), materialExists);
+            String json = MaterialIconDefinitions.sharedModelJson(model.set(), model.prefix(), materialExists);
             if (json == null) continue;
             putModel(result, encoded, MaterialIconDefinitions.modelPath(model.set(), model.prefix()), json);
             emitted++;
         }
         for (MaterialSharedModelIndex.BlockModel model : MaterialSharedModelIndex.blocks(materialExists)) {
-            String json = BlockMaterialIcons.sharedModelJson(
-                    model.set(), model.prefix(), materialExists);
+            String json = BlockMaterialIcons.sharedModelJson(model.set(), model.prefix(), materialExists);
             if (json == null) continue;
             ResourceLocation id = BlockMaterialIcons.sharedModelLocation(model.set(), model.prefix());
             putModel(result, encoded, id.getPath(), json);
@@ -348,9 +374,10 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
      * One model under {@code models/<path>.json}. Sets that resolve to the same sprite ship
      * byte-identical JSON, so the payloads are shared rather than copied per set.
      */
-    private static void putModel(Map<ResourceLocation, byte[]> result, Map<String, byte[]> encoded,
-                                 String path, String json) {
-        result.put(location("models/" + path + ".json"),
+    private static void putModel(
+            Map<ResourceLocation, byte[]> result, Map<String, byte[]> encoded, String path, String json) {
+        result.put(
+                location("models/" + path + ".json"),
                 encoded.computeIfAbsent(json, value -> value.getBytes(StandardCharsets.UTF_8)));
     }
 
@@ -359,21 +386,35 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
      * crossing and the four faucet facings. Their static JSON tree is gone, so these models are the
      * only place the hull geometry lives.
      */
-    private static int emitSmelteryModels(Map<ResourceLocation, byte[]> result,
-                                          Predicate<String> materialExists) {
+    private static int emitSmelteryModels(Map<ResourceLocation, byte[]> result, Predicate<String> materialExists) {
         int before = result.size();
         Map<String, byte[]> encoded = new HashMap<>();
         for (MaterialTextureSet set : MaterialTextureSet.modeled()) {
-            putModel(result, encoded, CrucibleBowlIcons.sharedModelLocation(set).getPath(),
+            putModel(
+                    result,
+                    encoded,
+                    CrucibleBowlIcons.sharedModelLocation(set).getPath(),
                     CrucibleBowlIcons.sharedModelJson(set, materialExists));
-            putModel(result, encoded, MoldBasinIcons.sharedModelLocation(set).getPath(),
+            putModel(
+                    result,
+                    encoded,
+                    MoldBasinIcons.sharedModelLocation(set).getPath(),
                     MoldBasinIcons.sharedModelJson(set, materialExists));
-            putModel(result, encoded, CrucibleMoldIcons.sharedModelLocation(set).getPath(),
+            putModel(
+                    result,
+                    encoded,
+                    CrucibleMoldIcons.sharedModelLocation(set).getPath(),
                     CrucibleMoldIcons.sharedModelJson(set, materialExists));
-            putModel(result, encoded, CrucibleCrossingIcons.sharedModelLocation(set).getPath(),
+            putModel(
+                    result,
+                    encoded,
+                    CrucibleCrossingIcons.sharedModelLocation(set).getPath(),
                     CrucibleCrossingIcons.sharedModelJson(set, materialExists));
             for (Direction facing : Direction.Plane.HORIZONTAL) {
-                putModel(result, encoded, CrucibleFaucetIcons.sharedModelLocation(set, facing).getPath(),
+                putModel(
+                        result,
+                        encoded,
+                        CrucibleFaucetIcons.sharedModelLocation(set, facing).getPath(),
                         CrucibleFaucetIcons.sharedModelJson(set, facing, materialExists));
             }
         }
@@ -384,8 +425,8 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
      * Metal shelves point the shared shelf geometry at the casing sprite their own material
      * resolves to, which replaces the per-material model files with one static template.
      */
-    private static int emitMetalBookshelfModels(Map<ResourceLocation, byte[]> result,
-                                                Predicate<String> materialExists) {
+    private static int emitMetalBookshelfModels(
+            Map<ResourceLocation, byte[]> result, Predicate<String> materialExists) {
         int before = result.size();
         String casing = BlockMaterialPrefix.casingMachine.getTextureFileName();
         for (BookShelfVariants.Variant variant : BookShelfVariants.all()) {
@@ -394,10 +435,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                     MaterialIcons.resolveTextureSet(variant.material()), casing, materialExists);
             String sprite = "gt6ce:"
                     + MaterialIconDefinitions.blockIconPath(owner == null ? MaterialTextureSet.DULL : owner, casing);
-            String json = "{\"parent\":\"gt6ce:block/bookshelf_metal_tinted\",\"textures\":{\"wood\":\""
-                    + sprite + "\"}}";
-            result.put(location("models/block/" + variant.path() + ".json"),
-                    json.getBytes(StandardCharsets.UTF_8));
+            String json =
+                    "{\"parent\":\"gt6ce:block/bookshelf_metal_tinted\",\"textures\":{\"wood\":\"" + sprite + "\"}}";
+            result.put(location("models/block/" + variant.path() + ".json"), json.getBytes(StandardCharsets.UTF_8));
         }
         return result.size() - before;
     }
@@ -458,22 +498,26 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                     ? "gt6ce:block/machine/multiblock/steel_wall"
                     : id.getNamespace() + ":block/" + id.getPath();
             if (!texture.isEmpty()) {
-                String cube = "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\""
-                        + id.getNamespace() + ":" + texture + "\"}}";
-                result.put(named(id.getNamespace(), "models/block/" + id.getPath() + ".json"), cube.getBytes(StandardCharsets.UTF_8));
+                String cube = "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"" + id.getNamespace()
+                        + ":" + texture + "\"}}";
+                result.put(
+                        named(id.getNamespace(), "models/block/" + id.getPath() + ".json"),
+                        cube.getBytes(StandardCharsets.UTF_8));
             }
-            String blockstate = energy
-                    ? facingBlockstate(model)
-                    : "{\"variants\":{\"\":{\"model\":\"" + model + "\"}}}";
-            result.put(named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"), blockstate.getBytes(StandardCharsets.UTF_8));
-            result.put(named(id.getNamespace(), "models/item/" + id.getPath() + ".json"),
+            String blockstate =
+                    energy ? facingBlockstate(model) : "{\"variants\":{\"\":{\"model\":\"" + model + "\"}}}";
+            result.put(
+                    named(id.getNamespace(), "blockstates/" + id.getPath() + ".json"),
+                    blockstate.getBytes(StandardCharsets.UTF_8));
+            result.put(
+                    named(id.getNamespace(), "models/item/" + id.getPath() + ".json"),
                     ("{\"parent\":\"" + model + "\"}").getBytes(StandardCharsets.UTF_8));
         }
     }
 
     /** Provides the original model ID for legacy packs that ship only the optional design art. */
-    private static void emitLegacyPartDesignModels(Map<ResourceLocation, byte[]> result,
-                                                   @Nullable ResourceManager manager) {
+    private static void emitLegacyPartDesignModels(
+            Map<ResourceLocation, byte[]> result, @Nullable ResourceManager manager) {
         if (manager == null) return;
         for (String folder : List.of("metalwall", "metalwalldense")) {
             String json = LegacyPartDesignModels.createModel(manager, folder);
@@ -491,7 +535,12 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             for (String satisfied : new String[] {"false", "true"}) {
                 if (!first) json.append(',');
                 first = false;
-                json.append("\"facing=").append(facing).append(",satisfied=").append(satisfied).append("\":").append(variant);
+                json.append("\"facing=")
+                        .append(facing)
+                        .append(",satisfied=")
+                        .append(satisfied)
+                        .append("\":")
+                        .append(variant);
             }
         }
         return json.append("}}").toString();
@@ -513,10 +562,14 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         return emitted;
     }
 
-    private static ResourceLocation location(String path) { return ResourceLocation.fromNamespaceAndPath("gt6ce", path); }
+    private static ResourceLocation location(String path) {
+        return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
+    }
+
     private static ResourceLocation itemModel(ResourceLocation item) {
         return ResourceLocation.fromNamespaceAndPath(item.getNamespace(), "models/item/" + item.getPath() + ".json");
     }
+
     private static ResourceLocation named(String namespace, String path) {
         return ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
@@ -531,17 +584,21 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             String texture = prefix.textureNamespace() + ":" + prefix.addonTexturePath();
             String model = "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"" + texture
                     + "\",\"particle\":\"" + texture + "\"}}";
-            result.put(location("models/block/material/addon/" + prefix.getTextureFileName() + ".json"),
+            result.put(
+                    location("models/block/material/addon/" + prefix.getTextureFileName() + ".json"),
                     model.getBytes(StandardCharsets.UTF_8));
         }
         for (var block : BuiltInRegistries.BLOCK) {
             if (!(block instanceof MaterialBlockLike like) || !like.prefix().isAddon()) continue;
             var id = BuiltInRegistries.BLOCK.getKey(block);
-            if (id == null || !gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace())) continue;
+            if (id == null || !gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace()))
+                continue;
             String parent = "gt6ce:block/material/addon/" + like.prefix().getTextureFileName();
-            result.put(location("blockstates/" + id.getPath() + ".json"),
+            result.put(
+                    location("blockstates/" + id.getPath() + ".json"),
                     ("{\"variants\":{\"\":{\"model\":\"" + parent + "\"}}}").getBytes(StandardCharsets.UTF_8));
-            result.put(location("models/item/" + id.getPath() + ".json"),
+            result.put(
+                    location("models/item/" + id.getPath() + ".json"),
                     ("{\"parent\":\"" + parent + "\"}").getBytes(StandardCharsets.UTF_8));
         }
     }
@@ -561,8 +618,7 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         if (type != PackType.CLIENT_RESOURCES) return Set.of();
         if (namespaces != null) return namespaces;
         var names = new HashSet<>(ASSET_NAMESPACES);
-        for (var prefix : gregtech.engine.prefix.PrefixRegistry.addonPrefixes())
-            names.add(prefix.itemNamespace());
+        for (var prefix : gregtech.engine.prefix.PrefixRegistry.addonPrefixes()) names.add(prefix.itemNamespace());
         for (var part : gregtech.content.registry.GTMultiblocks.addonParts())
             names.add(part.block().getId().getNamespace());
         names.addAll(gregtech.content.registry.AddonPipeRegistration.namespaces());
@@ -577,41 +633,5 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         super.close();
         resources = null;
         namespaces = null;
-    }
-
-    record Reference(ResourceLocation parent) implements IUnbakedGeometry<Reference> {
-//? if >=1.21.1 {
-        /*@Override
-        public net.minecraft.client.resources.model.BakedModel bake(IGeometryBakingContext context,
-                net.minecraft.client.resources.model.ModelBaker baker,
-                java.util.function.Function<net.minecraft.client.resources.model.Material,
-                        net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites,
-                net.minecraft.client.resources.model.ModelState state,
-                net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
-            return bakeModel(context, baker, state, overrides);
-        }
-*///?} else {
-        @Override
-        public net.minecraft.client.resources.model.BakedModel bake(IGeometryBakingContext context,
-                net.minecraft.client.resources.model.ModelBaker baker,
-                java.util.function.Function<net.minecraft.client.resources.model.Material,
-                        net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites,
-                net.minecraft.client.resources.model.ModelState state,
-                net.minecraft.client.renderer.block.model.ItemOverrides overrides, ResourceLocation modelLocation) {
-            return bakeModel(context, baker, state, overrides);
-        }
-//?}
-
-        private net.minecraft.client.resources.model.BakedModel bakeModel(IGeometryBakingContext context,
-                net.minecraft.client.resources.model.ModelBaker baker,
-                net.minecraft.client.resources.model.ModelState state,
-                net.minecraft.client.renderer.block.model.ItemOverrides overrides) {
-            return BlockItemModelHelper.applyContext(
-                    baker.bake(parent, state),
-                    context.getTransforms(),
-                    overrides,
-                    context.useAmbientOcclusion(),
-                    context.useBlockLight());
-        }
     }
 }
