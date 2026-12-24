@@ -118,9 +118,18 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                 'gregtech/content/transport/',
                 'gregtech/content/storage/',
                 'gregtech/content/energy/',
-                'gregtech/content/fluid/'
+                'gregtech/content/fluid/',
+                'gregtech/content/world/',
+                'gregtech/content/worldgen/',
+                'gregtech/content/loot/',
+                'gregtech/content/book/',
+                'gregtech/content/logistics/',
+                'gregtech/content/creative/',
+                'gregtech/event/',
+                'gregtech/compat/',
+                'gregtech/bootstrap/'
         ]
-        def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world)\./
+        def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap)\./
         def violations = []
         int versionJavaCount = 0
         int bridgeJavaCount = 0

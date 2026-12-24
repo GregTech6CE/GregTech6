@@ -63,5 +63,9 @@ public abstract class AddonPlatform {
     public abstract boolean magic(Fluid fluid);
     public abstract boolean simple(Fluid fluid);
 
+    public abstract boolean fluidMatches(FluidStack left, FluidStack right);
+    public abstract int hashItemStack(ItemStack stack);
+    public abstract int hashFluidStack(FluidStack stack);
+
     public abstract AddonRecipes.@Nullable RecipeMap map(String name);
 }

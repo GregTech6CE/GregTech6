@@ -108,6 +108,18 @@ public final class FluidCompat {
 //?}
     }
 
+    /** Stable hash matching {@link #matches(FluidStack, FluidStack)} across 1.20.1 / 1.21.1. */
+    public static int hashFluid(FluidStack stack) {
+//? if >=1.21.1 {
+        /*int hash = FluidStack.hashFluidAndComponents(stack);
+        return 31 * hash + stack.getAmount();
+*///?} else {
+        int hash = 31 * stack.getFluid().hashCode()
+                + (stack.getTag() == null ? 0 : stack.getTag().hashCode());
+        return 31 * hash + stack.getAmount();
+//?}
+    }
+
     /** Encodes an optional (possibly empty) {@link FluidStack} onto a menu/packet buffer. */
 //? if >=1.21.1 {
     /*public static void writeFluid(FriendlyByteBuf buf, FluidStack stack) {

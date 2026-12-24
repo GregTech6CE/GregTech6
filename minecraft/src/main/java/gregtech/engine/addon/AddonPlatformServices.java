@@ -17,11 +17,13 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
@@ -239,5 +241,20 @@ public final class AddonPlatformServices extends AddonPlatform {
     @Override
     public boolean simple(Fluid fluid) {
         return FluidHazards.isSimple(fluid);
+    }
+
+    @Override
+    public boolean fluidMatches(FluidStack left, FluidStack right) {
+        return FluidCompat.matches(left, right);
+    }
+
+    @Override
+    public int hashItemStack(ItemStack stack) {
+        return StackCompat.hashItem(stack);
+    }
+
+    @Override
+    public int hashFluidStack(FluidStack stack) {
+        return FluidCompat.hashFluid(stack);
     }
 }
