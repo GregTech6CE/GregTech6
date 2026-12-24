@@ -28,6 +28,11 @@ public final class FluidCompat {
 
     private FluidCompat() {}
 
+    /** Creates a plain {@link FluidStack} for {@code fluid}, or {@link FluidStack#EMPTY} if null/non-positive. */
+    public static FluidStack of(@Nullable Fluid fluid, int amount) {
+        return fluid == null || amount <= 0 ? FluidStack.EMPTY : new FluidStack(fluid, amount);
+    }
+
     /** Copies {@code stack} with a new millibucket amount without mutating the source stack. */
     public static FluidStack copyWithAmount(FluidStack stack, int amount) {
         if (stack.isEmpty() || amount <= 0) return FluidStack.EMPTY;

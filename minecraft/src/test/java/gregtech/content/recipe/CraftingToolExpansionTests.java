@@ -265,12 +265,7 @@ public final class CraftingToolExpansionTests {
     }
 
     private static Ingredient customBlockTagIngredient() {
-        var custom = new BlockTagCraftingIngredient(BlockTags.LOGS);
-//? if >=1.21.1 {
-        /*return custom.toVanilla();
-*///?} else {
-        return custom;
-//?}
+        return new BlockTagCraftingIngredient(BlockTags.LOGS).asIngredient();
     }
 
     private static ShapelessRecipe shapeless(

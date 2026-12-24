@@ -5,15 +5,14 @@ import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.platform.Mc;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 /** Required vanilla overrides; {@link RecipePublishing} owns the pack that publishes them. */
 public final class VanillaCraftingRecipePack {
@@ -21,10 +20,10 @@ public final class VanillaCraftingRecipePack {
 
     /** Replaced by {@code VanillaWoodCraftingRows}: GT6 NERFED_WOOD log/stripped-log counts. */
     private static final String[] REPLACED_PLANK_RECIPES = {
-            "minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:birch_planks",
-            "minecraft:jungle_planks", "minecraft:acacia_planks", "minecraft:dark_oak_planks",
-            "minecraft:mangrove_planks", "minecraft:cherry_planks", "minecraft:crimson_planks",
-            "minecraft:warped_planks",
+        "minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:birch_planks",
+        "minecraft:jungle_planks", "minecraft:acacia_planks", "minecraft:dark_oak_planks",
+        "minecraft:mangrove_planks", "minecraft:cherry_planks", "minecraft:crimson_planks",
+        "minecraft:warped_planks",
     };
 
     private VanillaCraftingRecipePack() {}
@@ -46,19 +45,25 @@ public final class VanillaCraftingRecipePack {
                 json.put("key", keys);
                 json.put("allow_mirror", true);
             }
-            var result = (Map<?, ?>) ingredient(row.result().startsWith("material:") ? row.result() : "item:" + row.result());
+            var result = (Map<?, ?>)
+                    ingredient(row.result().startsWith("material:") ? row.result() : "item:" + row.result());
             json.put("result", GeneratedRecipeJson.result(String.valueOf(result.get("item")), row.count()));
             var id = ResourceLocation.parse(row.id());
             generated.put(
-                    ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
+                    ResourceLocation.fromNamespaceAndPath(
+                            id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
                     GSON.toJson(json).getBytes(StandardCharsets.UTF_8));
         }
-        gregtech.content.recipe.TorchCraftingRecipes.recipes().forEach((id, json) -> generated.put(
-                ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
-        gregtech.content.recipe.HandMaterialCraftingRecipes.recipes().forEach((id, json) -> generated.put(
-                ResourceLocation.fromNamespaceAndPath(id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
+        gregtech.content.recipe.TorchCraftingRecipes.recipes()
+                .forEach((id, json) -> generated.put(
+                        ResourceLocation.fromNamespaceAndPath(
+                                id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
+                        GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
+        gregtech.content.recipe.HandMaterialCraftingRecipes.recipes()
+                .forEach((id, json) -> generated.put(
+                        ResourceLocation.fromNamespaceAndPath(
+                                id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
+                        GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
         for (var recipeId : REPLACED_PLANK_RECIPES) disablePlanks(generated, recipeId);
         com.mojang.logging.LogUtils.getLogger()
                 .info("[gregtech] Original vanilla overrides: {} rows", generated.size() - before);
@@ -69,11 +74,7 @@ public final class VanillaCraftingRecipePack {
         var id = ResourceLocation.parse(recipeId);
         var json = new LinkedHashMap<String, Object>();
         json.put("type", "minecraft:crafting_shapeless");
-//? if >=1.21.1 {
-        /*json.put("neoforge:conditions", List.of(Map.of("type", "neoforge:false")));
-*///?} else {
-        json.put("conditions", List.of(Map.of("type", "forge:false")));
-//?}
+        GeneratedRecipeJson.markDisabled(json);
         json.put("ingredients", List.of(Map.of("item", "minecraft:barrier")));
         json.put("result", GeneratedRecipeJson.result("minecraft:barrier"));
         generated.put(
@@ -108,7 +109,8 @@ public final class VanillaCraftingRecipePack {
             return Map.of(
                     "item",
                     "gt6ce:tool_"
-                            + gregtech.engine.tool.GTToolType.valueOf(spec.substring(5).toUpperCase(java.util.Locale.ROOT))
+                            + gregtech.engine.tool.GTToolType.valueOf(
+                                            spec.substring(5).toUpperCase(java.util.Locale.ROOT))
                                     .id());
         String[] parts = spec.split(":", 3);
         var stack = gregtech.content.registry.GTItems.getStack(
@@ -117,6 +119,10 @@ public final class VanillaCraftingRecipePack {
                 1);
         if (stack.isEmpty()) throw new IllegalStateException("Unbound original vanilla ingredient " + spec);
         stack = gregtech.engine.material.MaterialUnification.canonical(stack);
-        return Map.of("item", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        return Map.of(
+                "item",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(stack.getItem())
+                        .toString());
     }
 }

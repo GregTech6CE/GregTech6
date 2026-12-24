@@ -21,7 +21,9 @@ import net.minecraft.server.packs.PackSelectionConfig;
  */
 public abstract class BuiltInPackResources extends AbstractPackResources {
 //? if >=1.21.1 {
-    /*public static final class Descriptor {
+    /*public static final int CLIENT_PACK_FORMAT = 34;
+
+    public static final class Descriptor {
         private final PackLocationInfo info;
 
         private Descriptor(PackLocationInfo info) {
@@ -61,6 +63,8 @@ public abstract class BuiltInPackResources extends AbstractPackResources {
                 new PackSelectionConfig(true, position, true));
     }
 *///?} else {
+    public static final int CLIENT_PACK_FORMAT = 15;
+
     public static final class Descriptor {
         private final String id;
 

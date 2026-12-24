@@ -147,8 +147,9 @@ public final class ForgeClientBootstrap {
 
     @SubscribeEvent
     public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        OrthogonalMachineModelLoader.loaders(event);
-        SharedInventoryModelPack.loaders(event);
+        var registrar = ClientPackFacade.geometryRegistrar(event);
+        OrthogonalMachineModelLoader.loaders(registrar);
+        SharedInventoryModelPack.loaders(registrar);
     }
 
     @SubscribeEvent

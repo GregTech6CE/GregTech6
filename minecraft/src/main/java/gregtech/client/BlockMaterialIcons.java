@@ -1,10 +1,10 @@
 package gregtech.client;
 
-
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.platform.Mc;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
@@ -71,30 +71,9 @@ public final class BlockMaterialIcons {
 
     /** Solid tinted base layer plus a cutout detail layer over the same cube. */
     private static String compositeCubeJson(String base, String overlay) {
-//? if >=1.21.1 {
-        /*return """
-                {
-                  "loader": "neoforge:composite",
-                  "parent": "minecraft:block/block",
-                  "textures": { "particle": "%s" },
-                  "children": {
-                    "layer0": {
-                      "parent": "minecraft:block/cube_all",
-                      "textures": { "all": "%s" },
-                      "render_type": "minecraft:solid"
-                    },
-                    "layer1": {
-                      "parent": "minecraft:block/cube_all",
-                      "textures": { "all": "%s" },
-                      "render_type": "minecraft:cutout"
-                    }
-                  }
-                }
-                """.formatted(base, base, overlay);
-*///?} else {
         return """
                 {
-                  "loader": "forge:composite",
+                  "loader": "%s",
                   "parent": "minecraft:block/block",
                   "textures": { "particle": "%s" },
                   "children": {
@@ -110,8 +89,7 @@ public final class BlockMaterialIcons {
                     }
                   }
                 }
-                """.formatted(base, base, overlay);
-//?}
+                """.formatted(VirtualAssetPackResources.COMPOSITE_LOADER, base, base, overlay);
     }
 
     public static ResourceLocation stoneTexture(GTStoneBlockPaths paths) {
@@ -121,6 +99,7 @@ public final class BlockMaterialIcons {
     public record GTStoneBlockPaths(String folder, String variantTexture) {}
 
     public static GTStoneBlockPaths stonePaths(GTStoneBlock block) {
-        return new GTStoneBlockPaths(block.stoneType().textureFolder(), block.variant().textureName());
+        return new GTStoneBlockPaths(
+                block.stoneType().textureFolder(), block.variant().textureName());
     }
 }

@@ -5,6 +5,7 @@ import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.content.registry.RegisteredBlock;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.platform.LoaderHooks;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,36 +36,27 @@ import org.jetbrains.annotations.Nullable;
  */
 public abstract class VirtualAssetPackResources extends BuiltInPackResources {
     private static final ResourceLocation EMI_EXCLUSIONS = named("emi", "tag/exclusions/gt6ce.json");
-    protected static final Set<String> ASSET_NAMESPACES = Set.of(GregTechIdentity.MOD_ID, EMI_EXCLUSIONS.getNamespace());
+    protected static final Set<String> ASSET_NAMESPACES =
+            Set.of(GregTechIdentity.MOD_ID, EMI_EXCLUSIONS.getNamespace());
 
     /** Loader id of the composite model geometry that virtual models reference. */
-    public static final String COMPOSITE_LOADER =
-//? if >=1.21.1 {
-            /*"neoforge:composite";
-*///?} else {
-            "forge:composite";
-//?}
+    public static final String COMPOSITE_LOADER = LoaderHooks.loaderId() + ":composite";
 
     /** Resource-pack format the active version's pack loader accepts. */
-//? if >=1.21.1 {
-    /*private static final int PACK_FORMAT = 34;
-*///?} else {
-    private static final int PACK_FORMAT = 15;
-//?}
+    private static final int PACK_FORMAT = BuiltInPackResources.CLIENT_PACK_FORMAT;
 
     /** Facing order of the six-way hopper blockstates. */
     private static final String[] SIX_WAY_FACINGS = {"down", "up", "north", "south", "west", "east"};
 
     /** Stone blockstate handed to the bakery for a block drawn by generated geometry. */
-    public static final byte[] STONE_BLOCKSTATE =
-            encode("{\"variants\":{\"\":{\"model\":\"minecraft:block/stone\"}}}");
+    public static final byte[] STONE_BLOCKSTATE = encode("{\"variants\":{\"\":{\"model\":\"minecraft:block/stone\"}}}");
 
     /** Stone inventory parent paired with {@link #STONE_BLOCKSTATE}. */
     public static final byte[] STONE_ITEM_MODEL = encode("{\"parent\":\"minecraft:block/stone\"}");
 
     /** Iron cube model that gives every generated block a resolvable {@code models/block/blocks/} parent. */
-    public static final byte[] IRON_BLOCK_MODEL = encode(
-            "{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/iron_block\"}}");
+    public static final byte[] IRON_BLOCK_MODEL =
+            encode("{\"parent\":\"minecraft:block/cube_all\",\"textures\":{\"all\":\"minecraft:block/iron_block\"}}");
 
     /** Six-way blockstate of the plain hoppers, keyed by {@code facing}. */
     public static final byte[] HOPPER_SIX_WAY_BLOCKSTATE = sixWayBlockstate("hopper");
@@ -77,8 +69,8 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
             encode("{\"parent\":\"" + GregTechIdentity.REGISTRY_NAMESPACE + ":block/machine/hopper\"}");
 
     /** Inventory parent of the queue hoppers; the nozzle points north in the inventory. */
-    public static final byte[] QUEUE_HOPPER_ITEM_MODEL = encode(
-            "{\"parent\":\"" + GregTechIdentity.REGISTRY_NAMESPACE + ":block/machine/queuehopper_north\"}");
+    public static final byte[] QUEUE_HOPPER_ITEM_MODEL =
+            encode("{\"parent\":\"" + GregTechIdentity.REGISTRY_NAMESPACE + ":block/machine/queuehopper_north\"}");
 
     /** Hopper ids that keep a six-way blockstate and their own inventory parent. */
     private static final Map<String, SixWayHopper> SIX_WAY_HOPPERS = Map.of(
@@ -312,7 +304,8 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
     public IoSupplier<InputStream> getRootResource(String... path) {
         if (path.length != 1 || !path[0].equals("pack.mcmeta")) return null;
         byte[] meta = ("{\"pack\":{\"pack_format\":" + PACK_FORMAT + ",\"description\":"
-                + JsonEscaper.quote(packDescription()) + "}}").getBytes(StandardCharsets.UTF_8);
+                        + JsonEscaper.quote(packDescription()) + "}}")
+                .getBytes(StandardCharsets.UTF_8);
         return () -> new ByteArrayInputStream(meta);
     }
 
@@ -350,8 +343,7 @@ public abstract class VirtualAssetPackResources extends BuiltInPackResources {
             if (GregTechIdentity.MOD_ID.equals(namespace)) {
                 String groupPrefix = path + "/";
                 stackGroups().forEach((id, json) -> {
-                    if (id.getPath().startsWith(groupPrefix))
-                        output.accept(id, () -> new ByteArrayInputStream(json));
+                    if (id.getPath().startsWith(groupPrefix)) output.accept(id, () -> new ByteArrayInputStream(json));
                 });
             }
             return;

@@ -1,10 +1,16 @@
 package gregtech.bootstrap.content;
 
 import gregtech.GregTech;
+import gregtech.content.recipe.BlockTagCraftingIngredient;
+import gregtech.content.recipe.CraftingToolIngredient;
+import gregtech.content.recipe.CreosoteAxleRecipe;
+import gregtech.content.recipe.FiniteBottleFillingRecipe;
+import gregtech.content.recipe.GTCustomIngredient;
 import gregtech.content.recipe.GTToolAssemblyRecipe;
 import gregtech.content.recipe.GTToolHeadRecipe;
 import gregtech.content.recipe.GTToolPatternRecipe;
 import gregtech.content.recipe.GTToolRecipeSerializers;
+import gregtech.content.recipe.QuarterFluidCraftingIngredient;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -83,11 +89,12 @@ public final class ToolBootstrap {
     private ToolBootstrap() {}
 
     public static void register() {
-        gregtech.content.recipe.CreosoteAxleRecipe.registerIngredient();
-        gregtech.content.recipe.FiniteBottleFillingRecipe.registerIngredient();
-        gregtech.content.recipe.BlockTagCraftingIngredient.registerIngredient();
-        gregtech.content.recipe.QuarterFluidCraftingIngredient.registerIngredient();
-        gregtech.content.recipe.CraftingToolIngredient.registerIngredient();
+        GTCustomIngredient.registerAllForge(
+                CreosoteAxleRecipe.ContainerIngredient.TYPE,
+                FiniteBottleFillingRecipe.ContainerIngredient.TYPE,
+                BlockTagCraftingIngredient.TYPE,
+                QuarterFluidCraftingIngredient.TYPE,
+                CraftingToolIngredient.TYPE);
         RECIPE_TYPES.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION_TYPE);
         RECIPE_TYPES.register("machine_removal", () -> gregtech.content.recipe.MachineDatapackRecipe.REMOVAL_TYPE);
         RECIPE_SERIALIZERS.register("machine", () -> gregtech.content.recipe.MachineDatapackRecipe.ADDITION);
