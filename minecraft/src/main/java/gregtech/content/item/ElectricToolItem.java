@@ -510,6 +510,7 @@ public class ElectricToolItem extends TieredItem implements IItemEnergy, gregtec
     public int tint(ItemStack stack,int layer) {
         if (layer==1) return headMaterial(stack).getColor();
         if (layer==0) {
+            if (definition().isJackHammer()) return 0xFFFFFF;
             var handle=gregtech.engine.tool.GTToolHelper.getHandle(stack);
             return handle!=null && handle.isValid()?handle.getColor():gregtech.engine.material.GTMaterialRegistry.get(definition().handleMaterial()).getColor();
         }
