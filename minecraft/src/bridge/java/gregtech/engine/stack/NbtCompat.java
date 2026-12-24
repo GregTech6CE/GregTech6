@@ -114,6 +114,19 @@ public final class NbtCompat {
 //?}
     }
 
+    /**
+     * Encodes {@code stack} into NBT when {@code lookup} satisfies the active node's codec
+     * requirements, or returns {@code null} when a required lookup is missing (1.21.1 with null lookup).
+     */
+    public static @Nullable Tag saveFluidOrNull(FluidStack stack, @Nullable HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+/*        if (lookup == null) return null;
+        return stack.saveOptional(lookup);
+*///?} else {
+        return stack.writeToNBT(new CompoundTag());
+//?}
+    }
+
     public static FluidStack readFluid(CompoundTag tag, HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
 /*        if (!tag.contains("FluidName")) return FluidStack.parseOptional(java.util.Objects.requireNonNull(lookup, "stack codec needs the registry lookup"), tag);

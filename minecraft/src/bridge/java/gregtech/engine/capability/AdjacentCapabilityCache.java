@@ -1,4 +1,4 @@
-package gregtech.engine.machine;
+package gregtech.engine.capability;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,7 +24,7 @@ public final class AdjacentCapabilityCache<T> {
 //? if >=1.21.1 {
     /*private final BlockCapability<T, Direction> capability;
 
-    public AdjacentCapabilityCache(BlockEntity owner, BlockCapability<T, Direction> capability) {
+    private AdjacentCapabilityCache(BlockEntity owner, BlockCapability<T, Direction> capability) {
         this.owner = owner;
         this.capability = capability;
     }
@@ -39,7 +39,7 @@ public final class AdjacentCapabilityCache<T> {
 *///?} else {
     private final Capability<T> capability;
 
-    public AdjacentCapabilityCache(BlockEntity owner, Capability<T> capability) {
+    private AdjacentCapabilityCache(BlockEntity owner, Capability<T> capability) {
         this.owner = owner;
         this.capability = capability;
     }

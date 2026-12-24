@@ -24,8 +24,9 @@ public final class ForgeContent implements PlatformBootstrap {
     public void bind() {
         GTPackets.register();
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
-        context.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC, GregTechConfig.COMMON_FILE);
-        context.registerConfig(ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC, GregTechConfig.CLIENT_FILE);
+        context.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
+        context.registerConfig(
+                ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC.nativeSpec(), GregTechConfig.CLIENT_FILE);
     }
 
     @Override

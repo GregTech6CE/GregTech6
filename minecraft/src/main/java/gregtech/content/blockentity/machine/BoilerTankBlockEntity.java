@@ -49,8 +49,8 @@ import java.util.List;
  */
 public class BoilerTankBlockEntity extends GTEnergyBlockEntity implements gregtech.api.sensor.CompressionSensorSource, gregtech.api.machine.HeatHandler {
 
-    private final gregtech.engine.machine.AdjacentCapabilityCache<IFluidHandler> steamOutput =
-            gregtech.engine.machine.AdjacentCapabilityCache.fluids(this);
+    private final gregtech.engine.capability.AdjacentCapabilityCache<IFluidHandler> steamOutput =
+            gregtech.engine.capability.AdjacentCapabilityCache.fluids(this);
 
     private BoilerSpec spec;
     private long heat;

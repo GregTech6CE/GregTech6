@@ -23,6 +23,7 @@ import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalChecks.DamageAction;
 import gregtech.engine.energy.MachineEnvironmentalChecks.WorldView;
 import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
+import gregtech.platform.ConfigSpecBridge;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -30,16 +31,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.ModConfigSpec;
-*///?} else {
-import net.minecraftforge.common.ForgeConfigSpec;
-//?}
 
 final class MachineEnvironmentalConfigAndChecksTest {
     private static final RuleState ALL_ENABLED = new RuleState(true, true, true, true, true, true, true, true);
-    private static final RuleState ALL_DISABLED =
-            new RuleState(false, false, false, false, false, false, false, false);
+    private static final RuleState ALL_DISABLED = new RuleState(false, false, false, false, false, false, false, false);
 
     private static final List<RuleSpec> ENVIRONMENT_RULES = List.of(
             new RuleSpec(GregTechConfig.Rule.FIRE_EXPLOSIONS, "machines.explode_by_fire"),
@@ -63,15 +58,10 @@ final class MachineEnvironmentalConfigAndChecksTest {
         for (RuleSpec spec : ENVIRONMENT_RULES) {
             String ruleName = spec.rule().name();
             assertFalse(spec.rule().enabled(), ruleName + " must default to false");
-            Object value = GregTechConfig.SPEC.getSpec().get(List.of(spec.key().split("\\.")));
-            assertNotNull(value, spec.key() + " must be registered");
-//? if >=1.21.1 {
-            /*String description = ((ModConfigSpec.ValueSpec) value).getComment();
-            assertEquals(Boolean.FALSE, ((ModConfigSpec.ValueSpec) value).getDefault());
-*///?} else {
-            String description = ((ForgeConfigSpec.ValueSpec) value).getComment();
-            assertEquals(Boolean.FALSE, ((ForgeConfigSpec.ValueSpec) value).getDefault());
-//?}
+            ConfigSpecBridge.EntryMetadata metadata = GregTechConfig.SPEC.metadata(spec.key());
+            assertNotNull(metadata, spec.key() + " must be registered");
+            String description = metadata.comment();
+            assertEquals(Boolean.FALSE, metadata.defaultValue());
             assertNotNull(description, spec.key() + " must have a description");
             assertNotEquals(ruleName.toLowerCase(Locale.ROOT), description.strip());
             assertTrue(description.contains("Original GT6"), spec.key() + " must reference original GT6");
@@ -269,7 +259,8 @@ final class MachineEnvironmentalConfigAndChecksTest {
     @Test
     void energyTransferDoesNotInvokeEnvironmentalChecksOrRejectPackets() {
         var receiver = mock(BasicMachineBlockEntity.class);
-        when(receiver.isEnergyAcceptingFrom(GregTechTags.Energy.EU, Direction.UP, false)).thenReturn(true);
+        when(receiver.isEnergyAcceptingFrom(GregTechTags.Energy.EU, Direction.UP, false))
+                .thenReturn(true);
         when(receiver.doEnergyInjection(eq(GregTechTags.Energy.EU), eq(Direction.UP), eq(32L), eq(1L), eq(true)))
                 .thenReturn(1L);
 
@@ -300,7 +291,8 @@ final class MachineEnvironmentalConfigAndChecksTest {
         var emitterRemovedMidLoop = mock(BasicMachineBlockEntity.class);
         boolean[] removed = new boolean[1];
         when(emitterRemovedMidLoop.isRemoved()).thenAnswer(invocation -> removed[0]);
-        when(emitterRemovedMidLoop.isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false))).thenReturn(true);
+        when(emitterRemovedMidLoop.isEnergyEmittingTo(eq(GregTechTags.Energy.EU), any(), eq(false)))
+                .thenReturn(true);
         when(emitterRemovedMidLoop.getLevel()).thenAnswer(invocation -> {
             removed[0] = true;
             return null;
