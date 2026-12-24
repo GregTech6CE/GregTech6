@@ -10,12 +10,15 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 
 | 包/入口 | 职责 |
 | --- | --- |
-| `platform.neoforge` | `GregTechNeoForge` 生命周期入口 |
-| `platform.neoforge.fluid` | 原生流体注册（`FluidRegistries`）、流体展示物品（`FluidDisplayItem`）与物品流体能力注册（`FluidCapabilities`，仅保留 5 项 `registerItem`） |
-| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`，挂接节点注册器、网络载荷与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力注册；`RetiredStoneAliases` 与 `LegacyWaterAliases` 处理旧别名迁移 |
+| `platform.neoforge` | `GregTechNeoForge` 生命周期入口，通过 `ModBus.of(modEventBus)` 启动 `GregTechBootstrap` |
+| `platform.neoforge.fluid` | 原生流体注册（`FluidRegistries`，复用 `GTFlowingFluid` / `FluidTypeBridge`）、流体展示物品（`FluidDisplayItem`）与物品流体能力注册（`FluidCapabilities`，仅保留 5 项 `registerItem`，其中 `WoodenBucketItem` 与 `PortableFluidContainerItem` 统一调用共享薄基类 `createFluidHandler`） |
+| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`：`bind()` 绑定 `PacketTransport.bind(MachinePayloads.transport())`、`SpecialOreBlocks.bind(GTSpecialOreBlocks::all)` 与 `ConfigSpecBridge` 配置规格；`submit(ModBus)` 挂接 `MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力注册；`RetiredStoneAliases`、`LegacyWaterAliases` 与 `LegacyWoodAliases` 处理 1.21.1 旧存档别名迁移 |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
+| `network` | `MachinePayloads` 注册 NeoForge `CustomPacketPayload` 与 `StreamCodec`，并通过 `MachinePayloads.transport()` 实现共享 `PacketTransport` SPI |
+| `content.recipe` | `NeoRecipeSerializers`（经 `GTCustomIngredient.Type` 注册自定义成分与配方序列化器）与 `CraftingDatapackTarget`（将共享 `GeneratedCraftingSink` 桥接到 1.21.1 `OriginalCraftingJson` 数据包输出） |
+| `client` | `NeoForgeClientBootstrap` 等客户端原生入口（接入 `ClientPackFacade` 等） |
 
-共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。方块实体块能力统一由共享薄基类 `GTBlockEntity` 声明式托管并经 `NeoContent.capabilities` 批量绑定，节点侧不再保留逐家族方块实体能力注册类。工具判定与损耗统一走 `GTToolHelper`，节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“已知需要单独检查的边界”处理。
+共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。方块实体块能力统一由共享薄基类 `GTBlockEntity` 声明式托管并经 `NeoContent.capabilities` 批量绑定，节点侧不再保留逐家族方块实体能力注册类。工具判定与损耗统一走 `GTToolHelper`（经 `ToolDamage`/`ToolAttributeCompat`/`ShearableCompat`），节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“核心要求”处理。
 
 附属传感器由共享的 `gregtech.content.registry.AddonSensorRegistration` 排入机器家族的注册顺序。
 

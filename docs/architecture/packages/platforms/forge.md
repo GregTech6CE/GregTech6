@@ -10,15 +10,15 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 
 | 包/入口 | 职责 | 对应 NeoForge 入口 |
 | --- | --- | --- |
-| `GregTech.java` | Forge 模组入口 | `platform.neoforge.GregTechNeoForge` |
-| `platform.forge.ForgeContent` | Forge 内容注册适配 | `platform.neoforge.registry.NeoContent` |
+| `GregTech.java` | Forge 模组入口，通过 `ModBus.of(context.getModEventBus())` 启动 `GregTechBootstrap` | `platform.neoforge.GregTechNeoForge` |
+| `platform.forge.ForgeContent` | Forge 内容注册与平台绑定适配：`bind()` 绑定 `GTPackets`、`SpecialOreBlocks.bind(GTIconSetBlocks::all)` 与 `ConfigSpecBridge` 配置规格；`remainingBlocks()` 注册旧存档迁移 `OreBlockEntity.register`；`submit(ModBus)` 挂接节点注册与完成事件 | `platform.neoforge.registry.NeoContent` |
 | `platform.forge.transport` | Forge 原生物品流体能力接入（`PortableTankCapabilities`、`PotionBottleCapabilities`） | `platform.neoforge.fluid`（`FluidCapabilities`） |
-| `bootstrap` | Forge 生命周期与注册入口 | `platform.neoforge.GregTechNeoForge` 及节点入口 |
-| `content` | 内容物化与节点补充 | NeoForge 节点 `content` |
+| `bootstrap` | Forge 生命周期与注册入口：`FluidBootstrap`（复用 `GTFlowingFluid` / `FluidTypeBridge`）与 `ToolBootstrap`（经 `GTCustomIngredient.registerAllForge` 注册自定义成分及配方序列化器） | `platform.neoforge.fluid.FluidRegistries`、`content.recipe.NeoRecipeSerializers` |
+| `content` | 内容物化与节点补充，含 1.20.1 单节点旧存档迁移 `content.blockentity.OreBlockEntity`（由 `ForgeContent.remainingBlocks` 经 `OreBlockEntity.register` 注册）、`content.recipe.CraftingDatapackTarget`（1.20.1 占位实现，拒绝数据包 JSON 写出）与 `ForgePotionBrewing` | NeoForge 节点 `content`（`NeoRecipeSerializers`、`CraftingDatapackTarget`） |
 | `engine` | 执行机制的节点补充 | NeoForge 节点 `engine` |
-| `client` | 客户端渲染、模型、事件 | NeoForge 节点 `client` |
-| `network` | 网络包与协议 | NeoForge 节点 `network` |
-| `event` | Forge 事件接入 | `platform.neoforge` 中的事件注册 |
+| `client` | 客户端渲染、模型、事件（`ForgeClientBootstrap` 接入 `ClientPackFacade` 等） | NeoForge 节点 `client`（`NeoForgeClientBootstrap`） |
+| `network` | `GTPackets` 注册 Forge `SimpleChannel`（`main` 与 `ore_generation`）并通过 `PacketTransport.bind(...)` 绑定共享同步包传输实现 | NeoForge 节点 `network`（`MachinePayloads`） |
+| `event` | Forge 事件接入与单节点旧存档映射迁移（如 `MissingStoneMappings`） | `platform.neoforge.registry` 中的旧别名迁移与共享 `EventBusBridge` |
 | `mixin` | Forge Mixin 配置与注入 | NeoForge 节点 `mixin` |
 | `compat.kubejs` | KubeJS 兼容 | NeoForge 节点 `compat.kubejs` |
 
@@ -42,7 +42,7 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 ## 自动化测试范围
 
 - 共享 JUnit/GameTest 见[共享门面](facade.md#自动化测试范围)。
-- 现有覆盖：共享 GameTest 与 addon API JUnit；节点专属测试为待补。
+- 现有覆盖：共享 JUnit 5、共享 GameTest 与 addon API JUnit；节点专属测试为待补。
 - 节点 GameTest：`minecraft/versions/1.20.1-forge/src/test` 当前无节点专属测试文件（目录未纳入版本控制）；仅在加载器 API 差异需要时补充。
 - 应覆盖：与 NeoForge 参考场景相同；无法运行同一场景时，写明原因并补等价检查。
 - 门槛：对齐场景通过；偏差有记录；新增平台能力补对应 GameTest 或说明无法自动化的原因。

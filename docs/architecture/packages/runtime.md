@@ -6,17 +6,17 @@
 
 | 包/入口 | 应当承担 | 不能成为 |
 | --- | --- | --- |
-| `gregtech.GregTechConfig` | 配置规格、目录准备与参数访问 | 动态修改注册表的通用入口 |
-| Forge 的 `gregtech.GregTech` | 将模组事件总线与 `ForgeContent` 传给共享启动入口 | 具体机器每 tick 的执行器 |
-| NeoForge 的 `platform.neoforge.GregTechNeoForge` | 将模组事件总线与 `NeoContent` 传给共享启动入口 | 从共享代码直接调用的跨平台门面 |
+| `gregtech.GregTechConfig` | 配置规格（经 `ConfigSpecBridge` 与加载器解耦）、目录准备与参数访问 | 动态修改注册表的通用入口 |
+| Forge 的 `gregtech.GregTech` | 通过 `ModBus.of(...)` 将模组事件总线与 `ForgeContent` 传给共享启动入口 | 具体机器每 tick 的执行器 |
+| NeoForge 的 `platform.neoforge.GregTechNeoForge` | 通过 `ModBus.of(...)` 将模组事件总线与 `NeoContent` 传给共享启动入口 | 从共享代码直接调用的跨平台门面 |
 | `bootstrap` | `GregTechBootstrap` 决定共享顺序，`PlatformBootstrap` 定义平台操作，core 的 `InitializationStep` 描述初始化步骤 | 供附属调用的加载器专用 API |
 | `bootstrap.ContentRegistration` | 共享内容家族的固定顺序与平台专属 hook | 直接持有加载器注册类型 |
 | `bootstrap.content` | 内容初始化装配，如共享的 `BlockBootstrap` 和 Forge 的 `FluidBootstrap`、`ToolBootstrap` | 新的内容目录副本 |
 | `bootstrap.registration` | 创造栏装配及原始内容分类顺序 | 在任意时刻可重复调用的注册工具 |
 | `client` | 模型、渲染、颜色、tooltip、预览及客户端同步消费 | 服务端规则与权威库存状态 |
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
-| `network` | 数据包定义、注册、编解码、发送和状态同步 | 绕过服务端权限的命令入口 |
-| `event` | 原生事件订阅、筛选和转发 | 与事件无关的大段领域算法 |
+| `network` | 共享同步包定义、编解码与 `PacketTransport` SPI；节点侧由 `GTPackets` / `MachinePayloads` 负责通道注册与发送 | 绕过服务端权限的命令入口 |
+| `event` | 原生事件订阅、筛选和转发（由 `EventRegistrar` 经 `EventBusBridge` 统一注册） | 与事件无关的大段领域算法 |
 | `mixin` | 必要的原版/外部行为注入与访问器 | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
 | `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
@@ -27,7 +27,7 @@
 
 ## 装配顺序
 
-两端构造器都调用 `GregTechBootstrap.start`。它先绑定模组查询、平台服务和加载器服务，再准备标签、材料前缀、机器与燃料配方表。`MaterialPrefixes.bootstrap()` 按声明顺序发布内置物品和方块前缀。此前查询目录或写入附属前缀会报告缺少 DATA 步骤。独立工具也应先发布前缀，再调用 `GTMaterialRegistry.init()`。材料入口在收集附属声明前绑定 `AddonCoreServices`。
+两端构造器都通过 `ModBus.of(...)` 调用 `GregTechBootstrap.start`。它先绑定模组查询、平台服务和加载器服务（含各节点 `PlatformBootstrap#bind` 绑定的 `PacketTransport`、`SpecialOreBlocks` 与配置规格），再准备标签、材料前缀、机器与燃料配方表。`MaterialPrefixes.bootstrap()` 按声明顺序发布内置物品和方块前缀。此前查询目录或写入附属前缀会报告缺少 DATA 步骤。独立工具也应先发布前缀，再调用 `GTMaterialRegistry.init()`。材料入口在收集附属声明前绑定 `AddonCoreServices`。
 
 材料就绪后，`ContentRegistration.bootstrap` 按家族排队，平台通过 `queueRecipes` 准备专用配方的原料和序列化器。`GregTechBootstrap.submit` 负责挂接注册器和监听器。原生对象要等对应注册事件执行后才能使用。
 
@@ -39,11 +39,11 @@
 
 ## 内容注册
 
-`bootstrap.ContentRegistration` 依次排队注册物品、方块、机器、剩余方块、附属多方块部件、菜单和创造栏。平台 `blocks` 在方块阶段内执行，位于共享世界方块之后、保险柜与地表方块等共享家族之前。`remainingBlocks` 在具名方块与机器家族完成后执行，NeoForge 在此由 `GTRemainingIconBlocks` 填补尚未认领的图标方块 ID。Forge 的 `GTIconSetBlocks` 在 `blocks` 中按其映射排队，并用现有跳过列表为其他家族预留 ID。
+`bootstrap.ContentRegistration` 依次排队注册物品、方块、机器、剩余方块、附属多方块部件、菜单和创造栏。平台 `blocks` 在方块阶段内执行，位于共享世界方块之后、保险柜与地表方块等共享家族之前。`remainingBlocks` 在具名方块与机器家族完成后执行：Forge 在此由 `OreBlockEntity.register` 注册单节点旧矿石迁移方块实体，NeoForge 在此由 `GTRemainingIconBlocks` 填补尚未认领的图标方块 ID。Forge 的 `GTIconSetBlocks` 在 `blocks` 中按其映射排队，并用现有跳过列表为其他家族预留 ID。
 
 共享物品与方块家族通过 `ContentRegistrar` 排队，通常提供 `register(ContentRegistrar)` 入口，通过 `RegisteredItem`、`RegisteredBlock` 或 `RegisteredBlockEntity` 句柄取结果。`ContentRegistrar.shared()` 将内置命名空间映射到 `GTItems.ITEMS`、`GTBlocks.BLOCKS` 与 `GTBlocks.BLOCK_ITEMS`，附属命名空间使用独立的注册表。附属方块实体通过 `GTBlockEntities.entities(namespace)` 排队。
 
-菜单声明由 `GTMenuTypes.registerAll()` 排队。`GregTechBootstrap.submit` 统一挂接流体、物品、方块、方块实体、菜单、创造栏、声音、投射物与世界生成注册器，再调用平台的 `submit`。NeoForge 的 `NeoContent.submit` 分别挂接 `MachinePayloads.register` 和 `NeoContent.capabilities`，后者遍历 `GTBlockEntities.allTypes()` 为全部 `GTBlockEntity` 统一注册物品/流体/能量块能力，并调用 `FluidCapabilities.register` 登记物品流体能力。
+菜单声明由 `GTMenuTypes.registerAll()` 排队。`GregTechBootstrap.submit` 统一挂接流体、物品、方块、方块实体、菜单、创造栏、声音、投射物与世界生成注册器，再调用平台的 `submit(ModBus)`。NeoForge 的 `NeoContent.submit` 分别挂接 `MachinePayloads.register` 和 `NeoContent.capabilities`，后者遍历 `GTBlockEntities.allTypes()` 为全部 `GTBlockEntity` 统一注册物品/流体/能量块能力，并调用 `FluidCapabilities.register` 登记物品流体能力。
 
 共享注册表（`GTBlockEntities`、`GTFluids`）与节点物品能力适配器（如 `FluidCapabilities`）可以使用平台注册类型。共享内容家族通过 `ContentRegistrar` 注册，不能直接写 `GTBlocks` 或 `GTItems`。黑砂、特殊矿石和荧光睡莲的物品成分统一由 `MaterialItemCompositions.registerCommon` 登记。
 
@@ -51,7 +51,7 @@
 
 1. 在定义层（`core` 或共享 `minecraft/src`）提供数据与工厂；
 2. 家族类实现唯一的共享注册入口，只使用 `ContentRegistrar`；
-3. 把入口加到 `ContentRegistration` 的对应阶段。平台专属方块家族接入 `blocks`，需等具名方块排队后再补齐的图标方块接入 `remainingBlocks`。
+3. 把入口加到 `ContentRegistration` 的对应阶段。平台专属方块家族接入 `blocks`，需等具名方块排队后再补齐的图标方块或单节点迁移对象接入 `remainingBlocks`。
 4. 确实需要新的注册对象类型（方块实体、Menu、能力等）时，只扩展平台适配层，不复制共享顺序；共享 BE 类型优先用 `ContentRegistrar.blockEntity` 排队，节点专属 BE 类型留在节点类。
 
 ## 世界对象如何接规则
@@ -103,8 +103,8 @@ GUI 模板、碎片图标与 JEI/EMI 的布局接入见 [GUI 模板指南](../..
 ## 自动化测试范围
 
 - JUnit
-  - 附属声明的收集、校验与冲突；KubeJS 纯声明规则；配置解析与默认值。
-  - 网络包编解码 roundtrip；注册 ID 唯一性；GUI 模板与别名 JSON 的结构与引用检查。
+  - 附属声明的收集、校验与冲突；KubeJS 纯声明规则；配置解析与默认值（含 `ConfigSpecBridgeTest`）。
+  - 网络包编解码 roundtrip（含 `PacketSyncCodecTest`）；注册 ID 唯一性；GUI 模板与别名 JSON 的结构与引用检查。
   - 语言键完整性（`en_us` 与 `zh_cn` 的新增、缺失、重复键）。
 - GameTest
   - 注册存在性与基础方块实体交互；Menu/Slot 的服务端侧交互与库存校验；正交机器表行映射与虚拟资源目录完整性由 `:core` 的 `MachineModelIntegrityTest` 与 `VirtualResourcesIntegrityTest` 覆盖。
