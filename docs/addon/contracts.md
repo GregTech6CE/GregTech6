@@ -50,7 +50,11 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
 
 - **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
-- **能源与信号**：自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。默认注入和抽取通过 `AddonEnergy` 校验能量包，再调用 `doInject` 或 `doExtract`。GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
+- **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。
+- **能源传输**：附属自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。向 GT 机器或线缆供能时，调用目标的 `doEnergyInjection`，传入**接收方的面**，按实际接受的包数扣能。模拟不预留容量；`null` 面表示无方向调用，电线要求指定已连接的面。
+  - 平台服务绑定后，[AddonEnergy](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonEnergy.java) 的 `inject`、`extract` 和 `EnergyBlock` 的默认注入、抽取在能源类型未知或为 `null` 时返回 `0`，不调用存储逻辑。
+  - 对内置能源，`AddonEnergy` 调用 GT 原生端点自身的传输入口；对附属端点，按默认能量包规则判断是否调用 `doInject` 或 `doExtract`。附属若自行覆写注入或抽取入口，直接调用该入口时由覆写实现负责校验。
+- **信号**：GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
 - **控制面边界**：`MachineControl.Provider` 仅向覆盖板、中继器与放大镜暴露声明的能力位与只读状态，不隐含完整 GT6 检测器细分状态；未实现该接口的普通方块不会被宿主包装为可控机器。
 - **自定义数据包配方接入 overlay**：
   1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型。使用附属自己的命名空间，避开保留的 `gt6ce`、`gregtech6` 和 `minecraft`。注册窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭。文档类型只负责将 `Map<String, Object>` 树转为追加或移除文档，不可访问世界或执行注册。API 不内置 JSON 解析器。

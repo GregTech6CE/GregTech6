@@ -26,13 +26,15 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 管道与料斗的放置连接由 `PipePlacementTests` 走真实 `BlockItem` 放置路径检查：管道对着物品/流体容器放下时接上点击面，料斗与队列料斗喷口对着管道放下时接上该管道面。玩家手持放置的手感、手臂朝向与潜行表现仍需游戏内确认。
 
+`TransportSchedulingTests.addonEnergyPortCanPowerNativeWire` 用只依赖公开能源 API 的附属端口，检查 GT 对端口的注入与抽取，以及端口经 GT 电线给充电工作台中的电池供电。未连接面拒收，模拟不扣能，实际传输只扣一次并计入线损。`TransportSchedulingTests.unsupportedEnergyIsRejectedBeforeTransfer` 检查未知和 `null` 能源类型在注入、抽取时均返回 `0`，不进入存储逻辑。
+
 多方块回归通过 `StructureApiTestAddon` 从公共 SPI 声明配方机、燃料发电机和结构部件，不直接调用内部注册器。测试的 `gt6ce_api_test` 命名空间只存在于 test source set，GameTest 本身仍使用 `gt6ce` 命名空间。`MultiblockStructureApiTests` 检查实际候选数量、同一标签内换方块时的失效、重复层匹配及拆除后的部件归属释放；不代替客户端预览或全部原版机器业务功能验收。
 
 上述生命周期用例还检查固定和重复层部件的 `design`：成型时应用，失效时恢复，修复及拆除后不残留；更新包必须携带同一编号。这只验证服务端状态和同步负载，实际贴图切换、渲染层及 Jade 的 Shift 展开仍需客户端验收。
 
 端口用例使用真实代理壁板的 Forge/NeoForge 能力调用，检查四个水平朝向、重复层、输入输出面、槽位选择、物品 ID/流体标签过滤、无方向调用限制、模拟不消耗、流体不混合，以及拆除和布局重载后缓存能力的权限变化。另检查所有通用配方主控对 `FLUID_INPUT`、`FLUID_IO`、`ITEM_IO` 的接入，验证越界槽位和未知资源配置会被拒绝。
 
-`MultiblockPortApiTests` 使用声明式机器检查单方块配方加工、耗能条件部件对大型配方机的启停限制，以及燃料涡轮消耗柴油后从结构输出口发能时的面限制、实际扣减与拒绝后守恒。
+`MultiblockPortApiTests` 使用声明式机器检查单方块配方加工、耗能条件部件对大型配方机的启停限制，以及燃料涡轮消耗柴油后从结构输出口发能时的面限制、实际扣减与拒绝后守恒。其中 `conditionPartGatesRecipeProcessing` 还核对条件部件的服务端更新包：绑定时带有主控位置和部件角色，解绑后不再携带这两项。客户端交互仍需实机验收。
 
 主动输出回归检查四朝向、槽位与过滤交集、模拟后实际扣减和拆除后的停传。诊断回归从公开入口检查数量差额、材料不一致、可选方块、重复层、占用主控和未加载区块，并确认查询不改变归属、不加载区块。客户端放大镜排版及全部内置机器生产行为仍需游戏内验收。
 

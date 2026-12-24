@@ -8,7 +8,7 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.19.0**（当前） | 移除行为机、功能部件、部件主动供能和压缩气罐。依赖这些入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
+| **1.19.0**（当前） | GT 机器和线缆通过 `EnergyBlock` 支持附属主动供能。移除行为机、功能部件、部件主动供能和压缩气罐。依赖已移除入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
 | **1.18.0** | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
 | **1.17.0** | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
 | **1.16.0** | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
@@ -35,6 +35,8 @@
 | `LayoutPart` 的 `PartSlots`、`PartTanks`、界面、字段、交互、tick、`energyOutput(...)` 和 `PartBehavior` | 仅保留普通外壳与[耗能条件部件](contracts.md#机器与多方块)。旧部件的主动缓冲输出、独立库存、逻辑和渲染由附属自行实现。标准主控的结构输出端口仍可用 |
 | `CompressedGasTankDeclaration`、`compressedGasTanks()` 和 `pushCompressedGas` | 附属自行处理压缩、储存与输送。燃料发电机不再从相邻压缩气罐抽气，仍可通过正常流体入口输入燃料 |
 | `EnergyOutput`、`gregtech.api.energy.EnergyTransfer`、`EnergyType.ANY`、`EnergyInput.Builder.anyType()` 和 `overload(boolean)` | 指定具体能源类型，不再用 `*` 或自定义过载开关。配方机副能源仍用 `auxiliaryEnergy(...)`。自有机器通过 [EnergyBlock 与信号协议](contracts.md#互操作与查询) 接入 |
+| 自有机器向 GT 供能 | 可用 `instanceof EnergyBlock` 识别 GT 机器和线缆的方块实体，直接调用 `doEnergyInjection`。对 GT 原生端点，`AddonEnergy.inject` / `extract` 也会调用设备自身的传输入口，保留连接面和线损等规则 |
+| 向附属默认端点传入未知或 `null` 能源类型 | 平台服务绑定后，`AddonEnergy` 与 `EnergyBlock` 的默认注入、抽取改为返回 `0`，不再抛异常。请按返回包数判断本次传输结果。自定义名称的支持范围见[互操作与查询](contracts.md#互操作与查询) |
 | 直接构造 `LayoutPart` 或 `EnergyInput`、使用 `MachineFace.exceptFront()` | 两个构造签名已变，建议改用 builder，显式列出所需输入面。移除 `EnergyInput.dynamic()`、`EnergyInput.overload()` 和 `EnergyType.wildcard()` |
 | `PartContext.controller()`、`PartContext.crucible()`、`CrucibleContent` 和 `CrucibleMold` | 不再提供主控或坩埚代理。坩埚反应的声明与移除仍使用 `AddonCrucibleContributor` |
 
