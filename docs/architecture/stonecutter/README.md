@@ -24,7 +24,7 @@ GT6CE 在同一仓库内维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台
 ## 统一目标与保留 `//?` 的四条门槛
 
 - **单一共享路径**：每个内容家族只保留一条共享注册/访问路径，不跨节点维护第二套目录或运行时注入链路。
-- **三目录隔离与落点**：`:minecraft` 内按业务（`minecraft/src/main/java`，目标 0 `//?`）、共享门面/薄基类（`minecraft/src/bridge/java`，集中承接 `//?`）与版本节点（`minecraft/versions/<node>/src/`，严禁 `//?`）隔离；纯领域层（`api/common`、`core`）同样严禁 `//?`。核心纯共享门面与全部共享薄基类已迁入 `minecraft/src/bridge/java`（保持原 `gregtech.*` 包路径），其中 `GTBlockEntity` 已统一承接方块实体声明式能力托管并配合 1.21.1 `NeoContent.capabilities` 批量注册，消除了 `minecraft/src/main/java` 中的方块实体 `capability-api` 分支与旧 NeoForge 逐类能力注册胶水；`minecraft/src/main/java` 暂留 0 `//?` 共享接口、尚未拆分的混合门面与剩余存量 `//?`，按后续阶段继续收敛。
+- **三目录隔离与落点**：`:minecraft` 内按业务（`minecraft/src/main/java`，目标 0 `//?`）、共享门面/薄基类（`minecraft/src/bridge/java`，集中承接 `//?`）与版本节点（`minecraft/versions/<node>/src/`，严禁 `//?`）隔离；纯领域层（`api/common`、`core`）同样严禁 `//?`。37 个纯共享门面与 28 个共享薄基类（共 65 个文件）已迁入 `minecraft/src/bridge/java`（保持原 `gregtech.*` 包路径）：`GTBlockEntity` 统一承接方块实体声明式能力托管并配合 1.21.1 `NeoContent.capabilities` 批量注册，`GTItem`/`GTBlockItem` 通过 `createFluidHandler` 收口物品流体能力，`AdjacentCapabilityCache` 迁入 `src/bridge`，使 `minecraft/src/main/java` 中的 `capability-api` 归零（`0` 块）；业务层与游戏侧 API 均已完成常规 `//?` 清理（`api/minecraft/src` 待清理为 `0`，`minecraft/src/main/java` 仅保留 1 处受 parity 裁决门槛约束的显式分支 `SmeltingCrucibleBlock` L191-195，其余全部属于方案 A 永久地板）。
 - **删除旧节点路径**：迁移到共享路径后必须删除 `1.20.1-forge` / `1.21.1-neoforge` 的旧节点实现，不只改调用点。
 - **禁止过渡包装**：不为保留历史分叉新增纯转发层、静态谓词或节点包装类。
 - **最小 `//?` 门槛**：仅当同时满足以下四条时，才允许在共享源码中保留最小 `//?` 分支：
@@ -33,7 +33,7 @@ GT6CE 在同一仓库内维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台
   3. 已排除自身注册顺序、初始化顺序、缓存、包装层或重复注册引入的伪差异；
   4. 分支语义清晰、结构完整、两侧等价，且通过双平台编译与验证。
 
-**节点专属旧存档迁移例外**：仅对单一版本旧存档有意义的迁移类（如 `MissingStoneMappings`、旧方块实体/木头别名迁移）留在对应节点目录并注明迁移范围，不强行搬入共享输入。
+**节点专属旧存档迁移例外**：仅对单一版本旧存档有意义的迁移类（如 Forge 侧 `MissingStoneMappings`、`OreBlockEntity`，NeoForge 侧 `RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`）留在对应节点目录并注明迁移范围，不强行搬入共享输入。
 
 ## 行为差异与代码差异的边界
 

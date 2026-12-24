@@ -28,7 +28,7 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 - **Origin（差异来源）**：`MC_VERSION` | `LOADER` | `SELF_DEFECT` | `COMPAT`
 - **Disposition（处置去向）**：`BASE_CLASS` | `REMOVE` | `FACADE` | `FOLLOW_BODY` | `FLOOR_KEEP`
 
-其中 `FLOOR_KEEP` 对应 [方案 A 永久地板](../../docs/architecture/stonecutter/design.md#方案-a-永久地板)（Capability API、纯 Loader 1:1 顶部 import——含 `items.*`、`fluids.*`、`energy.{IEnergyStorage,EnergyStorage,*}` 与 `capabilities.*`/`LazyOptional`——以及 `compat/`、`mixin/`、自定义配方序列化器/成分与旧存档迁移），与 `Actionable Backlog` 分离统计，避免把永久边界计入待清理负债。
+其中 `FLOOR_KEEP` 对应 [方案 A 永久地板](../../docs/architecture/stonecutter/design.md#方案-a-永久地板)：Capability API、纯 Loader 1:1 顶部 `import`（由 `FLOOR_LOADER_TYPE_RE` 精确限定为 `fluids.{FluidStack,FluidType,FluidUtil,FluidTank,capability.{IFluidHandler,IFluidHandlerItem,templates.FluidTank,*},*}`、`items.{IItemHandler,IItemHandlerModifiable,ItemStackHandler,ItemHandlerHelper,SlotItemHandler,wrapper.{InvWrapper,RangedWrapper},*}`、`energy.{IEnergyStorage,EnergyStorage,*}` 与 `capabilities.*` / `common.capabilities.*` / `common.util.LazyOptional`），以及 `compat/`、`mixin/`、自定义配方序列化器/成分与旧存档迁移；与 `Actionable Backlog` 分离统计，避免把永久边界计入待清理负债。
 
 ## 硬违规与确定性反模式清单
 
@@ -89,19 +89,20 @@ python -I tools/validation/route.py check
 - **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单（JSON 同时包含 Wave 1a `BlockEntity` 父类分布与节点子类检查）。
 - **硬违规**：按上表 13 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
 
-## 当前扫描基线（Stage 2）
+## 当前扫描基线（Stage 3）
 
-以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（`GTBlockEntity` 声明式能力托管与 NeoForge 统一注册完成后）：
+以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（业务层 `//?` 收敛、37 个共享门面与 28 个共享薄基类落位 `src/bridge`、单节点旧存档迁移下沉及 `AddonRecipes` 下推完成后）：
 
 | 源根 | Java 文件 | 含 `//?` 文件 | `//?` 总块数 | Actionable | Floor |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `minecraft/src/main` | 1484 | 339 | 475 | 115 | 360 |
-| `minecraft/src/bridge` | 39 | 39 | 137 | 127 | 10 |
-| `api/minecraft/src` | 49 | 8 | 11 | 3 | 8 |
-| **合计** | **1572** | **386** | **623** | **245** | **378** |
+| `minecraft/src/main` | 1482 | 271 | 329 | 1 | 328 |
+| `minecraft/src/bridge` | 65 | 65 | 239 | 211 | 28 |
+| `api/minecraft/src` | 49 | 8 | 8 | 0 | 8 |
+| **合计** | **1596** | **344** | **576** | **212** | **364** |
 
-- **闭环与违规**：双侧 `576` / 单侧 `47` / 双空 `0` / 嵌套 `0`；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
-- **禁入 `//?` 根目录**：`1.20.1-forge`（`51` 文件）、`1.21.1-neoforge`（`42` 文件）、`core`（`588` 文件）、`api/common`（`162` 文件）均为 `0` 违规。
-- **`capability-api` 分布**：全仓共 `12` 块（`minecraft/src/main` 中方块实体 `capability-api` 为 `0`；仅 `3` 个非方块实体 `src/main` 文件共 `8` 块：`PortableFluidContainerItem` `2`、`WoodenBucketItem` `1`、`AdjacentCapabilityCache` `5`，外加 `src/bridge` 中的 `BlockCapabilities` `2` 与 `GTBlockEntity` `2`）。
+- **闭环与违规**：双侧 `543` / 单侧 `33` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `24`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
+- **禁入 `//?` 根目录**：`1.20.1-forge`（`52` 文件）、`1.21.1-neoforge`（`44` 文件）、`core`（`588` 文件）、`api/common`（`162` 文件）均为 `0` 违规。
+- **`capability-api` 分布**：`minecraft/src/main` 已归零（`0` 块）；全仓共 `11` 块，全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `5`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
+- **业务层与游戏侧 API 剩余待清理**：`api/minecraft/src` 待清理为 `0`（`AddonRecipes` 已下推至 `AddonPlatform` SPI）；`minecraft/src/main` 仅余 `1` 块（`SmeltingCrucibleBlock` L191-195，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径）。
 
 跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。
