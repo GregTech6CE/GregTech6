@@ -31,6 +31,16 @@ public final class StackCompat {
 //?}
     }
 
+    /** Stable hash matching {@link ItemStack#matches(ItemStack, ItemStack)} across 1.20.1 / 1.21.1. */
+    public static int hashItem(ItemStack stack) {
+//? if >=1.21.1 {
+        /*int hash = ItemStack.hashItemAndComponents(stack);
+        return 31 * hash + stack.getCount();
+*///?} else {
+        return java.util.Objects.hash(stack.getItem(), stack.getCount(), stack.getTag());
+//?}
+    }
+
     /**
      * Whether {@code into} may absorb {@code from} in an item handler. 1.20.1 asks the item-handler
      * helper (item, share tags and stackability); 1.21.1 compares whole component stacks.

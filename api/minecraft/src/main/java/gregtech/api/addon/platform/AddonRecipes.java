@@ -491,11 +491,7 @@ public final class AddonRecipes {
         private static boolean sameFluids(FluidStack[] left, FluidStack[] right) {
             if (left.length != right.length) return false;
             for (int i = 0; i < left.length; i++) {
-//? if >=1.21.1 {
-                /*if (!FluidStack.matches(left[i], right[i])) return false;
-*///?} else {
-                if (!left[i].isFluidStackIdentical(right[i])) return false;
-//?}
+                if (!AddonPlatform.get().fluidMatches(left[i], right[i])) return false;
             }
             return true;
         }
@@ -509,12 +505,7 @@ public final class AddonRecipes {
         }
 
         private static int itemHash(ItemStack stack) {
-//? if >=1.21.1 {
-            /*int hash = ItemStack.hashItemAndComponents(stack);
-            return 31 * hash + stack.getCount();
-*///?} else {
-            return Objects.hash(stack.getItem(), stack.getCount(), stack.getTag());
-//?}
+            return AddonPlatform.get().hashItemStack(stack);
         }
 
         private static int hashFluids(FluidStack[] stacks) {
@@ -526,14 +517,7 @@ public final class AddonRecipes {
         }
 
         private static int fluidHash(FluidStack stack) {
-//? if >=1.21.1 {
-            /*int hash = FluidStack.hashFluidAndComponents(stack);
-            return 31 * hash + stack.getAmount();
-*///?} else {
-            int hash = 31 * stack.getFluid().hashCode()
-                    + (stack.getTag() == null ? 0 : stack.getTag().hashCode());
-            return 31 * hash + stack.getAmount();
-//?}
+            return AddonPlatform.get().hashFluidStack(stack);
         }
 
         @Override public String toString() {

@@ -782,8 +782,8 @@ def norm_loader_pkg(text: str) -> str:
 
 FLOOR_LOADER_TYPE_RE = re.compile(
     r"(?:net\.neoforged\.neoforge|net\.minecraftforge)\.(?:"
-    r"fluids\.(?:FluidStack|FluidType|FluidUtil|capability\.IFluidHandler|capability\.IFluidHandlerItem|FluidTank|\*)"
-    r"|items\.(?:IItemHandler|IItemHandlerModifiable|ItemStackHandler|ItemHandlerHelper|SlotItemHandler|wrapper\.InvWrapper|\*)"
+    r"fluids\.(?:FluidStack|FluidType|FluidUtil|capability\.(?:IFluidHandler|IFluidHandlerItem|templates\.FluidTank|\*)|FluidTank|\*)"
+    r"|items\.(?:IItemHandler|IItemHandlerModifiable|ItemStackHandler|ItemHandlerHelper|SlotItemHandler|wrapper\.(?:InvWrapper|RangedWrapper)|\*)"
     r"|energy\.(?:IEnergyStorage|EnergyStorage|\*)"
     r"|capabilities\.\w+|common\.capabilities\.\w+|common\.util\.LazyOptional"
     r")"

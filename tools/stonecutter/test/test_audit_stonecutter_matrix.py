@@ -890,6 +890,90 @@ public class EnergySample {}
         )
         self.assertEqual(report["violations"]["total"], 0)
 
+    def test_floor_loader_import_templates_wrappers_and_non_floor_exclusions(self) -> None:
+        floor_cases = [
+            (
+                "FluidTankTemplateSample.java",
+                """package gregtech.content.blockentity.machine;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+*///?} else {
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+//?}
+public class FluidTankTemplateSample {}
+""",
+            ),
+            (
+                "RangedWrapperSample.java",
+                """package gregtech.content.blockentity.tool;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.items.wrapper.RangedWrapper;
+*///?} else {
+import net.minecraftforge.items.wrapper.RangedWrapper;
+//?}
+public class RangedWrapperSample {}
+""",
+            ),
+            (
+                "FluidCapabilityWildcardSample.java",
+                """package gregtech.content.blockentity.tool;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.capability.*;
+*///?} else {
+import net.minecraftforge.fluids.capability.*;
+//?}
+public class FluidCapabilityWildcardSample {}
+""",
+            ),
+        ]
+        for filename, src in floor_cases:
+            with self.subTest(case=filename):
+                report = self._audit_single(
+                    f"minecraft/src/main/java/gregtech/example/{filename}",
+                    src,
+                )
+                self.assertEqual(len(report["blocks"]), 1)
+                blk = report["blocks"][0]
+                self.assertEqual(
+                    (blk["origin"], blk["disposition"], blk["wave"], blk["reason"]),
+                    ("LOADER", "FLOOR_KEEP", "Floor", "pure-loader-1to1-import"),
+                )
+                self.assertEqual(report["violations"]["total"], 0)
+
+        actionable_cases = [
+            (
+                "FluidInteractionRegistrySample.java",
+                """package gregtech.content.block;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
+*///?} else {
+import net.minecraftforge.fluids.FluidInteractionRegistry;
+//?}
+public class FluidInteractionRegistrySample {}
+""",
+            ),
+            (
+                "PlantableSample.java",
+                """package gregtech.content.block;
+//? if <1.21.1 {
+import net.minecraftforge.common.IPlantable;
+//?}
+public class PlantableSample {}
+""",
+            ),
+        ]
+        for filename, src in actionable_cases:
+            with self.subTest(case=filename):
+                report = self._audit_single(
+                    f"minecraft/src/main/java/gregtech/example/{filename}",
+                    src,
+                )
+                self.assertEqual(len(report["blocks"]), 1)
+                blk = report["blocks"][0]
+                self.assertNotEqual(blk["disposition"], "FLOOR_KEEP")
+                self.assertNotEqual(blk["wave"], "Floor")
+                self.assertEqual(report["violations"]["total"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
