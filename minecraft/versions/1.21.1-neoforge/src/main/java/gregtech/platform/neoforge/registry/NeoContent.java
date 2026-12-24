@@ -7,6 +7,7 @@ import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
 import gregtech.network.MachinePayloads;
 import gregtech.network.PacketTransport;
+import gregtech.platform.ModBus;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
@@ -58,12 +59,13 @@ public final class NeoContent implements PlatformBootstrap {
     }
 
     @Override
-    public void submit(IEventBus bus) {
-        GTEnchantmentEffectTypes.submit(bus);
-        GTFluidComponents.TYPES.register(bus);
-        NeoRecipeSerializers.submit(bus);
-        bus.addListener(MachinePayloads::register);
-        bus.addListener(NeoContent::capabilities);
+    public void submit(ModBus bus) {
+        IEventBus raw = bus.raw();
+        GTEnchantmentEffectTypes.submit(raw);
+        GTFluidComponents.TYPES.register(raw);
+        NeoRecipeSerializers.submit(raw);
+        raw.addListener(MachinePayloads::register);
+        raw.addListener(NeoContent::capabilities);
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

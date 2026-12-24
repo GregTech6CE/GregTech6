@@ -1,5 +1,6 @@
 package gregtech.content.registry;
 
+import gregtech.platform.ModBus;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -61,6 +62,10 @@ public final class DeferredRegistry<T> {
 
     public void register(IEventBus bus) {
         delegate.register(bus);
+    }
+
+    public void register(ModBus bus) {
+        delegate.register(bus.raw());
     }
 
     public static Binder binder(IEventBus bus) {

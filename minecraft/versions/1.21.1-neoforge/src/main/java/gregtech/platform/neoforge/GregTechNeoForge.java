@@ -3,6 +3,7 @@ package gregtech.platform.neoforge;
 import gregtech.bootstrap.GregTechBootstrap;
 import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.platform.ModBus;
 import gregtech.platform.neoforge.registry.NeoContent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -15,7 +16,7 @@ public final class GregTechNeoForge {
     public static final String NAMESPACE = GregTechIdentity.REGISTRY_NAMESPACE;
 
     public GregTechNeoForge(IEventBus modEventBus, ModContainer modContainer) {
-        GregTechBootstrap.start(modEventBus, new NeoContent(modContainer));
+        GregTechBootstrap.start(ModBus.of(modEventBus), new NeoContent(modContainer));
         if (FMLLoader.getDist().isClient()) GuideMeBridge.registerClient();
     }
 }
