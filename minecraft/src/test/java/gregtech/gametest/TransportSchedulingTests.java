@@ -24,6 +24,7 @@ import gregtech.content.transport.energy.ElectricNetwork;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.content.transport.pipe.fluid.FluidPipeNetworks;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.stack.NbtCompat;
@@ -105,6 +106,60 @@ public final class TransportSchedulingTests {
                     "reconnecting rebuilds the component");
             finish(helper);
         });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void unsupportedEnergyIsRejectedBeforeTransfer(GameTestHelper helper) {
+        // Deliberately accept every type so a device-specific EU filter cannot mask a missing host check.
+        class Probe extends AddonEnergyPort {
+            int typeChecks;
+
+            Probe() { super(BlockPos.ZERO, 32); }
+
+            @Override
+            public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
+                typeChecks++;
+                return true;
+            }
+        }
+        class NativeProbe extends Probe implements IEnergyBlock {}
+
+        // Native overrides such as relays can bypass the default packet gate.
+        var forwarding = new NativeProbe() {
+            @Override
+            public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
+                throw new AssertionError("unsupported injection was forwarded");
+            }
+
+            @Override
+            public long doEnergyExtraction(EnergyType type, Direction side, long size, long amount, boolean execute) {
+                throw new AssertionError("unsupported extraction was forwarded");
+            }
+        };
+        for (var type : new EnergyType[] {EnergyType.of("Custom"), null}) {
+            helper.assertTrue(AddonEnergy.inject(forwarding, type, Direction.UP, 32, 1, true) == 0
+                            && AddonEnergy.extract(forwarding, type, Direction.UP, 32, 1, true) == 0,
+                    "the addon helper must reject unsupported types before native dispatch");
+        }
+
+        for (var port : new Probe[] {new Probe(), new NativeProbe()}) {
+            for (var type : new EnergyType[] {EnergyType.of("Custom"), null}) {
+                for (boolean execute : new boolean[] {false, true}) {
+                    helper.assertTrue(port.doEnergyInjection(type, null, 1, 1, execute) == 0,
+                            "an unsupported packet must not be consumed as undervoltage");
+                    helper.assertTrue(port.doEnergyExtraction(type, null, 32, 1, execute) == 0,
+                            "unsupported extraction reached the endpoint");
+                    helper.assertTrue(AddonEnergy.inject(port, type, null, 32, 1, execute) == 0
+                                    && AddonEnergy.extract(port, type, null, 32, 1, execute) == 0,
+                            "the addon helper must reject unsupported types in both directions");
+                }
+            }
+            helper.assertTrue(port.typeChecks == 0, "the host must reject unsupported types before device queries");
+            helper.assertTrue(port.doEnergyInjection(EnergyType.EU, null, 32, 1, true) == 1
+                            && port.doEnergyExtraction(EnergyType.EU, null, 32, 1, true) == 1,
+                    "a null side remains valid for unsided EU transfers");
+        }
+        finish(helper);
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)

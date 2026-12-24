@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Tag definitions from GT6 {@code gregapi.data.TD}.
@@ -125,9 +126,15 @@ public class GregTechTags {
             return type;
         }
 
-        /** Original GT6 id used by saved settings and translation keys, not the short packet unit. */
-        public static String id(EnergyType type) {
-            return TAGS.get(type).getId();
+        /** A custom API name alone does not register a GT energy type. */
+        public static boolean isKnown(@Nullable EnergyType type) {
+            return TAGS.containsKey(type);
+        }
+
+        /** Original GT6 id for saved settings and translation keys, or null for an unregistered type. */
+        public static @Nullable String id(@Nullable EnergyType type) {
+            Tag tag = TAGS.get(type);
+            return tag == null ? null : tag.getId();
         }
 
         public static final EnergyType ELECTRICITY =
@@ -249,7 +256,7 @@ public class GregTechTags {
             }
             String key = id.toUpperCase(java.util.Locale.ROOT);
             for (EnergyType type : ALL) {
-                if (id(type).equals(key)) return type;
+                if (key.equals(id(type))) return type;
             }
             return null;
         }

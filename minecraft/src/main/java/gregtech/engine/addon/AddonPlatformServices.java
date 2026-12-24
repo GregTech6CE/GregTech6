@@ -9,6 +9,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
@@ -158,17 +159,21 @@ public final class AddonPlatformServices extends AddonPlatform {
     @Override
     public long inject(
             EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
-        if (block instanceof IEnergyBlock nativeBlock)
+        if (block instanceof IEnergyBlock nativeBlock) {
+            if (!GregTechTags.Energy.isKnown(energy)) return 0;
             return nativeBlock.doEnergyInjection(energy, side, size, amount, execute);
-        return EnergyBlockDefaults.doEnergyInjection(block, EnergyType.known(energy), side, size, amount, execute);
+        }
+        return EnergyBlockDefaults.doEnergyInjection(block, energy, side, size, amount, execute);
     }
 
     @Override
     public long extract(
             EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
-        if (block instanceof IEnergyBlock nativeBlock)
+        if (block instanceof IEnergyBlock nativeBlock) {
+            if (!GregTechTags.Energy.isKnown(energy)) return 0;
             return nativeBlock.doEnergyExtraction(energy, side, size, amount, execute);
-        return EnergyBlockDefaults.doEnergyExtraction(block, EnergyType.known(energy), side, size, amount, execute);
+        }
+        return EnergyBlockDefaults.doEnergyExtraction(block, energy, side, size, amount, execute);
     }
 
     @Override

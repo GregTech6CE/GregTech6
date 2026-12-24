@@ -2,6 +2,7 @@ package gregtech.content.blockentity;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.content.data.GregTechTags;
 import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.IEnergyBlock;
 import javax.annotation.Nullable;
@@ -116,11 +117,13 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     @Override
     public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!GregTechTags.Energy.isKnown(type)) return 0;
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.doEnergyInjection(type, recipientSide, size, amount, execute));
     }
 
     @Override
     public long doEnergyExtraction(EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!GregTechTags.Energy.isKnown(type)) return 0;
         return forwardEnergy(side, 0L, (recipient, recipientSide) -> recipient.doEnergyExtraction(type, recipientSide, size, amount, execute));
     }
 

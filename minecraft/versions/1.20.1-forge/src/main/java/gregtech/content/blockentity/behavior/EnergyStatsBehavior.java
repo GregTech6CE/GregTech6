@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.behavior;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.content.data.GregTechTags;
 import java.util.List;
 
 /** Input/output rate limits (GT6 {@code TE_Behavior_Energy_Stats}). */
@@ -23,7 +24,7 @@ public final class EnergyStatsBehavior {
     }
 
     public boolean isType(EnergyType energyType) {
-        return type == energyType;
+        return GregTechTags.Energy.isKnown(energyType) && energyType.equals(type);
     }
 
     public long sizeMin(EnergyType energyType) {

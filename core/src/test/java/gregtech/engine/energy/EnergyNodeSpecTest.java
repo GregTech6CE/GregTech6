@@ -6,6 +6,7 @@ import static gregtech.content.data.GregTechTags.Energy.RF;
 import static gregtech.content.data.GregTechTags.Energy.RU;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,9 +38,19 @@ final class EnergyNodeSpecTest {
         assertSame(EnergyType.EU, GregTechTags.Energy.byId("energy.electricity"));
         assertEquals("EU", GregTechTags.allTags().get("ELECTRICITY").getShortName());
         for (EnergyType type : GregTechTags.Energy.ALL) {
+            assertTrue(GregTechTags.Energy.isKnown(type));
             assertSame(EnergyType.known(type.name()), type);
             assertSame(type, GregTechTags.Energy.byId(GregTechTags.Energy.id(type)));
         }
+    }
+
+    @Test
+    void customNamesDoNotCreateHostEnergyTags() {
+        var custom = EnergyType.of("Custom");
+        assertFalse(GregTechTags.Energy.isKnown(custom));
+        assertNull(GregTechTags.Energy.id(custom));
+        assertFalse(GregTechTags.Energy.isKnown(null));
+        assertNull(GregTechTags.Energy.id(null));
     }
 
     @Test

@@ -28,7 +28,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
 
     @Override
     public boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
-        return type != null && !emitting;
+        return !emitting && GregTechTags.Energy.isKnown(type);
     }
 
     @Override
