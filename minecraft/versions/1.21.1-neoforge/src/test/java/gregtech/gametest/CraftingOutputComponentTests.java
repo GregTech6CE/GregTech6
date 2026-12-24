@@ -13,6 +13,8 @@ import gregtech.content.recipe.ElectricToolModularRecipe;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
 import gregtech.content.recipe.FormConversionCraftingRecipe;
 import gregtech.content.recipe.FormConversionRules;
+import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.content.recipe.RuntimeRecipeBatch;
 import gregtech.content.recipe.RuntimeRecipeLifecycle;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
@@ -103,8 +105,8 @@ public final class CraftingOutputComponentTests {
         var access = helper.getLevel().registryAccess();
         var first = new ArrayList<RecipeHolder<?>>();
         var second = new ArrayList<RecipeHolder<?>>();
-        RuntimeRecipeLifecycle.contributeAll(first, access);
-        RuntimeRecipeLifecycle.contributeAll(second, access);
+        RuntimeRecipeLifecycle.contributeAll(RuntimeRecipeBatch.of(RecipeLookupCompat.MutableBatch.of(first)), access);
+        RuntimeRecipeLifecycle.contributeAll(RuntimeRecipeBatch.of(RecipeLookupCompat.MutableBatch.of(second)), access);
         var firstById = indexById(first);
         var secondById = indexById(second);
         helper.assertTrue(

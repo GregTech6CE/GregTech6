@@ -1,5 +1,6 @@
 package gregtech.mixin;
 
+import gregtech.content.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.FormConversionRecipeBook;
 import net.minecraft.recipebook.ServerPlaceRecipe;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,7 @@ public abstract class FormConversionServerPlaceMixin {
     private void gregtech$placeForm(ServerPlaceRecipe<?> target, int width, int height, int resultSlot,
             net.minecraft.world.item.crafting.Recipe<?> recipe, Iterator<Integer> inputs, int count) {
 //?}
-        FormConversionRecipeBook.place(target, width, height, resultSlot, recipe, inputs, count);
+        CraftingRecipeCompat.placeRecipeWithFixedOffset(
+                target, width, height, resultSlot, recipe, inputs, count, FormConversionRecipeBook::fixedOffset);
     }
 }

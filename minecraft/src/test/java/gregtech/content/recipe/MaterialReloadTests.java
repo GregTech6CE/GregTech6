@@ -555,7 +555,7 @@ public final class MaterialReloadTests {
         var liveCopy = CraftingRecipeCompat.newScratchRecipeManager(access);
         liveCopy.replaceRecipes(live.getRecipes());
         helper.assertTrue(
-                CraftingRecipeCompat.dedupRecipes(liveCopy, access) == 0,
+                RuntimeRecipeLifecycle.dedupRecipes(liveCopy, access) == 0,
                 "published recipe table has no remaining covered source rows after pre-commit dedup");
 
         var scratch = CraftingRecipeCompat.newScratchRecipeManager(access);
@@ -564,59 +564,51 @@ public final class MaterialReloadTests {
         var canonicalId = ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_sizes/test_precommit_canonical");
         var stoneInput = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STONE));
         var gravelInput = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.GRAVEL));
-//? if >=1.21.1 {
-        /*var batch = new ArrayList<net.minecraft.world.item.crafting.RecipeHolder<?>>();
-        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+        var batch = RecipeLookupCompat.MutableBatch.empty();
+        batch.add(
                 sharedId,
-                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.IRON_INGOT), stoneInput)));
-        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                RecipeLookupCompat.shapeless(
+                        sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.IRON_INGOT), stoneInput));
+        batch.add(
                 sharedId,
-                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.GOLD_INGOT), stoneInput)));
-        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                RecipeLookupCompat.shapeless(
+                        sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.GOLD_INGOT), stoneInput));
+        batch.add(
                 coveredSourceId,
-                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput)));
-        batch.add(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                RecipeLookupCompat.shapeless(
+                        coveredSourceId,
+                        "gt.test",
+                        CraftingBookCategory.MISC,
+                        new ItemStack(Items.COPPER_INGOT),
+                        gravelInput));
+        batch.add(
                 canonicalId,
-                new ShapelessRecipe("gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput)));
-        CraftingRecipeCompat.replaceDeduped(scratch, batch, access);
-        var winner = scratch.byKey(sharedId).map(holder -> holder.value()).orElse(null);
+                RecipeLookupCompat.shapeless(
+                        canonicalId,
+                        "gt.test",
+                        CraftingBookCategory.MISC,
+                        new ItemStack(Items.COPPER_INGOT),
+                        gravelInput));
+        RuntimeRecipeLifecycle.replaceDeduped(scratch, batch, access);
+        var winner = RecipeLookupCompat.byKey(scratch, sharedId);
         helper.assertTrue(
                 winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
                 "first entry wins duplicate ID before commit");
-        helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
-        helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
+        helper.assertTrue(
+                RecipeLookupCompat.byKey(scratch, coveredSourceId) == null,
+                "covered hand/pipe source row removed before commit");
+        helper.assertTrue(
+                RecipeLookupCompat.byKey(scratch, canonicalId) != null,
+                "canonical pipe_sizes row kept before commit");
 
         var disabledScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
-        CraftingRecipeCompat.replaceDeduped(disabledScratch, batch, access, id -> !id.equals(canonicalId));
-        helper.assertTrue(disabledScratch.byKey(canonicalId).isEmpty(), "disabled canonical pipe_sizes row is filtered out");
+        RuntimeRecipeLifecycle.replaceDeduped(disabledScratch, batch, access, id -> !id.equals(canonicalId));
         helper.assertTrue(
-                disabledScratch.byKey(coveredSourceId).isPresent(),
+                RecipeLookupCompat.byKey(disabledScratch, canonicalId) == null,
+                "disabled canonical pipe_sizes row is filtered out");
+        helper.assertTrue(
+                RecipeLookupCompat.byKey(disabledScratch, coveredSourceId) != null,
                 "fallback hand/pipe unpack row stays available when canonical pipe_sizes row is disabled");
-*///?} else {
-        var batch = new ArrayList<net.minecraft.world.item.crafting.Recipe<?>>();
-        batch.add(new ShapelessRecipe(
-                sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.IRON_INGOT), stoneInput));
-        batch.add(new ShapelessRecipe(
-                sharedId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.GOLD_INGOT), stoneInput));
-        batch.add(new ShapelessRecipe(
-                coveredSourceId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
-        batch.add(new ShapelessRecipe(
-                canonicalId, "gt.test", CraftingBookCategory.MISC, new ItemStack(Items.COPPER_INGOT), gravelInput));
-        CraftingRecipeCompat.replaceDeduped(scratch, batch, access);
-        var winner = scratch.byKey(sharedId).orElse(null);
-        helper.assertTrue(
-                winner != null && winner.getResultItem(access).is(Items.IRON_INGOT),
-                "first entry wins duplicate ID before commit");
-        helper.assertTrue(scratch.byKey(coveredSourceId).isEmpty(), "covered hand/pipe source row removed before commit");
-        helper.assertTrue(scratch.byKey(canonicalId).isPresent(), "canonical pipe_sizes row kept before commit");
-
-        var disabledScratch = CraftingRecipeCompat.newScratchRecipeManager(access);
-        CraftingRecipeCompat.replaceDeduped(disabledScratch, batch, access, id -> !id.equals(canonicalId));
-        helper.assertTrue(disabledScratch.byKey(canonicalId).isEmpty(), "disabled canonical pipe_sizes row is filtered out");
-        helper.assertTrue(
-                disabledScratch.byKey(coveredSourceId).isPresent(),
-                "fallback hand/pipe unpack row stays available when canonical pipe_sizes row is disabled");
-//?}
         helper.succeed();
     }
 

@@ -2,10 +2,14 @@ package gregtech.content.recipe;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
@@ -101,6 +105,85 @@ public final class RecipeLookupCompat {
             NonNullList<Ingredient> ingredients,
             ItemStack result) {
         return new ShapedRecipe(group, category, new ShapedRecipePattern(width, height, ingredients, Optional.empty()), result);
+    }
+
+    public static ShapedRecipe shapedFromPattern(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        var usedKey = new LinkedHashMap<Character, Ingredient>();
+        for (String row : pattern) {
+            for (int i = 0; i < row.length(); i++) {
+                char symbol = row.charAt(i);
+                if (symbol != ' ') usedKey.put(symbol, key.get(symbol));
+            }
+        }
+        return new ShapedRecipe(group, category, ShapedRecipePattern.of(usedKey, List.of(pattern)), output);
+    }
+
+    public static final class MutableBatch {
+        private final List<RecipeHolder<?>> raw;
+
+        private MutableBatch(List<RecipeHolder<?>> raw) {
+            this.raw = Objects.requireNonNull(raw, "raw");
+        }
+
+        public static MutableBatch empty() {
+            return new MutableBatch(new ArrayList<>());
+        }
+
+        public static MutableBatch fromManager(RecipeManager manager) {
+            return new MutableBatch(new ArrayList<>(manager.getRecipes()));
+        }
+
+        public static MutableBatch of(List<RecipeHolder<?>> raw) {
+            return new MutableBatch(raw);
+        }
+
+        public void add(ResourceLocation id, Recipe<?> recipe) {
+            raw.add(new RecipeHolder<>(id, recipe));
+        }
+
+        public int size() {
+            return raw.size();
+        }
+
+        public int removeIf(BiPredicate<ResourceLocation, Recipe<?>> predicate) {
+            int before = raw.size();
+            raw.removeIf(holder -> predicate.test(holder.id(), holder.value()));
+            return before - raw.size();
+        }
+
+        public List<RecipeEntry> entries() {
+            var list = new ArrayList<RecipeEntry>(raw.size());
+            for (var holder : raw) list.add(new RecipeEntry(holder));
+            return list;
+        }
+
+        public void replaceUnique(RecipeManager manager) {
+            Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(raw.size());
+            for (var holder : raw) unique.putIfAbsent(holder.id(), holder);
+            manager.replaceRecipes(unique.values());
+        }
+
+        public void replaceDeduped(
+                RecipeManager manager,
+                @Nullable Predicate<ResourceLocation> enabled,
+                Consumer<List<RecipeEntry>> postFilter) {
+            int size = raw.size();
+            var unique = new ArrayList<RecipeEntry>(size);
+            var seen = new HashSet<ResourceLocation>(Math.max(16, (int) (size / 0.75f) + 1));
+            for (var holder : raw) {
+                var id = holder.id();
+                if (enabled != null && !enabled.test(id)) continue;
+                if (seen.add(id)) unique.add(new RecipeEntry(holder));
+            }
+            postFilter.accept(unique);
+            RecipeLookupCompat.replaceUnique(manager, unique);
+        }
     }
 
     public static ShapelessRecipe shapeless(
@@ -322,6 +405,88 @@ public final class RecipeLookupCompat {
             NonNullList<Ingredient> ingredients,
             ItemStack result) {
         return new ShapedRecipe(id, group, category, width, height, ingredients, result);
+    }
+
+    public static ShapedRecipe shapedFromPattern(
+            ResourceLocation id,
+            String group,
+            CraftingBookCategory category,
+            ItemStack output,
+            String[] pattern,
+            Map<Character, Ingredient> key) {
+        int width = pattern[0].length();
+        int height = pattern.length;
+        NonNullList<Ingredient> grid = NonNullList.withSize(width * height, Ingredient.EMPTY);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                char symbol = pattern[y].charAt(x);
+                if (symbol == ' ') continue;
+                grid.set(x + y * width, key.get(symbol));
+            }
+        }
+        return new ShapedRecipe(id, group, category, width, height, grid, output);
+    }
+
+    public static final class MutableBatch {
+        private final List<Recipe<?>> raw;
+
+        private MutableBatch(List<Recipe<?>> raw) {
+            this.raw = Objects.requireNonNull(raw, "raw");
+        }
+
+        public static MutableBatch empty() {
+            return new MutableBatch(new ArrayList<>());
+        }
+
+        public static MutableBatch fromManager(RecipeManager manager) {
+            return new MutableBatch(new ArrayList<>(manager.getRecipes()));
+        }
+
+        public static MutableBatch of(List<Recipe<?>> raw) {
+            return new MutableBatch(raw);
+        }
+
+        public void add(ResourceLocation id, Recipe<?> recipe) {
+            raw.add(recipe);
+        }
+
+        public int size() {
+            return raw.size();
+        }
+
+        public int removeIf(BiPredicate<ResourceLocation, Recipe<?>> predicate) {
+            int before = raw.size();
+            raw.removeIf(recipe -> predicate.test(recipe.getId(), recipe));
+            return before - raw.size();
+        }
+
+        public List<RecipeEntry> entries() {
+            var list = new ArrayList<RecipeEntry>(raw.size());
+            for (var recipe : raw) list.add(new RecipeEntry(recipe));
+            return list;
+        }
+
+        public void replaceUnique(RecipeManager manager) {
+            Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(raw.size());
+            for (var recipe : raw) unique.putIfAbsent(recipe.getId(), recipe);
+            manager.replaceRecipes(unique.values());
+        }
+
+        public void replaceDeduped(
+                RecipeManager manager,
+                @Nullable Predicate<ResourceLocation> enabled,
+                Consumer<List<RecipeEntry>> postFilter) {
+            int size = raw.size();
+            var unique = new ArrayList<RecipeEntry>(size);
+            var seen = new HashSet<ResourceLocation>(Math.max(16, (int) (size / 0.75f) + 1));
+            for (var recipe : raw) {
+                var id = recipe.getId();
+                if (enabled != null && !enabled.test(id)) continue;
+                if (seen.add(id)) unique.add(new RecipeEntry(recipe));
+            }
+            postFilter.accept(unique);
+            RecipeLookupCompat.replaceUnique(manager, unique);
+        }
     }
 
     public static ShapelessRecipe shapeless(

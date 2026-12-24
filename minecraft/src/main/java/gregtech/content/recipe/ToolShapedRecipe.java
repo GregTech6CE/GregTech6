@@ -1,5 +1,8 @@
 package gregtech.content.recipe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.content.item.GTToolItem;
 import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
@@ -9,17 +12,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-*///?} else {
-import com.google.gson.JsonObject;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-//?}
 
 /** Normal shaped crafting, with usable GT tools returned with the specified GT6 durability cost. */
 public class ToolShapedRecipe extends GTShapedCraftingRecipe {
@@ -72,24 +64,28 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
     private static boolean coloredConstruction(ItemStack stack) {
         return stack.getItem() instanceof net.minecraft.world.item.BlockItem item
                 && (item.getBlock() instanceof gregtech.content.block.misc.FixedConstructionColor
-                    || item.getBlock().defaultBlockState().hasProperty(gregtech.content.block.misc.ColoredConstructionBlock.COLOR));
+                        || item.getBlock()
+                                .defaultBlockState()
+                                .hasProperty(gregtech.content.block.misc.ColoredConstructionBlock.COLOR));
     }
 
     private void displayConstructionColor() {
         if (constructionColor.isEmpty()) return;
         var dye = net.minecraft.world.item.DyeColor.byName(constructionColor, null);
-        if (dye == null) throw new IllegalArgumentException("Unknown construction color "+constructionColor);
+        if (dye == null) throw new IllegalArgumentException("Unknown construction color " + constructionColor);
         // Do not resolve tag ingredients here: recipe parsing precedes native tag binding.
         // Peeking at all getItems() arrays would cache empty screw tags for this reload.
         getIngredients().replaceAll(ingredient -> {
             var json = CraftingRecipeCompat.ingredientToJson(ingredient);
             if (!json.isJsonObject() || !json.getAsJsonObject().has("item")) return ingredient;
-            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(
-                    json.getAsJsonObject().get("item").getAsString()));
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.parse(
+                            json.getAsJsonObject().get("item").getAsString()));
             var sample = new ItemStack(item);
             return coloredConstruction(sample)
-                    ? Ingredient.of(gregtech.content.block.misc.ConcreteBlock.coloredItem(((net.minecraft.world.item.BlockItem) item).getBlock(),
-                    dye)) : ingredient;
+                    ? Ingredient.of(gregtech.content.block.misc.ConcreteBlock.coloredItem(
+                            ((net.minecraft.world.item.BlockItem) item).getBlock(), dye))
+                    : ingredient;
         });
     }
 
@@ -101,7 +97,8 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
             for (int i = 0; i < grid.size(); i++) {
                 if (coloredConstruction(grid.getItem(i))) {
                     color |= constructionColor.equals(
-                            gregtech.content.block.misc.ColoredConstructionBlock.itemColor(grid.getItem(i)).getName());
+                            gregtech.content.block.misc.ColoredConstructionBlock.itemColor(grid.getItem(i))
+                                    .getName());
                 }
             }
             if (!color) return false;
@@ -114,8 +111,10 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
         for (int slot = 0; slot < grid.size(); slot++) {
             var stack = grid.getItem(slot);
             if (!gregtech.content.item.behavior.BehaviorLighter.usableForCrafting(stack)) return false;
-            if (requireEmptyFluidContainers && gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)) return false;
-            if (requireEmptyFluidContainers && !StackCompat.fluidContained(stack).isEmpty()) return false;
+            if (requireEmptyFluidContainers && gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack))
+                return false;
+            if (requireEmptyFluidContainers
+                    && !StackCompat.fluidContained(stack).isEmpty()) return false;
             if ((stack.getItem() instanceof GTToolItem
                             || stack.getItem() instanceof gregtech.content.item.ElectricToolItem)
                     && !GTToolHelper.matchesTool(stack, GTToolHelper.getType(stack))) return false;
@@ -131,7 +130,8 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
                     for (int x = 0; x < grid.width(); x++) {
                         int dx = x - left, dy = y - top;
                         var ingredient = dx >= 0 && dy >= 0 && dx < getWidth() && dy < getHeight()
-                                ? getIngredients().get(dx + dy * getWidth()) : Ingredient.EMPTY;
+                                ? getIngredients().get(dx + dy * getWidth())
+                                : Ingredient.EMPTY;
                         if (!ingredient.test(grid.getItem(x + y * grid.width()))) {
                             ok = false;
                             break;
@@ -188,8 +188,8 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
                         for (int x = 0; x < grid.width(); x++) {
                             int dx = x - left, dy = y - top;
                             var ingredient = dx >= 0 && dy >= 0 && dx < getWidth() && dy < getHeight()
-                                    ? getIngredients().get((mirror == 1 ? getWidth() - 1 - dx : dx)
-                                            + dy * getWidth()) : Ingredient.EMPTY;
+                                    ? getIngredients().get((mirror == 1 ? getWidth() - 1 - dx : dx) + dy * getWidth())
+                                    : Ingredient.EMPTY;
                             int slot = x + y * grid.width();
                             mapped[slot] = ingredient;
                             if (!ingredient.test(grid.getItem(slot))) {
@@ -202,7 +202,8 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
                     for (int slot = 0; slot < mapped.length; slot++) {
                         var custom = CraftingRecipeCompat.customIngredientOf(mapped[slot]);
                         if (custom instanceof FiniteBottleFillingRecipe.ContainerIngredient) {
-                            remains.set(slot, FiniteBottleFillingRecipe.ContainerIngredient.drainOne(grid.getItem(slot)));
+                            remains.set(
+                                    slot, FiniteBottleFillingRecipe.ContainerIngredient.drainOne(grid.getItem(slot)));
                         } else if (custom instanceof QuarterFluidCraftingIngredient quarter) {
                             remains.set(slot, quarter.drainOne(grid.getItem(slot)));
                         }
@@ -227,64 +228,28 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
         return SERIALIZER;
     }
 
-//? if >=1.21.1 {
-    /*public static final MapCodec<ToolShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            RecipeSerializer.SHAPED_RECIPE.codec().forGetter((ToolShapedRecipe recipe) -> recipe),
-            Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter((ToolShapedRecipe recipe) -> recipe.allowMirror),
-            Codec.BOOL.optionalFieldOf("require_empty_fluid_containers",
-                    false).forGetter((ToolShapedRecipe recipe) -> recipe.requireEmptyFluidContainers),
-            Codec.STRING.optionalFieldOf("construction_color", "").forGetter((ToolShapedRecipe recipe) -> recipe.constructionColor)
-    ).apply(instance, ToolShapedRecipe::new));
+    private record Extra(boolean allowMirror, boolean requireEmptyFluidContainers, String constructionColor) {
+        private static final MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                        Codec.BOOL.optionalFieldOf("allow_mirror", false).forGetter(Extra::allowMirror),
+                        Codec.BOOL
+                                .optionalFieldOf("require_empty_fluid_containers", false)
+                                .forGetter(Extra::requireEmptyFluidContainers),
+                        Codec.STRING.optionalFieldOf("construction_color", "").forGetter(Extra::constructionColor))
+                .apply(instance, Extra::new));
+    }
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, ToolShapedRecipe> STREAM_CODEC = StreamCodec.of(
-            (buffer, recipe) -> {
-                ShapedRecipe.Serializer.STREAM_CODEC.encode(buffer, recipe);
-                buffer.writeBoolean(recipe.allowMirror);
-                buffer.writeBoolean(recipe.requireEmptyFluidContainers);
-                buffer.writeUtf(recipe.constructionColor);
+    public static final RecipeSerializer<ToolShapedRecipe> SERIALIZER = CraftingRecipeCompat.shapedSerializer(
+            Extra.CODEC,
+            recipe -> new Extra(recipe.allowMirror, recipe.requireEmptyFluidContainers, recipe.constructionColor),
+            (base, extra) -> new ToolShapedRecipe(
+                    base, extra.allowMirror(), extra.requireEmptyFluidContainers(), extra.constructionColor()),
+            (buffer, extra) -> {
+                buffer.writeBoolean(extra.allowMirror());
+                buffer.writeBoolean(extra.requireEmptyFluidContainers());
+                buffer.writeUtf(extra.constructionColor());
             },
-            buffer -> new ToolShapedRecipe(
-                    ShapedRecipe.Serializer.STREAM_CODEC.decode(buffer),
-                    buffer.readBoolean(),
-                    buffer.readBoolean(),
-                    buffer.readUtf(),
-                    false));
-
-    public static final RecipeSerializer<ToolShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
-        @Override
-        public MapCodec<ToolShapedRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ToolShapedRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
-    };
-*///?} else {
-    public static final RecipeSerializer<ToolShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
-        private final ShapedRecipe.Serializer vanilla = new ShapedRecipe.Serializer();
-
-        @Override
-        public ToolShapedRecipe fromJson(ResourceLocation id, JsonObject json) {
-            return new ToolShapedRecipe(vanilla.fromJson(id, json), json.has("allow_mirror") && json.get("allow_mirror").getAsBoolean(),
-                    json.has("require_empty_fluid_containers") && json.get("require_empty_fluid_containers").getAsBoolean(),
-                    json.has("construction_color") ? json.get("construction_color").getAsString() : "");
-        }
-
-        @Override
-        public ToolShapedRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buffer) {
-            return new ToolShapedRecipe(vanilla.fromNetwork(id, buffer), buffer.readBoolean(), buffer.readBoolean(),
-                    buffer.readUtf(), false); // The packet already contains the authoritative resolved ingredients.
-        }
-
-        @Override
-        public void toNetwork(FriendlyByteBuf buffer, ToolShapedRecipe recipe) {
-            vanilla.toNetwork(buffer, recipe);
-            buffer.writeBoolean(recipe.allowMirror);
-            buffer.writeBoolean(recipe.requireEmptyFluidContainers);
-            buffer.writeUtf(recipe.constructionColor);
-        }
-    };
-//?}
+            buffer -> new Extra(buffer.readBoolean(), buffer.readBoolean(), buffer.readUtf()),
+            // The packet already contains the authoritative resolved ingredients.
+            (base, extra) -> new ToolShapedRecipe(
+                    base, extra.allowMirror(), extra.requireEmptyFluidContainers(), extra.constructionColor(), false));
 }

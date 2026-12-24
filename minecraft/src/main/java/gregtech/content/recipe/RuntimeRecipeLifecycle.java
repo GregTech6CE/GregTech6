@@ -1,18 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.GregTechConfig;
 import gregtech.content.data.OriginalHandCraftingRows;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?} else {
-import net.minecraft.world.item.crafting.Recipe;
-//?}
+import org.jetbrains.annotations.Nullable;
 
 /** Shared runtime crafting recipe orchestration for {@link RecipePublication}. */
 public final class RuntimeRecipeLifecycle {
@@ -47,27 +41,39 @@ public final class RuntimeRecipeLifecycle {
         BedrockFlowerCraftingRecipeInjector.add(batch.sink());
     }
 
-//? if >=1.21.1 {
-    /*public static void contributeAll(List<RecipeHolder<?>> recipes, RegistryAccess access) {
-        contributeAll(RuntimeRecipeBatch.of(recipes), access);
+    public static int dedupRecipes(RecipeManager manager, RegistryAccess access) {
+        var deduped = RecipeLookupCompat.entries(manager);
+        int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                deduped,
+                access,
+                entry -> ((RecipeLookupCompat.RecipeEntry) entry).id(),
+                entry -> ((RecipeLookupCompat.RecipeEntry) entry).recipe());
+        if (duplicates > 0) RecipeLookupCompat.replaceUnique(manager, deduped);
+        return duplicates;
     }
 
-    // Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates.
-    public static void replaceGenerated(RecipeManager manager, Collection<RecipeHolder<?>> recipes) {
-        Map<ResourceLocation, RecipeHolder<?>> unique = new LinkedHashMap<>(recipes.size());
-        for (var holder : recipes) unique.putIfAbsent(holder.id(), holder);
-        manager.replaceRecipes(unique.values());
-    }
-*///?} else {
-    public static void contributeAll(List<Recipe<?>> recipes, RegistryAccess access) {
-        contributeAll(RuntimeRecipeBatch.of(recipes), access);
+    public static void replaceDeduped(
+            RecipeManager manager, RecipeLookupCompat.MutableBatch batch, RegistryAccess access) {
+        replaceDeduped(manager, batch, access, configuredEnabledFilter());
     }
 
-    /** Input rows precede generated rows. Existing data-pack IDs win instead of throwing duplicates. */
-    public static void replaceGenerated(RecipeManager manager, Collection<Recipe<?>> recipes) {
-        Map<ResourceLocation, Recipe<?>> unique = new LinkedHashMap<>(recipes.size());
-        for (var recipe : recipes) unique.putIfAbsent(recipe.getId(), recipe);
-        manager.replaceRecipes(unique.values());
+    static void replaceDeduped(
+            RecipeManager manager,
+            RecipeLookupCompat.MutableBatch batch,
+            RegistryAccess access,
+            @Nullable Predicate<ResourceLocation> enabled) {
+        batch.replaceDeduped(manager, enabled, entries -> {
+            int duplicates = FormConversionCraftingRecipeInjector.dedupGenerated(
+                    entries,
+                    access,
+                    entry -> ((RecipeLookupCompat.RecipeEntry) entry).id(),
+                    entry -> ((RecipeLookupCompat.RecipeEntry) entry).recipe());
+            RecipePublication.logDuplicates(duplicates);
+        });
     }
-//?}
+
+    private static @Nullable Predicate<ResourceLocation> configuredEnabledFilter() {
+        var disabled = GregTechConfig.disabledRecipes();
+        return disabled.isEmpty() ? null : id -> !disabled.contains(id.toString());
+    }
 }
