@@ -9,7 +9,6 @@ import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMaterialPiles;
-import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.stack.RegistryContext;
@@ -77,10 +76,6 @@ public final class MaterialFluidClientRegistration {
                     (Item) fluidItem);
         }
         FluidSpringClient.registerItemColors(colors);
-    }
-
-    public static void registerRenderers(ClientRegistrar.Renderers renderers) {
-        renderers.entity(GTProjectiles.MATERIAL_ARROW.get(), MaterialArrowRenderer::new);
     }
 
     public static void registerExtensions(ClientRegistrar.Extensions extensions) {

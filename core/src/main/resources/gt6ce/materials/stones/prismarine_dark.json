@@ -16,12 +16,10 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "plateGem",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "tools": {"types": 1, "speed": 4.0, "durability": 48, "quality": 1}

@@ -152,7 +152,7 @@ public final class CrucibleItemInput {
 
     /** Source MultiTileEntitySmeltery159-182 keeps raw-ore crushing separate, then admits every
      * positive component of ordinary item data. Use the actual composition (including overrides),
-     * not the nominal prefix amount: Empty ammunition still has a valid shaft or casing.
+     * not the nominal prefix amount.
      */
     private static void addMaterialForm(List<CrucibleMaterialStack> result, ItemStack stack, MaterialFormItem form) {
         if (form.getPrefix() == MaterialPrefix.oreRaw) {

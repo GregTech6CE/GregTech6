@@ -24,12 +24,10 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "tools": {"types": 2, "speed": 7.0, "durability": 96, "quality": 1},

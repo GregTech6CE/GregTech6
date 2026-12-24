@@ -1,7 +1,5 @@
 package gregtech.mixin;
 
-import gregtech.content.damage.MaterialProjectileDamageSource;
-import gregtech.engine.tool.MaterialEnchantmentStacks;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
@@ -14,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** GT6 weakness prevents Enderman teleportation, and Disjunction ammunition can apply it on first hit. */
+/** GT6 weakness prevents Enderman teleportation and allows projectile hits. */
 @Mixin(EnderMan.class)
 public abstract class EndermanEnchantmentMixin extends Monster {
     protected EndermanEnchantmentMixin(EntityType<? extends Monster> type, Level level) {
@@ -28,11 +26,9 @@ public abstract class EndermanEnchantmentMixin extends Monster {
     }
 
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true, require = 1)
-    private void gregtech$disjunctionProjectile(
+    private void gregtech$weaknessAllowsProjectileHits(
             DamageSource source, float damage, CallbackInfoReturnable<Boolean> result) {
-        if (!source.is(DamageTypeTags.IS_PROJECTILE)) return;
-        boolean disjunction = source instanceof MaterialProjectileDamageSource projectile
-                && MaterialEnchantmentStacks.level(projectile.ammunition(), "disjunction", level()) > 0;
-        if (disjunction || hasEffect(MobEffects.WEAKNESS)) result.setReturnValue(super.hurt(source, damage));
+        if (source.is(DamageTypeTags.IS_PROJECTILE) && hasEffect(MobEffects.WEAKNESS))
+            result.setReturnValue(super.hurt(source, damage));
     }
 }

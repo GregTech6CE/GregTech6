@@ -169,7 +169,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
                                     ? "technology/any_iron_raw_pickaxe_head"
                                     : "technology/any_iron_pickaxe_head",
                             id.toString());
-                if (form.prefix() == MaterialPrefix.stick || form.prefix() == MaterialPrefix.plateTiny) {
+                if (form.prefix() == MaterialPrefix.stick) {
                     var material = form.material().resolve();
                     boolean wood = gregtech.content.tool.OriginalToolMaterials.inFamily(material, "Wood")
                             || java.util.stream.Stream.of(
@@ -179,29 +179,15 @@ public final class MaterialTagPack extends BuiltInPackResources {
                                             MaterialGroups.WoodTreated)
                                     .flatMap(group -> MaterialGroups.members(group).stream())
                                     .anyMatch(member -> member.resolve() == material);
-                    boolean plastic = gregtech.content.tool.OriginalToolMaterials.inFamily(material, "Plastic");
-                    if (form.prefix() == MaterialPrefix.stick && wood)
+                    if (wood) {
                         add(tags, "gt6ce", "items", "ammunition/sticks_wood", id.toString());
-                    // Forge's wooden-rod convention (GT6 stickWood); sealed sticks keep their own identity.
-                    if (form.prefix() == MaterialPrefix.stick
-                            && wood
-                            && !material.getName().equals("WoodTreated"))
-                        addCommon(tags, "items", WOODEN_RODS, id.toString());
-                    if (form.prefix() == MaterialPrefix.stick && wood && item != Items.STICK)
-                        convertibleRods.add(id.toString());
-                    if (plastic)
-                        add(
-                                tags,
-                                "gt6ce",
-                                "items",
-                                form.prefix() == MaterialPrefix.stick
-                                        ? "ammunition/sticks_plastic"
-                                        : "ammunition/tiny_plastic_plates",
-                                id.toString());
+                        // Forge's wooden-rod convention (GT6 stickWood); sealed sticks keep their own identity.
+                        if (!material.getName().equals("WoodTreated"))
+                            addCommon(tags, "items", WOODEN_RODS, id.toString());
+                        if (item != Items.STICK) convertibleRods.add(id.toString());
+                    }
                 }
 
-                if (gregtech.content.recipe.MaterialArrowRules.isArrow(form.prefix(), form.material()))
-                    add(tags, "minecraft", "items", "arrows", id.toString());
                 // GT6's dye materials are the same sixteen colours as the vanilla dyes
                 // (LoaderOreDictReRegistrations: dust<Color> -> dyeMixable<Color> -> dye<Color>).
                 String dyeColor = dyeTagColor(form);
@@ -538,17 +524,6 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 .forEach((consumerId, values) -> result.put(
                         consumerId,
                         gson.toJson(Map.of("replace", false, "values", values)).getBytes(StandardCharsets.UTF_8)));
-        result.put(
-                ResourceLocation.parse(tagPath("gt6ce:tags/items/ammunition/feathers.json")),
-                gson.toJson(Map.of(
-                                "replace",
-                                false,
-                                "values",
-                                List.of(
-                                        "minecraft:feather",
-                                        Map.of("id", "#forge:feathers", "required", false),
-                                        Map.of("id", "#c:feathers", "required", false))))
-                        .getBytes(StandardCharsets.UTF_8));
         var index = new ResourcePrefixIndex();
         for (var id : result.keySet()) index.add(id);
         this.index = index;

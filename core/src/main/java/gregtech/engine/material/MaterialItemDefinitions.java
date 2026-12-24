@@ -119,14 +119,7 @@ public final class MaterialItemDefinitions {
                 MaterialPrefix.toolHeadRawSense,
                 MaterialPrefix.toolHeadPlow,
                 MaterialPrefix.toolHeadRawPlow,
-                MaterialPrefix.toolHeadBuzzSaw,
-                MaterialPrefix.toolHeadArrow,
-                MaterialPrefix.toolHeadRawArrow,
-                MaterialPrefix.arrowGtWood,
-                MaterialPrefix.arrowGtPlastic,
-                MaterialPrefix.bulletGtSmall,
-                MaterialPrefix.bulletGtMedium,
-                MaterialPrefix.bulletGtLarge);
+                MaterialPrefix.toolHeadBuzzSaw);
     }
 
     /**
@@ -272,7 +265,6 @@ public final class MaterialItemDefinitions {
         claimed.computeIfAbsent(material, ignored -> new HashMap<>()).put(prefix, itemId);
     }
 
-    /** Prefix validation keeps the original EMPTY container and ammunition forms. */
     private static boolean generates(MaterialPrefix prefix, GTMaterial material) {
         if (material.resolve() != material) return false;
         if (!prefix.isValidFor(material)) return false;

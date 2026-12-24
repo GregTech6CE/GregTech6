@@ -83,10 +83,8 @@ public final class ItemMaterialRegistry {
             var parts = MaterialChemistry.prefixMaterialWeights(material, prefix).stream()
                     .map(c -> MaterialComponent.of(c.material(), c.amount()))
                     .toList();
-            String producer = MaterialChemistry.isCompositeHead(prefix)
-                    ? "GT6 OP tool-head components"
-                    : "GT6 OP ammunition components";
             if (!parts.isEmpty()) {
+                String producer = "GT6 OP tool-head components";
                 ItemCompositionSource source = new ItemCompositionSource(
                         ItemCompositionSource.Kind.EXPLICIT,
                         "gt6ce:item-form/" + implementationId(item) + "/" + prefix.getName(),

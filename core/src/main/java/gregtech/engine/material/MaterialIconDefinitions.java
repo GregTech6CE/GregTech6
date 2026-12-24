@@ -15,7 +15,7 @@ public final class MaterialIconDefinitions {
     private MaterialIconDefinitions() {}
 
     public static MaterialTextureSet resolveTextureSet(GTMaterial material) {
-        // Original OreDictMaterial keeps EMPTY on SET_NONE (headless arrows/charged casings).
+        // Original OreDictMaterial keeps EMPTY on SET_NONE.
         if ("Empty".equals(material.getName())) return MaterialTextureSet.NONE;
         MaterialTextureSet set = material.getTextureSet();
         if (set != null) return set;

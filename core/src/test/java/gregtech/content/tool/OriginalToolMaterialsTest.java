@@ -1,8 +1,11 @@
 package gregtech.content.tool;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.material.GTValues;
+import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.ToolDefinition;
@@ -27,6 +30,24 @@ class OriginalToolMaterialsTest {
         }
         assertTrue(OriginalToolMaterials.acceptsHandle(
                 GTMaterialRegistry.get("Fireleaf"), GTMaterialRegistry.get("Blaze")));
+    }
+
+    @Test
+    void handDrillUsesOneScrewAndTwoBoltsWithoutAddingIritanium() {
+        MaterialTestFixture.ensureInitialized();
+        var drill = ToolDefinition.HAND_DRILL;
+        var rows = ManualToolRecipeCatalog.shaped(drill);
+        assertEquals(1, rows.size());
+        var row = rows.get(0);
+        assertEquals("  X/HYH/YH ", String.join("/", row.rows()));
+        assertEquals(MaterialPrefix.screw, row.forms().get('X'));
+        assertEquals(MaterialPrefix.bolt, row.forms().get('Y'));
+        assertEquals(GTValues.U9, row.forms().get('X').getMaterialWeight());
+        assertTrue(row.normalHandle());
+        assertTrue(OriginalToolMaterials.acceptsHead(drill, GTMaterialRegistry.get("Steel")));
+        var iritanium = GTMaterialRegistry.get("TitaniumIridium");
+        assertTrue(MaterialPrefix.screw.isValidFor(iritanium));
+        assertFalse(OriginalToolMaterials.acceptsHead(drill, iritanium));
     }
 
     @Test

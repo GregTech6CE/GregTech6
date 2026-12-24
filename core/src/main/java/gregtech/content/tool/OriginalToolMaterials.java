@@ -145,11 +145,11 @@ public final class OriginalToolMaterials {
         // Loader_Recipes_Woods uses each plank material, including generic Wood.
         if (type == ToolDefinition.ROLLING_PIN && material.has(MaterialProperty.WOOD)) return true;
         if (material.getToolTypes() < type.minToolTypes()) return false;
-        if (type.isGun() || type.isPocket())
+        if (type.isPocket())
             return !material.has(MaterialProperty.WOOD)
                     && !inFamily(material, "Rubber")
                     && !inFamily(material, "Plastic")
-                    && (!type.isPocket() || ElectricToolCatalog.validMaterial(material));
+                    && ElectricToolCatalog.validMaterial(material);
         // Loader_Tools excludes the generic Wood material; named woods still make soft hammers.
         if (type != ToolDefinition.BUILDER_WAND && name(material).equals("Wood")) return false;
         if (switch (type) {
@@ -178,7 +178,11 @@ public final class OriginalToolMaterials {
         if (type == ToolDefinition.MAGNIFYING_GLASS) return material.getToolTypes() >= 1;
         if (type == ToolDefinition.WRENCH || type == ToolDefinition.MONKEY_WRENCH)
             return material.getToolQuality() >= 1;
-        if (type == ToolDefinition.HAND_DRILL) return !soft(material) && material.getToolQuality() >= 2;
+        // Iritanium has screws and bolts but never supplied a hand-drill tip.
+        if (type == ToolDefinition.HAND_DRILL)
+            return !soft(material)
+                    && material.getToolQuality() >= 2
+                    && !name(material).equals("TitaniumIridium");
         if (type == ToolDefinition.FILE) return material.getToolQuality() <= 2;
         if (type == ToolDefinition.BUTCHERY_KNIFE
                 || type == ToolDefinition.WIRE_CUTTER

@@ -29,11 +29,9 @@ public final class GTToolItems {
         return registrar.item(
                 REGISTRY_NAMESPACE,
                 "tool_" + type.id(),
-                () -> type.definition().isGun()
-                        ? new gregtech.content.item.GunToolItem(new Item.Properties().stacksTo(1), type)
-                        : type.definition().isPocket()
-                                ? new gregtech.content.item.PocketToolItem(new Item.Properties().stacksTo(1), type)
-                                : new GTToolItem(new Item.Properties().stacksTo(1), type));
+                () -> type.definition().isPocket()
+                        ? new gregtech.content.item.PocketToolItem(new Item.Properties().stacksTo(1), type)
+                        : new GTToolItem(new Item.Properties().stacksTo(1), type));
     }
 
     public static Map<GTToolType, RegisteredItem<? extends GTToolItem>> all() {

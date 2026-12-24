@@ -83,9 +83,7 @@ public final class GregTechBootstrap {
         GTMenuTypes.submit(bus);
         GTCreativeTabs.TABS.register(bus);
         GTSounds.REGISTRY.register(bus);
-        DeferredRegistry.Binder binder = DeferredRegistry.binder(bus);
-        GTProjectiles.register(binder);
-        GTFeatures.register(binder);
+        GTFeatures.register(DeferredRegistry.binder(bus));
         platform.submit(bus);
         EventRegistrar.register(bus);
         bus.addListener((FMLCommonSetupEvent event) -> commonSetup(event, platform));
@@ -108,7 +106,6 @@ public final class GregTechBootstrap {
         logRegistration();
 
         event.enqueueWork(() -> {
-            GTProjectiles.registerDispensers();
             GTDungeonBlocks.registerPotPlants();
             platform.registerVanillaInteractions();
         });

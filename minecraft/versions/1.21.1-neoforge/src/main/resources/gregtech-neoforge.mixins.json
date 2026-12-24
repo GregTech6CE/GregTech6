@@ -36,7 +36,6 @@
     "GTStateTransitionsMixin",
     "LegacyConstructionStackMixin",
     "LevelChunkStructureWatchMixin",
-    "MaterialArrowEnchantmentMixin",
     "MaterialIngredientCandidatesMixin",
     "OreHostHardnessMixin",
     "OreHostToolSpeedMixin",

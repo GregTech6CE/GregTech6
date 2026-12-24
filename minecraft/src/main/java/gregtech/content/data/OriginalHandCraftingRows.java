@@ -268,7 +268,6 @@ public final class OriginalHandCraftingRows {
                     || material.resolve() != material
                     || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)) continue;
             for (String head : List.of(
-                    "Arrow",
                     "Saw",
                     "Chisel",
                     "Sword",

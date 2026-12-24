@@ -69,18 +69,6 @@ public class GregTechTags {
         public static final Tag HIDDEN = tag("HIDDEN", "Creative.HIDDEN", "NEI.HIDDEN");
     }
 
-    public static final class Projectiles {
-        private Projectiles() {}
-
-        public static final Tag ARROW = tag("ARROW", "Projectiles.ARROW", "PROJECTILES.ARROW");
-        public static final Tag BULLET_SMALL =
-                tag("BULLET_SMALL", "Projectiles.BULLET_SMALL", "PROJECTILES.BULLET_SMALL");
-        public static final Tag BULLET_MEDIUM =
-                tag("BULLET_MEDIUM", "Projectiles.BULLET_MEDIUM", "PROJECTILES.BULLET_MEDIUM");
-        public static final Tag BULLET_LARGE =
-                tag("BULLET_LARGE", "Projectiles.BULLET_LARGE", "PROJECTILES.BULLET_LARGE");
-    }
-
     public static final class Connectors {
         private Connectors() {}
 
@@ -307,7 +295,6 @@ public class GregTechTags {
         public static final Tag TOOL_ALIKE = tag("TOOL_ALIKE", "Prefix.TOOL_ALIKE", "PREFIX.TOOL_ALIKE");
         public static final Tag WEAPON_ALIKE = tag("WEAPON_ALIKE", "Prefix.WEAPON_ALIKE", "PREFIX.WEAPON_ALIKE");
         public static final Tag ARMOR_ALIKE = tag("ARMOR_ALIKE", "Prefix.ARMOR_ALIKE", "PREFIX.ARMOR_ALIKE");
-        public static final Tag AMMO_ALIKE = tag("AMMO_ALIKE", "Prefix.AMMO_ALIKE", "PREFIX.AMMO_ALIKE");
         public static final Tag RECYCLABLE = tag("RECYCLABLE", "Prefix.RECYCLABLE", "PREFIX.RECYCLABLE");
         public static final Tag SCANNABLE = tag("SCANNABLE", "Prefix.SCANNABLE", "PREFIX.SCANNABLE");
         public static final Tag BURNABLE = tag("BURNABLE", "Prefix.BURNABLE", "PREFIX.BURNABLE");
@@ -500,7 +487,6 @@ public class GregTechTags {
     public static void bootstrap() {
         // Nested holders populate REGISTRY lazily  - touch one field from each group.
         if (Creative.HIDDEN == null
-                || Projectiles.ARROW == null
                 || Connectors.PIPE_FLUID == null
                 || Energy.EU == null
                 || Energy.ALL.isEmpty()

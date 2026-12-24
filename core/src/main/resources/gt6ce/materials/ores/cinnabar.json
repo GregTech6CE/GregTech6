@@ -9,7 +9,7 @@
   "physical": {"meltingPointKelvin": 311, "boilingPointKelvin": 673, "density": 7.8003},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
-  "forms": ["ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "STICKS", "plateGem"],
   "composition": {
     "divider": 2,
     "parts": [

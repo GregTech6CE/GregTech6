@@ -31,7 +31,6 @@ import gregtech.engine.stack.EnchantmentCompat;
 import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.engine.tool.MaterialEnchantmentStacks;
 import gregtech.engine.tool.ToolRepairGuard;
 import gregtech.platform.Mc;
 import java.util.Map;
@@ -897,16 +896,11 @@ public final class ElectricToolModularTests {
                 "externally disenchanted powered tool must not regenerate material Sharpness on drain/recharge");
         golem.discard();
 
-        // Vanilla grindstone and GT grindstone guard must exclude electric tools and enchanted ammo.
         var chargedChainsaw = chainsawItem.assembledCharged(Materials.Steel, nicd);
-        var enchantedBullet = GTItems.getStack(MaterialPrefix.bulletGtSmall, Materials.Steel, 1);
-        MaterialEnchantmentStacks.applyAmmo(enchantedBullet, level);
         helper.assertTrue(
                 ToolRepairGuard.blocksDisenchant(chargedChainsaw)
-                        && ToolRepairGuard.blocksGrindstone(chargedChainsaw, ItemStack.EMPTY)
-                        && ToolRepairGuard.blocksDisenchant(enchantedBullet)
-                        && ToolRepairGuard.blocksGrindstone(enchantedBullet, ItemStack.EMPTY),
-                "grindstone and disenchant guards exclude both electric tools and material ammunition");
+                        && ToolRepairGuard.blocksGrindstone(chargedChainsaw, ItemStack.EMPTY),
+                "grindstone and disenchant guards exclude electric tools");
         helper.succeed();
     }
 

@@ -31,13 +31,11 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "RAILS",
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
-    "round",
-    "toolHeadArrow"
+    "round"
   ],
   "tools": {"types": 2, "speed": 4.0, "durability": 64, "quality": 0},
   "processes": {"oreProcessing": {"byproducts": ["Cobaltite", "Gold", "Nickel", "Malachite", "Arsenic"]}}

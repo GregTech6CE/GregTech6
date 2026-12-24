@@ -130,8 +130,6 @@ public final class ClayMoldRecipeRules {
             imprint(137, "all", "gt6ce:clay_ingot_mold", List.of(MOLD_SPEC), List.of(new Form("ingot", "Brick"))),
             single(138, "gt6ce:clay_plate_mold", "tag:forge:glass_panes"),
             single(139, "gt6ce:clay_plate_mold", "tag:minecraft:planks"),
-            single(140, "gt6ce:clay_arrow_mold", "item:minecraft:flint"),
-            single(141, "gt6ce:clay_arrow_mold", "item:minecraft:arrow"),
             single(142, "gt6ce:clay_sword_mold", "item:minecraft:wooden_sword"),
             single(143, "gt6ce:clay_pickaxe_mold", "item:minecraft:wooden_pickaxe"),
             single(144, "gt6ce:clay_shovel_mold", "item:minecraft:wooden_shovel"),
@@ -186,10 +184,6 @@ public final class ClayMoldRecipeRules {
             anyMaterial(195, "gt6ce:clay_screwdriver_mold", "toolHeadScrewdriver"),
             anyMaterial(196, "gt6ce:clay_chisel_mold", "toolHeadChisel"),
             anyMaterial(197, "gt6ce:clay_chisel_mold", "toolHeadRawChisel"),
-            anyMaterial(198, "gt6ce:clay_arrow_mold", "toolHeadArrow"),
-            anyMaterial(199, "gt6ce:clay_arrow_mold", "toolHeadRawArrow"),
-            anyMaterial(200, "gt6ce:clay_arrow_mold", "arrowGtWood"),
-            anyMaterial(201, "gt6ce:clay_arrow_mold", "arrowGtPlastic"),
             anyMaterial(202, "gt6ce:clay_hoe_mold", "toolHeadHoe"),
             anyMaterial(203, "gt6ce:clay_hoe_mold", "toolHeadRawHoe"),
             anyMaterial(204, "gt6ce:clay_sense_mold", "toolHeadSense"),
@@ -221,9 +215,9 @@ public final class ClayMoldRecipeRules {
             family(230, "gt6ce:clay_chisel_mold", "minecraft:planks", "stick"),
             family(231, "gt6ce:clay_chisel_mold", null, "plate", "stick"));
 
-    /** All 422 rows: the forming recipe, both imprint halves and one recovery row per mold. */
+    /** The forming recipe, both imprint halves and one recovery row per mold. */
     public static List<Recipe> recipes() {
-        var recipes = new ArrayList<Recipe>(422);
+        var recipes = new ArrayList<Recipe>();
         recipes.add(FORMING);
         recipes.addAll(SINGLE_IMPRINTS);
         for (var imprint : FAMILY_IMPRINTS) {

@@ -15,11 +15,9 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "classifications": ["wood_family"],

@@ -48,8 +48,6 @@ public final class StackGroupCatalog {
 
     /** Tag groups in ascending stem order; every stem maps to the {@code #gt6ce:<stem>} tag. */
     private static final List<String> TAG_GROUP_STEMS = List.of(
-            "arrow_gt_plastic",
-            "arrow_gt_wood",
             "billet",
             "block_dust",
             "block_gem",
@@ -60,9 +58,6 @@ public final class StackGroupCatalog {
             "block_solid",
             "bolt",
             "boule_gt",
-            "bullet_gt_large",
-            "bullet_gt_medium",
-            "bullet_gt_small",
             "casing_machine",
             "casing_machine_dense",
             "casing_machine_double",
@@ -121,7 +116,6 @@ public final class StackGroupCatalog {
             "spring_small",
             "stick",
             "stick_long",
-            "tool_head_arrow",
             "tool_head_axe",
             "tool_head_axe_double",
             "tool_head_builderwand",
@@ -136,7 +130,6 @@ public final class StackGroupCatalog {
             "tool_head_pickaxe",
             "tool_head_pickaxe_gem",
             "tool_head_plow",
-            "tool_head_raw_arrow",
             "tool_head_raw_axe",
             "tool_head_raw_axe_double",
             "tool_head_raw_chisel",

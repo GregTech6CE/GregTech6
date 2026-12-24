@@ -281,7 +281,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     private static int removableEnchantmentXp(ItemStack held) {
-        // GT6 excludes its own material-enchanted tools/ammo and refuses cursed items; books use a different tag.
+        // GT6 excludes its own material-enchanted tools and refuses cursed items; books use a different tag.
         if (gregtech.engine.tool.ToolRepairGuard.blocksDisenchant(held)
                 || !held.isEnchanted()
                 || held.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) return 0;

@@ -4,7 +4,6 @@ import gregtech.api.material.*;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -66,7 +65,7 @@ public final class MaterialChemistry {
 
     /** Material prefixes whose registered item carries prefix-specific secondary components. */
     public static boolean hasCompositeComponents(MaterialPrefix prefix) {
-        return prefix != null && (prefix.hasEmptyAmmunitionForm() || isCompositeHead(prefix));
+        return isCompositeHead(prefix);
     }
 
     /** Whether {@code data} matches the declared components of a genuine composite {@link MaterialFormItem}. */
@@ -86,11 +85,7 @@ public final class MaterialChemistry {
 
     /** F3+H rows including prefix-specific components (e.g. steel in wrench heads). */
     public static List<MaterialComponent> prefixMaterialWeights(GTMaterial material, MaterialPrefix prefix) {
-        if (prefix == null
-                || material == null
-                || (!material.isValid() && !("Empty".equals(material.getName()) && prefix.hasEmptyAmmunitionForm()))) {
-            return List.of();
-        }
+        if (prefix == null || material == null || !material.isValid()) return List.of();
         if (prefix == MaterialPrefix.toolHeadWrench) {
             return headComponents(material, GTValues.U * 4, Materials.Steel, GTValues.U4 + GTValues.U9 * 2);
         }
@@ -103,39 +98,6 @@ public final class MaterialChemistry {
         if (prefix == MaterialPrefix.toolHeadPickaxeGem) {
             // OP716: ANY.Iron targets MT.Fe, not the WroughtIron group member.
             return headComponents(material, GTValues.U, Materials.Iron, GTValues.U9 * 26);
-        }
-        if (prefix == MaterialPrefix.arrowGtWood) {
-            List<MaterialComponent> out = new ArrayList<>(2);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(gregtech.content.material.generated.WoodMaterials.Wood, GTValues.U2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.arrowGtPlastic) {
-            List<MaterialComponent> out = new ArrayList<>(2);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Plastic, GTValues.U2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtSmall) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U9));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtMedium) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9 * 2));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U9 * 2));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U9 * 2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtLarge) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U3));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U3));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U3));
-            return List.copyOf(out);
         }
         return materialWeights(material, prefix.getMaterialWeight());
     }

@@ -17,12 +17,10 @@
     "LENSES",
     "PARTS",
     "PLANTS",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "plateGem",
-    "round",
-    "toolHeadArrow"
+    "round"
   ],
   "tools": {"types": 1, "speed": 2.0, "durability": 4, "quality": 0},
   "composition": {

@@ -21,13 +21,11 @@
     "MULTIPLATES",
     "PARTS",
     "PLATES",
-    "PROJECTILES",
     "RAILS",
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "tools": {"types": 3, "speed": 8.0, "durability": 5120, "quality": 3},

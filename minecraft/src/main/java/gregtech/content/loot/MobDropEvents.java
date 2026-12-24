@@ -94,10 +94,6 @@ public final class MobDropEvents {
                 if (woodTool(stack)) stack = new ItemStack(Items.STICK);
                 else if (stoneTool(stack)) stack = new ItemStack(Items.STICK, 2);
             }
-            if (stack.is(Items.ARROW) && MobDropRules.headlessArrow(looting, random::nextInt)) {
-                var headless = GTLootTables.stackOf("i:arrowGtWood:Empty:1");
-                if (!headless.isEmpty()) stack = preservingMetadata(stack, headless, stack.getCount());
-            }
             if (batch.replaceIron() || type.startsWith("entitygaia")) {
                 var lead = lead(stack);
                 if (!lead.isEmpty()) stack = preservingMetadata(stack, lead, stack.getCount());

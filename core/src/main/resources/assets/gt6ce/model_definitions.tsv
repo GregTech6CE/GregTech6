@@ -1573,7 +1573,6 @@ item/circuit_wire_magic	minecraft:item/generated		layer0=gt6ce:item/technologica
 item/circuit_wire_platinum	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_wire_platinum
 item/circuit_wire_signalum	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_wire_signalum
 item/circuit_wiring_copper	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_wiring_copper
-item/clay_arrow_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_arrow_mold
 item/clay_axe_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_axe_mold
 item/clay_basin	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_basin
 item/clay_billet_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_billet_mold
@@ -3289,9 +3288,6 @@ item/potato_on_a_stick	minecraft:item/generated		layer0=gt6ce:item/food/potato_o
 item/potato_strips	minecraft:item/generated		layer0=gt6ce:item/food/potato_strips
 item/power_cell_empty	gt6ce:block/energy/power_cell_empty		
 item/power_cell_hydrogen	gt6ce:block/energy/power_cell_hydrogen		
-item/press_bullet_casing_shape_large	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_large
-item/press_bullet_casing_shape_medium	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_medium
-item/press_bullet_casing_shape_small	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_small
 item/pressure_value	minecraft:item/generated		layer0=gt6ce:item/technological/pressure_value
 item/private_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/private_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble
@@ -3954,7 +3950,6 @@ item/tool_bending_cylinder	minecraft:item/handheld		layer0=gt6ce:item/iconsets/b
 item/tool_branch_cutter	minecraft:item/handheld		layer0=gt6ce:item/iconsets/grafter;layer1=gt6ce:item/iconsets/grafter_overlay
 item/tool_builder_wand	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/stick;layer1=gt6ce:item/material_icons/dull/toolheadbuilderwand
 item/tool_butchery_knife	minecraft:item/handheld		layer0=gt6ce:item/iconsets/butcheryknife;layer1=gt6ce:item/iconsets/butcheryknife_overlay
-item/tool_carbine	minecraft:item/handheld		layer0=gt6ce:item/iconsets/carbine;layer1=gt6ce:item/iconsets/carbine_overlay
 item/tool_chisel	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/toolheadchisel;layer1=gt6ce:item/iconsets/handle_chisel;layer2=gt6ce:item/iconsets/handle_chisel_overlay
 item/tool_club	minecraft:item/handheld		layer0=gt6ce:item/iconsets/club;layer1=gt6ce:item/iconsets/club_overlay
 item/tool_construction_pick	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/stick;layer1=gt6ce:item/material_icons/dull/toolheadconstructionpickaxe
@@ -3972,8 +3967,6 @@ item/tool_iconset/bending_cylinder_small	minecraft:item/generated		layer0=gt6ce:
 item/tool_iconset/bending_cylinder_small_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/bending_cylinder_small_overlay
 item/tool_iconset/butcheryknife	minecraft:item/generated		layer0=gt6ce:item/iconsets/butcheryknife
 item/tool_iconset/butcheryknife_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/butcheryknife_overlay
-item/tool_iconset/carbine	minecraft:item/generated		layer0=gt6ce:item/iconsets/carbine
-item/tool_iconset/carbine_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/carbine_overlay
 item/tool_iconset/club	minecraft:item/generated		layer0=gt6ce:item/iconsets/club
 item/tool_iconset/club_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/club_overlay
 item/tool_iconset/crowbar	minecraft:item/generated		layer0=gt6ce:item/iconsets/crowbar
@@ -3986,8 +3979,6 @@ item/tool_iconset/hand_drill	minecraft:item/generated		layer0=gt6ce:item/iconset
 item/tool_iconset/hand_drill_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/hand_drill_overlay
 item/tool_iconset/handle_buzzsaw	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_buzzsaw
 item/tool_iconset/handle_buzzsaw_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_buzzsaw_overlay
-item/tool_iconset/handle_carbine	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_carbine
-item/tool_iconset/handle_carbine_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_carbine_overlay
 item/tool_iconset/handle_chisel	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_chisel
 item/tool_iconset/handle_chisel_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_chisel_overlay
 item/tool_iconset/handle_electric_drill	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_electric_drill
@@ -4000,10 +3991,6 @@ item/tool_iconset/handle_electric_trimmer	minecraft:item/generated		layer0=gt6ce
 item/tool_iconset/handle_electric_trimmer_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_electric_trimmer_overlay
 item/tool_iconset/handle_file	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_file
 item/tool_iconset/handle_file_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_file_overlay
-item/tool_iconset/handle_pistol	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_pistol
-item/tool_iconset/handle_pistol_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_pistol_overlay
-item/tool_iconset/handle_rifle	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_rifle
-item/tool_iconset/handle_rifle_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_rifle_overlay
 item/tool_iconset/handle_saw	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_saw
 item/tool_iconset/handle_saw_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_saw_overlay
 item/tool_iconset/handle_screwdriver	minecraft:item/generated		layer0=gt6ce:item/iconsets/handle_screwdriver
@@ -4020,8 +4007,6 @@ item/tool_iconset/monkeywrench	minecraft:item/generated		layer0=gt6ce:item/icons
 item/tool_iconset/monkeywrench_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/monkeywrench_overlay
 item/tool_iconset/pincers	minecraft:item/generated		layer0=gt6ce:item/iconsets/pincers
 item/tool_iconset/pincers_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/pincers_overlay
-item/tool_iconset/pistol	minecraft:item/generated		layer0=gt6ce:item/iconsets/pistol
-item/tool_iconset/pistol_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/pistol_overlay
 item/tool_iconset/plunger	minecraft:item/generated		layer0=gt6ce:item/iconsets/plunger
 item/tool_iconset/plunger_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/plunger_overlay
 item/tool_iconset/pocket_multitool_chisel	minecraft:item/generated		layer0=gt6ce:item/iconsets/pocket_multitool_chisel
@@ -4046,8 +4031,6 @@ item/tool_iconset/power_unit_lv	minecraft:item/generated		layer0=gt6ce:item/icon
 item/tool_iconset/power_unit_lv_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/power_unit_lv_overlay
 item/tool_iconset/power_unit_mv	minecraft:item/generated		layer0=gt6ce:item/iconsets/power_unit_mv
 item/tool_iconset/power_unit_mv_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/power_unit_mv_overlay
-item/tool_iconset/rifle	minecraft:item/generated		layer0=gt6ce:item/iconsets/rifle
-item/tool_iconset/rifle_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/rifle_overlay
 item/tool_iconset/rolling_pin	minecraft:item/generated		layer0=gt6ce:item/iconsets/rolling_pin
 item/tool_iconset/rolling_pin_overlay	minecraft:item/generated		layer0=gt6ce:item/iconsets/rolling_pin_overlay
 item/tool_iconset/scissors	minecraft:item/generated		layer0=gt6ce:item/iconsets/scissors
@@ -4069,7 +4052,6 @@ item/tool_magnifying_glass	minecraft:item/handheld		layer0=gt6ce:item/iconsets/m
 item/tool_monkey_wrench	minecraft:item/handheld		layer0=gt6ce:item/iconsets/monkeywrench;layer1=gt6ce:item/iconsets/monkeywrench_overlay
 item/tool_pickaxe	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/stick;layer1=gt6ce:item/material_icons/dull/toolheadpickaxe
 item/tool_pincers	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pincers;layer1=gt6ce:item/iconsets/pincers_overlay
-item/tool_pistol	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pistol;layer1=gt6ce:item/iconsets/pistol_overlay
 item/tool_plow	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/stick;layer1=gt6ce:item/material_icons/dull/toolheadplow
 item/tool_plunger	minecraft:item/handheld		layer0=gt6ce:item/iconsets/plunger;layer1=gt6ce:item/iconsets/plunger_overlay
 item/tool_pocket_chisel	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pocket_multitool_chisel;layer1=gt6ce:item/iconsets/pocket_multitool_chisel_overlay
@@ -4080,7 +4062,6 @@ item/tool_pocket_saw	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pocket_
 item/tool_pocket_scissors	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pocket_multitool_scissors;layer1=gt6ce:item/iconsets/pocket_multitool_scissors_overlay
 item/tool_pocket_screwdriver	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pocket_multitool_screwdriver;layer1=gt6ce:item/iconsets/pocket_multitool_screwdriver_overlay
 item/tool_pocket_wire_cutter	minecraft:item/handheld		layer0=gt6ce:item/iconsets/pocket_multitool_cutter;layer1=gt6ce:item/iconsets/pocket_multitool_cutter_overlay
-item/tool_rifle	minecraft:item/handheld		layer0=gt6ce:item/iconsets/rifle;layer1=gt6ce:item/iconsets/rifle_overlay
 item/tool_rolling_pin	minecraft:item/handheld		layer0=gt6ce:item/iconsets/rolling_pin;layer1=gt6ce:item/iconsets/rolling_pin_overlay
 item/tool_saw	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/toolheadsaw;layer1=gt6ce:item/iconsets/handle_saw;layer2=gt6ce:item/iconsets/handle_saw_overlay
 item/tool_scissors	minecraft:item/handheld		layer0=gt6ce:item/iconsets/scissors;layer1=gt6ce:item/iconsets/scissors_overlay

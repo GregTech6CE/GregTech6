@@ -22,18 +22,6 @@ public final class VanillaCraftingReplacements {
 
     public static List<Row> rows() {
         var rows = new ArrayList<Row>();
-        // Loader_Recipes_Vanilla removes the vanilla arrow shortcut and uses four shafts.
-        rows.add(new Row(
-                "minecraft:arrow",
-                "minecraft:arrow",
-                4,
-                null,
-                keys(
-                        "F=item:minecraft:flint",
-                        "A=item:gt6ce:arrow_gt_wood_empty",
-                        "B=item:gt6ce:arrow_gt_wood_empty",
-                        "C=item:gt6ce:arrow_gt_wood_empty",
-                        "D=item:gt6ce:arrow_gt_wood_empty")));
         // Keep vanilla fuels, but accept the same wooden rod family as other GT hand recipes.
         shaped(rows, "torch", 4, "C/S", "C=tag:minecraft:coals", "S=tag:gt6ce:ammunition/sticks_wood");
         shaped(rows, "furnace", 1, "XXX/XFX/XXX", "X=tag:minecraft:stone_crafting_materials", "F=firestarter");

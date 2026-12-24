@@ -3,7 +3,7 @@ package gregtech.engine.material;
 import gregtech.api.material.*;
 import gregtech.content.data.MaterialPrefix;
 
-/** Registry-backed material identity shared by ordinary items and native ArrowItem subclasses. */
+/** Registry-backed prefix and material identity for item forms. */
 public interface MaterialFormItem {
     MaterialPrefix getPrefix();
 

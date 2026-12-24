@@ -90,9 +90,6 @@ public final class OriginalToolFlags {
         FLAGS.put("POCKETWIRECUTTER", new Flags(true, false, false));
         FLAGS.put("POCKETSCISSORS", new Flags(true, false, false));
         FLAGS.put("POCKETCHISEL", new Flags(true, false, false));
-        FLAGS.put("PISTOL", new Flags(false, false, true));
-        FLAGS.put("CARBINE", new Flags(false, false, true));
-        FLAGS.put("RIFLE", new Flags(false, false, true));
     }
 
     public static Flags of(String name) {

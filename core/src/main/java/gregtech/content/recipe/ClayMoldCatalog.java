@@ -128,7 +128,6 @@ public final class ClayMoldCatalog {
             new Raw("clay_file_mold", 15153284),
             new Raw("clay_screwdriver_mold", 135300),
             new Raw("clay_chisel_mold", 14815364),
-            new Raw("clay_arrow_mold", 135616),
             new Raw("clay_hoe_mold", 210944),
             new Raw("clay_sense_mold", 523264),
             new Raw("clay_plow_mold", 33554404),

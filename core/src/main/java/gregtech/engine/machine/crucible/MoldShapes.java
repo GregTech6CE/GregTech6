@@ -208,7 +208,6 @@ public final class MoldShapes {
         register(MaterialPrefix.toolHeadFile, "###", "###", "###", ".#.", ".#.");
         register(MaterialPrefix.toolHeadRawSword, ".#.", "###", "###", "###", "###");
         register(MaterialPrefix.toolHeadRawHoe, ".##", "###");
-        register(MaterialPrefix.toolHeadRawArrow, ".#.", ".#.", "###");
         register(MaterialPrefix.toolHeadRawAxe, "###", "###", "#..");
         register(MaterialPrefix.chunkGt, "##", "##");
         register(MaterialPrefix.ring, "###", "#.#", "###");

@@ -33,7 +33,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -87,6 +89,69 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(new ItemStack(Items.IRON_INGOT).is(ItemTags.create(Mc.gregtechId("ingot")))
                         && new ItemStack(Items.IRON_BLOCK).is(ItemTags.create(ResourceLocation.parse("c:storage_blocks"))),
                 "material forms and common storage blocks keep their aggregate tags");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void vanillaArrowsCraftAndFireWithoutMaterialProjectiles(GameTestHelper helper) {
+        var retired = BuiltInRegistries.ITEM.keySet().stream()
+                .filter(id -> id.getNamespace().equals("gt6ce"))
+                .map(ResourceLocation::getPath)
+                .filter(path -> path.startsWith("bullet_gt_") || path.startsWith("arrow_gt_")
+                        || path.startsWith("tool_head_arrow_") || path.startsWith("tool_head_raw_arrow_")
+                        || path.startsWith("press_bullet_casing_shape_") || path.equals("clay_arrow_mold")
+                        || path.equals("tool_pistol") || path.equals("tool_carbine") || path.equals("tool_rifle"))
+                .toList();
+        helper.assertTrue(retired.isEmpty(), "unexpected built-in projectiles: " + retired);
+        helper.assertFalse(BuiltInRegistries.ENTITY_TYPE.containsKey(Mc.gregtechId("material_arrow")),
+                "the host does not own a material arrow entity");
+        var arrows = craftViaRecipeManager(helper, grid(1, 3,
+                new ItemStack(Items.FLINT), new ItemStack(Items.STICK), new ItemStack(Items.FEATHER)));
+        helper.assertTrue(arrows.is(Items.ARROW) && arrows.getCount() == 4, "vanilla arrow recipe");
+
+        var level = helper.getLevel();
+//? if >=1.21.1 {
+        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+*///?} else {
+        var player = helper.makeMockPlayer();
+//?}
+        player.getAbilities().instabuild = false;
+        var pos = helper.absolutePos(BlockPos.ZERO.above());
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setItemInHand(InteractionHand.OFF_HAND, arrows);
+        for (Item item : List.of(Items.BOW, Items.CROSSBOW)) {
+            var weapon = new ItemStack(item);
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+            weapon.use(level, player, InteractionHand.MAIN_HAND);
+            weapon.releaseUsing(level, player, 0);
+            player.stopUsingItem();
+            if (item == Items.CROSSBOW) weapon.use(level, player, InteractionHand.MAIN_HAND);
+            var shots = level.getEntitiesOfClass(Arrow.class, player.getBoundingBox().inflate(1));
+            helper.assertTrue(shots.size() == 1 && shots.get(0).getDeltaMovement().length() > 0, "fire " + item);
+            shots.get(0).discard();
+        }
+        helper.assertTrue(arrows.getCount() == 2, "each shot consumes one arrow");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void steelPartsKeepTheirCraftingAndRecoveryRoutes(GameTestHelper helper) {
+        var round = craftViaRecipeManager(helper, grid(2, 2,
+                GTToolHelper.displayTool(GTToolType.FILE), ItemStack.EMPTY, ItemStack.EMPTY, stack("chunk_gt_steel")));
+        var bolts = craftViaRecipeManager(helper, grid(2, 2,
+                GTToolHelper.displayTool(GTToolType.SAW), ItemStack.EMPTY, ItemStack.EMPTY, stack("stick_steel")));
+        helper.assertTrue(round.is(item("round_steel")) && round.getCount() == 1, "file a steel round");
+        helper.assertTrue(bolts.is(item("bolt_steel")) && bolts.getCount() == 2, "saw two steel bolts");
+        for (var part : List.of(round, bolts)) {
+            var melt = MachineRecipeMaps.Smelter.findRecipe(List.of(part.copyWithCount(1)), List.of(), false, 1, 0);
+            helper.assertTrue(melt != null && melt.fluidOutputs[0].getAmount() == (part == round ? 16 : 18),
+                    "recover steel from " + part);
+        }
+        var drill = craftViaRecipeManager(helper, grid(3, 3,
+                ItemStack.EMPTY, ItemStack.EMPTY, stack("screw_steel"),
+                stack("stick_wood"), bolts.copyWithCount(1), stack("stick_wood"),
+                bolts.copyWithCount(1), stack("stick_wood"), ItemStack.EMPTY));
+        helper.assertTrue(GTToolHelper.matchesTool(drill, GTToolType.HAND_DRILL), "hand drill with steel screw tip");
         helper.succeed();
     }
 

@@ -243,10 +243,7 @@ public final class ChemRecipeResolver {
         if (ingredient instanceof ChemIngredient.ItemForm form) {
             var entry = MaterialPrefixes.all().get(form.prefix());
             MaterialPrefix prefix = entry == null ? null : entry.getDelegate();
-            // Ammunition casings keep GT6's dedicated Empty material, not a registry material.
-            GTMaterial material = "Empty".equals(form.material()) && prefix != null
-                    && prefix.hasEmptyAmmunitionForm() ? gregtech.content.material.Materials.Empty
-                    : material(form.material());
+            GTMaterial material = material(form.material());
             if (prefix != null)
                 return material == null ? ItemStack.EMPTY : MaterialStackItemHelper.mat(prefix, material, form.count());
             // GT6's block forms (blockDust and the other OP.block*) are blocks in this port.

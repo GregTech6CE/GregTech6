@@ -14,5 +14,5 @@
     "atomicProperties": {"protons": 53, "electrons": 53, "neutrons": 74, "additionalMass": 0}
   },
   "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
-  "forms": ["DUSTS", "GASES", "GEMS", "ORES", "PLANTS", "PROJECTILES"]
+  "forms": ["DUSTS", "GASES", "GEMS", "ORES", "PLANTS"]
 }

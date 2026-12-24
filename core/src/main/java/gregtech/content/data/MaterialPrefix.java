@@ -150,15 +150,6 @@ public final class MaterialPrefix {
     public static final MaterialPrefix toolHeadPlow;
     public static final MaterialPrefix toolHeadRawPlow;
     public static final MaterialPrefix toolHeadBuzzSaw;
-    public static final MaterialPrefix toolHeadArrow;
-    public static final MaterialPrefix toolHeadRawArrow;
-
-    // --- projectiles ---
-    public static final MaterialPrefix arrowGtWood;
-    public static final MaterialPrefix arrowGtPlastic;
-    public static final MaterialPrefix bulletGtSmall;
-    public static final MaterialPrefix bulletGtMedium;
-    public static final MaterialPrefix bulletGtLarge;
 
     private static Predicate<GTMaterial> form(String name) {
         return m -> MaterialForms.has(m, name);
@@ -171,7 +162,6 @@ public final class MaterialPrefix {
     private static final Predicate<GTMaterial> TOOL_HEAD_1 = form("TOOL_HEADS");
     private static final Predicate<GTMaterial> TOOL_HEAD_2 = form("MACHINE_TOOL_HEADS");
     private static final Predicate<GTMaterial> ELECTRIC_TOOL_HEAD = TOOL_HEAD_2.and(ElectricToolCatalog::validMaterial);
-    private static final Predicate<GTMaterial> HAS_PROJECTILES = form("PROJECTILES");
 
     static {
         dust = def("dust", "Dust", HAS_DUST).scannable().simplifiable();
@@ -334,15 +324,6 @@ public final class MaterialPrefix {
                 child("toolHeadRawPlow", "Raw Plow Head", toolHeadPlow).scannable();
         toolHeadBuzzSaw =
                 def("toolHeadBuzzSaw", "Buzz Saw Blade", ELECTRIC_TOOL_HEAD).scannable();
-        toolHeadArrow =
-                def("toolHeadArrow", "Arrow Head", form("toolHeadArrow")).scannable();
-        toolHeadRawArrow = child("toolHeadRawArrow", "Raw Arrow Head", toolHeadArrow);
-
-        arrowGtWood = def("arrowGtWood", "Wood Arrow", HAS_PROJECTILES).simplifiable();
-        arrowGtPlastic = def("arrowGtPlastic", "Plastic Arrow", HAS_PROJECTILES).simplifiable();
-        bulletGtSmall = def("bulletGtSmall", "Small Bullet", HAS_PROJECTILES).simplifiable();
-        bulletGtMedium = def("bulletGtMedium", "Medium Bullet", HAS_PROJECTILES).simplifiable();
-        bulletGtLarge = def("bulletGtLarge", "Large Bullet", HAS_PROJECTILES).simplifiable();
     }
 
     static {
@@ -366,7 +347,7 @@ public final class MaterialPrefix {
 
     /** Verifies the built-in item declarations before publication. */
     public static void bootstrap() {
-        if (dust == null || ingot == null || plate == null || gearGt == null || bulletGtLarge == null) {
+        if (dust == null || ingot == null || plate == null || gearGt == null || toolHeadBuzzSaw == null) {
             throw new IllegalStateException("MaterialPrefix constants failed to initialize");
         }
     }
@@ -577,7 +558,6 @@ public final class MaterialPrefix {
             // OP gives the builder's wand cap a whole unit, unlike the other pickaxe-shaped heads.
             case "tool_head_builderwand" -> GTValues.U;
             case "tool_head_plow" -> GTValues.U9 * 35;
-            case "tool_head_arrow" -> GTValues.U9;
             case "tool_head_buzz_saw", "tool_head_drill" -> GTValues.U * 4;
             case "tool_head_chainsaw" -> GTValues.U * 2;
             case "tool_head_pickaxe_gem" -> GTValues.U;
@@ -589,13 +569,8 @@ public final class MaterialPrefix {
             case "tool_head_raw_axe_double" -> GTValues.U * 5;
             case "tool_head_raw_pickaxe", "tool_head_raw_sense" -> GTValues.U * 3;
             case "tool_head_raw_plow" -> GTValues.U * 4;
-            case "tool_head_raw_arrow" -> GTValues.U / 8;
             // casing
             case "item_casing" -> GTValues.U2;
-            // projectiles
-            case "arrow_gt_wood", "arrow_gt_plastic", "bullet_gt_small" -> GTValues.U9;
-            case "bullet_gt_medium" -> GTValues.U9 * 2;
-            case "bullet_gt_large" -> GTValues.U3;
             default -> GTValues.U;
         };
     }
@@ -670,25 +645,15 @@ public final class MaterialPrefix {
 
     public boolean isValidFor(GTMaterial material) {
         if (material == null) return false;
-        // OP uses EMPTY for arrow shafts, powder-filled bullet casings, the empty glass tube
-        // (`OP` forces the gem pickaxe head item for MT.Empty as well), not for press molds.
         if (material.getName().equals("Empty")) return hasEmptyForm();
         if (material.has(MaterialProperty.HIDDEN)) return false;
         if (!validator.test(material)) return false;
         return parent == null || parent.isValidFor(material);
     }
 
-    public boolean hasEmptyAmmunitionForm() {
-        return this == arrowGtWood
-                || this == arrowGtPlastic
-                || this == bulletGtSmall
-                || this == bulletGtMedium
-                || this == bulletGtLarge;
-    }
-
-    /** Empty-material ammunition and the forced empty gem pickaxe head ({@code OP}). */
+    /** OP forces the empty gem pickaxe head even though Empty is not a tool material. */
     public boolean hasEmptyForm() {
-        return hasEmptyAmmunitionForm() || this == toolHeadPickaxeGem;
+        return this == toolHeadPickaxeGem;
     }
 
     public String getItemId(GTMaterial material) {
