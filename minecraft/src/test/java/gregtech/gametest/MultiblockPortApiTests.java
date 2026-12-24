@@ -16,6 +16,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -334,6 +336,10 @@ public final class MultiblockPortApiTests {
         var eu = GregTechTags.Energy.EU;
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Condition fixture did not form"))
                 .thenExecute(() -> {
+                    var binding = conditionPacketTag(helper, condition);
+                    helper.assertTrue(binding.getLong("gt.port_controller") == origin.asLong()
+                                    && Role.CASING.name().equals(binding.getString("gt.port_role")),
+                            "The condition part packet did not identify its controller and role");
                     helper.assertTrue(items(level, origin, Direction.NORTH).insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty()
                                     && machine.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 100
                                     && machine.doInject(eu, null, 32, 1, true) == 1,
@@ -352,7 +358,20 @@ public final class MultiblockPortApiTests {
                         "The large recipe machine did not consume the declared inputs"))
                 .thenWaitUntil(() -> helper.assertTrue(!condition.satisfied() && condition.getEnergyStored(eu, null) == 0,
                         "The condition did not expire after exhausting its own buffer"))
+                .thenExecute(() -> level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState()))
+                .thenWaitUntil(() -> {
+                    var released = conditionPacketTag(helper, condition);
+                    helper.assertTrue(!released.contains("gt.port_controller") && !released.contains("gt.port_role"),
+                            "The condition part packet kept a stale binding after controller removal");
+                })
                 .thenSucceed();
+    }
+
+    private static CompoundTag conditionPacketTag(GameTestHelper helper, AddonEnergyPartBlockEntity condition) {
+        var packet = (ClientboundBlockEntityDataPacket) condition.getUpdatePacket();
+        var tag = packet == null ? null : packet.getTag();
+        helper.assertTrue(tag != null && tag.getBoolean("gt.port_sync"), "Missing condition part binding update packet");
+        return tag;
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 160)

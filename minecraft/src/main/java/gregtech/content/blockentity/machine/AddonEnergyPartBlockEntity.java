@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -147,11 +146,5 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
         super.loadData(tag, lookup);
         inputStored = Math.max(0, Math.min(input().capacity(), tag.getLong("gt.part_input")));
         satisfied = tag.contains("gt.part_input") && tag.getBoolean("gt.part_satisfied");
-    }
-
-    /** The block state already syncs whether the energy cost was paid. */
-    @Override
-    public @Nullable ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return null;
     }
 }
