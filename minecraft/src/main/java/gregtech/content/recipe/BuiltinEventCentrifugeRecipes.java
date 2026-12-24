@@ -13,7 +13,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * Built-in Centrifuge events from GT6 ({@code Loader_Recipes_Handlers} / {@code C}) for
- * eggs, vanilla slime balls, and sticky goo. Runs once on load-complete so existing bootstrap
+ * vanilla slime balls and sticky goo. Runs once on load-complete so existing bootstrap
  * and addon rows retain priority.
  */
 public final class BuiltinEventCentrifugeRecipes {
@@ -23,14 +23,6 @@ public final class BuiltinEventCentrifugeRecipes {
 
     public static void registerAfterNativeLoad() {
         SETUP.run(() -> {
-            ItemStack eggWhite = gtItem("egg_white");
-            ItemStack eggYolk = gtItem("egg_yolk");
-            ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
-            if (!eggWhite.isEmpty() && !eggYolk.isEmpty()) {
-                registerEgg(new ItemStack(Items.EGG), eggWhite, eggYolk, boneMeal);
-                registerEgg(gtItem("egg"), eggWhite, eggYolk, boneMeal);
-            }
-
             var latex = DyeProcessingRecipes.fluid("Latex", 72);
             var glue = DyeProcessingRecipes.fluid("Glue", 250);
             if (latex != null && !latex.isEmpty() && glue != null && !glue.isEmpty()) {
@@ -49,16 +41,6 @@ public final class BuiltinEventCentrifugeRecipes {
                         .build());
             }
         });
-    }
-
-    private static void registerEgg(ItemStack input, ItemStack eggWhite, ItemStack eggYolk, ItemStack boneMeal) {
-        if (input.isEmpty()) return;
-        add(RecipeBuilder.of(16, 64)
-                .optimize(true)
-                .itemInputs(input)
-                .itemOutputs(eggWhite.copy(), eggYolk.copy(), boneMeal.copy())
-                .chances(10000L, 10000L, 10000L)
-                .build());
     }
 
     private static void add(Recipe recipe) {

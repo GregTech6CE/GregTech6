@@ -148,14 +148,6 @@ public final class GeneratedRecipeResolver {
                     for (Map.Entry<String, RegisteredFluids.FluidEntry> entry : RegisteredFluids.all().entrySet()) {
                         map.putIfAbsent(entry.getValue().registryName().toLowerCase(java.util.Locale.ROOT), entry.getKey());
                     }
-                    // GT6's 1.7.10 registry names that the port spells with an underscore. The tokens
-                    // are read from GT6's own rows, so the old spelling has to keep working.
-                    for (String[] alias : new String[][]{
-                            {"chocolatemilk", "ChocolateMilk"},
-                            {"darkchocolatemilk", "ChocolateMilk_Dark"},
-                    }) {
-                        map.putIfAbsent(alias[0], alias[1]);
-                    }
                     BY_REGISTRY_NAME = map;
                 }
                 index = BY_REGISTRY_NAME;

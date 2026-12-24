@@ -148,8 +148,7 @@ public final class DyeProcessingRecipes {
     /**
      * Loader_Recipes_Other: Bath recolouring. A white construction block takes 1/24 of a dye
      * unit, a slab 1/48, and any panel 1/144; each colour's dye fluids are its water-mixed, flower
-     * and chemical dyes plus the source list's extra entries (squid ink for black, indigo and
-     * blueberry juice for blue, cranberry juice for red). EU 0, 16 ticks.
+     * and chemical dyes, plus squid ink for black. EU 0, 16 ticks.
      */
     private static void bathDyeing(){
         for (DyeCatalog.Dye dye:DyeCatalog.DYES){
@@ -178,12 +177,7 @@ public final class DyeProcessingRecipes {
         List<String[]> fluids=new ArrayList<>();
         for (String kind:new String[]{"Water","Flower","Chemical"})
             fluids.add(new String[]{"Dye_"+kind+"_"+camel,"144"});
-        switch (index){
-            case 0 -> fluids.add(new String[]{"InkSquid","144"});
-            case 1 -> fluids.add(new String[]{"Juice_Cranberry","250"});
-            case 4 -> {fluids.add(new String[]{"Juice_Blueberry","250"});}
-            default -> {}
-        }
+        if (index == 0) fluids.add(new String[]{"InkSquid","144"});
         return fluids;
     }
     private record DyeGroup(int unit,RecipeInputGroups.Fluids fluids) {}

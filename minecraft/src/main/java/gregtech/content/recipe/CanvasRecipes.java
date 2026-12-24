@@ -42,9 +42,6 @@ public final class CanvasRecipes {
             for (String category : List.of("Water", "Flower", "Chemical")) bath(variant.originalId() == 7045 ? new ItemStack(Items.PAPER) : white,
                     canvas, "Dye_"+category+"_"+suffix, 144);
             if (variant.dye().equals("black")) bath(white, canvas, "InkSquid", 144);
-            if (variant.dye().equals("blue")) {
-                bath(white, canvas, "Juice_Blueberry", 250);
-            }
             MachineRecipeMaps.ScannerVisuals.register(RecipeBuilder.of(16, 64)
                     .itemInputs(canvas, usb.copy())
                     .itemOutputs(scannedUsb.copy(), canvas.copy()),

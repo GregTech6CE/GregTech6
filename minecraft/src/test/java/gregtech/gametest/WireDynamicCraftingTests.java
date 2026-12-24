@@ -264,39 +264,38 @@ public final class WireDynamicCraftingTests {
                         && ingotAuto.getOutput(0).getCount() == 1,
                 "GT autocrafter compacts 9 iron nuggets to 1 iron ingot");
 
-        // Food slicing accepts robot arm blade tip (catalyst) and single-use blade (consumed), while still rejecting hand knives.
+        // The lantern uses a knife: the arm tip is a catalyst, the disposable blade is consumed.
         ItemStack bladeTip = stack("robot_arm_blade_tip");
-        ItemStack tomato = stack("tomato");
-        ItemStack sliceTipBlueprint = blueprint(level, bladeTip, tomato);
-        var sliceAuto = AutocraftingRecipes.find(
-                level, null, sliceTipBlueprint, List.of(bladeTip.copy(), tomato.copy()), List.of());
+        ItemStack pumpkin = new ItemStack(Items.PUMPKIN);
+        ItemStack torch = new ItemStack(Items.TORCH);
+        ItemStack lanternBlueprint = blueprintGrid(level, pumpkin, bladeTip, ItemStack.EMPTY, torch);
+        var lanternAuto = AutocraftingRecipes.find(
+                level, null, lanternBlueprint, List.of(pumpkin.copy(), bladeTip.copy(), torch.copy()), List.of());
         helper.assertTrue(
-                sliceAuto != null
-                        && sliceAuto.getOutput(0).is(item("tomato_slice"))
-                        && sliceAuto.getOutput(0).getCount() == 4,
-                "GT autocrafter slices tomato with robot arm blade tip");
+                lanternAuto != null
+                        && lanternAuto.getOutput(0).is(item("greg_lantern")),
+                "GT autocrafter carves a lantern with robot arm blade tip");
         helper.assertTrue(
-                hasCatalyst(sliceAuto, item("robot_arm_blade_tip")),
+                hasCatalyst(lanternAuto, item("robot_arm_blade_tip")),
                 "robot arm blade tip remains an infinite catalyst in autocrafter");
 
         ItemStack singleUseBlade = stack("single_use_blade");
-        ItemStack sliceSingleUseBlueprint = blueprint(level, singleUseBlade, tomato);
-        var sliceSingleUseAuto = AutocraftingRecipes.find(
-                level, null, sliceSingleUseBlueprint, List.of(singleUseBlade.copy(), tomato.copy()), List.of());
+        ItemStack disposableBlueprint = blueprintGrid(level, pumpkin, singleUseBlade, ItemStack.EMPTY, torch);
+        var disposableAuto = AutocraftingRecipes.find(
+                level, null, disposableBlueprint, List.of(pumpkin.copy(), singleUseBlade.copy(), torch.copy()), List.of());
         helper.assertTrue(
-                sliceSingleUseAuto != null
-                        && sliceSingleUseAuto.getOutput(0).is(item("tomato_slice"))
-                        && sliceSingleUseAuto.getOutput(0).getCount() == 4,
-                "GT autocrafter slices tomato with single-use blade");
+                disposableAuto != null
+                        && disposableAuto.getOutput(0).is(item("greg_lantern")),
+                "GT autocrafter carves a lantern with single-use blade");
         helper.assertTrue(
-                !hasCatalyst(sliceSingleUseAuto, item("single_use_blade")),
+                !hasCatalyst(disposableAuto, item("single_use_blade")),
                 "single-use blade is consumed rather than treated as an infinite catalyst");
 
         ItemStack handKnife = GTToolItem.create(GTToolType.KNIFE, Materials.Steel, Materials.Steel);
-        ItemStack sliceHandBlueprint = blueprint(level, handKnife, tomato);
+        ItemStack handBlueprint = blueprintGrid(level, pumpkin, handKnife, ItemStack.EMPTY, torch);
         helper.assertTrue(
                 AutocraftingRecipes.find(
-                                level, null, sliceHandBlueprint, List.of(handKnife.copy(), tomato.copy()), List.of())
+                                level, null, handBlueprint, List.of(pumpkin.copy(), handKnife.copy(), torch.copy()), List.of())
                         == null,
                 "GT autocrafter still rejects hand tools in blueprints");
 

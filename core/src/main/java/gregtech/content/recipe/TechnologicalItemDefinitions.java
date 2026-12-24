@@ -19,15 +19,6 @@ public final class TechnologicalItemDefinitions {
             Map.entry("module_stone_generator", "stone_generator_module"),
             Map.entry("module_basalt_generator", "basalt_generator_module"),
             Map.entry("module_blackstone_generator", "blackstone_generator_module"),
-            // Same story for GT6's food, clay and vanilla-mapped items: the transpiler spells them
-            // snake(IL field) ("Food_PotatoChips" -> food_potatochips) while the port registers
-            // snake(display name) ("Potato Chips" -> potato_chips). Derived by
-            // tools/derive_missing_tech_aliases.py from GT6's own registrations.
-            Map.entry("food_cheese", "cheese"),
-            Map.entry("food_dough", "dough"),
-            Map.entry("food_dough_abyssal", "abyssal_dough"),
-            Map.entry("food_potatochips", "potato_chips"),
-            Map.entry("food_chilichips", "chili_chips"),
             Map.entry("clay_ball_brown", "brown_clay"),
             Map.entry("clay_ball_red", "red_clay"),
             Map.entry("clay_ball_yellow", "yellow_clay"),

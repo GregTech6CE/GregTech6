@@ -87,18 +87,21 @@ public class GTBushesFeature extends Feature<NoneFeatureConfiguration> {
         return PLAINS.contains(biome) || WOODS.contains(biome);
     }
 
-    /** Current lookup uses floating-point half-coordinates and the registered worldgen list. */
+    // Cotton occupied slot zero. Keep its original distribution rather than filling the eight retired slots.
+    private static final int ORIGINAL_BUSH_SLOTS = 9;
+
     public static int berryIndex(WorldGenLevel level, int x, int z) {
         var noise = new GTCellNoise(level.getSeed());
         return Math.floorMod(
-                noise.get(x / 2.0F, NOISE_Y, z / 2.0F, GTBerryBushes.worldgenSize()), GTBerryBushes.worldgenSize());
+                noise.get(x / 2.0F, NOISE_Y, z / 2.0F, ORIGINAL_BUSH_SLOTS), ORIGINAL_BUSH_SLOTS);
     }
 
     static boolean placeBush(WorldGenLevel level, int x, int z, RandomSource random) {
         if (!bushBiome(biomeId(level, x, z))) return false;
         BlockPos ground = GTSurfaceFloraFeature.surface(level, x, z);
         if (ground == null || !BushBlock.isPlantableGround(level.getBlockState(ground))) return false;
-        String berry = GTBerryBushes.worldgenByIndex(berryIndex(level, x, z)).id();
+        if (berryIndex(level, x, z) != 0) return false;
+        String berry = GTBerryBushes.DEFAULT.id();
         if (!placeOne(level, ground.above(), berry)) return false;
         // GT6 spreads the same berry to up to four horizontal neighbours.
         for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {

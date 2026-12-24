@@ -3,19 +3,16 @@ package gregtech.gametest;
 import gregtech.api.material.GTValues;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
-import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
-import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -113,58 +110,6 @@ public final class ItemDataPlacementSyncTests {
                 packetReplica.items().getStackInSlot(0).is(Items.GLASS_BOTTLE)
                         && packetReplica.items().getStackInSlot(0).getCount() == 3,
                 "onDataPacket corrects mismatched bottle crate preview");
-
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        helper.succeed();
-    }
-
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void sandwichPlacementSyncsUpdatePacket(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        var lookup = level.registryAccess();
-        var player = mockPlayer(helper);
-        BlockPos floor = helper.absolutePos(new BlockPos(1, 0, 1));
-        BlockPos pos = floor.above();
-        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
-
-        var sandwichBlock = GTSandwich.SANDWICH_BLOCK.get();
-        var seed = new SandwichBlockEntity(pos, sandwichBlock.defaultBlockState());
-        int defaultHeight = seed.sizePixels();
-        seed.seedBase(new ItemStack(Mc.item(Mc.gregtechId("toast"))));
-        int customHeight = seed.sizePixels();
-        helper.assertTrue(customHeight < defaultHeight, "single-layer sandwich is shorter than default sample");
-        ItemStack customSandwich = seed.sandwichItem(1);
-
-        var tallerSeed = new SandwichBlockEntity(pos, sandwichBlock.defaultBlockState());
-        ItemStack defaultLikeSandwich = tallerSeed.sandwichItem(1);
-
-        placeItem(helper, level, player, sandwichBlock, floor, customSandwich);
-        BlockState placedState = level.getBlockState(pos);
-        var placed = (SandwichBlockEntity) level.getBlockEntity(pos);
-        placed.previewClientContents(defaultLikeSandwich, lookup);
-        helper.assertTrue(
-                placed.sizePixels() == customHeight, "previewClientContents does not mutate server sandwich state");
-
-        var clientLevel = new ClientPreviewTestLevel(level);
-        var preview = new SandwichBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, preview);
-        sandwichBlock.setPlacedBy(clientLevel, pos, placedState, null, customSandwich);
-        helper.assertTrue(
-                preview.sizePixels() == customHeight && clientLevel.blockUpdates() > 0,
-                "SandwichBlock#setPlacedBy previews custom layers on client");
-
-        var snapshotReplica = new SandwichBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, snapshotReplica);
-        helper.assertTrue(snapshotReplica.sizePixels() == defaultHeight, "fresh replica starts at sample height");
-        ClientPreviewTestLevel.applyUpdateTag(snapshotReplica, NbtCompat.getUpdateTag(placed, lookup), lookup);
-        helper.assertTrue(
-                snapshotReplica.sizePixels() == customHeight, "chunk snapshot corrects default sandwich sample");
-
-        var packetReplica = new SandwichBlockEntity(pos, placedState);
-        clientLevel.attach(pos, placedState, packetReplica);
-        ClientPreviewTestLevel.applyDataPacket(packetReplica, placed.getUpdatePacket(), lookup);
-        helper.assertTrue(
-                packetReplica.sizePixels() == customHeight, "onDataPacket corrects default sandwich sample");
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         helper.succeed();

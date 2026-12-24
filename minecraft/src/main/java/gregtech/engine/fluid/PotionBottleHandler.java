@@ -37,7 +37,7 @@ public final class PotionBottleHandler implements IFluidHandlerItem {
             return new ItemStack(Items.HONEY_BOTTLE);
         var bottles = gregtech.content.data.generated.GTBottlesGen.ENTRIES;
         for (int i = 0; i < bottles.length; i += 3) {
-            var item = gregtech.content.food.GTFoodItems.itemOrNull(bottles[i]);
+            var item = gregtech.content.item.BottleItem.registeredItem(bottles[i]);
             if (item instanceof gregtech.content.item.BottleItem bottle && bottle.fluid() == fluid.getFluid())
                 return new ItemStack(item);
         }

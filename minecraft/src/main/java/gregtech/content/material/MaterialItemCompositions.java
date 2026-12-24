@@ -192,21 +192,6 @@ public final class MaterialItemCompositions {
                     gregtech.engine.material.GTMaterialRegistry.get(row.material()),
                     GTValues.U / 9);
         }
-        ItemMaterialRegistry.register(
-                item("gt6ce:scrap_meat"),
-                null,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"),
-                2 * GTValues.U);
-        ItemMaterialRegistry.register(
-                item("gt6ce:raw_meat_bar"),
-                MaterialPrefix.ingot,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"),
-                GTValues.U);
-        ItemMaterialRegistry.register(
-                item("gt6ce:cooked_meat_bar"),
-                MaterialPrefix.ingot,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatCooked"),
-                GTValues.U);
     }
 
     private static void registerCapsuleCells() {

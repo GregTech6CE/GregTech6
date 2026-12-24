@@ -194,31 +194,11 @@ public final class LootViewerData {
         for (var kind : List.of(MobDropRules.Kind.ZOMBIE, MobDropRules.Kind.ZOMBIE_VILLAGER)) {
             mob(rows, kind, "i:rockGt:Stone:1", 1, 1, .25, "player_kill");
             mob(rows, kind, "v:flint:1", 1, 1, .25, "player_kill");
-            for (String raisin : MobDropRules.RAISINS)
-                mob(
-                        rows,
-                        kind,
-                        "tech:" + raisin + ":1",
-                        1,
-                        1,
-                        1.0 / MobDropRules.rareBound(0) / MobDropRules.RAISINS.size(),
-                        "player_kill",
-                        "rare_looting");
         }
         mob(rows, MobDropRules.Kind.PIG_ZOMBIE, "i:rockGt:Netherrack:1", 1, 1, .25, "player_kill");
         mob(rows, MobDropRules.Kind.PIG_ZOMBIE, "v:flint:1", 1, 1, .25, "player_kill");
         mob(rows, MobDropRules.Kind.ZOMBIE_VILLAGER, "tech:dusty_guide_book:1", 1, 3, 1, "player_kill");
         mob(rows, MobDropRules.Kind.SPIDER, "v:spider_eye:1", 1, 1, .25, "non_player_kill");
-        for (String cookie : MobDropRules.COOKIES)
-            mob(
-                    rows,
-                    MobDropRules.Kind.SPIDER,
-                    "tech:" + cookie + ":1",
-                    1,
-                    1,
-                    1.0 / MobDropRules.rareBound(0) / MobDropRules.COOKIES.size(),
-                    "player_kill",
-                    "rare_looting");
         for (String spec : new LinkedHashSet<>(MobDropRules.SKELETON_RARE))
             mob(
                     rows,
@@ -227,7 +207,7 @@ public final class LootViewerData {
                     1,
                     1,
                     (double) Collections.frequency(MobDropRules.SKELETON_RARE, spec)
-                            / MobDropRules.SKELETON_RARE.size()
+                            / MobDropRules.SKELETON_RARE_ROLLS
                             / MobDropRules.rareBound(0),
                     "player_kill",
                     "rare_looting");
@@ -242,23 +222,6 @@ public final class LootViewerData {
                 "non_player_kill",
                 "rare_looting");
         mob(rows, MobDropRules.Kind.RABBIT, "v:carrot:1", 1, 1, .11, "rabbit_looting", "not_baby");
-        for (var kind : List.of(
-                MobDropRules.Kind.HORSE, MobDropRules.Kind.DONKEY, MobDropRules.Kind.MULE, MobDropRules.Kind.WOLF)) {
-            String animal = kind.name().toLowerCase(Locale.ROOT);
-            String raw = kind == MobDropRules.Kind.WOLF ? "dogmeat" : animal + "_meat";
-            for (boolean cooked : new boolean[] {false, true})
-                mob(
-                        rows,
-                        kind,
-                        "tech:" + (cooked ? "grilled_" : "") + raw + ":1",
-                        kind == MobDropRules.Kind.WOLF ? 0 : 1,
-                        kind == MobDropRules.Kind.WOLF ? 2 : 5,
-                        -1,
-                        cooked ? "burning" : "not_burning",
-                        "looting_quantity",
-                        "not_baby",
-                        kind == MobDropRules.Kind.WOLF ? "uniform_meat" : "horse_stats");
-        }
         for (var kind : List.of(MobDropRules.Kind.ZOMBIE_HORSE, MobDropRules.Kind.SKELETON_HORSE))
             mob(
                     rows,
@@ -270,32 +233,6 @@ public final class LootViewerData {
                     "horse_stats",
                     "looting_quantity",
                     "not_baby");
-        for (var kind : List.of(
-                MobDropRules.Kind.PIG,
-                MobDropRules.Kind.HOGLIN,
-                MobDropRules.Kind.COW,
-                MobDropRules.Kind.MOOSHROOM,
-                MobDropRules.Kind.HORSE)) {
-            for (boolean cooked : new boolean[] {false, true}) {
-                var family = kind == MobDropRules.Kind.PIG || kind == MobDropRules.Kind.HOGLIN
-                        ? MobDropRules.Meat.PORK
-                        : kind == MobDropRules.Kind.HORSE ? MobDropRules.Meat.HORSE : MobDropRules.Meat.BEEF;
-                for (int rotation = 0; rotation < (family == MobDropRules.Meat.HORSE ? 1 : 2); rotation++) {
-                    var drop = MobDropRules.meatReplacement(family, 1, cooked, rotation, ignored -> 0);
-                    mob(
-                            rows,
-                            kind,
-                            drop.spec(),
-                            drop.count(),
-                            64,
-                            -1,
-                            "existing_meat",
-                            "rotation",
-                            cooked ? "burning_or_cooked" : "not_burning");
-                }
-            }
-        }
-        mob(rows, MobDropRules.Kind.OTHER, "tech:scrap_meat:1", 1, 1, 1.0 / 3, "per_meat_stack");
         mob(rows, MobDropRules.Kind.OTHER, "i:arrowGtWood:Empty:1", 1, 64, .75, "existing_arrow", "headless_looting");
         for (String prefix : List.of("plate", "ingot", "chunkGt", "nugget"))
             mob(

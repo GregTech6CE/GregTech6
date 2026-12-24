@@ -10,7 +10,6 @@ import java.util.List;
 public final class HarvestCraftCompat {
     private static final String SOURCE = "Compat_Recipes_HarvestCraft.java";
     private static final String MOD = "pamhc2foodcore";
-    private static final String[] WATERS = {"Water", "MnWtr", "DistW"};
 
     private HarvestCraftCompat() {}
 
@@ -77,18 +76,7 @@ public final class HarvestCraftCompat {
                 0,
                 16,
                 SOURCE + ":279"));
-        for (String water : WATERS) {
-            machines.add(fluid(
-                    "mix/dough/" + water.toLowerCase(),
-                    "Mixer",
-                    item(MOD + ":flouritem", 1),
-                    item("gt6ce:dough", 1),
-                    water,
-                    1000,
-                    16,
-                    16,
-                    SOURCE + ":128-129"));
-        }
+        // Keep HarvestCraft's own dough recipe: the host no longer supplies a dough output.
         return new CompatSpecs.Module(
                 MOD,
                 true,
@@ -100,8 +88,7 @@ public final class HarvestCraftCompat {
                 List.of(
                         new CompatSpecs.Removal(MOD + ":beefjerkyitem", SOURCE + ":54"),
                         new CompatSpecs.Removal(MOD + ":powdereddonutitem", SOURCE + ":54"),
-                        new CompatSpecs.Removal(MOD + ":chocolatedonutitem", SOURCE + ":54"),
-                        new CompatSpecs.Removal(MOD + ":doughitem_x2", SOURCE + ":54")),
+                        new CompatSpecs.Removal(MOD + ":chocolatedonutitem", SOURCE + ":54")),
                 List.of(
                         SOURCE + ":57-60 candles are not in food core",
                         SOURCE + ":68-82 shapeless food rewriting stays deferred",

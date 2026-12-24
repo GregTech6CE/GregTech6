@@ -205,9 +205,7 @@ public final class GTMainRecipes {
                     .itemInputs(tech("loot_bottle", 1))
                     .itemOutputs(
                             vanilla("experience_bottle", 1),
-                            tech("holy_water", 1),
                             tech("green_slime_bottle", 1),
-                            tech("purple_drink", 1),
                             tech("ink_bottle", 1))
                     .build(),
             display(UNBOXINATOR, "GT6_Main:392", 16, 16)

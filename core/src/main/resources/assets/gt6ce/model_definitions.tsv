@@ -146,7 +146,6 @@ block/decoration/railroad_raised_sw	minecraft:block/template_rail_raised_sw	mine
 block/decoration/railroad_reflector	minecraft:block/rail_flat	minecraft:cutout	rail=gt6ce:block/decoration/railroad_reflector
 block/decoration/railroad_reflector_raised_ne	minecraft:block/template_rail_raised_ne	minecraft:cutout	rail=gt6ce:block/decoration/railroad_reflector
 block/decoration/railroad_reflector_raised_sw	minecraft:block/template_rail_raised_sw	minecraft:cutout	rail=gt6ce:block/decoration/railroad_reflector
-block/decoration/sandwich_block	minecraft:block/block		particle=gt6ce:block/sandwiches/toast_top
 block/fluid/gas_natural_gas	gt6ce:block/fluid/template		flow=gt6ce:block/fluids/gas_natural_gas;particle=gt6ce:block/fluids/gas_natural_gas;still=gt6ce:block/fluids/gas_natural_gas
 block/fluid/gas_natural_gas_flow	gt6ce:block/fluid/template		flow=gt6ce:block/fluids/gas_natural_gas;particle=gt6ce:block/fluids/gas_natural_gas;still=gt6ce:block/fluids/gas_natural_gas
 block/fluid/liquid_extra_heavy_oil	gt6ce:block/fluid/template		flow=gt6ce:block/fluids/liquid_extra_heavy_oil;particle=gt6ce:block/fluids/liquid_extra_heavy_oil;still=gt6ce:block/fluids/liquid_extra_heavy_oil
@@ -167,8 +166,6 @@ block/iconsets/bale_grass_moldy	minecraft:block/cube_column		end=gt6ce:block/ico
 block/iconsets/bale_grass_moldy_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/grass_top_moldy;side=gt6ce:block/iconsets/grass_side_moldy
 block/iconsets/bale_grass_rotten	minecraft:block/cube_column		end=gt6ce:block/iconsets/grass_top_rotten;side=gt6ce:block/iconsets/grass_side_rotten
 block/iconsets/bale_grass_rotten_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/grass_top_rotten;side=gt6ce:block/iconsets/grass_side_rotten
-block/iconsets/bale_rye	minecraft:block/cube_column		end=gt6ce:block/iconsets/rye_top;side=gt6ce:block/iconsets/rye_side
-block/iconsets/bale_rye_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/rye_top;side=gt6ce:block/iconsets/rye_side
 block/iconsets/beam_bluemahoe	minecraft:block/cube_column		end=gt6ce:block/iconsets/beam_top_bluemahoe;side=gt6ce:block/iconsets/beam_side_bluemahoe
 block/iconsets/beam_bluemahoe_horizontal	minecraft:block/cube_column_horizontal		end=gt6ce:block/iconsets/beam_top_bluemahoe;side=gt6ce:block/iconsets/beam_side_bluemahoe
 block/iconsets/beam_bluespruce	minecraft:block/cube_column		end=gt6ce:block/iconsets/beam_top_bluespruce;side=gt6ce:block/iconsets/beam_side_bluespruce
@@ -791,7 +788,6 @@ block/wood_slabs/wood_north	gt6ce:block/wood_slabs/template_north		all=gt6ce:blo
 block/wood_slabs/wood_south	gt6ce:block/wood_slabs/template_south		all=gt6ce:block/iconsets/planks_wood;particle=gt6ce:block/iconsets/planks_wood
 block/wood_slabs/wood_up	gt6ce:block/wood_slabs/template_up		all=gt6ce:block/iconsets/planks_wood;particle=gt6ce:block/iconsets/planks_wood
 block/wood_slabs/wood_west	gt6ce:block/wood_slabs/template_west		all=gt6ce:block/iconsets/planks_wood;particle=gt6ce:block/iconsets/planks_wood
-item/abyssal_dough	minecraft:item/generated		layer0=gt6ce:item/food/abyssal_dough
 item/activity_detector_possible	minecraft:item/generated		layer0=gt6ce:item/technological/activity_detector_possible
 item/activity_detector_processing	minecraft:item/generated		layer0=gt6ce:item/technological/activity_detector_processing
 item/activity_detector_running	minecraft:item/generated		layer0=gt6ce:item/technological/activity_detector_running
@@ -855,7 +851,6 @@ item/aero_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bu
 item/aero_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
 item/aero_comb	minecraft:item/generated		layer0=gt6ce:item/food/aero_comb
 item/air_vent	minecraft:item/generated		layer0=gt6ce:item/technological/air_vent
-item/alcopops	minecraft:item/generated		layer0=gt6ce:item/bottles/alcopops
 item/alienated_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/alienated_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee
 item/alienated_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -866,7 +861,6 @@ item/alienated_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce
 item/alienated_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/alkaline_button_cell_empty	minecraft:item/generated		layer0=gt6ce:item/technological/alkaline_button_cell_empty
 item/alkaline_button_cell_filled	minecraft:item/generated		layer0=gt6ce:item/technological/alkaline_button_cell_filled
-item/ambrosia	minecraft:item/generated		layer0=gt6ce:item/bottles/ambrosia
 item/amnesic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/amnesic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee
 item/amnesic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -876,12 +870,6 @@ item/amnesic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item
 item/amnesic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/amnesic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/amnesic_comb	minecraft:item/generated		layer0=gt6ce:item/food/amnesic_comb
-item/ananas	minecraft:item/generated		layer0=gt6ce:item/food/ananas
-item/ananas_cider	minecraft:item/generated		layer0=gt6ce:item/bottles/ananas_cider
-item/ananas_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/ananas_ice_cream
-item/ananas_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/ananas_juice
-item/ananas_slice	minecraft:item/generated		layer0=gt6ce:item/food/ananas_slice
-item/ananas_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/ananas_smoothie
 item/aneutronic_fusion_power_cell_empty	gt6ce:block/energy/aneutronic_fusion_power_cell_empty		
 item/aneutronic_fusion_power_cell_helium_3	gt6ce:block/energy/aneutronic_fusion_power_cell_helium_3		
 item/antichristumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
@@ -920,21 +908,6 @@ item/anvil_titanium	gt6ce:block/tool/anvil
 item/anvil_tungsten	gt6ce:block/tool/anvil		
 item/anvil_tungstensteel	gt6ce:block/tool/anvil		
 item/anvil_vanadiumsteel	gt6ce:block/tool/anvil		
-item/apple	minecraft:item/generated		layer0=gt6ce:item/food/apple
-item/apple_2	minecraft:item/generated		layer0=gt6ce:item/food/apple_2
-item/apple_3	minecraft:item/generated		layer0=gt6ce:item/food/apple_3
-item/apple_cider_vinegar	minecraft:item/generated		layer0=gt6ce:item/bottles/apple_cider_vinegar
-item/apple_core	minecraft:item/generated		layer0=gt6ce:item/food/apple_core
-item/apple_core_2	minecraft:item/generated		layer0=gt6ce:item/food/apple_core_2
-item/apple_core_3	minecraft:item/generated		layer0=gt6ce:item/food/apple_core_3
-item/apple_core_4	minecraft:item/generated		layer0=gt6ce:item/food/apple_core_4
-item/apple_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/apple_ice_cream
-item/apple_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/apple_juice
-item/apple_slice	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice
-item/apple_slice_2	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_2
-item/apple_slice_3	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_3
-item/apple_slice_4	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_4
-item/apple_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/apple_smoothie
 item/apprentice_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/apprentice_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee
 item/apprentice_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -943,7 +916,6 @@ item/apprentice_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:it
 item/apprentice_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee
 item/apprentice_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/apprentice_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/apricot_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/apricot_smoothie
 item/arsenic_bronze_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/arsenic_bronze_compound
 item/arsenic_copper_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/arsenic_copper_compound
 item/asphalt	gt6ce:block/decoration/asphalt		
@@ -980,25 +952,11 @@ item/auto_reboot_switch_30m	minecraft:item/generated		layer0=gt6ce:item/technolo
 item/auto_reboot_switch_5m	minecraft:item/generated		layer0=gt6ce:item/technological/auto_reboot_switch_5m
 item/auto_redstone_machine_switch	minecraft:item/generated		layer0=gt6ce:item/technological/auto_redstone_machine_switch
 item/automatic_machine_switch	minecraft:item/generated		layer0=gt6ce:item/technological/automatic_machine_switch
-item/bacon_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/bacon_ice_cream
-item/bacon_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/bacon_sandwich
-item/bag_of_chili_chips	minecraft:item/generated		layer0=gt6ce:item/food/bag_of_chili_chips
-item/bag_of_potato_chips	minecraft:item/generated		layer0=gt6ce:item/food/bag_of_potato_chips
 item/bagged_sapling	minecraft:item/generated		layer0=gt6ce:item/randomtools/bagged_sapling
-item/baguette	minecraft:item/generated		layer0=gt6ce:item/food/baguette
-item/baguettes	minecraft:item/generated		layer0=gt6ce:item/food/baguettes
 item/bale_grass	gt6ce:block/iconsets/bale_grass		
 item/bale_grass_dry	gt6ce:block/iconsets/bale_grass_dry		
 item/bale_grass_moldy	gt6ce:block/iconsets/bale_grass_moldy		
 item/bale_grass_rotten	gt6ce:block/iconsets/bale_grass_rotten		
-item/bale_rye	gt6ce:block/iconsets/bale_rye		
-item/banana	minecraft:item/generated		layer0=gt6ce:item/food/banana
-item/banana_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/banana_ice_cream
-item/banana_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/banana_juice
-item/banana_slice	minecraft:item/generated		layer0=gt6ce:item/food/banana_slice
-item/banana_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/banana_smoothie
-item/barbecue_ribs	minecraft:item/generated		layer0=gt6ce:item/food/barbecue_ribs
-item/barbecue_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/barbecue_sauce
 item/bars_brass	gt6ce:block/decoration/bars_brass		
 item/bars_bronze	gt6ce:block/decoration/bars_bronze		
 item/bars_iron	gt6ce:block/decoration/bars_iron		
@@ -1019,21 +977,13 @@ item/bathing_pot	gt6ce:block/tool/bathing_pot
 item/bathing_pot_table	gt6ce:block/tool/bathing_pot_table		
 item/bathing_pot_table_wood	gt6ce:block/tool/bathing_pot_table_wood		
 item/bathing_pot_wood	gt6ce:block/tool/bathing_pot_wood		
-item/bawls	minecraft:item/generated		layer0=gt6ce:item/bottles/bawls
-item/bear_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/bear_ice_cream
 item/bedrock_mining_drill_controller	gt6ce:block/machine/multiblock/bedrock_mining_drill_controller		
 item/bedrock_mining_drill_head	gt6ce:block/machine/multiblock/bedrock_mining_drill_head		
-item/beet_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/beet_juice
 item/biochemgas_suit_boots	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_biochemgas/3
 item/biochemgas_suit_chestplate	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_biochemgas/1
 item/biochemgas_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_biochemgas/0
 item/biochemgas_suit_leggings	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_biochemgas/2
 item/bismuth_bronze_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/bismuth_bronze_compound
-item/black_currants	minecraft:item/generated		layer0=gt6ce:item/food/black_currants
-item/blackberry	minecraft:item/generated		layer0=gt6ce:item/food/blackberry
-item/blackberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/blackberry_ice_cream
-item/blackberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/blackberry_juice
-item/blackberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/blackberry_smoothie
 item/blackstone_generator_module	minecraft:item/generated		layer0=gt6ce:item/randomtools/blackstone_generator_module
 item/blank_cover	minecraft:item/generated		layer0=gt6ce:item/technological/blank_cover
 item/blazing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
@@ -1071,14 +1021,8 @@ item/block_ore_rocksalt	gt6ce:block/iconsets/block_ore_rocksalt
 item/block_ore_salt	gt6ce:block/iconsets/block_ore_salt		
 item/blue_clay	minecraft:item/generated		layer0=gt6ce:item/food/blue_clay
 item/blue_pill	minecraft:item/generated		layer0=gt6ce:item/food/blue_pill
-item/blueberry	minecraft:item/generated		layer0=gt6ce:item/food/blueberry
-item/blueberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/blueberry_ice_cream
-item/blueberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/blueberry_juice
-item/blueberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/blueberry_smoothie
 item/blueprint	minecraft:item/generated		layer0=gt6ce:item/randomtools/blueprint
 item/boar_tusk	minecraft:item/generated		layer0=gt6ce:item/food/boar_tusk
-item/boiled_egg	minecraft:item/generated		layer0=gt6ce:item/food/boiled_egg
-item/boiled_egg_2	minecraft:item/generated		layer0=gt6ce:item/food/boiled_egg_2
 item/bookshelf	gt6ce:block/bookshelf		
 item/bookshelf_acacia	gt6ce:block/bookshelf_acacia		
 item/bookshelf_birch	gt6ce:block/bookshelf_birch		
@@ -1144,7 +1088,6 @@ item/braintech_aerospace_advanced_reinforced_duct_tape_fal_84	minecraft:item/gen
 item/braintech_aerospace_advanced_reinforced_duct_tape_fal_84_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/braintech_aerospace_advanced_reinforced_duct_tape_fal_84_2
 item/brass_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/brass_compound
 item/brass_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/brass_key
-item/breads	minecraft:item/generated		layer0=gt6ce:item/food/breads
 item/bronze_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/bronze_compound
 item/bronze_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/bronze_key
 item/bronze_wall	gt6ce:block/machine/multiblock/bronze_wall		
@@ -1310,25 +1253,11 @@ item/bumbobee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee
 item/bumbobee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee
 item/bumbobee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/bumbobee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bun	minecraft:item/generated		layer0=gt6ce:item/food/bun
-item/buns	minecraft:item/generated		layer0=gt6ce:item/food/buns
 item/bush	gt6ce:block/plants/bush_stage3		
-item/bush_black_currants	gt6ce:block/plants/bush_stage3		
-item/bush_blackberry	gt6ce:block/plants/bush_stage3		
-item/bush_blueberry	gt6ce:block/plants/bush_stage3		
-item/bush_candleberry	gt6ce:block/plants/bush_stage3		
 item/bush_cotton	gt6ce:block/plants/bush_stage3		
-item/bush_cranberry	gt6ce:block/plants/bush_stage3		
-item/bush_raspberry	gt6ce:block/plants/bush_stage3		
-item/bush_red_currants	gt6ce:block/plants/bush_stage3		
-item/bush_white_currants	gt6ce:block/plants/bush_stage3		
 item/button_panel_selector	minecraft:item/generated		layer0=gt6ce:item/technological/button_panel_selector
 item/c_foam_removal_spray	minecraft:item/generated		layer0=gt6ce:item/randomtools/c_foam_removal_spray
 item/c_foam_removal_spray_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/c_foam_removal_spray_2
-item/cactus_water	minecraft:item/generated		layer0=gt6ce:item/bottles/cactus_water
-item/cake_bottom	minecraft:item/generated		layer0=gt6ce:item/food/cake_bottom
-item/candleberry	minecraft:item/generated		layer0=gt6ce:item/food/candleberry
-item/cane_vinegar	minecraft:item/generated		layer0=gt6ce:item/bottles/cane_vinegar
 item/canned_air	minecraft:item/generated		layer0=gt6ce:item/cans/canned_air
 item/canned_hot_air	minecraft:item/generated		layer0=gt6ce:item/cans/canned_hot_air
 item/canned_space_air	minecraft:item/generated		layer0=gt6ce:item/cans/canned_space_air
@@ -1363,12 +1292,7 @@ item/captive_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/
 item/captive_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee
 item/captive_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/captive_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/caramel_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/caramel_ice_cream
-item/carrot_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/carrot_juice
-item/carrot_slice	minecraft:item/generated		layer0=gt6ce:item/food/carrot_slice
-item/cave_johnsons_grenade_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/cave_johnsons_grenade_juice
 item/centrifuge_part	gt6ce:block/machine/multiblock/centrifuge_part		
-item/cerublossom	minecraft:item/generated		layer0=gt6ce:item/food/cerublossom
 item/cfoam	gt6ce:block/decoration/cfoam		
 item/cfoam_black	gt6ce:block/decoration/cfoam		
 item/cfoam_blue	gt6ce:block/decoration/cfoam		
@@ -1464,13 +1388,6 @@ item/charging_crafting_table_tungsten	gt6ce:block/machine/storage/charging_craft
 item/charging_crafting_table_tungsten_carbide	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_tungstensteel	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_ultimet	gt6ce:block/machine/storage/charging_crafting_table_north		
-item/cheese	minecraft:item/generated		layer0=gt6ce:item/food/cheese
-item/cheese_bar	minecraft:item/generated		layer0=gt6ce:item/food/cheese_bar
-item/cheese_burger	minecraft:item/generated		layer0=gt6ce:item/food/cheese_burger
-item/cheese_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/cheese_sandwich
-item/cheese_slice	minecraft:item/generated		layer0=gt6ce:item/food/cheese_slice
-item/cherry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/cherry_ice_cream
-item/cherry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/cherry_smoothie
 item/chest_adamantium	gt6ce:item/metal_chest		
 item/chest_aluminium	gt6ce:item/metal_chest		
 item/chest_antimony	gt6ce:item/metal_chest		
@@ -1515,21 +1432,7 @@ item/chest_tungsten	gt6ce:item/metal_chest
 item/chest_tungsten_carbide	gt6ce:item/metal_chest		
 item/chest_tungstensteel	gt6ce:item/metal_chest		
 item/chest_ultimet	gt6ce:item/metal_chest		
-item/chili_chips	minecraft:item/generated		layer0=gt6ce:item/food/chili_chips
-item/chili_pepper	minecraft:item/generated		layer0=gt6ce:item/food/chili_pepper
-item/chili_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/chili_sauce
-item/chocolate_bar	minecraft:item/generated		layer0=gt6ce:item/food/chocolate_bar
-item/chocolate_cream	minecraft:item/generated		layer0=gt6ce:item/bottles/chocolate_cream
-item/chocolate_dough	minecraft:item/generated		layer0=gt6ce:item/food/chocolate_dough
-item/chocolate_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/chocolate_ice_cream
-item/chocolate_raisins	minecraft:item/generated		layer0=gt6ce:item/food/chocolate_raisins
-item/chum	minecraft:item/generated		layer0=gt6ce:item/food/chum
-item/chum_burger	minecraft:item/generated		layer0=gt6ce:item/food/chum_burger
-item/chum_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/chum_ice_cream
-item/chum_on_a_stick	minecraft:item/generated		layer0=gt6ce:item/food/chum_on_a_stick
 item/chunk_eraser	minecraft:item/generated		layer0=gt6ce:item/randomtools/chunk_eraser
-item/cider	minecraft:item/generated		layer0=gt6ce:item/bottles/cider
-item/cinnamon_bark	minecraft:item/generated		layer0=gt6ce:item/food/cinnamon_bark
 item/circuit_advanced	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_advanced
 item/circuit_basic	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_basic
 item/circuit_board_advanced	minecraft:item/generated		layer0=gt6ce:item/technological/circuit_board_advanced
@@ -1626,10 +1529,6 @@ item/co2_laser_hv	gt6ce:block/machine/energy/co2_laser
 item/co2_laser_iv	gt6ce:block/machine/energy/co2_laser		
 item/co2_laser_lv	gt6ce:block/machine/energy/co2_laser		
 item/co2_laser_mv	gt6ce:block/machine/energy/co2_laser		
-item/coconut	minecraft:item/generated		layer0=gt6ce:item/food/coconut
-item/coconut_cream	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_cream
-item/coconut_milk	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_milk
-item/coconut_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_smoothie
 item/colonel_bumble_obeeill_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_dead
 item/colonel_bumble_obeeill_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill
 item/colonel_bumble_obeeill_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -1778,24 +1677,11 @@ item/concrete_white	gt6ce:block/iconsets/concrete
 item/concrete_yellow	gt6ce:block/iconsets/concrete		
 item/control_processor_unit	gt6ce:block/machine/fusion/control_processor_unit		
 item/conversion_processor_unit	gt6ce:block/machine/matter/conversion_processor_unit		
-item/cooked_fish_bar	minecraft:item/generated		layer0=gt6ce:item/food/cooked_fish_bar
-item/cooked_ham	minecraft:item/generated		layer0=gt6ce:item/food/cooked_ham
-item/cooked_ham_slice	minecraft:item/generated		layer0=gt6ce:item/food/cooked_ham_slice
-item/cooked_meat_bar	minecraft:item/generated		layer0=gt6ce:item/food/cooked_meat_bar
-item/cookie	minecraft:item/generated		layer0=gt6ce:item/food/cookie
-item/cookie_shaped_abyssal_dough	minecraft:item/generated		layer0=gt6ce:item/food/cookie_shaped_abyssal_dough
-item/cookie_shaped_chocolate_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/cookie_shaped_chocolate_raisin_dough
-item/cookie_shaped_dough	minecraft:item/generated		layer0=gt6ce:item/food/cookie_shaped_dough
-item/cookie_shaped_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/cookie_shaped_raisin_dough
 item/copper_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/copper_key
 item/cover_controller	minecraft:item/generated		layer0=gt6ce:item/technological/cover_controller
 item/cow_hoof	minecraft:item/generated		layer0=gt6ce:item/food/cow_hoof
 item/cow_horn	minecraft:item/generated		layer0=gt6ce:item/food/cow_horn
 item/crafting_table_cover	minecraft:item/generated		layer0=gt6ce:item/technological/crafting_table_cover
-item/cranberry	minecraft:item/generated		layer0=gt6ce:item/food/cranberry
-item/cranberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/cranberry_ice_cream
-item/cranberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/cranberry_juice
-item/cranberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/cranberry_smoothie
 item/crank	gt6ce:block/machine/tool/crank		
 item/crate	gt6ce:block/decoration/crate		
 item/creative_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
@@ -1838,8 +1724,6 @@ item/crystal_processor_emerald	minecraft:item/generated		layer0=gt6ce:item/techn
 item/crystal_processor_ruby	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_processor_ruby
 item/crystal_processor_sapphire	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_processor_sapphire
 item/crystal_processor_socket	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_processor_socket
-item/cucumber	minecraft:item/generated		layer0=gt6ce:item/food/cucumber
-item/cucumber_slice	minecraft:item/generated		layer0=gt6ce:item/food/cucumber_slice
 item/cultivated_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/cultivated_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee
 item/cultivated_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -1849,10 +1733,6 @@ item/cultivated_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:i
 item/cultivated_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/cultivated_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/cure_all	minecraft:item/generated		layer0=gt6ce:item/food/cure_all
-item/currant_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/currant_ice_cream
-item/currant_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/currant_juice
-item/currant_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/currant_smoothie
-item/dark_beer	minecraft:item/generated		layer0=gt6ce:item/bottles/dark_beer
 item/debug_scanner	minecraft:item/generated		layer0=gt6ce:item/randomtools/debug_scanner
 item/deer_antler	minecraft:item/generated		layer0=gt6ce:item/food/deer_antler
 item/deer_hoof	minecraft:item/generated		layer0=gt6ce:item/food/deer_hoof
@@ -1873,9 +1753,6 @@ item/dense_steel_wall	gt6ce:block/machine/fusion/dense_steel_wall
 item/dense_tantalum_hafnium_carbide_wall	gt6ce:block/machine/multiblock/dense_tantalum_hafnium_carbide_wall		
 item/dense_titanium_wall	gt6ce:block/machine/multiblock/dense_titanium_wall		
 item/dense_tungsten_wall	gt6ce:block/machine/multiblock/dense_tungsten_wall		
-item/desert_nova	minecraft:item/generated		layer0=gt6ce:item/food/desert_nova
-item/diablo_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/diablo_sauce
-item/diabolo_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/diabolo_sauce
 item/distillation_tower_part	gt6ce:block/machine/multiblock/distillation_tower_part		
 item/diving_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/diving_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee
@@ -1885,15 +1762,7 @@ item/diving_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/b
 item/diving_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee
 item/diving_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/diving_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/dogmeat	minecraft:item/generated		layer0=gt6ce:item/food/dogmeat
 item/donkey_hoof	minecraft:item/generated		layer0=gt6ce:item/food/donkey_hoof
-item/donkey_meat	minecraft:item/generated		layer0=gt6ce:item/food/donkey_meat
-item/dough	minecraft:item/generated		layer0=gt6ce:item/food/dough
-item/dough_baguette	minecraft:item/generated		layer0=gt6ce:item/food/dough_baguette
-item/dough_bread	minecraft:item/generated		layer0=gt6ce:item/food/dough_bread
-item/dough_bun	minecraft:item/generated		layer0=gt6ce:item/food/dough_bun
-item/dough_toast_loaf	minecraft:item/generated		layer0=gt6ce:item/food/dough_toast_loaf
-item/dragon_blood	minecraft:item/generated		layer0=gt6ce:item/bottles/dragon_blood
 item/drain	minecraft:item/generated		layer0=gt6ce:item/technological/drain
 item/drawer_quad	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_adamantium	gt6ce:block/machine/storage/drawer_quad_north		
@@ -1939,7 +1808,6 @@ item/drawer_quad_tungsten	gt6ce:block/machine/storage/drawer_quad_north
 item/drawer_quad_tungsten_carbide	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_tungstensteel	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_ultimet	gt6ce:block/machine/storage/drawer_quad_north		
-item/dressing	minecraft:item/generated		layer0=gt6ce:item/bottles/dressing
 item/drum_adamantium	gt6ce:block/machine/tank_drum_item		
 item/drum_bronze	gt6ce:block/machine/tank_drum_item		
 item/drum_efrine	gt6ce:block/machine/tank_drum_item		
@@ -1979,11 +1847,6 @@ item/earth_bound_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:i
 item/earth_bound_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee
 item/earth_bound_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/earth_bound_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/egg	minecraft:item/generated		layer0=gt6ce:item/food/egg
-item/egg_dough	minecraft:item/generated		layer0=gt6ce:item/food/egg_dough
-item/egg_white	minecraft:item/generated		layer0=gt6ce:item/food/egg_white
-item/egg_yolk	minecraft:item/generated		layer0=gt6ce:item/food/egg_yolk
-item/elderberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/elderberry_smoothie
 item/electric_buzzsaw	minecraft:item/handheld		layer0=gt6ce:item/iconsets/handle_buzzsaw;layer1=gt6ce:item/iconsets/handle_buzzsaw_overlay;layer2=gt6ce:item/material_icons/metallic/toolheadbuzzsaw
 item/electric_chainsaw	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_lv;layer1=gt6ce:item/iconsets/power_unit_lv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheadchainsaw
 item/electric_chainsaw_hv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/power_unit_hv;layer1=gt6ce:item/iconsets/power_unit_hv_overlay;layer2=gt6ce:item/material_icons/metallic/toolheadchainsaw
@@ -2005,7 +1868,6 @@ item/electric_wrench_mv	minecraft:item/handheld		layer0=gt6ce:item/iconsets/powe
 item/electrolyzer_part	gt6ce:block/machine/multiblock/electrolyzer_part		
 item/electrometer	minecraft:item/generated		layer0=gt6ce:item/randomtools/electrometer
 item/elephant_tusk	minecraft:item/generated		layer0=gt6ce:item/food/elephant_tusk
-item/emerald_green_bar	minecraft:item/generated		layer0=gt6ce:item/food/emerald_green_bar
 item/empty_blueprint	minecraft:item/generated		layer0=gt6ce:item/randomtools/empty_blueprint
 item/empty_food_can	minecraft:item/generated		layer0=gt6ce:item/randomtools/empty_food_can
 item/empty_spray_can	minecraft:item/generated		layer0=gt6ce:item/randomtools/empty_spray_can
@@ -2114,8 +1976,6 @@ item/extruder_shape_swordblade	minecraft:item/generated		layer0=gt6ce:item/techn
 item/extruder_shape_tinypipe	minecraft:item/generated		layer0=gt6ce:item/technological/extruder_shape_tinypipe
 item/extruder_shape_tinyplate	minecraft:item/generated		layer0=gt6ce:item/technological/extruder_shape_tinyplate
 item/extruder_shape_wire	minecraft:item/generated		layer0=gt6ce:item/technological/extruder_shape_wire
-item/fig_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/fig_juice
-item/fig_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/fig_smoothie
 item/filter_fluids	gt6ce:block/logistics/filter_slots/north_south		
 item/filter_items	gt6ce:block/logistics/filter_slots/north_south		
 item/filter_items_fluids	gt6ce:block/logistics/filter_slots/north_south		
@@ -2131,7 +1991,6 @@ item/fire_extinguisher_co2	minecraft:item/generated		layer0=gt6ce:item/randomtoo
 item/fire_extinguisher_co2_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/fire_extinguisher_co2_2
 item/fire_starter	minecraft:item/generated		layer0=gt6ce:item/randomtools/fire_starter
 item/fire_starter_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/fire_starter_2
-item/fish_burger	minecraft:item/generated		layer0=gt6ce:item/food/fish_burger
 item/fish_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/fish_oil
 item/flaming_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/flaming_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee
@@ -2141,9 +2000,6 @@ item/flaming_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/
 item/flaming_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee
 item/flaming_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/flaming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/flat_dough_with_ketchup	minecraft:item/generated		layer0=gt6ce:item/food/flat_dough_with_ketchup
-item/flattened_dough	minecraft:item/generated		layer0=gt6ce:item/food/flattened_dough
-item/flattened_egg_dough	minecraft:item/generated		layer0=gt6ce:item/food/flattened_egg_dough
 item/flower_alpine_catchfly	minecraft:item/generated		layer0=gt6ce:block/iconsets/flower_alpine_catchfly
 item/flower_altered_andesite_buckwheat	minecraft:item/generated		layer0=gt6ce:block/iconsets/flower_altered_andesite_buckwheat
 item/flower_copper_plant	minecraft:item/generated		layer0=gt6ce:block/iconsets/flower_copper_plant
@@ -2244,10 +2100,6 @@ item/freezing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/freezing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee
 item/freezing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/freezing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/fried_egg	minecraft:item/generated		layer0=gt6ce:item/food/fried_egg
-item/fries	minecraft:item/generated		layer0=gt6ce:item/food/fries
-item/fries_2	minecraft:item/generated		layer0=gt6ce:item/food/fries_2
-item/froot_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/froot_smoothie
 item/frost_suit_boots	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/3
 item/frost_suit_chestplate	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/1
 item/frost_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/0
@@ -2261,7 +2113,6 @@ item/frosty_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/
 item/frosty_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/frosty_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/frozen_comb	minecraft:item/generated		layer0=gt6ce:item/food/frozen_comb
-item/fruit_remains	minecraft:item/generated		layer0=gt6ce:item/food/fruit_remains
 item/fuel_rod_am_241	gt6ce:block/machine/container/reactor_rod		
 item/fuel_rod_am_243	gt6ce:block/machine/container/reactor_rod		
 item/fuel_rod_co_60	gt6ce:block/machine/container/reactor_rod		
@@ -2402,22 +2253,6 @@ item/glowtus_white	minecraft:item/generated		layer0=gt6ce:block/iconsets/glowtus
 item/glowtus_yellow	minecraft:item/generated		layer0=gt6ce:block/iconsets/glowtus_yellow
 item/glue_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/glue_bottle
 item/gold_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/gold_key
-item/golden_apple_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/golden_apple_juice
-item/golden_carrot_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/golden_carrot_juice
-item/golden_cider	minecraft:item/generated		layer0=gt6ce:item/bottles/golden_cider
-item/gooseberry	minecraft:item/generated		layer0=gt6ce:item/food/gooseberry
-item/gooseberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/gooseberry_ice_cream
-item/gooseberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/gooseberry_juice
-item/gooseberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/gooseberry_smoothie
-item/grape_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/grape_ice_cream
-item/grape_juice_3	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_juice_3
-item/grape_juice_4	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_juice_4
-item/grape_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_smoothie
-item/grape_smoothie_2	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_smoothie_2
-item/grape_smoothie_3	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_smoothie_3
-item/grape_smoothie_4	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_smoothie_4
-item/grape_vinegar	minecraft:item/generated		layer0=gt6ce:item/bottles/grape_vinegar
-item/grapefruit_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/grapefruit_smoothie
 item/graphene_gas_turbine_main_housing	gt6ce:block/machine/multiblock/graphene_gas_turbine_main_housing		
 item/graphene_steam_turbine_main_housing	gt6ce:block/machine/multiblock/graphene_steam_turbine_main_housing		
 item/grass_2	minecraft:item/generated		layer0=gt6ce:item/food/grass_2
@@ -2427,21 +2262,11 @@ item/grassblock_light	gt6ce:block/iconsets/grassblock_light
 item/grassblock_medium	gt6ce:block/iconsets/grassblock_medium		
 item/grassblock_normal	gt6ce:block/iconsets/grassblock_normal		
 item/grassblock_yellow	gt6ce:block/iconsets/grassblock_yellow		
-item/green_grapes	minecraft:item/generated		layer0=gt6ce:item/food/green_grapes
-item/green_raisins	minecraft:item/generated		layer0=gt6ce:item/food/green_raisins
 item/green_slime_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/green_slime_bottle
 item/greg_lantern	gt6ce:block/decoration/greg_lantern		
 item/greg_o_lantern	gt6ce:block/iconsets/greg_o_lantern		
-item/grilled_bacon	minecraft:item/generated		layer0=gt6ce:item/food/grilled_bacon
-item/grilled_dogmeat	minecraft:item/generated		layer0=gt6ce:item/food/grilled_dogmeat
-item/grilled_donkey_meat	minecraft:item/generated		layer0=gt6ce:item/food/grilled_donkey_meat
-item/grilled_horse_meat	minecraft:item/generated		layer0=gt6ce:item/food/grilled_horse_meat
-item/grilled_mule_meat	minecraft:item/generated		layer0=gt6ce:item/food/grilled_mule_meat
-item/grilled_rib_eye_steak	minecraft:item/generated		layer0=gt6ce:item/food/grilled_rib_eye_steak
-item/grilled_ribs	minecraft:item/generated		layer0=gt6ce:item/food/grilled_ribs
 item/grindstone_block	gt6ce:block/machine/tool/grindstone_empty		
 item/guide_book	minecraft:item/generated		layer0=gt6ce:item/books/guide_book
-item/hamburger	minecraft:item/generated		layer0=gt6ce:item/food/hamburger
 item/hard_rock_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/hard_rock_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee
 item/hard_rock_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -2453,7 +2278,6 @@ item/hard_rock_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:it
 item/hardening_spray	minecraft:item/generated		layer0=gt6ce:item/randomtools/hardening_spray
 item/hardening_spray_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/hardening_spray_2
 item/hatch	gt6ce:block/iconsets/hatch		
-item/hazelnut	minecraft:item/generated		layer0=gt6ce:item/food/hazelnut
 item/hdd_switch	gt6ce:block/inventory/hdd_switch		
 item/heat_exchanger_dense_invar	gt6ce:block/machine/heat_exchanger		
 item/heat_exchanger_dense_ta4hfc5	gt6ce:block/machine/heat_exchanger		
@@ -2469,7 +2293,6 @@ item/heat_suit_chestplate	minecraft:item/generated		layer0=gt6ce:item/armor/haza
 item/heat_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_heat/0
 item/heat_suit_leggings	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_heat/2
 item/heat_transmitter	gt6ce:block/machine/multiblock/heat_transmitter		
-item/heavy_cream	minecraft:item/generated		layer0=gt6ce:item/bottles/heavy_cream
 item/hellish_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/hellish_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee
 item/hellish_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -2480,28 +2303,10 @@ item/hellish_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:i
 item/hellish_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/hemp_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/hemp_oil
 item/hoglin_tusk	minecraft:item/generated		layer0=gt6ce:item/food/hoglin_tusk
-item/holy_water	minecraft:item/generated		layer0=gt6ce:item/bottles/holy_water
 item/honey_comb	minecraft:item/generated		layer0=gt6ce:item/food/honey_comb
-item/honey_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/honey_ice_cream
-item/honeydew	minecraft:item/generated		layer0=gt6ce:item/bottles/honeydew
 item/hoof	minecraft:item/generated		layer0=gt6ce:item/food/hoof
-item/hops_mash	minecraft:item/generated		layer0=gt6ce:item/bottles/hops_mash
 item/horn	minecraft:item/generated		layer0=gt6ce:item/food/horn
 item/horse_hoof	minecraft:item/generated		layer0=gt6ce:item/food/horse_hoof
-item/horse_meat	minecraft:item/generated		layer0=gt6ce:item/food/horse_meat
-item/hot_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/hot_sauce
-item/huge_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_bread
-item/huge_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_chum
-item/huge_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_cookies
-item/huge_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_fish
-item/huge_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_fruits
-item/huge_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_meat
-item/huge_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_rotten
-item/huge_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_unknown
-item/huge_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/huge_food_can_vegetables
-item/ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/ice_cream
-item/ice_water	minecraft:item/generated		layer0=gt6ce:item/bottles/ice_water
-item/iduns_apple_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/iduns_apple_juice
 item/illuminumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/illuminumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee
 item/illuminumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -2575,7 +2380,6 @@ item/item_barrel_wood_brass	gt6ce:block/machine/storage/item_barrel
 item/item_barrel_wood_bronze	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_wood_lead	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_wood_treated	gt6ce:block/machine/storage/item_barrel		
-item/juice	minecraft:item/generated		layer0=gt6ce:item/bottles/juice
 item/juicer	gt6ce:block/tool/juicer		
 item/jungle_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/jungle_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee
@@ -2646,14 +2450,9 @@ item/key_safe_tungsten	gt6ce:block/machine/storage/safe_keylocked
 item/key_safe_tungsten_carbide	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_tungstensteel	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_ultimet	gt6ce:block/machine/storage/safe_keylocked		
-item/kiwi_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/kiwi_ice_cream
-item/kiwi_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/kiwi_juice
-item/kiwi_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/kiwi_smoothie
 item/large_adamantium_crucible	gt6ce:block/machine/multiblock/large_adamantium_crucible		
 item/large_adamantium_tank_main_valve	gt6ce:block/machine/multiblock/large_adamantium_tank_main_valve		
-item/large_bacon_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_bacon_sandwich
 item/large_carborundum_coil	gt6ce:block/machine/multiblock/large_carborundum_coil		
-item/large_cheese_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_cheese_sandwich
 item/large_copper_coil	gt6ce:block/machine/multiblock/large_copper_coil		
 item/large_dense_adamantium_tank_main_valve	gt6ce:block/machine/multiblock/large_dense_adamantium_tank_main_valve		
 item/large_dense_invar_tank_main_valve	gt6ce:block/machine/multiblock/large_dense_invar_tank_main_valve		
@@ -2661,15 +2460,6 @@ item/large_dense_stainless_steel_tank_main_valve	gt6ce:block/machine/multiblock/
 item/large_dense_titanium_tank_main_valve	gt6ce:block/machine/multiblock/large_dense_titanium_tank_main_valve		
 item/large_dense_tungsten_tank_main_valve	gt6ce:block/machine/multiblock/large_dense_tungsten_tank_main_valve		
 item/large_dense_tungstensteel_tank_main_valve	gt6ce:block/machine/multiblock/large_dense_tungstensteel_tank_main_valve		
-item/large_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_bread
-item/large_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_chum
-item/large_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_cookies
-item/large_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_fish
-item/large_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_fruits
-item/large_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_meat
-item/large_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_rotten
-item/large_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_unknown
-item/large_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/large_food_can_vegetables
 item/large_invar_crucible	gt6ce:block/machine/multiblock/large_invar_crucible		
 item/large_invar_tank_main_valve	gt6ce:block/machine/multiblock/large_invar_tank_main_valve		
 item/large_iridium_coil	gt6ce:block/machine/fusion/large_iridium_coil		
@@ -2678,7 +2468,6 @@ item/large_niobium_titanium_coil	gt6ce:block/machine/multiblock/large_niobium_ti
 item/large_osmium_coil	gt6ce:block/machine/matter/large_osmium_coil		
 item/large_stainless_steel_crucible	gt6ce:block/machine/multiblock/large_stainless_steel_crucible		
 item/large_stainless_steel_tank_main_valve	gt6ce:block/machine/multiblock/large_stainless_steel_tank_main_valve		
-item/large_steak_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_steak_sandwich
 item/large_steel_crucible	gt6ce:block/machine/multiblock/large_steel_crucible		
 item/large_tantalum_hafnium_carbide_crucible	gt6ce:block/machine/multiblock/large_tantalum_hafnium_carbide_crucible		
 item/large_titanium_crucible	gt6ce:block/machine/multiblock/large_titanium_crucible		
@@ -2687,7 +2476,6 @@ item/large_tungsten_crucible	gt6ce:block/machine/multiblock/large_tungsten_cruci
 item/large_tungsten_tank_main_valve	gt6ce:block/machine/multiblock/large_tungsten_tank_main_valve		
 item/large_tungstensteel_crucible	gt6ce:block/machine/multiblock/large_tungstensteel_crucible		
 item/large_tungstensteel_tank_main_valve	gt6ce:block/machine/multiblock/large_tungstensteel_tank_main_valve		
-item/large_veggie_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/large_veggie_sandwich
 item/laser_absorber_ev	gt6ce:block/machine/energy/laser_absorber		
 item/laser_absorber_hv	gt6ce:block/machine/energy/laser_absorber		
 item/laser_absorber_iv	gt6ce:block/machine/energy/laser_absorber		
@@ -2734,26 +2522,16 @@ item/leaves_opaque_willow	gt6ce:block/iconsets/leaves_opaque_willow
 item/leaves_rainbowood	gt6ce:block/iconsets/leaves_rainbowood		
 item/leaves_rubber	gt6ce:block/iconsets/leaves_rubber		
 item/leaves_willow	gt6ce:block/iconsets/leaves_willow		
-item/lemon	minecraft:item/generated		layer0=gt6ce:item/food/lemon
-item/lemon_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/lemon_ice_cream
-item/lemon_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/lemon_juice
-item/lemon_slice	minecraft:item/generated		layer0=gt6ce:item/food/lemon_slice
-item/lemon_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/lemon_smoothie
-item/lemonade	minecraft:item/generated		layer0=gt6ce:item/bottles/lemonade
-item/leninade	minecraft:item/generated		layer0=gt6ce:item/bottles/leninade
 item/lighter	minecraft:item/generated		layer0=gt6ce:item/randomtools/lighter
 item/lighter_empty	minecraft:item/generated		layer0=gt6ce:item/randomtools/lighter_empty
 item/lighter_full	minecraft:item/generated		layer0=gt6ce:item/randomtools/lighter_full
 item/lightning_rod	gt6ce:block/machine/multiblock/lightning_rod		
 item/lightning_rod_electric_output	gt6ce:block/machine/multiblock/lightning_rod_electric_output		
-item/lime_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/lime_smoothie
-item/limoncello	minecraft:item/generated		layer0=gt6ce:item/bottles/limoncello
 item/lin_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/lin_oil
 item/lithium_cobalt_cell_empty	minecraft:item/generated		layer0=gt6ce:item/technological/lithium_cobalt_cell_empty
 item/lithium_cobalt_cell_filled	minecraft:item/generated		layer0=gt6ce:item/technological/lithium_cobalt_cell_filled
 item/lithium_manganese_cell_empty	minecraft:item/generated		layer0=gt6ce:item/technological/lithium_manganese_cell_empty
 item/lithium_manganese_cell_filled	minecraft:item/generated		layer0=gt6ce:item/technological/lithium_manganese_cell_filled
-item/loaf_of_toast	minecraft:item/generated		layer0=gt6ce:item/food/loaf_of_toast
 item/locker	gt6ce:block/machine/storage/locker		
 item/locker_adamantium	gt6ce:block/machine/storage/locker		
 item/locker_aluminium	gt6ce:block/machine/storage/locker		
@@ -2983,12 +2761,7 @@ item/magician_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:
 item/magician_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/magnalium_gas_turbine_main_housing	gt6ce:block/machine/multiblock/magnalium_gas_turbine_main_housing		
 item/magnalium_steam_turbine_main_housing	gt6ce:block/machine/multiblock/magnalium_steam_turbine_main_housing		
-item/mango_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/mango_juice
-item/mango_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/mango_smoothie
 item/manual_selector	minecraft:item/generated		layer0=gt6ce:item/technological/manual_selector
-item/maple_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/maple_ice_cream
-item/maple_sap	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_sap
-item/maple_syrup	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_syrup
 item/masonic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/masonic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee
 item/masonic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3048,25 +2821,11 @@ item/match	minecraft:item/generated		layer0=gt6ce:item/randomtools/match
 item/match_box	minecraft:item/generated		layer0=gt6ce:item/randomtools/match_box
 item/match_box_full	minecraft:item/generated		layer0=gt6ce:item/randomtools/match_box_full
 item/material_crate	gt6ce:block/decoration/material_crate		
-item/maxim_tomato	minecraft:item/generated		layer0=gt6ce:item/food/maxim_tomato
-item/mayo	minecraft:item/generated		layer0=gt6ce:item/bottles/mayo
-item/mead	minecraft:item/generated		layer0=gt6ce:item/bottles/mead
 item/medicine	minecraft:item/generated		layer0=gt6ce:item/bottles/medicine
-item/melon_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/melon_ice_cream
-item/melon_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/melon_juice
-item/melon_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/melon_smoothie
 item/mercury_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/mercury_bottle
 item/military_comb	minecraft:item/generated		layer0=gt6ce:item/food/military_comb
-item/milk	minecraft:item/generated		layer0=gt6ce:item/bottles/milk
-item/milk_2	minecraft:item/generated		layer0=gt6ce:item/bottles/milk_2
-item/mince_meat_pizza	minecraft:item/generated		layer0=gt6ce:item/food/mince_meat_pizza
-item/mineral_soda	minecraft:item/generated		layer0=gt6ce:item/bottles/mineral_soda
-item/mineral_water	minecraft:item/generated		layer0=gt6ce:item/bottles/mineral_water
-item/mint_chocolate_chip_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/mint_chocolate_chip_ice_cream
-item/mint_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/mint_ice_cream
 item/mixing_bowl	gt6ce:block/tool/mixing_bowl		
 item/mixing_bowl_table	gt6ce:block/tool/mixing_bowl_table		
-item/mocha_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/mocha_ice_cream
 item/modeled_porcelain_cup	minecraft:item/generated		layer0=gt6ce:item/randomtools/modeled_porcelain_cup
 item/moldy_grass	minecraft:item/generated		layer0=gt6ce:item/food/moldy_grass
 item/monopolistic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
@@ -3093,7 +2852,6 @@ item/mr_bumblefreeze_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/b
 item/mud	gt6ce:block/iconsets/mud		
 item/mud_2	minecraft:item/generated		layer0=gt6ce:item/food/mud_2
 item/mule_hoof	minecraft:item/generated		layer0=gt6ce:item/food/mule_hoof
-item/mule_meat	minecraft:item/generated		layer0=gt6ce:item/food/mule_meat
 item/nether_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/nether_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee
 item/nether_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3121,7 +2879,6 @@ item/north_pole_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:it
 item/north_pole_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee
 item/north_pole_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/north_pole_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/notches_brew	minecraft:item/generated		layer0=gt6ce:item/bottles/notches_brew
 item/nozzle	gt6ce:block/tool/cap_nozzle		
 item/nozzle_adamantium	gt6ce:block/tool/nozzle		
 item/nozzle_plastic	gt6ce:block/tool/nozzle		
@@ -3130,9 +2887,6 @@ item/nozzle_steel	gt6ce:block/tool/nozzle
 item/nozzle_tantalum_hafnium_carbide	gt6ce:block/tool/nozzle		
 item/nozzle_tungsten	gt6ce:block/tool/nozzle		
 item/nut_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/nut_oil
-item/nut_remains	minecraft:item/generated		layer0=gt6ce:item/food/nut_remains
-item/nutella	minecraft:item/generated		layer0=gt6ce:item/bottles/nutella
-item/nutella_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/nutella_ice_cream
 item/occult_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/occult_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee
 item/occult_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3142,9 +2896,6 @@ item/occult_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/
 item/occult_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/occult_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/olive_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/olive_oil
-item/onion	minecraft:item/generated		layer0=gt6ce:item/food/onion
-item/onion_slice	minecraft:item/generated		layer0=gt6ce:item/food/onion_slice
-item/orange_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/orange_smoothie
 item/overseer_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/overseer_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee
 item/overseer_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3233,21 +2984,9 @@ item/panel_wood_treated	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/pla
 item/panel_wood_warped	gt6ce:item/panel_base		particle=minecraft:block/warped_planks;surface=minecraft:block/warped_planks
 item/panel_wood_willow	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/planks_willow;surface=gt6ce:block/iconsets/planks_willow
 item/panel_wood_wood	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/planks_wood;surface=gt6ce:block/iconsets/planks_wood
-item/papaya_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/papaya_juice
-item/papaya_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/papaya_smoothie
-item/peach_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/peach_smoothie
-item/pear_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/pear_smoothie
 item/peppermint	minecraft:item/generated		layer0=gt6ce:item/food/peppermint
-item/persimmon_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/persimmon_juice
-item/persimmon_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/persimmon_smoothie
-item/pi_a_colada	minecraft:item/generated		layer0=gt6ce:item/bottles/pi_a_colada
-item/pickle	minecraft:item/generated		layer0=gt6ce:item/food/pickle
-item/pickle_slice	minecraft:item/generated		layer0=gt6ce:item/food/pickle_slice
-item/pirate_brew	minecraft:item/generated		layer0=gt6ce:item/bottles/pirate_brew
 item/piston_idle	gt6ce:block/iconsets/piston_idle		
 item/piston_moving	gt6ce:block/iconsets/piston_moving		
-item/pizza_hawaii	minecraft:item/generated		layer0=gt6ce:item/food/pizza_hawaii
-item/pizza_margherita	minecraft:item/generated		layer0=gt6ce:item/food/pizza_margherita
 item/planks_blue_mahoe	gt6ce:block/iconsets/planks_bluemahoe		
 item/planks_bluespruce	gt6ce:block/iconsets/planks_bluespruce		
 item/planks_cinnamon	gt6ce:block/iconsets/planks_cinnamon		
@@ -3275,18 +3014,8 @@ item/plastic_lighter_full	minecraft:item/generated		layer0=gt6ce:item/randomtool
 item/plate_gem_pile	gt6ce:block/decoration/pile/gem_plate_8		
 item/plate_pile	gt6ce:block/decoration/pile/plate_8		
 item/platinum_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/platinum_key
-item/plum_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/plum_smoothie
-item/pomegranate	minecraft:item/generated		layer0=gt6ce:item/food/pomegranate
-item/pomegranate_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/pomegranate_juice
-item/pomegranate_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/pomegranate_smoothie
-item/pomeraisins	minecraft:item/generated		layer0=gt6ce:item/food/pomeraisins
 item/portable_cropnalyzer	minecraft:item/generated		layer0=gt6ce:item/randomtools/portable_cropnalyzer
 item/portable_scanner	minecraft:item/generated		layer0=gt6ce:item/randomtools/portable_scanner
-item/potato_chips	minecraft:item/generated		layer0=gt6ce:item/food/potato_chips
-item/potato_chips_raw	minecraft:item/generated		layer0=gt6ce:item/food/potato_chips_raw
-item/potato_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/potato_juice
-item/potato_on_a_stick	minecraft:item/generated		layer0=gt6ce:item/food/potato_on_a_stick
-item/potato_strips	minecraft:item/generated		layer0=gt6ce:item/food/potato_strips
 item/power_cell_empty	gt6ce:block/energy/power_cell_empty		
 item/power_cell_hydrogen	gt6ce:block/energy/power_cell_hydrogen		
 item/press_bullet_casing_shape_large	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_large
@@ -3302,10 +3031,6 @@ item/private_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bu
 item/private_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
 item/private_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
 item/progress_sensor	minecraft:item/generated		layer0=gt6ce:item/technological/progress_sensor
-item/pumpkin_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/pumpkin_juice
-item/purple_drink	minecraft:item/generated		layer0=gt6ce:item/bottles/purple_drink
-item/purple_grapes	minecraft:item/generated		layer0=gt6ce:item/food/purple_grapes
-item/purple_raisins	minecraft:item/generated		layer0=gt6ce:item/food/purple_raisins
 item/pyro_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/pyro_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble
 item/pyro_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3335,26 +3060,6 @@ item/radiation_suit_chestplate	minecraft:item/generated		layer0=gt6ce:item/armor
 item/radiation_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_radiation/0
 item/radiation_suit_leggings	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_radiation/2
 item/railroad	minecraft:item/generated		layer0=gt6ce:block/decoration/railroad_stripe
-item/rainbow_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/rainbow_ice_cream
-item/rainbow_sap	minecraft:item/generated		layer0=gt6ce:item/bottles/rainbow_sap
-item/raisin_cookie	minecraft:item/generated		layer0=gt6ce:item/food/raisin_cookie
-item/raisin_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/raisin_ice_cream
-item/raspberry	minecraft:item/generated		layer0=gt6ce:item/food/raspberry
-item/raspberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/raspberry_ice_cream
-item/raspberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/raspberry_juice
-item/raspberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/raspberry_smoothie
-item/raw_bacon	minecraft:item/generated		layer0=gt6ce:item/food/raw_bacon
-item/raw_cake_bottom	minecraft:item/generated		layer0=gt6ce:item/food/raw_cake_bottom
-item/raw_fish_bar	minecraft:item/generated		layer0=gt6ce:item/food/raw_fish_bar
-item/raw_ham	minecraft:item/generated		layer0=gt6ce:item/food/raw_ham
-item/raw_ham_slice	minecraft:item/generated		layer0=gt6ce:item/food/raw_ham_slice
-item/raw_meat_bar	minecraft:item/generated		layer0=gt6ce:item/food/raw_meat_bar
-item/raw_mince_meat_pizza	minecraft:item/generated		layer0=gt6ce:item/food/raw_mince_meat_pizza
-item/raw_pizza_hawaii	minecraft:item/generated		layer0=gt6ce:item/food/raw_pizza_hawaii
-item/raw_pizza_margherita	minecraft:item/generated		layer0=gt6ce:item/food/raw_pizza_margherita
-item/raw_rib_eye_steak	minecraft:item/generated		layer0=gt6ce:item/food/raw_rib_eye_steak
-item/raw_ribs	minecraft:item/generated		layer0=gt6ce:item/food/raw_ribs
-item/raw_veggie_pizza	minecraft:item/generated		layer0=gt6ce:item/food/raw_veggie_pizza
 item/reactor_casing	gt6ce:block/machine/energy/reactor_casing		
 item/reactor_core	gt6ce:block/machine/energy/reactor_core		
 item/reactor_core_2x2	gt6ce:block/machine/energy/reactor_core_2x2		
@@ -3393,16 +3098,12 @@ item/reactor_rod_9431	gt6ce:block/machine/container/reactor_rod
 item/reactor_rod_9440	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9441	gt6ce:block/machine/container/reactor_rod		
 item/red_clay	minecraft:item/generated		layer0=gt6ce:item/food/red_clay
-item/red_currants	minecraft:item/generated		layer0=gt6ce:item/food/red_currants
-item/red_grapes	minecraft:item/generated		layer0=gt6ce:item/food/red_grapes
 item/red_pill	minecraft:item/generated		layer0=gt6ce:item/food/red_pill
-item/red_raisins	minecraft:item/generated		layer0=gt6ce:item/food/red_raisins
 item/redstone_conductor_cover_accept	minecraft:item/generated		layer0=gt6ce:item/technological/redstone_conductor_cover_accept
 item/redstone_conductor_cover_emit	minecraft:item/generated		layer0=gt6ce:item/technological/redstone_conductor_cover_emit
 item/redstone_emitter	minecraft:item/generated		layer0=gt6ce:item/technological/redstone_emitter
 item/redstone_machine_switch	minecraft:item/generated		layer0=gt6ce:item/technological/redstone_machine_switch
 item/redstone_selector	minecraft:item/generated		layer0=gt6ce:item/technological/redstone_selector
-item/reedwater	minecraft:item/generated		layer0=gt6ce:item/bottles/reedwater
 item/reinforced_wood_chest	gt6ce:item/metal_chest		particle=gt6ce:block/machines/woodchest/overlay
 item/reinforced_wood_chest_adamantium	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_aluminium	gt6ce:item/reinforced_wood_chest		
@@ -3451,8 +3152,6 @@ item/reinforced_wood_chest_ultimet	gt6ce:item/reinforced_wood_chest
 item/remote_activator	minecraft:item/generated		layer0=gt6ce:item/randomtools/remote_activator
 item/rendering_error	gt6ce:block/iconsets/rendering_error		
 item/resin_hole_rubber	gt6ce:block/wood/resin_hole_rubber_hole		
-item/ricardo_sanchez	minecraft:item/generated		layer0=gt6ce:item/bottles/ricardo_sanchez
-item/roasted_potato_on_a_stick	minecraft:item/generated		layer0=gt6ce:item/food/roasted_potato_on_a_stick
 item/robot_arm_blade_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/robot_arm_blade_tip
 item/robot_arm_chisel_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/robot_arm_chisel_tip
 item/robot_arm_cutter_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/robot_arm_cutter_tip
@@ -3496,7 +3195,6 @@ item/rotational_pump_bronze	gt6ce:block/machine/pump/rotational_pump
 item/rotational_pump_steel	gt6ce:block/machine/pump/rotational_pump		
 item/rotational_pump_titanium	gt6ce:block/machine/pump/rotational_pump		
 item/rotational_pump_tungstensteel	gt6ce:block/machine/pump/rotational_pump		
-item/rotten_drink	minecraft:item/generated		layer0=gt6ce:item/bottles/rotten_drink
 item/rotten_grass	minecraft:item/generated		layer0=gt6ce:item/food/rotten_grass
 item/royal_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/royal_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee
@@ -3507,10 +3205,7 @@ item/royal_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/b
 item/royal_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/royal_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/royal_comb	minecraft:item/generated		layer0=gt6ce:item/food/royal_comb
-item/royal_jelly	minecraft:item/generated		layer0=gt6ce:item/bottles/royal_jelly
 item/rubber_resin	minecraft:item/generated		layer0=gt6ce:item/food/rubber_resin
-item/rum	minecraft:item/generated		layer0=gt6ce:item/bottles/rum
-item/rye	minecraft:item/generated		layer0=gt6ce:item/food/rye
 item/safe	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_adamantium	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_aluminium	gt6ce:block/machine/storage/safe_mechanical		
@@ -3555,7 +3250,6 @@ item/safe_tungsten	gt6ce:block/machine/storage/safe_mechanical
 item/safe_tungsten_carbide	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_tungstensteel	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_ultimet	gt6ce:block/machine/storage/safe_mechanical		
-item/sake	minecraft:item/generated		layer0=gt6ce:item/bottles/sake
 item/sand_basalt_magnetite	gt6ce:block/iconsets/sand_basalt_magnetite		
 item/sand_granite_magnetite	gt6ce:block/iconsets/sand_granite_magnetite		
 item/sand_magnetite	gt6ce:block/iconsets/sand_magnetite		
@@ -3662,9 +3356,6 @@ item/scaffold_tungsten	gt6ce:block/tool/scaffold_tungsten_1
 item/scaffold_tungsten_carbide	gt6ce:block/tool/scaffold_tungsten_carbide_1		
 item/scaffold_tungstensteel	gt6ce:block/tool/scaffold_tungstensteel_1		
 item/scaffold_ultimet	gt6ce:block/tool/scaffold_ultimet_1		
-item/scrambled_egg	minecraft:item/generated		layer0=gt6ce:item/food/scrambled_egg
-item/scrap_meat	minecraft:item/generated		layer0=gt6ce:item/food/scrap_meat
-item/sea_water	minecraft:item/generated		layer0=gt6ce:item/bottles/sea_water
 item/seed_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/seed_oil
 item/seed_pouch	minecraft:item/generated		layer0=gt6ce:item/randomtools/seed_pouch
 item/sensor_bucketometer	gt6ce:block/machine/sensor/bucketometer		
@@ -3692,7 +3383,6 @@ item/sheep_horn	minecraft:item/generated		layer0=gt6ce:item/food/sheep_horn
 item/shiny_lighter	minecraft:item/generated		layer0=gt6ce:item/randomtools/shiny_lighter
 item/shiny_lighter_empty	minecraft:item/generated		layer0=gt6ce:item/randomtools/shiny_lighter_empty
 item/shiny_lighter_full	minecraft:item/generated		layer0=gt6ce:item/randomtools/shiny_lighter_full
-item/short_mead	minecraft:item/generated		layer0=gt6ce:item/bottles/short_mead
 item/shredder_blades	gt6ce:block/machine/multiblock/shredder_blades		
 item/shroomy_comb	minecraft:item/generated		layer0=gt6ce:item/food/shroomy_comb
 item/shutter_cover	minecraft:item/generated		layer0=gt6ce:item/technological/shutter_cover
@@ -3724,10 +3414,6 @@ item/slab_rubber	gt6ce:block/wood_slabs/rubber_down
 item/slab_treated	gt6ce:block/wood_slabs/treated_down		
 item/slab_willow	gt6ce:block/wood_slabs/willow_down		
 item/slab_wood	gt6ce:block/wood_slabs/wood_down		
-item/sliced_baguette	minecraft:item/generated		layer0=gt6ce:item/food/sliced_baguette
-item/sliced_bread	minecraft:item/generated		layer0=gt6ce:item/food/sliced_bread
-item/sliced_bun	minecraft:item/generated		layer0=gt6ce:item/food/sliced_bun
-item/sliced_egg	minecraft:item/generated		layer0=gt6ce:item/food/sliced_egg
 item/slicer_shape_eights	minecraft:item/generated		layer0=gt6ce:item/technological/slicer_shape_eights
 item/slicer_shape_eights_hollow	minecraft:item/generated		layer0=gt6ce:item/technological/slicer_shape_eights_hollow
 item/slicer_shape_empty	minecraft:item/generated		layer0=gt6ce:item/technological/slicer_shape_empty
@@ -3745,26 +3431,14 @@ item/small_dense_stainless_steel_tank_main_valve	gt6ce:block/machine/multiblock/
 item/small_dense_titanium_tank_main_valve	gt6ce:block/machine/multiblock/small_dense_titanium_tank_main_valve		
 item/small_dense_tungsten_tank_main_valve	gt6ce:block/machine/multiblock/small_dense_tungsten_tank_main_valve		
 item/small_dense_tungstensteel_tank_main_valve	gt6ce:block/machine/multiblock/small_dense_tungstensteel_tank_main_valve		
-item/small_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_bread
-item/small_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_chum
-item/small_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_cookies
-item/small_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_fish
-item/small_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_fruits
-item/small_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_meat
-item/small_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_rotten
-item/small_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_unknown
-item/small_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/small_food_can_vegetables
 item/small_invar_tank_main_valve	gt6ce:block/machine/multiblock/small_invar_tank_main_valve		
 item/small_stainless_steel_tank_main_valve	gt6ce:block/machine/multiblock/small_stainless_steel_tank_main_valve		
 item/small_titanium_tank_main_valve	gt6ce:block/machine/multiblock/small_titanium_tank_main_valve		
 item/small_tungsten_tank_main_valve	gt6ce:block/machine/multiblock/small_tungsten_tank_main_valve		
 item/small_tungstensteel_tank_main_valve	gt6ce:block/machine/multiblock/small_tungstensteel_tank_main_valve		
-item/soda	minecraft:item/generated		layer0=gt6ce:item/bottles/soda
 item/solar_panel_germanium	gt6ce:block/machine/energy/solar_panel_germanium		
 item/solar_panel_silicon	gt6ce:block/machine/energy/solar_panel_silicon		
 item/soul_comb	minecraft:item/generated		layer0=gt6ce:item/food/soul_comb
-item/soy_milk	minecraft:item/generated		layer0=gt6ce:item/bottles/soy_milk
-item/soylent_burger	minecraft:item/generated		layer0=gt6ce:item/food/soylent_burger
 item/spike_ball_falling_fancy_gold	gt6ce:block/decoration/spike_omni		
 item/spike_ball_falling_fancy_silver	gt6ce:block/decoration/spike_omni		
 item/spike_ball_falling_metal_copper	gt6ce:block/decoration/spike_omni		
@@ -3795,12 +3469,8 @@ item/spike_steel_blue_steel	gt6ce:block/decoration/spike_wall_down
 item/spike_steel_red_steel	gt6ce:block/decoration/spike_wall_down		
 item/spike_super_adamantium	gt6ce:block/decoration/spike_wall_down		
 item/spike_super_tungstensteel	gt6ce:block/decoration/spike_wall_down		
-item/spumoni_chocolate_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/spumoni_chocolate_ice_cream
 item/stainless_steel_boiler_main_barometer	gt6ce:block/machine/multiblock/stainless_steel_boiler_main_barometer_inventory		
 item/stainless_steel_dynamo_main_housing	gt6ce:block/machine/multiblock/stainless_steel_dynamo_main_housing		
-item/starfruit_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/starfruit_juice
-item/starfruit_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/starfruit_smoothie
-item/steak_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/steak_sandwich
 item/steam_boiler_arsenic_bronze	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/steam_boiler_arsenic_copper	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/steam_boiler_bismuth	gt6ce:block/machine/boiler/steam_boiler_inventory		
@@ -3835,11 +3505,6 @@ item/storming_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/storming_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee
 item/storming_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/storming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/stracciatella_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/stracciatella_ice_cream
-item/strawberry	minecraft:item/generated		layer0=gt6ce:item/food/strawberry
-item/strawberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/strawberry_ice_cream
-item/strawberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/strawberry_juice
-item/strawberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/strawberry_smoothie
 item/stripped_log_blue_mahoe	gt6ce:block/iconsets/beam_bluemahoe		
 item/stripped_log_bluespruce	gt6ce:block/iconsets/beam_bluespruce		
 item/stripped_log_cinnamon	gt6ce:block/iconsets/beam_cinnamon		
@@ -3871,11 +3536,7 @@ item/subnautic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:ite
 item/subnautic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee
 item/subnautic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/subnautic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sugary_chocolate_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_chocolate_raisin_dough
-item/sugary_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_dough
-item/sugary_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_raisin_dough
 item/sunflower_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/sunflower_oil
-item/superman_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/superman_ice_cream
 item/surfing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/surfing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee
 item/surfing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -3895,15 +3556,6 @@ item/swimming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:ite
 item/tab_icon_block_ore	gt6ce:block/material/none/ore		
 item/tab_icon_block_ore_small	gt6ce:block/material/none/oresmall		
 item/tachometer	minecraft:item/generated		layer0=gt6ce:item/randomtools/tachometer
-item/tall_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_bread
-item/tall_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_chum
-item/tall_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_cookies
-item/tall_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_fish
-item/tall_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_fruits
-item/tall_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_meat
-item/tall_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_rotten
-item/tall_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_unknown
-item/tall_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/tall_food_can_vegetables
 item/tank_bridge	gt6ce:block/logistics/tank_bridge		
 item/tank_extender	gt6ce:block/logistics/tank_extender/north_south		
 item/tank_wall	gt6ce:block/machine/multiblock/tank_wall		
@@ -3929,26 +3581,10 @@ item/tera_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumbl
 item/tera_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
 item/tera_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
 item/tera_comb	minecraft:item/generated		layer0=gt6ce:item/food/tera_comb
-item/there_is_no_cow_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/there_is_no_cow_sauce
 item/tin_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/tin_key
-item/tiny_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_bread
-item/tiny_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_chum
-item/tiny_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_cookies
-item/tiny_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_fish
-item/tiny_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_fruits
-item/tiny_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_meat
-item/tiny_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_rotten
-item/tiny_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_unknown
-item/tiny_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_vegetables
 item/titanium_boiler_main_barometer	gt6ce:block/machine/multiblock/titanium_boiler_main_barometer_inventory		
 item/titanium_dynamo_main_housing	gt6ce:block/machine/multiblock/titanium_dynamo_main_housing		
 item/titanium_wall	gt6ce:block/machine/multiblock/titanium_wall		
-item/toast	minecraft:item/generated		layer0=gt6ce:item/food/toast
-item/toasted_toast	minecraft:item/generated		layer0=gt6ce:item/food/toasted_toast
-item/tomato	minecraft:item/generated		layer0=gt6ce:item/food/tomato
-item/tomato_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/tomato_juice
-item/tomato_ketchup	minecraft:item/generated		layer0=gt6ce:item/bottles/tomato_ketchup
-item/tomato_slice	minecraft:item/generated		layer0=gt6ce:item/food/tomato_slice
 item/tool_axe	minecraft:item/handheld		layer0=gt6ce:item/material_icons/dull/stick;layer1=gt6ce:item/material_icons/dull/toolheadaxe
 item/tool_bending_cylinder	minecraft:item/handheld		layer0=gt6ce:item/iconsets/bending_cylinder;layer1=gt6ce:item/iconsets/bending_cylinder_overlay
 item/tool_branch_cutter	minecraft:item/handheld		layer0=gt6ce:item/iconsets/grafter;layer1=gt6ce:item/iconsets/grafter_overlay
@@ -4154,13 +3790,9 @@ item/usb4_hdd	minecraft:item/generated		layer0=gt6ce:item/technological/usb4_hdd
 item/usb4_stick	minecraft:item/generated		layer0=gt6ce:item/technological/usb4_stick
 item/usb_switch	gt6ce:block/inventory/usb_switch		
 item/vegetable_remains	minecraft:item/generated		layer0=gt6ce:item/food/vegetable_remains
-item/veggie_burger	minecraft:item/generated		layer0=gt6ce:item/food/veggie_burger
-item/veggie_pizza	minecraft:item/generated		layer0=gt6ce:item/food/veggie_pizza
-item/veggie_sandwich	minecraft:item/generated		layer0=gt6ce:item/food/veggie_sandwich
 item/versatile_processor_unit	gt6ce:block/machine/fusion/versatile_processor_unit		
 item/vibramantium_gas_turbine_main_housing	gt6ce:block/machine/multiblock/vibramantium_gas_turbine_main_housing		
 item/vibramantium_steam_turbine_main_housing	gt6ce:block/machine/multiblock/vibramantium_steam_turbine_main_housing		
-item/vodka	minecraft:item/generated		layer0=gt6ce:item/bottles/vodka
 item/void_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/void_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee
 item/void_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -4173,18 +3805,6 @@ item/von_da_graagg_generator	gt6ce:block/machine/multiblock/von_da_graagg_genera
 item/warning_cover	minecraft:item/generated		layer0=gt6ce:item/technological/warning_cover
 item/water_comb	minecraft:item/generated		layer0=gt6ce:item/food/water_comb
 item/white_clay	minecraft:item/generated		layer0=gt6ce:item/food/white_clay
-item/white_currants	minecraft:item/generated		layer0=gt6ce:item/food/white_currants
-item/white_grapes	minecraft:item/generated		layer0=gt6ce:item/food/white_grapes
-item/white_raisins	minecraft:item/generated		layer0=gt6ce:item/food/white_raisins
-item/wide_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_bread
-item/wide_food_can_chum	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_chum
-item/wide_food_can_cookies	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_cookies
-item/wide_food_can_fish	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_fish
-item/wide_food_can_fruits	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_fruits
-item/wide_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_meat
-item/wide_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_rotten
-item/wide_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_unknown
-item/wide_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_vegetables
 item/wild_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/wild_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee
 item/wild_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
@@ -4193,7 +3813,6 @@ item/wild_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bum
 item/wild_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee
 item/wild_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/wild_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/wine	minecraft:item/generated		layer0=gt6ce:item/bottles/wine
 item/wizard_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
 item/wizard_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee
 item/wizard_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess

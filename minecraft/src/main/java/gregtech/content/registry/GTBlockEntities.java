@@ -72,7 +72,6 @@ import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.blockentity.machine.VonDaGraaggControllerBlockEntity;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import gregtech.content.blockentity.misc.PileBlockEntity;
-import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.blockentity.sensor.SensorBlockEntity;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
@@ -492,11 +491,6 @@ public final class GTBlockEntities {
                     GTSafes.all().stream()
                             .map(RegisteredBlock::get)
                             .toArray(Block[]::new)).build(null));
-
-    public static final Supplier<BlockEntityType<SandwichBlockEntity>> SANDWICH_BLOCK =
-            BLOCK_ENTITIES.register("sandwich_block", () -> BlockEntityType.Builder.of(
-                    SandwichBlockEntity::new,
-                    GTSandwich.SANDWICH_BLOCK.get()).build(null));
 
     public static final Supplier<BlockEntityType<SapBagBlockEntity>> SAP_BAG =
             BLOCK_ENTITIES.register("sap_bag", () -> BlockEntityType.Builder.of(

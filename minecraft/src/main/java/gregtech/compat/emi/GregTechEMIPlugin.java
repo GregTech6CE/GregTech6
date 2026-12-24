@@ -26,7 +26,6 @@ import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.content.block.OreBlock;
 import gregtech.content.book.GTBooks;
-import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
@@ -121,10 +120,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             registry.setDefaultComparison(
                     item, Comparison.compareData(stack -> UsbRecipeDisplayBinding.subtype(stack.getItemStack())));
         var candidates = new EmiItemCandidates();
-        // Cans of the same size/food share recipes even when packing gives them a flavour name.
-        for (var item : Mc.items())
-            if (item instanceof CannedFoodItem)
-                registry.setDefaultComparison(item, Comparison.compareData(stack -> ""));
         // Ore stacks share one block item; the host rock lives in the stack data.
         for (var item : Mc.items())
             if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)

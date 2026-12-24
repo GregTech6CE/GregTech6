@@ -208,9 +208,7 @@ public final class MachineRecipeMaps {
     }
 
     /**
-     * Replaces the plain rows for an input but keeps fluid-consuming variants: a cooking-oil row
-     * ({@link gregtech.content.recipe.CookingOilRecipes}) is a distinct recipe with its own tank
-     * input, so the vanilla mirror pass must not erase it while adding the plain row back.
+     * The vanilla mirror replaces plain rows, never fluid-consuming recipes for the same input.
      */
     private static void removePlainSmelting(ItemStack aInput) {
         var pool = Furnace.recipesByInputItem.get(aInput.getItem());

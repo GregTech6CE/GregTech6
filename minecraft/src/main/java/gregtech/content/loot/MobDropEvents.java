@@ -25,10 +25,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.*;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.*;
 import net.minecraft.world.entity.animal.horse.*;
@@ -76,7 +72,6 @@ public final class MobDropEvents {
                 kind,
                 looting,
                 dead instanceof Animal && dead.isBaby(),
-                dead.isOnFire(),
                 playerKill,
                 jump,
                 dead.getMaxHealth());
@@ -86,7 +81,6 @@ public final class MobDropEvents {
             if (!stack.isEmpty()) drops.add(entity(dead, stack));
         }
         drops.removeIf(Objects::isNull);
-        int rotation = batch.rotation(), scraps = 0;
         for (var item : drops) {
             var stack = item.getItem();
             if (stack.isEmpty()) continue;
@@ -102,28 +96,8 @@ public final class MobDropEvents {
                 var lead = lead(stack);
                 if (!lead.isEmpty()) stack = preservingMetadata(stack, lead, stack.getCount());
             }
-            boolean meat = isMeat(stack);
-            if (meat && random.nextInt(3) == 0) scraps++;
-            if (stack.is(Items.COD) || stack.is(Items.SALMON)) {
-                // GT6's fish branch stops the replacement loop after cooking this stack.
-                if (dead.isOnFire())
-                    item.setItem(preservingMetadata(
-                            stack,
-                            new ItemStack(stack.is(Items.COD) ? Items.COOKED_COD : Items.COOKED_SALMON),
-                            stack.getCount()));
-                break;
-            }
-            var family = meatFamily(stack);
-            boolean cooked = dead.isOnFire() || isCooked(stack);
-            var replacement = MobDropRules.meatReplacement(family, stack.getCount(), cooked, rotation, random::nextInt);
-            if (replacement != null) {
-                var converted = resolved(replacement);
-                if (!converted.isEmpty()) stack = preservingMetadata(stack, converted, converted.getCount());
-            }
             item.setItem(stack);
-            rotation++;
         }
-        for (int i = 0; i < scraps; i++) drops.add(entity(dead, GTLootTables.stackOf("tech:scrap_meat:1")));
         if (dead instanceof Mob mob && mob.isPersistenceRequired() && mob.hasCustomName()) {
             var tag = new ItemStack(Items.NAME_TAG);
             gregtech.platform.Mc.setCustomName(tag, mob.getCustomName());
@@ -141,7 +115,6 @@ public final class MobDropEvents {
         var stack = GTLootTables.stackOf(drop.spec()).copy();
         if (!stack.isEmpty()) {
             stack.setCount(drop.count());
-            if (!drop.name().isEmpty()) gregtech.platform.Mc.setCustomName(stack, Component.literal(drop.name()));
         }
         return stack;
     }
@@ -180,70 +153,5 @@ public final class MobDropEvents {
                 && prefix != MaterialPrefix.chunkGt
                 && prefix != MaterialPrefix.nugget) return ItemStack.EMPTY;
         return gregtech.content.registry.GTItems.getStack(prefix, GTMaterialRegistry.get("Lead"), 1);
-    }
-
-    private static String id(ItemStack stack) {
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-    }
-
-    private static boolean tag(ItemStack stack, String tag) {
-        return stack.is(ItemTags.create(ResourceLocation.parse(tag)));
-    }
-
-    public static boolean isCooked(ItemStack stack) {
-        String id = id(stack);
-        return id.startsWith("cooked_")
-                || id.startsWith("grilled_")
-                || tag(stack, "c:foods/cooked_meat")
-                || tag(stack, "forge:cooked_meats");
-    }
-
-    public static MobDropRules.Meat meatFamily(ItemStack stack) {
-        if (stack.is(Items.PORKCHOP) || stack.is(Items.COOKED_PORKCHOP)) return MobDropRules.Meat.PORK;
-        if (stack.is(Items.BEEF)
-                || stack.is(Items.COOKED_BEEF)
-                || tag(stack, "forge:raw_beef")
-                || tag(stack, "forge:cooked_beef")) return MobDropRules.Meat.BEEF;
-        String id = id(stack);
-        if (id.contains("horse_meat") || tag(stack, "forge:raw_venison") || tag(stack, "forge:cooked_venison"))
-            return MobDropRules.Meat.HORSE;
-        return MobDropRules.Meat.NONE;
-    }
-
-    public static boolean isMeat(ItemStack stack) {
-        if (tag(stack, "c:foods/meat_substitute") || tag(stack, "forge:meat_substitutes")) return false;
-        if (meatFamily(stack) != MobDropRules.Meat.NONE) return true;
-        if (stack.is(Items.CHICKEN)
-                || stack.is(Items.COOKED_CHICKEN)
-                || stack.is(Items.MUTTON)
-                || stack.is(Items.COOKED_MUTTON)
-                || stack.is(Items.RABBIT)
-                || stack.is(Items.COOKED_RABBIT)) return true;
-        if (!BuiltInRegistries.ITEM
-                .getKey(stack.getItem())
-                .getNamespace()
-                .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE))
-            return tag(stack, "c:foods/raw_meat")
-                    || tag(stack, "c:foods/cooked_meat")
-                    || tag(stack, "forge:raw_meats")
-                    || tag(stack, "forge:cooked_meats");
-        return Set.of(
-                        "dogmeat",
-                        "grilled_dogmeat",
-                        "raw_ham",
-                        "cooked_ham",
-                        "raw_ham_slice",
-                        "cooked_ham_slice",
-                        "raw_bacon",
-                        "grilled_bacon",
-                        "raw_ribs",
-                        "grilled_ribs",
-                        "raw_rib_eye_steak",
-                        "grilled_rib_eye_steak",
-                        "donkey_meat",
-                        "grilled_donkey_meat",
-                        "mule_meat",
-                        "grilled_mule_meat")
-                .contains(id(stack));
     }
 }
