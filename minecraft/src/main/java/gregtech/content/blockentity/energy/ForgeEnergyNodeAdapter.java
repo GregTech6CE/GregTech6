@@ -1,13 +1,9 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.energy.GTEnergyStorage;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.energy.IEnergyStorage;
-*///?} else {
-import net.minecraftforge.energy.IEnergyStorage;
-//?}
 
 /** Bridges GT packet transfers to the adjacent Forge Energy storage or an exposed RF input port. */
 final class ForgeEnergyNodeAdapter {
@@ -23,7 +19,7 @@ final class ForgeEnergyNodeAdapter {
         return !host.isRemoved() && host.behavior().exposesRfInput(side);
     }
 
-    IEnergyStorage capability(@Nullable Direction side) {
+    GTEnergyStorage capability(@Nullable Direction side) {
         if (side == null) return unsided;
         int index = side.ordinal();
         Port port = sided[index];
@@ -52,7 +48,7 @@ final class ForgeEnergyNodeAdapter {
         }
     }
 
-    private final class Port implements IEnergyStorage {
+    private final class Port implements GTEnergyStorage {
         @Nullable
         private final Direction side;
 

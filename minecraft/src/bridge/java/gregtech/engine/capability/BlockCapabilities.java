@@ -1,5 +1,7 @@
 package gregtech.engine.capability;
 
+import gregtech.engine.energy.EnergyAdapters;
+import gregtech.engine.energy.GTEnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -9,12 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 //?}
@@ -60,15 +60,18 @@ public final class BlockCapabilities {
     }
 
     @Nullable
-    public static IEnergyStorage energyStorage(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side);
+    public static GTEnergyStorage energyStorage(Level level, BlockPos pos, @Nullable Direction side) {
+        return EnergyAdapters.fromNative(level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side));
     }
 
     @Nullable
-    public static IEnergyStorage energyStorage(@Nullable BlockEntity entity, @Nullable Direction side) {
+    public static GTEnergyStorage energyStorage(@Nullable BlockEntity entity, @Nullable Direction side) {
         if (entity == null) return null;
         Level level = entity.getLevel();
-        return level == null ? null : level.getCapability(Capabilities.EnergyStorage.BLOCK, entity.getBlockPos(), side);
+        return level == null
+                ? null
+                : EnergyAdapters.fromNative(
+                        level.getCapability(Capabilities.EnergyStorage.BLOCK, entity.getBlockPos(), side));
     }
 *///?} else {
     @Nullable
@@ -105,14 +108,18 @@ public final class BlockCapabilities {
     }
 
     @Nullable
-    public static IEnergyStorage energyStorage(Level level, BlockPos pos, @Nullable Direction side) {
+    public static GTEnergyStorage energyStorage(Level level, BlockPos pos, @Nullable Direction side) {
         BlockEntity entity = level.getBlockEntity(pos);
-        return entity == null ? null : entity.getCapability(ForgeCapabilities.ENERGY, side).orElse(null);
+        return entity == null
+                ? null
+                : EnergyAdapters.fromNative(entity.getCapability(ForgeCapabilities.ENERGY, side).orElse(null));
     }
 
     @Nullable
-    public static IEnergyStorage energyStorage(@Nullable BlockEntity entity, @Nullable Direction side) {
-        return entity == null ? null : entity.getCapability(ForgeCapabilities.ENERGY, side).orElse(null);
+    public static GTEnergyStorage energyStorage(@Nullable BlockEntity entity, @Nullable Direction side) {
+        return entity == null
+                ? null
+                : EnergyAdapters.fromNative(entity.getCapability(ForgeCapabilities.ENERGY, side).orElse(null));
     }
 //?}
 }

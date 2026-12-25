@@ -1,5 +1,7 @@
 package gregtech.content.blockentity;
 
+import gregtech.engine.energy.EnergyAdapters;
+import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.ModelValues;
 import javax.annotation.Nullable;
@@ -97,7 +99,7 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     /** Exposes an energy storage for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
     @Nullable
-    protected IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    protected GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
         return null;
     }
 
@@ -116,7 +118,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     /** Resolves energy capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
     @Nullable
     public final IEnergyStorage resolveEnergyCapability(@Nullable Direction side) {
-        return isRemoved() ? null : getEnergyCapability(side);
+        return isRemoved() ? null : EnergyAdapters.toNative(getEnergyCapability(side));
     }
 
     /**
@@ -197,10 +199,11 @@ public abstract class GTBlockEntity extends BlockEntity {
             LazyOptional<IEnergyStorage> existing = energyCaps[slot];
             if (existing != null && existing.isPresent()) return existing;
         }
-        IEnergyStorage handler = getEnergyCapability(side);
+        GTEnergyStorage handler = getEnergyCapability(side);
         if (handler == null) return LazyOptional.empty();
+        IEnergyStorage adapted = EnergyAdapters.toNative(handler);
         if (energyCaps == null) energyCaps = new LazyOptional[CAPABILITY_SLOTS];
-        LazyOptional<IEnergyStorage> created = LazyOptional.of(() -> handler);
+        LazyOptional<IEnergyStorage> created = LazyOptional.of(() -> adapted);
         energyCaps[slot] = created;
         return created;
     }
