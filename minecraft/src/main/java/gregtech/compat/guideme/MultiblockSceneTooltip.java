@@ -5,24 +5,28 @@ import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.PortRule;
 import gregtech.api.multiblock.StructurePorts;
 import gregtech.content.multiblock.LargeMachineLayouts;
+import gregtech.content.multiblock.MultiblockSceneFilter;
+import gregtech.content.multiblock.MultiblockSceneFilter.OptionalGroup;
 import gregtech.content.multiblock.SpecialStructures;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.tracking.Aggregate;
+import gregtech.engine.multiblock.tracking.StructureDisplayNames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
-/** Formats hover tooltips, repeat-section notes, and aggregate constraints for {@link LytMultiblockScene}. */
+/** Formats hover tooltips, repeat-section notes, optional slot groups, and aggregate constraints for {@link LytMultiblockScene}. */
 final class MultiblockSceneTooltip {
     private MultiblockSceneTooltip() {}
 
@@ -33,9 +37,22 @@ final class MultiblockSceneTooltip {
             @Nullable LargeMachineLayouts.Cell spec,
             @Nullable LytMultiblockScene.RepeatNote repeatNote,
             List<Aggregate> aggregates) {
+        return buildCellTooltip(
+                block.getName(), offset, controller, spec, repeatNote, aggregates, StructureDisplayNames::blockName);
+    }
+
+    static List<Component> buildCellTooltip(
+            @Nullable Component fallbackBlockName,
+            BlockPos offset,
+            boolean controller,
+            @Nullable LargeMachineLayouts.Cell spec,
+            @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            List<Aggregate> aggregates,
+            Function<ResourceLocation, Component> blockNames) {
         List<Component> lines = new ArrayList<>();
-        Component primaryName =
-                (!controller && spec != null && spec.plain() != null) ? formatMatch(0, spec.plain()) : block.getName();
+        Component primaryName = (!controller && spec != null && (spec.plain() != null || fallbackBlockName == null))
+                ? StructureDisplayNames.formatChoice(spec.part(), spec.plain(), blockNames)
+                : fallbackBlockName != null ? fallbackBlockName : Component.empty();
         MutableComponent header = primaryName.copy().withStyle(ChatFormatting.WHITE);
         if (controller) {
             header.append(" ")
@@ -49,7 +66,7 @@ final class MultiblockSceneTooltip {
             for (int i = 0; i < spec.alternatives().size(); i++) {
                 if (i > 0) alts.append(" / ");
                 var choice = spec.alternatives().get(i);
-                alts.append(formatMatch(choice.part(), choice.plain()));
+                alts.append(StructureDisplayNames.formatChoice(choice.part(), choice.plain(), blockNames));
             }
             lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.alternatives", alts)
                     .withStyle(ChatFormatting.GRAY));
@@ -61,8 +78,7 @@ final class MultiblockSceneTooltip {
 
         if (!controller && spec != null) {
             Role role = spec.role();
-            Component roleName =
-                    Component.translatable("guideme.gt6ce.role." + role.name().toLowerCase(Locale.ROOT));
+            Component roleName = StructureDisplayNames.formatRole(role);
             ChatFormatting roleColor =
                     (role == Role.CASING || role == Role.AIR) ? ChatFormatting.GRAY : ChatFormatting.AQUA;
             lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.role", roleName)
@@ -79,7 +95,7 @@ final class MultiblockSceneTooltip {
 
             for (Aggregate aggregate : aggregates) {
                 if (matchesAggregate(aggregate, spec)) {
-                    lines.add(formatAggregate(aggregate).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+                    lines.add(formatAggregate(aggregate, blockNames).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
             }
         }
@@ -92,16 +108,80 @@ final class MultiblockSceneTooltip {
         return Component.translatable("guideme.gt6ce.scene.repeat.range", note.key(), note.min(), note.max());
     }
 
+    static Component formatOptionalGroup(OptionalGroup group) {
+        return formatOptionalGroup(group, StructureDisplayNames::blockName);
+    }
+
+    static Component formatOptionalGroup(OptionalGroup group, Function<ResourceLocation, Component> blockNames) {
+        MutableComponent choices = Component.empty();
+        List<String> keys = group.choices();
+        for (int i = 0; i < keys.size(); i++) {
+            if (i > 0) choices.append(" / ");
+            choices.append(StructureDisplayNames.formatPlainOrBlock(keys.get(i), blockNames));
+        }
+        return Component.translatable("guideme.gt6ce.scene.materials.optional", group.count(), choices);
+    }
+
+    /**
+     * Converts one declared pattern cell into a fixed or dynamic optional {@link MultiblockSceneFilter.Cell}.
+     *
+     * <p>Cells without alternatives keep the single concrete fixed key (or null for non-buildable predicates). Cells
+     * with alternatives collect every distinct candidate choice so the materials list counts them as an optional slot
+     * group instead of silently attributing them to the preview's default block.</p>
+     */
+    static MultiblockSceneFilter.Cell toFilterCell(
+            int y,
+            LargeMachineLayouts.Cell spec,
+            IntFunction<String> fixedPartKeys,
+            IntFunction<String> choicePartKeys,
+            Function<String, String> placeablePlainKeys) {
+        if (spec.alternatives().isEmpty()) {
+            String materialKey =
+                    spec.plain() != null ? placeablePlainKeys.apply(spec.plain()) : fixedPartKeys.apply(spec.part());
+            return new MultiblockSceneFilter.Cell(y, materialKey);
+        }
+        List<String> choices = new ArrayList<>(1 + spec.alternatives().size());
+        addChoiceKey(choices, spec.part(), spec.plain(), choicePartKeys);
+        for (var choice : spec.alternatives()) {
+            addChoiceKey(choices, choice.part(), choice.plain(), choicePartKeys);
+        }
+        if (choices.size() > 1) return MultiblockSceneFilter.Cell.optional(y, choices);
+        String fixedKey =
+                spec.plain() != null ? placeablePlainKeys.apply(spec.plain()) : fixedPartKeys.apply(spec.part());
+        return new MultiblockSceneFilter.Cell(y, fixedKey);
+    }
+
+    private static void addChoiceKey(
+            List<String> out, int part, @Nullable String plain, IntFunction<String> choicePartKeys) {
+        String key;
+        if (plain != null) {
+            key = plain.startsWith(SpecialStructures.FIXED_BLOCK)
+                    ? plain.substring(SpecialStructures.FIXED_BLOCK.length())
+                    : plain;
+        } else if (part <= 0) {
+            key = "air";
+        } else {
+            key = choicePartKeys.apply(part);
+        }
+        if (key != null && !key.isBlank() && !out.contains(key)) out.add(key);
+    }
+
     static Component formatAggregate(Aggregate aggregate) {
+        return formatAggregate(aggregate, StructureDisplayNames::blockName);
+    }
+
+    static Component formatAggregate(Aggregate aggregate, Function<ResourceLocation, Component> blockNames) {
+        Component label =
+                StructureDisplayNames.formatSelection(aggregate.selection(), aggregate.description(), blockNames);
         if (aggregate instanceof Aggregate.Count count) {
-            String label = labelOf(count.description());
             if (count.min() == count.max())
                 return Component.translatable("guideme.gt6ce.scene.aggregate.exact", label, count.min());
             if (count.max() < 0) return Component.translatable("guideme.gt6ce.scene.aggregate.min", label, count.min());
+            if (count.min() == 0)
+                return Component.translatable("guideme.gt6ce.scene.aggregate.max", label, count.max());
             return Component.translatable("guideme.gt6ce.scene.aggregate.range", label, count.min(), count.max());
         }
-        Aggregate.SameBlock same = (Aggregate.SameBlock) aggregate;
-        return Component.translatable("guideme.gt6ce.scene.aggregate.same", labelOf(same.description()));
+        return Component.translatable("guideme.gt6ce.scene.aggregate.same", label);
     }
 
     private static Component formatPortRule(PortChannel channel, PortRule rule) {
@@ -139,46 +219,12 @@ final class MultiblockSceneTooltip {
                 .withStyle(ChatFormatting.GREEN);
     }
 
-    private static Component formatMatch(int part, @Nullable String plain) {
-        if (plain == null)
-            return new LargeMachineLayouts.Cell(0, 0, 0, part, Role.CASING)
-                    .block()
-                    .getName();
-        if (plain.equals("air")
-                || plain.equals("anyopaque")
-                || plain.equals("anyfluid")
-                || plain.equals(SpecialStructures.BEDROCK_FLOOR)) {
-            return Component.translatable("gt6ce.structure.diagnostic.predicate." + plain);
-        }
-        if (plain.startsWith("anyfluid#")) {
-            return Component.translatable("gt6ce.structure.diagnostic.predicate.anyfluid")
-                    .append(" (")
-                    .append(plain.substring("anyfluid".length()))
-                    .append(")");
-        }
-        String normalized = plain.startsWith(SpecialStructures.FIXED_BLOCK)
-                ? plain.substring(SpecialStructures.FIXED_BLOCK.length())
-                : plain;
-        if (!normalized.startsWith("#")) {
-            ResourceLocation id = ResourceLocation.tryParse(normalized);
-            if (id != null && BuiltInRegistries.BLOCK.containsKey(id))
-                return BuiltInRegistries.BLOCK.get(id).getName();
-        }
-        return Component.literal(normalized);
-    }
-
     private static boolean matchesAggregate(Aggregate aggregate, LargeMachineLayouts.Cell spec) {
-        Aggregate.CellSelector selector = aggregate instanceof Aggregate.Count count
-                ? count.selector()
-                : ((Aggregate.SameBlock) aggregate).selector();
+        Aggregate.CellSelector selector = aggregate.selector();
         if (selector.selects(spec.part(), spec.plain(), spec.role())) return true;
         for (var choice : spec.alternatives()) {
             if (selector.selects(choice.part(), choice.plain(), spec.role())) return true;
         }
         return false;
-    }
-
-    private static String labelOf(@Nullable String description) {
-        return description == null || description.isBlank() ? "*" : description.trim();
     }
 }

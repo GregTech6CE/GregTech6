@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.content.multiblock.MultiblockSceneFilter.Cell;
 import gregtech.content.multiblock.MultiblockSceneFilter.LayerMode;
+import gregtech.content.multiblock.MultiblockSceneFilter.MaterialSummary;
+import gregtech.content.multiblock.MultiblockSceneFilter.OptionalGroup;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -75,5 +77,35 @@ final class MultiblockSceneFilterTest {
 
         boolean[] middleOnly = filter.visibility(LayerMode.SINGLE, 0);
         assertEquals(Map.of("gt6ce:controller", 1), filter.visibleMaterials(middleOnly));
+    }
+
+    @Test
+    void separatesDynamicOptionalGroupsMergesReorderedChoicesAndTracksLayerSlices() {
+        List<Cell> cells = List.of(
+                new Cell(0, "gt6ce:controller"),
+                new Cell(0, "gt6ce:wall"),
+                Cell.optional(0, List.of("gt6ce:proc_a", "gt6ce:proc_b", "gt6ce:proc_c")),
+                Cell.optional(1, List.of("gt6ce:proc_b", "gt6ce:proc_a", "gt6ce:proc_c")),
+                Cell.optional(1, List.of("gt6ce:proc_c", "gt6ce:proc_a", "gt6ce:proc_b")),
+                Cell.optional(2, List.of("gt6ce:coil_a", "gt6ce:coil_b")));
+        MultiblockSceneFilter filter = MultiblockSceneFilter.of(cells);
+
+        MaterialSummary full = filter.allMaterialSummary();
+        assertEquals(Map.of("gt6ce:controller", 1, "gt6ce:wall", 1), full.fixedMaterials());
+        assertEquals(
+                List.of(
+                        new OptionalGroup(List.of("gt6ce:proc_a", "gt6ce:proc_b", "gt6ce:proc_c"), 3),
+                        new OptionalGroup(List.of("gt6ce:coil_a", "gt6ce:coil_b"), 1)),
+                full.optionalGroups());
+
+        // Layer y=1 contains only reordered proc_b/proc_c cells, yet preserves the first-seen display order.
+        MaterialSummary layer1 = filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 1));
+        assertTrue(layer1.fixedMaterials().isEmpty());
+        assertEquals(
+                List.of(new OptionalGroup(List.of("gt6ce:proc_a", "gt6ce:proc_b", "gt6ce:proc_c"), 2)),
+                layer1.optionalGroups());
+
+        MaterialSummary layer2 = filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 2));
+        assertEquals(List.of(new OptionalGroup(List.of("gt6ce:coil_a", "gt6ce:coil_b"), 1)), layer2.optionalGroups());
     }
 }
