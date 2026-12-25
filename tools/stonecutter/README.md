@@ -89,20 +89,20 @@ python -I tools/validation/route.py check
 - **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单（JSON 同时包含 Wave 1a `BlockEntity` 父类分布与节点子类检查）。
 - **硬违规**：按上表 13 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
 
-## 当前扫描基线（Stage 3）
+## 当前扫描基线（Stage 4）
 
-以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（业务层 `//?` 收敛、37 个共享门面 + 27 个共享薄基类 + 3 个高频能力接口 + 4 个单一职责根类桥接 Mixin 落位 `src/bridge`、单节点旧存档迁移下沉及 `AddonRecipes` 下推完成后）：
+以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（含版本差异的共享 Mixin 与 `compat/{common,jade,jei,emi,kubejs}` 跨版本协议桥全部归位至 `minecraft/versions/<node>/src/main/java`，`src/bridge` 保持 37 个共享门面 + 27 个共享薄基类 + 3 个高频能力接口 + 4 个单一职责根类桥接 Mixin 完成后）：
 
 | 源根 | Java 文件 | 含 `//?` 文件 | `//?` 总块数 | Actionable | Floor |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `minecraft/src/main` | 1452 | 259 | 319 | 1 | 318 |
-| `minecraft/src/bridge` | 71 | 68 | 226 | 194 | 32 |
+| `minecraft/src/main` | 1440 | 225 | 225 | 1 | 224 |
+| `minecraft/src/bridge` | 71 | 68 | 228 | 196 | 32 |
 | `api/minecraft/src` | 24 | 3 | 3 | 0 | 3 |
-| **合计** | **1547** | **330** | **548** | **195** | **353** |
+| **合计** | **1535** | **296** | **456** | **197** | **259** |
 
-- **闭环与违规**：双侧 `517` / 单侧 `31` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `25`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
-- **禁入 `//?` 根目录**：`1.20.1-forge`（`52` 文件）、`1.21.1-neoforge`（`44` 文件）、`core`（`588` 文件）、`api/common`（`150` 文件）均为 `0` 违规。
-- **`capability-api` 分布**：`minecraft/src/main` 已归零（`0` 块）；全仓共 `11` 块，全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `5`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
-- **业务层与游戏侧 API 剩余待清理**：`api/minecraft/src` 待清理为 `0`（`AddonRecipes` 已下推至 `AddonPlatform` SPI）；`minecraft/src/main` 仅余 `1` 块（`SmeltingCrucibleBlock` L192-196，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径）。
+- **闭环与违规**：双侧 `434` / 单侧 `22` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `4`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
+- **禁入 `//?` 根目录**：`1.20.1-forge`（`68` 文件）、`1.21.1-neoforge`（`61` 文件）、`core`（`588` 文件）、`api/common`（`150` 文件）均为 `0` 违规。
+- **`capability-api` 与 `mixin/` 分布**：`minecraft/src/main` 中 `capability-api` 与 `mixin/` `//?` 均已归零（`0` 块）；全仓 `capability-api` 共 `11` 块且全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `5`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
+- **业务层与游戏侧 API 剩余**：`api/minecraft/src` 待清理为 `0`（仅余 3 处顶层 `FluidStack` 导入地板）；`minecraft/src/main` 方法体/类体 `//?` 仅余 `1` 块（`SmeltingCrucibleBlock` L192-196，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径），其余 `224` 块全部为顶层 1:1 加载器流体/仓储/能量包名导入地板（含 `compat/` 下 7 处顶层导入）。
 
 跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。
