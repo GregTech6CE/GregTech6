@@ -28,13 +28,11 @@
     "MULTIPLATES",
     "PARTS",
     "PLATES",
-    "PROJECTILES",
     "RAILS",
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
-    "round",
-    "toolHeadArrow"
+    "round"
   ],
   "tools": {"types": 2, "speed": 4.0, "durability": 64, "quality": 0},
   "composition": {"divider": 1, "parts": [{"material": "Copper", "amount": 648648000}]},

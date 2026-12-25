@@ -58,8 +58,6 @@ public final class MortarGrindingRecipes {
             "screw",
             "bolt",
             "wireFine",
-            "toolHeadArrow",
-            "toolHeadRawArrow",
             "gemChipped");
 
     /**

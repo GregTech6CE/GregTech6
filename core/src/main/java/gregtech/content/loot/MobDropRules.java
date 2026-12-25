@@ -103,14 +103,8 @@ public final class MobDropRules {
     public static final List<String> RAISINS =
             List.of("pomeraisins", "green_raisins", "purple_raisins", "white_raisins", "red_raisins");
     public static final List<String> COOKIES = List.of("cookie", "raisin_cookie");
-    public static final List<String> SKELETON_RARE = List.of(
-            "tech:milk:1",
-            "tech:milk:1",
-            "tech:milk:1",
-            "i:arrowGtWood:Bronze:1",
-            "i:arrowGtWood:Bronze:1",
-            "i:arrowGtWood:Bronze:1",
-            "i:arrowGtWood:DamascusSteel:1");
+    public static final List<String> SKELETON_RARE =
+            List.of("tech:milk:1", "tech:milk:1", "tech:milk:1", "v:arrow:1", "v:arrow:1", "v:arrow:1", "v:arrow:1");
 
     public static int rareBound(int looting) {
         return (int) Math.max(36L, 144L - 3L * looting);
@@ -232,10 +226,6 @@ public final class MobDropRules {
 
     private static void add(List<Drop> drops, String spec, int count) {
         if (count > 0) drops.add(new Drop(spec, count));
-    }
-
-    public static boolean headlessArrow(int looting, IntUnaryOperator random) {
-        return random.applyAsInt(Math.max(4, looting * 2 + 4)) < 3;
     }
 
     public enum Meat {

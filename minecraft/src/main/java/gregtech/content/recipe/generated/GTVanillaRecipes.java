@@ -48,7 +48,6 @@ public final class GTVanillaRecipes {
     }
 
     private static void sourceRows(List<ChemRecipe> rows) {
-        row(SOURCE, "Sharpening", 16, 64, 1).item(vanilla("flint", 1)).out(form("toolHeadArrow", "Flint", 8)).out(form("dustTiny", "Flint", 1)).add(rows);
         row(SOURCE, "Sharpening", 16, 64, 2).item(vanilla("glass_pane", 1)).out(form("lens", "Glass", 1)).add(rows);
         row(SOURCE, "Lathe", 16, 16, 3).item(vanilla("glass_pane", 1)).out(form("lens", "Glass", 1)).out(form("dustSmall", "Glass", 1)).add(rows);
         row(SOURCE, "Lathe", 16, 16, 4).item(vanilla("stone", 1)).out(form("stickLong", "Stone", 1)).add(rows);

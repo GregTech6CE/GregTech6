@@ -60,11 +60,7 @@ public final class GeneratedRecipeResolver {
         String[] parts = spec.split(":");
         switch (parts[0]) {
             case "i" -> {
-
-                GTMaterial material = "Empty".equals(parts[2]) && prefix(parts[1]) != null
-                        && prefix(parts[1]).hasEmptyAmmunitionForm()
-                        ? gregtech.content.material.Materials.Empty : material(parts[2]);
-
+                GTMaterial material = material(parts[2]);
                 if (material == null) return null;
                 // Keep a visible stack; the typed resolver marks GT6 count-zero inputs as catalysts.
                 int count = Math.max(1, Integer.parseInt(parts[3]));

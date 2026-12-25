@@ -202,7 +202,6 @@ final class RecipeCompositionItems {
                 || path.contains("_spray")
                 || path.startsWith("extruder_shape_")
                 || path.startsWith("low_heat_extruder_shape_")
-                || path.startsWith("press_bullet_casing_shape_")
                 || FAMILIES.stream().anyMatch(path::startsWith)
                 || TRACKED_CREATIVE_FAMILIES.contains(OriginCreativeContents.family(item));
     }

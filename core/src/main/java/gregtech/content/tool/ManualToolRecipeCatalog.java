@@ -192,19 +192,6 @@ public final class ManualToolRecipeCatalog {
     // ── data ──────────────────────────────────────────────────────────────
 
     static {
-        // Loader_Tools. Flint is the striker; H uses the normal material handle.
-        var gunForms = forms('X', MaterialPrefix.plateCurved, 'T', MaterialPrefix.screw);
-        var gunTools = tools('d', ToolDefinition.SCREWDRIVER, 'h', ToolDefinition.HARD_HAMMER);
-        var gunGate = new Gate(Map.of('V', "minecraft:flint"), null, null, false, false);
-        SHAPED.put(
-                ToolDefinition.PISTOL,
-                List.of(new Pattern(new String[] {"XXV", " TH", "d h"}, gunForms, gunTools, false, true, gunGate)));
-        SHAPED.put(
-                ToolDefinition.CARBINE,
-                List.of(new Pattern(new String[] {"XXV", "THH", "d h"}, gunForms, gunTools, false, true, gunGate)));
-        SHAPED.put(
-                ToolDefinition.RIFLE,
-                List.of(new Pattern(new String[] {"XXX", "HHV", "dTh"}, gunForms, gunTools, false, true, gunGate)));
         // Loader_Tools; all seven blades and rings share one primary material, handle Blue.
         SHAPED.put(
                 ToolDefinition.POCKET_MULTITOOL,
@@ -397,7 +384,7 @@ public final class ManualToolRecipeCatalog {
                 ToolDefinition.HAND_DRILL,
                 List.of(pattern(
                         new String[] {"  X", "HYH", "YH "},
-                        forms('X', MaterialPrefix.toolHeadArrow, 'Y', MaterialPrefix.bolt),
+                        forms('X', MaterialPrefix.screw, 'Y', MaterialPrefix.bolt),
                         Map.of(),
                         false,
                         true)));

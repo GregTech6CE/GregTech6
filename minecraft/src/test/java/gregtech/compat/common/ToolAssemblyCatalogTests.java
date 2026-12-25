@@ -263,41 +263,6 @@ public final class ToolAssemblyCatalogTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
-    public static void compositeProjectilesMatchGenerifierAndRejectEmptyForms(GameTestHelper helper) {
-        var projectilePrefixes = List.of(
-                MaterialPrefix.arrowGtWood,
-                MaterialPrefix.arrowGtPlastic,
-                MaterialPrefix.bulletGtSmall,
-                MaterialPrefix.bulletGtMedium,
-                MaterialPrefix.bulletGtLarge);
-        for (var prefix : projectilePrefixes) {
-            var rubyAmmo = GTItems.getStack(prefix, Materials.Ruby, 1);
-            var sapphireAmmo = GTItems.getStack(prefix, Materials.Sapphire, 1);
-            var emptyAmmo = GTItems.getStack(prefix, Materials.Empty, 1);
-            helper.assertFalse(rubyAmmo.isEmpty() || sapphireAmmo.isEmpty() || emptyAmmo.isEmpty(),
-                    prefix.getName() + " Ruby/Sapphire/Empty items must be registered");
-
-            helper.assertTrue(MaterialEquivalence.form(rubyAmmo) == null,
-                    prefix.getName() + "/Ruby must not pass pure MaterialEquivalence.form()");
-            helper.assertTrue(new MaterialEquivalence.Form(prefix, Materials.Ruby.resolve())
-                            .equals(MaterialEquivalence.formOrComposite(rubyAmmo)),
-                    prefix.getName() + "/Ruby must resolve through MaterialEquivalence.formOrComposite()");
-            var generified = MachineRecipeMaps.Generifier.findRecipe(List.of(rubyAmmo), List.of(), true, 1, 1);
-            helper.assertTrue(generified != null
-                            && generified.itemOutputs.length == 1
-                            && generified.itemOutputs[0].is(sapphireAmmo.getItem()),
-                    prefix.getName() + "/Ruby must match Generifier recipe to Sapphire");
-
-            helper.assertTrue(MaterialEquivalence.form(emptyAmmo) == null
-                            && MaterialEquivalence.formOrComposite(emptyAmmo) == null,
-                    prefix.getName() + "/Empty must not resolve as a material form");
-            helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(emptyAmmo), List.of(), true, 1, 1) == null,
-                    prefix.getName() + "/Empty must not match Generifier");
-        }
-        helper.succeed();
-    }
-
     private static TransientCraftingContainer grid(int width, int height, ItemStack... items) {
         return grid(width, height, List.of(items));
     }

@@ -15,6 +15,6 @@
     "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": -1}
   },
   "properties": ["ELEMENT", "HIDDEN", "MAGICAL"],
-  "forms": ["DUSTS", "FOILS", "PLANTS", "PLATES", "PROJECTILES", "STICKS"],
+  "forms": ["DUSTS", "FOILS", "PLANTS", "PLATES", "STICKS"],
   "tools": {"types": 3, "speed": 10.0, "durability": 5120, "quality": 5}
 }

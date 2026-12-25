@@ -13,12 +13,10 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "rockGt",
-    "round",
-    "toolHeadArrow"
+    "round"
   ],
   "tools": {"types": 1, "speed": 2.5, "durability": 32, "quality": 0},
   "composition": {"divider": 1, "parts": [{"material": "Stone", "amount": 648648000}]},

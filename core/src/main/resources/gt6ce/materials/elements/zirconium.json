@@ -33,13 +33,11 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "WIRES",
     "plateGem",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "tools": {"types": 3, "speed": 8.0, "durability": 1280, "quality": 3},

@@ -42,7 +42,6 @@ public final class MaterialForms {
             "PLANTS",
             "PLASMA",
             "PLATES",
-            "PROJECTILES",
             "RAILS",
             "STICKS",
             "TOOLS",
@@ -62,7 +61,6 @@ public final class MaterialForms {
             "plateTiny",
             "rockGt",
             "round",
-            "toolHeadArrow",
             "toolHeadHammer");
 
     /** Accepts only the group and individual prefix names implemented by the catalog. */

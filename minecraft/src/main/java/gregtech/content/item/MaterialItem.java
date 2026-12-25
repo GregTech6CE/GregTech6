@@ -55,41 +55,6 @@ public class MaterialItem extends GTItem implements gregtech.engine.material.Mat
                 && item.getMaterial().resolve() == material.resolve();
     }
 
-    /** PrefixItemProjectile consumes ammunition used in a living-entity melee attack. */
-    public static boolean consumeAmmoOnAttack(
-            ItemStack stack,
-            net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.entity.Entity target) {
-        if (!player.level().isClientSide)
-            gregtech.engine.tool.MaterialEnchantmentStacks.applyAmmo(stack, player.level());
-        if (!player.level().isClientSide
-                && !player.getAbilities().instabuild
-                && target instanceof net.minecraft.world.entity.LivingEntity
-                && stack.getItem() instanceof gregtech.engine.material.MaterialFormItem form
-                && form.getPrefix().hasEmptyAmmunitionForm()) stack.shrink(1);
-        return false;
-    }
-
-    @Override
-    public boolean onLeftClickEntity(
-            ItemStack stack,
-            net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.entity.Entity target) {
-        return consumeAmmoOnAttack(stack, player, target);
-    }
-
-    @Override
-    public void inventoryTick(
-            ItemStack stack,
-            net.minecraft.world.level.Level level,
-            net.minecraft.world.entity.Entity entity,
-            int slot,
-            boolean selected) {
-        super.inventoryTick(stack, level, entity, slot, selected);
-        if (!level.isClientSide && prefix.hasEmptyAmmunitionForm())
-            gregtech.engine.tool.MaterialEnchantmentStacks.applyAmmo(stack, level);
-    }
-
     @Override
     public boolean isFoil(ItemStack stack) {
         return false;
@@ -107,9 +72,6 @@ public class MaterialItem extends GTItem implements gregtech.engine.material.Mat
 
     @Override
     public Component getName(ItemStack stack) {
-        if ("Empty".equals(material.getName()) && prefix.hasEmptyAmmunitionForm())
-            return MaterialPresentation.formName(
-                    prefix.getName(), material, Component.translatable(getDescriptionId() + "_empty"));
         Component fallback = prefix.isAddon()
                 ? Component.translatableWithFallback(
                         getDescriptionId(),

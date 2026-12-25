@@ -30,7 +30,6 @@ public final class ClientRegistration {
         EnergyClientRegistration.registerRenderers(renderers);
         LogisticsClientRegistration.registerRenderers(renderers);
         StorageClientRegistration.registerRenderers(renderers);
-        MaterialFluidClientRegistration.registerRenderers(renderers);
         WorldToolClientRegistration.registerRenderers(renderers);
     }
 

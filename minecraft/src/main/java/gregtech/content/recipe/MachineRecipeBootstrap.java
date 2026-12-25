@@ -74,7 +74,6 @@ public final class MachineRecipeBootstrap {
         register("GenerifierExplicitRecipes", GenerifierExplicitRecipes::register);
         register("GenerifierRecipeFamily", GenerifierRecipeFamily::register);
         register("MortarGrindingRecipes", MortarGrindingRecipes::register);
-        register("PressAmmunitionRecipes", PressAmmunitionRecipes::register);
         register("WelderFamilyRecipes", WelderFamilyRecipes::register);
         register("PipeRecipes", PipeRecipes::register);
         register("SharpeningRecipes", SharpeningRecipes::register);

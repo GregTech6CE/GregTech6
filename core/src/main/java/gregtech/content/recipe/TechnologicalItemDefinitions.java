@@ -9,9 +9,6 @@ public final class TechnologicalItemDefinitions {
     public static final Map<String, String> ALIASES = Map.ofEntries(
             Map.entry("honey", "minecraft:honey_bottle"),
             Map.entry("bottle_honey", "minecraft:honey_bottle"),
-            Map.entry("shape_press_bulletcasingsmall", "press_bullet_casing_shape_small"),
-            Map.entry("shape_press_bulletcasingmedium", "press_bullet_casing_shape_medium"),
-            Map.entry("shape_press_bulletcasinglarge", "press_bullet_casing_shape_large"),
             Map.entry("slicer_shape_eigths", "slicer_shape_eights"),
             // IL.Module_*_Generator are multi-items, registered from their display name
             // ("Stone Generator Module" -> GTMultiItemsGen "stone_generator_module"); GT6's
@@ -202,11 +199,6 @@ public final class TechnologicalItemDefinitions {
         put("slicer_shape_split", "Slicer Blades (Split)");
         put("slicer_shape_quaters", "Slicer Blades (Quarters)");
         put("slicer_shape_quaters_hollow", "Slicer Blades (Hollow Quarters)");
-
-        // Press shapes
-        put("press_bullet_casing_shape_small", "Bullet Casing Mold (Small)");
-        put("press_bullet_casing_shape_medium", "Bullet Casing Mold (Medium)");
-        put("press_bullet_casing_shape_large", "Bullet Casing Mold (Large)");
     }
 
     private static void put(String id, String name) {
@@ -574,11 +566,6 @@ public final class TechnologicalItemDefinitions {
         "foodmold_shape_baguette",
         "foodmold_shape_cylinder",
         "foodmold_shape_toast",
-
-        // ===== Press shapes =====
-        "press_bullet_casing_shape_small",
-        "press_bullet_casing_shape_medium",
-        "press_bullet_casing_shape_large",
 
         // ===== Slicer shapes =====
         "slicer_shape_empty",

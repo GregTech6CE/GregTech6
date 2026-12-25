@@ -215,18 +215,6 @@ public final class GTOtherRecipes {
         row(SOURCE, "Press", 16, 144, 76).kept(selector(1)).item(form("blockDust", "Dynamite", 1)).item(vanilla("string", 9)).out(tech("dynamite", 9)).add(rows);
         row(SOURCE, "Press", 16, 64, 77).kept(selector(2)).item(form("dust", "Dynamite", 2)).item(vanilla("string", 1)).out(tech("dynamite_strong", 1)).add(rows);
         row(SOURCE, "Press", 16, 576, 78).kept(selector(2)).item(form("blockDust", "Dynamite", 2)).item(vanilla("string", 9)).out(tech("dynamite_strong", 9)).add(rows);
-        row(SOURCE, "Press", 16, 16, 79).kept(tech("shape_press_bulletcasingsmall", 1)).item(form("dustDiv72", "Gunpowder", 8)).item(form("plateTiny", "Brass", 1)).out(form("bulletGtSmall", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 32, 80).kept(tech("shape_press_bulletcasingmedium", 1)).item(form("dustDiv72", "Gunpowder", 16)).item(form("plateTiny", "Brass", 2)).out(form("bulletGtMedium", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 64, 81).kept(tech("shape_press_bulletcasinglarge", 1)).item(form("dustDiv72", "Gunpowder", 24)).item(form("plateTiny", "Brass", 3)).out(form("bulletGtLarge", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 16, 82).kept(tech("shape_press_bulletcasingsmall", 1)).item(form("dustTiny", "Gunpowder", 1)).item(form("plateTiny", "Brass", 1)).out(form("bulletGtSmall", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 32, 83).kept(tech("shape_press_bulletcasingmedium", 1)).item(form("dustTiny", "Gunpowder", 2)).item(form("plateTiny", "Brass", 2)).out(form("bulletGtMedium", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 64, 84).kept(tech("shape_press_bulletcasinglarge", 1)).item(form("dustTiny", "Gunpowder", 3)).item(form("plateTiny", "Brass", 3)).out(form("bulletGtLarge", "Empty", 1)).add(rows);
-        row(SOURCE, "Press", 16, 144, 85).kept(tech("shape_press_bulletcasingsmall", 1)).item(form("dustSmall", "Gunpowder", 4)).item(form("plateTiny", "Brass", 9)).out(form("bulletGtSmall", "Empty", 9)).add(rows);
-        row(SOURCE, "Press", 16, 288, 86).kept(tech("shape_press_bulletcasingmedium", 1)).item(form("dustSmall", "Gunpowder", 8)).item(form("plateTiny", "Brass", 18)).out(form("bulletGtMedium", "Empty", 9)).add(rows);
-        row(SOURCE, "Press", 16, 192, 87).kept(tech("shape_press_bulletcasinglarge", 1)).item(form("dustSmall", "Gunpowder", 4)).item(form("plateTiny", "Brass", 9)).out(form("bulletGtLarge", "Empty", 3)).add(rows);
-        row(SOURCE, "Press", 16, 144, 88).kept(tech("shape_press_bulletcasingsmall", 1)).item(form("dust", "Gunpowder", 1)).item(form("plateTiny", "Brass", 9)).out(form("bulletGtSmall", "Empty", 9)).add(rows);
-        row(SOURCE, "Press", 16, 288, 89).kept(tech("shape_press_bulletcasingmedium", 1)).item(form("dust", "Gunpowder", 2)).item(form("plateTiny", "Brass", 18)).out(form("bulletGtMedium", "Empty", 9)).add(rows);
-        row(SOURCE, "Press", 16, 192, 90).kept(tech("shape_press_bulletcasinglarge", 1)).item(form("dust", "Gunpowder", 1)).item(form("plateTiny", "Brass", 9)).out(form("bulletGtLarge", "Empty", 3)).add(rows);
         row(SOURCE, "Centrifuge", 64, 16, 91).fluid(liquid("FishOil", units(81081000), CEIL)).out(liquid("Hg", units(1), CEIL)).add(rows);
         row(SOURCE, "Coagulator", 0, 256, 92).fluid(nativeFluid("Latex", 16)).out(form("nugget", "Rubber", 1)).add(rows);
         row(SOURCE, "Loom", 16, 16, 93).kept(selector(10)).item(form("plantGtFiber", "Cu", 4)).out(tech("rope", 1)).add(rows);

@@ -341,39 +341,6 @@ public enum ToolDefinition {
                     .damagePerBlockBreak(1)
                     .collectsDrops()
                     .tooltipKey("builder_wand")),
-    PISTOL(
-            5000,
-            "pistol",
-            headless("gt6ce:item/iconsets/pistol")
-                    .handleIcon("gt6ce:item/iconsets/handle_pistol")
-                    .baseDamage(1.0F)
-                    .speedMultiplier(0.25F)
-                    .damagePerCraft(200)
-                    .damagePerBlockBreak(200)
-                    .damagePerEntityAttack(200)
-                    .minToolTypes(2)),
-    CARBINE(
-            5002,
-            "carbine",
-            headless("gt6ce:item/iconsets/carbine")
-                    .handleIcon("gt6ce:item/iconsets/handle_carbine")
-                    .baseDamage(1.0F)
-                    .speedMultiplier(0.25F)
-                    .damagePerCraft(200)
-                    .damagePerBlockBreak(200)
-                    .damagePerEntityAttack(200)
-                    .minToolTypes(2)),
-    RIFLE(
-            5004,
-            "rifle",
-            headless("gt6ce:item/iconsets/rifle")
-                    .handleIcon("gt6ce:item/iconsets/handle_rifle")
-                    .baseDamage(1.0F)
-                    .speedMultiplier(0.25F)
-                    .damagePerCraft(200)
-                    .damagePerBlockBreak(200)
-                    .damagePerEntityAttack(200)
-                    .minToolTypes(2)),
     POCKET_MULTITOOL(
             1000,
             "pocket_multitool",
@@ -608,10 +575,6 @@ public enum ToolDefinition {
             case MONKEY_WRENCH -> "death.attack.gt6ce.monkey_wrench";
             default -> null;
         };
-    }
-
-    public boolean isGun() {
-        return this == PISTOL || this == CARBINE || this == RIFLE;
     }
 
     public boolean isPocket() {

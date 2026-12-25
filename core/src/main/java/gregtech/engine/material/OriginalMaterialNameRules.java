@@ -74,23 +74,8 @@ public final class OriginalMaterialNameRules {
             return aprilFools ? "Schrödingers Ore" : "Unidentified Ore";
         }
 
-        if (aprilFools && prefix.name().startsWith("bulletGt")) {
-            return material == MaterialSentinels.EMPTY
-                    ? prefix.before() + "Bolt Shaft"
-                    : prefix.before() + local + " Bolt";
-        }
-
-        if (material == MaterialSentinels.EMPTY) {
-            String emptyName = switch (prefix.name()) {
-                case "arrowGtWood" -> "Headless Wood Arrow";
-                case "arrowGtPlastic" -> "Headless Plastic Arrow";
-                case "bulletGtSmall" -> "Small Bullet Casing";
-                case "bulletGtMedium" -> "Medium Bullet Casing";
-                case "bulletGtLarge" -> "Large Bullet Casing";
-                default -> prefix.has("ORE_PROCESSING_BASED") ? "Processed Unidentified Ore" : null;
-            };
-            if (emptyName != null) return emptyName;
-        }
+        if (material == MaterialSentinels.EMPTY && prefix.has("ORE_PROCESSING_BASED"))
+            return "Processed Unidentified Ore";
 
         List<Rule> rules = RULES.get(material.getName());
         if (rules != null) {
@@ -344,13 +329,6 @@ public final class OriginalMaterialNameRules {
             plain("toolHeadPlow", "", " Plow Head"),
             plain("toolHeadRawPlow", "Raw ", " Plow Head"),
             plain("toolHeadBuzzSaw", "", " Buzzsaw Blade"),
-            plain("toolHeadArrow", "", " Arrow Head"),
-            plain("toolHeadRawArrow", "Raw ", " Arrow Head"),
-            plain("arrowGtWood", "", " Arrow"),
-            plain("arrowGtPlastic", "Light ", " Arrow"),
-            plain("bulletGtSmall", "Small ", " Bullet"),
-            plain("bulletGtMedium", "Medium ", " Bullet"),
-            plain("bulletGtLarge", "Large ", " Bullet"),
             // --- built-in block forms (BlockPrefixRegistry) ---
             plain("casingMachine", "", " Machine Casing"),
             plain("casingMachineDouble", "Robust ", " Machine Casing"),

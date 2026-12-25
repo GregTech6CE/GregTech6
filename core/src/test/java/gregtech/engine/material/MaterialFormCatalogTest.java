@@ -10,10 +10,14 @@ import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.form.MaterialFormRule;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.material.MaterialDefinitions;
 import gregtech.content.material.MaterialTestFixture;
+import gregtech.content.recipe.RecoveryFormCatalog;
+import gregtech.content.recipe.SourceLatheRules;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,11 +49,41 @@ class MaterialFormCatalogTest {
     @Test
     void quartzFamilyKeepsGemPlateAndStickRules() {
         var rules = rules("NetherQuartz");
-        for (var prefix :
-                Set.of(MaterialPrefix.gem, MaterialPrefix.plateGem, MaterialPrefix.stick, MaterialPrefix.arrowGtWood)) {
+        for (var prefix : Set.of(MaterialPrefix.gem, MaterialPrefix.plateGem, MaterialPrefix.stick)) {
             var rule = rule(rules, prefix.getName());
             assertEquals(MaterialFormKind.ITEM, rule.kind());
             assertEquals(prefix.getMaterialWeight(), rule.materialUnits());
+        }
+    }
+
+    @Test
+    void projectileFormsAreAbsentButRoundsAndBoltsRemainUsable() {
+        var prefixes = MaterialPrefixes.all();
+        for (var name : List.of(
+                "bulletGtSmall",
+                "bulletGtMedium",
+                "bulletGtLarge",
+                "toolHeadRawArrow",
+                "toolHeadArrow",
+                "arrowGtWood",
+                "arrowGtPlastic")) {
+            assertFalse(prefixes.containsKey(name), name);
+            assertNull(PrefixRegistry.byName(name), name);
+            assertFalse(RecoveryFormCatalog.shredder(name), name);
+            assertFalse(RecoveryFormCatalog.thermal(name), name);
+        }
+        assertEquals(
+                List.of(MaterialPrefix.toolHeadPickaxeGem),
+                MaterialItemDefinitions.candidatePrefixes().stream()
+                        .filter(MaterialPrefix::hasEmptyForm)
+                        .toList());
+        var steel = rules("Steel");
+        for (var part : List.of(MaterialPrefix.round, MaterialPrefix.bolt)) {
+            var name = part.getName();
+            assertEquals(MaterialFormKind.ITEM, rule(steel, name).kind());
+            assertTrue(RecoveryFormCatalog.shredder(name), name);
+            assertTrue(RecoveryFormCatalog.thermal(name), name);
+            assertTrue(SourceLatheRules.rules().stream().anyMatch(row -> row.output() == part), name);
         }
     }
 

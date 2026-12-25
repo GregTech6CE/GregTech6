@@ -165,8 +165,6 @@ public final class GTToolBakedModel extends GTBakedModel {
             }
         } else if (type.headlessIcon() != null) {
             appendIconsetQuads(quads, type.headlessIcon(), 0, direction, random, renderType);
-            if (type.definition().isGun())
-                appendIconsetQuads(quads, type.handleIcon(), 1, direction, random, renderType);
         }
         return quads;
     }

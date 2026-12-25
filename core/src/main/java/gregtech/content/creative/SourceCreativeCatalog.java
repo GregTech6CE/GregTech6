@@ -480,7 +480,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("chunk_eraser", new Entry("equipment", 113));
         ITEMS.put("cider", new Entry("bottles", 196));
         ITEMS.put("cinnamon_bark", new Entry("nature_foods", 366));
-        ITEMS.put("clay_arrow_mold", new Entry("equipment", 29));
         ITEMS.put("clay_axe_mold", new Entry("equipment", 22));
         ITEMS.put("clay_basin", new Entry("equipment", 39));
         ITEMS.put("clay_billet_mold", new Entry("equipment", 35));

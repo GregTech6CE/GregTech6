@@ -5,8 +5,6 @@ import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.EnergyCrystalItem;
-import gregtech.content.item.MaterialArrowItem;
-import gregtech.content.recipe.MaterialArrowRules;
 import gregtech.engine.material.MaterialItemDefinitions;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -75,9 +73,7 @@ public final class GTItems {
             RegisteredItem<Item> registered = registrar.item(
                     definition.namespace(),
                     definition.itemId(),
-                    () -> MaterialArrowRules.isArrow(prefix, material)
-                            ? new MaterialArrowItem(new Item.Properties().stacksTo(64), prefix, material)
-                            : EnergyCrystalItem.createOrMaterial(prefix, material));
+                    () -> EnergyCrystalItem.createOrMaterial(prefix, material));
             bind(prefix, material, registered);
             ALL.add(registered);
         }

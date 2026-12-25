@@ -19,14 +19,13 @@ import net.minecraft.world.item.ItemStack;
 /**
  * GT6's Sharpening (grindstone) handler block: {@code Loader_Recipes_Handlers}.
  * <p>
- * Twenty rows in two groups:
+ * Two groups of rows:
  * </p>
  * <ul>
- *   <li>Thirteen "<em>raw tool head → finished tool head</em>" rows, EU 16 with the
+ *   <li><em>Raw tool head → finished tool head</em> rows, EU 16 with the
  *       quality-scaled multiplier 16.</li>
- *   <li>Seven grinding rows: {@code nugget → round}, {@code plateGem → lens},
- *       {@code gem/ingot/billet → stick}, {@code gemChipped → 2 arrow heads},
- *       {@code rockGt → 8 arrow heads}, EU 16 with multiplier 256.</li>
+ *   <li>Grinding rows: {@code nugget → round}, {@code plateGem → lens},
+ *       {@code gem/ingot/billet → stick}, EU 16 with multiplier 256.</li>
  * </ul>
  * <p>
  * Every row enables GT6's pulverized remainder ({@code aOutputPulverizedRemains}, the {@code T} in
@@ -46,7 +45,6 @@ public final class SharpeningRecipes {
 
     /** Raw head → finished head, EU 16 with multiplier 16. */
     private static final List<String[]> TOOL_HEAD_ROWS = List.of(
-            new String[] {"toolHeadRawArrow", "toolHeadArrow"},
             new String[] {"toolHeadRawSaw", "toolHeadSaw"},
             new String[] {"toolHeadRawChisel", "toolHeadChisel"},
             new String[] {"toolHeadRawSword", "toolHeadSword"},
@@ -66,9 +64,7 @@ public final class SharpeningRecipes {
             new String[] {"plateGem", "lens", "1", "T"},
             new String[] {"gem", "stick", "1", "T"},
             new String[] {"ingot", "stick", "1", "T"},
-            new String[] {"billet", "stick", "1", "T"},
-            new String[] {"gemChipped", "toolHeadArrow", "2", "T"},
-            new String[] {"rockGt", "toolHeadArrow", "8", "T"});
+            new String[] {"billet", "stick", "1", "T"});
 
     private static boolean registered;
 

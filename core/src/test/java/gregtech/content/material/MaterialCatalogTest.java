@@ -478,12 +478,12 @@ class MaterialCatalogTest {
         assertFalse(gregtech.content.data.MaterialPrefix.oreRaw.isScannable());
         assertFalse(gregtech.content.data.MaterialPrefix.oreRaw.isSimplifiable());
         assertEquals(
-                67L,
+                66L,
                 gregtech.engine.prefix.PrefixRegistry.all().stream()
                         .filter(gregtech.content.data.MaterialPrefix::isScannable)
                         .count());
         assertEquals(
-                63L,
+                58L,
                 gregtech.engine.prefix.PrefixRegistry.all().stream()
                         .filter(gregtech.content.data.MaterialPrefix::isSimplifiable)
                         .count());

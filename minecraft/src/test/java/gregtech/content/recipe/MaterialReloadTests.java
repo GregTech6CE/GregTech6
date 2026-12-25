@@ -236,7 +236,6 @@ public final class MaterialReloadTests {
         assertComposition(helper, "press_bronze", "Bronze", GTValues.U * 27 / 2);
         assertComposition(helper, "extruder_shape_plate", "TungstenCarbide", GTValues.U * 2);
         assertComposition(helper, "low_heat_extruder_shape_plate", "Steel", GTValues.U * 2);
-        assertComposition(helper, "press_bullet_casing_shape_small", "Steel", GTValues.U * 5 + 2 * GTValues.U9);
         var shredder = craftingRecovery(item("low_heat_extruder_shape_plate")).orElseThrow();
         helper.assertFalse(shredder.isCatalystInput(0), "shredding consumes a production mold");
 

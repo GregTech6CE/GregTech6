@@ -44,18 +44,11 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
     private static final long TREATED_UNIT_MB = 100;
     private static final long TREATMENT_TICKS = 144;
     /**
-     * The forms GT6's Bath handler actually converts: its prefix condition excludes unused, plant,
-     * container, dust, ore, ore-processing, scrap and hot-ingot forms, leaving these item prefixes
-     * (verified against the original dump's 44 input items; the remaining two are multi-tile pipes
-     * and the unified vanilla stick, which are not prefix items here).
+     * The retained forms from GT6's Bath handler. Its prefix condition excludes unused, plant,
+     * container, dust, ore, ore-processing, scrap and hot-ingot forms.
      */
     private static final String[] WOOD_FORM_PREFIXES = {
-        "arrowGtPlastic",
-        "arrowGtWood",
         "bolt",
-        "bulletGtLarge",
-        "bulletGtMedium",
-        "bulletGtSmall",
         "itemCasing",
         "chain",
         "foil",
@@ -73,13 +66,11 @@ public final class TreatedWoodRecipes extends OriginalRecipeBatch {
         "stick",
         "stickLong",
         "blockPlate",
-        "toolHeadArrow",
         "toolHeadAxe",
         "toolHeadHammer",
         "toolHeadHoe",
         "toolHeadPickaxe",
         "toolHeadPlow",
-        "toolHeadRawArrow",
         "toolHeadRawAxe",
         "toolHeadRawHoe",
         "toolHeadRawPickaxe",

@@ -284,7 +284,7 @@ public final class HandMaterialCraftingRecipes {
         gemStick(rows, material, "stick", "gemExquisite", 4, stick, new String[] {"s ", "fX"});
         gemStick(rows, material, "stick", "gemLegendary", 8, stick, new String[] {"s ", "fX"});
 
-        // GT6's CraftFrom rows for lenses and arrow heads.
+        // GT6's CraftFrom row for lenses.
         var lens = mat("lens", material);
         if (!lens.isEmpty() && !plateGem.isEmpty())
             put(
@@ -293,25 +293,6 @@ public final class HandMaterialCraftingRecipes {
                     List.of("X ", " f"),
                     Map.of("X", form("plateGem", material), "f", FILE),
                     copy(lens, 1));
-        var arrowHead = mat("toolHeadArrow", material);
-        if (!arrowHead.isEmpty()) {
-            var chips = mat("gemChipped", material);
-            if (!chips.isEmpty())
-                put(
-                        rows,
-                        "craft/arrow_head_chipped/" + m,
-                        List.of("X ", " f"),
-                        Map.of("X", form("gemChipped", material), "f", FILE),
-                        copy(arrowHead, 2));
-            var arrowRock = mat("rockGt", material);
-            if (material.has(MaterialProperty.STONE) && !arrowRock.isEmpty())
-                put(
-                        rows,
-                        "craft/arrow_head_rock/" + m,
-                        List.of("X ", " f"),
-                        Map.of("X", form("rockGt", material), "f", FILE),
-                        copy(arrowHead, 8));
-        }
 
         // cart wheels: two rings around a stick, hammered and wrenched.
         var wheels = mat("minecartWheels", material);
@@ -325,31 +306,12 @@ public final class HandMaterialCraftingRecipes {
     }
 
     /**
-     * Loader_OreProcessing:181-192 {@code OreProcessing_Shapeless} rows: arrows, the
+     * {@code OreProcessing_Shapeless} rows: the
      * universal-spade/construction-pickaxe head conversions and the gem-tipped pickaxe head.
      */
     private static void shapeless(Map<ResourceLocation, JsonObject> rows, GTMaterial material, GTMaterial empty) {
         if (empty == null) return;
         String m = slug(material);
-        var arrowHead = mat("toolHeadArrow", material);
-
-        // arrow head plus the headless shaft.
-        var woodShaft = mat("arrowGtWood", empty);
-        var woodArrow = mat("arrowGtWood", material);
-        if (!arrowHead.isEmpty() && !woodShaft.isEmpty() && !woodArrow.isEmpty())
-            putShapeless(
-                    rows,
-                    "shapeless/arrow_wood/" + m,
-                    List.of(form("toolHeadArrow", material), item(woodShaft)),
-                    copy(woodArrow, 1));
-        var plasticShaft = mat("arrowGtPlastic", empty);
-        var plasticArrow = mat("arrowGtPlastic", material);
-        if (!arrowHead.isEmpty() && !plasticShaft.isEmpty() && !plasticArrow.isEmpty())
-            putShapeless(
-                    rows,
-                    "shapeless/arrow_plastic/" + m,
-                    List.of(form("toolHeadArrow", material), item(plasticShaft)),
-                    copy(plasticArrow, 1));
 
         // shovel or spade head, filed and sawn, becomes the raw universal spade head.
         var rawUniversalSpade = mat("toolHeadRawUniversalSpade", material);

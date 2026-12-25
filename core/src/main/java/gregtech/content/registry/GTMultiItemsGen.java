@@ -40,7 +40,6 @@ final class GTMultiItemsGen {
         "clay_file_mold", "Clay File Mold", "randomtools", "T",
         "clay_screwdriver_mold", "Clay Screwdriver Mold", "randomtools", "T",
         "clay_chisel_mold", "Clay Chisel Mold", "randomtools", "T",
-        "clay_arrow_mold", "Clay Arrow Mold", "randomtools", "T",
         "clay_hoe_mold", "Clay Hoe Mold", "randomtools", "T",
         "clay_sense_mold", "Clay Sense Mold", "randomtools", "T",
         "clay_plow_mold", "Clay Plow Mold", "randomtools", "T",

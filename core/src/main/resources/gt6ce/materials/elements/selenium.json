@@ -14,7 +14,7 @@
   },
   "properties": ["ELEMENT", "UUM"],
   "processingFlags": ["BRITTLE"],
-  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
+  "forms": ["DUSTS", "GEMS", "ORES", "PLANTS"],
   "processes": {
     "oreProcessing": {"byproducts": ["Pyrite", "Galena", "Sphalerite", "Indium", "Gallium", "Cadmium"]}
   }

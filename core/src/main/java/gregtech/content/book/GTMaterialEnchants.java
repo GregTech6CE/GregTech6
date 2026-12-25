@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * The port's material enchantment lookup, for the material dictionary's enchantment page
  * (GT6's {@code UT.Books.addMaterialDictionary} prints one page per non-empty enchantment list:
- * tools, weapons, ammo, ranged, fishing, armors).
+ * tools, weapons, ranged, fishing, armors).
  *
  * <p>The table ({@link GTEnchantmentTable}) is transcribed from GT6's {@code MT.java}, which keys its
  * rows by the receiver of the {@code addEnchantmentFor…} call — a GT6 <em>field</em> name. Those are
@@ -38,8 +38,8 @@ public final class GTMaterialEnchants {
             Map.entry("PO4", "Phosphate"),
             Map.entry("Pt", "Platinum"));
 
-    /** The GT6 kind names, in GT6's own order (tools, weapons, ammo, ranged, fishing, armors). */
-    public static final List<String> KINDS = List.of("Tools", "Weapons", "Ammo", "Ranged", "Fishing", "Armors");
+    /** The GT6 kind names, in GT6's own order (tools, weapons, ranged, fishing, armors). */
+    public static final List<String> KINDS = List.of("Tools", "Weapons", "Ranged", "Fishing", "Armors");
 
     /**
      * The port material a table row names, or null when this port has no such material.
@@ -80,15 +80,12 @@ public final class GTMaterialEnchants {
                         .add(entry.enchantment() + " " + roman(entry.level()));
             }
         }
-        // Damage is GT6's shorthand that forwards to weapons *and* ammo (OreDictMaterial).
-        if (out.containsKey("Damage")) {
-            for (String kind : new String[] {"Weapons", "Ammo"}) {
-                List<String> target = out.computeIfAbsent(kind, key -> new ArrayList<>());
-                for (String value : out.get("Damage")) {
-                    if (!target.contains(value)) target.add(value);
-                }
+        var damage = out.remove("Damage");
+        if (damage != null) {
+            List<String> weapons = out.computeIfAbsent("Weapons", key -> new ArrayList<>());
+            for (String value : damage) {
+                if (!weapons.contains(value)) weapons.add(value);
             }
-            out.remove("Damage");
         }
         return out;
     }

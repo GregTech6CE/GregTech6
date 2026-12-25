@@ -8,7 +8,7 @@
   "physical": {"meltingPointKelvin": 986, "boilingPointKelvin": 1850, "density": 5.242},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["FURNACE", "MORTAR"],
-  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "STICKS", "plateGem"],
   "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
   "composition": {
     "divider": 4,

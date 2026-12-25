@@ -13,12 +13,10 @@
     "PARTS",
     "PLANTS",
     "PLATES",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "rockGt",
-    "round",
-    "toolHeadArrow"
+    "round"
   ],
   "tools": {"types": 1, "speed": 2.0, "durability": 16, "quality": 0},
   "composition": {

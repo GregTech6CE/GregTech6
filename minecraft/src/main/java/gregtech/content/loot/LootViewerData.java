@@ -296,7 +296,6 @@ public final class LootViewerData {
             }
         }
         mob(rows, MobDropRules.Kind.OTHER, "tech:scrap_meat:1", 1, 1, 1.0 / 3, "per_meat_stack");
-        mob(rows, MobDropRules.Kind.OTHER, "i:arrowGtWood:Empty:1", 1, 64, .75, "existing_arrow", "headless_looting");
         for (String prefix : List.of("plate", "ingot", "chunkGt", "nugget"))
             mob(
                     rows,

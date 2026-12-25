@@ -38,18 +38,6 @@ public final class MaterialToolEnchantments {
         }
         return result;
     }
-    /** Original ammo receives Damage and Ammo enchants, not the Weapons looting row. */
-    public static Map<String, Integer> ammunition(GTMaterial material) {
-        var result = new LinkedHashMap<String, Integer>();
-        for (var row : GTEnchantmentTable.MATERIALS) {
-            var resolved = GTMaterialEnchants.resolve(row.material());
-            if (resolved == null || resolved.resolve() != material.resolve()) continue;
-            for (var entry : row.entries())
-                if (entry.kind().equals("Damage") || entry.kind().equals("Ammo"))
-                    result.merge(entry.enchantment(), entry.level(), Math::max);
-        }
-        return result;
-    }
 
     public static String id(String name) {
         return switch (name) {

@@ -2,9 +2,6 @@ package gregtech.content.worldgen.dungeon;
 
 import gregtech.content.block.misc.SpikeBlock;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
-import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.generated.GT6Materials;
-import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTStorageContainers;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
@@ -65,7 +62,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *       drawer of multi-tile {@code 4009} and one smooth block form the two
  *       rings. The port uses its own mass storage ({@code GTMassStorages.MASS_STORAGE}) and quad drawer
  *       with GT6's facing and fills all fourteen bulk stores with their 1..8 starting items. The
- *       original material-less wood arrow is represented by a GT wood arrow.</li>
+ *       two arrow stores both use vanilla arrows.</li>
  *   <li><b>Rolls.</b> The spike-colour roll and all fourteen initial stack-size rolls now follow GT6's
  *       call order. GT6's rock helpers roll a
  *       random brick variant per block, which the port's {@link GTDungeonData} already replaces with a
@@ -119,7 +116,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *       drawer of multi-tile {@code 4009} and one smooth block form the two
  *       rings. The port uses its own mass storage ({@code GTMassStorages.MASS_STORAGE}) and quad drawer
  *       with GT6's facing and fills all fourteen bulk stores with their 1..8 starting items. The
- *       original material-less wood arrow is represented by a GT wood arrow.</li>
+ *       two arrow stores both use vanilla arrows.</li>
  *   <li><b>Rolls.</b> The spike-colour roll and all fourteen initial stack-size rolls now follow GT6's
  *       call order. GT6's rock helpers roll a
  *       random brick variant per block, which the port's {@link GTDungeonData} already replaces with a
@@ -320,14 +317,7 @@ public class GTDungeonChunkRoomFarmMobs extends GTDungeonChunkRoomEmpty {
         stored(data, 8, 2, 9, Direction.SOUTH, Items.SUGAR);
         data.chiseled(9, 2, 6);
         stored(data, 9, 2, 7, Direction.EAST, Items.ARROW);
-        int woodenArrowCount = 1 + data.next(8);
-        stored(
-                data,
-                9,
-                2,
-                8,
-                Direction.EAST,
-                GTItems.getStack(MaterialPrefix.arrowGtWood, GT6Materials.Woods.Wood, woodenArrowCount));
+        stored(data, 9, 2, 8, Direction.EAST, Items.ARROW);
         data.chiseled(9, 2, 9);
 
         return true;
@@ -467,10 +457,7 @@ public class GTDungeonChunkRoomFarmMobs extends GTDungeonChunkRoomEmpty {
     }
 
     private static void stored(GTDungeonData data, int x, int y, int z, Direction facing, Item item) {
-        stored(data, x, y, z, facing, new ItemStack(item, 1 + data.next(8)));
-    }
-
-    private static void stored(GTDungeonData data, int x, int y, int z, Direction facing, ItemStack stack) {
+        var stack = new ItemStack(item, 1 + data.next(8));
         if (!data.set(x, y, z, storage(facing))) return;
         if (data.level.getBlockEntity(new BlockPos(data.x + x, data.y + y, data.z + z))
                 instanceof MassStorageBlockEntity storage) storage.insert(stack);

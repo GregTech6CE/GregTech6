@@ -19,12 +19,10 @@
     "ORES",
     "PARTS",
     "PLANTS",
-    "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
     "plateGem",
     "round",
-    "toolHeadArrow",
     "toolHeadHammer"
   ],
   "tools": {"types": 3, "speed": 10.0, "durability": 1280, "quality": 3},

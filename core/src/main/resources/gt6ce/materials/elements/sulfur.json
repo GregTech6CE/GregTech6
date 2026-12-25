@@ -15,7 +15,7 @@
   },
   "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "UUM"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
-  "forms": ["DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES"],
+  "forms": ["DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS"],
   "processes": {
     "fuel": {"burnTime": 1000},
     "oreProcessing": {

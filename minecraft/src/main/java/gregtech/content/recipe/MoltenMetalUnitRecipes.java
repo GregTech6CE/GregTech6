@@ -7,8 +7,6 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
-import net.minecraft.core.registries.BuiltInRegistries;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
@@ -62,15 +60,8 @@ final class MoltenMetalUnitRecipes {
         return true;
     }
 
-    private static boolean isBullet(ItemStack stack) {
-        var form = MaterialEquivalence.form(stack);
-        if (form != null && form.prefix().getName().toLowerCase(Locale.ROOT).startsWith("bullet")) return true;
-        var path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        return path.startsWith("bullet_") || path.startsWith("bulletgt");
-    }
-
     private static GTMaterial inputMaterial(ItemStack input, FluidStack output) {
-        if (input.isEmpty() || output.isEmpty() || isBullet(input)) return null;
+        if (input.isEmpty() || output.isEmpty()) return null;
         var composition = ItemMaterialRegistry.get(input).orElse(null);
         if (composition == null || composition.components().isEmpty()) return null;
         var fluid = gregtech.content.registry.GTFluids.entryForFluid(output.getFluid());
@@ -79,7 +70,7 @@ final class MoltenMetalUnitRecipes {
                 : gregtech.content.data.RegisteredFluids.boundMaterial(fluid.registryName());
         if (key == null) return null;
         GTMaterial material = gregtech.engine.material.GTMaterialRegistry.get(key).resolve();
-        // A crate's wood and an arrow's shaft are not recovered as metal. Only count
+        // A crate's wood is not recovered as metal. Only count
         // the component actually represented by the already-admitted fluid output.
         long units = inputUnits(input, material);
         if (!material.isValid() || units <= 0) return null;

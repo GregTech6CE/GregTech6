@@ -39,7 +39,6 @@
     "LegacyConstructionStackMixin",
     "LevelChunkStructureWatchMixin",
     "LoginQueryPayloadMixin",
-    "MaterialArrowEnchantmentMixin",
     "MaterialIngredientCandidatesMixin",
     "OreHostHardnessMixin",
     "OreHostToolSpeedMixin",
