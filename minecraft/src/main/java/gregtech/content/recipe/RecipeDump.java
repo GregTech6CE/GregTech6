@@ -8,13 +8,20 @@ import com.mojang.logging.LogUtils;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.SignalWireBlock;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
-import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackData;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Locale;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -23,19 +30,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import org.slf4j.Logger;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Locale;
 
 /**
  * Development-only dump of every registered {@link RecipeMap}, written in the same shape as the
@@ -66,6 +60,7 @@ public final class RecipeDump {
     public static final String OVERLAY_ENVIRONMENT = "GT6CE_RECIPE_DUMP_OVERLAY";
     /** Optional comma-separated {@code nameInternal} filter; empty writes every map. */
     public static final String MAPS_PROPERTY = "gt6ce.recipeDumpMaps";
+
     public static final String MAPS_ENVIRONMENT = "GT6CE_RECIPE_DUMP_MAPS";
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -120,8 +115,8 @@ public final class RecipeDump {
             if (!filter.isEmpty() && !filter.contains(map.internalName)) continue;
             JsonObject json = mapJson(map);
             String file = "maps/" + fileName(map.internalName) + ".json";
-            Files.writeString(maps.resolve(fileName(map.internalName) + ".json"),
-                    GSON.toJson(json), StandardCharsets.UTF_8);
+            Files.writeString(
+                    maps.resolve(fileName(map.internalName) + ".json"), GSON.toJson(json), StandardCharsets.UTF_8);
             JsonObject entry = new JsonObject();
             entry.addProperty("nameInternal", map.internalName);
             entry.addProperty("file", file);
@@ -136,8 +131,12 @@ public final class RecipeDump {
         index.addProperty("elapsedMs", (System.nanoTime() - started) / 1_000_000L);
         index.add("maps", indexMaps);
         Files.writeString(directory.resolve("index.json"), GSON.toJson(index), StandardCharsets.UTF_8);
-        LOGGER.info("[gregtech] Recipe dump: {} maps, {} rows, {} ms, written to {}",
-                written, total, (System.nanoTime() - started) / 1_000_000L, directory.toAbsolutePath());
+        LOGGER.info(
+                "[gregtech] Recipe dump: {} maps, {} rows, {} ms, written to {}",
+                written,
+                total,
+                (System.nanoTime() - started) / 1_000_000L,
+                directory.toAbsolutePath());
     }
 
     private static JsonObject mapJson(RecipeMap map) {
@@ -198,7 +197,8 @@ public final class RecipeDump {
             ItemStack stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
             JsonObject json = itemJson(stack);
-            if (recipe.itemTag(i) != null) json.addProperty("tag", recipe.itemTag(i).location().toString());
+            if (recipe.itemTag(i) != null)
+                json.addProperty("tag", recipe.itemTag(i).location().toString());
             if (recipe.hasItemAlternatives(i))
                 json.add("alternatives", itemArray(recipe.itemInputMembers(i).toArray(ItemStack[]::new)));
             array.add(json);
@@ -209,12 +209,13 @@ public final class RecipeDump {
     private static JsonArray fluidInputArray(Recipe recipe) {
         JsonArray array = new JsonArray();
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
-            FluidStack stack = recipe.fluidInputs[i];
+            FluidAmount stack = recipe.fluidInputs[i];
             if (stack == null || stack.isEmpty()) continue;
             JsonObject json = fluidJson(stack);
-            if (recipe.fluidTag(i) != null) json.addProperty("tag", recipe.fluidTag(i).location().toString());
+            if (recipe.fluidTag(i) != null)
+                json.addProperty("tag", recipe.fluidTag(i).location().toString());
             if (recipe.hasFluidAlternatives(i))
-                json.add("alternatives", fluidArray(recipe.fluidInputMembers(i).toArray(FluidStack[]::new)));
+                json.add("alternatives", fluidArray(recipe.fluidInputMembers(i).toArray(FluidAmount[]::new)));
             array.add(json);
         }
         return array;
@@ -247,7 +248,8 @@ public final class RecipeDump {
         json.addProperty("count", stack.getCount());
         json.addProperty("displayName", stack.getHoverName().getString());
         if (item instanceof BlockItem blockItem && blockItem.getBlock() instanceof gregtech.content.block.OreBlock) {
-            json.addProperty("host", gregtech.content.block.OreBlock.stoneOfStack(stack).id());
+            json.addProperty(
+                    "host", gregtech.content.block.OreBlock.stoneOfStack(stack).id());
         }
 
         if (StackData.hasAnyData(stack)) json.addProperty("components", true);
@@ -262,7 +264,10 @@ public final class RecipeDump {
      */
     private static String[] blockForm(Block block) {
         if (block instanceof MaterialBlockLike material) {
-            return new String[] {material.prefix().getName(), Integer.toString(material.material().getId())};
+            return new String[] {
+                material.prefix().getName(),
+                Integer.toString(material.material().getId())
+            };
         }
         if (block instanceof ElectricWireBlock wire) {
             var spec = wire.spec();
@@ -291,28 +296,32 @@ public final class RecipeDump {
             for (String part : spec.size().name().split("_")) {
                 name.append(part.charAt(0)).append(part.substring(1).toLowerCase(Locale.ROOT));
             }
-            return new String[] {name.toString(), Integer.toString(spec.material().getId())};
+            return new String[] {
+                name.toString(), Integer.toString(spec.material().getId())
+            };
         }
         return null;
     }
 
-    private static JsonArray fluidArray(FluidStack[] stacks) {
+    private static JsonArray fluidArray(FluidAmount[] stacks) {
         JsonArray array = new JsonArray();
-        for (FluidStack stack : stacks) {
+        for (FluidAmount stack : stacks) {
             if (stack == null || stack.isEmpty()) continue;
             array.add(fluidJson(stack));
         }
         return array;
     }
 
-    private static JsonObject fluidJson(FluidStack stack) {
+    private static JsonObject fluidJson(FluidAmount stack) {
         JsonObject json = new JsonObject();
-        Fluid fluid = stack.getFluid();
+        Fluid fluid = stack.fluid();
         var entry = GTFluids.entryForFluid(fluid);
-        String name = entry != null ? entry.registryName() : BuiltInRegistries.FLUID.getKey(fluid).toString();
+        String name = entry != null
+                ? entry.registryName()
+                : BuiltInRegistries.FLUID.getKey(fluid).toString();
         json.addProperty("fluid", name);
-        json.addProperty("amount", stack.getAmount());
-        json.addProperty("displayName", stack.getDisplayName().getString());
+        json.addProperty("amount", stack.amount());
+        json.addProperty("displayName", stack.displayName().getString());
         return json;
     }
 

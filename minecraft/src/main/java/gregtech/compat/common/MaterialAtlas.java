@@ -15,8 +15,10 @@ import gregtech.content.item.MaterialItem;
 import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -34,22 +36,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Viewer-local index, populated during the same enumeration that registers machine recipes. */
 public final class MaterialAtlas {
     public enum Kind {
-        MATERIAL("material_atlas", "guide_book"), ORE("ore_processing", "crushed_chalcopyrite");
+        MATERIAL("material_atlas", "guide_book"),
+        ORE("ore_processing", "crushed_chalcopyrite");
         public final String id;
         private final String icon;
-        Kind(String id, String icon) { this.id = id; this.icon = icon; }
-        public ItemStack icon() { return RecipeViewerIcons.item(icon); }
-        public Component title() { return label(id); }
+
+        Kind(String id, String icon) {
+            this.id = id;
+            this.icon = icon;
+        }
+
+        public ItemStack icon() {
+            return RecipeViewerIcons.item(icon);
+        }
+
+        public Component title() {
+            return label(id);
+        }
     }
 
     public static Component label(String key, Object... args) {
@@ -62,12 +69,14 @@ public final class MaterialAtlas {
 
     public sealed interface Preview permits MachineRow, Assembly {
         ResourceLocation id();
+
         ItemStack workstation();
     }
 
     public record MachineRow(RecipeMap map, Recipe recipe, int index, ItemStack workstation) implements Preview {
         boolean isHostDust(int slot) {
-            if (slot == 0 || recipe.itemInputs.length == 0
+            if (slot == 0
+                    || recipe.itemInputs.length == 0
                     || (map != MachineRecipeMaps.Crusher
                             && map != MachineRecipeMaps.Hammer
                             && map != MachineRecipeMaps.Centrifuge)) return false;
@@ -76,7 +85,8 @@ public final class MaterialAtlas {
             var host = block.getBlock() instanceof OreBlock ? OreBlock.stoneOfStack(input) : taggedHost(input);
             if (host == null) return false;
             var profile = gregtech.content.block.stone.OreHostFacts.hostProfile(host.id());
-            String gangue = profile == null ? host.smallOreDustMaterial()
+            String gangue = profile == null
+                    ? host.smallOreDustMaterial()
                     : profile.hasGangue() ? profile.gangueMaterial() : null;
             if (gangue == null) return false;
             var target = GTMaterialRegistry.get(gangue).getTargetCrushingMaterial();
@@ -84,7 +94,7 @@ public final class MaterialAtlas {
             return output.getItem() instanceof gregtech.engine.material.MaterialFormItem form
                     && form.getPrefix().getName().startsWith("dust")
                     && (form.getMaterial().getName().equals(gangue)
-                        || target != null && form.getMaterial().resolve() == target.resolve());
+                            || target != null && form.getMaterial().resolve() == target.resolve());
         }
 
         private static OreHostStone taggedHost(ItemStack input) {
@@ -92,16 +102,27 @@ public final class MaterialAtlas {
                 var id = tag.location();
                 if (!id.getNamespace().equals("forge") && !id.getNamespace().equals("c")) continue;
                 switch (id.getPath()) {
-                    case "ores_in_ground/stone" -> { return OreHostStone.STONE; }
-                    case "ores_in_ground/deepslate" -> { return OreHostStone.DEEPSLATE; }
-                    case "ores_in_ground/netherrack" -> { return OreHostStone.NETHERRACK; }
+                    case "ores_in_ground/stone" -> {
+                        return OreHostStone.STONE;
+                    }
+                    case "ores_in_ground/deepslate" -> {
+                        return OreHostStone.DEEPSLATE;
+                    }
+                    case "ores_in_ground/netherrack" -> {
+                        return OreHostStone.NETHERRACK;
+                    }
                 }
             }
             return null;
         }
 
-        public Component title() { return Component.translatableWithFallback(map.internalName, map.displayName); }
-        public ResourceLocation id() { return machineId(map, index); }
+        public Component title() {
+            return Component.translatableWithFallback(map.internalName, map.displayName);
+        }
+
+        public ResourceLocation id() {
+            return machineId(map, index);
+        }
     }
 
     public static ResourceLocation machineId(RecipeMap map, int index) {
@@ -119,16 +140,25 @@ public final class MaterialAtlas {
         return Mc.gregtechId(path + GTToolHelper.getHead(tool.output()).getId());
     }
 
-    public record Assembly(ItemStack output, ResourceLocation id, ToolAssemblyCatalog.ToolAssemblyInfo tool,
-                           CraftingRecipe crafting, List<ItemStack> manualGrid) implements Preview {
-        public ItemStack workstation() { return new ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE); }
+    public record Assembly(
+            ItemStack output,
+            ResourceLocation id,
+            ToolAssemblyCatalog.ToolAssemblyInfo tool,
+            CraftingRecipe crafting,
+            List<ItemStack> manualGrid)
+            implements Preview {
+        public ItemStack workstation() {
+            return new ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE);
+        }
+
         public List<ItemStack> grid() {
             if (tool != null) return manualGrid;
             int width = crafting instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
             var grid = new ArrayList<ItemStack>(Collections.nCopies(9, ItemStack.EMPTY));
             List<net.minecraft.world.item.crafting.Ingredient> ingredients = crafting.getIngredients();
             if (crafting instanceof gregtech.content.recipe.ToolShapelessRecipe conversion)
-                ingredients = gregtech.content.recipe.FormConversionDisplay.layout(conversion).orElse(ingredients);
+                ingredients = gregtech.content.recipe.FormConversionDisplay.layout(conversion)
+                        .orElse(ingredients);
             for (int i = 0; i < ingredients.size(); i++) {
                 var choices = ingredients.get(i).getItems();
                 if (choices.length > 0) grid.set(i / width * 3 + i % width, choices[0]);
@@ -136,12 +166,9 @@ public final class MaterialAtlas {
             return grid;
         }
     }
+
     public record Form(String prefix, ItemStack stack) {}
-    private record FluidKey(Fluid fluid, String metadata) {
-        static FluidKey of(FluidStack stack) {
-            return new FluidKey(stack.getFluid(), FluidCompat.metadataKey(stack));
-        }
-    }
+
     public record Page(Kind kind, Entry entry) {
         public List<ItemStack> byproducts() {
             return kind == Kind.ORE ? List.copyOf(entry.byproducts) : List.of();
@@ -162,12 +189,11 @@ public final class MaterialAtlas {
             return List.copyOf(out);
         }
 
-        private void addOutput(
-                List<ItemStack> out, Set<Item> seenItems, Set<FluidKey> seenFluids, ItemStack stack) {
+        private void addOutput(List<ItemStack> out, Set<Item> seenItems, Set<FluidKey> seenFluids, ItemStack stack) {
             if (stack == null || stack.isEmpty()) return;
             var fluid = displayedFluid(stack);
             if (!fluid.isEmpty()) {
-                if (seenFluids.add(FluidKey.of(fluid))) out.add(stack);
+                if (seenFluids.add(fluid.key())) out.add(stack);
                 return;
             }
             var item = stack.getItem();
@@ -193,7 +219,8 @@ public final class MaterialAtlas {
                 for (var ore : entry.vanillaOres) feeds.putIfAbsent(ore.getItem(), ore);
                 if (!entry.byproducts.isEmpty()) {
                     for (var form : entry.forms) {
-                        if (form.prefix().equals("rockGt")) feeds.putIfAbsent(form.stack().getItem(), form.stack());
+                        if (form.prefix().equals("rockGt"))
+                            feeds.putIfAbsent(form.stack().getItem(), form.stack());
                     }
                 }
                 return List.copyOf(feeds.values());
@@ -225,38 +252,52 @@ public final class MaterialAtlas {
         int orePriority;
         int recipeRevision;
 
-        private Entry(GTMaterial material, Map<Item, Preview> previews, Map<FluidKey, MachineRow> fluidPreviews,
-                      Map<GTMaterial, Entry> catalog, Map<Item, OreRoute.Form> oreForms) {
+        private Entry(
+                GTMaterial material,
+                Map<Item, Preview> previews,
+                Map<FluidKey, MachineRow> fluidPreviews,
+                Map<GTMaterial, Entry> catalog,
+                Map<Item, OreRoute.Form> oreForms) {
             this.material = material;
             this.previews = previews;
             this.fluidPreviews = fluidPreviews;
             this.catalog = catalog;
             this.oreForms = oreForms;
             var source = material.getSourceMod();
-            this.orePriority = material.getCompositionComponents().isEmpty()
-                    || source != null && "minecraft".equals(source.id) ? 1 : 2;
+            this.orePriority =
+                    material.getCompositionComponents().isEmpty() || source != null && "minecraft".equals(source.id)
+                            ? 1
+                            : 2;
         }
 
-        public ItemStack icon() { return icon; }
+        public ItemStack icon() {
+            return icon;
+        }
+
         private boolean listed(Kind kind) {
             return !icon.isEmpty() && (kind == Kind.MATERIAL || !routes.isEmpty() || !byproducts.isEmpty());
         }
-        public Entry component(GTMaterial part) { return catalog.get(part.resolve()); }
+
+        public Entry component(GTMaterial part) {
+            return catalog.get(part.resolve());
+        }
+
         public Preview preview(ItemStack stack) {
             var fluid = displayedFluid(stack);
-            return fluid.isEmpty() ? previews.get(stack.getItem()) : fluidPreviews.get(FluidKey.of(fluid));
+            return fluid.isEmpty() ? previews.get(stack.getItem()) : fluidPreviews.get(fluid.key());
         }
     }
 
     public static GTMaterial toolMaterial(ItemStack stack) {
         return gregtech.api.addon.platform.AddonTools.headMaterial(stack)
-                .map(key -> GTMaterialRegistry.get(key.name())).orElse(null);
+                .map(key -> GTMaterialRegistry.get(key.name()))
+                .orElse(null);
     }
 
     public Page variantPage(Kind kind, ItemStack stack) {
         GTMaterial material;
-        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof OreBlock ore)
-            material = ore.material();
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem block
+                && block.getBlock() instanceof OreBlock ore) material = ore.material();
         else if (kind == Kind.MATERIAL) material = toolMaterial(stack);
         else return null;
         var entry = material == null ? null : entries.get(material.resolve());
@@ -276,8 +317,7 @@ public final class MaterialAtlas {
     private int oreIndexRevision = -1;
     private int routesRevision;
     public static final List<String> STAGES = List.of(
-            "ore", "oreRaw", "oreDense", "oreSmall", "rawOreChunk",
-            "crushed", "crushedPurified", "crushedCentrifuged");
+            "ore", "oreRaw", "oreDense", "oreSmall", "rawOreChunk", "crushed", "crushedPurified", "crushedCentrifuged");
     private static final Set<String> LOOKUP_ONLY = Set.of("dustSmall", "dustTiny");
     private static final Set<String> UNIFIED_PREFIXES = Set.of(
             "ingot",
@@ -296,15 +336,27 @@ public final class MaterialAtlas {
     public static String stage(String prefix) {
         return prefix.equals("oreRaw") || prefix.equals("oreDense") ? "ore" : OreRoute.whole(prefix);
     }
-    private static final List<String> ICONS = List.of("ingot", "gem", "dust", "oreRaw", "liquid", "unit");
-    private static final Set<RecipeMap> ORE_MACHINES = Set.of(MachineRecipeMaps.Crusher, MachineRecipeMaps.Hammer,
-            MachineRecipeMaps.Bath, MachineRecipeMaps.Sluice, MachineRecipeMaps.MagneticSeparator,
-            MachineRecipeMaps.Centrifuge, MachineRecipeMaps.Sifting, MachineRecipeMaps.SteamCracking,
-            MachineRecipeMaps.Shredder, MachineRecipeMaps.Drying, MachineRecipeMaps.Mixer,
-            MachineRecipeMaps.Electrolyzer, MachineRecipeMaps.Anvil, MachineRecipeMaps.Mortar);
 
-    public MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
-                         Map<RecipeMap, List<WorkstationGroup>> workstations) {
+    private static final List<String> ICONS = List.of("ingot", "gem", "dust", "oreRaw", "liquid", "unit");
+    private static final Set<RecipeMap> ORE_MACHINES = Set.of(
+            MachineRecipeMaps.Crusher,
+            MachineRecipeMaps.Hammer,
+            MachineRecipeMaps.Bath,
+            MachineRecipeMaps.Sluice,
+            MachineRecipeMaps.MagneticSeparator,
+            MachineRecipeMaps.Centrifuge,
+            MachineRecipeMaps.Sifting,
+            MachineRecipeMaps.SteamCracking,
+            MachineRecipeMaps.Shredder,
+            MachineRecipeMaps.Drying,
+            MachineRecipeMaps.Mixer,
+            MachineRecipeMaps.Electrolyzer,
+            MachineRecipeMaps.Anvil,
+            MachineRecipeMaps.Mortar);
+
+    public MaterialAtlas(
+            List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
+            Map<RecipeMap, List<WorkstationGroup>> workstations) {
         this(assemblies, workstations, Client.level());
     }
 
@@ -315,11 +367,15 @@ public final class MaterialAtlas {
         }
     }
 
-    public MaterialAtlas(List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
-                         Map<RecipeMap, List<WorkstationGroup>> workstations, Level level) {
-        workstations.forEach((map, groups) -> groups.stream().map(WorkstationGroup::representative)
+    public MaterialAtlas(
+            List<ToolAssemblyCatalog.ToolAssemblyInfo> assemblies,
+            Map<RecipeMap, List<WorkstationGroup>> workstations,
+            Level level) {
+        workstations.forEach((map, groups) -> groups.stream()
+                .map(WorkstationGroup::representative)
                 .filter(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem)
-                .findFirst().or(() -> groups.stream().findFirst().map(WorkstationGroup::representative))
+                .findFirst()
+                .or(() -> groups.stream().findFirst().map(WorkstationGroup::representative))
                 .ifPresent(stack -> machines.put(map, stack)));
         var catalog = GregTechMaterials.catalog();
         var bindings = catalog.formBindings();
@@ -329,7 +385,8 @@ public final class MaterialAtlas {
             boolean ambientGas = MaterialDataRules.ambientPhase(m) == MaterialDataRules.AmbientPhase.GAS;
             int best = Integer.MAX_VALUE;
             var forms = new ArrayList<>(bindings.find(new MaterialKey(m.getName())));
-            forms.sort(Comparator.comparing((gregtech.api.material.form.MaterialFormBinding f) -> f.form().name())
+            forms.sort(Comparator.comparing((gregtech.api.material.form.MaterialFormBinding f) ->
+                            f.form().name())
                     .thenComparing(gregtech.api.material.form.MaterialFormBinding::id));
             var seenItems = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
             for (var form : forms) {
@@ -337,7 +394,7 @@ public final class MaterialAtlas {
                 if (ambientGas && prefix.equals("scrapGt")) continue;
                 var id = Mc.parseId(form.id());
                 var stack = form.kind() == MaterialFormKind.FLUID
-                        ? fluid(new FluidStack(BuiltInRegistries.FLUID.get(id), 1000))
+                        ? fluid(FluidAmount.of(BuiltInRegistries.FLUID.get(id), 1000))
                         : new ItemStack(BuiltInRegistries.ITEM.get(id));
                 if (stack.isEmpty()) continue;
                 if (form.kind() != MaterialFormKind.FLUID) {
@@ -353,7 +410,10 @@ public final class MaterialAtlas {
                 int rank = ICONS.indexOf(prefix);
                 if (rank < 0) rank = ICONS.size();
                 if (ambientGas && prefix.equals("gas") && form.kind() == MaterialFormKind.FLUID) rank = -1;
-                if (rank < best) { entry.icon = stack; best = rank; }
+                if (rank < best) {
+                    entry.icon = stack;
+                    best = rank;
+                }
             }
             indexOreForms(entry);
         }
@@ -397,7 +457,8 @@ public final class MaterialAtlas {
         for (var registered : gregtech.content.recipe.RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
             var recipe = registered.recipe();
             var id = registered.id();
-            if (!recipe.canCraftInDimensions(3, 3) || recipe.getIngredients().isEmpty()
+            if (!recipe.canCraftInDimensions(3, 3)
+                    || recipe.getIngredients().isEmpty()
                     || recipe.getIngredients().size() > 9) continue;
             var result = recipe.getResultItem(level.registryAccess());
             if (result.isEmpty()) continue;
@@ -408,8 +469,8 @@ public final class MaterialAtlas {
                     electricTools.merge(key, assembly, (a, b) -> a.id().compareTo(b.id()) <= 0 ? a : b);
                 }
             } else if (displayItems.contains(result.getItem())) {
-                previews.merge(result.getItem(), assembly, (a, b) ->
-                        directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
+                previews.merge(
+                        result.getItem(), assembly, (a, b) -> directHead(a) || a.id().compareTo(b.id()) <= 0 ? a : b);
             }
         }
         var manager = level.getRecipeManager();
@@ -425,9 +486,7 @@ public final class MaterialAtlas {
                             directActive ? spec.directDisplayRecipe(material) : spec.modularDisplayRecipe(material);
                     if (display == null) continue;
                     var previewResult = display.getResultItem(level.registryAccess());
-                    var baseId = directActive
-                            ? spec.directSummaryRecipeId()
-                            : spec.modularSummaryRecipeId();
+                    var baseId = directActive ? spec.directSummaryRecipeId() : spec.modularSummaryRecipeId();
                     var previewId = gregtech.platform.Mc.gregtechId("/" + baseId.getPath());
                     electricTools.put(key, new Assembly(previewResult, previewId, null, display, List.of()));
                 }
@@ -451,13 +510,18 @@ public final class MaterialAtlas {
                 }
             }
         }
-        electricTools.values().stream().sorted(Comparator.comparing(Assembly::id)).forEach(tool ->
-                entry(((ElectricToolItem) tool.output().getItem()).headMaterial(tool.output())).tools.add(tool));
+        electricTools.values().stream()
+                .sorted(Comparator.comparing(Assembly::id))
+                .forEach(tool -> entry(((ElectricToolItem) tool.output().getItem()).headMaterial(tool.output()))
+                        .tools
+                        .add(tool));
         craftingPreviews.putAll(previews);
     }
 
     private static boolean directHead(Preview preview) {
-        return preview instanceof Assembly assembly && assembly.tool() != null && assembly.tool().producesHead();
+        return preview instanceof Assembly assembly
+                && assembly.tool() != null
+                && assembly.tool().producesHead();
     }
 
     private void indexOreForms(Entry entry) {
@@ -507,19 +571,22 @@ public final class MaterialAtlas {
         displayItems.add(stack.getItem());
     }
 
-    public static ItemStack fluid(FluidStack fluid) {
+    public static ItemStack fluid(FluidAmount fluid) {
         return FluidDisplayBinding.display(fluid, RegistryContext.current());
     }
 
-    public static FluidStack displayedFluid(ItemStack stack) {
+    public static FluidAmount displayedFluid(ItemStack stack) {
         return stack.getItem() instanceof FluidDisplayItemLike
-                ? FluidDisplayBinding.resolveCurrent(stack) : FluidStack.EMPTY;
+                ? FluidCompat.fromNative(FluidDisplayBinding.resolveCurrent(stack))
+                : FluidAmount.EMPTY;
     }
 
     public void accept(RecipeMap map, Recipe recipe, int index) {
-        if (!recipe.enabled || recipe.hidden
-                || (recipe.fakeRecipe && (recipe.materialInputDisplay(0) == null
-                        || (map != MachineRecipeMaps.Anvil && map != MachineRecipeMaps.Mortar)))
+        if (!recipe.enabled
+                || recipe.hidden
+                || (recipe.fakeRecipe
+                        && (recipe.materialInputDisplay(0) == null
+                                || (map != MachineRecipeMaps.Anvil && map != MachineRecipeMaps.Mortar)))
                 || map == MachineRecipeMaps.DidYouKnow) return;
         var row = new MachineRow(map, recipe, index, machines.getOrDefault(map, ItemStack.EMPTY));
         if (recipe.itemOutputs.length != 0) {
@@ -534,20 +601,24 @@ public final class MaterialAtlas {
         }
         for (var output : recipe.fluidOutputs) {
             if (output == null || output.isEmpty()) continue;
-            fluidPreviews.merge(FluidKey.of(output), row, (old, candidate) ->
-                    fluidPriority(candidate) < fluidPriority(old) ? candidate : old);
+            fluidPreviews.merge(
+                    output.key(),
+                    row,
+                    (old, candidate) -> fluidPriority(candidate) < fluidPriority(old) ? candidate : old);
         }
-        if (recipe.itemInputs.length == 0 || map == MachineRecipeMaps.Boxinator
-                || map == MachineRecipeMaps.Unboxinator) return;
+        if (recipe.itemInputs.length == 0 || map == MachineRecipeMaps.Boxinator || map == MachineRecipeMaps.Unboxinator)
+            return;
         var feed = recipe.itemInputs[0];
         var form = oreInput(feed);
         if (form == null) return;
-        if (map == MachineRecipeMaps.Sifting && feed.getItem() instanceof net.minecraft.world.item.BlockItem block
-                && block.getBlock() instanceof OreBlock && OreBlock.stoneOfStack(feed).isSediment()) return;
+        if (map == MachineRecipeMaps.Sifting
+                && feed.getItem() instanceof net.minecraft.world.item.BlockItem block
+                && block.getBlock() instanceof OreBlock
+                && OreBlock.stoneOfStack(feed).isSediment()) return;
         // Additional maps belong here when they actually refine an ore into a later intermediate.
-        if (!ORE_MACHINES.contains(map) && Arrays.stream(recipe.itemOutputs)
-                .noneMatch(s -> !s.isEmpty() && oreInput(s) != null && s.getItem() != feed.getItem()))
-            return;
+        if (!ORE_MACHINES.contains(map)
+                && Arrays.stream(recipe.itemOutputs)
+                        .noneMatch(s -> !s.isEmpty() && oreInput(s) != null && s.getItem() != feed.getItem())) return;
         var targetEntry = entries.get(form.material());
         var collectedRaw = new ArrayList<ItemStack>(4);
         if (OreRoute.collect(targetEntry.routes, form, row, oreForms, collectedRaw)) {
@@ -565,8 +636,8 @@ public final class MaterialAtlas {
     }
 
     private static int priority(RecipeMap map) {
-        if (map == MachineRecipeMaps.Lathe || map == MachineRecipeMaps.Wiremill
-                || map == MachineRecipeMaps.RollingMill) return 0;
+        if (map == MachineRecipeMaps.Lathe || map == MachineRecipeMaps.Wiremill || map == MachineRecipeMaps.RollingMill)
+            return 0;
         if (map == MachineRecipeMaps.Extruder) return 1;
         return 2;
     }
@@ -574,7 +645,7 @@ public final class MaterialAtlas {
     private static int fluidPriority(MachineRow row) {
         if (row.map() == MachineRecipeMaps.Electrolyzer) {
             for (var input : row.recipe().fluidInputs) {
-                if (input != null && input.getFluid() == net.minecraft.world.level.material.Fluids.WATER) return 0;
+                if (input != null && input.fluid() == net.minecraft.world.level.material.Fluids.WATER) return 0;
             }
             return 1;
         }
@@ -602,10 +673,10 @@ public final class MaterialAtlas {
     }
 
     /** Returns ore processing pages outputting {@code fluid}. */
-    public List<Page> orePagesForFluidOutput(FluidStack fluid) {
+    public List<Page> orePagesForFluidOutput(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return List.of();
         ensureOreOutputIndex();
-        return orePagesByFluid.getOrDefault(FluidKey.of(fluid), List.of());
+        return orePagesByFluid.getOrDefault(fluid.key(), List.of());
     }
 
     private void ensureOreOutputIndex() {
@@ -643,10 +714,13 @@ public final class MaterialAtlas {
         if (stack == null || stack.isEmpty()) return;
         var fluid = displayedFluid(stack);
         if (!fluid.isEmpty()) {
-            fluidSets.computeIfAbsent(FluidKey.of(fluid), ignored -> new LinkedHashSet<>()).add(page);
+            fluidSets
+                    .computeIfAbsent(fluid.key(), ignored -> new LinkedHashSet<>())
+                    .add(page);
             return;
         }
-        itemSets.computeIfAbsent(stack.getItem(), ignored -> new LinkedHashSet<>()).add(page);
+        itemSets.computeIfAbsent(stack.getItem(), ignored -> new LinkedHashSet<>())
+                .add(page);
     }
 
     private GTMaterial ownerMaterial(Item item) {

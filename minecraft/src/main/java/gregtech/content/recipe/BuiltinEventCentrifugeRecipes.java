@@ -45,7 +45,7 @@ public final class BuiltinEventCentrifugeRecipes {
                 add(RecipeBuilder.of(16, 64)
                         .optimize(true)
                         .itemInputs(stickyGoo)
-                        .fluidOutputs(glue.copy())
+                        .fluidOutputs(glue)
                         .build());
             }
         });

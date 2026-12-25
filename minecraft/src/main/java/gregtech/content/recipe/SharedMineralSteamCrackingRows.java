@@ -6,6 +6,7 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -16,11 +17,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Mineral wax cracking from original Loader_Recipes_Ores resolved from live material forms and fluid bindings. */
 public final class SharedMineralSteamCrackingRows {
@@ -58,13 +54,14 @@ public final class SharedMineralSteamCrackingRows {
             if (!material.isValid()
                     || material.has(MaterialProperty.ANTIMATTER)
                     || "Bedrock".equals(material.getName())) continue;
-            if (SharedOreWashingRows.directForm(MaterialPrefix.dust, material, 1).isEmpty()) continue;
+            if (SharedOreWashingRows.directForm(MaterialPrefix.dust, material, 1)
+                    .isEmpty()) continue;
             ItemStack whole = SharedOreWashingRows.directForm(MaterialPrefix.crushedCentrifuged, material, 1);
             ItemStack tiny = SharedOreWashingRows.directForm(MaterialPrefix.crushedCentrifugedTiny, material, 1);
             if (whole.isEmpty() || tiny.isEmpty()) continue;
 
             var byproducts = new GTMaterial[2];
-            var baseFluids = new FluidStack[2];
+            var baseFluids = new FluidAmount[2];
             for (int index = 0; index < 2; index++) {
                 byproducts[index] = index < material.getByProducts().size()
                         ? material.getByProducts().get(index).resolve()
@@ -73,24 +70,22 @@ public final class SharedMineralSteamCrackingRows {
             }
             for (GTMaterial wax : waxes) {
                 for (int scale : new int[] {9, 1}) {
-                    FluidStack waxFluid = waxLiquid(wax, scale == 9 ? GTValues.U : GTValues.U / 9);
+                    FluidAmount waxFluid = waxLiquid(wax, scale == 9 ? GTValues.U : GTValues.U / 9);
                     if (waxFluid.isEmpty()) continue;
-                    FluidStack steam = GTFluids.stack("Steam", 160 * scale);
-                    FluidStack water = GTFluids.stack("Water", scale);
+                    FluidAmount steam = GTFluids.amount("Steam", 160L * scale);
+                    FluidAmount water = GTFluids.amount("Water", scale);
                     if (steam == null || steam.isEmpty() || water == null || water.isEmpty()) continue;
                     ItemStack[] outputs = {
                         SharedOreWashingRows.directForm(MaterialPrefix.dustTiny, material, scale),
                         ItemStack.EMPTY,
                         ItemStack.EMPTY
                     };
-                    var fluids = new ArrayList<FluidStack>(3);
+                    var fluids = new ArrayList<FluidAmount>(3);
                     fluids.add(water);
                     for (int index = 0; index < 2; index++) {
-                        FluidStack base = baseFluids[index];
+                        FluidAmount base = baseFluids[index];
                         if (!base.isEmpty()) {
-                            FluidStack scaled = base.copy();
-                            scaled.setAmount(Math.multiplyExact(base.getAmount(), scale));
-                            fluids.add(scaled);
+                            fluids.add(base.withAmount(Math.multiplyExact(base.amount(), scale)));
                         } else {
                             outputs[index + 1] =
                                     SharedOreWashingRows.directForm(MaterialPrefix.dustTiny, byproducts[index], scale);
@@ -102,8 +97,8 @@ public final class SharedMineralSteamCrackingRows {
                             new ItemStack[] {(scale == 9 ? whole : tiny).copy()},
                             outputs,
                             new long[] {10000, 4000, 4000},
-                            new FluidStack[] {steam, waxFluid},
-                            fluids.toArray(FluidStack[]::new),
+                            new FluidAmount[] {steam, waxFluid},
+                            fluids.toArray(FluidAmount[]::new),
                             16L * scale,
                             16,
                             0));
@@ -131,13 +126,12 @@ public final class SharedMineralSteamCrackingRows {
         return List.copyOf(values);
     }
 
-    private static FluidStack waxLiquid(GTMaterial wax, long sourceAmount) {
+    private static FluidAmount waxLiquid(GTMaterial wax, long sourceAmount) {
         var unit = MaterialFluidUnits.explicit(wax, "liquid").orElse(null);
-        if (unit == null) return FluidStack.EMPTY;
-        int mb = UnitConversion.fluidAmount(
-                unit.referenceUnits(), unit.referenceMillibuckets(), sourceAmount, true);
-        if (mb <= 0) return FluidStack.EMPTY;
-        FluidStack stack = GTFluids.stack(unit.fluidField(), mb);
-        return stack == null || stack.isEmpty() ? FluidStack.EMPTY : stack;
+        if (unit == null) return FluidAmount.EMPTY;
+        int mb = UnitConversion.fluidAmount(unit.referenceUnits(), unit.referenceMillibuckets(), sourceAmount, true);
+        if (mb <= 0) return FluidAmount.EMPTY;
+        FluidAmount stack = GTFluids.amount(unit.fluidField(), mb);
+        return stack == null || stack.isEmpty() ? FluidAmount.EMPTY : stack;
     }
 }

@@ -12,6 +12,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -37,11 +38,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.slf4j.Logger;
 
 /**
@@ -152,23 +148,23 @@ public final class ChemRecipeResolver {
             if (input.role() == ChemRecipe.Role.KEPT) kept.add(i);
         }
 
-        List<FluidStack> fluidInputs = new ArrayList<>(row.fluidInputs().size());
+        List<FluidAmount> fluidInputs = new ArrayList<>(row.fluidInputs().size());
         List<Integer> keptFluids = new ArrayList<>();
         List<Integer> presenceFluids = new ArrayList<>();
         for (int i = 0; i < row.fluidInputs().size(); i++) {
             var input = row.fluidInputs().get(i);
-            FluidStack stack = fluid(input.fluid(), substitutions);
+            FluidAmount stack = fluid(input.fluid(), substitutions);
             if (stack.isEmpty()) throw new MissingContent("fluid " + input.fluid(), false);
             fluidInputs.add(stack);
             if (input.role() == ChemRecipe.Role.KEPT) keptFluids.add(i);
             if (input.role() == ChemRecipe.Role.PRESENCE) presenceFluids.add(i);
         }
 
-        List<FluidStack> fluidOutputs = new ArrayList<>(row.fluidOutputs().size());
+        List<FluidAmount> fluidOutputs = new ArrayList<>(row.fluidOutputs().size());
         for (var output : row.fluidOutputs()) {
             if (output.fluid() instanceof ChemFluid.InputGroup)
                 throw new IllegalArgumentException("fluid input group used as an output");
-            FluidStack stack = fluid(output.fluid(), substitutions);
+            FluidAmount stack = fluid(output.fluid(), substitutions);
             if (stack.isEmpty()) throw new MissingContent("fluid output " + output.fluid(), false);
             fluidOutputs.add(stack);
         }
@@ -337,7 +333,7 @@ public final class ChemRecipeResolver {
         return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
     }
 
-    private static FluidStack fluid(ChemFluid fluid, List<String> substitutions) throws MissingContent {
+    private static FluidAmount fluid(ChemFluid fluid, List<String> substitutions) throws MissingContent {
         if (fluid instanceof ChemFluid.MaterialFluid material) {
             GTMaterial resolved = material(material.material());
             String materialName = resolved == null ? material.material() : resolved.getName();
@@ -347,13 +343,13 @@ public final class ChemRecipeResolver {
             if (resolution.phaseSubstituted())
                 substitutions.add(materialName + ": source " + material.phase() + " -> registered " + binding.phase());
             int mb = binding.millibuckets(material.units(), material.rounding());
-            FluidStack stack = GTFluids.stack(binding.field(), mb);
+            FluidAmount stack = GTFluids.amount(binding.field(), mb);
             if (stack == null || stack.isEmpty())
                 throw new MissingContent("fluid " + binding.field() + " (" + binding.registryName() + ")", false);
             return stack;
         }
         if (fluid instanceof ChemFluid.NativeFluid nativeFluid) {
-            FluidStack stack = GTFluids.stack(nativeFluid.key(), nativeFluid.millibuckets());
+            FluidAmount stack = GTFluids.amount(nativeFluid.key(), nativeFluid.millibuckets());
             if (stack == null || stack.isEmpty()) throw new MissingContent("fluid " + nativeFluid.key(), false);
             return stack;
         }
@@ -361,10 +357,10 @@ public final class ChemRecipeResolver {
             int mb = UnitConversion.fluidAmount(GTValues.U, 1000, water.units().units(),
                     water.rounding() == gregtech.engine.recipe.chem.Rounding.CEIL);
             if (mb <= 0) throw new MissingContent("water amount " + water.units(), false);
-            return new FluidStack(Fluids.WATER, mb);
+            return FluidAmount.of(Fluids.WATER, mb);
         }
         if (fluid instanceof ChemFluid.RegistryFluid registry) {
-            FluidStack stack = GeneratedRecipeResolver.byRegistryName(
+            FluidAmount stack = GeneratedRecipeResolver.byRegistryName(
                     registry.registryName(), registry.millibuckets());
             if (stack == null || stack.isEmpty())
                 throw new MissingContent("fluid " + registry.registryName(), false);
@@ -373,7 +369,7 @@ public final class ChemRecipeResolver {
         if (fluid instanceof ChemFluid.InputGroup group) {
             return RecipeInputGroups.fluidGroup(group.group()).stack(group.millibuckets());
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     private static BlockMaterialPrefix blockPrefix(String name) {
@@ -418,9 +414,9 @@ public final class ChemRecipeResolver {
             if (text.length() > 0) text.append(", ");
             text.append(stack.getCount()).append("x ").append(BuiltInRegistries.ITEM.getKey(stack.getItem()));
         }
-        for (FluidStack stack : recipe.fluidInputs) if (!stack.isEmpty()) {
+        for (FluidAmount stack : recipe.fluidInputs) if (!stack.isEmpty()) {
             if (text.length() > 0) text.append(", ");
-            text.append(stack.getAmount()).append("mB ").append(BuiltInRegistries.FLUID.getKey(stack.getFluid()));
+            text.append(stack.amount()).append("mB ").append(BuiltInRegistries.FLUID.getKey(stack.fluid()));
         }
         return text.toString();
     }

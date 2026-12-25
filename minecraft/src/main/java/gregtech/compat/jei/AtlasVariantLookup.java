@@ -26,7 +26,7 @@ record AtlasVariantLookup(MaterialAtlas.Kind kind, Supplier<MaterialAtlas> atlas
         if (kind == MaterialAtlas.Kind.ORE) {
             var item = ingredient.getIngredient(VanillaTypes.ITEM_STACK);
             if (item.isPresent()) return current.orePagesForOutput(item.get());
-            var fluid = ingredient.getIngredient(JeiBridge.fluidStackType());
+            var fluid = JeiBridge.fluidIngredient(ingredient);
             if (fluid.isPresent()) return current.orePagesForFluidOutput(fluid.get());
             return List.of();
         }

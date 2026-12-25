@@ -13,6 +13,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
@@ -23,11 +24,6 @@ import java.util.function.Predicate;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * Dynamic OilSand Centrifuge producer for {@code oreRaw}, {@code blockRaw}, dense ores, and
@@ -119,17 +115,13 @@ public final class SharedOilSandRows {
                 HostProfile profile = hostProfile(host.id());
                 if (profile == null) continue;
                 Result result = plan(
-                        new Request(profile.prefixWeight(), profile.byproducts()),
-                        SharedOreCrushingRows::hasDirect);
+                        new Request(profile.prefixWeight(), profile.byproducts()), SharedOreCrushingRows::hasDirect);
                 if (result.status() != Status.ROW) continue;
-                FluidStack oil = GTFluids.stack("Oil_Normal", Math.toIntExact(result.oilMb()));
+                FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
                 if (oil == null || oil.isEmpty()) continue;
                 ItemStack representative = OreBlock.withStone(candidate.input(), block.stateFor(host));
                 Recipe row = make(
-                        representative,
-                        result,
-                        oil,
-                        stack -> host.id().equals(SharedOreCrushingRows.hostId(stack)));
+                        representative, result, oil, stack -> host.id().equals(SharedOreCrushingRows.hostId(stack)));
                 if (row != null) rows.add(row);
             }
             return rows;
@@ -139,13 +131,13 @@ public final class SharedOilSandRows {
                 : candidate.kind() == NativeKind.DENSE ? WEIGHT_DENSE : WEIGHT_STANDARD;
         Result result = plan(new Request(weight, List.of()), SharedOreCrushingRows::hasDirect);
         if (result.status() != Status.ROW) return List.of();
-        FluidStack oil = GTFluids.stack("Oil_Normal", Math.toIntExact(result.oilMb()));
+        FluidAmount oil = GTFluids.amount("Oil_Normal", result.oilMb());
         if (oil == null || oil.isEmpty()) return List.of();
         Recipe row = make(candidate.input(), result, oil, stack -> true);
         return row == null ? List.of() : List.of(row);
     }
 
-    private static Recipe make(ItemStack input, Result result, FluidStack oil, Predicate<ItemStack> predicate) {
+    private static Recipe make(ItemStack input, Result result, FluidAmount oil, Predicate<ItemStack> predicate) {
         ItemStack[] outputs = new ItemStack[result.slots().size()];
         long[] chances = new long[outputs.length];
         for (int index = 0; index < outputs.length; index++) {

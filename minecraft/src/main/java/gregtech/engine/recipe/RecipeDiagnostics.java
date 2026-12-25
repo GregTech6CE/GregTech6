@@ -87,7 +87,7 @@ public final class RecipeDiagnostics {
         REJECTED.clear();
     }
 
-    private record StackKey(Object type, Object data, int amount, boolean retained, boolean presence) {}
+    private record StackKey(Object type, Object data, long amount, boolean retained, boolean presence) {}
 
     private record Inputs(Map<StackKey, Integer> items, Map<StackKey, Integer> fluids) {}
 
@@ -119,12 +119,12 @@ public final class RecipeDiagnostics {
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
             var stack = recipe.fluidInputs[i];
-            if (stack == null || stack.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-            Object data = gregtech.engine.fluid.FluidCompat.dataKey(stack);
+            if (stack == null || stack.fluid() == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+            Object data = stack.dataKey();
             var key = new StackKey(
-                    recipe.fluidChoices(i) == null ? stack.getFluid() : recipe.fluidChoices(i),
+                    recipe.fluidChoices(i) == null ? stack.fluid() : recipe.fluidChoices(i),
                     data,
-                    stack.getAmount(),
+                    stack.amount(),
                     recipe.isCatalystFluidInput(i),
                     recipe.isPresenceFluidInput(i));
             fluids.merge(key, 1, Integer::sum);
@@ -150,13 +150,13 @@ public final class RecipeDiagnostics {
                 inputs.add(stack.getCount() + "x " + BuiltInRegistries.ITEM.getKey(stack.getItem()));
         for (var stack : recipe.fluidInputs)
             if (stack != null && !stack.isEmpty())
-                inputs.add(stack.getAmount() + "mB " + BuiltInRegistries.FLUID.getKey(stack.getFluid()));
+                inputs.add(stack.amount() + "mB " + BuiltInRegistries.FLUID.getKey(stack.fluid()));
         for (ItemStack stack : recipe.itemOutputs)
             if (stack != null && !stack.isEmpty())
                 outputs.add(stack.getCount() + "x " + BuiltInRegistries.ITEM.getKey(stack.getItem()));
         for (var stack : recipe.fluidOutputs)
             if (stack != null && !stack.isEmpty())
-                outputs.add(stack.getAmount() + "mB " + BuiltInRegistries.FLUID.getKey(stack.getFluid()));
+                outputs.add(stack.amount() + "mB " + BuiltInRegistries.FLUID.getKey(stack.fluid()));
         return inputs + " -> " + outputs + " (power=" + recipe.energyPerTick + "/t, duration=" + recipe.durationTicks
                 + "t, chances=" + Arrays.toString(recipe.outputChances) + ", special=" + recipe.specialValue
                 + ", priority=" + recipe.priority

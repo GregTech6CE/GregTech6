@@ -139,19 +139,20 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
         if (gregtech.engine.machine.LiquidFuelCycle.needsFuel(kuEnergy, outputRate(), stopped)) active = false;
         while (gregtech.engine.machine.LiquidFuelCycle.needsFuel(kuEnergy,outputRate(),stopped) && !fuelTank.isEmpty()) {
             var tankFluid=fuelTank.getFluid();
-            var recipe=FuelRecipeMaps.Engine.findRecipe(java.util.Collections.emptyList(),java.util.List.of(tankFluid),false,0,0);
+            var tankAmount=gregtech.engine.fluid.FluidCompat.fromNative(tankFluid);
+            var recipe=FuelRecipeMaps.Engine.findRecipe(java.util.Collections.emptyList(),java.util.List.of(tankAmount),false,0,0);
             if (recipe == null) {
                 // A valid but incomplete batch may wait 64 inactive ticks before changing fuel.
-                if (!FuelRecipeMaps.Engine.containsInput(tankFluid) || activityHistory == 0) fuelTank.setEmpty();
+                if (!FuelRecipeMaps.Engine.containsInput(tankAmount) || activityHistory == 0) fuelTank.setEmpty();
                 return;
             }
             if (recipe.fluidInputs==null || recipe.fluidInputs.length!=1 || recipe.fluidInputs[0]==null)return;
-            int amount=recipe.fluidInputs[0].getAmount();
+            int amount=recipe.fluidInputs[0].amountInt();
             long energy=gregtech.engine.machine.LiquidFuelCycle.recipeEnergy(recipe.energyPerTick,recipe.durationTicks);
             if (amount<=0 || energy<=0)return;
             var requested=tankFluid.copy();requested.setAmount(amount);
             if (fuelTank.drain(requested,IFluidHandler.FluidAction.SIMULATE).getAmount()!=amount)return;
-            var exhaust=recipe.fluidOutputs!=null && recipe.fluidOutputs.length>0?recipe.fluidOutputs[0]:null;
+            var exhaust=recipe.fluidOutputs!=null && recipe.fluidOutputs.length>0?gregtech.engine.fluid.FluidCompat.toNative(recipe.fluidOutputs[0]):null;
             if (exhaust!=null && !exhaust.isEmpty() && exhaustTank.fill(exhaust,IFluidHandler.FluidAction.SIMULATE)!=exhaust.getAmount())return;
             long credited=gregtech.engine.machine.LiquidFuelCycle.credit(kuEnergy,energy);
             if (fuelTank.drain(requested,IFluidHandler.FluidAction.EXECUTE).getAmount()!=amount)throw new IllegalStateException("Diesel fuel drain changed after simulation");
@@ -255,7 +256,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity implem
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
             if (tank != 0) return false;
-            return FuelRecipeMaps.Engine.containsInput(stack);
+            return FuelRecipeMaps.Engine.containsInput(gregtech.engine.fluid.FluidCompat.fromNative(stack));
         }
 
         @Override

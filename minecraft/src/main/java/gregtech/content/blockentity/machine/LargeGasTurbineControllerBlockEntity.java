@@ -1,6 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.recipe.FluidFuelBatch;
@@ -62,7 +64,7 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity im
     private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
-    private final FluidTank fuel = new FluidTank(grade().inputMaximum() * 4, stack -> FuelRecipeMaps.Gas.containsInput(stack)) {
+    private final FluidTank fuel = new FluidTank(grade().inputMaximum() * 4, stack -> FuelRecipeMaps.Gas.containsInput(FluidCompat.fromNative(stack))) {
 
         @Override
         protected void onContentsChanged() {
@@ -208,18 +210,18 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity im
             return;
         }
         if (fuelEnergy < grade().inputMaximum() && Arrays.stream(exhaust).allMatch(t -> t.getFluidAmount() < t.getCapacity() / 2)) {
-            FluidStack input = fuel.getFluid();
+            FluidAmount input = FluidCompat.fromNative(fuel.getFluid());
             var candidates = FuelRecipeMaps.Gas.fluidInputCandidates(input);
             Iterable<Recipe> rows = candidates != null ? candidates : FuelRecipeMaps.Gas.recipeRows;
             // The exhaust contents and capacities only change when a plan is applied.
-            var exhaustFluids = Arrays.stream(exhaust).map(FluidTank::getFluid).toList();
+            var exhaustFluids = Arrays.stream(exhaust).map(t -> FluidCompat.fromNative(t.getFluid())).toList();
             int[] exhaustCapacities = Arrays.stream(exhaust).mapToInt(FluidTank::getCapacity).toArray();
             long needed = grade().inputMaximum() - fuelEnergy;
             for (var recipe : rows) {
                 var plan = FluidFuelBatch.plan(recipe, input, exhaustFluids, exhaustCapacities, needed, 10000);
                 if (plan == null || plan.energy() > Long.MAX_VALUE - fuelEnergy) continue;
-                fuel.setFluid(plan.input());
-                for (int i = 0; i < exhaust.length; i++) exhaust[i].setFluid(plan.outputs().get(i));
+                fuel.setFluid(FluidCompat.toNative(plan.input()));
+                for (int i = 0; i < exhaust.length; i++) exhaust[i].setFluid(FluidCompat.toNative(plan.outputs().get(i)));
                 fuelEnergy += plan.energy();
                 setChanged();
                 break;

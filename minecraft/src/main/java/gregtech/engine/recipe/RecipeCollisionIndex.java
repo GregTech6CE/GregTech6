@@ -3,6 +3,7 @@ package gregtech.engine.recipe;
 import static gregtech.engine.recipe.RecipeMap.empty;
 import static gregtech.engine.recipe.RecipeMap.fluidKey;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,12 +17,6 @@ import java.util.Set;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Duplicate registration checks for a recipe map, independent of runtime recipe selection. */
 final class RecipeCollisionIndex {
@@ -65,8 +60,7 @@ final class RecipeCollisionIndex {
             // A zero-amount non-presence fluid is indexed but not required by the matcher.
             // Keep the key reachability test for rows that have no required item anchor.
             for (Recipe existing : unanchored)
-                if (collisionReachable(existing, candidate) && inputsSatisfiedBy(existing, candidate))
-                    return existing;
+                if (collisionReachable(existing, candidate) && inputsSatisfiedBy(existing, candidate)) return existing;
             return null;
         }
 
@@ -76,24 +70,28 @@ final class RecipeCollisionIndex {
                 if (!row.hasItemInputGuards() && !row.hasSameItemInputPredicates()) unanchored.add(row);
                 return;
             }
-            for (ItemStack required : row.itemInputs) if (!empty(required)) {
-                anchors.computeIfAbsent(required.getItem(), key -> new ArrayList<>()).add(row);
-                return;
-            }
+            for (ItemStack required : row.itemInputs)
+                if (!empty(required)) {
+                    anchors.computeIfAbsent(required.getItem(), key -> new ArrayList<>())
+                            .add(row);
+                    return;
+                }
             unanchored.add(row);
         }
     }
 
     private boolean collisionReachable(Recipe existing, Recipe candidate) {
         if (existing.hasGroupedInputs() || candidate.hasGroupedInputs()) return true;
-        for (ItemStack input : candidate.itemInputs) if (!empty(input)) {
-            var pool = map.recipesByInputItem.get(input.getItem());
-            if (pool != null && pool.contains(existing)) return true;
-        }
-        for (FluidStack input : candidate.fluidInputs) if (input != null && input.getFluid() != Fluids.EMPTY) {
-            var pool = map.recipesByInputFluid.get(fluidKey(input));
-            if (pool != null && pool.contains(existing)) return true;
-        }
+        for (ItemStack input : candidate.itemInputs)
+            if (!empty(input)) {
+                var pool = map.recipesByInputItem.get(input.getItem());
+                if (pool != null && pool.contains(existing)) return true;
+            }
+        for (FluidAmount input : candidate.fluidInputs)
+            if (input != null && input.fluid() != Fluids.EMPTY) {
+                var pool = map.recipesByInputFluid.get(fluidKey(input));
+                if (pool != null && pool.contains(existing)) return true;
+            }
         return false;
     }
 
@@ -133,8 +131,8 @@ final class RecipeCollisionIndex {
     }
 
     private boolean sharesReachKey(Recipe existing, int[] candidateKeys) {
-        for (FluidStack fluid : existing.fluidInputs) {
-            if (fluid == null || fluid.getFluid() == Fluids.EMPTY) continue;
+        for (FluidAmount fluid : existing.fluidInputs) {
+            if (fluid == null || fluid.fluid() == Fluids.EMPTY) continue;
             int id = collisionFluidId(fluidKey(fluid));
             for (int key : candidateKeys) if (key == id) return true;
         }
@@ -149,16 +147,16 @@ final class RecipeCollisionIndex {
             Collection<Recipe> pool = map.recipesByInputItem.get(in.getItem());
             if (pool == null) continue;
             if (checked == null) checked = new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>();
-            for (Recipe t : pool) if (collisionItemTypesPossible(t, recipe)
-                    && checked.add(t) && inputsSatisfiedBy(t, recipe)) return t;
+            for (Recipe t : pool)
+                if (collisionItemTypesPossible(t, recipe) && checked.add(t) && inputsSatisfiedBy(t, recipe)) return t;
         }
-        for (FluidStack f : recipe.fluidInputs) {
-            if (f == null || f.getFluid() == Fluids.EMPTY) continue;
+        for (FluidAmount f : recipe.fluidInputs) {
+            if (f == null || f.fluid() == Fluids.EMPTY) continue;
             Collection<Recipe> pool = map.recipesByInputFluid.get(fluidKey(f));
             if (pool == null) continue;
             if (checked == null) checked = new it.unimi.dsi.fastutil.objects.ObjectOpenHashSet<>();
-            for (Recipe t : pool) if (collisionItemTypesPossible(t, recipe)
-                    && checked.add(t) && inputsSatisfiedBy(t, recipe)) return t;
+            for (Recipe t : pool)
+                if (collisionItemTypesPossible(t, recipe) && checked.add(t) && inputsSatisfiedBy(t, recipe)) return t;
         }
         return null;
     }
@@ -210,11 +208,16 @@ final class RecipeCollisionIndex {
         if (!conditionsEqual(existingRecipe, candidateRecipe)) return false;
         // In an anvil recipe an empty entry is a required empty work area, not a wildcard.
         if (anvilRowMap) {
-            long requiredEmpty = java.util.Arrays.stream(existingRecipe.itemInputs).filter(RecipeMap::empty).count();
-            long candidateEmpty = java.util.Arrays.stream(candidateRecipe.itemInputs).filter(RecipeMap::empty).count();
+            long requiredEmpty = java.util.Arrays.stream(existingRecipe.itemInputs)
+                    .filter(RecipeMap::empty)
+                    .count();
+            long candidateEmpty = java.util.Arrays.stream(candidateRecipe.itemInputs)
+                    .filter(RecipeMap::empty)
+                    .count();
             if (requiredEmpty != candidateEmpty) return false;
         }
-        if (existingRecipe.hasGroupedInputs() || candidateRecipe.hasGroupedInputs()) return RecipeTagInputs.covers(existingRecipe, candidateRecipe);
+        if (existingRecipe.hasGroupedInputs() || candidateRecipe.hasGroupedInputs())
+            return RecipeTagInputs.covers(existingRecipe, candidateRecipe);
         // Common inputs such as molds put many unrelated recipes in the same index bucket.
         // Reject an impossible item match before copying any stacks, while retaining the full
         // count and NBT/component comparison below for every possible match.
@@ -230,7 +233,8 @@ final class RecipeCollisionIndex {
             if (!present) return false;
         }
         var items = java.util.Arrays.stream(candidateRecipe.itemInputs)
-                .map(s -> empty(s) ? ItemStack.EMPTY : s.copy()).toArray(ItemStack[]::new);
+                .map(s -> empty(s) ? ItemStack.EMPTY : s.copy())
+                .toArray(ItemStack[]::new);
         for (ItemStack in : existingRecipe.itemInputs) {
             if (empty(in)) continue;
             int needed = in.getCount();
@@ -239,35 +243,41 @@ final class RecipeCollisionIndex {
                 if (!empty(s) && StackCompat.sameItem(in, s)) {
 
                     int take = Math.min(needed, s.getCount());
-                    s.shrink(take); needed -= take;
+                    s.shrink(take);
+                    needed -= take;
                     if (needed == 0) break;
                 }
             }
             if (needed > 0) return false;
         }
         var fluids = java.util.Arrays.stream(candidateRecipe.fluidInputs)
-                .map(f -> f == null ? FluidStack.EMPTY : f.copy()).toArray(FluidStack[]::new);
+                .map(f -> f == null ? FluidAmount.EMPTY : f)
+                .toArray(FluidAmount[]::new);
         // Presence representatives are identities, not one extra mB available to satisfy consumption.
-        for (int i = 0; i < fluids.length; i++) if (candidateRecipe.isPresenceFluidInput(i)) fluids[i] = FluidStack.EMPTY;
+        for (int i = 0; i < fluids.length; i++)
+            if (candidateRecipe.isPresenceFluidInput(i)) fluids[i] = FluidAmount.EMPTY;
         for (int inputIndex = 0; inputIndex < existingRecipe.fluidInputs.length; inputIndex++) {
-            FluidStack in = existingRecipe.fluidInputs[inputIndex];
-            if (in == null || in.getFluid() == Fluids.EMPTY) continue;
+            FluidAmount in = existingRecipe.fluidInputs[inputIndex];
+            if (in == null || in.fluid() == Fluids.EMPTY) continue;
             if (existingRecipe.isPresenceFluidInput(inputIndex)) {
                 boolean present = false;
-                for (FluidStack f : candidateRecipe.fluidInputs) {
-                    if (f != null && !f.isEmpty() && RecipeInputs.sameFluid(f, in)) { present = true; break; }
+                for (FluidAmount f : candidateRecipe.fluidInputs) {
+                    if (f != null && !f.isEmpty() && RecipeInputs.sameFluid(f, in)) {
+                        present = true;
+                        break;
+                    }
                 }
                 if (!present) return false;
                 continue;
             }
             if (in.isEmpty()) continue;
-            int needed = in.getAmount();
-            for (FluidStack f : fluids) {
-
-                if (!f.isEmpty() && StackCompat.sameFluid(f,in)) {
-
-                    int take = Math.min(needed, f.getAmount());
-                    f.shrink(take); needed -= take;
+            long needed = in.amount();
+            for (int j = 0; j < fluids.length; j++) {
+                FluidAmount f = fluids[j];
+                if (!f.isEmpty() && StackCompat.sameFluid(f, in)) {
+                    long take = Math.min(needed, f.amount());
+                    fluids[j] = f.minus(take);
+                    needed -= take;
                     if (needed == 0) break;
                 }
             }
@@ -293,20 +303,27 @@ final class RecipeCollisionIndex {
             this.hash = Arrays.hashCode(ids);
         }
 
-        @Override public int hashCode() { return hash; }
+        @Override
+        public int hashCode() {
+            return hash;
+        }
 
-        @Override public boolean equals(Object other) {
-            return other instanceof CollisionSignature signature && hash == signature.hash
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof CollisionSignature signature
+                    && hash == signature.hash
                     && Arrays.equals(ids, signature.ids);
         }
     }
 
     /** Stored rows grouped by the exact set of inputs they require. */
     private final Map<CollisionSignature, List<Recipe>> collisionBuckets = new HashMap<>();
+
     private final Map<Item, Integer> collisionItemIds = new IdentityHashMap<>();
     private final Map<String, Integer> collisionFluidIds = new HashMap<>();
     /** Rows that require nothing but are still reachable through a zero-amount fluid. */
     private final List<Recipe> collisionDegenerate = new ArrayList<>();
+
     private int nextCollisionId;
     /** Rows this index has seen; a different count means the public collection was changed directly. */
     private volatile int indexedCollisionRows;
@@ -332,10 +349,10 @@ final class RecipeCollisionIndex {
             ids[count++] = collisionItemId(required.getItem());
         }
         for (int index = 0; index < recipe.fluidInputs.length; index++) {
-            FluidStack required = recipe.fluidInputs[index];
-            if (required == null || required.getFluid() == Fluids.EMPTY) continue;
+            FluidAmount required = recipe.fluidInputs[index];
+            if (required == null || required.fluid() == Fluids.EMPTY) continue;
             // A zero-amount non-presence fluid is indexed by add() but not required by the matcher.
-            if (!recipe.isPresenceFluidInput(index) && required.getAmount() <= 0) continue;
+            if (!recipe.isPresenceFluidInput(index) && required.amount() <= 0) continue;
             ids[count++] = collisionFluidId(fluidKey(required));
         }
         return distinctSorted(ids, count);
@@ -349,8 +366,8 @@ final class RecipeCollisionIndex {
             if (empty(available)) continue;
             ids[count++] = collisionItemId(available.getItem());
         }
-        for (FluidStack available : recipe.fluidInputs) {
-            if (available == null || available.getFluid() == Fluids.EMPTY) continue;
+        for (FluidAmount available : recipe.fluidInputs) {
+            if (available == null || available.fluid() == Fluids.EMPTY) continue;
             ids[count++] = collisionFluidId(fluidKey(available));
         }
         return distinctSorted(ids, count);
@@ -371,7 +388,9 @@ final class RecipeCollisionIndex {
             if (reachableFluid(recipe)) collisionDegenerate.add(recipe);
             return;
         }
-        collisionBuckets.computeIfAbsent(new CollisionSignature(ids), unused -> new ArrayList<>()).add(recipe);
+        collisionBuckets
+                .computeIfAbsent(new CollisionSignature(ids), unused -> new ArrayList<>())
+                .add(recipe);
     }
 
     void remove(Recipe recipe) {
@@ -389,8 +408,7 @@ final class RecipeCollisionIndex {
     }
 
     private static boolean reachableFluid(Recipe recipe) {
-        for (FluidStack fluid : recipe.fluidInputs)
-            if (fluid != null && fluid.getFluid() != Fluids.EMPTY) return true;
+        for (FluidAmount fluid : recipe.fluidInputs) if (fluid != null && fluid.fluid() != Fluids.EMPTY) return true;
         return false;
     }
 

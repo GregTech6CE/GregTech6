@@ -1,6 +1,7 @@
 package gregtech.engine.recipe;
 
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.engine.fluid.FluidAmount;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,11 +11,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * GT6 recipe data container.
@@ -24,7 +20,7 @@ import net.minecraftforge.fluids.FluidStack;
  */
 public class Recipe {
     private static final ItemStack[] NO_ITEMS = new ItemStack[0];
-    private static final FluidStack[] NO_FLUIDS = new FluidStack[0];
+    private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
     private static final long[] NO_CHANCES = new long[0];
 
     private Map<Integer, InputChoices<Item>> itemChoices = Map.of();
@@ -61,66 +57,107 @@ public class Recipe {
         return Map.copyOf(copy);
     }
 
-    public Map<Integer, InputChoices<Item>> itemChoices() { return itemChoices; }
-    public Map<Integer, InputChoices<Fluid>> fluidChoices() { return fluidChoices; }
-    public InputChoices<Item> itemChoices(int index) { return itemChoices.get(index); }
-    public InputChoices<Fluid> fluidChoices(int index) { return fluidChoices.get(index); }
+    public Map<Integer, InputChoices<Item>> itemChoices() {
+        return itemChoices;
+    }
+
+    public Map<Integer, InputChoices<Fluid>> fluidChoices() {
+        return fluidChoices;
+    }
+
+    public InputChoices<Item> itemChoices(int index) {
+        return itemChoices.get(index);
+    }
+
+    public InputChoices<Fluid> fluidChoices(int index) {
+        return fluidChoices.get(index);
+    }
+
     public TagKey<Item> itemTag(int index) {
         var choices = itemChoices(index);
         return choices == null ? null : choices.singleTag();
     }
+
     public TagKey<Fluid> fluidTag(int index) {
         var choices = fluidChoices(index);
         return choices == null ? null : choices.singleTag();
     }
-    public boolean hasItemAlternatives(int index) { return itemChoices.containsKey(index) && itemTag(index) == null; }
-    public boolean hasFluidAlternatives(int index) { return fluidChoices.containsKey(index) && fluidTag(index) == null; }
-    public boolean hasGroupedInputs() { return !itemChoices.isEmpty() || !fluidChoices.isEmpty(); }
 
-    public boolean matchesFluidInput(int index, FluidStack available) {
-        if (index < 0 || index >= fluidInputs.length || available == null || available.isEmpty()
-                || fluidInputs[index] == null || fluidInputs[index].isEmpty()) return false;
-        var choices = fluidChoices(index);
-        return choices == null ? RecipeInputs.sameFluid(available, fluidInputs[index])
-                : choices.accepts(available.getFluid().builtInRegistryHolder());
+    public boolean hasItemAlternatives(int index) {
+        return itemChoices.containsKey(index) && itemTag(index) == null;
     }
 
-    public java.util.List<FluidStack> viewerFluidInputAlternatives(int index) {
+    public boolean hasFluidAlternatives(int index) {
+        return fluidChoices.containsKey(index) && fluidTag(index) == null;
+    }
+
+    public boolean hasGroupedInputs() {
+        return !itemChoices.isEmpty() || !fluidChoices.isEmpty();
+    }
+
+    public boolean matchesFluidInput(int index, FluidAmount available) {
+        if (index < 0
+                || index >= fluidInputs.length
+                || available == null
+                || available.isEmpty()
+                || fluidInputs[index] == null
+                || fluidInputs[index].isEmpty()) return false;
+        var choices = fluidChoices(index);
+        return choices == null
+                ? RecipeInputs.sameFluid(available, fluidInputs[index])
+                : choices.accepts(available.fluid().builtInRegistryHolder());
+    }
+
+    public java.util.List<FluidAmount> viewerFluidInputAlternatives(int index) {
         return fluidInputMembers(index);
     }
 
-    public java.util.List<FluidStack> fluidInputMembers(int index) {
+    public java.util.List<FluidAmount> fluidInputMembers(int index) {
         var group = fluidChoices(index);
         if (group == null) return java.util.List.of(fluidInputs[index]);
-        var choices = new java.util.ArrayList<FluidStack>();
+        var choices = new java.util.ArrayList<FluidAmount>();
         for (var fluid : group.members(BuiltInRegistries.FLUID))
             if (fluid != net.minecraft.world.level.material.Fluids.EMPTY)
-                choices.add(new FluidStack(fluid, fluidInputs[index].getAmount()));
+                choices.add(FluidAmount.of(fluid, fluidInputs[index].amount()));
         return java.util.List.copyOf(choices);
     }
 
-    public record MaterialInputDisplay(long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
+    public record MaterialInputDisplay(
+            long amount,
+            java.util.List<ItemStack> alternatives,
+            gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
         public MaterialInputDisplay {
             if (amount <= 0) throw new IllegalArgumentException("Material input amount");
             alternatives = java.util.List.copyOf(alternatives);
         }
     }
+
     private java.util.Map<Integer, MaterialInputDisplay> materialInputDisplays = java.util.Map.of();
     /** A unit icon describes a rule; its physical input is resolved to a whole-item batch at runtime. */
-    public Recipe withMaterialInputDisplay(int index, long amount, java.util.List<ItemStack> alternatives, gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
-        if (index < 0 || index >= itemInputs.length || itemInputs[index].isEmpty()) throw new IllegalArgumentException("Material display slot");
+    public Recipe withMaterialInputDisplay(
+            int index,
+            long amount,
+            java.util.List<ItemStack> alternatives,
+            gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding rounding) {
+        if (index < 0 || index >= itemInputs.length || itemInputs[index].isEmpty())
+            throw new IllegalArgumentException("Material display slot");
         var displays = new java.util.HashMap<>(materialInputDisplays);
         displays.put(index, new MaterialInputDisplay(amount, alternatives, rounding));
         materialInputDisplays = java.util.Map.copyOf(displays);
         return this;
     }
-    public MaterialInputDisplay materialInputDisplay(int index) { return materialInputDisplays.get(index); }
-    public java.util.Map<Integer, gregtech.api.addon.recipe.MaterialUnitIngredient> materialDeclarations = java.util.Map.of();
+
+    public MaterialInputDisplay materialInputDisplay(int index) {
+        return materialInputDisplays.get(index);
+    }
+
+    public java.util.Map<Integer, gregtech.api.addon.recipe.MaterialUnitIngredient> materialDeclarations =
+            java.util.Map.of();
 
     public final ItemStack[] itemInputs;
     public final ItemStack[] itemOutputs;
-    public final FluidStack[] fluidInputs;
-    public final FluidStack[] fluidOutputs;
+    public final FluidAmount[] fluidInputs;
+    public final FluidAmount[] fluidOutputs;
     public final long[] outputChances;
     public final long[] maxOutputChances;
     public final long durationTicks;
@@ -176,11 +213,22 @@ public class Recipe {
      */
     long registrationOrder = -1L;
 
-    public Recipe withMaterialRecovery() { materialRecovery = true; requiresEmptyContainerInputs = true; return this; }
-    public Recipe withEmptyContainerInputs() { requiresEmptyContainerInputs = true; return this; }
+    public Recipe withMaterialRecovery() {
+        materialRecovery = true;
+        requiresEmptyContainerInputs = true;
+        return this;
+    }
+
+    public Recipe withEmptyContainerInputs() {
+        requiresEmptyContainerInputs = true;
+        return this;
+    }
 
     /** Marks the explicit selection order; see {@link #priority}. */
-    public Recipe withPriority(long priority) { this.priority = priority; return this; }
+    public Recipe withPriority(long priority) {
+        this.priority = priority;
+        return this;
+    }
 
     /** Marks generic or explicit recovery ownership; see {@link #recoveryOwnership}. */
     public Recipe withRecoveryOwnership(String family, RecoveryOwnership.Scope scope) {
@@ -189,20 +237,31 @@ public class Recipe {
     }
 
     /** Records the producing entry point; see {@link #source}. */
-    public Recipe withSource(String source) { this.source = source == null ? "" : source; return this; }
+    public Recipe withSource(String source) {
+        this.source = source == null ? "" : source;
+        return this;
+    }
 
-    public Recipe(ItemStack[] itemInputs, ItemStack[] itemOutputs, long[] outputChances,
-                  FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
-                  long durationTicks, long energyPerTick, long specialValue) {
+    public Recipe(
+            ItemStack[] itemInputs,
+            ItemStack[] itemOutputs,
+            long[] outputChances,
+            FluidAmount[] fluidInputs,
+            FluidAmount[] fluidOutputs,
+            long durationTicks,
+            long energyPerTick,
+            long specialValue) {
         this.itemInputs = itemInputs != null ? itemInputs : NO_ITEMS;
         this.itemOutputs = itemOutputs != null ? itemOutputs : NO_ITEMS;
         for (int i = 0; i < this.itemOutputs.length; i++) {
             if (this.itemOutputs[i] != null)
-                this.itemOutputs[i] = gregtech.content.block.misc.LegacyConstructionBlockItem.canonical(this.itemOutputs[i]);
+                this.itemOutputs[i] =
+                        gregtech.content.block.misc.LegacyConstructionBlockItem.canonical(this.itemOutputs[i]);
         }
         this.fluidInputs = fluidInputs != null ? fluidInputs : NO_FLUIDS;
         this.fluidOutputs = fluidOutputs != null ? fluidOutputs : NO_FLUIDS;
-        this.outputChances = outputChances != null ? outputChances
+        this.outputChances = outputChances != null
+                ? outputChances
                 : this.itemOutputs.length == 0 ? NO_CHANCES : new long[this.itemOutputs.length];
         this.maxOutputChances = this.outputChances.length == 0 ? NO_CHANCES : new long[this.outputChances.length];
         for (int i = 0; i < this.outputChances.length; i++) {
@@ -217,7 +276,8 @@ public class Recipe {
     /** Allocated on the first mark; unmarked recipes keep every group absent. */
     private RecipeInputMarks catalystInputs;
 
-    private java.util.Map<Integer, java.util.function.Predicate<ItemStack>> sameItemInputPredicates = java.util.Map.of();
+    private java.util.Map<Integer, java.util.function.Predicate<ItemStack>> sameItemInputPredicates =
+            java.util.Map.of();
     private java.util.Map<Integer, java.util.function.Predicate<ItemStack>> itemInputGuards = java.util.Map.of();
 
     /** Builds the executable row for a state-dependent stack, currently damaged recovery items. */
@@ -254,7 +314,10 @@ public class Recipe {
      * Repeated calls for a slot compose restrictions rather than replacing an earlier guard.
      */
     public Recipe withItemInputGuard(int index, java.util.function.Predicate<ItemStack> guard) {
-        if (index < 0 || index >= itemInputs.length || itemInputs[index] == null || itemInputs[index].isEmpty()
+        if (index < 0
+                || index >= itemInputs.length
+                || itemInputs[index] == null
+                || itemInputs[index].isEmpty()
                 || guard == null) throw new IllegalArgumentException("Item input guard " + index);
         var guards = new java.util.HashMap<>(itemInputGuards);
         guards.merge(index, guard, (previous, added) -> previous.and(added));
@@ -262,9 +325,13 @@ public class Recipe {
         return this;
     }
 
-    public boolean hasItemInputGuard(int index) { return itemInputGuards.containsKey(index); }
+    public boolean hasItemInputGuard(int index) {
+        return itemInputGuards.containsKey(index);
+    }
 
-    boolean hasItemInputGuards() { return !itemInputGuards.isEmpty(); }
+    boolean hasItemInputGuards() {
+        return !itemInputGuards.isEmpty();
+    }
 
     /**
      * Replace only this input's stack-data comparison, never its Item identity or consumption gates.
@@ -272,7 +339,10 @@ public class Recipe {
      * the offered stack; they are evaluated again for each candidate slot, including consumption.
      */
     public Recipe withSameItemInputPredicate(int index, java.util.function.Predicate<ItemStack> predicate) {
-        if (index < 0 || index >= itemInputs.length || itemInputs[index] == null || itemInputs[index].isEmpty()
+        if (index < 0
+                || index >= itemInputs.length
+                || itemInputs[index] == null
+                || itemInputs[index].isEmpty()
                 || predicate == null) throw new IllegalArgumentException("Item input predicate " + index);
         var predicates = new java.util.HashMap<>(sameItemInputPredicates);
         predicates.put(index, predicate);
@@ -291,7 +361,8 @@ public class Recipe {
     /** Identity check shared by the exact lookup stage and its candidate filter. */
     boolean acceptsItemIdentity(int index, ItemStack available) {
         var group = itemChoices(index);
-        return group == null ? itemInputs[index].is(available.getItem())
+        return group == null
+                ? itemInputs[index].is(available.getItem())
                 : group.accepts(available.getItem().builtInRegistryHolder());
     }
 
@@ -325,9 +396,11 @@ public class Recipe {
     private java.util.Map<Integer, java.util.List<ItemStack>> viewerInputAlternatives = java.util.Map.of();
     /** Informational choices for one displayed slot; this never broadens machine matching. */
     public Recipe withViewerInputAlternatives(int index, java.util.List<ItemStack> alternatives) {
-        if (index < 0 || index >= itemInputs.length || alternatives.isEmpty()) throw new IllegalArgumentException("Viewer input " + index);
+        if (index < 0 || index >= itemInputs.length || alternatives.isEmpty())
+            throw new IllegalArgumentException("Viewer input " + index);
         if (viewerInputAlternatives.isEmpty()) viewerInputAlternatives = new java.util.HashMap<>();
-        viewerInputAlternatives.put(index, alternatives.stream().map(ItemStack::copy).toList());
+        viewerInputAlternatives.put(
+                index, alternatives.stream().map(ItemStack::copy).toList());
         return this;
     }
     /** Machine inputs only. Display hints can include stacks the machine does not accept. */
@@ -374,10 +447,14 @@ public class Recipe {
         }
         return this;
     }
+
     public boolean isCatalystInput(int index) {
         boolean marked = catalystInputs != null && catalystInputs.get(index);
-        boolean itemCatalyst = !marked && !explicitCatalystsOnly && !hasItemAlternatives(index)
-                && itemInputs[index].getItem() instanceof RecipeCatalystLike tool && tool.isCatalyst();
+        boolean itemCatalyst = !marked
+                && !explicitCatalystsOnly
+                && !hasItemAlternatives(index)
+                && itemInputs[index].getItem() instanceof RecipeCatalystLike tool
+                && tool.isCatalyst();
         return RecipeCatalystInputs.isCatalyst(explicitCatalystsOnly, marked, itemCatalyst);
     }
 
@@ -391,8 +468,10 @@ public class Recipe {
     /** Mark fluid inputs that are checked at their declared amount and not drained. */
     public Recipe withCatalystFluidInputs(int... indices) {
         for (int index : indices) {
-            if (index < 0 || index >= fluidInputs.length) throw new IllegalArgumentException("Catalyst fluid input " + index);
-            if (isPresenceFluidInput(index)) throw new IllegalArgumentException("Fluid input " + index + " is presence-only");
+            if (index < 0 || index >= fluidInputs.length)
+                throw new IllegalArgumentException("Catalyst fluid input " + index);
+            if (isPresenceFluidInput(index))
+                throw new IllegalArgumentException("Fluid input " + index + " is presence-only");
             if (catalystFluidInputs == null) catalystFluidInputs = new RecipeInputMarks();
             catalystFluidInputs.set(index);
         }
@@ -400,7 +479,10 @@ public class Recipe {
     }
 
     public boolean isCatalystFluidInput(int index) {
-        return index >= 0 && index < fluidInputs.length && catalystFluidInputs != null && catalystFluidInputs.get(index);
+        return index >= 0
+                && index < fluidInputs.length
+                && catalystFluidInputs != null
+                && catalystFluidInputs.get(index);
     }
 
     /** Indexes passed to {@link #withCatalystFluidInputs(int...)}, in ascending order. */
@@ -414,11 +496,11 @@ public class Recipe {
     public Recipe withPresenceFluidInputs(int... indices) {
         for (int index : RecipeKeptInputs.normalizeFluids(indices, fluidInputs.length)) {
             if (fluidInputs[index] == null || fluidInputs[index].isEmpty())
-                throw new IllegalArgumentException("Presence fluid input " + index + " needs a positive representative");
+                throw new IllegalArgumentException(
+                        "Presence fluid input " + index + " needs a positive representative");
             if (isCatalystFluidInput(index))
                 throw new IllegalArgumentException("Fluid input " + index + " cannot be both kept and presence-only");
-            fluidInputs[index] = fluidInputs[index].copy();
-            fluidInputs[index].setAmount(1);
+            fluidInputs[index] = fluidInputs[index].withAmount(1);
             if (presenceFluidInputs == null) presenceFluidInputs = new RecipeInputMarks();
             presenceFluidInputs.set(index);
         }
@@ -426,11 +508,16 @@ public class Recipe {
     }
 
     public boolean isPresenceFluidInput(int index) {
-        return index >= 0 && index < fluidInputs.length && presenceFluidInputs != null && presenceFluidInputs.get(index);
+        return index >= 0
+                && index < fluidInputs.length
+                && presenceFluidInputs != null
+                && presenceFluidInputs.get(index);
     }
 
     /** Whether any fluid input is a presence-only gate. */
-    boolean hasPresenceFluidInputs() { return presenceFluidInputs != null && !presenceFluidInputs.isEmpty(); }
+    boolean hasPresenceFluidInputs() {
+        return presenceFluidInputs != null && !presenceFluidInputs.isEmpty();
+    }
 
     public int[] explicitPresenceFluidInputs() {
         return presenceFluidInputs == null ? RecipeInputMarks.NO_INDEXES : presenceFluidInputs.toArray();
@@ -448,7 +535,7 @@ public class Recipe {
         if (index < 0 || index >= itemOutputs.length || processes <= 0) return 0;
         ItemStack output = itemOutputs[index];
         if (output == null || output.isEmpty()) return 0;
-        return RecipeChanceRules.rollOutputCount(output.getCount(),getOutputChance(index),processes,random);
+        return RecipeChanceRules.rollOutputCount(output.getCount(), getOutputChance(index), processes, random);
     }
 
     public ItemStack getOutput(int idx) {
@@ -457,15 +544,15 @@ public class Recipe {
         return s != null ? s.copy() : ItemStack.EMPTY;
     }
 
-    public FluidStack getFluidOutput(int idx) {
-        if (idx < 0 || idx >= fluidOutputs.length) return FluidStack.EMPTY;
-        FluidStack f = fluidOutputs[idx];
-        return f != null ? f.copy() : FluidStack.EMPTY;
+    public FluidAmount getFluidOutput(int idx) {
+        if (idx < 0 || idx >= fluidOutputs.length) return FluidAmount.EMPTY;
+        FluidAmount f = fluidOutputs[idx];
+        return f != null ? f : FluidAmount.EMPTY;
     }
 
-    public FluidStack getRepresentativeFluidInput(int idx) {
-        if (idx < 0 || idx >= fluidInputs.length) return FluidStack.EMPTY;
-        FluidStack f = fluidInputs[idx];
-        return f != null ? f.copy() : FluidStack.EMPTY;
+    public FluidAmount getRepresentativeFluidInput(int idx) {
+        if (idx < 0 || idx >= fluidInputs.length) return FluidAmount.EMPTY;
+        FluidAmount f = fluidInputs[idx];
+        return f != null ? f : FluidAmount.EMPTY;
     }
 }

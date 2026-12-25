@@ -9,6 +9,8 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.inventory.ContainerShapeLike;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -36,11 +38,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.slf4j.Logger;
 
 /**
@@ -113,7 +110,7 @@ final class SharedThermalRecyclingRows {
         }
     }
 
-    private record Row(RecipeMap map, ItemStack input, FluidStack output, long ticks) {
+    private record Row(RecipeMap map, ItemStack input, FluidAmount output, long ticks) {
         Recipe admit() {
             if (map == MachineRecipeMaps.Smelter
                     && MoltenMetalUnitRecipes.collect(
@@ -123,7 +120,7 @@ final class SharedThermalRecyclingRows {
             var recipe = RecipeBuilder.of(POWER, ticks)
                     .optimize(true)
                     .itemInputs(input.copy())
-                    .fluidOutputs(output.copy())
+                    .fluidOutputs(output)
                     .build();
             return recipe == null
                     ? null
@@ -140,7 +137,7 @@ final class SharedThermalRecyclingRows {
             var recipe = RecipeBuilder.of(POWER, ticks)
                     .optimize(true)
                     .itemInputs(input.copy())
-                    .fluidOutputs(output.copy())
+                    .fluidOutputs(output)
                     .build();
             if (recipe == null) return;
             RecoveryRecipePublisher.publish(
@@ -158,15 +155,17 @@ final class SharedThermalRecyclingRows {
     private static List<Candidate> candidates() {
         var out = new ArrayList<Candidate>();
         var materialItems = new ArrayList<>(ItemMaterialRegistry.entries().entrySet());
-        materialItems.sort(Comparator.comparing(entry -> BuiltInRegistries.ITEM.getKey(entry.getKey()).toString()));
+        materialItems.sort(Comparator.comparing(
+                entry -> BuiltInRegistries.ITEM.getKey(entry.getKey()).toString()));
         for (var entry : materialItems) {
             Item item = entry.getKey();
             ItemComposition data = entry.getValue();
             if (data == null || data.components().isEmpty()) continue;
             MaterialPrefix prefix = data.prefix();
             if (!allows(prefix)) continue;
-            if (data.material() != null && containerForm(prefix) && !"Empty".equals(data.material().getName()))
-                continue;
+            if (data.material() != null
+                    && containerForm(prefix)
+                    && !"Empty".equals(data.material().getName())) continue;
             // Every component counts: duration is weighted by total item mass.
             out.add(new Candidate(new ItemStack(item), data.components()));
         }
@@ -230,7 +229,8 @@ final class SharedThermalRecyclingRows {
                     continue;
                 var declared = MaterialBridge.currentSmelting(material).orElse(null);
                 if (declared == null || declared.amount() <= 0) continue;
-                GTMaterial target = GTMaterialRegistry.get(declared.material().name()).resolve();
+                GTMaterial target =
+                        GTMaterialRegistry.get(declared.material().name()).resolve();
                 if (!valid(target)) return List.of();
                 long units = SourceRecyclingMath.targetUnits(component.amount(), SOURCE_UNIT, declared.amount());
                 if (units > 0) targetUnits.merge(target, units, Math::addExact);
@@ -244,7 +244,7 @@ final class SharedThermalRecyclingRows {
             GTMaterial target = entry.getKey();
             var binding = MaterialFluidUnits.thermalLiquid(target).orElse(null);
             if (binding == null) continue;
-            FluidStack sample = GTFluids.stack(binding.fluidField(), 1);
+            FluidAmount sample = GTFluids.amount(binding.fluidField(), 1);
             if (sample == null || sample.isEmpty()) continue;
             phases.add(new PhaseCandidate(target, entry.getValue(), binding, sample));
         }
@@ -261,36 +261,37 @@ final class SharedThermalRecyclingRows {
                     chosen.targetUnits(),
                     false);
             if (millibuckets <= 0) return List.of();
-            int fluidTemperature = chosen.sample().getFluid().getFluidType().getTemperature(chosen.sample());
+            int fluidTemperature = FluidCompat.temperature(chosen.sample());
             ticks = SourceRecyclingMath.weightedTicks(
                     weight,
                     chosen.target().getMeltingPoint(),
                     fluidTemperature,
                     ENVIRONMENT_TEMPERATURE,
                     millibuckets,
-                    chosen.sample().getFluid() == Fluids.LAVA);
+                    chosen.sample().fluid() == Fluids.LAVA);
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             return List.of();
         }
 
         if (!eligibleItem(stack)) return List.of();
 
-        FluidStack output = chosen.sample().copy();
-        output.setAmount(millibuckets);
+        FluidAmount output = chosen.sample().withAmount(millibuckets);
         GTMaterial targetSmelt = chosen.target().getTargetSmeltingMaterial();
         boolean calcite = "Calcite".equals(chosen.target().getName())
-                || (targetSmelt != null && targetSmelt.isValid() && "Calcite".equals(targetSmelt.resolve().getName()));
-        boolean melter = MaterialInfoRegistry.hasProcessingFlag(chosen.target(), MaterialProcessingFlag.FURNACE)
-                || calcite;
+                || (targetSmelt != null
+                        && targetSmelt.isValid()
+                        && "Calcite".equals(targetSmelt.resolve().getName()));
+        boolean melter =
+                MaterialInfoRegistry.hasProcessingFlag(chosen.target(), MaterialProcessingFlag.FURNACE) || calcite;
 
         var rows = new ArrayList<Row>(2);
-        if (melter) rows.add(new Row(MachineRecipeMaps.Melter, stack, output.copy(), ticks));
-        rows.add(new Row(MachineRecipeMaps.Smelter, stack, output.copy(), ticks));
+        if (melter) rows.add(new Row(MachineRecipeMaps.Melter, stack, output, ticks));
+        rows.add(new Row(MachineRecipeMaps.Smelter, stack, output, ticks));
         return rows;
     }
 
     private record PhaseCandidate(
-            GTMaterial target, long targetUnits, MaterialFluidUnits.Binding binding, FluidStack sample) {}
+            GTMaterial target, long targetUnits, MaterialFluidUnits.Binding binding, FluidAmount sample) {}
 
     private static boolean valid(GTMaterial material) {
         return material != null && material.isValid() && !material.has(MaterialProperty.ANTIMATTER);

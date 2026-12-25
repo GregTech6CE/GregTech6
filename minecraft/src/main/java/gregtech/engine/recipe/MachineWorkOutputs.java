@@ -40,7 +40,7 @@ public final class MachineWorkOutputs {
             while (count>0) { int take=(int)Math.min(count,output.getMaxStackSize()); result.items.add(output.copyWithCount(take)); count-=take; }
         }
         for (var output:recipe.fluidOutputs) if (output!=null && !output.isEmpty()) {
-            var copy=output.copy(); copy.setAmount(Math.toIntExact((long)output.getAmount()*parallel)); result.fluids.add(copy);
+            result.fluids.add(gregtech.engine.fluid.FluidCompat.toNative(output.withAmount(Math.toIntExact(output.amount()*parallel))));
         }
         return result;
     }

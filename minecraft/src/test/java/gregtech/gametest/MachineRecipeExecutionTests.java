@@ -7,6 +7,8 @@ import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
@@ -94,14 +96,14 @@ public final class MachineRecipeExecutionTests {
             for (int second = first + 1; second < colors.length; second++) {
                 var left = dye(colors[first]);
                 var right = dye(colors[second]);
-                var expected = map.findRecipe(List.of(left, right), List.of(water), false, map.itemInputSlots, map.itemOutputSlots);
+                var expected = map.findRecipe(List.of(left, right), List.of(FluidCompat.fromNative(water)), false, map.itemInputSlots, map.itemOutputSlots);
                 helper.assertTrue(expected != null && expected.fluidOutputs.length == 1, "Missing dye row for " + left + " and " + right);
                 bowl.inventory().setStackInSlot(0, left);
                 bowl.inventory().setStackInSlot(1, right);
                 helper.assertTrue(fluids.fill(water.copy(), IFluidHandler.FluidAction.EXECUTE) == 144 && bowl.process(null),
                         "Bowl failed to process " + left + " and " + right);
                 var actual = fluids.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(actual.getFluid() == expected.fluidOutputs[0].getFluid() && actual.getAmount() == 216,
+                helper.assertTrue(actual.getFluid() == expected.fluidOutputs[0].fluid() && actual.getAmount() == 216,
                         "Bowl and mixer disagreed for " + colors[first] + " and " + colors[second]);
             }
         }
@@ -118,7 +120,7 @@ public final class MachineRecipeExecutionTests {
         var spec = machine.spec();
         helper.assertTrue(machine.getTanksOutput().length == 0, "Expected a compressor without an output tank");
         var row = new Recipe(new ItemStack[]{new ItemStack(Items.ECHO_SHARD)}, new ItemStack[]{new ItemStack(Items.DIAMOND)},
-                null, null, new FluidStack[]{new FluidStack(Fluids.WATER, 1)}, 1, 1, 0).withPriority(20);
+                null, null, new FluidAmount[]{FluidAmount.of(Fluids.WATER, 1)}, 1, 1, 0).withPriority(20);
         assertRefusedWithoutConsumption(helper, machine, row);
 
         var noItemSlots = new RecipeMap(RecipeMapSpec.builder("gt.test.recipe.no_item_output", "Test", "textures/gui/test")
@@ -144,7 +146,7 @@ public final class MachineRecipeExecutionTests {
             var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "centrifuge_titanium"));
             level.setBlockAndUpdate(pos, block.defaultBlockState());
             var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
-            var water = DyeProcessingRecipes.fluid(field, 100_000);
+            var water = FluidCompat.toNative(DyeProcessingRecipes.fluid(field, 100_000));
             IFluidHandler inputFace = null;
             for (Direction side : Direction.values()) {
                 var candidate = fluidCapability(level, pos, side);
@@ -180,14 +182,14 @@ public final class MachineRecipeExecutionTests {
                 .items(1, 0, 1).fluids(1, 0, 0).build());
         var waters = RecipeInputGroups.waters();
         var keys = List.of("Water", "MnWtr", "DistW").stream()
-                .map(field -> BuiltInRegistries.FLUID.getKey(DyeProcessingRecipes.fluid(field, 1).getFluid()).toString())
+                .map(field -> BuiltInRegistries.FLUID.getKey(DyeProcessingRecipes.fluid(field, 1).fluid()).toString())
                 .toList();
         try {
             var direct = waters.apply(new Recipe(
                     new ItemStack[] {new ItemStack(Items.COBBLESTONE)},
                     new ItemStack[] {new ItemStack(Items.STONE)},
                     null,
-                    new FluidStack[] {waters.stack(12_000)},
+                    new FluidAmount[] {waters.stack(12_000)},
                     null,
                     20,
                     16,
@@ -207,7 +209,7 @@ public final class MachineRecipeExecutionTests {
                     new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
                     new ItemStack[] {new ItemStack(Items.GOLD_INGOT)},
                     null,
-                    new FluidStack[] {waters.stack(25_000)},
+                    new FluidAmount[] {waters.stack(25_000)},
                     null,
                     20,
                     16,

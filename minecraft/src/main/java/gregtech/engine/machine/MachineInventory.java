@@ -176,7 +176,7 @@ public final class MachineInventory implements IFluidHandler {
     }
 
     private boolean recipeAcceptsFluid(FluidStack resource) {
-        return recipeMap != null && recipeMap.containsInput(resource);
+        return recipeMap != null && recipeMap.containsInput(gregtech.engine.fluid.FluidCompat.fromNative(resource));
     }
 
     @Override

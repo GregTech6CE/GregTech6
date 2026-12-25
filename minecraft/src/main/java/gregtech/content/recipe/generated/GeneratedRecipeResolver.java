@@ -5,6 +5,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.util.OM;
@@ -13,11 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,7 +47,7 @@ public final class GeneratedRecipeResolver {
      *
      * @return the fluid, or null when the referenced content is absent
      */
-    public static FluidStack resolveFluidSpec(String spec) {
+    public static FluidAmount resolveFluidSpec(String spec) {
         return resolveFluid(spec);
     }
 
@@ -124,10 +120,10 @@ public final class GeneratedRecipeResolver {
     }
 
     /** @return resolved fluid, or null when the referenced content is absent. */
-    private static FluidStack resolveFluid(String spec) {
+    private static FluidAmount resolveFluid(String spec) {
         String[] parts = spec.split(":");
         return switch (parts[0]) {
-            case "w" -> new FluidStack(Fluids.WATER, Integer.parseInt(parts[1]));
+            case "w" -> FluidAmount.of(Fluids.WATER, Integer.parseInt(parts[1]));
             case "f" -> named(parts[1], Integer.parseInt(parts[2]));
             case "fr" -> byRegistryName(parts[1], Integer.parseInt(parts[2]));
             default -> null;
@@ -137,9 +133,9 @@ public final class GeneratedRecipeResolver {
     /** field key by raw 1.7.10 registry name ("nitrofuel", "gas.natural", ...). */
     private static volatile Map<String, String> BY_REGISTRY_NAME;
 
-    public static FluidStack byRegistryName(String registryName, int mb) {
+    public static FluidAmount byRegistryName(String registryName, int mb) {
         if ("water".equalsIgnoreCase(registryName) || "minecraft:water".equalsIgnoreCase(registryName))
-            return new FluidStack(Fluids.WATER, mb);
+            return FluidAmount.of(Fluids.WATER, mb);
         Map<String, String> index = BY_REGISTRY_NAME;
         if (index == null) {
             synchronized (GeneratedRecipeResolver.class) {
@@ -165,20 +161,20 @@ public final class GeneratedRecipeResolver {
         return key == null ? null : named(key, mb);
     }
 
-    private static FluidStack named(String key, int mb) {
+    private static FluidAmount named(String key, int mb) {
         // Water is vanilla water; the catalog keeps no separate entry for it.
-        if ("Water".equals(key) || "minecraft:water".equals(key)) return new FluidStack(Fluids.WATER, mb);
+        if ("Water".equals(key) || "minecraft:water".equals(key)) return FluidAmount.of(Fluids.WATER, mb);
         RegisteredFluids.FluidEntry entry = RegisteredFluids.get(key);
         if (entry == null) return null;
         // Lava declarations reuse the vanilla fluid; Loader_Fluids registers no still/flowing pair
-        // for it, so the vanilla stack has to be returned here (same as GTFluids.stack).
-        if (entry.isVanillaLava()) return new FluidStack(Fluids.LAVA, mb);
+        // for it, so the vanilla fluid has to be returned here (same as GTFluids.amount).
+        if (entry.isVanillaLava()) return FluidAmount.of(Fluids.LAVA, mb);
         Fluid fluid = GTFluids.stillFluid(key);
-        return fluid == null ? null : new FluidStack(fluid, mb);
+        return fluid == null ? null : FluidAmount.of(fluid, mb);
     }
 
     /** Named registered fluid by field key, including the vanilla water/lava reuse. */
-    public static FluidStack namedFluid(String key, int mb) {
+    public static FluidAmount namedFluid(String key, int mb) {
         return named(key, mb);
     }
 
@@ -187,14 +183,14 @@ public final class GeneratedRecipeResolver {
      * native amount. A material with both a gas and a liquid phase is ambiguous and returns null;
      * callers that know the phase resolve it through {@link gregtech.engine.recipe.chem.MaterialFluidBinding}.
      */
-    public static FluidStack materialFluid(String materialName, int mb) {
+    public static FluidAmount materialFluid(String materialName, int mb) {
         GTMaterial material = material(materialName);
         if (material == null) return null;
         var bindings = gregtech.engine.recipe.chem.MaterialFluidBinding.findAll(material.getName());
         var fields = new java.util.LinkedHashSet<String>();
         for (var binding : bindings) fields.add(binding.field());
         if (fields.size() != 1) return null;
-        FluidStack stack = GTFluids.stack(fields.iterator().next(), mb);
+        FluidAmount stack = GTFluids.amount(fields.iterator().next(), mb);
         return stack == null || stack.isEmpty() ? null : stack;
     }
 

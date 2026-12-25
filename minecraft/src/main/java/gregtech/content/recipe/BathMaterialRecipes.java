@@ -8,28 +8,23 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * GT6's Bath conversions that are not tied to untreated wood:
@@ -56,8 +51,11 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
     private static final long CONVERSION_TICKS = 144;
 
     private final Set<String> used = new HashSet<>();
-    private record Conversion(long ticks, int amount, FluidStack fluid, ItemStack output, List<ItemStack> inputs) {}
+
+    private record Conversion(long ticks, int amount, FluidAmount fluid, ItemStack output, List<ItemStack> inputs) {}
+
     private record Input(net.minecraft.world.item.Item item, net.minecraft.world.level.material.Fluid fluid) {}
+
     private final Map<String, Conversion> conversions = new LinkedHashMap<>();
     private final Map<Input, Integer> acceptedInputs = new java.util.HashMap<>();
 
@@ -82,12 +80,21 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
         for (int form = 0; form < DUST_FORMS.length; form++) {
             MaterialPrefix prefix = PrefixRegistry.byName(DUST_FORMS[form]);
             if (prefix == null) continue;
-            var candidates = sources.stream().map(m -> GTItems.getStack(prefix, m, 1))
-                    .filter(stack -> !stack.isEmpty()).toList();
+            var candidates = sources.stream()
+                    .map(m -> GTItems.getStack(prefix, m, 1))
+                    .filter(stack -> !stack.isEmpty())
+                    .toList();
             if (candidates.isEmpty()) continue;
             var group = RecipeInputGroups.privateItems(candidates);
-            var recipe = new Recipe(items(group.stack(DUST_COUNTS[form])), items(new ItemStack(Items.PAPER)),
-                    null, fluids(waters.stack(125)), null, PAPER_TICKS, 0, 0);
+            var recipe = new Recipe(
+                    items(group.stack(DUST_COUNTS[form])),
+                    items(new ItemStack(Items.PAPER)),
+                    null,
+                    fluids(waters.stack(125)),
+                    null,
+                    PAPER_TICKS,
+                    0,
+                    0);
             group.apply(recipe, 0);
             waters.apply(recipe, 0);
             publish("paper/" + DUST_FORMS[form], MachineRecipeMaps.Bath, recipe);
@@ -109,7 +116,6 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
         fiery("Steeleaf", "Fireleaf");
 
         fiery("DamascusSteel", "FlamascusSteel");
-
     }
 
     /**
@@ -118,8 +124,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
      */
     private static boolean allowsPrefix(String name) {
         String source = PrefixRegistry.sourceName(name);
-        return PolarizerMaterialRecipes.allowsPrefix(name)
-                || source.equals("scrapGt");
+        return PolarizerMaterialRecipes.allowsPrefix(name) || source.equals("scrapGt");
     }
 
     private static Set<GTMaterial> group(GTMaterial group, String... extraMembers) {
@@ -196,7 +201,7 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
         int mb = (int) Math.max(1, scaled);
         // Resolve the source registry name; a material's generated field can differ from the
         // GenMolten_<name> spelling, and the declared fluid is what the original row names.
-        FluidStack fluid = GeneratedRecipeResolver.byRegistryName(fluidName, mb);
+        FluidAmount fluid = GeneratedRecipeResolver.byRegistryName(fluidName, mb);
         if (fluid == null || fluid.isEmpty()) return;
         // The port unifies some block forms (blockIngot/blockSolid on minecraft:iron_block), so two
         // source rows can share one item input. GT6 keeps both and findRecipe answers with the first;
@@ -213,14 +218,14 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
         if (MachineRecipeMaps.Bath.findCollision(probe) != null) return;
         // Match the original first-registered row when canonical block forms overlap, even
         // though the grouped rows are published only after collecting all family members.
-        var inputKey = new Input(probe.itemInputs[0].getItem(), fluid.getFluid());
+        var inputKey = new Input(probe.itemInputs[0].getItem(), fluid.fluid());
         Integer previousAmount = acceptedInputs.get(inputKey);
         if (previousAmount != null && previousAmount <= mb) return;
         acceptedInputs.put(inputKey, mb);
-        String group = output.getName().toLowerCase(Locale.ROOT) + "/" + prefix.toLowerCase(Locale.ROOT)
-                + "/" + fluidName;
-        var batch = conversions.computeIfAbsent(group,
-                ignored -> new Conversion(ticks, mb, fluid.copy(), target.copy(), new ArrayList<>()));
+        String group =
+                output.getName().toLowerCase(Locale.ROOT) + "/" + prefix.toLowerCase(Locale.ROOT) + "/" + fluidName;
+        var batch = conversions.computeIfAbsent(
+                group, ignored -> new Conversion(ticks, mb, fluid, target.copy(), new ArrayList<>()));
         if (batch.ticks() != ticks || batch.amount() != mb || !ItemStack.matches(batch.output(), target))
             throw new IllegalStateException("Non-equivalent bath conversion: " + group);
         batch.inputs().add(source.copy());
@@ -229,8 +234,15 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
     private void flushConversions() {
         for (var entry : conversions.entrySet()) {
             var batch = entry.getValue();
-            var recipe = new Recipe(items(batch.inputs().get(0)), items(batch.output()), null,
-                    fluids(batch.fluid()), null, batch.ticks(), 0, 0);
+            var recipe = new Recipe(
+                    items(batch.inputs().get(0)),
+                    items(batch.output()),
+                    null,
+                    fluids(batch.fluid()),
+                    null,
+                    batch.ticks(),
+                    0,
+                    0);
             if (batch.inputs().size() > 1) {
                 var group = RecipeInputGroups.privateItems(batch.inputs());
                 group.apply(recipe, 0);

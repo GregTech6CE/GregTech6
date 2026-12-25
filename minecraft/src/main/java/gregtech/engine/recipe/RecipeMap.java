@@ -1,22 +1,14 @@
 package gregtech.engine.recipe;
 
-import gregtech.content.recipe.RecipeMapSpec;
-
 import com.mojang.logging.LogUtils;
+import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.fluid.FluidAmount;
+import java.util.*;
+import java.util.function.Predicate;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import org.slf4j.Logger;
-
-import java.util.*;
-import java.util.function.Predicate;
 
 /**
  * GT6 RecipeMap — recipe registry keyed by unique internal name.
@@ -47,11 +39,12 @@ public class RecipeMap {
     public interface DynamicRecipes {
         /** The matching row, or null when the inputs carry no such data. */
         @javax.annotation.Nullable
-        Recipe find(List<ItemStack> items, List<FluidStack> fluids);
+        Recipe find(List<ItemStack> items, List<FluidAmount> fluids);
     }
 
     @javax.annotation.Nullable
     private DynamicRecipes dynamicRecipes;
+
     private static final DynamicRecipes[] NO_ADDON_DYNAMIC_RECIPES = new DynamicRecipes[0];
     private static final long[] NO_ADDON_DYNAMIC_PRIORITIES = new long[0];
     private DynamicRecipes[] addonDynamicRecipes = NO_ADDON_DYNAMIC_RECIPES;
@@ -61,31 +54,37 @@ public class RecipeMap {
     /** Original findRecipe overrides that also need the machine world and special slot. */
     @FunctionalInterface
     public interface ContextRecipes {
-        Recipe find(net.minecraft.world.level.Level level,
-                net.minecraft.world.level.block.entity.BlockEntity machine, ItemStack special,
-                List<ItemStack> items, List<FluidStack> fluids);
+        Recipe find(
+                net.minecraft.world.level.Level level,
+                net.minecraft.world.level.block.entity.BlockEntity machine,
+                ItemStack special,
+                List<ItemStack> items,
+                List<FluidAmount> fluids);
     }
+
     private java.util.function.Predicate<ItemStack> dynamicInputAdmission;
     /** Rule families can admit ingredients without enumerating every physical input/output pair. */
     public RecipeMap dynamicInputAdmission(java.util.function.Predicate<ItemStack> admission) {
         dynamicInputAdmission = dynamicInputAdmission == null ? admission : dynamicInputAdmission.or(admission);
         return this;
     }
-    private java.util.function.ToLongFunction<FluidStack> dynamicFluidTankSize;
+
+    private java.util.function.ToLongFunction<FluidAmount> dynamicFluidTankSize;
     /** Rule families can admit fluid ingredients and declare minimum tank sizes without enumerating every row. */
-    public RecipeMap dynamicFluidAdmission(java.util.function.ToLongFunction<FluidStack> minTankSize) {
+    public RecipeMap dynamicFluidAdmission(java.util.function.ToLongFunction<FluidAmount> minTankSize) {
         dynamicFluidTankSize = dynamicFluidTankSize == null
                 ? minTankSize
                 : fluid -> Math.max(dynamicFluidTankSize.applyAsLong(fluid), minTankSize.applyAsLong(fluid));
         return this;
     }
+
     private ContextRecipes contextRecipes;
+
     public RecipeMap contextualRecipes(ContextRecipes provider) {
         contextRecipes = provider;
         lookupTable.invalidate();
         return this;
     }
-
 
     /**
      * Installs the built-in {@code findRecipe()} override at the front of this map.
@@ -172,8 +171,15 @@ public class RecipeMap {
 
     private static <T> java.util.Iterator<T> concat(java.util.Iterator<T> first, java.util.Iterator<T> second) {
         return new java.util.Iterator<>() {
-            @Override public boolean hasNext() { return first.hasNext() || second.hasNext(); }
-            @Override public T next() { return first.hasNext() ? first.next() : second.next(); }
+            @Override
+            public boolean hasNext() {
+                return first.hasNext() || second.hasNext();
+            }
+
+            @Override
+            public T next() {
+                return first.hasNext() ? first.next() : second.next();
+            }
         };
     }
 
@@ -199,6 +205,7 @@ public class RecipeMap {
     public boolean hasDynamicRecipes() {
         return dynamicRecipes != null || addonDynamicRecipes.length != 0 || contextRecipes != null;
     }
+
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final Map<String, RecipeMap> RECIPE_MAPS_INTERNAL = new LinkedHashMap<>();
@@ -227,12 +234,14 @@ public class RecipeMap {
 
     /** Zero-length stack arrays (GT6 {@code CS.ZL_IS} and {@code CS.ZL_FS}). */
     public static final ItemStack[] ZL_IS = new ItemStack[0];
-    public static final FluidStack[] ZL_FS = new FluidStack[0];
+
+    public static final FluidAmount[] ZL_FS = new FluidAmount[0];
 
     // ── Slot / tank counts (set by constructor, immutable) ──────────────
     public final int itemInputSlots, itemOutputSlots;
     /** Dedicated potion input slots; {@link MachineInventory} keeps them beside the item slots. */
     public final int potionInputSlots;
+
     public final int fluidInputTanks, fluidOutputTanks;
     public final int minimumItemInputs, minimumFluidInputs, minimumInputs;
 
@@ -251,6 +260,7 @@ public class RecipeMap {
     private long nextRegistrationOrder;
     /** Index: input {@link Item} -> recipes using it as an input. */
     public final Map<Item, Collection<Recipe>> recipesByInputItem = new HashMap<>();
+
     public final Map<String, Collection<Recipe>> recipesByInputFluid = new HashMap<>();
 
     /** Minimum tank size per fluid key, populated when recipes are added. */
@@ -269,6 +279,7 @@ public class RecipeMap {
     public long powerMultiplier = 1;
     /** Original NEI eligibility and caption flags; recipe lookup/storage remain independent. */
     public final boolean viewerAllowed, showVoltageAmperage;
+
     public final boolean requiresOutputs;
     public final boolean combinePower;
     public final boolean bucketSizedFluidInputs;
@@ -308,8 +319,11 @@ public class RecipeMap {
         lookupTable = new RecipeLookupTable(new HashSet<>(), internalName);
         recipeRows = lookupTable;
         directFuelConverter = switch (internalName) {
-            case "gt.recipe.fuels.burn", "gt.recipe.fuels.gas", "gt.recipe.fuels.fluidbed",
-                    "gt.recipe.fuels.engine", "gt.recipe.fuels.hot" -> true;
+            case "gt.recipe.fuels.burn",
+                    "gt.recipe.fuels.gas",
+                    "gt.recipe.fuels.fluidbed",
+                    "gt.recipe.fuels.engine",
+                    "gt.recipe.fuels.hot" -> true;
             default -> false;
         };
         collisionIndex = new RecipeCollisionIndex(this, lookupTable, internalName.startsWith("gt.recipe.anvil"));
@@ -354,8 +368,7 @@ public class RecipeMap {
 
     /** Drops {@code map} from the registry when it is the map stored under its name. */
     public static void unregister(RecipeMap map) {
-        if (map != null && RECIPE_MAPS_INTERNAL.remove(map.internalName, map))
-            RECIPE_MAP_LIST_INTERNAL.remove(map);
+        if (map != null && RECIPE_MAPS_INTERNAL.remove(map.internalName, map)) RECIPE_MAP_LIST_INTERNAL.remove(map);
     }
 
     /** Puts a previously unregistered map back. */
@@ -367,7 +380,9 @@ public class RecipeMap {
     }
 
     @Override
-    public String toString() { return internalName; }
+    public String toString() {
+        return internalName;
+    }
 
     // ── Recipe registration ──────────────────────────────────────────────
 
@@ -497,12 +512,35 @@ public class RecipeMap {
             if (logErrors) LOGGER.error("[{}] Recipe has no Inputs!", internalName);
             invalid = true;
         } else {
-            if (requiresOutputs && recipe.itemOutputs.length + recipe.fluidOutputs.length <= 0) {if (logErrors) LOGGER.error("[{}] Recipe has no Outputs!", internalName); invalid = true;}
-            if (recipe.itemInputs.length      < minimumItemInputs)  {if (logErrors) LOGGER.error("[{}] Recipe has less than the minimal amount of Input ItemStacks!", internalName); invalid = true;}
-            if (recipe.fluidInputs.length < minimumFluidInputs) {if (logErrors) LOGGER.error("[{}] Recipe has less than the minimal amount of Input FluidStacks!", internalName); invalid = true;}
-            if (recipe.itemInputs.length + recipe.fluidInputs.length < minimumInputs) {if (logErrors) LOGGER.error("[{}] Recipe has less than the minimal amount of general Inputs!", internalName); invalid = true;}
-            if (recipe.itemInputs.length      > itemInputSlots + potionInputSlots) {if (logErrors) LOGGER.error("[{}] Recipe has more than the maximum amount of Input ItemStacks!", internalName); invalid = true;}
-            if (recipe.fluidInputs.length > fluidInputTanks)    {if (logErrors) LOGGER.error("[{}] Recipe has more than the maximum amount of Input FluidStacks!", internalName); invalid = true;}
+            if (requiresOutputs && recipe.itemOutputs.length + recipe.fluidOutputs.length <= 0) {
+                if (logErrors) LOGGER.error("[{}] Recipe has no Outputs!", internalName);
+                invalid = true;
+            }
+            if (recipe.itemInputs.length < minimumItemInputs) {
+                if (logErrors)
+                    LOGGER.error("[{}] Recipe has less than the minimal amount of Input ItemStacks!", internalName);
+                invalid = true;
+            }
+            if (recipe.fluidInputs.length < minimumFluidInputs) {
+                if (logErrors)
+                    LOGGER.error("[{}] Recipe has less than the minimal amount of Input FluidStacks!", internalName);
+                invalid = true;
+            }
+            if (recipe.itemInputs.length + recipe.fluidInputs.length < minimumInputs) {
+                if (logErrors)
+                    LOGGER.error("[{}] Recipe has less than the minimal amount of general Inputs!", internalName);
+                invalid = true;
+            }
+            if (recipe.itemInputs.length > itemInputSlots + potionInputSlots) {
+                if (logErrors)
+                    LOGGER.error("[{}] Recipe has more than the maximum amount of Input ItemStacks!", internalName);
+                invalid = true;
+            }
+            if (recipe.fluidInputs.length > fluidInputTanks) {
+                if (logErrors)
+                    LOGGER.error("[{}] Recipe has more than the maximum amount of Input FluidStacks!", internalName);
+                invalid = true;
+            }
         }
         return !invalid;
     }
@@ -516,8 +554,8 @@ public class RecipeMap {
         return RecipeCollisionIndex.conditionsEqual(a, b);
     }
 
-    static String fluidKey(FluidStack f) {
-        return f.getFluid().builtInRegistryHolder().key().location().toString();
+    static String fluidKey(FluidAmount f) {
+        return f.fluid().builtInRegistryHolder().key().location().toString();
     }
 
     /** These builtin converters still interpret fluid input amounts directly, not as presence gates. */
@@ -529,7 +567,9 @@ public class RecipeMap {
     public synchronized Recipe add(Recipe recipe) {
         if (recipe == null) return null;
         if (!supportsFluidPresence(recipe)) {
-            LOGGER.error("[{}] Presence-only fluid inputs are unsupported by this map's direct fuel converters; recipe rejected", internalName);
+            LOGGER.error(
+                    "[{}] Presence-only fluid inputs are unsupported by this map's direct fuel converters; recipe rejected",
+                    internalName);
             return null;
         }
         boolean inserted = recipeRows.add(recipe);
@@ -543,28 +583,37 @@ public class RecipeMap {
         // Index by input items
         for (ItemStack in : recipe.itemInputs) {
             if (empty(in)) continue;
-            recipesByInputItem.computeIfAbsent(in.getItem(), k -> new HashSet<>()).add(recipe);
+            recipesByInputItem
+                    .computeIfAbsent(in.getItem(), k -> new HashSet<>())
+                    .add(recipe);
             for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(in))
-                recipesByInputItem.computeIfAbsent(color.getItem(), k -> new HashSet<>()).add(recipe);
+                recipesByInputItem
+                        .computeIfAbsent(color.getItem(), k -> new HashSet<>())
+                        .add(recipe);
         }
         // Index by input fluids; a 0 mB catalyst still needs the fluid present.
-        for (FluidStack f : recipe.fluidInputs) {
-            if (f == null || f.getFluid() == Fluids.EMPTY) continue;
+        for (FluidAmount f : recipe.fluidInputs) {
+            if (f == null || f.fluid() == Fluids.EMPTY) continue;
             String fKey = fluidKey(f);
             recipesByInputFluid.computeIfAbsent(fKey, k -> new HashSet<>()).add(recipe);
-            minimumInputTankSizes.merge(fKey, (long) Math.max(1, f.getAmount()), Math::max);
-            maxFluidInputSize = Math.max(maxFluidInputSize, f.getAmount());
+            minimumInputTankSizes.merge(fKey, Math.max(1L, f.amount()), Math::max);
+            maxFluidInputSize = Math.max(maxFluidInputSize, f.amountInt());
         }
-        for (FluidStack f : recipe.fluidOutputs) {
-            if (f != null) maxFluidOutputSize = Math.max(maxFluidOutputSize, f.getAmount());
+        for (FluidAmount f : recipe.fluidOutputs) {
+            if (f != null) maxFluidOutputSize = Math.max(maxFluidOutputSize, f.amountInt());
         }
         return recipe;
     }
 
     private List<Recipe> baseline;
 
-    public boolean hasBaseline() { return baseline != null; }
-    public int baselineSize() { return baseline == null ? 0 : baseline.size(); }
+    public boolean hasBaseline() {
+        return baseline != null;
+    }
+
+    public int baselineSize() {
+        return baseline == null ? 0 : baseline.size();
+    }
 
     /** The first capture is kept. Rows in {@code exclude} are rebuilt from tags after every restore. */
     public synchronized void captureBaseline(Set<Recipe> exclude) {
@@ -585,10 +634,11 @@ public class RecipeMap {
         var present = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
         present.addAll(recipeRows);
         int restored = 0;
-        for (var recipe : baseline) if (present.add(recipe)) {
-            add(recipe);
-            restored++;
-        }
+        for (var recipe : baseline)
+            if (present.add(recipe)) {
+                add(recipe);
+                restored++;
+            }
         return drop.size() + restored;
     }
 
@@ -635,9 +685,9 @@ public class RecipeMap {
             for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.ingredientAlternatives(in))
                 removeItemIndex(color.getItem(), recipe);
         }
-        for (FluidStack fluid : recipe.fluidInputs) {
+        for (FluidAmount fluid : recipe.fluidInputs) {
             // add() indexes every non-empty fluid, amount 0 included; the removal must mirror it.
-            if (fluid == null || fluid.getFluid() == Fluids.EMPTY) continue;
+            if (fluid == null || fluid.fluid() == Fluids.EMPTY) continue;
             String key = fluidKey(fluid);
             var pool = recipesByInputFluid.get(key);
             if (pool == null) continue;
@@ -660,8 +710,7 @@ public class RecipeMap {
         var removed = new ArrayList<Recipe>();
         for (Recipe recipe : recipesByInputItem.getOrDefault(input.getItem(), List.of()))
             if (!recipe.hasGroupedInputs()) removed.add(recipe);
-        for (Recipe recipe : lookupTable.grouped())
-            if (matchesRemovalInput(recipe, input)) removed.add(recipe);
+        for (Recipe recipe : lookupTable.grouped()) if (matchesRemovalInput(recipe, input)) removed.add(recipe);
         if (removed.isEmpty()) return false;
         removeAll(removed);
         return true;
@@ -704,18 +753,21 @@ public class RecipeMap {
      */
     public void captureAdditions(List<Recipe> out, Runnable body) {
         var capture = new AdditionCapture();
-        synchronized (this) { additionCaptures.add(capture); }
+        synchronized (this) {
+            additionCaptures.add(capture);
+        }
         boolean completed = false;
         try {
             body.run();
             completed = true;
         } finally {
-            synchronized (this) { additionCaptures.remove(capture); }
+            synchronized (this) {
+                additionCaptures.remove(capture);
+            }
             out.clear();
             if (completed) {
                 var seen = Collections.newSetFromMap(new IdentityHashMap<Recipe, Boolean>());
-                for (Recipe recipe : capture.rows)
-                    if (seen.add(recipe) && recipeRows.contains(recipe)) out.add(recipe);
+                for (Recipe recipe : capture.rows) if (seen.add(recipe) && recipeRows.contains(recipe)) out.add(recipe);
             }
         }
     }
@@ -724,20 +776,32 @@ public class RecipeMap {
 
     /** Find the first recipe matching the given inputs. Returns null if none matches. */
     @javax.annotation.Nullable
-    public Recipe findRecipe(Iterable<ItemStack> items, Iterable<FluidStack> fluids,
-                             boolean needsOutputs, int inputSlotCount, int outputSlotCount) {
+    public Recipe findRecipe(
+            Iterable<ItemStack> items,
+            Iterable<FluidAmount> fluids,
+            boolean needsOutputs,
+            int inputSlotCount,
+            int outputSlotCount) {
         return findRecipe(items, fluids, needsOutputs, inputSlotCount, outputSlotCount, null, null, ItemStack.EMPTY);
     }
 
     @javax.annotation.Nullable
-    public Recipe findRecipe(Iterable<ItemStack> items, Iterable<FluidStack> fluids,
-            boolean needsOutputs, int inputSlotCount, int outputSlotCount,
-            net.minecraft.world.level.Level level, net.minecraft.world.level.block.entity.BlockEntity machine,
+    public Recipe findRecipe(
+            Iterable<ItemStack> items,
+            Iterable<FluidAmount> fluids,
+            boolean needsOutputs,
+            int inputSlotCount,
+            int outputSlotCount,
+            net.minecraft.world.level.Level level,
+            net.minecraft.world.level.block.entity.BlockEntity machine,
             ItemStack special) {
         var inputItems = new ArrayList<ItemStack>();
-        for (var item : items) { if (inputItems.size() >= inputSlotCount) break; inputItems.add(item); }
-        var inputFluids = new ArrayList<FluidStack>();
-        for (var fluid : fluids) inputFluids.add(fluid == null ? FluidStack.EMPTY : fluid);
+        for (var item : items) {
+            if (inputItems.size() >= inputSlotCount) break;
+            inputItems.add(item);
+        }
+        var inputFluids = new ArrayList<FluidAmount>();
+        for (var fluid : fluids) inputFluids.add(fluid == null ? FluidAmount.EMPTY : fluid);
         var matcher = new RecipeInputs.Matcher(inputItems, inputFluids);
         boolean emptyOutputs = !needsOutputs || allOutputSlotsEmpty(items, inputSlotCount, outputSlotCount);
         Recipe best = findStaticRecipe(inputItems, inputFluids, matcher, emptyOutputs, row -> true);
@@ -750,8 +814,12 @@ public class RecipeMap {
         }
         if (contextRecipes != null && level != null) {
             Recipe dynamic = contextRecipes.find(level, machine, special, inputItems, inputFluids);
-            if (dynamic != null && dynamic.enabled && !dynamic.fakeRecipe && supportsFluidPresence(dynamic)
-                    && (!needsOutputs || !dynamic.needsEmptyOutput
+            if (dynamic != null
+                    && dynamic.enabled
+                    && !dynamic.fakeRecipe
+                    && supportsFluidPresence(dynamic)
+                    && (!needsOutputs
+                            || !dynamic.needsEmptyOutput
                             || allOutputSlotsEmpty(items, inputSlotCount, outputSlotCount))
                     && matcher.matches(dynamic, 1)) return dynamic;
         }
@@ -760,13 +828,17 @@ public class RecipeMap {
 
     /** Selects a registered row for a device that checks its own power and output limits. */
     @javax.annotation.Nullable
-    public Recipe findStaticRecipe(List<ItemStack> items, List<FluidStack> fluids, Predicate<Recipe> canRun) {
+    public Recipe findStaticRecipe(List<ItemStack> items, List<FluidAmount> fluids, Predicate<Recipe> canRun) {
         return findStaticRecipe(items, fluids, new RecipeInputs.Matcher(items, fluids), true, canRun);
     }
 
     @javax.annotation.Nullable
-    private Recipe findStaticRecipe(List<ItemStack> items, List<FluidStack> fluids, RecipeInputs.Matcher matcher,
-                                    boolean emptyOutputs, Predicate<Recipe> canRun) {
+    private Recipe findStaticRecipe(
+            List<ItemStack> items,
+            List<FluidAmount> fluids,
+            RecipeInputs.Matcher matcher,
+            boolean emptyOutputs,
+            Predicate<Recipe> canRun) {
         var candidates = lookupTable.candidates(items, fluids);
         Recipe exact = bestStaticMatch(candidates.exact(), matcher, items, emptyOutputs, canRun);
         if (exact != null) return exact;
@@ -779,8 +851,12 @@ public class RecipeMap {
      * fake, presence-incompatible or non-matching row never shadows a usable variant.
      */
     @javax.annotation.Nullable
-    private Recipe bestStaticMatch(List<Recipe> stage, RecipeInputs.Matcher matcher, List<ItemStack> inputs,
-                                   boolean emptyOutputs, Predicate<Recipe> canRun) {
+    private Recipe bestStaticMatch(
+            List<Recipe> stage,
+            RecipeInputs.Matcher matcher,
+            List<ItemStack> inputs,
+            boolean emptyOutputs,
+            Predicate<Recipe> canRun) {
         if (stage.isEmpty()) return null;
         // Explicit priority first; equal priorities keep the row published first. The matcher then
         // runs in that order and the first usable row answers, so ordinary content (one priority
@@ -829,8 +905,11 @@ public class RecipeMap {
      * must expose.
      */
     @javax.annotation.Nullable
-    private Recipe firstMatchingDynamicRecipe(RecipeInputs.Matcher matcher, List<ItemStack> inputItems,
-                                              List<FluidStack> inputFluids, boolean emptyOutputs) {
+    private Recipe firstMatchingDynamicRecipe(
+            RecipeInputs.Matcher matcher,
+            List<ItemStack> inputItems,
+            List<FluidAmount> inputFluids,
+            boolean emptyOutputs) {
         if (dynamicRecipes != null) {
             Recipe recipe = dynamicRecipes.find(inputItems, inputFluids);
             if (usableRecipe(recipe, matcher, emptyOutputs)) return recipe;
@@ -843,7 +922,10 @@ public class RecipeMap {
     }
 
     private boolean usableRecipe(Recipe recipe, RecipeInputs.Matcher matcher, boolean emptyOutputs) {
-        return recipe != null && recipe.enabled && !recipe.fakeRecipe && supportsFluidPresence(recipe)
+        return recipe != null
+                && recipe.enabled
+                && !recipe.fakeRecipe
+                && supportsFluidPresence(recipe)
                 && (!recipe.needsEmptyOutput || emptyOutputs)
                 && matcher.matches(recipe, 1);
     }
@@ -851,7 +933,11 @@ public class RecipeMap {
     static boolean exactItems(Recipe recipe, List<ItemStack> inputs) {
         for (int input = 0; input < recipe.itemInputs.length; input++) {
             boolean found = false;
-            for (var available : inputs) if (recipe.acceptsItemIdentity(input, available)) { found = true; break; }
+            for (var available : inputs)
+                if (recipe.acceptsItemIdentity(input, available)) {
+                    found = true;
+                    break;
+                }
             if (!found) return false;
         }
         return true;
@@ -870,13 +956,19 @@ public class RecipeMap {
     }
 
     /** Whether any published row answers through a live item guard or predicate; unknown means true. */
-    public boolean hasLiveItemPredicates() { return lookupTable.hasLiveItemPredicates(); }
+    public boolean hasLiveItemPredicates() {
+        return lookupTable.hasLiveItemPredicates();
+    }
 
     /** Whether any published row is skipped while output slots are occupied; unknown means true. */
-    public boolean hasEmptyOutputRows() { return lookupTable.hasEmptyOutputRows(); }
+    public boolean hasEmptyOutputRows() {
+        return lookupTable.hasEmptyOutputRows();
+    }
 
     /** Increments on every lookup invalidation; caches keyed on recipe state must compare it. */
-    public long lookupRevision() { return lookupTable.revision(); }
+    public long lookupRevision() {
+        return lookupTable.revision();
+    }
 
     /** Builds the candidate index for every map at a registration or reload boundary. */
     public static void prebuildLookupIndexes() {
@@ -887,17 +979,21 @@ public class RecipeMap {
      * Ordered rows whose item inputs may accept {@code stack}. Callers must still apply their
      * original admission test to each row; the lookup only narrows the candidates.
      */
-    public List<Recipe> admissionCandidates(ItemStack stack) { return lookupTable.admissionCandidates(stack); }
+    public List<Recipe> admissionCandidates(ItemStack stack) {
+        return lookupTable.admissionCandidates(stack);
+    }
 
     /**
      * Ordered rows that declare {@code fluid} as an input, presence gates included. Callers must
      * still apply their original fluid test to each row; the index narrows candidates by fluid
      * identity only.
      */
-    public List<Recipe> fluidInputCandidates(FluidStack fluid) { return lookupTable.fluidInputCandidates(fluid); }
+    public List<Recipe> fluidInputCandidates(FluidAmount fluid) {
+        return lookupTable.fluidInputCandidates(fluid);
+    }
 
     @javax.annotation.Nullable
-    private Recipe firstDynamicRecipe(List<ItemStack> inputItems, List<FluidStack> inputFluids) {
+    private Recipe firstDynamicRecipe(List<ItemStack> inputItems, List<FluidAmount> inputFluids) {
         if (dynamicRecipes != null) {
             Recipe recipe = dynamicRecipes.find(inputItems, inputFluids);
             if (recipe != null && supportsFluidPresence(recipe)) return recipe;
@@ -927,7 +1023,9 @@ public class RecipeMap {
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
         if (fluid == Fluids.EMPTY) return 0L;
         long base = Math.max(lookupTable.minTankSize(fluid), MaterialUnitRecipeIndex.minTankSize(this, fluid));
-        return dynamicFluidTankSize == null ? base : Math.max(base, dynamicFluidTankSize.applyAsLong(new FluidStack(fluid, 1)));
+        return dynamicFluidTankSize == null
+                ? base
+                : Math.max(base, dynamicFluidTankSize.applyAsLong(FluidAmount.of(fluid, 1)));
     }
 
     /** Whether any registered recipe, including a rule family's generated row, accepts the item. */
@@ -951,9 +1049,15 @@ public class RecipeMap {
 
     private static boolean containsInput(Recipe recipe, ItemStack stack, boolean indexed) {
         if (!recipe.enabled || recipe.fakeRecipe) return false;
-        if (indexed && !recipe.hasGroupedInputs() && !recipe.hasSameItemInputPredicates() && !recipe.hasItemInputGuards()) return true;
+        if (indexed
+                && !recipe.hasGroupedInputs()
+                && !recipe.hasSameItemInputPredicates()
+                && !recipe.hasItemInputGuards()) return true;
         for (int input = 0; input < recipe.itemInputs.length; input++) {
-            if (recipe.hasGroupedInputs() || recipe.hasSameItemInputPredicate(input) || recipe.hasItemInputGuard(input) || !indexed) {
+            if (recipe.hasGroupedInputs()
+                    || recipe.hasSameItemInputPredicate(input)
+                    || recipe.hasItemInputGuard(input)
+                    || !indexed) {
                 if (recipe.matchesItemInput(input, stack)) return true;
             } else if (indexedItemMatches(recipe.itemInputs[input], stack.getItem())) return true;
         }
@@ -970,7 +1074,7 @@ public class RecipeMap {
     }
 
     /** Whether any registered recipe accepts the given fluid as input. */
-    public boolean containsInput(FluidStack fluid) {
+    public boolean containsInput(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return false;
         if (dynamicFluidTankSize != null && dynamicFluidTankSize.applyAsLong(fluid) > 0) return true;
         if (MaterialUnitRecipeIndex.acceptsFluid(this, fluid)) return true;
@@ -979,15 +1083,14 @@ public class RecipeMap {
         return lookupTable.grouped().stream().anyMatch(r -> acceptsFluid(r, fluid));
     }
 
-    private static boolean acceptsFluid(Recipe recipe, FluidStack fluid) {
+    private static boolean acceptsFluid(Recipe recipe, FluidAmount fluid) {
         if (!recipe.enabled || recipe.fakeRecipe) return false;
-        for (int i = 0; i < recipe.fluidInputs.length; i++)
-            if (recipe.matchesFluidInput(i, fluid)) return true;
+        for (int i = 0; i < recipe.fluidInputs.length; i++) if (recipe.matchesFluidInput(i, fluid)) return true;
         return false;
     }
 
     /** Concrete index plus grouped rows, without materializing a recipe for each member. */
-    public Collection<Recipe> recipesForFluid(FluidStack fluid) {
+    public Collection<Recipe> recipesForFluid(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return List.of();
         var rows = new LinkedHashSet<Recipe>();
         for (var recipe : recipesByInputFluid.getOrDefault(fluidKey(fluid), List.of()))

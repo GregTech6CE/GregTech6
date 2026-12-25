@@ -41,6 +41,10 @@ public final class FluidDisplayBinding {
      * carrier keeps that item; everything else (vanilla water/lava and third-party fluids) falls
      * back to the generic carrier so a foreign fluid never borrows an unrelated GT fluid item.
      */
+    public static ItemStack display(FluidAmount fluid, @Nullable HolderLookup.Provider lookup) {
+        return display(FluidCompat.toNative(fluid), lookup);
+    }
+
     public static ItemStack display(FluidStack fluid, @Nullable HolderLookup.Provider lookup) {
         if (fluid.isEmpty()) return ItemStack.EMPTY;
         Tag encoded = NbtCompat.saveFluidOrNull(fluid, lookup);

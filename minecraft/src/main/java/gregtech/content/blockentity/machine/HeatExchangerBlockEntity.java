@@ -149,7 +149,7 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity implemen
     @Override public int getTanks() { return 2; }
     @Override public FluidStack getFluidInTank(int tank) { return tank == 0 ? hot.getFluid().copy() : tank == 1 ? cold.getFluid().copy() : FluidStack.EMPTY; }
     @Override public int getTankCapacity(int tank) { return tank == 0 ? hot.getCapacity() : tank == 1 ? cold.getCapacity() : 0; }
-    @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && FuelRecipeMaps.Hot.containsInput(stack); }
+    @Override public boolean isFluidValid(int tank, FluidStack stack) { return tank == 0 && FuelRecipeMaps.Hot.containsInput(gregtech.engine.fluid.FluidCompat.fromNative(stack)); }
     @Override public int fill(FluidStack stack, FluidAction action) { return isFluidValid(0, stack) ? hot.fill(stack, action) : 0; }
     @Override public FluidStack drain(FluidStack stack, FluidAction action) { return cold.drain(stack, action); }
     @Override public FluidStack drain(int amount, FluidAction action) { return cold.drain(amount, action); }

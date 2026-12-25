@@ -2,6 +2,7 @@ package gregtech.engine.recipe;
 
 import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import java.util.*;
@@ -9,24 +10,23 @@ import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** A compact material rule. Only the requested physical batch is instantiated, never the form matrix. */
 public final class MaterialUnitRecipe {
     private record Source(ItemStack stack, long units, Predicate<ItemStack> guard, long ticks, int fluidAmount) {}
+
     private static final Predicate<ItemStack> UNRESTRICTED = ignored -> true;
     private Map<Item, Source> sources = new LinkedHashMap<>();
 
     /** Bootstrap-scoped interning; only immutable proofs with identical eligibility are shared. */
     public static final class SourcePool {
         private record Key(Item item, int count, long units, Predicate<ItemStack> guard, long ticks, int fluidAmount) {}
+
         private record Shared(Map<Item, Source> sources, List<ItemStack> stacks) {}
+
         private final Map<Key, Source> values = new HashMap<>();
         private final Map<Set<Key>, Shared> sets = new HashMap<>();
+
         private Shared share(Map<Item, Source> source) {
             var keys = new HashSet<Key>();
             for (var entry : source.entrySet()) {
@@ -34,8 +34,15 @@ public final class MaterialUnitRecipe {
                 // Stack data is part of a proof and must not be discarded by an identity-only pool.
                 if (!ItemStack.matches(value.stack.copyWithCount(1), new ItemStack(entry.getKey())))
                     return freeze(source);
-                var key = new Key(entry.getKey(), value.stack.getCount(), value.units, value.guard, value.ticks, value.fluidAmount);
-                keys.add(key); values.putIfAbsent(key, value);
+                var key = new Key(
+                        entry.getKey(),
+                        value.stack.getCount(),
+                        value.units,
+                        value.guard,
+                        value.ticks,
+                        value.fluidAmount);
+                keys.add(key);
+                values.putIfAbsent(key, value);
             }
             return sets.computeIfAbsent(Set.copyOf(keys), ignored -> {
                 var canonical = new LinkedHashMap<Item, Source>();
@@ -43,6 +50,7 @@ public final class MaterialUnitRecipe {
                 return freeze(canonical);
             });
         }
+
         private static Shared freeze(Map<Item, Source> source) {
             var frozen = Collections.unmodifiableMap(new LinkedHashMap<>(source));
             // A viewer lists eligible identities. Quantities belong to the resolved batch.
@@ -54,6 +62,7 @@ public final class MaterialUnitRecipe {
             return new Shared(frozen, List.copyOf(members));
         }
     }
+
     public final Recipe template;
     public final GTMaterial material;
     public final int inputIndex;
@@ -62,11 +71,18 @@ public final class MaterialUnitRecipe {
     private RecipeMap owner;
 
     public MaterialUnitRecipe(Recipe template, int inputIndex, GTMaterial material, long units, Rounding rounding) {
-        if (template == null || material == null || units <= 0 || rounding == null
-                || inputIndex < 0 || inputIndex >= template.itemInputs.length || template.isCatalystInput(inputIndex))
-            throw new IllegalArgumentException("Material unit recipe");
-        this.template = template; this.inputIndex = inputIndex;
-        this.material = material.resolve(); this.units = units; this.rounding = rounding;
+        if (template == null
+                || material == null
+                || units <= 0
+                || rounding == null
+                || inputIndex < 0
+                || inputIndex >= template.itemInputs.length
+                || template.isCatalystInput(inputIndex)) throw new IllegalArgumentException("Material unit recipe");
+        this.template = template;
+        this.inputIndex = inputIndex;
+        this.material = material.resolve();
+        this.units = units;
+        this.rounding = rounding;
     }
 
     public MaterialUnitRecipe source(ItemStack stack, long weight) {
@@ -74,16 +90,21 @@ public final class MaterialUnitRecipe {
     }
 
     /** Existing thermal proofs and batch timings survive compression instead of broadening eligibility. */
-    public MaterialUnitRecipe source(ItemStack stack, long weight, Predicate<ItemStack> guard, long ticks, int fluidAmount) {
+    public MaterialUnitRecipe source(
+            ItemStack stack, long weight, Predicate<ItemStack> guard, long ticks, int fluidAmount) {
         if (stack.isEmpty() || weight <= 0 || guard == null) throw new IllegalArgumentException("Material source");
         if (owner != null) throw new IllegalStateException("Configure sources before publishing");
         sources.putIfAbsent(stack.getItem(), new Source(stack.copy(), weight, guard, ticks, fluidAmount));
         return this;
     }
 
-    public Recipe publish(RecipeMap map) { return publish(map, null); }
+    public Recipe publish(RecipeMap map) {
+        return publish(map, null);
+    }
+
     public Recipe publish(RecipeMap map, SourcePool pool) {
-        if (owner != null || sources.isEmpty()) throw new IllegalStateException("Empty or already published material rule");
+        if (owner != null || sources.isEmpty())
+            throw new IllegalStateException("Empty or already published material rule");
         owner = map;
         var shared = pool == null ? SourcePool.freeze(sources) : pool.share(sources);
         sources = shared.sources;
@@ -103,15 +124,18 @@ public final class MaterialUnitRecipe {
         owner = null;
     }
 
-    boolean active() { return owner != null && template.enabled && owner.recipeRows.contains(template); }
+    boolean active() {
+        return owner != null && template.enabled && owner.recipeRows.contains(template);
+    }
 
-    Set<Item> sourceItems() { return sources.keySet(); }
+    Set<Item> sourceItems() {
+        return sources.keySet();
+    }
 
     private Source source(ItemStack stack) {
         Source direct = sources.get(stack.getItem());
         if (direct != null) return direct;
-        for (Source source : sources.values())
-            if (MaterialEquivalence.matches(source.stack, stack)) return source;
+        for (Source source : sources.values()) if (MaterialEquivalence.matches(source.stack, stack)) return source;
         return null;
     }
 
@@ -131,23 +155,31 @@ public final class MaterialUnitRecipe {
         try {
             var quantities = new ArrayList<Long>();
             for (var output : template.itemOutputs) if (!output.isEmpty()) quantities.add((long) output.getCount());
-            for (var output : template.fluidOutputs) if (!output.isEmpty()) quantities.add((long) output.getAmount());
+            for (var output : template.fluidOutputs) if (!output.isEmpty()) quantities.add(output.amount());
             for (int i = 0; i < template.itemInputs.length; i++)
-                if (i != inputIndex && !template.isCatalystInput(i)) quantities.add((long) template.itemInputs[i].getCount());
+                if (i != inputIndex && !template.isCatalystInput(i))
+                    quantities.add((long) template.itemInputs[i].getCount());
             for (int i = 0; i < template.fluidInputs.length; i++)
-                if (!template.isCatalystFluidInput(i) && !template.isPresenceFluidInput(i)) quantities.add((long) template.fluidInputs[i].getAmount());
+                if (!template.isCatalystFluidInput(i) && !template.isPresenceFluidInput(i))
+                    quantities.add(template.fluidInputs[i].amount());
             MaterialUnitBatch batch = rounding == Rounding.WHOLE_OUTPUTS
                     ? MaterialUnitBatch.wholeOutputs(source.units, units)
-                    : MaterialUnitBatch.exactRatio(source.units, units, quantities.stream().mapToLong(Long::longValue).toArray());
+                    : MaterialUnitBatch.exactRatio(
+                            source.units,
+                            units,
+                            quantities.stream().mapToLong(Long::longValue).toArray());
             if (batch == null) return null;
             // A reviewed thermal input can keep its original batch and rounded duration exactly.
             boolean thermal = source.fluidAmount > 0;
             var inputs = new ItemStack[template.itemInputs.length];
             for (int i = 0; i < inputs.length; i++) {
                 var original = template.itemInputs[i];
-                inputs[i] = i == inputIndex ? offered.copyWithCount(thermal ? source.stack.getCount() : batch.inputCount())
-                        : original.copyWithCount(template.isCatalystInput(i) ? original.getCount()
-                        : Math.toIntExact(batch.scale(original.getCount(), false)));
+                inputs[i] = i == inputIndex
+                        ? offered.copyWithCount(thermal ? source.stack.getCount() : batch.inputCount())
+                        : original.copyWithCount(
+                                template.isCatalystInput(i)
+                                        ? original.getCount()
+                                        : Math.toIntExact(batch.scale(original.getCount(), false)));
             }
             var outputs = new ArrayList<ItemStack>();
             var chances = new ArrayList<Long>();
@@ -157,29 +189,40 @@ public final class MaterialUnitRecipe {
                 if (count > 128) return null;
                 while (count > 0) {
                     int part = (int) Math.min(original.getMaxStackSize(), count);
-                    outputs.add(original.copyWithCount(part)); chances.add((long) template.getOutputChance(i)); count -= part;
+                    outputs.add(original.copyWithCount(part));
+                    chances.add((long) template.getOutputChance(i));
+                    count -= part;
                 }
             }
             if (outputs.size() > owner.itemOutputSlots) return null;
-            var fluidInputs = new FluidStack[template.fluidInputs.length];
+            var fluidInputs = new FluidAmount[template.fluidInputs.length];
             for (int i = 0; i < fluidInputs.length; i++) {
-                fluidInputs[i] = template.fluidInputs[i].copy();
+                fluidInputs[i] = template.fluidInputs[i];
                 if (!template.isCatalystFluidInput(i) && !template.isPresenceFluidInput(i))
-                    fluidInputs[i].setAmount(Math.toIntExact(batch.scale(fluidInputs[i].getAmount(), false)));
+                    fluidInputs[i] =
+                            fluidInputs[i].withAmount(Math.toIntExact(batch.scale(fluidInputs[i].amount(), false)));
             }
-            var fluidOutputs = new FluidStack[template.fluidOutputs.length];
+            var fluidOutputs = new FluidAmount[template.fluidOutputs.length];
             for (int i = 0; i < fluidOutputs.length; i++) {
-                fluidOutputs[i] = template.fluidOutputs[i].copy();
-                fluidOutputs[i].setAmount(thermal ? source.fluidAmount
-                        : Math.toIntExact(batch.scale(fluidOutputs[i].getAmount(), false)));
+                fluidOutputs[i] = template.fluidOutputs[i].withAmount(
+                        thermal
+                                ? source.fluidAmount
+                                : Math.toIntExact(batch.scale(template.fluidOutputs[i].amount(), false)));
             }
             long ticks = thermal ? source.ticks : Math.max(1, batch.scale(template.durationTicks, true));
-            var result = new Recipe(inputs, outputs.toArray(ItemStack[]::new),
-                    chances.stream().mapToLong(Long::longValue).toArray(), fluidInputs, fluidOutputs,
-                    ticks, template.energyPerTick, template.specialValue)
+            var result = new Recipe(
+                            inputs,
+                            outputs.toArray(ItemStack[]::new),
+                            chances.stream().mapToLong(Long::longValue).toArray(),
+                            fluidInputs,
+                            fluidOutputs,
+                            ticks,
+                            template.energyPerTick,
+                            template.specialValue)
                     .withCatalystInputs(template.explicitCatalystInputs())
                     .withCatalystFluidInputs(template.explicitCatalystFluidInputs())
-                    .withPresenceFluidInputs(template.explicitPresenceFluidInputs()).withEmptyContainerInputs()
+                    .withPresenceFluidInputs(template.explicitPresenceFluidInputs())
+                    .withEmptyContainerInputs()
                     .withPriority(template.priority);
             if (!template.source.isEmpty()) result.withSource(template.source);
             result.recoveryOwnership = template.recoveryOwnership;
@@ -187,11 +230,14 @@ public final class MaterialUnitRecipe {
             result.exactItemInputs = template.exactItemInputs;
             result.needsEmptyOutput = template.needsEmptyOutput;
             result.materialRecovery = template.materialRecovery;
-            result.withItemInputGuard(inputIndex, stack -> active() && source.guard.test(stack)
-                    && RecipeInputs.matches(source.stack, stack));
+            result.withItemInputGuard(
+                    inputIndex,
+                    stack -> active() && source.guard.test(stack) && RecipeInputs.matches(source.stack, stack));
             for (int i = 0; i < inputs.length; i++) if (i != inputIndex) result.copyItemInputRules(template, i);
             template.fluidChoices().forEach(result::withFluidChoices);
             return result;
-        } catch (ArithmeticException tooLarge) { return null; }
+        } catch (ArithmeticException tooLarge) {
+            return null;
+        }
     }
 }

@@ -86,12 +86,12 @@ public final class GTFluidType {
         var facts = new Facts(useRegistryId ? id.toString() : registry, formula, owner, amount, advanced, physical, traits);
         var fuels = new ArrayList<Fuel>();
         if (!industrial) for (var map : FuelRecipeMaps.FUEL_MAP_LIST) {
-            var recipes = map.recipesForFluid(stack);
+            var recipes = map.recipesForFluid(gregtech.engine.fluid.FluidCompat.fromNative(stack));
             BigInteger maximum = BigInteger.ZERO;
             for (var recipe : recipes) {
                 if (!recipe.enabled || recipe.fluidInputs.length == 0 || recipe.fluidInputs[0] == null) continue;
                 maximum = maximum.max(OriginalFluidDisplayRules.fuelPower(recipe.energyPerTick, recipe.durationTicks,
-                        recipe.fluidInputs[0].getAmount()));
+                        recipe.fluidInputs[0].amountInt()));
             }
             if (maximum.signum() > 0) fuels.add(new Fuel(map.internalName, maximum));
         }

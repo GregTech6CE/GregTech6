@@ -26,7 +26,7 @@ public final class HotFluidFuelCycle {
         if (hot.isEmpty() || map == null) return idleResult;
         Recipe fuelRecipe = map.recipeRows.contains(lastRecipe) && matches(lastRecipe, hot) ? lastRecipe : null;
         if (fuelRecipe == null) {
-            var candidates = map.fluidInputCandidates(hot.getFluidLong());
+            var candidates = map.fluidInputCandidates(FluidCompat.fromNative(hot.getFluidLong()));
             Iterable<Recipe> rows = candidates != null ? candidates : map.recipeRows;
             for (var candidate : rows)
                 if (matches(candidate, hot)) {
@@ -41,12 +41,12 @@ public final class HotFluidFuelCycle {
                 return idleResult;
             }
         }
-        var output = fuelRecipe.fluidOutputs.length == 0 ? FluidStack.EMPTY : fuelRecipe.fluidOutputs[0];
+        var output = fuelRecipe.fluidOutputs.length == 0 ? FluidStack.EMPTY : FluidCompat.toNative(fuelRecipe.fluidOutputs[0]);
         if (!output.isEmpty() && !cold.isEmpty() && !StackCompat.sameFluid(cold.getFluidLong(), output)) return idleResult;
-        var plan = HeatExchangerRules.charge(hot.getAmount(), fuelRecipe.fluidInputs[0].getAmount(), cold.getAmount(),
+        var plan = HeatExchangerRules.charge(hot.getAmount(), fuelRecipe.fluidInputs[0].amountInt(), cold.getAmount(),
                 output.getAmount(), heat, settings.bufferTarget(), fuelRecipe.energyPerTick, fuelRecipe.durationTicks, settings.efficiency());
         if (plan == null) {
-            if (hot.getAmount() < fuelRecipe.fluidInputs[0].getAmount() && history == 0) hot.setEmpty();
+            if (hot.getAmount() < fuelRecipe.fluidInputs[0].amountInt() && history == 0) hot.setEmpty();
             return idleResult;
         }
         hot.remove(plan.inputUsed());
@@ -61,6 +61,6 @@ public final class HotFluidFuelCycle {
     private static boolean matchesFluid(Recipe recipe, FluidTankGT hot) {
         return recipe != null && recipe.enabled && !recipe.fakeRecipe && recipe.itemInputs.length == 0
                 && recipe.fluidInputs.length == 1 && !recipe.fluidInputs[0].isEmpty()
-                && recipe.matchesFluidInput(0, hot.getFluidLong());
+                && recipe.matchesFluidInput(0, FluidCompat.fromNative(hot.getFluidLong()));
     }
 }

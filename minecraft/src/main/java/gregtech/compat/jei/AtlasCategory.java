@@ -83,8 +83,8 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
         for (var stack : stacks) {
             var fluid = MaterialAtlas.displayedFluid(stack);
             if (!fluid.isEmpty()) {
-                inputs.addIngredient(JeiBridge.fluidStackType(), fluid);
-                if (outputs != null) outputs.addIngredient(JeiBridge.fluidStackType(), fluid);
+                JeiBridge.addFluidIngredient(inputs, fluid);
+                if (outputs != null) JeiBridge.addFluidIngredient(outputs, fluid);
             }
         }
     }
@@ -96,7 +96,7 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
         var role = uses ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
         var fluid = MaterialAtlas.displayedFluid(stack);
         if (fluid.isEmpty()) jei.getRecipesGui().show(factory.createFocus(role, ITEM_STACK, stack));
-        else jei.getRecipesGui().show(factory.createFocus(role, JeiBridge.fluidStackType(), fluid));
+        else jei.getRecipesGui().show(JeiBridge.createFluidFocus(factory, role, fluid));
     }
 
     private int panelHeight() {
@@ -143,9 +143,8 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
                 var client = net.minecraft.client.Minecraft.getInstance();
                 if (jei != null && !fluid.isEmpty()) {
                     var manager = jei.getIngredientManager();
-                    manager.createTypedIngredient(JeiBridge.fluidStackType(), fluid)
-                            .ifPresent(tooltip::setIngredient);
-                    tooltip.addAll(gregtech.client.gui.FluidSlotPresentation.viewerTooltip(fluid, fluid.getAmount()));
+                    JeiBridge.setFluidTooltipIngredient(manager, tooltip, fluid);
+                    tooltip.addAll(gregtech.client.gui.FluidSlotPresentation.viewerTooltip(fluid, fluid.amount()));
                 } else {
                     if (jei != null)
                         jei.getIngredientManager()

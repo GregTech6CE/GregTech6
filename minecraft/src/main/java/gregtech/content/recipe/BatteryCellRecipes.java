@@ -1,24 +1,18 @@
 package gregtech.content.recipe;
 
-import gregtech.content.recipe.BatteryCellRecipeRows.Fill;
-
-
-import gregtech.engine.recipe.Recipe;
 import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.recipe.BatteryCellRecipeRows.Fill;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.recipe.Recipe;
 import gregtech.platform.Mc;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * GT6's five filled battery cells: the empty cell is canned together with its electrolyte.
@@ -46,8 +40,6 @@ import java.util.List;
 public final class BatteryCellRecipes {
 
     /** GT6 empty cell -> filled cell plus the electrolyte its {@code FluidContainerData} carries. */
-
-
     private static final List<Fill> FILLS = BatteryCellRecipeRows.FILLS;
 
     private static final List<String> ENTRIES = new ArrayList<>();
@@ -56,7 +48,9 @@ public final class BatteryCellRecipes {
 
     private BatteryCellRecipes() {}
 
-    public static List<String> entries() { return Collections.unmodifiableList(ENTRIES); }
+    public static List<String> entries() {
+        return Collections.unmodifiableList(ENTRIES);
+    }
 
     public static int register() {
         if (registered) throw new IllegalStateException("Battery cell recipes registered twice");
@@ -65,29 +59,37 @@ public final class BatteryCellRecipes {
             ItemStack empty = item(fill.empty());
             ItemStack filled = item(fill.filled());
             if (empty.isEmpty() || filled.isEmpty()) continue;
-            FluidStack fluid = electrolyte(fill.fluid(), fill.mb());
-            if (fluid == null) continue;
+            FluidAmount fluid = electrolyte(fill.fluid(), fill.mb());
+            if (fluid == null || fluid.isEmpty()) continue;
             // RM - canning runs at 16 EU/t for 16 ticks
             Recipe recipe = MachineRecipeMaps.Canner.addRecipe(new Recipe(
-                    new ItemStack[]{empty.copy()}, new ItemStack[]{filled}, null,
-                    new FluidStack[]{fluid}, null, 16, 16, 0));
-            if (recipe != null) ENTRIES.add(fill.empty() + " + " + fluid.getAmount() + " mB "
-                    + fluid.getFluid().getFluidType().getDescriptionId() + " -> " + fill.filled());
+                    new ItemStack[] {empty.copy()},
+                    new ItemStack[] {filled},
+                    null,
+                    new FluidAmount[] {fluid},
+                    null,
+                    16,
+                    16,
+                    0));
+            if (recipe != null)
+                ENTRIES.add(fill.empty() + " + " + fluid.amount() + " mB " + FluidCompat.descriptionId(fluid.fluid())
+                        + " -> " + fill.filled());
         }
         Mc.logger().info("Registered {} GT6 battery cell filling recipes", ENTRIES.size());
         return ENTRIES.size();
     }
 
     /** The electrolyte's registered liquid phase, then gas if that is the material's sole phase. */
-    private static FluidStack electrolyte(String materialName, int mb) {
+    private static FluidAmount electrolyte(String materialName, int mb) {
         var material = gregtech.engine.material.GTMaterialRegistry.get(materialName);
         if (material == null || !material.resolve().isValid()) return null;
-        for (var phase : new gregtech.engine.recipe.chem.FluidPhase[]{
-                gregtech.engine.recipe.chem.FluidPhase.LIQUID,
-                gregtech.engine.recipe.chem.FluidPhase.GAS}) {
-            var binding = gregtech.engine.recipe.chem.MaterialFluidBinding
-                    .find(material.resolve().getName(), phase).orElse(null);
-            if (binding != null) return gregtech.content.registry.GTFluids.stack(binding.field(), mb);
+        for (var phase : new gregtech.engine.recipe.chem.FluidPhase[] {
+            gregtech.engine.recipe.chem.FluidPhase.LIQUID, gregtech.engine.recipe.chem.FluidPhase.GAS
+        }) {
+            var binding = gregtech.engine.recipe.chem.MaterialFluidBinding.find(
+                            material.resolve().getName(), phase)
+                    .orElse(null);
+            if (binding != null) return gregtech.content.registry.GTFluids.amount(binding.field(), mb);
         }
         return null;
     }

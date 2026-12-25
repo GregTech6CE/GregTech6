@@ -1,16 +1,10 @@
 package gregtech.engine.recipe;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
+import java.util.Arrays;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import java.util.Arrays;
 
 /** Builds normalized machine recipes from item and fluid stacks. */
 public final class RecipeBuilder {
@@ -18,8 +12,8 @@ public final class RecipeBuilder {
     private final long duration;
     private ItemStack[] itemInputs = RecipeMap.ZL_IS;
     private ItemStack[] itemOutputs = RecipeMap.ZL_IS;
-    private FluidStack[] fluidInputs = RecipeMap.ZL_FS;
-    private FluidStack[] fluidOutputs = RecipeMap.ZL_FS;
+    private FluidAmount[] fluidInputs = RecipeMap.ZL_FS;
+    private FluidAmount[] fluidOutputs = RecipeMap.ZL_FS;
     private long[] chances;
     private long specialValue;
     private boolean optimize;
@@ -43,12 +37,12 @@ public final class RecipeBuilder {
         return this;
     }
 
-    public RecipeBuilder fluidInputs(FluidStack... inputs) {
+    public RecipeBuilder fluidInputs(FluidAmount... inputs) {
         fluidInputs = inputs == null ? RecipeMap.ZL_FS : inputs;
         return this;
     }
 
-    public RecipeBuilder fluidOutputs(FluidStack... outputs) {
+    public RecipeBuilder fluidOutputs(FluidAmount... outputs) {
         fluidOutputs = outputs == null ? RecipeMap.ZL_FS : outputs;
         return this;
     }
@@ -90,16 +84,16 @@ public final class RecipeBuilder {
         ItemStack[] outputs = new ItemStack[outLen];
         for (int i = 0; i < outLen; i++) outputs[i] = empty(itemOutputs[i]) ? ItemStack.EMPTY : itemOutputs[i].copy();
         // Native zero-sized stacks have no usable identity. Presence gates use Recipe.withPresenceFluidInputs.
-        FluidStack[] normalizedFluidInputs = copyFluidInputs(fluidInputs);
-        FluidStack[] normalizedFluidOutputs = copyFluids(fluidOutputs);
+        FluidAmount[] normalizedFluidInputs = copyFluidInputs(fluidInputs);
+        FluidAmount[] normalizedFluidOutputs = copyFluids(fluidOutputs);
         // Fuel may produce energy alone (original Blaze hot fuel). Ordinary work still needs a product.
         if (inputs.length + normalizedFluidInputs.length <= 0) return new BuildResult(null, false);
         int realOutputs = normalizedFluidOutputs.length;
         for (ItemStack s : outputs) if (!empty(s)) realOutputs++;
         if (realOutputs <= 0 && energyPerTick >= 0) return new BuildResult(null, false);
         // Align chance array with output array.
-        long[] normalizedChances = chances == null || chances.length == 0
-                ? null : Arrays.copyOf(chances, outputs.length);
+        long[] normalizedChances =
+                chances == null || chances.length == 0 ? null : Arrays.copyOf(chances, outputs.length);
 
         if (optimize && (normalizedChances == null || allDefault(normalizedChances))) {
             long factor = Math.max(1, ticks / 16);
@@ -121,20 +115,43 @@ public final class RecipeBuilder {
             }
             for (ItemStack s : inputs) if (s.getCount() != 0) factor = Math.min(factor, s.getCount());
             for (ItemStack s : outputs) if (s.getCount() != 0) factor = Math.min(factor, s.getCount());
-            for (FluidStack f : normalizedFluidInputs) if (f.getAmount() != 0) factor = Math.min(factor, f.getAmount());
-            for (FluidStack f : normalizedFluidOutputs) if (f.getAmount() != 0) factor = Math.min(factor, f.getAmount());
+            for (FluidAmount f : normalizedFluidInputs) if (f.amount() != 0) factor = Math.min(factor, f.amount());
+            for (FluidAmount f : normalizedFluidOutputs) if (f.amount() != 0) factor = Math.min(factor, f.amount());
             // Divide the whole recipe by the largest evenly-dividing factor.
             for (; factor > 1; factor--) {
                 boolean dividesEvenly = true;
-                for (ItemStack s : inputs) if (s.getCount() % factor != 0) {dividesEvenly = false; break;}
-                if (dividesEvenly) for (ItemStack s : outputs) if (!s.isEmpty() && s.getCount() % factor != 0) {dividesEvenly = false; break;}
-                if (dividesEvenly) for (FluidStack f : normalizedFluidInputs) if (f.getAmount() % factor != 0) {dividesEvenly = false; break;}
-                if (dividesEvenly) for (FluidStack f : normalizedFluidOutputs) if (f.getAmount() % factor != 0) {dividesEvenly = false; break;}
+                for (ItemStack s : inputs)
+                    if (s.getCount() % factor != 0) {
+                        dividesEvenly = false;
+                        break;
+                    }
+                if (dividesEvenly)
+                    for (ItemStack s : outputs)
+                        if (!s.isEmpty() && s.getCount() % factor != 0) {
+                            dividesEvenly = false;
+                            break;
+                        }
+                if (dividesEvenly)
+                    for (FluidAmount f : normalizedFluidInputs)
+                        if (f.amount() % factor != 0) {
+                            dividesEvenly = false;
+                            break;
+                        }
+                if (dividesEvenly)
+                    for (FluidAmount f : normalizedFluidOutputs)
+                        if (f.amount() % factor != 0) {
+                            dividesEvenly = false;
+                            break;
+                        }
                 if (dividesEvenly) {
                     for (ItemStack s : inputs) s.setCount(s.getCount() / (int) factor);
                     for (ItemStack s : outputs) if (!s.isEmpty()) s.setCount(s.getCount() / (int) factor);
-                    for (FluidStack f : normalizedFluidInputs) f.setAmount(f.getAmount() / (int) factor);
-                    for (FluidStack f : normalizedFluidOutputs) f.setAmount(f.getAmount() / (int) factor);
+                    for (int i = 0; i < normalizedFluidInputs.length; i++)
+                        normalizedFluidInputs[i] =
+                                normalizedFluidInputs[i].withAmount(normalizedFluidInputs[i].amount() / factor);
+                    for (int i = 0; i < normalizedFluidOutputs.length; i++)
+                        normalizedFluidOutputs[i] =
+                                normalizedFluidOutputs[i].withAmount(normalizedFluidOutputs[i].amount() / factor);
                     ticks /= factor;
                     break;
                 }
@@ -160,8 +177,15 @@ public final class RecipeBuilder {
         for (ItemStack s : inputs) if (s.getCount() > 64) s.setCount(64);
         for (ItemStack s : outputs) if (!s.isEmpty() && s.getCount() > 64) s.setCount(64);
 
-        Recipe recipe = new Recipe(inputs, outputs, normalizedChances, normalizedFluidInputs, normalizedFluidOutputs,
-                ticks, energyPerTick, specialValue);
+        Recipe recipe = new Recipe(
+                inputs,
+                outputs,
+                normalizedChances,
+                normalizedFluidInputs,
+                normalizedFluidOutputs,
+                ticks,
+                energyPerTick,
+                specialValue);
         return new BuildResult(recipe, false);
     }
 
@@ -170,24 +194,24 @@ public final class RecipeBuilder {
         return true;
     }
 
-    private static FluidStack[] copyFluids(FluidStack[] aFluids) {
+    private static FluidAmount[] copyFluids(FluidAmount[] aFluids) {
         int n = 0;
-        for (FluidStack f : aFluids) if (f != null && !f.isEmpty()) n++;
+        for (FluidAmount f : aFluids) if (f != null && !f.isEmpty()) n++;
         if (n == 0) return RecipeMap.ZL_FS;
-        FluidStack[] r = new FluidStack[n];
+        FluidAmount[] r = new FluidAmount[n];
         int i = 0;
-        for (FluidStack f : aFluids) if (f != null && !f.isEmpty()) r[i++] = f.copy();
+        for (FluidAmount f : aFluids) if (f != null && !f.isEmpty()) r[i++] = f;
         return r;
     }
 
-    /** Copy positive native representatives; legacy empty placeholders are dropped. */
-    private static FluidStack[] copyFluidInputs(FluidStack[] aFluids) {
+    /** Copy positive representatives; empty placeholders are dropped. */
+    private static FluidAmount[] copyFluidInputs(FluidAmount[] aFluids) {
         int n = 0;
-        for (FluidStack f : aFluids) if (f != null && f.getFluid() != Fluids.EMPTY) n++;
+        for (FluidAmount f : aFluids) if (f != null && f.fluid() != Fluids.EMPTY) n++;
         if (n == 0) return RecipeMap.ZL_FS;
-        FluidStack[] r = new FluidStack[n];
+        FluidAmount[] r = new FluidAmount[n];
         int i = 0;
-        for (FluidStack f : aFluids) if (f != null && f.getFluid() != Fluids.EMPTY) r[i++] = f.copy();
+        for (FluidAmount f : aFluids) if (f != null && f.fluid() != Fluids.EMPTY) r[i++] = f;
         return r;
     }
 

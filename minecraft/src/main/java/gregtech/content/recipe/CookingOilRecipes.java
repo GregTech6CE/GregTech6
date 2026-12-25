@@ -5,20 +5,13 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.food.GTFoodItems;
 import gregtech.content.food.MeatCutCatalog;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * GT6 6.17 cooking-oil furnace rows ({@code RecipeMapFurnace}): smelting a raw meat or fish
@@ -86,9 +79,17 @@ public final class CookingOilRecipes {
     }
 
     private static void addVariant(RecipeInputGroups.Fluids oils, ItemStack input, ItemStack output) {
-        if (!COVERED.add(input.getItem())) return;   // the same item form already answers
-        var recipe = new Recipe(new ItemStack[] {input.copyWithCount(1)}, new ItemStack[] {output.copyWithCount(2)},
-                null, new FluidStack[] {oils.stack(OIL_MB)}, null, 16, 16, 0).withPriority(OIL_PRIORITY);
+        if (!COVERED.add(input.getItem())) return; // the same item form already answers
+        var recipe = new Recipe(
+                        new ItemStack[] {input.copyWithCount(1)},
+                        new ItemStack[] {output.copyWithCount(2)},
+                        null,
+                        new FluidAmount[] {oils.stack(OIL_MB)},
+                        null,
+                        16,
+                        16,
+                        0)
+                .withPriority(OIL_PRIORITY);
         if (MachineRecipeMaps.Furnace.addRecipe(oils.apply(recipe, 0)) != null) registered++;
     }
 

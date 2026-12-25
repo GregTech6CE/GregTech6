@@ -12,6 +12,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -33,11 +34,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * EU Arc Welder (LV–IV) dynamic recipe family, aggregated EMI/JEI viewer templates, explicit
@@ -130,16 +126,16 @@ public final class ArcWelderRecipes {
      * unrelated items in other slots, and dual-fluid volume fallback (inert preferred when volume
      * satisfies the recipe, otherwise CO2).
      */
-    static @Nullable Recipe find(List<ItemStack> items, List<FluidStack> fluids) {
+    static @Nullable Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
         if (items == null || items.isEmpty() || fluids == null || fluids.isEmpty()) return null;
 
         long inertAvailable = 0L;
         long co2Available = 0L;
-        for (FluidStack fluid : fluids) {
+        for (FluidAmount fluid : fluids) {
             if (fluid == null || fluid.isEmpty()) continue;
-            GasRoute route = gasRouteFor(fluid.getFluid());
-            if (route == GasRoute.INERT) inertAvailable += fluid.getAmount();
-            else if (route == GasRoute.CO2) co2Available += fluid.getAmount();
+            GasRoute route = gasRouteFor(fluid.fluid());
+            if (route == GasRoute.INERT) inertAvailable += fluid.amount();
+            else if (route == GasRoute.CO2) co2Available += fluid.amount();
         }
         if (inertAvailable <= 0L && co2Available <= 0L) return null;
 
@@ -215,7 +211,7 @@ public final class ArcWelderRecipes {
             Recipe inert = resolver.apply(GasRoute.INERT);
             if (inert != null
                     && itemCheck.test(inert)
-                    && (inert.fluidInputs.length == 0 || inertAvailable >= inert.fluidInputs[0].getAmount())) {
+                    && (inert.fluidInputs.length == 0 || inertAvailable >= inert.fluidInputs[0].amount())) {
                 return inert;
             }
         }
@@ -223,7 +219,7 @@ public final class ArcWelderRecipes {
             Recipe co2 = resolver.apply(GasRoute.CO2);
             if (co2 != null
                     && itemCheck.test(co2)
-                    && (co2.fluidInputs.length == 0 || co2Available >= co2.fluidInputs[0].getAmount())) {
+                    && (co2.fluidInputs.length == 0 || co2Available >= co2.fluidInputs[0].amount())) {
                 return co2;
             }
         }
@@ -284,11 +280,7 @@ public final class ArcWelderRecipes {
         if (formB.prefix() != MaterialPrefix.stickLong && formB.prefix() != MaterialPrefix.stick) return null;
         boolean longRod = formB.prefix() == MaterialPrefix.stickLong;
         return buildCasingRecipe(
-                material,
-                grade,
-                new ItemStack(plateItem, 6),
-                new ItemStack(rodItem, longRod ? 2 : 4),
-                gas);
+                material, grade, new ItemStack(plateItem, 6), new ItemStack(rodItem, longRod ? 2 : 4), gas);
     }
 
     /** Admits weldable material forms and used programming circuits into Arc Welder item slots. */
@@ -302,9 +294,9 @@ public final class ArcWelderRecipes {
     }
 
     /** Admits CO2 and #gt6ce:inert_shielding_gases into Arc Welder tanks and sizes tank capacity. */
-    private static long fluidMinTankSize(FluidStack fluid) {
+    private static long fluidMinTankSize(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return 0L;
-        GasRoute route = gasRouteFor(fluid.getFluid());
+        GasRoute route = gasRouteFor(fluid.fluid());
         if (route == GasRoute.CO2) return MAX_CO2_MB;
         if (route == GasRoute.INERT) return MAX_INERT_MB;
         return 0L;
@@ -321,7 +313,7 @@ public final class ArcWelderRecipes {
             if (plate.isEmpty()) continue;
             long units = Math.multiplyExact(MaterialPrefix.plate.getMaterialWeight(), 4);
             for (GasRoute gas : ArcWeldingRules.gasRoutes(material)) {
-                FluidStack fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
+                FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
                 if (fluid.isEmpty()) continue;
                 Recipe recipe = applyGasChoices(
                         RecipeBuilder.of(ArcWeldingRules.BASE_EUT, ArcWeldingRules.wallTicks(gas))
@@ -351,7 +343,9 @@ public final class ArcWelderRecipes {
 
         // 1) Multi-plates & allowed WelderFamily single-input rows
         for (Row row : SINGLE_INPUT_ROWS) {
-            String outName = row.output() != null ? row.output().getName() : row.blockOutput().getName();
+            String outName = row.output() != null
+                    ? row.output().getName()
+                    : row.blockOutput().getName();
             String baseId = row.input().getName() + "_" + row.inCount() + "_to_" + outName;
             for (GasRoute gas : GasRoute.values()) {
                 var variants = new ArrayList<TemplateVariant>();
@@ -505,9 +499,9 @@ public final class ArcWelderRecipes {
     }
 
     /** Lazy focus lookup for JEI: representative Arc Welder templates matching a shielding gas fluid. */
-    public static List<Recipe> recipesForFluid(FluidStack fluid) {
+    public static List<Recipe> recipesForFluid(FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return List.of();
-        GasRoute route = gasRouteFor(fluid.getFluid());
+        GasRoute route = gasRouteFor(fluid.fluid());
         if (route == null) return List.of();
         var results = new ArrayList<Recipe>();
         for (ViewerTemplate template : viewerTemplates()) {
@@ -564,7 +558,7 @@ public final class ArcWelderRecipes {
                 : GTBlocks.getStack(row.blockOutput(), material);
         if (input.isEmpty() || output.isEmpty()) return null;
         long units = Math.max(row.inUnits(), row.outUnits());
-        FluidStack fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
+        FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
         if (fluid.isEmpty()) return null;
         long ticks = ArcWeldingRules.ticks(material, units, gas);
         RecipeBuilder builder = RecipeBuilder.of(ArcWeldingRules.BASE_EUT, ticks)
@@ -579,8 +573,8 @@ public final class ArcWelderRecipes {
             GTMaterial material, MachineCasingRecipes.Grade grade, boolean longRod, GasRoute gas) {
         if (material == null || !supportsGas(material, gas)) return null;
         ItemStack plates = GTItems.getStack(grade.plates(), material, 6);
-        ItemStack rod = GTItems.getStack(
-                longRod ? MaterialPrefix.stickLong : MaterialPrefix.stick, material, longRod ? 2 : 4);
+        ItemStack rod =
+                GTItems.getStack(longRod ? MaterialPrefix.stickLong : MaterialPrefix.stick, material, longRod ? 2 : 4);
         if (plates.isEmpty() || rod.isEmpty()) return null;
         return buildCasingRecipe(material, grade, plates, rod, gas);
     }
@@ -590,14 +584,14 @@ public final class ArcWelderRecipes {
         ItemStack output = GTBlocks.getStack(grade.casing(), material);
         if (plates.isEmpty() || rod.isEmpty() || output.isEmpty()) return null;
         long units = Math.multiplyExact(grade.units(), GTValues.U);
-        FluidStack fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
+        FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
         if (fluid.isEmpty()) return null;
         long ticks = ArcWeldingRules.ticks(material, units, gas);
         Recipe recipe = new Recipe(
                 new ItemStack[] {plates, rod},
                 new ItemStack[] {output},
                 null,
-                new FluidStack[] {fluid},
+                new FluidAmount[] {fluid},
                 null,
                 ticks,
                 ArcWeldingRules.BASE_EUT,
@@ -616,14 +610,14 @@ public final class ArcWelderRecipes {
         ItemStack output = PipeRecipes.pipeOutput(material, row.circuit());
         if (input.isEmpty() || output.isEmpty()) return null;
         long units = Math.multiplyExact(MaterialPrefix.plateCurved.getMaterialWeight(), row.curved());
-        FluidStack fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
+        FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
         if (fluid.isEmpty()) return null;
         long ticks = ArcWeldingRules.ticks(material, units, gas);
         Recipe recipe = new Recipe(
                 new ItemStack[] {input, new ItemStack(GTTechnological.selectorTag(row.circuit()))},
                 new ItemStack[] {output},
                 null,
-                new FluidStack[] {fluid},
+                new FluidAmount[] {fluid},
                 null,
                 ticks,
                 ArcWeldingRules.BASE_EUT,
@@ -641,8 +635,8 @@ public final class ArcWelderRecipes {
         var quicklimeMaterial = GTMaterialRegistry.get("Quicklime");
         if (quicklimeMaterial == null || !quicklimeMaterial.isValid()) return 0;
         ItemStack quicklime = GTItems.getStack(MaterialPrefix.dust, quicklimeMaterial, 2);
-        FluidStack co2 = GTFluids.stack("CarbonDioxide", 3000);
-        if (quicklime.isEmpty() || co2 == null || co2.isEmpty()) return 0;
+        FluidAmount co2 = GTFluids.amount("CarbonDioxide", 3000);
+        if (quicklime.isEmpty() || co2.isEmpty()) return 0;
         Recipe recipe = RecipeBuilder.of(16, 400)
                 .itemInputs(calciteDusts.stack(5))
                 .itemOutputs(quicklime)
@@ -673,19 +667,18 @@ public final class ArcWelderRecipes {
     private static @Nullable Fluid co2Fluid() {
         Fluid cached = cachedCo2Fluid;
         if (cached != null) return cached;
-        FluidStack stack = GTFluids.stack("CarbonDioxide", 1);
-        if (stack == null || stack.isEmpty()) return null;
-        cachedCo2Fluid = stack.getFluid();
+        FluidAmount stack = GTFluids.amount("CarbonDioxide", 1);
+        if (stack.isEmpty()) return null;
+        cachedCo2Fluid = stack.fluid();
         return cachedCo2Fluid;
     }
 
-    private static FluidStack gasStack(GasRoute gas, int amountMb) {
+    private static FluidAmount gasStack(GasRoute gas, int amountMb) {
         if (gas == GasRoute.CO2) {
-            FluidStack co2 = GTFluids.stack("CarbonDioxide", amountMb);
-            return co2 == null ? FluidStack.EMPTY : co2;
+            return GTFluids.amount("CarbonDioxide", amountMb);
         }
         var inert = RecipeInputGroups.inertShieldingGases();
-        return inert == null ? FluidStack.EMPTY : inert.stack(amountMb);
+        return inert == null ? FluidAmount.EMPTY : inert.stack(amountMb);
     }
 
     private static @Nullable Recipe applyGasChoices(@Nullable Recipe recipe, GasRoute gas) {

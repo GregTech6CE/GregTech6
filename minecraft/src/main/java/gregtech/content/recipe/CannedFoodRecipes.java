@@ -24,8 +24,8 @@ public final class CannedFoodRecipes {
         for (var entry : RegisteredFluids.all().entrySet()) {
             if (!entry.getValue().hasFlag(RegisteredFluids.FluidFlags.AIR)) continue;
             String field = entry.getKey();
-            var input = GTFluids.stack(field, 16000);
-            if (input == null || input.isEmpty()) continue;
+            var input = GTFluids.amount(field, 16000);
+            if (input.isEmpty()) continue;
             String id = field.equals("Air_End")
                     ? "canned_space_air"
                     : field.equals("Air_Nether") ? "canned_hot_air" : "canned_air";
@@ -38,9 +38,8 @@ public final class CannedFoodRecipes {
         for (String[] row :
                 new String[][] {{"Air", "canned_air"}, {"Air_Nether", "canned_hot_air"}, {"Air_End", "canned_space_air"}
                 }) {
-            var output = GTFluids.stack(row[0], 16000);
-            if (output != null
-                    && !output.isEmpty()
+            var output = GTFluids.amount(row[0], 16000);
+            if (!output.isEmpty()
                     && MachineRecipeMaps.Canner.register(RecipeBuilder.of(16, 16)
                                     .itemInputs(can(row[1], 1))
                                     .itemOutputs(can("empty_food_can", 1))

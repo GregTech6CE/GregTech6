@@ -7,6 +7,7 @@ import gregtech.api.material.form.MaterialFormBindings;
 import gregtech.api.material.process.MaterialProcessKey;
 import gregtech.api.material.process.SpecialProcessMethod;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -22,11 +23,6 @@ import java.util.Set;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Generic producer for declarative special-process targets and reagents. */
 public final class SharedSpecialProcessRows {
@@ -66,16 +62,20 @@ public final class SharedSpecialProcessRows {
                     .findFirst()
                     .orElse(null);
             if (map == null) {
-                com.mojang.logging.LogUtils.getLogger().warn(
-                        "[gregtech] Skipping special process {} with unknown recipe map {}",
-                        method.process().id(), method.recipeMap());
+                com.mojang.logging.LogUtils.getLogger()
+                        .warn(
+                                "[gregtech] Skipping special process {} with unknown recipe map {}",
+                                method.process().id(),
+                                method.recipeMap());
                 continue;
             }
             if (methodRules.reagents().isEmpty()) {
                 if (!methodRules.targets().isEmpty())
-                    com.mojang.logging.LogUtils.getLogger().warn(
-                            "[gregtech] Skipping special process {}: {} targets have no declared reagents",
-                            method.process().id(), methodRules.targets().size());
+                    com.mojang.logging.LogUtils.getLogger()
+                            .warn(
+                                    "[gregtech] Skipping special process {}: {} targets have no declared reagents",
+                                    method.process().id(),
+                                    methodRules.targets().size());
                 continue;
             }
             for (var target : methodRules.targets()) {
@@ -84,14 +84,22 @@ public final class SharedSpecialProcessRows {
                         .toList()) {
                     for (var reagent : methodRules.reagents()) {
                         var built = build(
-                                target.material(), inputEntry.getKey(), inputEntry.getValue(), target.plan(),
-                                reagent, resolver);
+                                target.material(),
+                                inputEntry.getKey(),
+                                inputEntry.getValue(),
+                                target.plan(),
+                                reagent,
+                                resolver);
                         if (built.recipe() == null) {
                             omitted.merge(built.reason(), 1, Integer::sum);
-                            com.mojang.logging.LogUtils.getLogger().debug(
-                                    "[gregtech] Omitted special process {} for {}/{} with {}: {}",
-                                    method.process().id(), target.material().name(), inputEntry.getKey().name(),
-                                    reagent.material().name(), built.reason());
+                            com.mojang.logging.LogUtils.getLogger()
+                                    .debug(
+                                            "[gregtech] Omitted special process {} for {}/{} with {}: {}",
+                                            method.process().id(),
+                                            target.material().name(),
+                                            inputEntry.getKey().name(),
+                                            reagent.material().name(),
+                                            built.reason());
                             continue;
                         }
                         Recipe accepted = map.addRecipe(built.recipe());
@@ -106,8 +114,7 @@ public final class SharedSpecialProcessRows {
         }
         if (!omitted.isEmpty())
             com.mojang.logging.LogUtils.getLogger()
-                    .warn("[gregtech] Omitted special-process rows by reason: {}",
-                            omitted);
+                    .warn("[gregtech] Omitted special-process rows by reason: {}", omitted);
     }
 
     record BuildResult(Recipe recipe, String reason) {}
@@ -123,7 +130,7 @@ public final class SharedSpecialProcessRows {
         if (input.isEmpty()) return new BuildResult(null, "input-form");
         var itemInputs = new ArrayList<ItemStack>();
         itemInputs.add(input);
-        var fluidInputs = new ArrayList<FluidStack>();
+        var fluidInputs = new ArrayList<FluidAmount>();
         if (!addReagent(reagent, plan.reagentAmount(), itemInputs, fluidInputs, resolver))
             return new BuildResult(null, "reagent");
 
@@ -135,34 +142,36 @@ public final class SharedSpecialProcessRows {
             itemOutputs.add(stack);
             chances.add((long) output.chance());
         }
-        var fluidOutputs = new ArrayList<FluidStack>();
+        var fluidOutputs = new ArrayList<FluidAmount>();
         for (var output : plan.fluidOutputs()) {
-            FluidStack stack = firstFluid(output, resolver);
+            FluidAmount stack = firstFluid(output, resolver);
             if (stack.isEmpty()) return new BuildResult(null, "fluid-output");
             fluidOutputs.add(stack);
         }
         if (itemOutputs.isEmpty() && fluidOutputs.isEmpty()) return new BuildResult(null, "empty-outputs");
-        return new BuildResult(new Recipe(
-                itemInputs.toArray(ItemStack[]::new),
-                itemOutputs.toArray(ItemStack[]::new),
-                chances.stream().mapToLong(Long::longValue).toArray(),
-                fluidInputs.toArray(FluidStack[]::new),
-                fluidOutputs.toArray(FluidStack[]::new),
-                plan.duration(),
-                plan.euPerTick(),
-                0), null);
+        return new BuildResult(
+                new Recipe(
+                        itemInputs.toArray(ItemStack[]::new),
+                        itemOutputs.toArray(ItemStack[]::new),
+                        chances.stream().mapToLong(Long::longValue).toArray(),
+                        fluidInputs.toArray(FluidAmount[]::new),
+                        fluidOutputs.toArray(FluidAmount[]::new),
+                        plan.duration(),
+                        plan.euPerTick(),
+                        0),
+                null);
     }
 
     private static boolean addReagent(
             ReagentSelector reagent,
             long amount,
             List<ItemStack> itemInputs,
-            List<FluidStack> fluidInputs,
+            List<FluidAmount> fluidInputs,
             Resolver resolver) {
         var forms = SpecialProcessForms.reagentForms(resolver.bindings.find(reagent.material()), reagent.forms());
         for (var form : forms) {
             if (SpecialProcessForms.isFluid(form)) {
-                FluidStack fluid = resolver.fluid(reagent.material(), form, amount);
+                FluidAmount fluid = resolver.fluid(reagent.material(), form, amount);
                 if (!fluid.isEmpty()) {
                     fluidInputs.add(fluid);
                     return true;
@@ -187,15 +196,16 @@ public final class SharedSpecialProcessRows {
         return ItemStack.EMPTY;
     }
 
-    private static FluidStack firstFluid(SpecialProcessValue.FluidOutput output, Resolver resolver) {
+    private static FluidAmount firstFluid(SpecialProcessValue.FluidOutput output, Resolver resolver) {
         for (var phase : output.phases()) {
-            FluidStack stack = resolver.fluid(output.material(), phase, output.millibuckets());
+            FluidAmount stack = resolver.fluid(output.material(), phase, output.millibuckets());
             if (!stack.isEmpty()) return stack;
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
-    private record TargetSelector(MaterialKey material, Map<FormKey, Integer> inputCounts, SpecialProcessValue.Target plan) {}
+    private record TargetSelector(
+            MaterialKey material, Map<FormKey, Integer> inputCounts, SpecialProcessValue.Target plan) {}
 
     record ReagentSelector(MaterialKey material, Set<FormKey> forms) {}
 
@@ -242,17 +252,17 @@ public final class SharedSpecialProcessRows {
         }
 
         private final Map<ItemKey, ItemStack> items = new HashMap<>();
-        private final Map<FluidKey, FluidStack> fluids = new HashMap<>();
+        private final Map<FluidKey, FluidAmount> fluids = new HashMap<>();
 
         private ItemStack item(MaterialKey materialKey, FormKey form, int count) {
             var key = new ItemKey(materialKey, form, count);
-            return items.computeIfAbsent(key, ignored -> resolveItem(materialKey, form, count)).copy();
+            return items.computeIfAbsent(key, ignored -> resolveItem(materialKey, form, count))
+                    .copy();
         }
 
-        private FluidStack fluid(MaterialKey materialKey, FormKey form, long amount) {
+        private FluidAmount fluid(MaterialKey materialKey, FormKey form, long amount) {
             var key = new FluidKey(materialKey, form, amount);
-            FluidStack value = fluids.computeIfAbsent(key, ignored -> resolveFluid(materialKey, form, amount));
-            return value.copy();
+            return fluids.computeIfAbsent(key, ignored -> resolveFluid(materialKey, form, amount));
         }
 
         private ItemStack resolveItem(MaterialKey materialKey, FormKey form, int count) {
@@ -266,16 +276,17 @@ public final class SharedSpecialProcessRows {
             return ItemStack.EMPTY;
         }
 
-        private FluidStack resolveFluid(MaterialKey materialKey, FormKey form, long amount) {
-            if (!SpecialProcessForms.isFluid(form) || amount < 1 || amount > Integer.MAX_VALUE) return FluidStack.EMPTY;
+        private FluidAmount resolveFluid(MaterialKey materialKey, FormKey form, long amount) {
+            if (!SpecialProcessForms.isFluid(form) || amount < 1 || amount > Integer.MAX_VALUE)
+                return FluidAmount.EMPTY;
             // Special-process quantities are already mB; material-unit conversion is unrelated.
             for (var binding : bindings.find(materialKey, form).stream()
                     .sorted(Comparator.comparing(MaterialFormBinding::id))
                     .toList()) {
                 var fluid = SpecialProcessForms.fluid(binding);
-                if (fluid != Fluids.EMPTY) return new FluidStack(fluid, (int) amount);
+                if (fluid != Fluids.EMPTY) return FluidAmount.of(fluid, amount);
             }
-            return FluidStack.EMPTY;
+            return FluidAmount.EMPTY;
         }
     }
 }

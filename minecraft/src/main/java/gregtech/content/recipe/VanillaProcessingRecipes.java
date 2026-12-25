@@ -1,12 +1,13 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeMap;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
@@ -14,11 +15,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** GT6 Loader_Recipes_Vanilla: masonry recycling, grinding and ice extraction. */
 public final class VanillaProcessingRecipes {
@@ -60,8 +56,11 @@ public final class VanillaProcessingRecipes {
         item(mortar, Items.ROTTEN_FLESH, dust("MeatRotten", 1), 16);
         glass(Blocks.GLASS, Blocks.GLASS_PANE);
         for (DyeColor color : DyeColor.values()) {
-            glass(BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("minecraft", color.getName() + "_stained_glass")),
-                    BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("minecraft", color.getName() + "_stained_glass_pane")));
+            glass(
+                    BuiltInRegistries.BLOCK.get(
+                            ResourceLocation.fromNamespaceAndPath("minecraft", color.getName() + "_stained_glass")),
+                    BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(
+                            "minecraft", color.getName() + "_stained_glass_pane")));
         }
         var shredder = MachineRecipeMaps.Shredder;
         item(shredder, Items.FLINT, dust("Flint", 1), 16);
@@ -109,24 +108,31 @@ public final class VanillaProcessingRecipes {
 
     private void compress(ItemStack input, ItemStack output, long duration, long usage) {
         if (input.isEmpty() || output.isEmpty()) throw new IllegalStateException("Missing compression material form");
-        Recipe recipe = new Recipe(new ItemStack[]{input}, new ItemStack[]{output}, null, null, null, duration, usage, 0);
+        Recipe recipe =
+                new Recipe(new ItemStack[] {input}, new ItemStack[] {output}, null, null, null, duration, usage, 0);
         if (MachineRecipeMaps.Compressor.addRecipe(recipe) != null) registered++;
     }
 
     private void ice(ItemStack input, int amount, long duration) {
         var fluid = GTFluids.still("Ice");
         if (fluid == null || !GTFluids.isPresent(fluid)) throw new IllegalStateException("GT6 ice fluid missing");
-        add(MachineRecipeMaps.Squeezer, input, new ItemStack[0], null,
-                new FluidStack[]{new FluidStack(fluid.get(), amount)}, duration);
+        add(
+                MachineRecipeMaps.Squeezer,
+                input,
+                new ItemStack[0],
+                null,
+                new FluidAmount[] {FluidAmount.of(fluid.get(), amount)},
+                duration);
     }
 
     private void item(RecipeMap map, ItemLike input, ItemStack output, long duration) {
-        if (!output.isEmpty()) add(map, new ItemStack(input), new ItemStack[]{output}, null, null, duration);
+        if (!output.isEmpty()) add(map, new ItemStack(input), new ItemStack[] {output}, null, null, duration);
     }
 
-    private void add(RecipeMap map, ItemStack input, ItemStack[] outputs, long[] chances, FluidStack[] fluids, long duration) {
+    private void add(
+            RecipeMap map, ItemStack input, ItemStack[] outputs, long[] chances, FluidAmount[] fluids, long duration) {
         if (input.isEmpty()) return; // Unregistered material forms remain explicit port gaps.
-        Recipe recipe = new Recipe(new ItemStack[]{input}, outputs, chances, null, fluids, duration, 16, 0);
+        Recipe recipe = new Recipe(new ItemStack[] {input}, outputs, chances, null, fluids, duration, 16, 0);
         if (map.addRecipe(recipe) != null) registered++;
     }
 
@@ -135,6 +141,7 @@ public final class VanillaProcessingRecipes {
     }
 
     private static ItemStack dust(String name, int count) {
-        return GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name).resolve(), count);
+        return GTItems.getStack(
+                MaterialPrefix.dust, GTMaterialRegistry.get(name).resolve(), count);
     }
 }

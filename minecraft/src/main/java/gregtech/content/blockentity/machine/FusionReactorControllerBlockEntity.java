@@ -116,7 +116,9 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     private Recipe availableRecipe() {
         var items = new ArrayList<ItemStack>();
         for (int i = 0; i < inputSlots(); i++) items.add(inventory().getStackInSlot(i));
-        var fluids = Arrays.stream(getTanksInput()).map(t -> t.getFluidInTank(0)).toList();
+        var fluids = Arrays.stream(getTanksInput())
+                .map(t -> gregtech.engine.fluid.FluidCompat.fromNative(t.getFluidInTank(0)))
+                .toList();
         var recipe = recipeMap().findRecipe(items, fluids, false, inputSlots(), 0);
         return recipe != null && recipe.energyPerTick <= 0 && recipe.energyPerTick != Long.MIN_VALUE ? recipe : null;
     }
@@ -147,14 +149,16 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         if (!toolModeAllowsStart()) return false;
         var items=new ArrayList<ItemStack>();
         for (int i=0;i<inputSlots();i++)items.add(inventory().getStackInSlot(i));
-        var fluids=Arrays.stream(getTanksInput()).map(t->t.getFluidInTank(0)).toList();
+        var fluids=Arrays.stream(getTanksInput())
+                .map(t->gregtech.engine.fluid.FluidCompat.fromNative(t.getFluidInTank(0)))
+                .toList();
         var recipe=recipeMap().findRecipe(items,fluids,false,inputSlots(),0);
         if (recipe==null||recipe.energyPerTick>0||recipe.energyPerTick==Long.MIN_VALUE){continuousRecipe=null;return false;}
         var remaining=RecipeInputs.consume(recipe,items,fluids,1);
         if (remaining==null){continuousRecipe=null;return false;}
         products=MachineWorkOutputs.roll(recipe,1,level.random::nextInt);
         for (int i=0;i<items.size();i++)inventory().setStackInSlot(i,remaining.items().get(i));
-        for (int i=0;i<fluids.size();i++)getTanksInput()[i].setFluid(remaining.fluids().get(i));
+        for (int i=0;i<fluids.size();i++)getTanksInput()[i].setFluid(gregtech.engine.fluid.FluidCompat.toNative(remaining.fluids().get(i)));
         chargeTotal=Math.max(0,recipe.specialValue);
         chargeRemaining=continuousRecipe==recipe?0:chargeTotal;
         continuousRecipe=recipe;progress=0;duration=recipe.durationTicks;outputEU=-recipe.energyPerTick;

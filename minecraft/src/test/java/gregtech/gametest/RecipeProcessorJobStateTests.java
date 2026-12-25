@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.recipe.MachineWorkCost;
@@ -45,7 +46,7 @@ public final class RecipeProcessorJobStateTests {
             inventory.tanksInput()[1].setFluid(new FluidStack(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
-            var recipe = new Recipe(null, null, null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null,
+            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
 
             helper.assertTrue(processor.start(costed(recipe)), "The fixture job was refused");
@@ -71,7 +72,7 @@ public final class RecipeProcessorJobStateTests {
             inventory.tanksInput()[1].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
-            var recipe = new Recipe(null, null, null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null,
+            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
 
             helper.assertTrue(processor.start(costed(recipe)), "The fixture job was refused");
@@ -95,7 +96,7 @@ public final class RecipeProcessorJobStateTests {
             inventory.tanksOutput()[1].setFluid(new FluidStack(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
-            var recipe = new Recipe(null, null, null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null,
+            var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
             var evaluation = new RecipeProcessor.Evaluation(recipe, true, 1, new MachineWorkCost.Cost(16, 320));
 
@@ -118,7 +119,7 @@ public final class RecipeProcessorJobStateTests {
             inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
-            var catalyst = new Recipe(null, null, null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null,
+            var catalyst = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0).withCatalystFluidInputs(0);
 
             helper.assertTrue(processor.start(costed(catalyst)), "The catalyst fixture job was refused");
@@ -127,7 +128,7 @@ public final class RecipeProcessorJobStateTests {
 
             inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), 500);
             processor.invalidate();
-            var costly = new Recipe(null, null, null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null,
+            var costly = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
             helper.assertTrue(!processor.start(costed(costly)), "A job with too little fluid was started");
             helper.assertTrue(inventory.tanksInput()[0].getAmount() == 500 && !processor.hasJob(),

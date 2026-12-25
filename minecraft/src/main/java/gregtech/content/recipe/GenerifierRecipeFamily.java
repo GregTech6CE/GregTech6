@@ -7,6 +7,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.GenerificationTargets;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.VanillaUnificationDefinitions;
@@ -22,11 +23,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * The generifier's single rule family: one unit of a form in a material the source generifies
@@ -50,10 +46,16 @@ public final class GenerifierRecipeFamily {
 
     /** The storage and casing blocks the source generifies on this map. */
     private static final List<BlockMaterialPrefix> BLOCK_FORMS = List.of(
-            BlockMaterialPrefix.blockSolid, BlockMaterialPrefix.blockDust, BlockMaterialPrefix.blockPlate,
-            BlockMaterialPrefix.blockPlateGem, BlockMaterialPrefix.blockGem, BlockMaterialPrefix.blockIngot,
-            BlockMaterialPrefix.casingMachine, BlockMaterialPrefix.casingMachineDouble,
-            BlockMaterialPrefix.casingMachineQuadruple, BlockMaterialPrefix.casingMachineDense);
+            BlockMaterialPrefix.blockSolid,
+            BlockMaterialPrefix.blockDust,
+            BlockMaterialPrefix.blockPlate,
+            BlockMaterialPrefix.blockPlateGem,
+            BlockMaterialPrefix.blockGem,
+            BlockMaterialPrefix.blockIngot,
+            BlockMaterialPrefix.casingMachine,
+            BlockMaterialPrefix.casingMachineDouble,
+            BlockMaterialPrefix.casingMachineQuadruple,
+            BlockMaterialPrefix.casingMachineDense);
 
     public static int register() {
         MachineRecipeMaps.Generifier.dynamicRecipes(GenerifierRecipeFamily::find);
@@ -64,8 +66,8 @@ public final class GenerifierRecipeFamily {
     }
 
     /** The predicate form of the rule: one item in, the same form in the target material out. */
-    static Recipe find(List<ItemStack> items, List<FluidStack> fluids) {
-        if (fluids != null) for (FluidStack fluid : fluids) if (fluid != null && !fluid.isEmpty()) return null;
+    static Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
+        if (fluids != null) for (FluidAmount fluid : fluids) if (fluid != null && !fluid.isEmpty()) return null;
         ItemStack input = null;
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
@@ -85,9 +87,9 @@ public final class GenerifierRecipeFamily {
 
     private static Recipe build(ItemStack input) {
         var form = MaterialEquivalence.formOrComposite(input);
-        if (form != null && GenerifyingRules.simplifiable(form.prefix()))
-            return row(form.prefix(), form.material());
-        if (input.getItem() instanceof BlockItem item && item.getBlock() instanceof MaterialBlockLike block
+        if (form != null && GenerifyingRules.simplifiable(form.prefix())) return row(form.prefix(), form.material());
+        if (input.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof MaterialBlockLike block
                 && GenerifyingRules.simplifiable(block.prefix()))
             return row(block.prefix(), block.material().resolve());
         return null;
@@ -100,8 +102,15 @@ public final class GenerifierRecipeFamily {
         ItemStack out = vanillaOutput(prefix.getName(), target.getName());
         if (out == null) out = GTItems.getCreativeStack(prefix, target);
         if (in.isEmpty() || out.isEmpty() || in.getItem() == out.getItem()) return null;
-        return new Recipe(new ItemStack[] {in}, new ItemStack[] {out}, null, null, null,
-                GenerifyingRules.duration(prefix.getMaterialWeight()), 0, 0)
+        return new Recipe(
+                        new ItemStack[] {in},
+                        new ItemStack[] {out},
+                        null,
+                        null,
+                        null,
+                        GenerifyingRules.duration(prefix.getMaterialWeight()),
+                        0,
+                        0)
                 .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
     }
 
@@ -112,8 +121,15 @@ public final class GenerifierRecipeFamily {
         ItemStack out = vanillaOutput(prefix.getName(), target.getName());
         if (out == null) out = GTBlocks.getStack(prefix, target);
         if (in.isEmpty() || out.isEmpty() || in.getItem() == out.getItem()) return null;
-        return new Recipe(new ItemStack[] {in}, new ItemStack[] {out}, null, null, null,
-                GenerifyingRules.duration(prefix.getMaterialWeight()), 0, 0)
+        return new Recipe(
+                        new ItemStack[] {in},
+                        new ItemStack[] {out},
+                        null,
+                        null,
+                        null,
+                        GenerifyingRules.duration(prefix.getMaterialWeight()),
+                        0,
+                        0)
                 .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
     }
 
@@ -187,8 +203,7 @@ public final class GenerifierRecipeFamily {
 
         private static List<BlockMaterialPrefix> blockForms() {
             List<BlockMaterialPrefix> forms = new ArrayList<>();
-            for (BlockMaterialPrefix prefix : BLOCK_FORMS)
-                if (GenerifyingRules.simplifiable(prefix)) forms.add(prefix);
+            for (BlockMaterialPrefix prefix : BLOCK_FORMS) if (GenerifyingRules.simplifiable(prefix)) forms.add(prefix);
             return forms;
         }
 
@@ -196,12 +211,13 @@ public final class GenerifierRecipeFamily {
             while (index < totalItems + pairs.size() * blockForms.size()) {
                 int position = index++;
                 if (position < totalItems) {
-                    Recipe row = row(itemForms.get(position % itemForms.size()),
-                            pairs.get(position / itemForms.size())[0]);
+                    Recipe row =
+                            row(itemForms.get(position % itemForms.size()), pairs.get(position / itemForms.size())[0]);
                     if (row != null && !shadowed(row)) return row;
                 } else {
                     int blockPosition = position - totalItems;
-                    Recipe row = row(blockForms.get(blockPosition % blockForms.size()),
+                    Recipe row = row(
+                            blockForms.get(blockPosition % blockForms.size()),
                             pairs.get(blockPosition / blockForms.size())[0]);
                     if (row != null && !shadowed(row)) return row;
                 }
@@ -218,9 +234,13 @@ public final class GenerifierRecipeFamily {
             return indexed != null && !indexed.isEmpty();
         }
 
-        @Override public boolean hasNext() { return next != null; }
+        @Override
+        public boolean hasNext() {
+            return next != null;
+        }
 
-        @Override public Recipe next() {
+        @Override
+        public Recipe next() {
             Recipe row = next;
             if (row == null) throw new java.util.NoSuchElementException();
             next = advance();

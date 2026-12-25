@@ -30,7 +30,7 @@ final class ArcWelderJeiPlugin {
             var item = input.getIngredient(VanillaTypes.ITEM_STACK);
             if (item.isPresent())
                 return !ArcWelderRecipes.recipesForInput(item.get()).isEmpty();
-            var fluid = input.getIngredient(JeiBridge.fluidStackType());
+            var fluid = JeiBridge.fluidIngredient(input);
             return fluid.isPresent()
                     && !ArcWelderRecipes.recipesForFluid(fluid.get()).isEmpty();
         }
@@ -46,7 +46,7 @@ final class ArcWelderJeiPlugin {
         public List<Recipe> getRecipesForInput(ITypedIngredient<?> input) {
             var item = input.getIngredient(VanillaTypes.ITEM_STACK);
             if (item.isPresent()) return ArcWelderRecipes.recipesForInput(item.get());
-            var fluid = input.getIngredient(JeiBridge.fluidStackType());
+            var fluid = JeiBridge.fluidIngredient(input);
             return fluid.isPresent() ? ArcWelderRecipes.recipesForFluid(fluid.get()) : List.of();
         }
 

@@ -1,35 +1,27 @@
 package gregtech.compat.common;
 
+import com.mojang.logging.LogUtils;
+import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.recipe.DyeProcessingRecipes;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.compat.CompatSpecs;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.compat.CompatSpecs;
-import gregtech.content.recipe.DyeProcessingRecipes;
-import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.registry.GTItems;
 import gregtech.platform.LoaderHooks;
-import com.mojang.logging.LogUtils;
-
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import org.slf4j.Logger;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
 
 /** Adds only the rows this compat pass owns, then drops those same objects on the next tag reload. */
 public final class CompatRecipes {
@@ -41,7 +33,9 @@ public final class CompatRecipes {
 
     private CompatRecipes() {}
 
-    public static synchronized int added() { return added; }
+    public static synchronized int added() {
+        return added;
+    }
 
     /** Rows the overlays currently own. The datapack overlay excludes them from its baseline. */
     public static synchronized Set<Recipe> owned() {
@@ -49,8 +43,14 @@ public final class CompatRecipes {
         for (var rows : OWNED.values()) all.addAll(rows);
         return all;
     }
-    public static synchronized int errors() { return errors; }
-    public static synchronized List<String> problems() { return List.copyOf(PROBLEMS); }
+
+    public static synchronized int errors() {
+        return errors;
+    }
+
+    public static synchronized List<String> problems() {
+        return List.copyOf(PROBLEMS);
+    }
 
     public static synchronized void clear() {
         OWNED.forEach(RecipeMap::removeAll);
@@ -71,11 +71,13 @@ public final class CompatRecipes {
             int before = added;
             int beforeErrors = errors;
             for (var row : module.machines()) apply(row);
-            LOGGER.info("[gregtech] Compat {}: {} machine rows, {} unresolved",
-                    module.modernId(), added - before, errors - beforeErrors);
+            LOGGER.info(
+                    "[gregtech] Compat {}: {} machine rows, {} unresolved",
+                    module.modernId(),
+                    added - before,
+                    errors - beforeErrors);
         }
-        if (skipped == CompatSpecs.modules().size())
-            LOGGER.info("[gregtech] Compat skipped, no target mod is loaded");
+        if (skipped == CompatSpecs.modules().size()) LOGGER.info("[gregtech] Compat skipped, no target mod is loaded");
         return added;
     }
 
@@ -88,14 +90,14 @@ public final class CompatRecipes {
                 for (var input : resolve(row.inputs().get(0), row.source())) saw(map, row, input, outputs);
             }
             case ONE, BATH -> {
-                FluidStack fluid = fluid(row);
+                FluidAmount fluid = fluid(row);
                 if (row.op() == CompatSpecs.Op.BATH && fluid == null) return;
                 for (var input : resolve(row.inputs().get(0), row.source())) {
                     var recipe = RecipeBuilder.of(row.eut(), row.duration())
                             .itemInputs(input.copy())
                             .itemOutputs(copy(outputs))
                             .optimize(row.optimize());
-                    if (row.op() == CompatSpecs.Op.BATH) recipe.fluidInputs(fluid.copy());
+                    if (row.op() == CompatSpecs.Op.BATH) recipe.fluidInputs(fluid);
                     keep(map, row, map.register(recipe));
                 }
             }
@@ -106,11 +108,15 @@ public final class CompatRecipes {
                     problem(row.source(), row.id() + " tag expansion exceeds 4096");
                     return;
                 }
-                for (var first : left) for (var second : right)
-                    keep(map, row, map.register(RecipeBuilder.of(row.eut(), row.duration())
-                            .itemInputs(first.copy(), second.copy())
-                            .itemOutputs(copy(outputs))
-                            .optimize(row.optimize())));
+                for (var first : left)
+                    for (var second : right)
+                        keep(
+                                map,
+                                row,
+                                map.register(RecipeBuilder.of(row.eut(), row.duration())
+                                        .itemInputs(first.copy(), second.copy())
+                                        .itemOutputs(copy(outputs))
+                                        .optimize(row.optimize())));
             }
             case THREE -> {
                 if (row.inputs().size() != 3) {
@@ -125,11 +131,16 @@ public final class CompatRecipes {
                     problem(row.source(), row.id() + " tag expansion exceeds 4096");
                     return;
                 }
-                for (var a : first) for (var b : second) for (var c : third)
-                    keep(map, row, map.register(RecipeBuilder.of(row.eut(), row.duration())
-                            .itemInputs(a.copy(), b.copy(), c.copy())
-                            .itemOutputs(copy(outputs))
-                            .optimize(row.optimize())));
+                for (var a : first)
+                    for (var b : second)
+                        for (var c : third)
+                            keep(
+                                    map,
+                                    row,
+                                    map.register(RecipeBuilder.of(row.eut(), row.duration())
+                                            .itemInputs(a.copy(), b.copy(), c.copy())
+                                            .itemOutputs(copy(outputs))
+                                            .optimize(row.optimize())));
             }
             case GENERIFY -> {
                 var from = resolve(row.inputs().get(0), row.source());
@@ -139,7 +150,8 @@ public final class CompatRecipes {
                 }
                 var added = new ArrayList<Recipe>();
                 map.captureAdditions(added, () -> {
-                    if (!MachineRecipeMaps.generify(from.get(0).copy(), outputs.get(0).copy()))
+                    if (!MachineRecipeMaps.generify(
+                            from.get(0).copy(), outputs.get(0).copy()))
                         problem(row.source(), row.id() + " generify was rejected");
                 });
                 for (var recipe : added) keep(map, row, recipe);
@@ -150,7 +162,8 @@ public final class CompatRecipes {
     private static void saw(RecipeMap map, CompatSpecs.MachineRow row, ItemStack input, List<ItemStack> outputs) {
         var added = new ArrayList<Recipe>();
         map.captureAdditions(added, () -> {
-            if (!MachineRecipeMaps.sawing(row.eut(), row.duration(), row.food(), row.lubricant(), input.copy(), copy(outputs)))
+            if (!MachineRecipeMaps.sawing(
+                    row.eut(), row.duration(), row.food(), row.lubricant(), input.copy(), copy(outputs)))
                 problem(row.source(), row.id() + " sawing was rejected");
         });
         for (var recipe : added) keep(map, row, recipe);
@@ -163,12 +176,14 @@ public final class CompatRecipes {
         }
         // GT6's zero-count templates are explicit retained inputs in modern recipes.
         if (!row.catalysts().isEmpty())
-            recipe.withCatalystInputs(row.catalysts().stream().mapToInt(Integer::intValue).toArray());
-        OWNED.computeIfAbsent(map, unused -> Collections.newSetFromMap(new IdentityHashMap<>())).add(recipe);
+            recipe.withCatalystInputs(
+                    row.catalysts().stream().mapToInt(Integer::intValue).toArray());
+        OWNED.computeIfAbsent(map, unused -> Collections.newSetFromMap(new IdentityHashMap<>()))
+                .add(recipe);
         added++;
     }
 
-    private static FluidStack fluid(CompatSpecs.MachineRow row) {
+    private static FluidAmount fluid(CompatSpecs.MachineRow row) {
         if (row.fluid() == null) return null;
         try {
             return DyeProcessingRecipes.fluid(row.fluid(), row.fluidAmount());

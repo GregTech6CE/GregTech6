@@ -85,8 +85,8 @@ final class OreRoute {
             if (rawOutputs != null) rawOutputs.add(stack);
         }
         for (var fluid : r.fluidOutputs) {
-            if (fluid == null || fluid.isEmpty() || fluid.getFluid() == Fluids.WATER) continue;
-            var product = new Product(fluid.getFluid(), FluidCompat.metadataKey(fluid));
+            if (fluid == null || fluid.isEmpty() || fluid.fluid() == Fluids.WATER) continue;
+            var product = new Product(fluid.fluid(), FluidCompat.metadataKey(fluid));
             products.computeIfAbsent(product, ignored -> MaterialAtlas.fluid(fluid));
         }
         if (products.isEmpty()) return false;
@@ -147,8 +147,8 @@ final class OreRoute {
             return icon(stack, form == null ? stack.getItem() : form.display);
         }
         for (var fluid : recipe.fluidInputs) {
-            if (fluid == null || fluid.isEmpty() || fluid.getFluid() == Fluids.WATER) continue;
-            var entry = GTFluids.entryForFluid(fluid.getFluid());
+            if (fluid == null || fluid.isEmpty() || fluid.fluid() == Fluids.WATER) continue;
+            var entry = GTFluids.entryForFluid(fluid.fluid());
             if (entry != FluidCatalog.DistW && entry != FluidCatalog.MnWtr && entry != FluidCatalog.Steam)
                 return MaterialAtlas.fluid(fluid);
         }
@@ -169,7 +169,7 @@ final class OreRoute {
         }
         for (var fluid : recipe.fluidInputs) {
             if (fluid == null || fluid.isEmpty()) continue;
-            var entry = GTFluids.entryForFluid(fluid.getFluid());
+            var entry = GTFluids.entryForFluid(fluid.fluid());
             if (entry == FluidCatalog.MnWtr || entry == FluidCatalog.DistW) rank |= 1;
         }
         return rank;

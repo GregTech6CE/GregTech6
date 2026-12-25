@@ -4,6 +4,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
@@ -16,11 +17,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -58,16 +57,16 @@ public final class RecipeInputAllocationTests {
         var recipe = new Recipe(
                         new ItemStack[] {new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)},
                         new ItemStack[] {new ItemStack(Items.GOLD_INGOT)},
-                        null, new FluidStack[] {new FluidStack(Fluids.WATER, 1000)}, null, 20, 16, 0)
+                        null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null, 20, 16, 0)
                 .withItemInputGuard(1, stack -> stack.getCount() == 1);
         helper.assertTrue(
                 RecipeInputs.consume(recipe, List.of(single, doubled), List.of(), 1) == null,
                 "the item re-plan must not let a recipe match without its fluid input");
         var remaining =
-                RecipeInputs.consume(recipe, List.of(single, doubled), List.of(new FluidStack(Fluids.WATER, 1000)), 1);
+                RecipeInputs.consume(recipe, List.of(single, doubled), List.of(FluidAmount.of(Fluids.WATER, 1000)), 1);
         helper.assertTrue(remaining != null, "the rescued item demand must match when the fluid is present");
         helper.assertTrue(
-                remaining.fluids().get(0).getAmount() == 0,
+                remaining.fluids().get(0).amount() == 0,
                 "the item re-plan must not leave the fluid input unspent");
         helper.succeed();
     }
@@ -80,10 +79,10 @@ public final class RecipeInputAllocationTests {
         var water = DyeProcessingRecipes.fluid("Water", 1000);
 
         var row = MachineRecipeMaps.Injector.findRecipe(
-                List.of(plainDust.copy(), renamedDust.copy()), List.of(water.copy()), false, 9, 9);
+                List.of(plainDust.copy(), renamedDust.copy()), List.of(water), false, 9, 9);
         helper.assertTrue(row != null && row.fluidTag(0) != null,
                 "fluid-tagged IC2 coolant recipe must match plain + renamed lapis dust");
-        var remaining = RecipeInputs.consume(row, List.of(plainDust.copy(), renamedDust.copy()), List.of(water.copy()), 1);
+        var remaining = RecipeInputs.consume(row, List.of(plainDust.copy(), renamedDust.copy()), List.of(water), 1);
         helper.assertTrue(remaining != null, "RecipeInputs.consume must accept plain + renamed lapis dust");
         helper.assertTrue(
                 remaining.items().get(0).isEmpty() && remaining.items().get(1).isEmpty(),
@@ -109,7 +108,7 @@ public final class RecipeInputAllocationTests {
         var water = DyeProcessingRecipes.fluid("Water", 900);
 
         var row = MachineRecipeMaps.Bath.findRecipe(
-                List.of(crushed.copy(), sodium.copy()), List.of(water.copy()), false, 9, 9);
+                List.of(crushed.copy(), sodium.copy()), List.of(water), false, 9, 9);
         helper.assertTrue(row != null && row.itemTag(1) != null && row.fluidTag(0) != null,
                 "persulfate bath row must carry both item and fluid tags");
 

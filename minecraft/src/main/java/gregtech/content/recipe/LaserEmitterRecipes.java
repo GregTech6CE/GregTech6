@@ -1,20 +1,15 @@
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.Recipe;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.recipe.Recipe;
 import gregtech.platform.Mc;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * GT6's gas laser emitters: filled in the Canning Machine from the empty emitter plus one unit of
@@ -39,7 +34,9 @@ public final class LaserEmitterRecipes {
 
     private LaserEmitterRecipes() {}
 
-    public static List<String> entries() { return Collections.unmodifiableList(ENTRIES); }
+    public static List<String> entries() {
+        return Collections.unmodifiableList(ENTRIES);
+    }
 
     public static int register() {
         if (registered) throw new IllegalStateException("Laser emitter recipes registered twice");
@@ -49,12 +46,18 @@ public final class LaserEmitterRecipes {
         for (String[] gas : GASES) {
             ItemStack filled = item(gas[1]);
             if (filled.isEmpty()) continue;
-            FluidStack fluid = gas(gas[0], 1000);
-            if (fluid == null) continue;
+            FluidAmount fluid = gas(gas[0], 1000);
+            if (fluid == null || fluid.isEmpty()) continue;
             // MultiItemTechnological - T, 16 EU/t, 128 ticks
             Recipe recipe = MachineRecipeMaps.Canner.addRecipe(new Recipe(
-                    new ItemStack[]{empty.copy()}, new ItemStack[]{filled}, null,
-                    new FluidStack[]{fluid}, null, 128, 16, 0));
+                    new ItemStack[] {empty.copy()},
+                    new ItemStack[] {filled},
+                    null,
+                    new FluidAmount[] {fluid},
+                    null,
+                    128,
+                    16,
+                    0));
             if (recipe != null) ENTRIES.add(gas[0] + " -> " + gas[1]);
         }
         Mc.logger().info("Registered {} GT6 laser emitter filling recipes", ENTRIES.size());
@@ -62,12 +65,13 @@ public final class LaserEmitterRecipes {
     }
 
     /** The material's registered gas phase. */
-    private static FluidStack gas(String materialName, int mb) {
+    private static FluidAmount gas(String materialName, int mb) {
         var material = gregtech.engine.material.GTMaterialRegistry.get(materialName);
         if (material == null || !material.resolve().isValid()) return null;
-        var binding = gregtech.engine.recipe.chem.MaterialFluidBinding
-                .find(material.resolve().getName(), gregtech.engine.recipe.chem.FluidPhase.GAS).orElse(null);
-        return binding == null ? null : gregtech.content.registry.GTFluids.stack(binding.field(), mb);
+        var binding = gregtech.engine.recipe.chem.MaterialFluidBinding.find(
+                        material.resolve().getName(), gregtech.engine.recipe.chem.FluidPhase.GAS)
+                .orElse(null);
+        return binding == null ? null : gregtech.content.registry.GTFluids.amount(binding.field(), mb);
     }
 
     private static ItemStack item(String id) {
@@ -78,6 +82,7 @@ public final class LaserEmitterRecipes {
     /** The empty emitter itself, so the coverage report can name its crafting recipe. */
     public static ItemStack emptyEmitter() {
         return GTTechnological.get("laser_emitter_emptygas") == null
-                ? ItemStack.EMPTY : new ItemStack(GTTechnological.get("laser_emitter_emptygas"));
+                ? ItemStack.EMPTY
+                : new ItemStack(GTTechnological.get("laser_emitter_emptygas"));
     }
 }

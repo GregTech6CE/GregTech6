@@ -8,6 +8,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
@@ -18,11 +19,6 @@ import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Original Ores Bath and water Sluice rows rebuilt from current material registrations and wash flags. */
 public final class SharedOreWashingRows {
@@ -104,7 +100,8 @@ public final class SharedOreWashingRows {
     }
 
     private static ItemStack purifiedForm(Size size, GTMaterial material, int count) {
-        MaterialPrefix prefix = purifiedPrefix(size, p -> !outputForm(p, material, count).isEmpty());
+        MaterialPrefix prefix =
+                purifiedPrefix(size, p -> !outputForm(p, material, count).isEmpty());
         return prefix == null ? ItemStack.EMPTY : outputForm(prefix, material, count);
     }
 
@@ -114,8 +111,8 @@ public final class SharedOreWashingRows {
             ItemStack[] inputs,
             ItemStack[] outputs,
             long[] chances,
-            FluidStack[] fluidInputs,
-            FluidStack[] fluidOutputs,
+            FluidAmount[] fluidInputs,
+            FluidAmount[] fluidOutputs,
             long duration,
             long power,
             Map<Integer, ResourceLocation> itemTags,
@@ -197,7 +194,8 @@ public final class SharedOreWashingRows {
                 !dust.isEmpty(),
                 !whole.isEmpty(),
                 !tiny.isEmpty())) return;
-        List<GTMaterial> by = m.getByProducts().stream().map(GTMaterial::resolve).toList();
+        List<GTMaterial> by =
+                m.getByProducts().stream().map(GTMaterial::resolve).toList();
         for (Size size : Size.values()) {
             ItemStack main = purifiedForm(size, m, 1);
             if (main.isEmpty()) continue;
@@ -214,7 +212,7 @@ public final class SharedOreWashingRows {
                 outputs[i + 1] = fine;
             }
             if (!complete) continue;
-            FluidStack sluice = fluid("Sluice", size.waterMb());
+            FluidAmount sluice = fluid("Sluice", size.waterMb());
             if (sluice.isEmpty()) continue;
             var waters = RecipeInputGroups.waters();
             out.add(new Definition(
@@ -223,8 +221,8 @@ public final class SharedOreWashingRows {
                     new ItemStack[] {(size == Size.WHOLE ? whole : tiny).copy()},
                     copies(outputs),
                     SLUICE_CHANCES.stream().mapToLong(Long::longValue).toArray(),
-                    new FluidStack[] {waters.stack(size.waterMb())},
-                    new FluidStack[] {sluice.copy()},
+                    new FluidAmount[] {waters.stack(size.waterMb())},
+                    new FluidAmount[] {sluice},
                     size.ticks(),
                     SLUICE_POWER,
                     Map.of(),
@@ -241,7 +239,7 @@ public final class SharedOreWashingRows {
                 for (Size size : Size.values()) {
                     var outputs = bathOutputs(m, product, size);
                     if (outputs == null) continue;
-                    FluidStack mercury = fluid("Mercury", size.mercuryMb());
+                    FluidAmount mercury = fluid("Mercury", size.mercuryMb());
                     if (mercury.isEmpty()) continue;
                     out.add(new Definition(
                             MachineRecipeMaps.Bath,
@@ -249,8 +247,8 @@ public final class SharedOreWashingRows {
                             new ItemStack[] {(size == Size.WHOLE ? whole : tiny).copy()},
                             outputs,
                             new long[0],
-                            new FluidStack[] {mercury},
-                            new FluidStack[0],
+                            new FluidAmount[] {mercury},
+                            new FluidAmount[0],
                             size.ticks(),
                             BATH_POWER,
                             Map.of(),
@@ -262,11 +260,11 @@ public final class SharedOreWashingRows {
                     if (reagent == null) continue;
                     var outputs = bathOutputs(m, product, shape.outputSize());
                     if (outputs == null) continue;
-                    FluidStack[] steam = new FluidStack[0];
+                    FluidAmount[] steam = new FluidAmount[0];
                     if (flag == MaterialProcessingFlag.WASH_FIRESTONE) {
-                        FluidStack fluid = fluid("Steam", shape.outputSize().steamMb());
+                        FluidAmount fluid = fluid("Steam", shape.outputSize().steamMb());
                         if (fluid.isEmpty()) continue;
-                        steam = new FluidStack[] {fluid};
+                        steam = new FluidAmount[] {fluid};
                     }
                     ItemStack input = directForm(shape.input(), m, shape.inputCount());
                     if (input.isEmpty()) continue;
@@ -279,8 +277,10 @@ public final class SharedOreWashingRows {
                                     new ItemStack[] {input.copy(), member.copy()},
                                     copies(outputs),
                                     new long[0],
-                                    new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
-                                    copies(steam),
+                                    new FluidAmount[] {
+                                        waters.stack(shape.outputSize().waterMb())
+                                    },
+                                    steam.clone(),
                                     shape.outputSize().ticks(),
                                     BATH_POWER,
                                     Map.of(),
@@ -293,8 +293,10 @@ public final class SharedOreWashingRows {
                                 new ItemStack[] {input.copy(), reagent.stack().copy()},
                                 copies(outputs),
                                 new long[0],
-                                new FluidStack[] {waters.stack(shape.outputSize().waterMb())},
-                                copies(steam),
+                                new FluidAmount[] {
+                                    waters.stack(shape.outputSize().waterMb())
+                                },
+                                steam.clone(),
                                 shape.outputSize().ticks(),
                                 BATH_POWER,
                                 reagent.tag() == null ? Map.of() : Map.of(1, reagent.tag()),
@@ -327,10 +329,10 @@ public final class SharedOreWashingRows {
         return new Reagent(group.stack(shape.reagentCount()), group.tag(), List.copyOf(stacks));
     }
 
-    private static FluidStack fluid(String field, int amount) {
-        if (amount <= 0) return FluidStack.EMPTY;
-        FluidStack stack = GTFluids.stack(field, amount);
-        return stack == null || stack.isEmpty() ? FluidStack.EMPTY : stack;
+    private static FluidAmount fluid(String field, int amount) {
+        if (amount <= 0) return FluidAmount.EMPTY;
+        FluidAmount stack = GTFluids.amount(field, amount);
+        return stack == null || stack.isEmpty() ? FluidAmount.EMPTY : stack;
     }
 
     private static ItemStack[] bathOutputs(GTMaterial m, GTMaterial product, Size size) {
@@ -349,9 +351,5 @@ public final class SharedOreWashingRows {
 
     private static ItemStack[] copies(ItemStack[] values) {
         return Arrays.stream(values).map(ItemStack::copy).toArray(ItemStack[]::new);
-    }
-
-    private static FluidStack[] copies(FluidStack[] values) {
-        return Arrays.stream(values).map(FluidStack::copy).toArray(FluidStack[]::new);
     }
 }

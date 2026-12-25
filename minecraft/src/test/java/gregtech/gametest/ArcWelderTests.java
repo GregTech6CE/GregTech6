@@ -13,6 +13,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
@@ -197,9 +198,9 @@ public final class ArcWelderTests {
         var titanium = GTMaterialRegistry.get("Titanium");
         var tungsten = GTMaterialRegistry.get("Tungsten");
         var adamantium = GTMaterialRegistry.get("Adamantium");
-        var co2 = GTFluids.stack("CarbonDioxide", 10_000);
-        var argon = GTFluids.stack("Argon", 10_000);
-        var helium = GTFluids.stack("Helium", 10_000);
+        var co2 = GTFluids.amount("CarbonDioxide", 10_000);
+        var argon = GTFluids.amount("Argon", 10_000);
+        var helium = GTFluids.amount("Helium", 10_000);
 
         // 1) All 4 casing grades exist on ArcWelder (Steel with CO2 & Inert; Titanium with Inert only).
         for (var grade : List.of(
@@ -341,9 +342,9 @@ public final class ArcWelderTests {
         Recipe fallbackCo2 = find(
                 arc,
                 List.of(GTItems.getStack(MaterialPrefix.plate, steel, 2), tag2),
-                List.of(GTFluids.stack("Argon", 1), co2));
+                List.of(GTFluids.amount("Argon", 1), co2));
         helper.assertTrue(
-                fallbackCo2 != null && fallbackCo2.fluidInputs[0].getFluid() == co2.getFluid(),
+                fallbackCo2 != null && fallbackCo2.fluidInputs[0].fluid() == co2.fluid(),
                 "insufficient inert gas falls back to CO2 when CO2 is also available");
 
         // 7) Every ArcWelder row requires shielding gas; no Laser Welder row gained a shielding gas requirement.
@@ -451,7 +452,7 @@ public final class ArcWelderTests {
     public static void calciteAndLimestoneCalcinationProduceQuicklimeAndCo2(GameTestHelper helper) {
         var drying = MachineRecipeMaps.Drying;
         var quicklime = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Quicklime"), 2);
-        var co2 = GTFluids.stack("CarbonDioxide", 3000);
+        var co2 = GTFluids.amount("CarbonDioxide", 3000);
 
         for (String name : List.of("Calcite", "Limestone")) {
             var dust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name), 5);
@@ -464,8 +465,8 @@ public final class ArcWelderTests {
                     name + " calcination outputs 2x dust Quicklime");
             helper.assertTrue(
                     recipe.fluidOutputs.length == 1
-                            && recipe.fluidOutputs[0].getFluid() == co2.getFluid()
-                            && recipe.fluidOutputs[0].getAmount() == 3000,
+                            && recipe.fluidOutputs[0].fluid() == co2.fluid()
+                            && recipe.fluidOutputs[0].amount() == 3000,
                     name + " calcination outputs 3000 mB CarbonDioxide");
         }
         helper.succeed();
@@ -483,7 +484,7 @@ public final class ArcWelderTests {
     }
 
     private static Recipe find(
-            gregtech.engine.recipe.RecipeMap map, List<ItemStack> items, List<FluidStack> fluids) {
+            gregtech.engine.recipe.RecipeMap map, List<ItemStack> items, List<FluidAmount> fluids) {
         return map.findRecipe(items, fluids, false, map.itemInputSlots, map.itemOutputSlots);
     }
 }

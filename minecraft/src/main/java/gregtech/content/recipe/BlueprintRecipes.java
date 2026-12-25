@@ -4,13 +4,15 @@
  */
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.stack.StackData;
 import gregtech.content.data.CraftingBlueprintData;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
-import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.stack.StackData;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -19,17 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import java.util.List;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 public final class BlueprintRecipes {
 
-    private BlueprintRecipes() {
-    }
+    private BlueprintRecipes() {}
 
     public static void register() {
         MachineRecipeMaps.ScannerVisuals.contextualRecipes((level, machine, special, items, fluids) -> {
@@ -48,11 +43,12 @@ public final class BlueprintRecipes {
 
     private static boolean is(ItemStack stack, String path) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        return id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && id.getPath().equals(path);
+        return id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
+                && id.getPath().equals(path);
     }
 
-    public static Recipe scan(Level level, BlockEntity machine, ItemStack special,
-            List<ItemStack> items, List<FluidStack> fluids) {
+    public static Recipe scan(
+            Level level, BlockEntity machine, ItemStack special, List<ItemStack> items, List<FluidAmount> fluids) {
         if (level.isClientSide) return null;
         ItemStack usb = null, blueprint = null;
         for (ItemStack stack : items) {
@@ -70,40 +66,50 @@ public final class BlueprintRecipes {
             tag.putByte("gt.usb.tier", (byte) 1);
         });
         return exact(new Recipe(
-                new ItemStack[]{blueprint.copyWithCount(1), usb.copyWithCount(1)},
-                new ItemStack[]{written, blueprint.copyWithCount(1)},
-                null, null, null,
-                64, 16, 0));
+                new ItemStack[] {blueprint.copyWithCount(1), usb.copyWithCount(1)},
+                new ItemStack[] {written, blueprint.copyWithCount(1)},
+                null,
+                null,
+                null,
+                64,
+                16,
+                0));
     }
 
-    public static Recipe print(Level level, BlockEntity machine, ItemStack special,
-            List<ItemStack> items, List<FluidStack> fluids) {
+    public static Recipe print(
+            Level level, BlockEntity machine, ItemStack special, List<ItemStack> items, List<FluidAmount> fluids) {
         if (level.isClientSide) return null;
         ItemStack medium = null, paper = null;
         for (ItemStack stack : items) {
             if (stack.isEmpty()) continue;
-            if (medium == null && (UsbDataMedia.stickTier(stack) >= 1 || UsbDataMedia.cableTier(stack) >= 1)) medium = stack;
+            if (medium == null && (UsbDataMedia.stickTier(stack) >= 1 || UsbDataMedia.cableTier(stack) >= 1))
+                medium = stack;
             else if (paper == null && (stack.is(Items.PAPER) || is(stack, "empty_blueprint"))) paper = stack;
         }
         if (medium == null || paper == null) return null;
         var root = CraftingBlueprintData.itemData(medium);
-        var data = UsbDataMedia.cableTier(medium) >= 1 ? UsbDataCable.readAdjacent(machine, medium, 1)
+        var data = UsbDataMedia.cableTier(medium) >= 1
+                ? UsbDataCable.readAdjacent(machine, medium, 1)
                 : root.contains("gt.usb.data", 10) ? root.getCompound("gt.usb.data") : null;
         ItemStack[] pattern = CraftingBlueprintData.read(level, data);
         if (pattern.length == 0) return null;
         boolean blank = is(paper, "empty_blueprint");
-        FluidStack dye = GTFluids.stack(blank ? "Dye_Chemical_White" : "Dye_Chemical_Blue", blank ? 16 : 144);
-        if (dye == null || dye.isEmpty()) return null;
+        FluidAmount dye = GTFluids.amount(blank ? "Dye_Chemical_White" : "Dye_Chemical_Blue", blank ? 16 : 144);
+        if (dye.isEmpty()) return null;
         ItemStack output = new ItemStack(BuiltInRegistries.ITEM.get(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", "blueprint")));
         CraftingBlueprintData.writeItem(level, output, pattern);
         ItemStack crafted = preview(level, pattern);
         if (!crafted.isEmpty()) gregtech.platform.Mc.setCustomName(output, crafted.getHoverName());
         return exact(new Recipe(
-                new ItemStack[]{paper.copyWithCount(1), medium.copyWithCount(1)},
-                new ItemStack[]{output},
-                null, new FluidStack[]{dye}, null,
-                blank ? 32 : 128, 16, 0)
+                        new ItemStack[] {paper.copyWithCount(1), medium.copyWithCount(1)},
+                        new ItemStack[] {output},
+                        null,
+                        new FluidAmount[] {dye},
+                        null,
+                        blank ? 32 : 128,
+                        16,
+                        0)
                 .withCatalystInputs(1));
     }
 

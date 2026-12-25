@@ -1,31 +1,24 @@
 package gregtech.content.recipe;
 
-import gregtech.content.recipe.AutoclaveRecipeRows.Row;
-
-
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.api.material.MaterialProperty;
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.RegisteredFluids;
-import gregtech.engine.material.MaterialInfoRegistry;
-import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.content.recipe.AutoclaveRecipeRows.Row;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.platform.Mc;
-import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * GT6's Autoclave handler block: {@code Loader_Recipes_Handlers}.
@@ -44,15 +37,15 @@ public final class AutoclaveRecipes {
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     /** GT6 row: input prefix, input count, steam mB, distilled water mB, ticks, circuit, output prefix, count. */
-
-
     private static final List<Row> ROWS = AutoclaveRecipeRows.ROWS;
 
     private static boolean registered;
 
     private AutoclaveRecipes() {}
 
-    public static List<Entry> entries() { return Collections.unmodifiableList(ENTRIES); }
+    public static List<Entry> entries() {
+        return Collections.unmodifiableList(ENTRIES);
+    }
 
     public static int register() {
         if (registered) throw new IllegalStateException("Autoclave recipes registered twice");
@@ -71,11 +64,10 @@ public final class AutoclaveRecipes {
         ItemStack output = GTItems.getStack(row.output(), material, row.outCount());
         // RecipeMapHandlerPrefix scales both fluid sides by toolQuality+1 (aFlatFluidCosts = F).
         int quality = material.getToolQuality() + 1;
-        FluidStack steam = GTFluids.stack("Steam", Math.multiplyExact(row.steam(), quality));
-        FluidStack distilledWater = byRegistryName("ic2distilledwater", Math.multiplyExact(row.distW(), quality));
+        FluidAmount steam = GTFluids.amount("Steam", Math.multiplyExact(row.steam(), quality));
+        FluidAmount distilledWater = byRegistryName("ic2distilledwater", Math.multiplyExact(row.distW(), quality));
         if (input.isEmpty()
                 || output.isEmpty()
-                || steam == null
                 || steam.isEmpty()
                 || distilledWater == null
                 || distilledWater.isEmpty()) return;
@@ -99,16 +91,17 @@ public final class AutoclaveRecipes {
                 required,
                 gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding.WHOLE_OUTPUTS);
         rule.source(input.copyWithCount(count), row.input().getMaterialWeight());
-        ENTRIES.add(new Entry(row.input().getName() + " x" + row.inCount() + " -> "
-                + row.output().getName() + " x" + row.outCount(),
+        ENTRIES.add(new Entry(
+                row.input().getName() + " x" + row.inCount() + " -> "
+                        + row.output().getName() + " x" + row.outCount(),
                 rule.publish(MachineRecipeMaps.Autoclave)));
     }
 
     /** Fluid by GT6 registry name (GT6 {@code FL.DistW} is registered as {@code ic2distilledwater}). */
-    private static FluidStack byRegistryName(String registryName, int mb) {
+    private static FluidAmount byRegistryName(String registryName, int mb) {
         for (var entry : RegisteredFluids.all().entrySet()) {
             if (entry.getValue().registryName().equalsIgnoreCase(registryName)) {
-                return GTFluids.stack(entry.getKey(), mb);
+                return GTFluids.amount(entry.getKey(), mb);
             }
         }
         return null;

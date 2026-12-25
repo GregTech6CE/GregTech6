@@ -17,7 +17,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
-import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
@@ -37,14 +37,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Installs the shared platform addon entry. */
-public final class AddonPlatformServices extends AddonPlatform {
+public final class AddonPlatformServices extends AddonPlatformAdapter {
     private AddonPlatformServices() {}
 
     public static void bind() {
@@ -52,8 +47,7 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
-    public java.util.List<gregtech.api.addon.platform.StructureProblem> diagnoseStructure(
-            Level level, BlockPos pos) {
+    public java.util.List<gregtech.api.addon.platform.StructureProblem> diagnoseStructure(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel server))
             return java.util.List.of(new gregtech.api.addon.platform.StructureProblem.Unavailable(pos));
         if (!server.getServer().isSameThread())
@@ -159,8 +153,7 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
-    public long inject(
-            EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
+    public long inject(EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
         if (block instanceof IEnergyBlock nativeBlock) {
             if (!GregTechTags.Energy.isKnown(energy)) return 0;
             return nativeBlock.doEnergyInjection(energy, side, size, amount, execute);
@@ -169,8 +162,7 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
-    public long extract(
-            EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
+    public long extract(EnergyBlock block, EnergyType energy, Direction side, long size, long amount, boolean execute) {
         if (block instanceof IEnergyBlock nativeBlock) {
             if (!GregTechTags.Energy.isKnown(energy)) return 0;
             return nativeBlock.doEnergyExtraction(energy, side, size, amount, execute);
@@ -189,8 +181,7 @@ public final class AddonPlatformServices extends AddonPlatform {
                 && like.prefix() != null) prefix = like.prefix().compositionName();
         var units = new ArrayList<GregTechMaterials.Component>();
         for (var component : data.components()) {
-            if (component.material() == null || !component.material().isValid() || component.amount() <= 0)
-                continue;
+            if (component.material() == null || !component.material().isValid() || component.amount() <= 0) continue;
             units.add(new GregTechMaterials.Component(
                     component.material().resolve().getName(), component.amount()));
         }
@@ -198,18 +189,17 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
-    public FluidStack fluid(String name, AddonFluids.Kind kind, int millibuckets) {
-        if (name == null || kind == null || millibuckets <= 0) return FluidStack.EMPTY;
+    protected FluidAmount resolveFluid(String name, AddonFluids.Kind kind, int millibuckets) {
+        if (name == null || kind == null || millibuckets <= 0) return FluidAmount.EMPTY;
         if (kind == AddonFluids.Kind.STILL) {
-            FluidStack stack = GTFluids.stack(name, millibuckets);
-            return stack == null || stack.isEmpty() ? FluidStack.EMPTY : stack;
+            return GTFluids.amount(name, millibuckets);
         }
-        if ("Water".equals(name)) return new FluidStack(Fluids.FLOWING_WATER, millibuckets);
+        if ("Water".equals(name)) return FluidAmount.of(Fluids.FLOWING_WATER, millibuckets);
         RegisteredFluids.FluidEntry entry = RegisteredFluids.get(name);
-        if (entry == null) return FluidStack.EMPTY;
-        if (entry.isVanillaLava()) return new FluidStack(Fluids.FLOWING_LAVA, millibuckets);
+        if (entry == null) return FluidAmount.EMPTY;
+        if (entry.isVanillaLava()) return FluidAmount.of(Fluids.FLOWING_LAVA, millibuckets);
         var fluid = GTFluids.flowingFluid(name);
-        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, millibuckets);
+        return fluid == null ? FluidAmount.EMPTY : FluidAmount.of(fluid, millibuckets);
     }
 
     @Override
@@ -244,17 +234,7 @@ public final class AddonPlatformServices extends AddonPlatform {
     }
 
     @Override
-    public boolean fluidMatches(FluidStack left, FluidStack right) {
-        return FluidCompat.matches(left, right);
-    }
-
-    @Override
     public int hashItemStack(ItemStack stack) {
         return StackCompat.hashItem(stack);
-    }
-
-    @Override
-    public int hashFluidStack(FluidStack stack) {
-        return FluidCompat.hashFluid(stack);
     }
 }

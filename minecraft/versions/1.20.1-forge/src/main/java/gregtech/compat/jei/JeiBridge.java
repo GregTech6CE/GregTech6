@@ -4,15 +4,22 @@ import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidCompat;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.forge.ForgeTypes;
+import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiGuiEventListener;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.recipe.IFocus;
+import mezz.jei.api.recipe.IFocusFactory;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.registration.IAdvancedRegistration;
+import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -28,8 +35,21 @@ final class JeiBridge {
         return ForgeTypes.FLUID_STACK;
     }
 
-    static void addFluidIngredient(IRecipeSlotBuilder slot, FluidAmount fluid) {
-        slot.addIngredient(ForgeTypes.FLUID_STACK, FluidCompat.toNative(fluid));
+    static Optional<FluidAmount> fluidIngredient(ITypedIngredient<?> ingredient) {
+        return ingredient.getIngredient(ForgeTypes.FLUID_STACK).map(FluidCompat::fromNative);
+    }
+
+    static void addFluidIngredient(IIngredientAcceptor<?> acceptor, FluidAmount fluid) {
+        acceptor.addIngredient(ForgeTypes.FLUID_STACK, FluidCompat.toNative(fluid));
+    }
+
+    static IFocus<?> createFluidFocus(IFocusFactory factory, RecipeIngredientRole role, FluidAmount fluid) {
+        return factory.createFocus(role, ForgeTypes.FLUID_STACK, FluidCompat.toNative(fluid));
+    }
+
+    static void setFluidTooltipIngredient(IIngredientManager manager, ITooltipBuilder tooltip, FluidAmount fluid) {
+        manager.createTypedIngredient(ForgeTypes.FLUID_STACK, FluidCompat.toNative(fluid))
+                .ifPresent(tooltip::setIngredient);
     }
 
     static void addFluidTooltipCallback(IRecipeSlotBuilder slot, BiConsumer<FluidAmount, List<Component>> callback) {

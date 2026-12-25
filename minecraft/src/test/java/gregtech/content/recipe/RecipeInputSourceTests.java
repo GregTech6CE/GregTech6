@@ -85,7 +85,7 @@ public final class RecipeInputSourceTests {
         var aluminium = gt("unit_aluminium").getItem();
         var chest = gt("chest_aluminium");
         var molten = MachineRecipeMaps.Smelter.findRecipe(List.of(chest), List.of(), false, 1, 0);
-        helper.assertTrue(molten != null && molten.fluidOutputs[0].getAmount() == 720,
+        helper.assertTrue(molten != null && molten.fluidOutputs[0].amount() == 720,
                 "an aluminium chest still yields 720 mB");
         helper.assertTrue(entries.stream().anyMatch(entry -> entry.family().equals("smeltable")
                         && entry.unit().is(aluminium)

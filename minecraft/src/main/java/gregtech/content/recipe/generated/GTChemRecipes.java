@@ -499,7 +499,7 @@ public final class GTChemRecipes {
     }
 
     private static boolean fluidExists(String key) {
-        return GTFluids.stack(key, 1) != null && !GTFluids.stack(key, 1).isEmpty();
+        return !GTFluids.amount(key, 1).isEmpty();
     }
 
     // ── salts and acids: Loader_Recipes_Chem:99-181 ──────────────────────────

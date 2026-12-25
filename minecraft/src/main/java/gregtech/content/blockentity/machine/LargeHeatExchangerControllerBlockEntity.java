@@ -372,7 +372,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean isFluidValid(int tank, FluidStack stack) {
-        return tank == 0 && recipes() != null && recipes().containsInput(stack);
+        return tank == 0 && recipes() != null && recipes().containsInput(gregtech.engine.fluid.FluidCompat.fromNative(stack));
     }
 
     @Override

@@ -72,7 +72,7 @@ final class FluidDisplayEmiStack extends EmiBridge.WrappedFluidEmiStack {
     @Override
     public List<Component> getTooltipText() {
         var type = (net.minecraft.world.level.material.Fluid) fluid.getKey();
-        var stack = EmiBridge.toFluidStack(type, 1, fluid);
+        var stack = EmiBridge.toFluidAmount(type, 1, fluid);
         return gregtech.client.gui.FluidSlotPresentation.viewerTooltip(stack, amount);
     }
 

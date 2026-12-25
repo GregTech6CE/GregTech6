@@ -8,6 +8,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -51,7 +52,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class RecipeMapRegistrationTests {
     private static final String BATCH = "recipe_map_registration";
     private static final ItemStack[] NO_ITEMS = new ItemStack[0];
-    private static final FluidStack[] NO_FLUIDS = new FluidStack[0];
+    private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
+    private static final FluidStack[] NO_NATIVE_FLUIDS = new FluidStack[0];
 
     private RecipeMapRegistrationTests() {}
 
@@ -92,7 +94,7 @@ public final class RecipeMapRegistrationTests {
             helper.assertTrue(found != null && found.itemOutputs()[0].getCount() == 1, "stored outputs are isolated");
 
             var stored = AddonRecipes.Line.read(new ItemStack[] {ItemStack.EMPTY}, consumed.itemOutputs(),
-                    NO_FLUIDS, NO_FLUIDS, 1, 0, 0, null, null);
+                    NO_NATIVE_FLUIDS, NO_NATIVE_FLUIDS, 1, 0, 0, null, null);
             try {
                 api.add(stored);
                 helper.fail("empty slots can be read but cannot be resubmitted");
@@ -101,7 +103,7 @@ public final class RecipeMapRegistrationTests {
             }
 
             var emptyFluid = AddonRecipes.Line.read(consumed.itemInputs(), consumed.itemOutputs(),
-                    new FluidStack[] {FluidStack.EMPTY}, NO_FLUIDS, 1, 0, 0, null, null);
+                    new FluidStack[] {FluidStack.EMPTY}, NO_NATIVE_FLUIDS, 1, 0, 0, null, null);
             helper.assertTrue(emptyFluid.fluidInputs()[0].isEmpty(), "reading preserves an empty fluid slot");
             try {
                 api.add(emptyFluid);
@@ -118,9 +120,9 @@ public final class RecipeMapRegistrationTests {
             api.addDynamic((items, fluids) -> AddonRecipes.Line.builder().itemInputs(items.get(0))
                     .fluidInputs(fluids.get(0)).itemOutputs(stack(Items.GOLD_INGOT, 1)).build());
             var offered = stack(Items.DIAMOND, 1);
-            var dynamic = host.findRecipe(List.of(offered), List.of(water), false, 9, 9);
+            var dynamic = host.findRecipe(List.of(offered), List.of(FluidCompat.fromNative(water)), false, 9, 9);
             helper.assertTrue(dynamic != null && dynamic.itemInputs[0].getCount() == 1 && offered.getCount() == 1
-                    && dynamic.fluidInputs[0].getAmount() == 200 && water.getAmount() == 200,
+                    && dynamic.fluidInputs[0].amount() == 200 && water.getAmount() == 200,
                     "dynamic providers receive independent machine inputs");
         } finally {
             RecipeMap.unregister(name);
@@ -166,7 +168,7 @@ public final class RecipeMapRegistrationTests {
             var input = stack(Items.IRON_INGOT, 1);
             var output = stack(Items.GOLD_INGOT, 1);
             var line = new AddonRecipes.Line(new ItemStack[] {input}, new ItemStack[] {output},
-                    NO_FLUIDS, NO_FLUIDS, 20, 16, 0);
+                    NO_NATIVE_FLUIDS, NO_NATIVE_FLUIDS, 20, 16, 0);
             output.setCount(2);
             var display = api.addDisplay(line);
             helper.assertTrue(display != null && display.itemOutputs()[0].getCount() == 1
@@ -331,7 +333,7 @@ public final class RecipeMapRegistrationTests {
         try {
             var marked = stack(Items.FEATHER, 1);
             StackData.putBoolean(marked, "marked", true);
-            var fluidOnly = row(new ItemStack[] {marked}, new FluidStack[] {fluid(Fluids.WATER, 100)})
+            var fluidOnly = row(new ItemStack[] {marked}, new FluidAmount[] {fluidAmount(Fluids.WATER, 100)})
                     .withFluidTagInput(0, FluidTags.WATER.location());
             var mixed = row(new ItemStack[] {marked, stack(Items.STICK, 1)}, NO_FLUIDS)
                     .withItemTagInput(1, ItemTags.PLANKS.location());
@@ -343,7 +345,7 @@ public final class RecipeMapRegistrationTests {
 
             var rod = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Steel"), 1);
             var external = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_STEEL_ROD_C);
-            var alias = row(new ItemStack[] {rod}, new FluidStack[] {fluid(Fluids.WATER, 100)})
+            var alias = row(new ItemStack[] {rod}, new FluidAmount[] {fluidAmount(Fluids.WATER, 100)})
                     .withFluidTagInput(0, FluidTags.WATER.location());
             helper.assertTrue(host.addRecipe(alias) == alias, "fluid-tagged steel rod row registered");
             alias.enabled = false;
@@ -404,7 +406,7 @@ public final class RecipeMapRegistrationTests {
         var map = map(helper, "gt.test.recipe.removal");
         try {
             var itemRow = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
-            var fluidRow = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, new FluidStack[] {fluid(Fluids.WATER, 100)});
+            var fluidRow = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1)}, new FluidAmount[] {fluidAmount(Fluids.WATER, 100)});
             helper.assertTrue(map.addRecipe(itemRow) == itemRow, "item row registered");
             helper.assertTrue(map.addRecipe(fluidRow) == fluidRow, "fluid row registered");
             helper.assertTrue(map.recipesByInputItem.get(Items.IRON_INGOT).contains(itemRow), "item index holds the row");
@@ -428,10 +430,10 @@ public final class RecipeMapRegistrationTests {
         try {
             // 1.20.1 Forge normalises a zero-sized stack to an empty one, so a native zero-amount
             // representative only exists on platforms that keep it; both must end without an entry.
-            var zero = fluid(Fluids.WATER, 0);
-            var row = row(NO_ITEMS, new FluidStack[] {zero});
+            var zero = fluidAmount(Fluids.WATER, 0);
+            var row = row(NO_ITEMS, new FluidAmount[] {zero});
             helper.assertTrue(map.addRecipe(row) == row, "catalyst row registered");
-            if (zero.getFluid() != Fluids.EMPTY)
+            if (zero.fluid() != Fluids.EMPTY)
                 helper.assertTrue(map.recipesByInputFluid.get(waterKey()) != null, "indexed by its fluid");
             helper.assertTrue(map.removeAll(List.of(row)) == 1, "row removed");
             helper.assertTrue(map.recipesByInputFluid.isEmpty(), "no fluid index entry survives the removal");
@@ -577,13 +579,13 @@ public final class RecipeMapRegistrationTests {
         var presence = map(helper, "gt.test.recipe.collision.presence");
         try {
             var existing = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidStack[] {fluid(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
+                    new FluidAmount[] {fluidAmount(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
             helper.assertTrue(presence.addRecipe(existing) == existing, "presence row registered");
 
             var withoutFluid = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
             helper.assertTrue(presence.addRecipe(withoutFluid) == withoutFluid, "a missing presence gate is not covered");
 
-            var withFluid = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, new FluidStack[] {fluid(Fluids.WATER, 0)});
+            var withFluid = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, new FluidAmount[] {fluidAmount(Fluids.WATER, 0)});
             helper.assertTrue(presence.addRecipe(withFluid) == null, "a present fluid covers the gate");
         } finally {
             RecipeMap.unregister("gt.test.recipe.collision.presence");
@@ -607,21 +609,21 @@ public final class RecipeMapRegistrationTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void collisionHandlesZeroAmountFluids(GameTestHelper helper) {
-        var zero = fluid(Fluids.WATER, 0);
-        if (zero.getFluid() == Fluids.EMPTY) {
+        var zero = fluidAmount(Fluids.WATER, 0);
+        if (zero.fluid() == Fluids.EMPTY) {
             // This platform stores no native zero-amount representative; nothing can be reached that way.
             helper.succeed();
             return;
         }
         var map = map(helper, "gt.test.recipe.collision.zero");
         try {
-            var catalyst = row(NO_ITEMS, new FluidStack[] {zero});
+            var catalyst = row(NO_ITEMS, new FluidAmount[] {zero});
             helper.assertTrue(map.addRecipe(catalyst) == catalyst, "zero-amount catalyst row registered");
 
             var otherItem = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
             helper.assertTrue(map.addRecipe(otherItem) == otherItem, "an unrelated row does not reach it");
 
-            var sameFluid = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.WATER, 0)});
+            var sameFluid = row(NO_ITEMS, new FluidAmount[] {fluidAmount(Fluids.WATER, 0)});
             helper.assertTrue(map.addRecipe(sameFluid) == null, "a shared fluid reaches it");
         } finally {
             RecipeMap.unregister("gt.test.recipe.collision.zero");
@@ -815,9 +817,9 @@ public final class RecipeMapRegistrationTests {
         var map = map(helper, "gt.test.recipe.presence.consume");
         try {
             var presence = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidStack[] {fluid(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
+                    new FluidAmount[] {fluidAmount(Fluids.WATER, 1)}).withPresenceFluidInputs(0);
             var consumed = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)},
-                    new FluidStack[] {fluid(Fluids.WATER, 100)});
+                    new FluidAmount[] {fluidAmount(Fluids.WATER, 100)});
             helper.assertTrue(map.addRecipe(presence) == presence, "presence row registered");
             helper.assertTrue(map.addRecipe(consumed) == consumed,
                     "same-input consumed row is a condition variant, not a duplicate");
@@ -857,13 +859,17 @@ public final class RecipeMapRegistrationTests {
                 .build());
     }
 
-    private static Recipe row(ItemStack[] inputs, FluidStack[] fluidInputs) {
+    private static Recipe row(ItemStack[] inputs, FluidAmount[] fluidInputs) {
         return new Recipe(inputs, new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null,
                 fluidInputs, NO_FLUIDS, 20, 16, 0);
     }
 
     private static ItemStack stack(Item item, int count) {
         return new ItemStack(item, count);
+    }
+
+    private static FluidAmount fluidAmount(net.minecraft.world.level.material.Fluid fluid, int amount) {
+        return FluidAmount.of(fluid, amount);
     }
 
     private static FluidStack fluid(net.minecraft.world.level.material.Fluid fluid, int amount) {

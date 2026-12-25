@@ -1,33 +1,32 @@
 package gregtech.content.recipe;
 
+import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
-import net.minecraft.core.registries.BuiltInRegistries;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
 import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Fold proven 144 mB/U recoveries, retaining each physical item's composition guard and batch. */
 final class MoltenMetalUnitRecipes {
     private record Key(GTMaterial material, Fluid fluid, long power) {}
+
     private record Input(ItemStack item, long units, long ticks, int fluidAmount, Predicate<ItemStack> guard) {}
+
     private static final Map<Key, LinkedHashMap<net.minecraft.world.item.Item, Input>> GROUPS = new LinkedHashMap<>();
     private static final List<MaterialUnitRecipe> OWNED = new ArrayList<>();
     private static boolean collecting;
+
     private MoltenMetalUnitRecipes() {}
 
     static List<Recipe> owned() {
@@ -36,29 +35,43 @@ final class MoltenMetalUnitRecipes {
 
     static void clear() {
         for (var rule : OWNED) rule.remove();
-        OWNED.clear(); GROUPS.clear(); collecting = false;
+        OWNED.clear();
+        GROUPS.clear();
+        collecting = false;
     }
 
     static void begin() {
-        clear(); collecting = true;
+        clear();
+        collecting = true;
         var map = MachineRecipeMaps.Smelter;
         for (Recipe row : List.copyOf(map.recipeRows)) {
-            if (row.fakeRecipe || !row.enabled || row.hidden || row.itemInputs.length != 1
-                    || row.itemOutputs.length != 0 || row.fluidInputs.length != 0 || row.fluidOutputs.length != 1
-                    || row.hasGroupedInputs() || row.isCatalystInput(0) || row.specialValue != 0) continue;
-            if (collect(row.itemInputs[0], row.fluidOutputs[0], row.durationTicks, row.energyPerTick,
+            if (row.fakeRecipe
+                    || !row.enabled
+                    || row.hidden
+                    || row.itemInputs.length != 1
+                    || row.itemOutputs.length != 0
+                    || row.fluidInputs.length != 0
+                    || row.fluidOutputs.length != 1
+                    || row.hasGroupedInputs()
+                    || row.isCatalystInput(0)
+                    || row.specialValue != 0) continue;
+            if (collect(
+                    row.itemInputs[0],
+                    row.fluidOutputs[0],
+                    row.durationTicks,
+                    row.energyPerTick,
                     stack -> row.enabled && row.matchesItemInput(0, stack))) map.unlink(row);
         }
     }
 
-    static boolean collect(ItemStack input, FluidStack output, long ticks, long power, Predicate<ItemStack> proof) {
+    static boolean collect(ItemStack input, FluidAmount output, long ticks, long power, Predicate<ItemStack> proof) {
         if (!collecting) return false;
         var material = inputMaterial(input, output);
         if (material == null) return false;
         long units = inputUnits(input, material);
-        var key = new Key(material, output.getFluid(), power);
-        GROUPS.computeIfAbsent(key, ignored -> new LinkedHashMap<>()).putIfAbsent(input.getItem(),
-                new Input(input.copy(), units, ticks, output.getAmount(), proof));
+        var key = new Key(material, output.fluid(), power);
+        GROUPS.computeIfAbsent(key, ignored -> new LinkedHashMap<>())
+                .putIfAbsent(input.getItem(), new Input(input.copy(), units, ticks, output.amountInt(), proof));
         return true;
     }
 
@@ -69,23 +82,29 @@ final class MoltenMetalUnitRecipes {
         return path.startsWith("bullet_") || path.startsWith("bulletgt");
     }
 
-    private static GTMaterial inputMaterial(ItemStack input, FluidStack output) {
+    private static GTMaterial inputMaterial(ItemStack input, FluidAmount output) {
         if (input.isEmpty() || output.isEmpty() || isBullet(input)) return null;
         var composition = ItemMaterialRegistry.get(input).orElse(null);
         if (composition == null || composition.components().isEmpty()) return null;
-        var fluid = gregtech.content.registry.GTFluids.entryForFluid(output.getFluid());
+        var fluid = gregtech.content.registry.GTFluids.entryForFluid(output.fluid());
         if (fluid == null || !fluid.registryName().startsWith("molten.")) return null;
-        String key = fluid.materialKey() != null ? fluid.materialKey()
+        String key = fluid.materialKey() != null
+                ? fluid.materialKey()
                 : gregtech.content.data.RegisteredFluids.boundMaterial(fluid.registryName());
         if (key == null) return null;
-        GTMaterial material = gregtech.engine.material.GTMaterialRegistry.get(key).resolve();
+        GTMaterial material =
+                gregtech.engine.material.GTMaterialRegistry.get(key).resolve();
         // A crate's wood and an arrow's shaft are not recovered as metal. Only count
         // the component actually represented by the already-admitted fluid output.
         long units = inputUnits(input, material);
         if (!material.isValid() || units <= 0) return null;
         long reference = referenceMillibuckets(material);
-        if (java.math.BigInteger.valueOf(units).multiply(java.math.BigInteger.valueOf(input.getCount())).multiply(java.math.BigInteger.valueOf(reference))
-                .compareTo(java.math.BigInteger.valueOf(output.getAmount()).multiply(java.math.BigInteger.valueOf(GTValues.U))) != 0) return null;
+        if (java.math.BigInteger.valueOf(units)
+                        .multiply(java.math.BigInteger.valueOf(input.getCount()))
+                        .multiply(java.math.BigInteger.valueOf(reference))
+                        .compareTo(java.math.BigInteger.valueOf(output.amount())
+                                .multiply(java.math.BigInteger.valueOf(GTValues.U)))
+                != 0) return null;
         if (GTItems.getStack(MaterialPrefix.unit, material, 1).isEmpty()) return null;
         return material;
     }
@@ -95,8 +114,8 @@ final class MoltenMetalUnitRecipes {
      * resolver reads the same binding, so a material with an explicit unit reference stays exact.
      */
     private static int referenceMillibuckets(GTMaterial material) {
-        return gregtech.engine.recipe.chem.MaterialFluidBinding
-                .find(material.getName(), gregtech.engine.recipe.chem.FluidPhase.LIQUID)
+        return gregtech.engine.recipe.chem.MaterialFluidBinding.find(
+                        material.getName(), gregtech.engine.recipe.chem.FluidPhase.LIQUID)
                 .map(gregtech.engine.recipe.chem.MaterialFluidBinding::referenceMillibuckets)
                 .orElse(144);
     }
@@ -104,8 +123,10 @@ final class MoltenMetalUnitRecipes {
     private static long inputUnits(ItemStack input, GTMaterial material) {
         var composition = ItemMaterialRegistry.get(input).orElse(null);
         if (composition == null) return 0;
-        return composition.components().stream().filter(component -> component.material().resolve() == material)
-                .mapToLong(component -> component.amount()).sum();
+        return composition.components().stream()
+                .filter(component -> component.material().resolve() == material)
+                .mapToLong(component -> component.amount())
+                .sum();
     }
 
     static void finish() {
@@ -113,22 +134,41 @@ final class MoltenMetalUnitRecipes {
         for (var entry : GROUPS.entrySet()) {
             Key key = entry.getKey();
             var inputs = entry.getValue().values();
-            Input reference = inputs.stream().filter(input -> input.units == GTValues.U && input.item.getCount() == 1)
-                    .findFirst().orElse(inputs.iterator().next());
-            long ticks = java.math.BigInteger.valueOf(reference.ticks).multiply(java.math.BigInteger.valueOf(GTValues.U))
-                    .add(java.math.BigInteger.valueOf(reference.units).multiply(java.math.BigInteger.valueOf(reference.item.getCount())).subtract(java.math.BigInteger.ONE))
-                    .divide(java.math.BigInteger.valueOf(reference.units).multiply(java.math.BigInteger.valueOf(reference.item.getCount()))).longValueExact();
-            var template = new Recipe(new ItemStack[]{GTItems.getStack(MaterialPrefix.unit, key.material, 1)}, new ItemStack[0],
-                    null, null, new FluidStack[]{new FluidStack(key.fluid, referenceMillibuckets(key.material))},
-                    Math.max(1, ticks), key.power, 0);
+            Input reference = inputs.stream()
+                    .filter(input -> input.units == GTValues.U && input.item.getCount() == 1)
+                    .findFirst()
+                    .orElse(inputs.iterator().next());
+            long ticks = java.math.BigInteger.valueOf(reference.ticks)
+                    .multiply(java.math.BigInteger.valueOf(GTValues.U))
+                    .add(java.math.BigInteger.valueOf(reference.units)
+                            .multiply(java.math.BigInteger.valueOf(reference.item.getCount()))
+                            .subtract(java.math.BigInteger.ONE))
+                    .divide(java.math.BigInteger.valueOf(reference.units)
+                            .multiply(java.math.BigInteger.valueOf(reference.item.getCount())))
+                    .longValueExact();
+            var template = new Recipe(
+                    new ItemStack[] {GTItems.getStack(MaterialPrefix.unit, key.material, 1)},
+                    new ItemStack[0],
+                    null,
+                    null,
+                    new FluidAmount[] {FluidAmount.of(key.fluid, referenceMillibuckets(key.material))},
+                    Math.max(1, ticks),
+                    key.power,
+                    0);
             var rule = new MaterialUnitRecipe(template, 0, key.material, GTValues.U, Rounding.EXACT_RATIO);
-            for (Input input : inputs) rule.source(input.item, input.units, input.guard, input.ticks, input.fluidAmount);
+            for (Input input : inputs)
+                rule.source(input.item, input.units, input.guard, input.ticks, input.fluidAmount);
             if (rule.publish(MachineRecipeMaps.Smelter) != null) {
                 OWNED.add(rule);
                 physical += inputs.size();
             }
         }
-        com.mojang.logging.LogUtils.getLogger().info("[gregtech] Smelter molten-metal unit rules: {} physical inputs -> {} rules", physical, OWNED.size());
-        GROUPS.clear(); collecting = false;
+        com.mojang.logging.LogUtils.getLogger()
+                .info(
+                        "[gregtech] Smelter molten-metal unit rules: {} physical inputs -> {} rules",
+                        physical,
+                        OWNED.size());
+        GROUPS.clear();
+        collecting = false;
     }
 }

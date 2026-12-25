@@ -1,9 +1,9 @@
 package gregtech.engine.recipe;
 
+import com.mojang.logging.LogUtils;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
 import gregtech.engine.stack.StackData;
-
-import com.mojang.logging.LogUtils;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -11,11 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.slf4j.Logger;
 
 /**
@@ -42,25 +37,34 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     private volatile long observedComposition = -1;
     private volatile long observedPublication = -1;
     private final Set<Recipe> grouped = Collections.newSetFromMap(new IdentityHashMap<>());
-    Collection<Recipe> grouped() { return grouped; }
+
+    Collection<Recipe> grouped() {
+        return grouped;
+    }
+
     private final Deque<Candidates> recent = new ArrayDeque<>();
 
     static final class Candidates {
         final List<ItemStack> items;
-        final List<FluidStack> fluids;
+        final List<FluidAmount> fluids;
         private final List<Recipe> exact;
         private List<Recipe> alternatives;
         private Supplier<List<Recipe>> alternativeBuilder;
 
-        Candidates(List<ItemStack> items, List<FluidStack> fluids, List<Recipe> exact,
-                   Supplier<List<Recipe>> alternativeBuilder) {
+        Candidates(
+                List<ItemStack> items,
+                List<FluidAmount> fluids,
+                List<Recipe> exact,
+                Supplier<List<Recipe>> alternativeBuilder) {
             this.items = items;
             this.fluids = fluids;
             this.exact = exact;
             this.alternativeBuilder = alternativeBuilder;
         }
 
-        List<Recipe> exact() { return exact; }
+        List<Recipe> exact() {
+            return exact;
+        }
 
         List<Recipe> alternatives() {
             if (alternatives == null) {
@@ -79,6 +83,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         final boolean livePredicates;
         /** Any row that is skipped while the output slots are occupied. */
         final boolean emptyOutputRows;
+
         final Map<Item, int[]> exactItems;
         final Map<Fluid, int[]> exactFluids;
         final int[] exactFallback;
@@ -92,11 +97,20 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         /** Largest fluid input amount declared against each fluid tag across enabled non-fake rows. */
         final Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes;
 
-        IndexState(Recipe[] snapshot, long composition, boolean livePredicates, boolean emptyOutputRows,
-                   Map<Item, int[]> exactItems, Map<Fluid, int[]> exactFluids, int[] exactFallback,
-                   Map<Object, int[]> alias, int[] aliasFallback, Map<Object, int[]> admission,
-                   Map<Fluid, int[]> fluidInputs, Map<Fluid, Long> directFluidTankSizes,
-                   Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes) {
+        IndexState(
+                Recipe[] snapshot,
+                long composition,
+                boolean livePredicates,
+                boolean emptyOutputRows,
+                Map<Item, int[]> exactItems,
+                Map<Fluid, int[]> exactFluids,
+                int[] exactFallback,
+                Map<Object, int[]> alias,
+                int[] aliasFallback,
+                Map<Object, int[]> admission,
+                Map<Fluid, int[]> fluidInputs,
+                Map<Fluid, Long> directFluidTankSizes,
+                Map<net.minecraft.tags.TagKey<Fluid>, Long> taggedFluidTankSizes) {
             this.snapshot = snapshot;
             this.composition = composition;
             this.livePredicates = livePredicates;
@@ -123,8 +137,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         }
 
         long keys() {
-            return exactItems.size() + exactFluids.size() + alias.size() + admission.size()
-                    + fluidInputs.size();
+            return exactItems.size() + exactFluids.size() + alias.size() + admission.size() + fluidInputs.size();
         }
     }
 
@@ -163,7 +176,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
      */
     long revision() {
         long composition = gregtech.engine.material.ItemMaterialRegistry.compositionRevision();
-        long publication = gregtech.engine.material.MaterialPublication.current().revision();
+        long publication =
+                gregtech.engine.material.MaterialPublication.current().revision();
         if (composition != observedComposition) {
             observedComposition = composition;
             revision.incrementAndGet();
@@ -175,20 +189,71 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return revision.get();
     }
 
-    @Override public int size() { return rows.size(); }
-    @Override public boolean contains(Object row) { return rows.contains(row); }
-    @Override public boolean add(Recipe row) { invalidate(); boolean added = rows.add(row); if (added && row.hasGroupedInputs()) grouped.add(row); return added; }
-    @Override public void clear() { invalidate(); grouped.clear(); rows.clear(); }
-    @Override public boolean remove(Object row) { invalidate(); grouped.remove(row); return rows.remove(row); }
-    @Override public boolean removeAll(Collection<?> removed) { invalidate(); grouped.removeAll(removed); return rows.removeAll(removed); }
-    @Override public boolean retainAll(Collection<?> kept) { invalidate(); grouped.retainAll(kept); return rows.retainAll(kept); }
-    @Override public Iterator<Recipe> iterator() {
+    @Override
+    public int size() {
+        return rows.size();
+    }
+
+    @Override
+    public boolean contains(Object row) {
+        return rows.contains(row);
+    }
+
+    @Override
+    public boolean add(Recipe row) {
+        invalidate();
+        boolean added = rows.add(row);
+        if (added && row.hasGroupedInputs()) grouped.add(row);
+        return added;
+    }
+
+    @Override
+    public void clear() {
+        invalidate();
+        grouped.clear();
+        rows.clear();
+    }
+
+    @Override
+    public boolean remove(Object row) {
+        invalidate();
+        grouped.remove(row);
+        return rows.remove(row);
+    }
+
+    @Override
+    public boolean removeAll(Collection<?> removed) {
+        invalidate();
+        grouped.removeAll(removed);
+        return rows.removeAll(removed);
+    }
+
+    @Override
+    public boolean retainAll(Collection<?> kept) {
+        invalidate();
+        grouped.retainAll(kept);
+        return rows.retainAll(kept);
+    }
+
+    @Override
+    public Iterator<Recipe> iterator() {
         var source = rows.iterator();
         return new Iterator<>() {
             private Recipe current;
-            public boolean hasNext() { return source.hasNext(); }
-            public Recipe next() { return current = source.next(); }
-            public void remove() { invalidate(); source.remove(); grouped.remove(current); }
+
+            public boolean hasNext() {
+                return source.hasNext();
+            }
+
+            public Recipe next() {
+                return current = source.next();
+            }
+
+            public void remove() {
+                invalidate();
+                source.remove();
+                grouped.remove(current);
+            }
         };
     }
 
@@ -240,16 +305,20 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         IndexState built = buildIndexes(rows.toArray(Recipe[]::new), composition);
         if (LOGGER.isDebugEnabled()) {
             long millis = (System.nanoTime() - started) / 1_000_000L;
-            LOGGER.debug("[{}] Recipe lookup index built in {} ms: {} rows, {} keys, {} entries",
-                    name, millis, built.snapshot.length, built.keys(), built.entries());
+            LOGGER.debug(
+                    "[{}] Recipe lookup index built in {} ms: {} rows, {} keys, {} entries",
+                    name,
+                    millis,
+                    built.snapshot.length,
+                    built.keys(),
+                    built.entries());
         }
         return built;
     }
 
     /** Whether any row evaluates a live item guard or predicate; such maps never reuse a negative. */
     private static boolean livePredicates(Recipe[] snapshot) {
-        for (Recipe row : snapshot)
-            if (row.hasItemInputGuards() || row.hasSameItemInputPredicates()) return true;
+        for (Recipe row : snapshot) if (row.hasItemInputGuards() || row.hasSameItemInputPredicates()) return true;
         return false;
     }
 
@@ -269,9 +338,9 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 if (empty(required)) continue;
                 itemFrequency.merge(required.getItem(), 1, Integer::sum);
             }
-            for (FluidStack required : row.fluidInputs) {
+            for (FluidAmount required : row.fluidInputs) {
                 if (required == null || required.isEmpty()) continue;
-                fluidFrequency.merge(required.getFluid(), 1, Integer::sum);
+                fluidFrequency.merge(required.fluid(), 1, Integer::sum);
             }
         }
 
@@ -287,19 +356,27 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 if (row.itemChoices(slot) != null) continue;
                 if (empty(required)) continue;
                 int count = itemFrequency.get(required.getItem());
-                if (count < best) { best = count; anchor = required.getItem(); }
+                if (count < best) {
+                    best = count;
+                    anchor = required.getItem();
+                }
             }
             if (anchor == null) {
                 for (int slot = 0; slot < row.fluidInputs.length; slot++) {
-                    FluidStack required = row.fluidInputs[slot];
+                    FluidAmount required = row.fluidInputs[slot];
                     if (row.fluidChoices(slot) != null) continue;
                     if (required == null || required.isEmpty()) continue;
-                    int count = fluidFrequency.get(required.getFluid());
-                    if (count < best) { best = count; anchor = required.getFluid(); }
+                    int count = fluidFrequency.get(required.fluid());
+                    if (count < best) {
+                        best = count;
+                        anchor = required.fluid();
+                    }
                 }
             }
-            if (anchor instanceof Item item) itemBuckets.computeIfAbsent(item, k -> new IntList()).add(i);
-            else if (anchor instanceof Fluid fluid) fluidBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
+            if (anchor instanceof Item item)
+                itemBuckets.computeIfAbsent(item, k -> new IntList()).add(i);
+            else if (anchor instanceof Fluid fluid)
+                fluidBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
             else if (!indexGroupedAnchor(row, i, itemBuckets, fluidBuckets)) exactFallback.add(i);
         }
 
@@ -330,7 +407,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 Object[] candidate = keys.require(row, slot);
                 long cost = 0;
                 for (Object key : candidate) cost += keyFrequency.getOrDefault(key, 0);
-                if (cost < bestCost) { bestCost = cost; anchorKeys = candidate; }
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    anchorKeys = candidate;
+                }
             }
             if (anchorKeys == null) {
                 // A row without item slots can only fail the alias stage's !exactItems test through
@@ -338,7 +418,8 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
                 if (row.itemInputs.length > 0) aliasFallback.add(i);
                 continue;
             }
-            for (Object key : anchorKeys) aliasBuckets.computeIfAbsent(key, k -> new IntList()).add(i);
+            for (Object key : anchorKeys)
+                aliasBuckets.computeIfAbsent(key, k -> new IntList()).add(i);
         }
 
         Map<Object, IntList> admissionBuckets = new HashMap<>();
@@ -362,36 +443,47 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             Recipe row = snapshot[i];
             for (int slot = 0; slot < row.fluidInputs.length; slot++) {
                 var group = row.fluidChoices(slot);
-                FluidStack required = row.fluidInputs[slot];
-                boolean hasFluid = required != null
-                        && required.getFluid() != net.minecraft.world.level.material.Fluids.EMPTY;
+                FluidAmount required = row.fluidInputs[slot];
+                boolean hasFluid =
+                        required != null && required.fluid() != net.minecraft.world.level.material.Fluids.EMPTY;
                 boolean liveFluid = row.enabled && !row.fakeRecipe && hasFluid;
                 if (group != null) {
                     rowFluids.addAll(group.members(BuiltInRegistries.FLUID));
                     if (liveFluid) {
-                        long amount = Math.max(1, required.getAmount());
+                        long amount = Math.max(1L, required.amount());
                         for (var fluid : group.values()) directFluidTankSizes.merge(fluid, amount, Math::max);
                         for (var tag : group.tags()) taggedFluidTankSizes.merge(tag, amount, Math::max);
                     }
                 } else if (hasFluid) {
-                    rowFluids.add(required.getFluid());
+                    rowFluids.add(required.fluid());
                     if (liveFluid) {
-                        directFluidTankSizes.merge(
-                                required.getFluid(), (long) Math.max(1, required.getAmount()), Math::max);
+                        directFluidTankSizes.merge(required.fluid(), Math.max(1L, required.amount()), Math::max);
                     }
                 }
             }
-            for (Fluid fluid : rowFluids) fluidInputBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
+            for (Fluid fluid : rowFluids)
+                fluidInputBuckets.computeIfAbsent(fluid, k -> new IntList()).add(i);
         }
 
-        return new IndexState(snapshot, composition, livePredicates(snapshot), emptyOutputRows(snapshot),
-                freeze(itemBuckets), freeze(fluidBuckets), exactFallback.toArray(), freeze(aliasBuckets),
-                aliasFallback.toArray(), freeze(admissionBuckets), freeze(fluidInputBuckets),
-                Collections.unmodifiableMap(directFluidTankSizes), Map.copyOf(taggedFluidTankSizes));
+        return new IndexState(
+                snapshot,
+                composition,
+                livePredicates(snapshot),
+                emptyOutputRows(snapshot),
+                freeze(itemBuckets),
+                freeze(fluidBuckets),
+                exactFallback.toArray(),
+                freeze(aliasBuckets),
+                aliasFallback.toArray(),
+                freeze(admissionBuckets),
+                freeze(fluidInputBuckets),
+                Collections.unmodifiableMap(directFluidTankSizes),
+                Map.copyOf(taggedFluidTankSizes));
     }
 
     /** Rows without concrete inputs need one whole accepted domain as their exact-stage anchor. */
-    private static boolean indexGroupedAnchor(Recipe row, int index, Map<Item, IntList> items, Map<Fluid, IntList> fluids) {
+    private static boolean indexGroupedAnchor(
+            Recipe row, int index, Map<Item, IntList> items, Map<Fluid, IntList> fluids) {
         for (int slot = 0; slot < row.itemInputs.length; slot++) {
             if (row.itemChoices(slot) == null || empty(row.itemInputs[slot])) continue;
             for (var member : row.itemChoices(slot).members(BuiltInRegistries.ITEM))
@@ -439,11 +531,14 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return !StackData.hasAnyData(stack) && !stack.isDamaged();
     }
 
-    private static boolean empty(ItemStack stack) { return stack == null || stack.isEmpty(); }
+    private static boolean empty(ItemStack stack) {
+        return stack == null || stack.isEmpty();
+    }
 
     private static <K> Map<K, int[]> freeze(Map<K, IntList> buckets) {
         var frozen = new HashMap<K, int[]>(buckets.size() * 2);
-        for (var entry : buckets.entrySet()) frozen.put(entry.getKey(), entry.getValue().toArray());
+        for (var entry : buckets.entrySet())
+            frozen.put(entry.getKey(), entry.getValue().toArray());
         return Map.copyOf(frozen);
     }
 
@@ -456,7 +551,9 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             values[size++] = value;
         }
 
-        int[] toArray() { return Arrays.copyOf(values, size); }
+        int[] toArray() {
+            return Arrays.copyOf(values, size);
+        }
     }
 
     /** Ascending merge over row-index arrays; equal heads from several buckets are consumed once. */
@@ -485,23 +582,23 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     }
 
     /** Cache candidate identities, never the match result: counts, enabled flags and outputs stay live. */
-    Candidates candidates(List<ItemStack> items, List<FluidStack> fluids) {
+    Candidates candidates(List<ItemStack> items, List<FluidAmount> fluids) {
         IndexState current = state();
         for (var cached : recent) if (sameInputs(cached, items, fluids)) return cached;
 
         List<Recipe> exact = exactList(current, items, fluids);
-        var itemKey = items.stream().map(s -> s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1)).toList();
-        var fluidKey = fluids.stream().map(s -> {
-            var copy = s.copy();
-            if (!copy.isEmpty()) copy.setAmount(1);
-            return copy;
-        }).toList();
+        var itemKey = items.stream()
+                .map(s -> s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1))
+                .toList();
+        var fluidKey = fluids.stream()
+                .map(s -> s.isEmpty() ? FluidAmount.EMPTY : s.withAmount(1))
+                .toList();
         // RecipeMap exhausts the live exact-match checks before asking for alternatives. Most
         // native inputs therefore never need the expensive full alias pass. Retain original
         // counts and components, not the count-normalized cache keys, for the deferred predicate.
         var ordered = current;
         var originalItems = items.stream().map(ItemStack::copy).toList();
-        var originalFluids = fluids.stream().map(FluidStack::copy).toList();
+        var originalFluids = List.copyOf(fluids);
         Supplier<List<Recipe>> alternativeBuilder = () -> alternativeList(ordered, originalItems, originalFluids);
         var result = new Candidates(itemKey, fluidKey, List.copyOf(exact), alternativeBuilder);
         if (recent.size() == 16) recent.removeLast();
@@ -509,7 +606,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return result;
     }
 
-    private static int[][] exactArrays(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
+    private static int[][] exactArrays(IndexState current, List<ItemStack> items, List<FluidAmount> fluids) {
         var arrays = new ArrayList<int[]>();
         arrays.add(current.exactFallback);
         Item[] seenItems = new Item[items.size()];
@@ -518,7 +615,11 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             if (empty(input)) continue;
             Item item = input.getItem();
             boolean known = false;
-            for (int i = 0; i < seenItemCount; i++) if (seenItems[i] == item) { known = true; break; }
+            for (int i = 0; i < seenItemCount; i++)
+                if (seenItems[i] == item) {
+                    known = true;
+                    break;
+                }
             if (known) continue;
             seenItems[seenItemCount++] = item;
             int[] bucket = current.exactItems.get(item);
@@ -528,9 +629,13 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         int seenFluidCount = 0;
         for (var input : fluids) {
             if (input == null || input.isEmpty()) continue;
-            Fluid fluid = input.getFluid();
+            Fluid fluid = input.fluid();
             boolean known = false;
-            for (int i = 0; i < seenFluidCount; i++) if (seenFluids[i] == fluid) { known = true; break; }
+            for (int i = 0; i < seenFluidCount; i++)
+                if (seenFluids[i] == fluid) {
+                    known = true;
+                    break;
+                }
             if (known) continue;
             seenFluids[seenFluidCount++] = fluid;
             int[] bucket = current.exactFluids.get(fluid);
@@ -543,10 +648,11 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         var arrays = new ArrayList<int[]>();
         arrays.add(current.aliasFallback);
         var keys = new LinkedHashSet<Object>();
-        for (var input : items) if (!empty(input)) {
-            RecipeInputs.offerKeys(input, keys);
-            input.getTags().forEach(keys::add);
-        }
+        for (var input : items)
+            if (!empty(input)) {
+                RecipeInputs.offerKeys(input, keys);
+                input.getTags().forEach(keys::add);
+            }
         for (Object key : keys) {
             int[] bucket = current.alias.get(key);
             if (bucket != null) arrays.add(bucket);
@@ -554,7 +660,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return arrays.toArray(new int[0][]);
     }
 
-    private static List<Recipe> exactList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
+    private static List<Recipe> exactList(IndexState current, List<ItemStack> items, List<FluidAmount> fluids) {
         var cursor = new Cursor(exactArrays(current, items, fluids));
         var result = new ArrayList<Recipe>();
         for (int index; (index = cursor.next()) >= 0; ) {
@@ -564,7 +670,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return result;
     }
 
-    private static List<Recipe> alternativeList(IndexState current, List<ItemStack> items, List<FluidStack> fluids) {
+    private static List<Recipe> alternativeList(IndexState current, List<ItemStack> items, List<FluidAmount> fluids) {
         var cursor = new Cursor(aliasArrays(current, items));
         var result = new ArrayList<Recipe>();
         for (int index; (index = cursor.next()) >= 0; ) {
@@ -574,7 +680,7 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
         return result;
     }
 
-    private static boolean possibleInputs(Recipe row, List<ItemStack> items, List<FluidStack> fluids) {
+    private static boolean possibleInputs(Recipe row, List<ItemStack> items, List<FluidAmount> fluids) {
         for (int input = 0; input < row.itemInputs.length; input++) {
             var required = row.itemInputs[input];
             if (required == null || required.isEmpty()) continue;
@@ -582,9 +688,11 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             // Same-item container capabilities may depend on stack count. Keep these candidates;
             // the live matcher checks contents/components rather than caching that admission result.
             for (var available : items) {
-                if (!available.isEmpty() && (row.acceptsItemIdentity(input, available)
-                        || row.itemChoices(input) == null && RecipeInputs.matches(required, available))) {
-                    found = true; break;
+                if (!available.isEmpty()
+                        && (row.acceptsItemIdentity(input, available)
+                                || row.itemChoices(input) == null && RecipeInputs.matches(required, available))) {
+                    found = true;
+                    break;
                 }
             }
             if (!found) return false;
@@ -594,7 +702,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
             if (required == null || required.isEmpty()) continue;
             boolean found = false;
             for (var available : fluids) {
-                if (!available.isEmpty() && row.matchesFluidInput(input, available)) { found = true; break; }
+                if (!available.isEmpty() && row.matchesFluidInput(input, available)) {
+                    found = true;
+                    break;
+                }
             }
             if (!found) return false;
         }
@@ -627,10 +738,10 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
      * fluid identity only: tag/components, amounts, presence flags and output conditions stay with
      * each caller's original test.
      */
-    List<Recipe> fluidInputCandidates(FluidStack fluid) {
-        if (fluid == null || fluid.getFluid() == net.minecraft.world.level.material.Fluids.EMPTY) return List.of();
+    List<Recipe> fluidInputCandidates(FluidAmount fluid) {
+        if (fluid == null || fluid.fluid() == net.minecraft.world.level.material.Fluids.EMPTY) return List.of();
         IndexState current = state();
-        int[] bucket = current.fluidInputs.get(fluid.getFluid());
+        int[] bucket = current.fluidInputs.get(fluid.fluid());
         if (bucket == null || bucket.length == 0) return List.of();
         return rowsView(current, bucket);
     }
@@ -652,20 +763,29 @@ final class RecipeLookupTable extends AbstractCollection<Recipe> {
     /** Read-only view over one finished bucket; snapshot row identities are stable while published. */
     private static List<Recipe> rowsView(IndexState state, int[] bucket) {
         return new AbstractList<>() {
-            @Override public Recipe get(int index) { return state.snapshot[bucket[index]]; }
-            @Override public int size() { return bucket.length; }
+            @Override
+            public Recipe get(int index) {
+                return state.snapshot[bucket[index]];
+            }
+
+            @Override
+            public int size() {
+                return bucket.length;
+            }
         };
     }
 
-    private static boolean sameInputs(Candidates cached, List<ItemStack> items, List<FluidStack> fluids) {
+    private static boolean sameInputs(Candidates cached, List<ItemStack> items, List<FluidAmount> fluids) {
         if (cached.items.size() != items.size() || cached.fluids.size() != fluids.size()) return false;
         for (int i = 0; i < items.size(); i++) {
-            var a = cached.items.get(i); var b = items.get(i);
+            var a = cached.items.get(i);
+            var b = items.get(i);
             if (a.isEmpty() != b.isEmpty()) return false;
             if (!StackCompat.sameItem(a, b)) return false;
         }
         for (int i = 0; i < fluids.size(); i++) {
-            var a = cached.fluids.get(i); var b = fluids.get(i);
+            var a = cached.fluids.get(i);
+            var b = fluids.get(i);
             if (a.isEmpty() != b.isEmpty()) return false;
             if (!a.isEmpty() && !RecipeInputs.sameFluid(a, b)) return false;
         }
