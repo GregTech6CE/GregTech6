@@ -2,7 +2,6 @@ package gregtech.content.item;
 
 import gregtech.content.block.machine.VesselInnerFaces;
 import gregtech.content.block.misc.PilePlacementHandler;
-import gregtech.content.food.SandwichPlacementHandler;
 import gregtech.content.registry.GTBlocks;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * GT6 {@code GT_Proxy}: one sneak-click entry that puts the held loose item on the
- * ground — toast batches, wooden sticks, flint, surface rocks and metal piles, in source order.
+ * ground — wooden sticks, flint, surface rocks and metal piles, in source order.
  * GT6's {@code stickAnyNormalWood} is the {@code gt6ce:ammunition/sticks_wood} tag plus the common
  * wooden-rod tag.
  */
@@ -49,9 +48,7 @@ public final class SneakPlacementHandler {
     public static InteractionResult tryPlace(Level level, Player player, InteractionHand hand, BlockHitResult hit) {
         // GT6 uses the equipped item and only enters this branch while sneaking.
         if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown()) return InteractionResult.PASS;
-        InteractionResult result = SandwichPlacementHandler.tryPlace(level, player, hand, hit);
-        if (result != InteractionResult.PASS) return result;
-        result = placeStick(level, player, hand, hit);
+        InteractionResult result = placeStick(level, player, hand, hit);
         if (result != InteractionResult.PASS) return result;
         if (player.getItemInHand(hand).is(Items.FLINT)) {
             result = RockItemPlacement.placeFlint(new UseOnContext(player, hand, hit));

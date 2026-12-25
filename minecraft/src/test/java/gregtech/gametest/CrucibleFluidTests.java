@@ -1,7 +1,6 @@
 package gregtech.gametest;
 
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.food.GTFoodItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTanks;
 import gregtech.engine.capability.BlockCapabilities;
@@ -124,7 +123,7 @@ public final class CrucibleFluidTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void glassBottleFillsFromCrucibleMercury(GameTestHelper helper) {
-        Item bottle = GTFoodItems.itemOrNull("mercury_bottle");
+        Item bottle = gregtech.content.item.BottleItem.registeredItem("mercury_bottle");
         helper.assertTrue(bottle != null, "mercury_bottle is registered");
         var handler = new PotionBottleHandler(new ItemStack(Items.GLASS_BOTTLE));
         helper.assertTrue(
@@ -138,7 +137,7 @@ public final class CrucibleFluidTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void mercuryBottlePoursBackIntoTheCrucible(GameTestHelper helper) {
-        Item bottle = GTFoodItems.itemOrNull("mercury_bottle");
+        Item bottle = gregtech.content.item.BottleItem.registeredItem("mercury_bottle");
         helper.assertTrue(bottle != null, "mercury_bottle is registered");
         var handler = new PotionBottleHandler(new ItemStack(bottle));
         FluidStack contents = handler.drain(MERCURY, IFluidHandler.FluidAction.SIMULATE);

@@ -24,7 +24,6 @@ public final class MachineRecipeBootstrap {
     }
 
     private static void loadRecipes() {
-        gregtech.content.material.MeatItemMaterials.register();
         register("VanillaMaterialUnificationRecipes", VanillaMaterialUnificationRecipes::register);
         runStep("OreProcessingRecipeLoader", new OreProcessingRecipeLoader());
         runStep("PartRecipeLoader", new PartRecipeLoader());
@@ -87,8 +86,9 @@ public final class MachineRecipeBootstrap {
         register("BatteryCellRecipes", BatteryCellRecipes::register);
         register("GTMainRecipes", GTMainRecipes::register);
         register("GTMaterialDataRecipes", GTMaterialDataRecipes::register);
-        register("FoodItemRecipes", FoodItemRecipes::register);
-        register("CookingOilRecipes", CookingOilRecipes::register);
+        register("OrganicProcessingRecipes", OrganicProcessingRecipes::register);
+        register("AirCanRecipes", AirCanRecipes::register);
+        register("BottleMachineRecipes", BottleMachineRecipes::register);
 
         // One typed producer per source table; each row names its source loader and ordinal.
         // Explicit priority and condition-aware collisions decide ties, not this registration order.

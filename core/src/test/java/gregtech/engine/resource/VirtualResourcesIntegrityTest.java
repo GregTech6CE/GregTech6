@@ -46,18 +46,18 @@ final class VirtualResourcesIntegrityTest {
     private static final String FORGE_COMPOSITE = "forge:composite";
     private static final String NEOFORGE_COMPOSITE = "neoforge:composite";
     private static final int MAX_STATIC_JSON = 450;
-    private static final int EXPECTED_STATIC_MODELS = 320;
+    private static final int EXPECTED_STATIC_MODELS = 319;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 5816;
-    private static final int EXPECTED_MODEL_TSV_ROWS = 4220;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1907;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
+    private static final int EXPECTED_VIRTUAL_MODELS = 5435;
+    private static final int EXPECTED_MODEL_TSV_ROWS = 3839;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1905;
+    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1226;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 461;
+    private static final int EXPECTED_STACK_GROUPS = 443;
     private static final int EXPECTED_REGEX_GROUPS = 45;
     private static final int EXPECTED_TAG_GROUPS = 111;
-    private static final int EXPECTED_ITEM_GROUPS = 305;
+    private static final int EXPECTED_ITEM_GROUPS = 287;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
     private static final int EXPECTED_SMELTERY_COMPONENTS = 145;
     private static final int EXPECTED_HOPPER_ENTRIES = 88;
@@ -260,6 +260,14 @@ final class VirtualResourcesIntegrityTest {
         allKnownModels.addAll(OrthogonalMachineModels.all().keySet());
         addRuntimeSynthesizedModels(allKnownModels);
 
+        for (String id :
+                List.of("sandwich_block", "small_food_can_meat", "apple_juice", "bale_rye", "bush_blueberry")) {
+            assertFalse(allKnownModels.contains("item/" + id), "Retired food model: " + id);
+        }
+        for (String id : List.of("empty_food_can", "canned_air", "canned_hot_air", "canned_space_air", "bush_cotton")) {
+            assertTrue(allKnownModels.contains("item/" + id), "Missing shared item model: " + id);
+        }
+
         Set<String> shippedTextures = collectShippedTextures();
         TexturePaletteTable paletteTable = TexturePaletteTable.load();
         List<String> unresolved = new ArrayList<>();
@@ -346,6 +354,9 @@ final class VirtualResourcesIntegrityTest {
                 "item/compass_north/",
                 "item//compass_north",
                 "ITEM/COMPASS_NORTH",
+                "block/decoration/sandwich_block",
+                "block/iconsets/bale_rye",
+                "block/iconsets/bale_rye_horizontal",
                 "block/stones/",
                 "item/stone_",
                 "block/decoration/pile/",
@@ -429,6 +440,8 @@ final class VirtualResourcesIntegrityTest {
         for (String stem : Arrays.asList(
                 null,
                 "",
+                "sandwich_block",
+                "bale_rye",
                 "stone_",
                 "stone_granite_black_stone_slab_side",
                 "ingot_piles",
@@ -639,6 +652,14 @@ final class VirtualResourcesIntegrityTest {
         StackGroupCatalog.Entry ores = StackGroupCatalog.entry("ores");
         assertNotNull(ores);
         assertFalse(ores.payload().contains("ore_bedrock_"), "Stale ore_bedrock_ alternation in ores");
+
+        for (String stem : List.of("functional_drinks", "functional_food_sandwiches", "functional_small_food_can")) {
+            assertNull(StackGroupCatalog.entry(stem), "Retired food stack group: " + stem);
+        }
+        assertEquals(
+                List.of("item:gt6ce:bush", "item:gt6ce:bush_cotton"),
+                entries.get("functional_bush").contents());
+        assertFalse(entries.get("functional_bale").contents().contains("item:gt6ce:bale_rye"));
 
         StackGroupCatalog.Entry cfoam = StackGroupCatalog.entry("decor_cfoam");
         assertNotNull(cfoam);

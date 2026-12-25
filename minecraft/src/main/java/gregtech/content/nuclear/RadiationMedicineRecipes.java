@@ -29,7 +29,11 @@ public final class RadiationMedicineRecipes {
         var empty = item("empty_wax_pill");
         add(MachineRecipeMaps.Boxinator, new ItemStack[]{GTItems.getStack(MaterialPrefix.dust,
                 GTMaterialRegistry.get("Iodine"), 1), empty}, item("radaway"), 16);
-        // The complete wax pill and capsule matrix belongs to SourceExtruderRecipes.
+        // Keep the non-radiation pill recipes until their ownership is decided.
+        var mint = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Mint"), 1);
+        if (!mint.isEmpty()) add(MachineRecipeMaps.Boxinator, new ItemStack[]{mint, empty.copy()}, item("peppermint"), 16);
+        add(MachineRecipeMaps.Boxinator, new ItemStack[]{
+                new ItemStack(net.minecraft.world.item.Items.BROWN_MUSHROOM), empty.copy()}, item("antidote"), 16);
     }
     private static ItemStack item(String id) {
         return new ItemStack(Mc.item(ResourceLocation.fromNamespaceAndPath("gt6ce", id)));
@@ -37,13 +41,6 @@ public final class RadiationMedicineRecipes {
     private static void add(RecipeMap map, ItemStack[] inputs, ItemStack output, int ticks) {
         if (output.isEmpty() || java.util.Arrays.stream(inputs).anyMatch(ItemStack::isEmpty))
             throw new IllegalStateException("Missing radiation medicine ingredient: " + java.util.Arrays.toString(inputs) + " -> " + output);
-        // Food processing owns the same Radaway row. Retain one identical executable recipe.
-        for (var existing:map.recipeRows){
-            if (!existing.enabled||existing.fakeRecipe||existing.durationTicks!=ticks||existing.energyPerTick!=16||existing.itemInputs.length!=inputs.length||existing.itemOutputs.length!=1||existing.fluidInputs.length!=0||existing.fluidOutputs.length!=0)continue;
-            if (existing.itemOutputs[0].getCount()!=output.getCount()||!gregtech.engine.stack.StackCompat.sameItem(existing.itemOutputs[0],output))continue;
-            boolean identical=true;for (int i=0;i<inputs.length;i++)if (existing.itemInputs[i].getCount()!=inputs[i].getCount()||!gregtech.engine.stack.StackCompat.sameItem(existing.itemInputs[i],inputs[i])){identical=false;break;}
-            if (identical)return;
-        }
         if (map.addRecipe(new Recipe(inputs, new ItemStack[]{output}, null, null, null, ticks, 16, 0))==null)
             throw new IllegalStateException("Rejected radiation medicine recipe: " + java.util.Arrays.toString(inputs));
     }

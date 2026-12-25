@@ -28,7 +28,7 @@ public final class BottleMachineRecipes {
         int count=0;
         for (int i=0;i<GTBottlesGen.ENTRIES.length;i+=3){
             String id=GTBottlesGen.ENTRIES[i];
-            var item=gregtech.content.food.GTFoodItems.itemOrNull(id);
+            var item=gregtech.content.item.BottleItem.registeredItem(id);
             if (item==null){MISSING.add(id);continue;}
             var filled=new ItemStack(item);
             var liquid=gregtech.engine.fluid.PotionBottleHandler.contents(filled);

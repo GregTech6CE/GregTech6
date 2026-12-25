@@ -29,7 +29,6 @@ import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMultiItems;
-import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTSpikes;
 import gregtech.content.registry.GTToolBlocks;
 import gregtech.content.registry.GTToolItems;
@@ -223,7 +222,6 @@ public final class WorldToolClientRegistration {
         renderers.blockEntity(GTBlockEntities.PORTABLE_CONTAINER.get(), CapsuleCellRenderer::new);
         renderers.blockEntity(GTBlockEntities.PROCESSING_TOOL.get(), ProcessingToolRenderer::new);
         renderers.blockEntity(GTBlockEntities.MATERIAL_ANVIL.get(), MaterialAnvilRenderer::new);
-        renderers.blockEntity(GTBlockEntities.SANDWICH_BLOCK.get(), SandwichRenderer::new);
     }
 
     public static void registerScreens(ClientRegistrar.Screens screens) {
@@ -231,9 +229,7 @@ public final class WorldToolClientRegistration {
         screens.register(GTMenuTypes.ADVANCED_BUMBLIARY.get(), BumbliaryScreen::new);
     }
 
-    public static void registerExtensions(ClientRegistrar.Extensions extensions) {
-        extensions.itemRenderer(SandwichItemRenderer::instance, GTSandwich.SANDWICH_BLOCK.get());
-    }
+    public static void registerExtensions(ClientRegistrar.Extensions extensions) {}
 
     public static void clientSetup(ClientRegistrar.ClientSetup setup) {
         for (var flower : BedrockFlowers.ALL) {

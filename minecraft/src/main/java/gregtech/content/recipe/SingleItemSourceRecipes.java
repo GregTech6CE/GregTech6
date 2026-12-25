@@ -83,47 +83,6 @@ public final class SingleItemSourceRecipes extends OriginalRecipeBatch {
     }
 
     private void meat() {
-        add(
-                "scrap_meat/grind",
-                MachineRecipeMaps.Mortar,
-                16,
-                16,
-                items(own("scrap_meat", 1)),
-                items(mat(MaterialPrefix.dust, "MeatRaw", 2)));
-        add(
-                "scrap_meat/rot",
-                MachineRecipeMaps.Fermenter,
-                288,
-                16,
-                items(own("scrap_meat", 1)),
-                items(new ItemStack(Items.ROTTEN_FLESH)));
-        // MultiItemFood are the original ingot forms, not decorative food copies.
-        for (String state : List.of("raw", "cooked")) {
-            String material = state.equals("raw") ? "MeatRaw" : "MeatCooked";
-            String id = state + "_meat_bar";
-            add(
-                    id + "/compress",
-                    MachineRecipeMaps.Compressor,
-                    16,
-                    16,
-                    items(mat(MaterialPrefix.dust, material, 1)),
-                    items(own(id, 1)));
-            add(
-                    id + "/grind",
-                    MachineRecipeMaps.Mortar,
-                    16,
-                    16,
-                    items(own(id, 1)),
-                    items(mat(MaterialPrefix.dust, material, 1)));
-            add(
-                    id + "/rot",
-                    MachineRecipeMaps.Fermenter,
-                    144,
-                    16,
-                    items(own(id, 1)),
-                    items(mat(MaterialPrefix.ingot, "MeatRotten", 1)));
-        }
-        smelt("raw_meat_bar", own("cooked_meat_bar", 1), true);
         // Loader_Recipes_Food: all seven raw meat forms can be cooked.
         for (var prefix : List.of(
                 MaterialPrefix.ingot,

@@ -7,10 +7,8 @@ import gregtech.content.material.Materials;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTWoods;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -18,7 +16,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -102,10 +99,6 @@ public class WoodLogBlock extends RotatedPillarBlock {
     /** GT6 BlockTreeLogA/B/C: strip a living log into its corresponding stripped log. */
     public ItemStack toolProduct() {
         if (species == WoodSpecies.CINNAMON) {
-            // GT6 BlockTreeLogB prefers its own IL.Food_Cinnamon before cinnamon dust.
-            Item bark = Mc.item(
-                    ResourceLocation.fromNamespaceAndPath("gt6ce", "cinnamon_bark"));
-            if (bark != null && bark != net.minecraft.world.item.Items.AIR) return new ItemStack(bark);
             return GTItems.getStack(MaterialPrefix.dust, Materials.Cinnamon);
         }
         return GTItems.getStack(MaterialPrefix.dust, Materials.Bark);

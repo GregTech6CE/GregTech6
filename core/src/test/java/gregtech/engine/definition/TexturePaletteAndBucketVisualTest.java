@@ -193,7 +193,7 @@ final class TexturePaletteAndBucketVisualTest {
                 (path, bytes) -> checkContainerAndFluidTextures(
                         table, assets, "virtual:" + path, new String(bytes, StandardCharsets.UTF_8)));
 
-        for (String stem : List.of("functional_drinks", "functional_chemical_bottles")) {
+        for (String stem : List.of("functional_medicines", "functional_chemical_bottles", "functional_oil_bottles")) {
             StackGroupCatalog.Entry entry = StackGroupCatalog.entry(stem);
             assertNotNull(entry, "Missing stack group entry: " + stem);
             Map<String, Object> root = JsonMaps.object(StackGroupCatalog.renderJson(entry));
@@ -316,8 +316,8 @@ final class TexturePaletteAndBucketVisualTest {
                 assertEquals(bandColor, WoodenBucketVisuals.tintRgb(band, content, 1));
             }
         }
-        var chocolate = TexturePaletteTable.load().entry("textures/block/fluids/potion.chocolatemilk.png");
-        assertNotNull(chocolate);
-        assertEquals(0, chocolate.mapAbgr(0x00123456));
+        var bioethanol = TexturePaletteTable.load().entry("textures/block/fluids/bioethanol.png");
+        assertNotNull(bioethanol);
+        assertEquals(0, bioethanol.mapAbgr(0x00123456));
     }
 }

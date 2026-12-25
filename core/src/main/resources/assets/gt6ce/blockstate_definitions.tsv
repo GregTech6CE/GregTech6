@@ -107,7 +107,6 @@ bale_grass	AXIS_2	gt6ce:block/iconsets/bale_grass_horizontal;gt6ce:block/iconset
 bale_grass_dry	AXIS_2	gt6ce:block/iconsets/bale_grass_dry_horizontal;gt6ce:block/iconsets/bale_grass_dry
 bale_grass_moldy	AXIS_2	gt6ce:block/iconsets/bale_grass_moldy_horizontal;gt6ce:block/iconsets/bale_grass_moldy
 bale_grass_rotten	AXIS_2	gt6ce:block/iconsets/bale_grass_rotten_horizontal;gt6ce:block/iconsets/bale_grass_rotten
-bale_rye	AXIS_2	gt6ce:block/iconsets/bale_rye_horizontal;gt6ce:block/iconsets/bale_rye
 bathing_pot	FACING_4_ROT	gt6ce:block/tool/bathing_pot
 bathing_pot_table	FACING_4_ROT	gt6ce:block/tool/bathing_pot_table
 bathing_pot_table_wood	FACING_4_ROT	gt6ce:block/tool/bathing_pot_table_wood
@@ -1093,7 +1092,6 @@ rotational_pump_tungstensteel	FACING_6_ROT	gt6ce:block/machine/pump/rotational_p
 sand_basalt_magnetite	SINGLETON	gt6ce:block/iconsets/sand_basalt_magnetite
 sand_granite_magnetite	SINGLETON	gt6ce:block/iconsets/sand_granite_magnetite
 sand_magnetite	SINGLETON	gt6ce:block/iconsets/sand_magnetite
-sandwich_block	SINGLETON	gt6ce:block/decoration/sandwich_block
 sap_bag	FACING_4_ROT	gt6ce:block/tool/sap_bag
 sapling_large_bluespruce	SINGLETON	gt6ce:block/iconsets/sapling_large_bluespruce
 sapling_large_cinnamon	SINGLETON	gt6ce:block/iconsets/sapling_large_cinnamon

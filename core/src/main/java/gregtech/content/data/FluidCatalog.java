@@ -564,7 +564,7 @@ public class FluidCatalog {
 
             Saltwater = fluid("Saltwater", "saltwater").withFlags(FluidFlags.SIMPLE),
             // =======================================================================
-            // Milk / Honey / Sap / Cream
+            // Milk / Honey / Sap
             // =======================================================================
 
             Milk = fluid("Milk", "milk").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.MILK),
@@ -583,196 +583,17 @@ public class FluidCatalog {
                             .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.MAGIC),
             Sap_Maple = fluid("Sap_Maple", "maplesap").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
             Syrup_Maple = fluid("Syrup_Maple", "maplesyrup").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Cream = fluid("Cream", "grcmilk.cream").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            // GT6 Loader_Recipes_Food's coffee chain (FL.make_("potion.coffee", …) and friends):
-            // the recipes themselves are already transpiled, this registers the fluids they name.
-            Coffee = fluid("Coffee", "potion.coffee").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Coffee_Dark = fluid("Coffee_Dark", "potion.darkcoffee").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            CafeAuLait = fluid("CafeAuLait", "potion.cafeaulait").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            CafeAuLait_Dark =
-                    fluid("CafeAuLait_Dark", "potion.darkcafeaulait").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            LaitAuCafe = fluid("LaitAuCafe", "potion.laitaucafe").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            ChocolateMilk =
-                    fluid("ChocolateMilk", "potion.chocolatemilk").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            ChocolateMilk_Dark =
-                    fluid("ChocolateMilk_Dark", "potion.darkchocolatemilk")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Cream_Chocolate = fluid("Cream_Chocolate", "chocolatecream").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Cream_Nutella = fluid("Cream_Nutella", "nutella").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-
-            // =======================================================================
-            // Juices
-            // =======================================================================
-
-            Juice_Lemon =
-                    fluid("Juice_Lemon", "binnie.juicelemon")
-                            .withFlags(FluidFlags.SIMPLE
-                                    | FluidFlags.FOOD
-                                    | FluidFlags.JUICE
-                                    | FluidFlags.FRUIT_JUICE
-                                    | FluidFlags.CITRUS_JUICE),
-            Juice_Melon =
-                    fluid("Juice_Melon", "melonjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Raspberry =
-                    fluid("Juice_Raspberry", "raspberryjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Blackberry =
-                    fluid("Juice_Blackberry", "blackberryjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Blueberry =
-                    fluid("Juice_Blueberry", "blueberryjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Gooseberry =
-                    fluid("Juice_Gooseberry", "gooseberryjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Strawberry =
-                    fluid("Juice_Strawberry", "strawberryjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Apple =
-                    fluid("Juice_Apple", "binnie.juiceapple")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Ananas =
-                    fluid("Juice_Ananas", "binnie.juicepineapple")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Banana =
-                    fluid("Juice_Banana", "binnie.juicebanana")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Cranberry =
-                    fluid("Juice_Cranberry", "binnie.juicecranberry")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Pomegranate =
-                    fluid("Juice_Pomegranate", "pomegranatejuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE | FluidFlags.FRUIT_JUICE),
-            Juice_Carrot =
-                    fluid("Juice_Carrot", "binnie.juicecarrot")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-            Juice_Tomato =
-                    fluid("Juice_Tomato", "binnie.juicetomato")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
+            // Industrial sugars, biomass, bee combs and flower extraction.
             Juice_Beet =
                     fluid("Juice_Beet", "beetjuice").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-            Juice_Pumpkin =
-                    fluid("Juice_Pumpkin", "pumpkinjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-            Juice_Cucumber =
-                    fluid("Juice_Cucumber", "cucumberjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-            Juice_Onion =
-                    fluid("Juice_Onion", "onionjuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
             Juice_Reed =
                     fluid("Juice_Reed", "reedwater").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
             Juice_Cactus =
                     fluid("Juice_Cactus", "cactuswater")
                             .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-
-            // =======================================================================
-            // Smoothies
-            // =======================================================================
-
-            Smoothie_Melon =
-                    fluid("Smoothie_Melon", "melonsmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            Smoothie_Raspberry =
-                    fluid("Smoothie_Raspberry", "raspberrysmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            Smoothie_Blackberry =
-                    fluid("Smoothie_Blackberry", "blackberrysmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            Smoothie_Blueberry =
-                    fluid("Smoothie_Blueberry", "blueberrysmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            Smoothie_Apple =
-                    fluid("Smoothie_Apple", "applesmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            Smoothie_Cranberry =
-                    fluid("Smoothie_Cranberry", "cranberrysmoothie")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS),
-            // =======================================================================
-            // Mashes
-            // =======================================================================
-
-            // =======================================================================
-            // Teas / Soft drinks / Sauces / Condiments
-            // =======================================================================
-
-            Tea =
-                    fluid("Tea", "tea")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS | FluidFlags.TEA),
-            Tea_Sweet =
-                    fluid("Tea_Sweet", "sweettea")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.THERMOS | FluidFlags.TEA),
-            Lemonade = fluid("Lemonade", "potion.lemonade").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Grenade_Juice =
-                    fluid("Grenade_Juice", "potion.cavejohnsonsgrenadejuice")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Ketchup = fluid("Ketchup", "ketchup").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Mayo = fluid("Mayo", "mayo").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
             Soup_Mushroom = fluid("Soup_Mushroom", "mushroomsoup").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
-            Vinegar_Apple =
-                    fluid("Vinegar_Apple", "applevinegar")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.VINEGAR),
-            Vinegar_Cane =
-                    fluid("Vinegar_Cane", "canevinegar")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.VINEGAR),
 
-            // =======================================================================
-            // Wines
-            // =======================================================================
-
-            Wine_Lemon =
-                    fluid("Wine_Lemon", "limoncello")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.WINE),
-            Wine_Banana =
-                    fluid("Wine_Banana", "binnie.winebanana")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.WINE),
-            Wine_Carrot =
-                    fluid("Wine_Carrot", "binnie.winecarrot")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.WINE),
-            Wine_Cranberry =
-                    fluid("Wine_Cranberry", "binnie.winecranberry")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.WINE),
-            Wine_Tomato =
-                    fluid("Wine_Tomato", "binnie.winetomato")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.WINE),
-            // =======================================================================
-            // Ciders
-            // =======================================================================
-
-            Cider_Apple =
-                    fluid("Cider_Apple", "binnie.ciderapple")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.CIDER),
-            Cider_Ananas =
-                    fluid("Cider_Ananas", "binnie.winepineapple")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.CIDER),
-
-            // =======================================================================
-            // Beers / Ales / Stouts
-            // =======================================================================
-
-            // =======================================================================
-            // Liquors / Liqueurs / Spirits / Brandies / Whiskeys
-            // =======================================================================
-
-            Rum_White =
-                    fluid("Rum_White", "binnie.rumwhite")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.RUM),
-            Rum_Dark =
-                    fluid("Rum_Dark", "binnie.rumdark")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC | FluidFlags.RUM),
-            Mead = fluid("Mead", "mead").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC),
-            ShortMead =
-                    fluid("ShortMead", "short.mead")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC),
-            Alcopops =
-                    fluid("Alcopops", "potion.alcopops")
-                            .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.ALCOHOLIC),
-
-            // =======================================================================
             // Oils
-            // =======================================================================
-
             Oil_Frying =
                     fluid("Oil_Frying", "hotfryingoil")
                             .withTemperature(400)

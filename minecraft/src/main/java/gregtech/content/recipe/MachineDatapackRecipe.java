@@ -183,9 +183,12 @@ public final class MachineDatapackRecipe extends RecipeLookupCompat.MarkerRecipe
             @Override
             public MachineDatapackRecipe fromJson(ResourceLocation id, JsonObject json) {
                 try {
+                    // Forge's RecipeManager evaluates top-level conditions before calling this serializer.
+                    var fields = values(json);
+                    fields.remove("conditions");
                     return addition
-                            ? MachineDatapackRecipe.addition(id, MachineRecipeDocuments.addition(values(json)))
-                            : MachineDatapackRecipe.removal(id, MachineRecipeDocuments.removal(values(json)));
+                            ? MachineDatapackRecipe.addition(id, MachineRecipeDocuments.addition(fields))
+                            : MachineDatapackRecipe.removal(id, MachineRecipeDocuments.removal(fields));
                 } catch (RuntimeException failure) {
                     throw new JsonSyntaxException(failure.getMessage(), failure);
                 }

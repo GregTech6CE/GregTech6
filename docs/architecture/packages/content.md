@@ -36,7 +36,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.worldgen.dungeon` | 地牢布局规则 | `DungeonLayoutRules` |
 | `content.plant` | 植物种类、生长、浆果与花卉目录 | `BerryBushCatalog`、`BushGrowthRules` |
 | `content.bumble` | 蜜蜂种类、遗传、合成与槽位定义 | `GTBumbleSpecies`、`BumbleGenomeRules` |
-| `content.food` | 食物/饮料数值、瓶装、罐头与医疗辐射清除行 | `FoodNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
+| `content.food` | 保留流体的饮用与装瓶、药物辐射清除 | `DrinkNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
 | `content.book` | 引导手册目录、书架规则与材料附魔映射 | `GuideBookCatalog`、`BookShelfRules`、`GTMaterialEnchants` |
 | `content.loot` | 战利品、掉落与抽取规则 | `LootChestCatalog`、`MobDropRules` |
 | `content.creative` | 创造栏页签与来源内容目录 | `CreativeTabCatalog`、`SourceCreativeCatalog` |
@@ -66,7 +66,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.worldgen` | Feature、放置与原生生成注册；`center` 为原点设施与生成事件，`dungeon` 为具体地牢房间与内容 |
 | `content.world` | 世界级持久数据，如 `GarbageData`；不是世界生成目录 |
 | `content.plant`、`content.bumble` | 植物及蜜蜂的原生内容与世界交互 |
-| `content.food`、`content.book`、`content.loot` | 游戏食物、书籍、战利品对象与注入/显示数据 |
+| `content.food`、`content.book`、`content.loot` | 流体饮用和药物事件、书籍、战利品对象与注入/显示数据 |
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 

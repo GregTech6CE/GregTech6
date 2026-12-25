@@ -44,7 +44,7 @@ public final class GTBottles {
         return "mercury_bottle".equals(itemId) ? 144 : 250;
     }
 
-    /** How many bottles the generated table covers (this port registers 137). */
+    /** How many bottles the generated table covers. */
     public static int registered() {
         return FLUID_BY_ID.size();
     }

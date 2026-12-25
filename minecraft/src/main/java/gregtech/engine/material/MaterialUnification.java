@@ -78,22 +78,8 @@ public final class MaterialUnification {
             case "dust/Sugar" -> Items.SUGAR;
             case "dust/Gunpowder" -> Items.GUNPOWDER;
             case "dust/Glowstone" -> Items.GLOWSTONE_DUST;
-            // GT6 stores these food materials' ingot as the matching multi-item food bar.
-            case "ingot/Cheese" -> gtItem("cheese_bar");
-            case "ingot/Chocolate" -> gtItem("chocolate_bar");
-            case "ingot/SoylentGreen" -> gtItem("emerald_green_bar");
-            case "ingot/MeatRaw" -> gtItem("raw_meat_bar");
-            case "ingot/MeatCooked" -> gtItem("cooked_meat_bar");
-            case "ingot/FishRaw" -> gtItem("raw_fish_bar");
-            case "ingot/FishCooked" -> gtItem("cooked_fish_bar");
             default -> null;
         };
-    }
-
-    /** A registered port item by id, or null when this runtime set does not have it. */
-    private static Item gtItem(String id) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
-        return item == Items.AIR ? null : item;
     }
 
     /**

@@ -53,26 +53,15 @@ public final class MobDropRules {
         RABBIT
     }
 
-    public record Context(
-            Kind kind,
-            int looting,
-            boolean babyAnimal,
-            boolean burning,
-            boolean playerKill,
-            double jump,
-            double health) {
+    public record Context(Kind kind, int looting, boolean babyAnimal, boolean playerKill, double jump, double health) {
         public Context {
             looting = Math.max(0, looting);
         }
     }
 
-    public record Drop(String spec, int count, String name) {
-        public Drop(String spec, int count) {
-            this(spec, count, "");
-        }
-    }
+    public record Drop(String spec, int count) {}
 
-    public record Batch(int rotation, List<Drop> additions, boolean replaceIron) {}
+    public record Batch(List<Drop> additions, boolean replaceIron) {}
 
     public record Fixed(Kind kind, String spec, int denominator, boolean playerOnly, boolean beforeRock) {}
 
@@ -100,17 +89,14 @@ public final class MobDropRules {
             new Part(Kind.MULE, "mule_hoof", 4, 100),
             new Part(Kind.ZOMBIE_HORSE, "horse_hoof", 4, 200),
             new Part(Kind.SKELETON_HORSE, "horse_hoof", 4, 200));
-    public static final List<String> RAISINS =
-            List.of("pomeraisins", "green_raisins", "purple_raisins", "white_raisins", "red_raisins");
-    public static final List<String> COOKIES = List.of("cookie", "raisin_cookie");
+    // Leave the former three milk rolls empty; removing them must not increase arrow drops.
+    private static final int EMPTY_ROLLS = 3;
     public static final List<String> SKELETON_RARE = List.of(
-            "tech:milk:1",
-            "tech:milk:1",
-            "tech:milk:1",
             "i:arrowGtWood:Bronze:1",
             "i:arrowGtWood:Bronze:1",
             "i:arrowGtWood:Bronze:1",
             "i:arrowGtWood:DamascusSteel:1");
+    public static final int SKELETON_RARE_ROLLS = EMPTY_ROLLS + SKELETON_RARE.size();
 
     public static int rareBound(int looting) {
         return (int) Math.max(36L, 144L - 3L * looting);
@@ -133,7 +119,7 @@ public final class MobDropRules {
         var drops = new ArrayList<Drop>();
         Kind kind = context.kind;
         boolean replaceIron = kind != Kind.OTHER && kind != Kind.RABBIT;
-        if (context.babyAnimal) return new Batch(rotation, List.of(), true);
+        if (context.babyAnimal) return new Batch(List.of(), true);
         int loot = context.looting;
         switch (kind) {
             case PIG_ZOMBIE -> {
@@ -150,9 +136,6 @@ public final class MobDropRules {
                     if (random.applyAsInt(2) == 0)
                         add(drops, random.applyAsInt(2) == 0 ? "i:rockGt:Stone:1" : "v:flint:1", 1);
                     fixed(drops, context, random, Kind.ZOMBIE, false);
-                    if (rotation == 0) {
-                        add(drops, "tech:" + RAISINS.get(random.applyAsInt(RAISINS.size())) + ":1", 1);
-                    }
                     if (kind == Kind.ZOMBIE_VILLAGER) {
                         add(drops, "tech:dusty_guide_book:1", 1 + random.applyAsInt(3));
                     }
@@ -160,15 +143,11 @@ public final class MobDropRules {
             }
             case SPIDER -> {
                 if (!context.playerKill) chance(drops, random, 4, "v:spider_eye:1");
-                if (context.playerKill && rotation == 0) {
-                    String cookie = COOKIES.get(random.applyAsInt(COOKIES.size()));
-                    drops.add(new Drop("tech:" + cookie + ":1", 1, "Spider Cookie"));
-                }
             }
             case SKELETON -> {
                 if (context.playerKill && rotation == 0) {
-                    // UT.Code.select(default, choices...) chooses only the choices array.
-                    add(drops, SKELETON_RARE.get(random.applyAsInt(SKELETON_RARE.size())), 1);
+                    int roll = random.applyAsInt(SKELETON_RARE_ROLLS) - EMPTY_ROLLS;
+                    if (roll >= 0) add(drops, SKELETON_RARE.get(roll), 1);
                 }
             }
             case WITCH -> {
@@ -176,22 +155,14 @@ public final class MobDropRules {
                     add(drops, "tech:loot_bottle:1", 1 + random.applyAsInt(loot + 1));
             }
             case HOGLIN, ZOGLIN -> parts(drops, random, context);
-            case WOLF -> {
-                int count = random.applyAsInt(3) + (loot > 0 ? random.applyAsInt(loot + 1) : 0);
-                meat(drops, context, "dogmeat", "grilled_dogmeat", count);
-            }
-            case HORSE, DONKEY, MULE, ZOMBIE_HORSE, SKELETON_HORSE -> {
+            case HORSE, DONKEY, MULE -> parts(drops, random, context);
+            case ZOMBIE_HORSE, SKELETON_HORSE -> {
                 int count = 1 + random.applyAsInt(3) + (loot > 0 ? random.applyAsInt(loot + 1) : 0);
                 if (random.applyAsInt(Math.max(1, 10 - (int) (context.jump * 10))) == 0)
                     count += 1 + random.applyAsInt(loot + 1) / 2;
                 if (random.applyAsInt(Math.max(1, 30 - (int) context.health)) == 0)
                     count += 1 + random.applyAsInt(loot + 1) / 2;
-                if (kind == Kind.ZOMBIE_HORSE || kind == Kind.SKELETON_HORSE)
-                    add(drops, kind == Kind.ZOMBIE_HORSE ? "v:rotten_flesh:1" : "v:bone:1", count);
-                else {
-                    String animal = kind == Kind.DONKEY ? "donkey" : kind == Kind.MULE ? "mule" : "horse";
-                    meat(drops, context, animal + "_meat", "grilled_" + animal + "_meat", count);
-                }
+                add(drops, kind == Kind.ZOMBIE_HORSE ? "v:rotten_flesh:1" : "v:bone:1", count);
                 parts(drops, random, context);
             }
             case COW, MOOSHROOM -> {
@@ -203,12 +174,7 @@ public final class MobDropRules {
             // Modern Minecraft already supplies the original optional sheep-meat backport.
             default -> {}
         }
-        return new Batch(rotation, List.copyOf(drops), replaceIron);
-    }
-
-    private static void meat(List<Drop> drops, Context context, String raw, String cooked, int count) {
-        // Original creates separate entities; replacement rotation and scrap chance are per entity.
-        for (int i = 0; i < count; i++) add(drops, "tech:" + (context.burning ? cooked : raw) + ":1", 1);
+        return new Batch(List.copyOf(drops), replaceIron);
     }
 
     private static void chance(List<Drop> drops, IntUnaryOperator random, int bound, String spec) {
@@ -236,35 +202,5 @@ public final class MobDropRules {
 
     public static boolean headlessArrow(int looting, IntUnaryOperator random) {
         return random.applyAsInt(Math.max(4, looting * 2 + 4)) < 3;
-    }
-
-    public enum Meat {
-        NONE,
-        PORK,
-        BEEF,
-        HORSE
-    }
-    /** Null preserves the original stack, including components. Counts are per original entity. */
-    public static Drop meatReplacement(Meat family, int count, boolean cooked, int rotation, IntUnaryOperator random) {
-        String id = switch (family) {
-            case PORK ->
-                switch (rotation % 3) {
-                    case 0 -> cooked ? "cooked_ham" : "raw_ham";
-                    case 1 -> cooked ? "grilled_bacon" : "raw_bacon";
-                    default -> "";
-                };
-            case BEEF ->
-                switch (rotation % 3) {
-                    case 0 -> cooked ? "grilled_ribs" : "raw_ribs";
-                    case 1 -> cooked ? "grilled_rib_eye_steak" : "raw_rib_eye_steak";
-                    default -> "";
-                };
-            case HORSE -> rotation % 2 == 0 ? (cooked ? "grilled_ribs" : "raw_ribs") : "";
-            default -> "";
-        };
-        if (id.isEmpty()) return null;
-        if (family == Meat.PORK && rotation % 3 == 1)
-            count = (int) Math.min(64L, (long) count * (3 + random.applyAsInt(3)));
-        return new Drop("tech:" + id + ":1", count);
     }
 }

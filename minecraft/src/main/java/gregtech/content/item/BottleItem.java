@@ -25,7 +25,7 @@ import net.minecraftforge.fluids.FluidStack;
  *
  * <p>GT6 gives every {@code MultiItemBottles} entry a {@code FoodStatFluid}, i.e. the bottle <em>is</em>
  * the source portion of that fluid, and the numbers come from {@code DrinksGT} (the port's
- * {@link GTDrinks} table, /). Bottles whose fluid the port no longer registers read the item-level
+ * {@link GTDrinks} table). Bottles whose fluid the port no longer registers read the item-level
  * fallback values in {@link BottleDrinkFallback}, so they keep their original drink behaviour.
  *
  * <p>Drinking gives back GT6's own empty bottle ({@code bottle_empty}, the {@code bottle} material
@@ -139,8 +139,16 @@ public class BottleItem extends GTItem {
         }
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
-            gregtech.content.food.GTFoodItems.deliverContainer(player, emptyBottle());
+            var empty = emptyBottle();
+            if (!player.getInventory().add(empty)) player.drop(empty, false);
         }
         return stack;
+    }
+
+    public static Item registeredItem(String id) {
+        var key = id.contains(":") ? net.minecraft.resources.ResourceLocation.parse(id)
+                : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", id);
+        var item = Mc.item(key);
+        return item == Items.AIR ? null : item;
     }
 }

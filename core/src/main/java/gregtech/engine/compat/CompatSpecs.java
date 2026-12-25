@@ -262,13 +262,13 @@ public final class CompatSpecs {
         assertions++;
         if (!module.crafting().isEmpty()
                 || !module.shaped().isEmpty()
-                || module.removals().size() != 4
-                || module.machines().size() != 12) throw new IllegalStateException("HarvestCraft counts");
+                || module.removals().size() != 3
+                || module.machines().size() != 8) throw new IllegalStateException("HarvestCraft counts");
         assertions++;
         if (module.machines().stream()
-                                .filter(row -> row.map().equals("Mixer") && row.op() == Op.BATH)
+                                .filter(row -> row.map().equals("Mixer") && row.op() == Op.TWO)
                                 .count()
-                        != 4
+                        != 6
                 || module.machines().stream().noneMatch(row -> row.map().equals("Shredder"))
                 || module.machines().stream().noneMatch(row -> row.map().equals("Bath")))
             throw new IllegalStateException("HarvestCraft maps");

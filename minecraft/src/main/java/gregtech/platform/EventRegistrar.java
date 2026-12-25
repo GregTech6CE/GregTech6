@@ -15,9 +15,7 @@ import gregtech.content.data.MaterialTagPack;
 import gregtech.content.data.RecipePublishing;
 import gregtech.content.data.ToolBlockConversionEvents;
 import gregtech.content.food.AfkHungerEvents;
-import gregtech.content.food.CannedFoodInteractionEvents;
 import gregtech.content.food.FoodStatEvents;
-import gregtech.content.food.GTFoodItems;
 import gregtech.content.hazard.BathingEffectEvents;
 import gregtech.content.hazard.BreathingGasEvents;
 import gregtech.content.item.SneakPlacementHandler;
@@ -385,15 +383,6 @@ public final class EventRegistrar {
                         event.getLevel(), event.getPos(), event.getEntity(), event.getHand(), event.getFace()));
         gameBus.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.RightClickItem event) ->
                 CrankInteractionEvents.airUse(event.getLevel(), event.getEntity()));
-        gameBus.addListener((PlayerInteractEvent.EntityInteract event) -> {
-            InteractionResult outcome = CannedFoodInteractionEvents.interact(
-                    event.getItemStack(), event.getEntity(), event.getTarget(), event.getHand());
-            if (outcome != null) {
-                event.setCanceled(true);
-                event.setCancellationResult(outcome);
-            }
-        });
-
         // Block mining, harvest, breaking, placement, piston, fluid
         gameBus.addListener((PlayerEvent.BreakSpeed event) ->
                 event.getPosition().ifPresent(pos -> event.setNewSpeed(
@@ -451,8 +440,6 @@ public final class EventRegistrar {
             event.setCanceled(true);
 //?}
         });
-        gameBus.addListener((LivingEntityUseItemEvent.Finish event) ->
-                GTFoodItems.onItemUseFinish(event.getEntity(), event.getItem()));
         gameBus.addListener(EventPriority.LOWEST, (LivingEntityUseItemEvent.Finish event) ->
                 FoodStatEvents.onItemUseFinish(event.getEntity(), event.getItem()));
         gameBus.addListener((PlayerDestroyItemEvent event) ->

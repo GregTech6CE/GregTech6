@@ -36,14 +36,12 @@ public final class VanillaRecoveryRecipes {
             if (CraftingItemCompositions.tracks(item)) continue;
             var id = Mc.itemId(item);
             boolean lootChest = item instanceof BlockItem blockItem && blockItem.getBlock() instanceof LootChestBlock;
-            boolean meatCut = gregtech.content.material.MeatItemMaterials.contains(item);
             if (!id.getNamespace().equals("minecraft")
                     && !gregtech.content.material.PanelMaterialCompositions.recoveryItems()
                             .contains(item)
                     && !gregtech.content.material.TransportMaterialCompositions.recoveryItems()
                             .contains(item)
-                    && !lootChest
-                    && !meatCut) continue;
+                    && !lootChest) continue;
             register(item, false, skipped);
         }
         Mc.logger()
@@ -71,16 +69,14 @@ public final class VanillaRecoveryRecipes {
 
     private static void register(Item item, boolean crafting, Map<String, Integer> skipped) {
         var id = Mc.itemId(item);
-        boolean meatCut = gregtech.content.material.MeatItemMaterials.contains(item);
         var stack = new ItemStack(item);
         var rejection = ItemMaterialRegistry.recoveryRejection(stack);
         if (rejection != ItemMaterialRegistry.RecoveryRejection.ELIGIBLE) {
             skip(skipped, "input/" + rejection.name().toLowerCase(Locale.ROOT));
             return;
         }
-        if (!meatCut
-                && gregtech.engine.material.VanillaUnificationDefinitions.oreInputKind(id.getPath())
-                        != gregtech.engine.material.VanillaUnificationDefinitions.OreInputKind.OTHER) {
+        if (gregtech.engine.material.VanillaUnificationDefinitions.oreInputKind(id.getPath())
+                != gregtech.engine.material.VanillaUnificationDefinitions.OreInputKind.OTHER) {
             skip(skipped, "source-ore-category");
             return;
         }
