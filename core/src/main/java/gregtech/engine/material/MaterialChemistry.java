@@ -56,12 +56,39 @@ public final class MaterialChemistry {
         return List.of(new MaterialComponent(material, prefixWeight));
     }
 
+    /** Tool-head prefixes whose registered item carries fixed secondary material components. */
+    public static boolean isCompositeHead(MaterialPrefix prefix) {
+        return prefix == MaterialPrefix.toolHeadWrench
+                || prefix == MaterialPrefix.toolHeadChainsaw
+                || prefix == MaterialPrefix.toolHeadDrill
+                || prefix == MaterialPrefix.toolHeadPickaxeGem;
+    }
+
+    /** Material prefixes whose registered item carries prefix-specific secondary components. */
+    public static boolean hasCompositeComponents(MaterialPrefix prefix) {
+        return prefix != null && (prefix.hasEmptyAmmunitionForm() || isCompositeHead(prefix));
+    }
+
+    /** Whether {@code data} matches the declared components of a genuine composite {@link MaterialFormItem}. */
+    public static boolean matchesCompositeForm(ItemComposition data, MaterialFormItem item) {
+        if (data == null || item == null) return false;
+        MaterialPrefix prefix = data.prefix();
+        if (!hasCompositeComponents(prefix) || item.getPrefix() != prefix) return false;
+        GTMaterial primary = data.material();
+        if (!primary.isValid()
+                || item.getMaterial() == null
+                || item.getMaterial().resolve() != primary) {
+            return false;
+        }
+        List<MaterialComponent> expected = prefixMaterialWeights(primary, prefix);
+        return !expected.isEmpty() && data.components().equals(ItemComposition.normalizeComponents(expected, primary));
+    }
+
     /** F3+H rows including prefix-specific components (e.g. steel in wrench heads). */
     public static List<MaterialComponent> prefixMaterialWeights(GTMaterial material, MaterialPrefix prefix) {
-        if (prefix == null || (!material.isValid() && !("Empty".equals(material.getName()) && prefix.hasEmptyForm()))) {
-            return List.of();
-        }
-        if ("Empty".equals(material.getName()) && prefix == MaterialPrefix.toolHeadPickaxeGem) {
+        if (prefix == null
+                || material == null
+                || (!material.isValid() && !("Empty".equals(material.getName()) && prefix.hasEmptyAmmunitionForm()))) {
             return List.of();
         }
         if (prefix == MaterialPrefix.toolHeadWrench) {

@@ -14,27 +14,30 @@ public record ItemComposition(
         GTMaterial primaryMaterial,
         List<ItemCompositionSource> sources) {
     public ItemComposition {
-        var merged = new LinkedHashMap<GTMaterial, Long>();
-        for (var c : components) {
-            if (!c.material().isValid() || c.amount() <= 0)
-                throw new IllegalArgumentException("Invalid item material component: " + c);
-            merged.merge(c.material().resolve(), c.amount(), Math::addExact);
-        }
         sources = List.copyOf(new LinkedHashSet<>(Objects.requireNonNull(sources, "sources")));
         if (sources.isEmpty()) throw new IllegalArgumentException("Item composition needs a source");
         if (primaryMaterial == null) primaryMaterial = MaterialSentinels.INVALID;
         primaryMaterial = primaryMaterial.resolve();
+        components = normalizeComponents(components, primaryMaterial);
+    }
+
+    static List<MaterialComponent> normalizeComponents(
+            List<MaterialComponent> rawComponents, GTMaterial primaryMaterial) {
+        var merged = new LinkedHashMap<GTMaterial, Long>();
+        for (var c : rawComponents) {
+            if (!c.material().isValid() || c.amount() <= 0)
+                throw new IllegalArgumentException("Invalid item material component: " + c);
+            merged.merge(c.material().resolve(), c.amount(), Math::addExact);
+        }
         var normalizedComponents = merged.entrySet().stream()
                 .map(e -> MaterialComponent.of(e.getKey(), e.getValue()))
                 .toList();
-        GTMaterial requiredPrimary = primaryMaterial;
-        if (requiredPrimary.isValid()
-                && normalizedComponents.stream().noneMatch(c -> c.material().resolve() == requiredPrimary))
+        if (primaryMaterial.isValid()
+                && normalizedComponents.stream().noneMatch(c -> c.material().resolve() == primaryMaterial))
             throw new IllegalArgumentException("Primary material is not a composition component: " + primaryMaterial);
-        GTMaterial orderingPrimary = primaryMaterial;
-        components = normalizedComponents.stream()
+        return normalizedComponents.stream()
                 .sorted(Comparator.comparing((MaterialComponent component) ->
-                                component.material().resolve() != orderingPrimary)
+                                component.material().resolve() != primaryMaterial)
                         .thenComparing(
                                 component -> component.material().resolve().getId())
                         .thenComparing(

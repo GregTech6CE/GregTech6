@@ -65,6 +65,26 @@ public final class MaterialEquivalence {
         return formOf(ItemMaterialRegistry.get(stack).orElse(null));
     }
 
+    /**
+     * Resolves a pure single-component form ({@link #form(ItemStack)}) or a genuine composite
+     * {@link MaterialFormItem} ({@link MaterialChemistry#hasCompositeComponents}) whose effective
+     * composition matches its prefix's declared components.
+     *
+     * <p>Composite prefixes never fall through to single-component matching, so a truncated or
+     * spoofed composite item cannot bypass its secondary-component check.</p>
+     */
+    public static Form formOrComposite(ItemStack stack) {
+        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        if (data == null || data.prefix() == null) return null;
+        if (MaterialChemistry.hasCompositeComponents(data.prefix())) {
+            var materialItem = stack.getItem() instanceof MaterialFormItem item ? item : null;
+            return MaterialChemistry.matchesCompositeForm(data, materialItem)
+                    ? new Form(data.prefix(), data.material().resolve())
+                    : null;
+        }
+        return formOf(data);
+    }
+
     /** Generated packs must not import tag-derived compositions from the previous reload. */
     public static Form registeredForm(Item item) {
         if (item instanceof MaterialFormItem materialItem)

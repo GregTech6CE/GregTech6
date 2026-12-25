@@ -69,7 +69,7 @@ public final class GTToolAssemblyRecipe extends GTShapelessCraftingRecipe {
             ItemStack stack = grid.getItem(slot);
             if (stack.isEmpty()) continue;
             if (forms.size() == 2) return null;
-            var form = MaterialEquivalence.form(stack);
+            var form = MaterialEquivalence.formOrComposite(stack);
             if (form == null) return null;
             forms.add(new ToolAssemblyRules.Form(form.prefix(), form.material()));
         }
