@@ -10,7 +10,7 @@
 | `core/src/main/java/` | 平台无关内容定义、运行规则 | 游戏 API、加载器适配、任务报告 |
 | `core/src/test/` | 平台无关的定向 JUnit 回归：配方 JSON、目录表与生成行 | 游戏类型、运行时依赖、任务报告 |
 | `core/src/main/resources/` | 共用贴图、模型、声音、数据与第三方分发声明 | 项目许可证副本、下载包、调试日志、文档草稿 |
-| `minecraft/src/main/` | 共享游戏业务实现及资源输入（过渡期含待迁出存量 `//?`） | 构建生成副本、部署笔记 |
+| `minecraft/src/main/` | 共享游戏业务源码（`src/main/java/` 严格 0 `//?`，脱离 Stonecutter 预处理直接编译）及资源输入（`src/main/resources/` 经 Stonecutter 处理 JSON `forge:composite` ↔ `neoforge:composite` 替换） | 构建生成副本、`//?` 条件编译、部署笔记 |
 | `minecraft/src/bridge/java/` | 经 Stonecutter 处理的共享门面与共享薄基类（并入 `:minecraft` `sourceSets.main`，无独立 `bridgeTest`） | 通用业务逻辑、节点专属实现、资源文件 |
 | `minecraft/src/test/` | 共享 JUnit 5 + Mockito 单元测试（`*Test.java`）与共享 GameTest（`*Tests.java`、案例 TSV、结构模板） | 生产实现、任务报告 |
 | `minecraft/versions/*/src/test/` | 仅 loader API 必需的版本专属测试 | 可共享场景、复制的模板 |

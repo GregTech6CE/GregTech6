@@ -16,6 +16,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
 | `network` | `MachinePayloads` 注册 NeoForge `CustomPacketPayload` 与 `StreamCodec`，并通过 `MachinePayloads.transport()` 实现共享 `PacketTransport` SPI |
 | `content.recipe` | `NeoRecipeSerializers`（经 `GTCustomIngredient.Type` 注册自定义成分与配方序列化器）与 `CraftingDatapackTarget`（将共享 `GeneratedCraftingSink` 桥接到 1.21.1 `OriginalCraftingJson` 数据包输出） |
+| `engine` | 双节点 0-`//?` 同构 ABI 的 `engine.fluid.FluidKey`（1.21.1 封装 `DataComponentPatch` 元数据，供共享 `FluidAmount` 复用；不再使用的 `NativeMachineTankData` 已删除） |
 | `client` | `NeoForgeClientBootstrap` 等客户端原生入口（接入 `ClientPackFacade` 等） |
 | `mixin` | NeoForge 专属与版本分离 Mixin（含 `BlockCapability` 覆盖板拦截、`loadWithComponents` 覆盖板恢复、表单配方放置、气体浸没、Polymorph 适配与 `GTOptimizationMixinPlugin`，0 `//?`） |
 | `compat.{common,jade,jei,emi,kubejs}` | 1.21.1 第三方模组与兼容数据包薄协议桥（`CompatCommonBridge`、`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2101 接入，0 `//?`） |

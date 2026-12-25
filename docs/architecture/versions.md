@@ -10,7 +10,7 @@
 | --- | --- |
 | 行为与内容 | 以 parity 声明与原版 GT6 [`PARITY_TARGET`](../decisions/parity/README.md#上游参照基线) 为准，同一输入在两平台产出相同结果；材料、配方与机器规则双端对齐。 |
 | 源码放置 | 业务规则、内容定义与共享运行时放在 `minecraft/src`；加载器专属入口放在 `minecraft/versions/<node>/src`，节点之间相互隔离。 |
-| 条件编译 | `//?` 仅写在共享输入内，用于承载无法由门面吸收的平台 API 运行时差异；公开签名保持加载器类型中立（`GTBlocks`/`GTItems` 为已知例外）。 |
+| 条件编译 | `//?` 仅写在 `minecraft/src/bridge/java`、`api/minecraft/src/main`、`minecraft/src/main/resources` 与 `minecraft/src/test`，用于承载无法由门面吸收的平台 API 运行时差异；`minecraft/src/main/java` 严格 0 `//?` 并脱离 Stonecutter 预处理；公开签名保持加载器类型中立（`GTBlocks`/`GTItems` 为已知例外）。 |
 | Java 版本 | Forge 使用 Java 17，NeoForge 使用 Java 21；共享代码遵循 Java 17 语言特性。 |
 | 事实来源 | 版本支持、依赖版本、任务入口与 `vcsVersion` 以仓库 Gradle 配置为准。 |
 

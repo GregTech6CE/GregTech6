@@ -9,7 +9,7 @@
 - **无数值棘轮、无手工豁免清单**：不设块数上限阈值，也不维护人工 `isolation_manifest.json`；每条硬违规都基于客观、可机械复核的结构或语法不变量。
 - **目录布局**：
   - `audit_stonecutter_matrix.py`：静态扫描与硬违规检查入口脚本。
-  - `test/`：扫描器单元测试目录（`test/test_audit_stonecutter_matrix.py`）。
+  - `test/`：扫描器单元测试目录（`test/test_audit_stonecutter_matrix.py`，当前包含 `21` 项单元测试）。
 
 ## 依赖
 
@@ -17,9 +17,10 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 
 ## 输入
 
-- **共享源码**：`minecraft/src/main/java`、`minecraft/src/bridge/java`（目录不存在或为空时安全跳过）、`api/minecraft/src`。
-- **节点源码**（用于 Wave 1a `BlockEntity` 节点子类核对、`VERSION_NODE_SC`、`MALFORMED_UUID` 与 `1.20.1-forge` 能力生命周期检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`（及 `minecraft/versions/*/src/main/java` 下新增版本节点）。
-- **纯领域源码**（用于 `PURE_CORE_SC` 检查）：`core/src/main/java`、`api/common/src/main/java`。
+- **活动 Stonecutter 共享源码**：`minecraft/src/bridge/java`（目录不存在或为空时安全跳过）、`api/minecraft/src`。
+- **禁入 `//?` 共享业务源码**（`SHARED_MAIN_ROOTS`，执行 `SHARED_MAIN_SC` 0-`//?` 检查，同时保留 `SHARED_PLATFORM_REF`、`IMPORT_AFTER_CLASS_JAVADOC`、`MALFORMED_UUID`、`COMPAT_RAW_STACK_NBT` 与 `INVALIDATE_CAPS_WITHOUT_REVIVE` 5 项非 `//?` 静态不变量检查）：`minecraft/src/main/java`。
+- **禁入 `//?` 节点源码**（用于 `VERSION_NODE_SC`、`MALFORMED_UUID` 与 `1.20.1-forge` 能力生命周期检查）：`minecraft/versions/1.20.1-forge/src/main/java`、`minecraft/versions/1.21.1-neoforge/src/main/java`（及 `minecraft/versions/*/src/main/java` 下新增版本节点；注：本脚本仅扫描节点 `src/main/java`，当前共 `130` 文件，而 Gradle 任务 `checkBridgeBoundaries` 同时覆盖节点 `src/test/java`，当前共 `135` 文件）。
+- **禁入 `//?` 纯领域源码**（用于 `PURE_CORE_SC` 检查）：`core/src/main/java`、`api/common/src/main/java`。
 
 ## 二维归因矩阵
 
@@ -37,7 +38,8 @@ Python 3.10 或更新版本，仅使用标准库（UTF-8）。
 | 违规类型 | 类别 | 检测规则与边界 |
 | --- | --- | --- |
 | `UNCLOSED_MARKER` | 闭环结构 | 存在未闭合的 `//? if ... {` 栈或孤立的 `//?}` / `//?} else {` 标记 |
-| `SHARED_PLATFORM_REF` | 分层边界 | 共享输入中引用 `gregtech.platform.forge` 或 `gregtech.platform.neoforge` |
+| `SHARED_PLATFORM_REF` | 分层边界 | 共享输入（含 `minecraft/src/main/java`、`minecraft/src/bridge/java` 与 `api/minecraft/src`）中引用 `gregtech.platform.forge` 或 `gregtech.platform.neoforge` |
+| `SHARED_MAIN_SC` | 分层边界 | 共享业务源码（`minecraft/src/main/java`）中出现任意 `//?` Stonecutter 标记（忽略字符串、文本块与普通注释中的正文引用） |
 | `VERSION_NODE_SC` | 分层边界 | 版本节点源码（`minecraft/versions/*/src/main/java`）中出现任意 `//?` Stonecutter 标记（忽略字符串、文本块与普通注释中的正文引用） |
 | `PURE_CORE_SC` | 分层边界 | 纯领域源码（`core/src/main/java` 或 `api/common/src/main/java`）中出现任意 `//?` Stonecutter 标记（忽略字符串、文本块与普通注释中的正文引用） |
 | `EMPTY_BLOCK` | 死分支 | `//?` 块两侧均无有效代码行（全空或纯注释） |
@@ -84,25 +86,29 @@ python -I tools/validation/route.py check
 ## 输出
 
 - **闭环统计**：扫描文件数、含 `//?` 文件数、总块数（双侧 / 单侧 / 双空）、嵌套块数、对称括号分裂数（信息项）、未闭合栈与孤立标记（必须为 0）。
-- **源码根分层统计**：在文本汇总（`Source Root Breakdown`）与 JSON 报告（`layers`、`forbidden_roots` 及每条块的 `layer` 字段）中分别统计 `minecraft/src/main`、`minecraft/src/bridge`、`api/minecraft/src` 的文件数、含 `//?` 文件数、块数与待清理/地板数量，并汇总各禁入 `//?` 根目录的扫描文件数与违规数（目录为空或缺失时计 0）。
+- **源码根分层统计**：在文本汇总（`Source Root Breakdown`）与 JSON 报告（`layers`、`forbidden_roots` 及每条块的 `layer` 字段）中分别统计活动 Stonecutter 源根（`minecraft/src/bridge`、`api/minecraft/src`）的文件数、含 `//?` 文件数、块数与待清理/地板数量，并汇总 5 个禁入 `//?` 根目录（`minecraft/src/main/java`、`1.20.1-forge`、`1.21.1-neoforge`、`core/src/main/java`、`api/common/src/main/java`）的扫描文件数与违规数（目录为空或缺失时计 0）。
 - **二维矩阵**：按 `origin` × `disposition` 统计，并分离 `Actionable Backlog` 与 `FLOOR_KEEP`。
 - **Wave 汇总与切片**：按 `Wave 1a`–`Wave 4` 与 `Floor` 输出文件数、块数及排序文件清单（JSON 同时包含 Wave 1a `BlockEntity` 父类分布与节点子类检查）。
-- **硬违规**：按上表 13 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
+- **硬违规**：按上表 14 条规则输出文件、行号、类型与摘要；无违规时输出空列表。
 
-## 当前扫描基线（Stage 4）
+## 当前扫描基线（Stage 5）
 
-以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（含版本差异的共享 Mixin 与 `compat/{common,jade,jei,emi,kubejs}` 跨版本协议桥全部归位至 `minecraft/versions/<node>/src/main/java`，`src/bridge` 保持 37 个共享门面 + 27 个共享薄基类 + 3 个高频能力接口 + 4 个单一职责根类桥接 Mixin 完成后）：
+以 `python -I tools/stonecutter/audit_stonecutter_matrix.py . --check-hard-violations` 实测为准（能量/物品/流体传输隔离完成、`SmeltingCrucibleBlock#getDrops` 双端统一、`minecraft/src/main/java` 归零并物理脱离 Stonecutter 预处理，且 `src/bridge` 收口 41 个共享门面与桥接适配器 + 28 个共享薄基类 + 3 个高频能力接口 + 4 个单一职责根类桥接 Mixin 完成后）：
 
-| 源根 | Java 文件 | 含 `//?` 文件 | `//?` 总块数 | Actionable | Floor |
+| 活动 Stonecutter 源根 | Java 文件 | 含 `//?` 文件 | `//?` 总块数 | Actionable | Floor |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `minecraft/src/main` | 1440 | 225 | 225 | 1 | 224 |
-| `minecraft/src/bridge` | 71 | 68 | 228 | 196 | 32 |
+| `minecraft/src/bridge` | 76 | 72 | 228 | 193 | 35 |
 | `api/minecraft/src` | 24 | 3 | 3 | 0 | 3 |
-| **合计** | **1535** | **296** | **456** | **197** | **259** |
+| **合计** | **100** | **75** | **231** | **193** | **38** |
 
-- **闭环与违规**：双侧 `434` / 单侧 `22` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `4`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
-- **禁入 `//?` 根目录**：`1.20.1-forge`（`68` 文件）、`1.21.1-neoforge`（`61` 文件）、`core`（`588` 文件）、`api/common`（`150` 文件）均为 `0` 违规。
-- **`capability-api` 与 `mixin/` 分布**：`minecraft/src/main` 中 `capability-api` 与 `mixin/` `//?` 均已归零（`0` 块）；全仓 `capability-api` 共 `11` 块且全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `5`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
-- **业务层与游戏侧 API 剩余**：`api/minecraft/src` 待清理为 `0`（仅余 3 处顶层 `FluidStack` 导入地板）；`minecraft/src/main` 方法体/类体 `//?` 仅余 `1` 块（`SmeltingCrucibleBlock` L192-196，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径），其余 `224` 块全部为顶层 1:1 加载器流体/仓储/能量包名导入地板（含 `compat/` 下 7 处顶层导入）。
+- **闭环与违规**：双侧 `210` / 单侧 `21` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `4`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
+- **禁入 `//?` 根目录（均为 `0` 违规）**：
+  - `minecraft/src/main/java`（`1449` 文件，`0 SHARED_MAIN_SC`）
+  - `minecraft/versions/1.20.1-forge/src/main/java`（`69` 文件，`0 VERSION_NODE_SC`）
+  - `minecraft/versions/1.21.1-neoforge/src/main/java`（`61` 文件，`0 VERSION_NODE_SC`）
+  - `core/src/main/java`（`590` 文件，`0 PURE_CORE_SC`）
+  - `api/common/src/main/java`（`150` 文件，`0 PURE_CORE_SC`）
+- **`capability-api` 分布**：`minecraft/src/main/java` 整体为 `0 //?`；全仓 `capability-api` 共 `12` 块且全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `6`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
+- **业务层与游戏侧 API 边界**：`minecraft/src/main/java` 已彻底清零并纳入 `SHARED_MAIN_SC` 与 `checkBridgeBoundaries` 双重守卫；`api/minecraft/src` 保留公开 `FluidStack` 签名不变，待清理为 `0`（仅余 `3` 处顶层导入地板）。
 
 跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。

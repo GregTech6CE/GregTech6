@@ -39,13 +39,13 @@
 | 包 | 应当承担 |
 | --- | --- |
 | `engine` | 当前的 `GTWaterloggable` 等游戏侧协议；新增内容优先归入具体子领域 |
-| `engine.addon` | `AddonPlatformServices` 绑定附属平台服务并派发能源请求，`AddonMachineRuntime` 将声明转换为配方表与机器规格，`AddonRecipeMap` 提供配方表视图。同包还负责机器索引与互斥输出审计 |
+| `engine.addon` | `AddonPlatformServices` 绑定附属平台服务并派发能源请求，`AddonMachineRuntime` 将声明转换为配方表与机器规格；`src/bridge` 包含 `AddonPlatformAdapter` 与 `AddonRecipeMap`（在公开 SDK 边界转换 `FluidStack` ↔ `FluidAmount`）。同包还负责机器索引与互斥输出审计 |
 | `engine.block` | 世界与显示所需的面坐标、方向变换 |
-| `engine.capability` | 位于 `src/bridge` 的跨版本能力门面：`BlockCapabilities`（方块/实体能力查询）与 `AdjacentCapabilityCache`（六向邻接能力失效缓存） |
+| `engine.capability` | 位于 `src/bridge` 的跨版本能力门面：`BlockCapabilities`（方块/实体能力查询，返回版本中立 `GTItemHandler`/`GTFluidHandler`/`GTEnergyStorage`）与 `AdjacentCapabilityCache`（六向邻接能力失效缓存） |
 | `engine.data` | 游戏内数据端口，如 `UsbDataPort` |
-| `engine.energy`、`engine.energy.item` | 世界能源网络、游戏能源存储、物品能源与面配置 |
-| `engine.fluid` | 游戏流体端口、容器、显示绑定、危险与渲染层适配；`src/bridge` 包含 `FluidCompat` 与 `GTFluidHandlerItemStack` |
-| `engine.inventory` | 游戏物品库存、方块内容、大容量存储面与物料形态适配；`src/bridge` 包含 `ItemHandlerCompat` |
+| `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；`src/bridge` 包含 `EnergyAdapters` |
+| `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；`src/bridge` 包含 `FluidAdapters`、`FluidCompat` 与 `GTFluidHandlerItemStack`；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
+| `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；`src/bridge` 包含 `ItemHandlerAdapters` 与 `ItemHandlerCompat` |
 | `engine.machine`、`engine.machine.crucible` | 机器基类、配方状态机（`RecipeProcessor`、`RecipeLookup`）、控制和坩埚物品输入 |
 | `engine.stack` | 位于 `src/bridge` 的物品/流体栈与 NBT 序列化、数据组件与同一性门面（`StackCompat`、`StackData`、`NbtCompat`、`HandlerNbt`、`GTSavedData` 等） |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
