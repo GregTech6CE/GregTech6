@@ -17,6 +17,7 @@ import gregtech.content.registry.GTEnergyNodes;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
+import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.machine.AdjacentEnergyControl;
@@ -42,13 +43,11 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
-import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -666,7 +665,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     // Platform capabilities
 
     @Override
-    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
         return forgeEnergy.exposes(side) ? forgeEnergy.capability(side) : null;
     }
 

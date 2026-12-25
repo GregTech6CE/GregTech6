@@ -1,19 +1,14 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.energy.*;
+import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.*;
 import gregtech.engine.energy.item.IItemEnergy;
-import gregtech.content.data.GregTechTags;
+import java.util.Collection;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.energy.IEnergyStorage;
-*///?} else {
-import net.minecraftforge.energy.IEnergyStorage;
-//?}
-import javax.annotation.Nullable;
-import java.util.Collection;
 
 /** GT6 MultiTileEntityChargingCraftingTable: one packet per tool slot; no block energy buffer. */
 public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTableBlockEntity implements IEnergyBlock {
@@ -48,7 +43,12 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
 
     @Override
     public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
-        if (level == null || level.isClientSide || isRemoved() || type == null || size == 0 || size == Long.MIN_VALUE
+        if (level == null
+                || level.isClientSide
+                || isRemoved()
+                || type == null
+                || size == 0
+                || size == Long.MIN_VALUE
                 || amount <= 0) return 0;
         long accepted = 0;
         for (int slot = 16; slot <= 20 && accepted < amount; slot++) {
@@ -108,7 +108,8 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
     public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
         return 0;
     }
-    private final IEnergyStorage fluxHandler = new IEnergyStorage() {
+
+    private final GTEnergyStorage fluxHandler = new GTEnergyStorage() {
 
         public int receiveEnergy(int maximum, boolean simulate) {
             return (int) doEnergyInjection(GregTechTags.Energy.RF, null, 1, maximum, !simulate);
@@ -136,7 +137,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
     };
 
     @Override
-    protected @Nullable IEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
         return fluxHandler;
     }
 }
