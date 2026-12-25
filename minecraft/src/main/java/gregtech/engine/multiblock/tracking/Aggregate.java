@@ -1,7 +1,9 @@
 package gregtech.engine.multiblock.tracking;
 
+import gregtech.api.multiblock.StructureConstraint;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -9,6 +11,13 @@ import net.minecraft.world.level.block.Block;
  * so checking an aggregate never reads the world.
  */
 public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
+    CellSelector selector();
+
+    String description();
+
+    @Nullable
+    StructureConstraint.Selection selection();
+
     boolean satisfied(Cells cells);
 
     /** Committed, matched cells of a pattern in layout order. Fixed cells come first, then repeat copies. */
@@ -48,13 +57,24 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
     }
 
     /** A count of selected matched cells, bounded inclusively. {@code max < 0} means no upper bound. */
-    record Count(CellSelector selector, int min, int max, String description) implements Aggregate {
+    record Count(
+            CellSelector selector,
+            int min,
+            int max,
+            String description,
+            @Nullable StructureConstraint.Selection selection)
+            implements Aggregate {
         public Count(CellSelector selector, int min, int max) {
-            this(selector, min, max, "");
+            this(selector, min, max, "", null);
+        }
+
+        public Count(CellSelector selector, int min, int max, String description) {
+            this(selector, min, max, description, null);
         }
 
         public Count {
             if (selector == null) selector = all();
+            if (description == null) description = "";
             if (min < 0) throw new IllegalArgumentException("Aggregate minimum must be zero or positive");
             if (max >= 0 && max < min) throw new IllegalArgumentException("Aggregate maximum is below its minimum");
         }
@@ -83,13 +103,21 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
     }
 
     /** Every selected matched cell must agree on one block identity. */
-    record SameBlock(CellSelector selector, String description) implements Aggregate {
+    record SameBlock(
+            CellSelector selector,
+            String description,
+            @Nullable StructureConstraint.Selection selection) implements Aggregate {
         public SameBlock(CellSelector selector) {
-            this(selector, "");
+            this(selector, "", null);
+        }
+
+        public SameBlock(CellSelector selector, String description) {
+            this(selector, description, null);
         }
 
         public SameBlock {
             if (selector == null) selector = all();
+            if (description == null) description = "";
         }
 
         @Override

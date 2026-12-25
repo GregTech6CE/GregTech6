@@ -21,11 +21,16 @@ public final class StructureConstraints {
                 selection.role() == null ? null : Role.valueOf(selection.role().name());
         Aggregate.CellSelector selector = (part, plain, actualRole) ->
                 (role == null || role == actualRole) && match.selects(part, plain, actualRole);
+        String description = describeSelection(selection);
+        if (constraint instanceof StructureConstraint.Count count)
+            return new Aggregate.Count(selector, count.min(), count.max(), description, selection);
+        return new Aggregate.SameBlock(selector, description, selection);
+    }
+
+    static String describeSelection(StructureConstraint.Selection selection) {
         String description = selection.match() == null ? "" : selection.match().toString();
         if (selection.role() != null) description += " [" + selection.role().name() + "]";
-        if (constraint instanceof StructureConstraint.Count count)
-            return new Aggregate.Count(selector, count.min(), count.max(), description);
-        return new Aggregate.SameBlock(selector, description);
+        return description;
     }
 
     private static Aggregate.CellSelector matcher(CellMatch match) {

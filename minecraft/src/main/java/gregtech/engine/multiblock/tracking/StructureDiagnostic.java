@@ -6,6 +6,7 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.multiblock.SpecialStructures;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -166,21 +167,29 @@ public final class StructureDiagnostic {
 
     /** Translates the same detached results consumed by addon diagnostic tools. */
     public static Component describe(StructureProblem problem) {
+        return describe(problem, StructureDisplayNames::blockName);
+    }
+
+    public static Component describe(StructureProblem problem, Function<ResourceLocation, Component> blockNames) {
         String at = coordinates(problem.position());
         if (problem instanceof StructureProblem.WrongBlock wrong) {
             var expected = Component.empty();
             for (String candidate : wrong.expected()) {
                 if (!expected.getSiblings().isEmpty()) expected.append(" / ");
-                expected.append(name(candidate));
+                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames));
             }
-            return text("block", at, expected, name(wrong.found().toString()));
+            return text(
+                    "block",
+                    at,
+                    expected,
+                    StructureDisplayNames.formatPlainOrBlock(wrong.found().toString(), blockNames));
         }
         if (problem instanceof StructureProblem.Unloaded) return text("unloaded", at);
         if (problem instanceof StructureProblem.Layers layers)
             return text(
                     "layers", layers.group(), layers.actual(), layers.minimum(), layers.minimum() - layers.actual());
         if (problem instanceof StructureProblem.Count count) {
-            String selection = count.selection().isBlank() ? "*" : count.selection();
+            Component selection = StructureDisplayNames.formatSelectionString(count.selection(), blockNames);
             return count.actual() < count.minimum()
                     ? text("count_short", selection, count.actual(), count.minimum(), count.minimum() - count.actual())
                     : text(
@@ -194,9 +203,9 @@ public final class StructureDiagnostic {
             return text(
                     "same_block",
                     at,
-                    name(different.found().toString()),
+                    StructureDisplayNames.formatPlainOrBlock(different.found().toString(), blockNames),
                     coordinates(different.firstPosition()),
-                    name(different.first().toString()));
+                    StructureDisplayNames.formatPlainOrBlock(different.first().toString(), blockNames));
         if (problem instanceof StructureProblem.Occupied occupied)
             return text("occupied", at, coordinates(occupied.controller()));
         if (problem instanceof StructureProblem.Rejected) return text("rejected", at);
@@ -205,18 +214,6 @@ public final class StructureDiagnostic {
 
     private static Component text(String key, Object... arguments) {
         return Component.translatable("gt6ce.structure.diagnostic." + key, arguments);
-    }
-
-    private static Component name(String expected) {
-        if (expected.equals("air")
-                || expected.equals("anyopaque")
-                || expected.equals("anyfluid")
-                || expected.equals(SpecialStructures.BEDROCK_FLOOR))
-            return Component.translatable("gt6ce.structure.diagnostic.predicate." + expected);
-        ResourceLocation id = ResourceLocation.tryParse(expected);
-        if (id != null && BuiltInRegistries.BLOCK.containsKey(id))
-            return BuiltInRegistries.BLOCK.get(id).getName();
-        return Component.literal(expected);
     }
 
     private static String coordinates(BlockPos pos) {
