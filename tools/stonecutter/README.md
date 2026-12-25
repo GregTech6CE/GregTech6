@@ -91,18 +91,18 @@ python -I tools/validation/route.py check
 
 ## 当前扫描基线（Stage 3）
 
-以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（业务层 `//?` 收敛、37 个共享门面与 28 个共享薄基类落位 `src/bridge`、单节点旧存档迁移下沉及 `AddonRecipes` 下推完成后）：
+以 `python -I tools/stonecutter/audit_stonecutter_matrix.py .` 实测为准（业务层 `//?` 收敛、37 个共享门面 + 27 个共享薄基类 + 3 个高频能力接口 + 4 个单一职责根类桥接 Mixin 落位 `src/bridge`、单节点旧存档迁移下沉及 `AddonRecipes` 下推完成后）：
 
 | 源根 | Java 文件 | 含 `//?` 文件 | `//?` 总块数 | Actionable | Floor |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `minecraft/src/main` | 1482 | 271 | 329 | 1 | 328 |
-| `minecraft/src/bridge` | 65 | 65 | 239 | 211 | 28 |
-| `api/minecraft/src` | 49 | 8 | 8 | 0 | 8 |
-| **合计** | **1596** | **344** | **576** | **212** | **364** |
+| `minecraft/src/main` | 1452 | 259 | 319 | 1 | 318 |
+| `minecraft/src/bridge` | 71 | 68 | 226 | 194 | 32 |
+| `api/minecraft/src` | 24 | 3 | 3 | 0 | 3 |
+| **合计** | **1547** | **330** | **548** | **195** | **353** |
 
-- **闭环与违规**：双侧 `543` / 单侧 `33` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `24`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
-- **禁入 `//?` 根目录**：`1.20.1-forge`（`52` 文件）、`1.21.1-neoforge`（`44` 文件）、`core`（`588` 文件）、`api/common`（`162` 文件）均为 `0` 违规。
+- **闭环与违规**：双侧 `517` / 单侧 `31` / 双空 `0` / 嵌套 `0` / 对称括号分裂 `25`（信息项）；未闭合栈 `0`、孤立标记 `0`、硬违规 `0`。
+- **禁入 `//?` 根目录**：`1.20.1-forge`（`52` 文件）、`1.21.1-neoforge`（`44` 文件）、`core`（`588` 文件）、`api/common`（`150` 文件）均为 `0` 违规。
 - **`capability-api` 分布**：`minecraft/src/main` 已归零（`0` 块）；全仓共 `11` 块，全部位于 `minecraft/src/bridge`（`AdjacentCapabilityCache` `5`、`BlockCapabilities` `2`、`GTBlockEntity` `2`、`GTItem` `1`、`GTBlockItem` `1`）。
-- **业务层与游戏侧 API 剩余待清理**：`api/minecraft/src` 待清理为 `0`（`AddonRecipes` 已下推至 `AddonPlatform` SPI）；`minecraft/src/main` 仅余 `1` 块（`SmeltingCrucibleBlock` L191-195，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径）。
+- **业务层与游戏侧 API 剩余待清理**：`api/minecraft/src` 待清理为 `0`（`AddonRecipes` 已下推至 `AddonPlatform` SPI）；`minecraft/src/main` 仅余 `1` 块（`SmeltingCrucibleBlock` L192-196，受 parity 裁决门槛约束显式保留，禁止静默合入共享战利品路径）。
 
 跨版本裁决原则、四层架构与 `//?` 写法规范见 [Stonecutter 跨版本维护](../../docs/architecture/stonecutter/README.md) 与 [Stonecutter 设计](../../docs/architecture/stonecutter/design.md)。
