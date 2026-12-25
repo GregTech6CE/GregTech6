@@ -1,22 +1,24 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.InteractableBlock;
-import net.minecraft.world.level.block.Block;
-import gregtech.engine.machine.CrucibleSpec;
-import gregtech.engine.machine.crucible.CrucibleHazards;
-import gregtech.engine.machine.GTMachineBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.machine.CrucibleSpec;
+import gregtech.engine.machine.GTMachineBlock;
+import gregtech.engine.machine.crucible.CrucibleHazards;
 import gregtech.util.GTEntityHelper;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,19 +26,18 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import javax.annotation.Nullable;
-
 /** Smelting crucible shell (GT6 {@code MultiTileEntitySmeltery}). */
 public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachineBlock, InteractableBlock {
     @Override
-    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof SmeltingCrucibleBlockEntity crucible
                 && (hit.getDirection() == Direction.UP || VesselInnerFaces.isInnerFace(state, hit))
@@ -48,9 +49,9 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
     }
 
     /** Hollow interior for rendering — inner 2/16–14/16, open top. */
-    private static final VoxelShape INTERIOR = Shapes.box(
-            2 / 16.0D, 2 / 16.0D, 2 / 16.0D,
-            14 / 16.0D, 1.0D, 14 / 16.0D);
+    private static final VoxelShape INTERIOR =
+            Shapes.box(2 / 16.0D, 2 / 16.0D, 2 / 16.0D, 14 / 16.0D, 1.0D, 14 / 16.0D);
+
     private static final VoxelShape SHELL = Shapes.join(Shapes.block(), INTERIOR, BooleanOp.ONLY_FIRST);
 
     /** Open cavity: this block's interaction shape and the inner-wall probe of its wall faces. */
@@ -60,6 +61,7 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
 
     /** GT6 {@code addCollisionBoxesToList2} — walls inset 1/16 (0.0625), open top. */
     private static final double P = 1 / 16.0D;
+
     private static final VoxelShape COLLISION = Shapes.or(
             Shapes.box(14 * P, 1 * P, 1 * P, 15 * P, 15 * P, 15 * P),
             Shapes.box(1 * P, 1 * P, 14 * P, 15 * P, 15 * P, 15 * P),
@@ -148,12 +150,14 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
     @Nullable
     @Override
     @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) {
             return null;
         }
         return type == GTBlockEntities.SMELTING_CRUCIBLE.get()
-                ? (lvl, pos, st, be) -> SmeltingCrucibleBlockEntity.serverTick(lvl, pos, st, (SmeltingCrucibleBlockEntity) be)
+                ? (lvl, pos, st, be) ->
+                        SmeltingCrucibleBlockEntity.serverTick(lvl, pos, st, (SmeltingCrucibleBlockEntity) be)
                 : null;
     }
 
@@ -170,8 +174,8 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
 
     /** GT6 {@code MultiTileEntitySmeltery.removedByPlayer}: a crucible at lava's melting point melts down. */
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
-                                       boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(
+            BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (!level.isClientSide && !player.isCreative()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof SmeltingCrucibleBlockEntity crucible
@@ -189,9 +193,9 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
                 .sound(SoundType.STONE)
                 .requiresCorrectToolForDrops();
     }
-//? if >=1.21.1 {
-    /*// Kept pending a parity decision: bypasses the loot table's survives_explosion condition,
-    // so explosion drops differ from 1.20.1. Do not fold into the shared loot path silently.
-    @Override public java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder context){return java.util.List.of(new ItemStack(this));}
-*///?}
+
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+        return List.of(new ItemStack(this));
+    }
 }

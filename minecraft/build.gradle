@@ -32,25 +32,43 @@ bridgeSources.resources.setSrcDirs([])
 }
 def bridgeGenerate = tasks.named('stonecutterGenerateBridge')
 
+// Shared business Java in minecraft/src/main/java is plain 0-//? Java and is never
+// preprocessed by Stonecutter. Keep main's Stonecutter tasks restricted to resources
+// (which rewrite forge:composite <-> neoforge:composite JSON models).
+tasks.named('stonecutterPrepare').configure { task ->
+    task.source.setFrom(provider {
+        parent.fileTree('src/main') {
+            exclude 'java/**'
+        }.matching(stonecutter.filters)
+    })
+}
+tasks.named('stonecutterGenerate', Sync).configure { Sync task ->
+    task.exclude('java/**')
+}
+
 // The external sample is a consumer fixture; bridge is merged into main below.
 sourceSets.matching { it.name != 'addonSample' && it.name != 'bridge' }.configureEach { sources ->
     def suffix = sources.name == 'main' ? '' : sources.name.capitalize()
     def generate = tasks.named('stonecutterGenerate' + suffix)
     // SourceDirectorySet.setSrcDirs flattens an Iterable<File>, losing builtBy.
     // Explicit edges are required on a clean checkout, including custom probes.
-    tasks.named(sources.compileJavaTaskName).configure { dependsOn generate }
     tasks.named(sources.processResourcesTaskName).configure { dependsOn generate }
-    def javaDirs = [
-            layout.buildDirectory.dir("generated/stonecutter/${sources.name}/java"),
-            layout.projectDirectory.dir("src/${sources.name}/java")
-    ]
-    def javaGenerators = [generate]
     if (sources.name == 'main') {
-        javaDirs.add(1, layout.buildDirectory.dir('generated/stonecutter/bridge/java'))
-        javaGenerators.add(bridgeGenerate)
+        // Compile minecraft/src/main/java directly as plain Java alongside Stonecutter-generated
+        // bridge sources and version-node sources. compileJava no longer depends on stonecutterGenerate.
         tasks.named(sources.compileJavaTaskName).configure { dependsOn bridgeGenerate }
+        sources.java.setSrcDirs(files(
+                parent.layout.projectDirectory.dir('src/main/java'),
+                layout.buildDirectory.dir('generated/stonecutter/bridge/java'),
+                layout.projectDirectory.dir('src/main/java')
+        ).builtBy(bridgeGenerate))
+    } else {
+        tasks.named(sources.compileJavaTaskName).configure { dependsOn generate }
+        sources.java.setSrcDirs(files(
+                layout.buildDirectory.dir("generated/stonecutter/${sources.name}/java"),
+                layout.projectDirectory.dir("src/${sources.name}/java")
+        ).builtBy(generate))
     }
-    sources.java.setSrcDirs(files(javaDirs).builtBy(javaGenerators))
     sources.resources.setSrcDirs(files(
             layout.buildDirectory.dir("generated/stonecutter/${sources.name}/resources"),
             layout.projectDirectory.dir("src/${sources.name}/resources")).builtBy(generate))

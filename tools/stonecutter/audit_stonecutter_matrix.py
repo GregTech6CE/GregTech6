@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Two-dimensional attribution scanner and audit tool for Stonecutter //? blocks.
 
-Scans shared Java inputs (minecraft/src/main/java, minecraft/src/bridge/java,
-and api/minecraft/src), audits forbidden //? roots (minecraft/versions/*/src/main/java,
-core/src/main/java, and api/common/src/main/java), verifies //? block closure,
-detects hard violations, and classifies every conditional block along two
-orthogonal axes:
+Scans active Stonecutter shared Java inputs (minecraft/src/bridge/java and
+api/minecraft/src), audits forbidden //? roots (minecraft/src/main/java,
+minecraft/versions/*/src/main/java, core/src/main/java, and
+api/common/src/main/java), verifies //? block closure, detects hard violations,
+and classifies every conditional block along two orthogonal axes:
 
   - origin: MC_VERSION | LOADER | SELF_DEFECT | COMPAT
   - disposition: BASE_CLASS | REMOVE | FACADE | FOLLOW_BODY | FLOOR_KEEP
@@ -43,15 +43,16 @@ WAVES = (
 )
 
 SCAN_ROOTS = (
-    "minecraft/src/main/java",
     "minecraft/src/bridge/java",
     "api/minecraft/src",
 )
 OPTIONAL_SCAN_ROOTS = frozenset({"minecraft/src/bridge/java"})
 SOURCE_ROOT_LAYERS = (
-    ("minecraft/src/main", "minecraft/src/main/java"),
     ("minecraft/src/bridge", "minecraft/src/bridge/java"),
     ("api/minecraft/src", "api/minecraft/src"),
+)
+SHARED_MAIN_ROOTS = (
+    ("minecraft/src/main", "minecraft/src/main/java"),
 )
 NODE_ROOTS = (
     ("1.20.1-forge", "minecraft/versions/1.20.1-forge/src/main/java"),
@@ -1399,6 +1400,58 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
     forbidden_roots: dict[str, dict[str, Any]] = {}
     node_roots = _discover_node_roots(repo_root)
 
+    # Scan shared business main Java sources: forbidden //? root (0 //? hard violation),
+    # while retaining all non-//? architectural and anti-pattern invariants.
+    for _, rel_root in SHARED_MAIN_ROOTS:
+        root_dir = repo_root / rel_root
+        present = root_dir.exists()
+        file_count = 0
+        sc_count = 0
+        if present:
+            for dirpath, _, filenames in os.walk(root_dir):
+                for fname in sorted(filenames):
+                    if not fname.endswith(".java"):
+                        continue
+                    file_count += 1
+                    fpath = Path(dirpath) / fname
+                    rel_file = fpath.relative_to(repo_root).as_posix()
+                    text = fpath.read_text(encoding="utf-8", errors="replace")
+                    sc_hits = check_forbidden_stonecutter_markers(
+                        rel_file, text, "SHARED_MAIN_SC"
+                    )
+                    sc_count += len(sc_hits)
+                    all_violations.extend(sc_hits)
+                    for lineno, raw in enumerate(text.splitlines(), 1):
+                        if PLATFORM_REF_RE.search(raw):
+                            all_violations.append(
+                                {
+                                    "kind": "SHARED_PLATFORM_REF",
+                                    "file": rel_file,
+                                    "line": lineno,
+                                    "detail": raw.strip()[:160],
+                                }
+                            )
+                    all_violations.extend(check_import_after_class_javadoc(rel_file, text))
+                    all_violations.extend(check_malformed_uuids(rel_file, text))
+                    all_violations.extend(check_compat_raw_stack_nbt(rel_file, text))
+                    match = CLASS_DECL_RE.search(text)
+                    cls_name = match.group(1) if match else fpath.stem
+                    super_name = (match.group(2) or "").split(".")[-1] if match else ""
+                    is_be = (
+                        cls_name.endswith("BlockEntity")
+                        or super_name.endswith("BlockEntity")
+                        or super_name == "BlockEntity"
+                    )
+                    all_violations.extend(
+                        check_invalidate_caps_without_revive(rel_file, text, is_be)
+                    )
+        forbidden_roots[rel_root] = {
+            "kind": "SHARED_MAIN_SC",
+            "present": present,
+            "java_files": file_count,
+            "sc_violations": sc_count,
+        }
+
     # Scan node-specific Java sources for forbidden //? markers and node anti-patterns.
     for node_name, rel_root in node_roots:
         root_dir = repo_root / rel_root
@@ -1547,6 +1600,7 @@ def run_audit(repo_root: Path) -> dict[str, Any]:
         "meta": {
             "scan_roots": list(SCAN_ROOTS),
             "optional_scan_roots": sorted(OPTIONAL_SCAN_ROOTS),
+            "shared_main_roots": [r for _, r in SHARED_MAIN_ROOTS],
             "vcs_active_node": "1.20.1-forge",
             "nodes": [n for n, _ in node_roots],
             "node_roots": [r for _, r in node_roots],
