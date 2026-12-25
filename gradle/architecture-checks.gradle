@@ -54,7 +54,7 @@ def checkCorePurity = tasks.register('checkCorePurity') {
 
 def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     group = 'verification'
-    description = 'Verifies version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
+    description = 'Verifies minecraft/src/main/java and version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
     def versionsRoot = file('minecraft/versions')
     def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
             .findAll { it.isDirectory() }
@@ -72,8 +72,10 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     def bridgeJavaTree = fileTree(bridgeJavaDir) { include '**/*.java' }
     def bridgeResourcesTree = fileTree(file('minecraft/src/bridge/resources'))
     def sharedMainJavaDir = file('minecraft/src/main/java')
+    def sharedMainJavaTree = fileTree(sharedMainJavaDir) { include '**/*.java' }
     def stampFile = layout.buildDirectory.file('reports/architecture/bridge-boundaries.txt')
 
+    inputs.files(sharedMainJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(versionJavaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(versionBridgeTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -132,8 +134,30 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         ]
         def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
         def violations = []
+        int sharedMainJavaCount = 0
         int versionJavaCount = 0
         int bridgeJavaCount = 0
+
+        // B0: Shared business main Java is compiled directly without Stonecutter preprocessing.
+        if (sharedMainJavaDir.isDirectory()) {
+            sharedMainJavaTree.files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
+                sharedMainJavaCount++
+                String relFromMain = normalizeRel(sharedMainJavaDir, sourceFile)
+                String repoRel = normalizeRel(rootProject.projectDir, sourceFile)
+                nodeDirs.each { File nodeDir ->
+                    if (new File(nodeDir, "src/main/java/${relFromMain}").isFile()) {
+                        violations << "${repoRel} [MAIN_DUPLICATE_NODE_PATH] Duplicates minecraft/versions/${nodeDir.name}/src/main/java/${relFromMain}"
+                    }
+                }
+                int lineNo = 0
+                sourceFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (line.contains('//?')) {
+                        violations << "${repoRel}:${lineNo} [MAIN_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                }
+            }
+        }
 
         // B1: Version-node Java sources are not preprocessed by Stonecutter.
         versionJavaTrees.each { tree ->
@@ -209,7 +233,9 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         }
         File out = stampFile.get().asFile
         out.parentFile.mkdirs()
-        out.setText("verified=${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, 0 violations\n", 'UTF-8')
+        out.setText(
+                "verified=${sharedMainJavaCount} main java files, ${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, 0 violations\n",
+                'UTF-8')
     }
 }
 
