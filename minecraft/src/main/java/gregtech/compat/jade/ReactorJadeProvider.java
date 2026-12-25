@@ -66,7 +66,7 @@ public enum ReactorJadeProvider implements IBlockComponentProvider, IServerDataP
                 JadeText.add(
                         tooltip,
                         gregtech.engine.fluid.FluidUnits.text(
-                                "jade.gt6ce.reactor.fluid", fluid.getDisplayName(), fluid.getAmount()));
+                                "jade.gt6ce.reactor.fluid", fluid.displayName(), fluid.amount()));
             }
         }
     }

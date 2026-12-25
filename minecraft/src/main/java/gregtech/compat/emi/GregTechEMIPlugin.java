@@ -267,7 +267,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
     private static String vesselContents(EmiStack stack) {
         var contents = StackCompat.fluidContained(stack.getItemStack());
         if (contents.isEmpty()) return "";
-        return BuiltInRegistries.FLUID.getKey(contents.getFluid()) + "/" + contents.getAmount() + "/"
+        return BuiltInRegistries.FLUID.getKey(contents.fluid()) + "/" + contents.amount() + "/"
                 + FluidCompat.metadataKey(contents);
     }
 

@@ -37,7 +37,7 @@ public final class CapsuleCellRenderer implements BlockEntityRenderer<PortableCo
             int capacity = StackCompat.fluidCapacity(stack);
             float bottom = shape.equals("jug") ? 10 / 16f : 1 / 16f;
             float top = shape.equals("jug") ? 14 / 16f : shape.equals("cup") ? 5 / 16f : 8 / 16f;
-            float y = bottom + (top - bottom - .001f) * Math.min(1f, fluid.getAmount() / (float) Math.max(1, capacity));
+            float y = bottom + (top - bottom - .001f) * Math.min(1f, fluid.amount() / (float) Math.max(1, capacity));
             SmeltingCrucibleRenderer.drawFluidTop(
                     pose, buffers, texture, tint, y, min, min, max, max, light, ConfiguredAlphaModels.gtTranslucent());
             return;

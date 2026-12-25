@@ -261,7 +261,7 @@ public final class RecipeMapRegistrationTests {
         var mold = GTTechnological.get("extruder_shape_plate");
         var pot = Mc.item(Mc.gregtechId("fluid_measuring_pot"));
         var handler = StackCompat.fluidHandlerOrThrow(stack(pot, 1));
-        helper.assertTrue(handler.fill(fluid(Fluids.WATER, 400), FluidCompat.EXECUTE) == 400, "filled measuring pot");
+        helper.assertTrue(handler.fill(fluidAmount(Fluids.WATER, 400), FluidCompat.EXECUTE) == 400, "filled measuring pot");
         var filled = List.of(handler.getContainer());
         var coal = List.of(stack(Items.COAL, 1));
         var choices = new AddonRecipes.InputChoices<>(Set.of(Items.COAL, Items.FLINT, pot), Set.of());

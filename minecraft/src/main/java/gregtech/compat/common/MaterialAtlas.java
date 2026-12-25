@@ -16,7 +16,6 @@ import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -577,7 +576,7 @@ public final class MaterialAtlas {
 
     public static FluidAmount displayedFluid(ItemStack stack) {
         return stack.getItem() instanceof FluidDisplayItemLike
-                ? FluidCompat.fromNative(FluidDisplayBinding.resolveCurrent(stack))
+                ? FluidDisplayBinding.resolveCurrent(stack)
                 : FluidAmount.EMPTY;
     }
 

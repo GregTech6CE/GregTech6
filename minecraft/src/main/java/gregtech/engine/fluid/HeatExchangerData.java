@@ -39,7 +39,7 @@ public final class HeatExchangerData {
         // An empty long-tank envelope only has Amount/Capacity, not a fluid codec payload.
         if (!data.contains("Fluid") && !data.contains("FluidName") && !data.contains("id")) return;
         var fluidTag = data.contains("Fluid") ? data.getCompound("Fluid") : data;
-        var fluid = gregtech.engine.stack.NbtCompat.readFluidAmount(fluidTag, lookup);
+        var fluid = gregtech.engine.stack.NbtCompat.readFluid(fluidTag, lookup);
         long amount = data.contains("Fluid")
                 ? data.getLong("Amount")
                 : data.contains("LAmount") ? data.getLong("LAmount") : fluid.amount();

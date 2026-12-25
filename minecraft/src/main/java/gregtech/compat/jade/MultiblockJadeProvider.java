@@ -180,8 +180,8 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
                     tooltip,
                     gregtech.engine.fluid.FluidUnits.text(
                             "jade.gt6ce.multiblock.fluid",
-                            fluid.getDisplayName(),
-                            row.contains("amount") ? row.getLong("amount") : fluid.getAmount(),
+                            fluid.displayName(),
+                            row.contains("amount") ? row.getLong("amount") : fluid.amount(),
                             row.getLong("capacity")));
         }
         if (!data.getBoolean("formed")) JadeText.add(tooltip, Component.translatable("jade.gt6ce.multiblock.guide"));

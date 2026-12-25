@@ -4,7 +4,6 @@ import gregtech.content.blockentity.CapabilityRelayBlockEntity;
 import gregtech.content.logistics.LogisticsItemFilter;
 import gregtech.content.logistics.LogisticsSemiFilteredItem;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
@@ -135,10 +134,9 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
                 templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES && !found;
                 templateSlot++) {
             var template = templates.getItem(templateSlot);
-            var fluid = level == null
-                    ? FluidAmount.EMPTY
-                    : FluidCompat.fromNative(FluidDisplayBinding.resolve(template, level.registryAccess()));
-            if (fluid.isEmpty()) fluid = StackCompat.fluidAmountContained(template);
+            var fluid =
+                    level == null ? FluidAmount.EMPTY : FluidDisplayBinding.resolve(template, level.registryAccess());
+            if (fluid.isEmpty()) fluid = StackCompat.fluidContained(template);
             found = !fluid.isEmpty() && fluid.fluid() == stack.fluid();
         }
         return gregtech.content.logistics.FilterPolicy.allows(blacklist, found);

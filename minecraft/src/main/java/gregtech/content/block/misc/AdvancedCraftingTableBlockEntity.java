@@ -532,7 +532,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         int mode = tag.getInt("Modes");
         recoveredFluids.clear();
         for (var entry : tag.getList(RECOVERED_FLUIDS, 10)) {
-            var fluid = NbtCompat.readFluidAmount((CompoundTag) entry, lookup);
+            var fluid = NbtCompat.readFluid((CompoundTag) entry, lookup);
             if (fluid == null || fluid.isEmpty()) continue;
             var tank = new GTFluidTank(Integer.MAX_VALUE);
             tank.setFluid(fluid);

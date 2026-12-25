@@ -90,9 +90,7 @@ public final class FluidHazards {
     public static boolean isLighterThanAir(Fluid fluid) {
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
         RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);
-        return entry != null
-                ? FluidPhysicalProperties.density(entry) < 0
-                : fluid.getFluidType().getDensity() < 0;
+        return entry != null ? FluidPhysicalProperties.density(entry) < 0 : FluidCompat.density(fluid) < 0;
     }
 
     /**
@@ -107,7 +105,7 @@ public final class FluidHazards {
     private static boolean isNativeGas(Fluid fluid) {
         return fluid != null
                 && fluid != net.minecraft.world.level.material.Fluids.EMPTY
-                && fluid.getFluidType().isLighterThanAir();
+                && FluidCompat.isLighterThanAir(fluid);
     }
 
     /** GT6 {@code FL.powerconducting}: fluids carrying {@link RegisteredFluids.FluidFlags#POWER_CONDUCTING}. */

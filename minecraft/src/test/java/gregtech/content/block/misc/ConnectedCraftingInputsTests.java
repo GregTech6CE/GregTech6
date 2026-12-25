@@ -89,7 +89,7 @@ public final class ConnectedCraftingInputsTests {
         var after = new CompoundTag();
         table.saveData(after, lookup);
         var retained = after.getList("gt.crafting.refunds", 10);
-        var water = NbtCompat.readFluidAmount(retained.getCompound(0), lookup);
+        var water = NbtCompat.readFluid(retained.getCompound(0), lookup);
         helper.assertTrue(retained.size() == 1 && water.fluid() == Fluids.WATER && water.amount() == 1,
                 "saving the table after the lava refill must retain its one millibucket of water");
         helper.succeed();

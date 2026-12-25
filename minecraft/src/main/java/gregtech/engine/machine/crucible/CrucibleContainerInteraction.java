@@ -39,7 +39,7 @@ public final class CrucibleContainerInteraction {
                 || stack.is(Items.MILK_BUCKET)
                 || stack.is(Items.POWDER_SNOW_BUCKET)
                 || stack.getItem() instanceof MobBucketItem
-                || StackCompat.gtFluidHandler(stack) != null;
+                || StackCompat.fluidHandler(stack) != null;
     }
 
     /** Player-aware variant kept for callers; display carriers pour in both Creative and Survival. */

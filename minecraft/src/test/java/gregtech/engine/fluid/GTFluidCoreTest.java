@@ -326,7 +326,7 @@ class GTFluidCoreTest {
 
         FluidTank nativeTank = new FluidTank(1000);
         nativeTank.setFluid(taggedNativeFluid(Fluids.WATER, 200, "pure"));
-        CompoundTag nativeTankTag = NbtCompat.writeTank(nativeTank, new CompoundTag(), lookup);
+        CompoundTag nativeTankTag = writeNativeTank(nativeTank, new CompoundTag(), lookup);
         assertEquals(nativeTankTag, gtTankTag, "GTFluidTank NBT must match native FluidTank NBT");
 
         GTFluidTank restored = new GTFluidTank(1000);
@@ -337,7 +337,7 @@ class GTFluidCoreTest {
         GTFluidTank emptyGt = new GTFluidTank(1000);
         FluidTank emptyNative = new FluidTank(1000);
         CompoundTag emptyGtTag = NbtCompat.writeTank(emptyGt, new CompoundTag(), lookup);
-        CompoundTag emptyNativeTag = NbtCompat.writeTank(emptyNative, new CompoundTag(), lookup);
+        CompoundTag emptyNativeTag = writeNativeTank(emptyNative, new CompoundTag(), lookup);
         assertEquals(emptyNativeTag, emptyGtTag);
         NbtCompat.readTank(restored, emptyGtTag, lookup);
         assertTrue(restored.isEmpty());
@@ -456,25 +456,25 @@ class GTFluidCoreTest {
     void nbtCompatFormatParityAndFluidCompatQueries() {
         // 1) Empty parity
         Tag emptyAmountTag = NbtCompat.saveFluid(FluidAmount.EMPTY, lookup);
-        Tag emptyNativeTag = NbtCompat.saveFluid(FluidStack.EMPTY, lookup);
+        Tag emptyNativeTag = saveNativeFluid(FluidStack.EMPTY, lookup);
         assertEquals(emptyNativeTag, emptyAmountTag);
-        assertTrue(NbtCompat.readFluidAmount((CompoundTag) emptyAmountTag, lookup).isEmpty());
+        assertTrue(NbtCompat.readFluid((CompoundTag) emptyAmountTag, lookup).isEmpty());
 
         // 2) Plain fluid parity
         FluidAmount waterAmount = FluidAmount.of(Fluids.WATER, 500);
         FluidStack waterNative = new FluidStack(Fluids.WATER, 500);
         Tag waterAmountTag = NbtCompat.saveFluid(waterAmount, lookup);
-        Tag waterNativeTag = NbtCompat.saveFluid(waterNative, lookup);
+        Tag waterNativeTag = saveNativeFluid(waterNative, lookup);
         assertEquals(waterNativeTag, waterAmountTag);
-        assertEquals(waterAmount, NbtCompat.readFluidAmount((CompoundTag) waterAmountTag, lookup));
+        assertEquals(waterAmount, NbtCompat.readFluid((CompoundTag) waterAmountTag, lookup));
 
         // 3) Metadata fluid parity
         FluidStack taggedNative = taggedNativeFluid(Fluids.LAVA, 250, "hot");
         FluidAmount taggedAmount = FluidCompat.fromNative(taggedNative);
         Tag taggedAmountTag = NbtCompat.saveFluid(taggedAmount, lookup);
-        Tag taggedNativeTag = NbtCompat.saveFluid(taggedNative, lookup);
+        Tag taggedNativeTag = saveNativeFluid(taggedNative, lookup);
         assertEquals(taggedNativeTag, taggedAmountTag);
-        assertEquals(taggedAmount, NbtCompat.readFluidAmount((CompoundTag) taggedAmountTag, lookup));
+        assertEquals(taggedAmount, NbtCompat.readFluid((CompoundTag) taggedAmountTag, lookup));
 
         // 4) Legacy Forge FluidName / Amount / Tag format reads cleanly on BOTH nodes
         CompoundTag legacyTag = new CompoundTag();
@@ -484,7 +484,7 @@ class GTFluidCoreTest {
         inner.putString("marker", "hot");
         legacyTag.put("Tag", inner);
 
-        FluidAmount legacyLoaded = NbtCompat.readFluidAmount(legacyTag, lookup);
+        FluidAmount legacyLoaded = NbtCompat.readFluid(legacyTag, lookup);
         assertEquals(taggedAmount, legacyLoaded);
 
         // 5) saveFluidOrNull behavior
@@ -520,6 +520,23 @@ class GTFluidCoreTest {
         assertEquals(0, FluidCompat.viscosity(FluidAmount.EMPTY));
         assertEquals(Component.empty(), FluidCompat.displayName(FluidAmount.EMPTY));
         assertEquals(Component.empty(), FluidCompat.displayName((Fluid) null));
+    }
+
+    private static Tag saveNativeFluid(FluidStack stack, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*return stack.saveOptional(lookup);
+*///?} else {
+        return stack.writeToNBT(new CompoundTag());
+//?}
+    }
+
+    private static CompoundTag writeNativeTank(
+            FluidTank tank, CompoundTag tag, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*return tank.writeToNBT(lookup, tag);
+*///?} else {
+        return tank.writeToNBT(tag);
+//?}
     }
 
     private static final class StubGTFluidHandlerItem extends GTFluidTank implements GTFluidHandlerItem {

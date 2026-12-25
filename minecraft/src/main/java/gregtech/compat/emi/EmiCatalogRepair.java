@@ -60,7 +60,7 @@ final class EmiCatalogRepair {
             if (!CatalogVisibility.visible(rawStack)) continue;
             var fluid = FluidDisplayBinding.resolveCurrent(rawStack);
             if (fluid.isEmpty()) continue;
-            var resolvedFluid = fluid.getFluid();
+            var resolvedFluid = fluid.fluid();
             if (GregTechIdentity.REGISTRY_NAMESPACE.equals(itemId.getNamespace())
                     && resolvedFluid != Fluids.WATER
                     && resolvedFluid != Fluids.LAVA) {

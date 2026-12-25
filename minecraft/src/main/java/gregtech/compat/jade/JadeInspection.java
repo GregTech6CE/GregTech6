@@ -1,26 +1,21 @@
 package gregtech.compat.jade;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.NbtCompat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec2;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
-import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.fluid.JadeFluidObject;
-import net.minecraft.world.phys.Vec2;
-import java.util.LinkedHashMap;
-import java.util.ArrayList;
-import java.util.List;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
+import snownee.jade.api.ui.IElementHelper;
 
 /** Bounded, read-only inspection rows. Names are resolved in the viewing client's language. */
 final class JadeInspection {
@@ -31,11 +26,21 @@ final class JadeInspection {
     private boolean groupedInventory;
     private boolean rendersItems;
     private boolean rendersFluids;
+
     record Label(String key) {}
 
-    JadeInspection(BlockAccessor accessor) { this(accessor, "gt_omni"); }
-    JadeInspection(BlockAccessor accessor, String dataKey) { this.accessor = accessor; this.dataKey = dataKey; }
-    static Label label(String suffix) { return new Label("jade.gt6ce.omni." + suffix); }
+    JadeInspection(BlockAccessor accessor) {
+        this(accessor, "gt_omni");
+    }
+
+    JadeInspection(BlockAccessor accessor, String dataKey) {
+        this.accessor = accessor;
+        this.dataKey = dataKey;
+    }
+
+    static Label label(String suffix) {
+        return new Label("jade.gt6ce.omni." + suffix);
+    }
 
     CompoundTag line(String suffix, Object... arguments) {
         return translated("jade.gt6ce.omni." + suffix, arguments);
@@ -68,11 +73,16 @@ final class JadeInspection {
         for (Object argument : arguments) {
             var arg = new CompoundTag();
             if (argument instanceof Label label) arg.putString("key", label.key());
-            else if (argument instanceof gregtech.content.cover.CoverDisplayInfo.Text text) arg.putString("key", text.key());
+            else if (argument instanceof gregtech.content.cover.CoverDisplayInfo.Text text)
+                arg.putString("key", text.key());
             else if (argument instanceof ItemStack item) {
-                if (!item.isEmpty()) arg.put("item", NbtCompat.saveItem(item, accessor.getLevel().registryAccess()));
-            } else if (argument instanceof FluidStack fluid) {
-                if (!fluid.isEmpty()) arg.put("fluid", NbtCompat.saveFluid(fluid, accessor.getLevel().registryAccess()));
+                if (!item.isEmpty())
+                    arg.put("item", NbtCompat.saveItem(item, accessor.getLevel().registryAccess()));
+            } else if (argument instanceof FluidAmount fluid) {
+                if (!fluid.isEmpty())
+                    arg.put(
+                            "fluid",
+                            NbtCompat.saveFluid(fluid, accessor.getLevel().registryAccess()));
             } else arg.putString("text", String.valueOf(argument));
             args.add(arg);
         }
@@ -100,17 +110,13 @@ final class JadeInspection {
         rendersItems = true;
     }
 
-    void fluid(String role, int slot, FluidStack fluid, long amount, long capacity) {
+    void fluid(String role, int slot, FluidAmount fluid, long amount, long capacity) {
         if (fluid == null || fluid.isEmpty()) return;
-        var row = "pending".equals(role) ? line("pending_fluid", slot + 1, fluid, amount)
+        var row = "pending".equals(role)
+                ? line("pending_fluid", slot + 1, fluid, amount)
                 : line("fluid", label(role), slot + 1, fluid, amount, capacity);
         group(row, "fluids", role);
         rendersFluids = true;
-    }
-
-    void fluid(String role, int slot, gregtech.engine.fluid.FluidAmount fluid, long amount, long capacity) {
-        if (fluid == null || fluid.isEmpty()) return;
-        fluid(role, slot, gregtech.engine.fluid.FluidCompat.toNative(fluid), amount, capacity);
     }
 
     private static void group(CompoundTag row, String kind, String role) {
@@ -119,17 +125,11 @@ final class JadeInspection {
         row.putString("role", role);
     }
 
-    void groupedInventory() { groupedInventory = true; }
-
-    void tanks(String role, IFluidHandler tanks) {
-        if (tanks == null) return;
-        for (int i = 0; i < Math.min(16, tanks.getTanks()); i++) {
-            var fluid = tanks.getFluidInTank(i);
-            fluid(role, i, fluid, fluid.getAmount(), tanks.getTankCapacity(i));
-        }
+    void groupedInventory() {
+        groupedInventory = true;
     }
 
-    void tanks(String role, gregtech.engine.fluid.GTFluidHandler tanks) {
+    void tanks(String role, GTFluidHandler tanks) {
         if (tanks == null) return;
         for (int i = 0; i < Math.min(16, tanks.getTanks()); i++) {
             var fluid = tanks.getFluidInTank(i);
@@ -143,8 +143,14 @@ final class JadeInspection {
             fluid(role, i, tanks[i].getFluid(), tanks[i].getAmount(), tanks[i].capacity());
     }
 
-    void state(boolean enabled, boolean active) { line("state", label(!enabled ? "disabled" : active ? "working" : "waiting")); }
-    void flag(String suffix, boolean value) { line(suffix, label(value ? "yes" : "no")); }
+    void state(boolean enabled, boolean active) {
+        line("state", label(!enabled ? "disabled" : active ? "working" : "waiting"));
+    }
+
+    void flag(String suffix, boolean value) {
+        line(suffix, label(value ? "yes" : "no"));
+    }
+
     void write(CompoundTag tag) {
         if (!rows.isEmpty()) tag.put(dataKey, rows);
         // Our own rows replace Jade's unclassified storage view instead of stacking beside it.
@@ -171,14 +177,15 @@ final class JadeInspection {
             var row = rows.getCompound(i);
             if (row.getBoolean("details") && !accessor.showDetails()) continue;
             if (row.contains("kind")) {
-                groups.computeIfAbsent(row.getString("role") + "/" + row.getString("kind"), key -> new ArrayList<>()).add(row);
+                groups.computeIfAbsent(row.getString("role") + "/" + row.getString("kind"), key -> new ArrayList<>())
+                        .add(row);
                 continue;
             }
             renderLine(tooltip, accessor, row);
         }
         // In-progress products must remain visible even when the output slots are still empty.
-        for (String role : new String[]{"pending", "input", "output", "program"}) {
-            for (String kind : new String[]{"items", "fluids"}) {
+        for (String role : new String[] {"pending", "input", "output", "program"}) {
+            for (String kind : new String[] {"items", "fluids"}) {
                 var group = groups.remove(role + "/" + kind);
                 if (group != null) renderGroup(tooltip, accessor, group);
             }
@@ -195,8 +202,10 @@ final class JadeInspection {
             case "output" -> net.minecraft.ChatFormatting.GREEN;
             default -> net.minecraft.ChatFormatting.WHITE;
         };
-        tooltip.add(Component.translatable("jade.gt6ce.omni.group_" + first.getString("kind"),
-                Component.translatable("jade.gt6ce.omni." + role)).withStyle(color));
+        tooltip.add(Component.translatable(
+                        "jade.gt6ce.omni.group_" + first.getString("kind"),
+                        Component.translatable("jade.gt6ce.omni." + role))
+                .withStyle(color));
         if ("items".equals(first.getString("kind")) && !first.getBoolean("slot")) {
             var summary = new JadeItemSummary();
             for (var row : rows) {
@@ -217,7 +226,7 @@ final class JadeInspection {
         return NbtCompat.readItem(arg.getCompound("item"), accessor.getLevel().registryAccess());
     }
 
-    private static FluidStack readFluid(BlockAccessor accessor, CompoundTag arg) {
+    private static FluidAmount readFluid(BlockAccessor accessor, CompoundTag arg) {
         return NbtCompat.readFluid(arg.getCompound("fluid"), accessor.getLevel().registryAccess());
     }
 
@@ -236,15 +245,24 @@ final class JadeInspection {
             } else if (arg.contains("fluid")) {
                 var fluid = readFluid(accessor, arg);
                 if (!fluid.isEmpty()) {
-                    value = fluid.getDisplayName();
-                    if (icon == null) icon = IElementHelper.get().fluid(JadeFluidObject.of(fluid.getFluid(), fluid.getAmount())).size(new Vec2(16, 16));
+                    value = fluid.displayName();
+                    if (icon == null)
+                        icon = IElementHelper.get()
+                                .fluid(JadeFluidObject.of(fluid.fluid(), fluid.amount()))
+                                .size(new Vec2(16, 16));
                 }
             }
             values[j] = value;
         }
         if (row.getBoolean("energyRate") && values.length == 3) {
-            EnergyRateText.render(tooltip, (Component) values[0], (Component) values[1], (Component) values[2],
-                    row.getLong("min"), row.getLong("max"), accessor.showDetails());
+            EnergyRateText.render(
+                    tooltip,
+                    (Component) values[0],
+                    (Component) values[1],
+                    (Component) values[2],
+                    row.getLong("min"),
+                    row.getLong("max"),
+                    accessor.showDetails());
             return;
         }
         var text = gregtech.engine.fluid.FluidUnits.text(row.getString("key"), values);

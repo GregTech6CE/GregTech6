@@ -23,19 +23,12 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 public final class CreativeTabBootstrap {
     private CreativeTabBootstrap() {}
 
     public static void populateTabs(
-            ResourceKey<CreativeModeTab> tabKey,
-            @Nullable HolderLookup.Provider lookup,
-            Consumer<ItemStack> accept) {
+            ResourceKey<CreativeModeTab> tabKey, @Nullable HolderLookup.Provider lookup, Consumer<ItemStack> accept) {
         if (!tabKey.location().getNamespace().equals(REGISTRY_NAMESPACE)) return;
         for (var prefix : PrefixRegistry.all()) {
             var key = GTCreativeTabs.keyFor(prefix);
@@ -56,7 +49,8 @@ public final class CreativeTabBootstrap {
         // entry against the event's own lookup instead of losing it.
         if ("fluids".equals(tabKey.location().getPath())
                 && (page.isEmpty()
-                        || !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(page.iterator().next()))) {
+                        || !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(
+                                page.iterator().next()))) {
             var water = waterDisplay(lookup);
             if (!water.isEmpty()) accept.accept(water.copyWithCount(1));
         }
@@ -65,15 +59,15 @@ public final class CreativeTabBootstrap {
 
     /** Water carrier resolved against the tab event's own registry lookup. */
     private static ItemStack waterDisplay(@Nullable HolderLookup.Provider lookup) {
-        return gregtech.engine.fluid.FluidDisplayBinding.display(new FluidStack(Fluids.WATER, 1000), lookup);
+        return gregtech.engine.fluid.FluidDisplayBinding.display(
+                gregtech.engine.fluid.FluidAmount.of(Fluids.WATER, 1000), lookup);
     }
 
     private static void populatePrefix(Consumer<ItemStack> accept, MaterialPrefix prefix) {
         if (prefix.isHiddenFromCreative() && !gregtech.GregTechConfig.Rule.HIDDEN_PREFIXES.enabled()) return;
         for (var binding : GTItems.creativeEntries(prefix)) {
             GTMaterial material = binding.material();
-            if ((material.has(MaterialProperty.HIDDEN)
-                            && !gregtech.GregTechConfig.Rule.HIDDEN_MATERIALS.enabled())
+            if ((material.has(MaterialProperty.HIDDEN) && !gregtech.GregTechConfig.Rule.HIDDEN_MATERIALS.enabled())
                     || material.resolve() != material
                     || (!prefix.isValidFor(material)
                             && !gregtech.engine.addon.AddonMaterials.explicitPlateOrFoil(prefix, material))) continue;
@@ -86,8 +80,8 @@ public final class CreativeTabBootstrap {
 
     private static void populateBlockPrefix(Consumer<ItemStack> accept, BlockMaterialPrefix prefix) {
         for (GTMaterial material : GTMaterialRegistry.sortedMaterials()) {
-            if ((material.has(MaterialProperty.HIDDEN)
-                    && !gregtech.GregTechConfig.Rule.HIDDEN_MATERIALS.enabled())) continue;
+            if ((material.has(MaterialProperty.HIDDEN) && !gregtech.GregTechConfig.Rule.HIDDEN_MATERIALS.enabled()))
+                continue;
             if (material.resolve() != material) continue;
             if (!prefix.isValidFor(material)) continue;
             ItemStack stack = GTBlocks.getCreativeStack(prefix, material);

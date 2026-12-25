@@ -3,7 +3,6 @@ package gregtech.content.blockentity.tool;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandlerItem;
@@ -51,7 +50,7 @@ public final class PortableContainerBlockEntity extends GTBlockEntity {
 
     private GTFluidHandlerItem tank() {
         if (vessel.isEmpty()) vessel = new ItemStack(getBlockState().getBlock());
-        var handler = StackCompat.gtFluidHandler(vessel);
+        var handler = StackCompat.fluidHandler(vessel);
         if (handler == null) throw new IllegalStateException("Vessel lacks fluid capability");
         return handler;
     }
@@ -101,7 +100,7 @@ public final class PortableContainerBlockEntity extends GTBlockEntity {
                 || !item.drinkVessel()) return false;
         if (item.shapeId().equals("jug") && side != Direction.UP) return false;
         var portion = handler.drain(250, GTFluidHandler.FluidAction.SIMULATE);
-        if (!gregtech.content.food.GTDrinks.drink(player, FluidCompat.toNative(portion))) return false;
+        if (!gregtech.content.food.GTDrinks.drink(player, portion)) return false;
         handler.drain(250, GTFluidHandler.FluidAction.EXECUTE);
         return true;
     }

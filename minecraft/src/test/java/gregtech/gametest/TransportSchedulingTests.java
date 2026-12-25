@@ -441,7 +441,7 @@ public final class TransportSchedulingTests {
         var data = new CompoundTag();
         data.putBoolean("marked", true);
         tag.put("Tag", data);
-        return NbtCompat.readFluidAmount(tag, helper.getLevel().registryAccess());
+        return NbtCompat.readFluid(tag, helper.getLevel().registryAccess());
     }
 
     @GameTest(template = "test_empty", batch = "shared_fluid_pipes", timeoutTicks = 20)

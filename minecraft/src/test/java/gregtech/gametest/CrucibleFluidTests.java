@@ -31,13 +31,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -74,15 +70,15 @@ public final class CrucibleFluidTests {
         level.setBlockAndUpdate(pos, GTTanks.DRUM_BRONZE.get().defaultBlockState());
         var tank = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
         var hand = InteractionHand.MAIN_HAND;
-        var water = new FluidStack(Fluids.WATER, 250);
+        var water = FluidAmount.of(Fluids.WATER, 250);
         for (var bottle : List.of(named, dyed, brew, plain)) {
             boolean allowed = bottle == plain;
             var expected = allowed ? new ItemStack(Items.GLASS_BOTTLE) : bottle;
             var handler = StackCompat.fluidHandlerOrThrow(bottle.copy());
-            var preview = handler.drain(250, IFluidHandler.FluidAction.SIMULATE);
-            helper.assertTrue(preview.getAmount() == (allowed ? 250 : 0)
+            var preview = handler.drain(250, GTFluidHandler.FluidAction.SIMULATE);
+            helper.assertTrue(preview.amount() == (allowed ? 250 : 0)
                     && StackCompat.sameItem(handler.getContainer(), bottle), "preview preserves " + bottle);
-            var drained = handler.drain(water, IFluidHandler.FluidAction.EXECUTE);
+            var drained = handler.drain(water, GTFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue((allowed ? FluidCompat.matches(water, drained) : drained.isEmpty())
                     && StackCompat.sameItem(handler.getContainer(), expected), "item capability: " + bottle);
             var row = MachineRecipeMaps.Canner.findRecipe(List.of(bottle), List.of(), false, 1, 1);
@@ -131,9 +127,9 @@ public final class CrucibleFluidTests {
         helper.assertTrue(bottle != null, "mercury_bottle is registered");
         var handler = new PotionBottleHandler(new ItemStack(Items.GLASS_BOTTLE));
         helper.assertTrue(
-                handler.fill(GTFluids.stack("GenLiquid_Mercury", MERCURY - 1), IFluidHandler.FluidAction.SIMULATE) == 0,
+                handler.fill(GTFluids.amount("GenLiquid_Mercury", MERCURY - 1), GTFluidHandler.FluidAction.SIMULATE) == 0,
                 "a partial material unit does not fill the bottle");
-        int filled = handler.fill(GTFluids.stack("GenLiquid_Mercury", MERCURY), IFluidHandler.FluidAction.EXECUTE);
+        int filled = handler.fill(GTFluids.amount("GenLiquid_Mercury", MERCURY), GTFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(filled == MERCURY, "the glass bottle takes one material unit of mercury");
         helper.assertTrue(handler.getContainer().is(bottle), "the filled container is mercury_bottle");
         helper.succeed();
@@ -144,9 +140,9 @@ public final class CrucibleFluidTests {
         Item bottle = GTFoodItems.itemOrNull("mercury_bottle");
         helper.assertTrue(bottle != null, "mercury_bottle is registered");
         var handler = new PotionBottleHandler(new ItemStack(bottle));
-        FluidStack contents = handler.drain(MERCURY, IFluidHandler.FluidAction.SIMULATE);
-        helper.assertTrue(contents.getAmount() == MERCURY, "the bottle holds one material unit");
-        helper.assertTrue(MoltenFluidHandler.material(FluidCompat.fromNative(contents)) != null, "the crucible accepts the bottle contents");
+        FluidAmount contents = handler.drain(MERCURY, GTFluidHandler.FluidAction.SIMULATE);
+        helper.assertTrue(contents.amount() == MERCURY, "the bottle holds one material unit");
+        helper.assertTrue(MoltenFluidHandler.material(contents) != null, "the crucible accepts the bottle contents");
         helper.succeed();
     }
 }

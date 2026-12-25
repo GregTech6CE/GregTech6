@@ -2,14 +2,17 @@
 package gregtech.content.item;
 
 import gregtech.api.material.*;
-import gregtech.engine.material.*;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.tool.WoodenBucketCatalog;
 import gregtech.content.tool.WoodenBucketCatalog.Band;
 import gregtech.content.tool.WoodenBucketCatalog.Content;
-import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
+import gregtech.engine.fluid.GTFluidHandlerItem;
+import gregtech.engine.material.*;
+import gregtech.engine.stack.StackData;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -30,17 +33,6 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.HitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
-//?}
-
-import java.util.List;
 
 /** A finite 1000L bucket: only source-listed fluids fit; filled variants retain their metal band. */
 public final class WoodenBucketItem extends TechItem {
@@ -53,16 +45,20 @@ public final class WoodenBucketItem extends TechItem {
         this.band = band;
         this.content = content;
         String itemId = WoodenBucketCatalog.itemId(band, content);
-        ItemMaterialRegistry.registerDeclared(this, new ItemComposition(null, List.of(
-                MaterialComponent.of(GTMaterialRegistry.get("Wood"), 3 * GTValues.U),
-                MaterialComponent.of(GTMaterialRegistry.get(band.material()), GTValues.U)),
-                GTMaterialRegistry.get("Wood"),
-                List.of(new ItemCompositionSource(
-                        ItemCompositionSource.Kind.EXPLICIT,
-                        "gt6ce:item-form/" + itemId,
-                        "GT6 MultiItemRandomTools wooden bucket",
-                        itemId,
-                        ""))));
+        ItemMaterialRegistry.registerDeclared(
+                this,
+                new ItemComposition(
+                        null,
+                        List.of(
+                                MaterialComponent.of(GTMaterialRegistry.get("Wood"), 3 * GTValues.U),
+                                MaterialComponent.of(GTMaterialRegistry.get(band.material()), GTValues.U)),
+                        GTMaterialRegistry.get("Wood"),
+                        List.of(new ItemCompositionSource(
+                                ItemCompositionSource.Kind.EXPLICIT,
+                                "gt6ce:item-form/" + itemId,
+                                "GT6 MultiItemRandomTools wooden bucket",
+                                itemId,
+                                ""))));
     }
 
     public Band band() {
@@ -74,8 +70,8 @@ public final class WoodenBucketItem extends TechItem {
     }
 
     private ItemStack variant(ItemStack stack, Content next) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce",
-                WoodenBucketCatalog.itemId(band, next)));
+        Item item = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", WoodenBucketCatalog.itemId(band, next)));
         ItemStack result = gregtech.engine.stack.StackCompat.transmuteCopy(stack, item, 1);
         writeFluidKey(result, "");
         return result;
@@ -131,28 +127,36 @@ public final class WoodenBucketItem extends TechItem {
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Player player = context.getPlayer();
-        if (player == null || !context.getLevel().mayInteract(player, context.getClickedPos())
+        if (player == null
+                || !context.getLevel().mayInteract(player, context.getClickedPos())
                 || !player.mayUseItemAt(context.getClickedPos(), context.getClickedFace(), stack))
             return InteractionResult.PASS;
         Level level = context.getLevel();
         var state = level.getBlockState(context.getClickedPos());
         boolean fillCauldron = content == WoodenBucketCatalog.water()
-                && (state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON)
-                && state.getValue(LayeredCauldronBlock.LEVEL) < 3);
-        boolean drainCauldron = content.empty() && state.is(Blocks.WATER_CAULDRON)
-                && state.getValue(LayeredCauldronBlock.LEVEL) == 3;
+                && (state.is(Blocks.CAULDRON)
+                        || state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) < 3);
+        boolean drainCauldron =
+                content.empty() && state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) == 3;
         if (fillCauldron || drainCauldron) {
             if (!level.isClientSide) {
-                if (!level.setBlockAndUpdate(context.getClickedPos(), fillCauldron
-                        ? Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3)
-                        : Blocks.CAULDRON.defaultBlockState())) return InteractionResult.PASS;
-                ItemStack next = variant(
-                        stack, fillCauldron ? WoodenBucketCatalog.empty() : WoodenBucketCatalog.water());
+                if (!level.setBlockAndUpdate(
+                        context.getClickedPos(),
+                        fillCauldron
+                                ? Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3)
+                                : Blocks.CAULDRON.defaultBlockState())) return InteractionResult.PASS;
+                ItemStack next =
+                        variant(stack, fillCauldron ? WoodenBucketCatalog.empty() : WoodenBucketCatalog.water());
                 player.setItemInHand(
                         context.getHand(), FluidContainerInteraction.exchangeContainer(stack, player, next));
                 FluidContainerInteraction.syncInventory(player);
-                level.playSound(null, context.getClickedPos(), fillCauldron ? SoundEvents.BUCKET_EMPTY
-                        : SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1, 1);
+                level.playSound(
+                        null,
+                        context.getClickedPos(),
+                        fillCauldron ? SoundEvents.BUCKET_EMPTY : SoundEvents.BUCKET_FILL,
+                        SoundSource.BLOCKS,
+                        1,
+                        1);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -162,25 +166,32 @@ public final class WoodenBucketItem extends TechItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        var hit = getPlayerPOVHitResult(level, player, content.empty()
-                ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE);
+        var hit = getPlayerPOVHitResult(
+                level, player, content.empty() ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE);
         if (hit.getType() != HitResult.Type.BLOCK) return InteractionResultHolder.pass(held);
         BlockPos pos = hit.getBlockPos();
-        if (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos.relative(hit.getDirection()), hit.getDirection(), held))
+        if (!level.mayInteract(player, pos)
+                || !player.mayUseItemAt(pos.relative(hit.getDirection()), hit.getDirection(), held))
             return InteractionResultHolder.fail(held);
         if (level.isClientSide) return InteractionResultHolder.success(held);
         var result = content.empty()
-                ? FluidUtil.tryPickUpFluid(held.copyWithCount(1), player, level, pos, hit.getDirection())
-                : FluidUtil.tryPlaceFluid(player, level, hand, pos.relative(hit.getDirection()),
-                        held.copyWithCount(1), new FluidStack(containedFluid(held), 1000));
-        if (!result.isSuccess()) return InteractionResultHolder.fail(held);
-        ItemStack next = FluidContainerInteraction.exchangeContainer(held, player, result.getResult());
+                ? FluidCompat.tryPickUpFluid(held.copyWithCount(1), player, level, pos, hit.getDirection())
+                : FluidCompat.tryPlaceFluid(
+                        player,
+                        level,
+                        hand,
+                        pos.relative(hit.getDirection()),
+                        held.copyWithCount(1),
+                        FluidAmount.of(containedFluid(held), 1000));
+        if (!result.success()) return InteractionResultHolder.fail(held);
+        ItemStack next = FluidContainerInteraction.exchangeContainer(held, player, result.result());
         FluidContainerInteraction.syncInventory(player);
         return InteractionResultHolder.success(next);
     }
 
     @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+    public InteractionResult interactLivingEntity(
+            ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!content.empty() || !(target instanceof Cow cow) || cow.isBaby()) return InteractionResult.PASS;
         if (!player.level().isClientSide) {
             ItemStack milk = variant(stack, WoodenBucketCatalog.milk());
@@ -192,15 +203,15 @@ public final class WoodenBucketItem extends TechItem {
     }
 
     @Override
-    public IFluidHandlerItem createFluidHandler(ItemStack stack) {
+    public GTFluidHandlerItem createFluidHandler(ItemStack stack) {
         return new Handler(stack);
     }
 
-    public IFluidHandlerItem handler(ItemStack stack) {
+    public GTFluidHandlerItem handler(ItemStack stack) {
         return createFluidHandler(stack);
     }
 
-    private final class Handler implements IFluidHandlerItem {
+    private final class Handler implements GTFluidHandlerItem {
         private ItemStack container;
         private Content current;
 
@@ -225,43 +236,56 @@ public final class WoodenBucketItem extends TechItem {
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
-            Fluid type = container.getItem() instanceof WoodenBucketItem bucket ? bucket.containedFluid(container) : Fluids.EMPTY;
-            return tank != 0 || current.empty() || type == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(type, 1000);
+        public FluidAmount getFluidInTank(int tank) {
+            Fluid type = container.getItem() instanceof WoodenBucketItem bucket
+                    ? bucket.containedFluid(container)
+                    : Fluids.EMPTY;
+            return tank != 0 || current.empty() || type == Fluids.EMPTY
+                    ? FluidAmount.EMPTY
+                    : FluidAmount.of(type, 1000);
         }
 
         @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && !stack.isEmpty() && contentOf(stack.getFluid()) != null;
+        public boolean isFluidValid(int tank, FluidAmount stack) {
+            return tank == 0 && stack != null && !stack.isEmpty() && contentOf(stack.fluid()) != null;
         }
 
         @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            if (container.getCount() != 1 || !current.empty() || resource.isEmpty() || resource.getAmount() < 1000) return 0;
-            var plain = new FluidStack(resource.getFluid(), resource.getAmount());
-            if (!StackCompat.sameFluid(resource, plain)) return 0;
-            Content next = contentOf(resource.getFluid());
+        public int fill(FluidAmount resource, FluidAction action) {
+            if (container.getCount() != 1
+                    || !current.empty()
+                    || resource == null
+                    || resource.isEmpty()
+                    || resource.amount() < 1000
+                    || !resource.isPlain()) return 0;
+            Content next = contentOf(resource.fluid());
             if (next == null) return 0;
             if (action.execute()) {
                 container = variant(container, next);
-                if (!resource.getFluid().isSame(fluid(next)))
-                    writeFluidKey(container, BuiltInRegistries.FLUID.getKey(resource.getFluid()).toString());
+                if (!resource.fluid().isSame(fluid(next)))
+                    writeFluidKey(
+                            container,
+                            BuiltInRegistries.FLUID.getKey(resource.fluid()).toString());
                 current = next;
             }
             return 1000;
         }
 
         @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            FluidStack available = getFluidInTank(0);
-            return !resource.isEmpty() && !available.isEmpty() && available.getFluid().isSame(resource.getFluid())
-                    ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
+        public FluidAmount drain(FluidAmount resource, FluidAction action) {
+            FluidAmount available = getFluidInTank(0);
+            return resource != null
+                            && !resource.isEmpty()
+                            && !available.isEmpty()
+                            && available.fluid().isSame(resource.fluid())
+                    ? drain(resource.amountInt(), action)
+                    : FluidAmount.EMPTY;
         }
 
         @Override
-        public FluidStack drain(int maximum, FluidAction action) {
-            if (container.getCount() != 1 || maximum < 1000) return FluidStack.EMPTY;
-            FluidStack available = getFluidInTank(0);
+        public FluidAmount drain(int maximum, FluidAction action) {
+            if (container.getCount() != 1 || maximum < 1000) return FluidAmount.EMPTY;
+            FluidAmount available = getFluidInTank(0);
             if (!available.isEmpty() && action.execute()) {
                 container = variant(container, WoodenBucketCatalog.empty());
                 current = WoodenBucketCatalog.empty();

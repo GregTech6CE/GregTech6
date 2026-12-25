@@ -40,7 +40,7 @@ public final class LogisticsCoverInteraction {
         if (cover == null) return FluidAmount.EMPTY;
         var tag = StackData.read(cover);
         if (tag == null || !tag.contains(FLUID_FILTER)) return FluidAmount.EMPTY;
-        FluidAmount filter = gregtech.engine.stack.NbtCompat.readFluidAmount(tag.getCompound(FLUID_FILTER), lookup);
+        FluidAmount filter = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound(FLUID_FILTER), lookup);
         return filter == null ? FluidAmount.EMPTY : filter;
     }
 

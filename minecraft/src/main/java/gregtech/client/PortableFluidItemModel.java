@@ -56,7 +56,7 @@ public final class PortableFluidItemModel extends GTBakedModelWrapper<BakedModel
                 int capacity = StackCompat.fluidCapacity(stack);
                 capacity = Math.max(1, capacity);
                 var key = new Visual(
-                        texture, ClientFluidVisuals.tintColor(fluid), Math.min(capacity, fluid.getAmount()), capacity);
+                        texture, ClientFluidVisuals.tintColor(fluid), Math.min(capacity, fluid.amountInt()), capacity);
                 return variants.computeIfAbsent(key, value -> {
                     var sprite = Minecraft.getInstance()
                             .getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)

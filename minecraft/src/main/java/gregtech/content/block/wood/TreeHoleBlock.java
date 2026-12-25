@@ -1,11 +1,15 @@
 package gregtech.content.block.wood;
 
+import gregtech.content.block.GTHorizontalDirectionalBlock;
 import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.TreeHoleBlockEntity;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -24,16 +28,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-import net.minecraft.resources.ResourceLocation;
 
-import java.util.List;
-
-import gregtech.content.block.GTHorizontalDirectionalBlock;
 /**
  * GT6's tree holes: {@code MultiTileEntityResinHoleRubber}, {@code MultiTileEntitySapHoleMaple} and
  * {@code MultiTileEntitySapHoleRainbowood} (registry ids 32762/32761/32760).
@@ -47,12 +42,13 @@ import gregtech.content.block.GTHorizontalDirectionalBlock;
 public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements EntityBlock, InteractableBlock {
     /** GT6 {@code onBlockActivated3}: hand out the resin, or fill the container the player holds. */
     @Override
-    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
-            Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || hit.getDirection() != state.getValue(FACING)
+    public InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND
+                || hit.getDirection() != state.getValue(FACING)
                 // Modern portable vessels are BlockItems too; retain their container interaction.
                 || player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.BlockItem
-                && StackCompat.fluidHandler(player.getItemInHand(hand)) == null
+                        && StackCompat.fluidHandler(player.getItemInHand(hand)) == null
                 || !state.getValue(RESIN)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (yieldsItem()) {
@@ -61,8 +57,8 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
             if (!level.setBlock(pos, state.setValue(RESIN, false), 3)) return InteractionResult.PASS;
             gregtech.engine.fluid.HandContainerTransfer.give(player, resin);
         } else {
-            var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(
-                    player.getItemInHand(hand), gregtech.engine.fluid.FluidCompat.fromNative(resinFluid()), true);
+            var filled =
+                    gregtech.engine.fluid.HandContainerTransfer.prepare(player.getItemInHand(hand), resinFluid(), true);
             if (filled == null) return InteractionResult.PASS;
             if (!level.setBlock(pos, state.setValue(RESIN, false), 3)) return InteractionResult.PASS;
             gregtech.engine.fluid.HandContainerTransfer.replaceOne(player, hand, filled.container());
@@ -84,7 +80,8 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
         super(properties);
         this.species = species;
         this.yield = yield;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RESIN, false));
+        registerDefaultState(
+                stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RESIN, false));
     }
 
     public WoodSpecies species() {
@@ -101,13 +98,12 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
     }
 
     public ItemStack resinItem() {
-        return new ItemStack(Mc.item(
-                ResourceLocation.parse(yield.substring("item:".length()))));
+        return new ItemStack(Mc.item(ResourceLocation.parse(yield.substring("item:".length()))));
     }
 
-    public FluidStack resinFluid() {
+    public FluidAmount resinFluid() {
         var fluid = Mc.fluid(ResourceLocation.parse(yield.substring("fluid:".length())));
-        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, 250);
+        return fluid == null ? FluidAmount.EMPTY : FluidAmount.of(fluid, 250);
     }
 
     @Override
@@ -117,7 +113,8 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState()
+                .setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
     @Override
@@ -126,10 +123,13 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
     }
 
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (l, p, s, be) -> {
-            if (be instanceof TreeHoleBlockEntity hole) hole.tick();
-        };
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide
+                ? null
+                : (l, p, s, be) -> {
+                    if (be instanceof TreeHoleBlockEntity hole) hole.tick();
+                };
     }
 
     /** GT6 {@code getDrops}: a hole drops the log it was cut into. */

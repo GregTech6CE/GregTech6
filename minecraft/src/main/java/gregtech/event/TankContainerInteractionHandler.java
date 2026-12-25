@@ -22,7 +22,7 @@ public final class TankContainerInteractionHandler {
         if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return;
         if (held.isEmpty()
                 || !tank(event.level().getBlockEntity(event.pos()))
-                || StackCompat.gtFluidHandler(held.copyWithCount(1)) == null) return;
+                || StackCompat.fluidHandler(held.copyWithCount(1)) == null) return;
         if (event.player().isShiftKeyDown() && held.getItem() instanceof BlockItem) {
             // Sneaking still places a portable container instead of pouring its contents.
             event.denyBlockUse();

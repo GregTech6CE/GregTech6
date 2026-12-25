@@ -71,6 +71,6 @@ public final class MultiblockMenus {
                 || GTToolHelper.isInteractionTool(held)
                 || CoverItems.isCover(held)) return true;
         for (AddonTool tool : AddonTool.values()) if (AddonTools.matches(held, tool)) return true;
-        return StackCompat.gtFluidHandler(held) != null;
+        return StackCompat.fluidHandler(held) != null;
     }
 }

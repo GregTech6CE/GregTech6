@@ -7,6 +7,7 @@ import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.item.FluidItem;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.DeferredRegistry;
+import gregtech.content.registry.FluidTypeBridge;
 import gregtech.content.registry.GTFlowingFluid;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
@@ -87,8 +88,8 @@ public final class FluidBootstrap {
             }
 
             // FluidType
-            DeferredRegistry.Entry<FluidType, FluidType> typeEntry =
-                    GTFluids.fluidTypes(namespace).register(path, () -> GTFluids.createFluidType(flEntry));
+            DeferredRegistry.Entry<FluidType, FluidType> typeEntry = FluidTypeBridge.fluidTypes(namespace)
+                    .register(path, () -> FluidTypeBridge.createFluidType(flEntry));
 
             // Negative density is the original's densityDir = -1: these fluids rise instead of
             // falling. Air itself is density 0, so nothing neutrally buoyant is included.

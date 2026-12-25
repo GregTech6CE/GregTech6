@@ -21,21 +21,17 @@ import org.jetbrains.annotations.Nullable;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraftforge.common.SoundActions;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
 /** Thin fluid helpers shared across containers, menus, and packets on 1.20.1 / 1.21.1. */
 public final class FluidCompat {
-    public static final IFluidHandler.FluidAction SIMULATE = IFluidHandler.FluidAction.SIMULATE;
-    public static final IFluidHandler.FluidAction EXECUTE = IFluidHandler.FluidAction.EXECUTE;
-    public static final GTFluidHandler.FluidAction GT_SIMULATE = GTFluidHandler.FluidAction.SIMULATE;
-    public static final GTFluidHandler.FluidAction GT_EXECUTE = GTFluidHandler.FluidAction.EXECUTE;
+    public static final GTFluidHandler.FluidAction SIMULATE = GTFluidHandler.FluidAction.SIMULATE;
+    public static final GTFluidHandler.FluidAction EXECUTE = GTFluidHandler.FluidAction.EXECUTE;
 
     /** Result of a container fluid transfer or world pickup/placement operation. */
     public record TransferResult(boolean success, ItemStack result) {}
@@ -158,9 +154,12 @@ public final class FluidCompat {
         return stack == null || stack.isEmpty() ? Component.empty() : stack.displayName();
     }
 
+    /** Resolves the fluid type's bucket empty or fill sound, or {@code null} when unset. */
     public static @Nullable SoundEvent bucketSound(@Nullable FluidAmount stack, boolean empty) {
         if (stack == null || stack.isEmpty()) return null;
-        return bucketSound(toNative(stack), empty);
+        FluidStack nativeStack = toNative(stack);
+        return nativeStack.getFluid().getFluidType().getSound(
+                nativeStack, empty ? SoundActions.BUCKET_EMPTY : SoundActions.BUCKET_FILL);
     }
 
     // --- FluidUtil wrappers ---
@@ -223,63 +222,6 @@ public final class FluidCompat {
         return new TransferResult(res.isSuccess(), res.getResult());
     }
 
-    /** Encodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
-    public static void writeFluid(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
-        writeFluid(buf, toNative(stack));
-    }
-
-    /** Encodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
-    public static void writeFluidAmount(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
-        writeFluid(buf, toNative(stack));
-    }
-
-    /** Decodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
-    public static FluidAmount readFluidAmount(FriendlyByteBuf buf) {
-        return fromNative(readFluid(buf));
-    }
-
-    /** Creates a plain {@link FluidStack} for {@code fluid}, or {@link FluidStack#EMPTY} if null/non-positive. */
-    public static FluidStack of(@Nullable Fluid fluid, int amount) {
-        return fluid == null || amount <= 0 ? FluidStack.EMPTY : new FluidStack(fluid, amount);
-    }
-
-    /** Copies {@code stack} with a new millibucket amount without mutating the source stack. */
-    public static FluidStack copyWithAmount(FluidStack stack, int amount) {
-        if (stack.isEmpty() || amount <= 0) return FluidStack.EMPTY;
-        FluidStack copy = stack.copy();
-        copy.setAmount(amount);
-        return copy;
-    }
-
-    /** Copies {@code stack} with a replacement {@link Fluid}, preserving amount and data components / NBT. */
-    public static FluidStack withFluid(FluidStack stack, Fluid fluid) {
-        if (stack.isEmpty()) return FluidStack.EMPTY;
-//? if >=1.21.1 {
-        /*return new FluidStack(fluid.builtInRegistryHolder(), stack.getAmount(), stack.getComponentsPatch());
-*///?} else {
-        return new FluidStack(fluid, stack.getAmount(), stack.getTag() == null ? null : stack.getTag().copy());
-//?}
-    }
-
-    /** Stable serialization key and value-equality key for fluid data components / NBT. */
-//? if >=1.21.1 {
-    /*public static String metadataKey(FluidStack stack) {
-        return String.valueOf(stack.getComponentsPatch());
-    }
-
-    public static @Nullable Object dataKey(FluidStack stack) {
-        return stack.getComponentsPatch();
-    }
-*///?} else {
-    public static String metadataKey(FluidStack stack) {
-        return stack.hasTag() ? stack.getTag().toString() : "";
-    }
-
-    public static @Nullable Object dataKey(FluidStack stack) {
-        return stack.getTag();
-    }
-//?}
-
     /** Creates a plain vanilla water bottle item stack. */
     public static ItemStack waterBottle() {
 //? if >=1.21.1 {
@@ -303,18 +245,7 @@ public final class FluidCompat {
 //?}
     }
 
-    /** Resolves the fluid type's bucket empty or fill sound, or {@code null} when unset. */
-    public static SoundEvent bucketSound(FluidStack stack, boolean empty) {
-        return stack.getFluid().getFluidType().getSound(
-                stack, empty ? SoundActions.BUCKET_EMPTY : SoundActions.BUCKET_FILL);
-    }
-
-    /** Same fluid and same data components / NBT tag, ignoring stack amount. */
-    public static boolean sameFluid(FluidStack first, FluidStack second) {
-        return StackCompat.sameFluid(first, second);
-    }
-
-    /** Same fluid, same data components / NBT tag, and identical amount. */
+    /** Same fluid, same data components / NBT tag, and identical amount (for the addon SDK bridge). */
     public static boolean matches(FluidStack first, FluidStack second) {
 //? if >=1.21.1 {
         /*return FluidStack.matches(first, second);
@@ -335,28 +266,28 @@ public final class FluidCompat {
 //?}
     }
 
-    /** Encodes an optional (possibly empty) {@link FluidStack} onto a menu/packet buffer. */
+    /** Encodes an optional (possibly empty) {@link FluidAmount} onto a menu/packet buffer. */
 //? if >=1.21.1 {
-    /*public static void writeFluid(FriendlyByteBuf buf, FluidStack stack) {
+    /*public static void writeFluid(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
         if (!(buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registryBuf)) {
             throw new IllegalArgumentException("FluidStack stream codec requires RegistryFriendlyByteBuf");
         }
-        FluidStack.OPTIONAL_STREAM_CODEC.encode(registryBuf, stack);
+        FluidStack.OPTIONAL_STREAM_CODEC.encode(registryBuf, toNative(stack));
     }
 
-    public static FluidStack readFluid(FriendlyByteBuf buf) {
+    public static FluidAmount readFluid(FriendlyByteBuf buf) {
         if (!(buf instanceof net.minecraft.network.RegistryFriendlyByteBuf registryBuf)) {
             throw new IllegalArgumentException("FluidStack stream codec requires RegistryFriendlyByteBuf");
         }
-        return FluidStack.OPTIONAL_STREAM_CODEC.decode(registryBuf);
+        return fromNative(FluidStack.OPTIONAL_STREAM_CODEC.decode(registryBuf));
     }
 *///?} else {
-    public static void writeFluid(FriendlyByteBuf buf, FluidStack stack) {
-        buf.writeFluidStack(stack);
+    public static void writeFluid(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
+        buf.writeFluidStack(toNative(stack));
     }
 
-    public static FluidStack readFluid(FriendlyByteBuf buf) {
-        return buf.readFluidStack();
+    public static FluidAmount readFluid(FriendlyByteBuf buf) {
+        return fromNative(buf.readFluidStack());
     }
 //?}
 }

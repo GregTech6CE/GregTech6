@@ -180,7 +180,7 @@ public class GarbageData extends GTSavedData {
         }
         for (Tag savedTag : tag.getList("Fluids", Tag.TAG_COMPOUND)) {
             if (data.fluids.size() >= MAX_ENTRIES) break;
-            FluidAmount storedFluid = gregtech.engine.stack.NbtCompat.readFluidAmount((CompoundTag) savedTag, lookup);
+            FluidAmount storedFluid = gregtech.engine.stack.NbtCompat.readFluid((CompoundTag) savedTag, lookup);
             if (!storedFluid.isEmpty()) data.fluids.add(storedFluid);
         }
         return data;

@@ -223,7 +223,7 @@ public class GTDungeonChunkRoomStorage extends GTDungeonChunkRoomEmpty {
                         String field = data.select(FLUIDS[type], x, 1 + k, z);
                         var fluid = switch (field) {
                             case "Holywater", "Purple_Drink" -> DungeonDrinks.fluid(field, "Water", AMOUNTS[type]);
-                            default -> GTFluids.stack(field, AMOUNTS[type]);
+                            default -> GTFluids.amount(field, AMOUNTS[type]);
                         };
                         data.tank(x, 1 + k, z, GTDungeonData.container(CONTAINERS[type]), fluid);
                         if (data.next2in3()) break;
@@ -252,7 +252,7 @@ public class GTDungeonChunkRoomStorage extends GTDungeonChunkRoomEmpty {
                 z,
                 GTDungeonData.container(
                         stainless ? "fluid_barometer_gas_cylinder_stainless_steel" : "fluid_barometer_gas_cylinder"),
-                GTFluids.stack(fluid, 8000));
+                GTFluids.amount(fluid, 8000));
     }
 
     /** GT6's three tank families: the container, its fluid list and its amount. */

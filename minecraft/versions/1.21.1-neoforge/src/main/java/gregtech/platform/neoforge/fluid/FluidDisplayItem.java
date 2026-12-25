@@ -40,8 +40,8 @@ public final class FluidDisplayItem extends Item implements FluidDisplayItemLike
             if (!fluid.isEmpty()) {
                 // entryForFluid, not FluidStack#getDisplayName: the display name does not carry the
                 // GT6 metadata. Resolve the GT6 entry of the fluid the payload actually carries.
-                var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid.getFluid());
-                if (entry == null) return fluid.getDisplayName();
+                var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
+                if (entry == null) return fluid.displayName();
                 String path = gregtech.content.registry.GTFluids.sanitizePath(entry.registryName());
                 return GTFluidType.describe(entry, path);
             }
@@ -62,7 +62,7 @@ public final class FluidDisplayItem extends Item implements FluidDisplayItemLike
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         var actual = gregtech.engine.fluid.FluidDisplayBinding.resolve(stack, context.registries());
-        long amount = gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack) ? actual.getAmount() : 0;
+        long amount = gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack) ? actual.amount() : 0;
         tooltip.addAll(GTFluidType.describeTooltip(actual, amount, flag.isAdvanced()));
     }
 
@@ -71,7 +71,7 @@ public final class FluidDisplayItem extends Item implements FluidDisplayItemLike
         var entry = fluidEntry;
         if (gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack)) {
             var actual = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(stack);
-            entry = actual.isEmpty() ? null : gregtech.content.registry.GTFluids.entryForFluid(actual.getFluid());
+            entry = actual.isEmpty() ? null : gregtech.content.registry.GTFluids.entryForFluid(actual.fluid());
             if (entry == null) return false;
         }
         if (entry.glint()) return true;
@@ -106,13 +106,12 @@ public final class FluidDisplayItem extends Item implements FluidDisplayItemLike
 
         private Fluid resolveFluid() {
             var fluid = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(container);
-            return fluid.isEmpty() ? null : fluid.getFluid();
+            return fluid.isEmpty() ? null : fluid.fluid();
         }
 
         private FluidStack contents(int amount) {
             var fluid = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(container);
-            if (!fluid.isEmpty()) fluid.setAmount(amount);
-            return fluid;
+            return gregtech.engine.fluid.FluidCompat.toNative(fluid.withAmount(amount));
         }
 
         @Override
@@ -154,9 +153,8 @@ public final class FluidDisplayItem extends Item implements FluidDisplayItemLike
         public FluidStack drain(FluidStack resource, FluidAction action) {
             Fluid resolvedFluid = resolveFluid();
             if (resolvedFluid == null
-                    || !FluidStack.isSameFluidSameComponents(
-                            gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(container), resource))
-                return FluidStack.EMPTY;
+                    || !gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(container)
+                            .sameFluid(gregtech.engine.fluid.FluidCompat.fromNative(resource))) return FluidStack.EMPTY;
             return drain(resource.getAmount(), action);
         }
 

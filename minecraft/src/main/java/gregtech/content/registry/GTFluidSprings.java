@@ -4,22 +4,17 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.content.block.FluidSpringBlock;
 import gregtech.content.worldgen.FluidSprings;
+import gregtech.engine.fluid.FluidAmount;
+import java.util.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import java.util.*;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Seven fixed output/rate variants plus a legacy metadata carrier. */
 public final class GTFluidSprings {
 
-    private GTFluidSprings() {
-    }
+    private GTFluidSprings() {}
 
     public static RegisteredBlock<FluidSpringBlock> FLUID_SPRING;
     private static final Map<String, RegisteredBlock<FluidSpringBlock>> VARIANTS = new LinkedHashMap<>();
@@ -35,9 +30,13 @@ public final class GTFluidSprings {
         var block = registrar.block(
                 REGISTRY_NAMESPACE,
                 path,
-                () -> new FluidSpringBlock(spring, BlockBehaviour.Properties.of()
-                        .mapColor(MapColor.WATER).strength(-1.0F, Blocks.BEDROCK.getExplosionResistance())
-                        .requiresCorrectToolForDrops().sound(SoundType.STONE)),
+                () -> new FluidSpringBlock(
+                        spring,
+                        BlockBehaviour.Properties.of()
+                                .mapColor(MapColor.WATER)
+                                .strength(-1.0F, Blocks.BEDROCK.getExplosionResistance())
+                                .requiresCorrectToolForDrops()
+                                .sound(SoundType.STONE)),
                 bare -> new BlockItem(bare, new Item.Properties()) {
 
                     @Override
@@ -46,7 +45,9 @@ public final class GTFluidSprings {
                         var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
                                 net.minecraft.resources.ResourceLocation.tryParse(spring.fluidId()));
                         return net.minecraft.network.chat.Component.translatable("block.gt6ce.fluid_spring")
-                                .append(" (").append(new FluidStack(fluid, 1000).getDisplayName()).append(")");
+                                .append(" (")
+                                .append(FluidAmount.of(fluid, 1000).displayName())
+                                .append(")");
                     }
                 });
         VARIANTS.put(path, block);

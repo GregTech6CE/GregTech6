@@ -6,37 +6,19 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidPhysicalProperties;
 import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.platform.Mc;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidType;
-//?}
 
 /** GT6 fluid registry holder — DeferredRegistries and lookup maps populated by {@code Loader_Fluids}. */
 public final class GTFluids {
-    private static final java.util.Set<FluidType> NON_LIQUID_TYPES =
-            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-
-    /** Identity-scoped: never infer phase from negative density or affect another mod's fluids. */
-    public static boolean isNonLiquidType(FluidType type) {
-        return NON_LIQUID_TYPES.contains(type);
-    }
-
     /**
      * Registry namespace of a generated fluid: the owning addon of the material it was derived
      * from, otherwise {@code gt6ce}. Built-in definitions keep their namespace even when an addon
@@ -52,14 +34,8 @@ public final class GTFluids {
         return AddonMaterials.namespaceOf(material.resolve());
     }
 
-    private static final ResourceKey<Registry<FluidType>> FLUID_TYPE_KEY = FluidTypeBridge.fluidTypeRegistryKey();
+    public static final DeferredRegistry<Fluid> FLUIDS = DeferredRegistry.create(Registries.FLUID, REGISTRY_NAMESPACE);
 
-    public static final DeferredRegistry<FluidType> FLUID_TYPES =
-            DeferredRegistry.create(FLUID_TYPE_KEY, REGISTRY_NAMESPACE);
-    public static final DeferredRegistry<Fluid> FLUIDS =
-            DeferredRegistry.create(Registries.FLUID, REGISTRY_NAMESPACE);
-
-    private static final Map<String, DeferredRegistry<FluidType>> ADDON_FLUID_TYPES = new LinkedHashMap<>();
     private static final Map<String, DeferredRegistry<Fluid>> ADDON_FLUIDS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, RegisteredFluids.FluidEntry> ENTRIES = new LinkedHashMap<>();
     private static final Map<String, DeferredRegistry.Entry<Fluid, ? extends Fluid>> STILL = new LinkedHashMap<>();
@@ -67,21 +43,14 @@ public final class GTFluids {
 
     private GTFluids() {}
 
-    /** The fluid-type register for a namespace; addon namespaces get their own register. */
-    public static DeferredRegistry<FluidType> fluidTypes(String namespace) {
-        if (REGISTRY_NAMESPACE.equals(namespace)) return FLUID_TYPES;
-        return ADDON_FLUID_TYPES.computeIfAbsent(namespace, id -> DeferredRegistry.create(FLUID_TYPE_KEY, id));
-    }
-
     public static DeferredRegistry<Fluid> fluids(String namespace) {
         if (REGISTRY_NAMESPACE.equals(namespace)) return FLUIDS;
         return ADDON_FLUIDS.computeIfAbsent(namespace, id -> DeferredRegistry.create(Registries.FLUID, id));
     }
 
     public static void register(DeferredRegistry.Binder binder) {
-        binder.register(FLUID_TYPES);
+        FluidTypeBridge.registerAll(binder);
         binder.register(FLUIDS);
-        ADDON_FLUID_TYPES.values().forEach(binder::register);
         ADDON_FLUIDS.values().forEach(binder::register);
     }
 
@@ -90,13 +59,6 @@ public final class GTFluids {
         if (stack == null || stack.isEmpty()) return false;
         var entry = entryForFluid(stack.fluid());
         return entry != null ? entry.gas() : FluidTypeBridge.isLighterThanAir(stack.fluid());
-    }
-
-    /** Registry metadata wins over density: some GT6 gases are heavier than air. */
-    public static boolean isGas(FluidStack stack) {
-        if (stack.isEmpty()) return false;
-        var entry = entryForFluid(stack.getFluid());
-        return entry != null ? entry.gas() : stack.getFluid().getFluidType().isLighterThanAir();
     }
 
     public static String sanitizePath(String registryName) {
@@ -137,14 +99,12 @@ public final class GTFluids {
             if (direct != null) return direct;
             String path = fluidId.getPath();
             if (path.endsWith("_flowing")) {
-                RegisteredFluids.FluidEntry still = ENTRIES.get(
-                        ResourceLocation.fromNamespaceAndPath(
-                                fluidId.getNamespace(),
-                                path.substring(0, path.length() - "_flowing".length())));
+                RegisteredFluids.FluidEntry still = ENTRIES.get(ResourceLocation.fromNamespaceAndPath(
+                        fluidId.getNamespace(), path.substring(0, path.length() - "_flowing".length())));
                 if (still != null) return still;
             }
         }
-        ResourceLocation typeId = FluidTypeBridge.fluidTypeId(fluid.getFluidType());
+        ResourceLocation typeId = FluidTypeBridge.fluidTypeId(fluid);
         return typeId == null ? null : ENTRIES.get(typeId);
     }
 
@@ -212,61 +172,5 @@ public final class GTFluids {
         }
         var holder = still(field);
         return !isPresent(holder) ? FluidAmount.EMPTY : FluidAmount.of(holder.get(), mb);
-    }
-
-    /**
-     * A registered GT6 fluid as a {@link FluidStack}, or {@link FluidStack#EMPTY} when it is not
-     * registered or {@code mb <= 0}.
-     *
-     * <p>{@code Water} is vanilla water and has no catalog entry; {@code Lava} reuses the vanilla
-     * fluid, so no GT still/flowing pair is registered for it (by registry identity, not texture
-     * mode).
-     */
-    public static FluidStack stack(String field, int mb) {
-        if ("Water".equals(field) || "minecraft:water".equals(field)) {
-            return mb <= 0 ? FluidStack.EMPTY : new FluidStack(net.minecraft.world.level.material.Fluids.WATER, mb);
-        }
-        RegisteredFluids.FluidEntry entry = RegisteredFluids.get(field);
-        if (entry == null || mb <= 0) return FluidStack.EMPTY;
-        if (entry.isVanillaLava()) {
-            return new FluidStack(net.minecraft.world.level.material.Fluids.LAVA, mb);
-        }
-        var holder = still(field);
-        return !isPresent(holder) ? FluidStack.EMPTY : new FluidStack(holder.get(), mb);
-    }
-
-    /** Creates a GT6 {@link FluidType} with GT6-specific density, viscosity, luminosity, temperature, and client extensions. */
-    public static FluidType createFluidType(RegisteredFluids.FluidEntry entry) {
-        // GT6 water-material fluids clear fall distance on entry (golden Material.water);
-        // non-liquids override both values below.
-        FluidType.Properties properties = FluidType.Properties.create()
-                .density(FluidPhysicalProperties.density(entry))
-                .viscosity(FluidPhysicalProperties.viscosity(entry))
-                .lightLevel(entry.luminosity())
-                .temperature(entry.temperature())
-                .canConvertToSource(false)
-                .supportsBoating(false)
-                .canHydrate(false)
-                .canSwim(false)
-                .canDrown(false)
-                .fallDistanceModifier(0.0F)
-                .motionScale(0.007D);
-        boolean nonLiquid = FluidPhysicalProperties.nonLiquid(entry);
-        if (nonLiquid) {
-            properties
-                    .canPushEntity(false)
-                    .motionScale(0.0D)
-                    .fallDistanceModifier(1.0F)
-                    .canExtinguish(false)
-                    .canSwim(false)
-                    .canDrown(false);
-        }
-        FluidType type = FluidTypeBridge.createFluidType(
-                properties,
-                () -> GTFluidType.describe(entry, sanitizePath(entry.registryName())),
-                () -> gregtech.client.FluidAppearance.appearance(entry).texture(),
-                () -> gregtech.client.FluidAppearance.appearance(entry).tint());
-        if (nonLiquid) NON_LIQUID_TYPES.add(type);
-        return type;
     }
 }

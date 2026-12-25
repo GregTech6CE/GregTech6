@@ -37,8 +37,8 @@ public final class FluidDisplayInteraction {
         if (passesToFilterCover(level, pos, context.getClickedFace())) return InteractionResult.PASS;
         var fluid = FluidDisplayBinding.resolve(stack, level.registryAccess());
         if (fluid.isEmpty()) return InteractionResult.CONSUME;
-        // Preserve the actual native identity and NBT/components, not merely the carrier's field.
-        var offered = FluidCompat.fromNative(fluid).withAmount(Integer.MAX_VALUE);
+        // Preserve the actual identity and NBT/components, not merely the carrier's field.
+        var offered = fluid.withAmount(Integer.MAX_VALUE);
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof FluidAttachmentBlock attachment) {
             // The attachment access wrapper decides whether this shape fills or only drains.

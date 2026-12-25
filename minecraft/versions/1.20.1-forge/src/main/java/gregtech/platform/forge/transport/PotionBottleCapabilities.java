@@ -1,5 +1,6 @@
 package gregtech.platform.forge.transport;
 
+import gregtech.engine.fluid.FluidAdapters;
 import gregtech.engine.fluid.PotionBottleHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,8 @@ public final class PotionBottleCapabilities {
     public static void attach(AttachCapabilitiesEvent<ItemStack> event) {
         var stack = event.getObject();
         if (!PotionBottleHandler.acceptsItem(stack.getItem())) return;
-        LazyOptional<IFluidHandlerItem> handler = LazyOptional.of(() -> new PotionBottleHandler(stack));
+        LazyOptional<IFluidHandlerItem> handler =
+                LazyOptional.of(() -> FluidAdapters.toNativeItem(new PotionBottleHandler(stack)));
         event.addCapability(ResourceLocation.fromNamespaceAndPath("gt6ce", "potion_bottle"), new ICapabilityProvider() {
             @Override
             public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {

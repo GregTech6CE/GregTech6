@@ -232,7 +232,7 @@ public final class RecipeLookupTableTests {
             var data = new CompoundTag();
             data.putBoolean("marked", true);
             tag.put("Tag", data);
-            var markedWater = NbtCompat.readFluidAmount(tag, helper.getLevel().registryAccess());
+            var markedWater = NbtCompat.readFluid(tag, helper.getLevel().registryAccess());
             helper.assertTrue(map.findRecipe(List.of(), List.of(markedWater), false, 9, 9) == allWater,
                     "only the group accepts water with custom data");
 
