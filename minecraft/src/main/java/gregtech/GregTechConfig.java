@@ -130,7 +130,6 @@ public final class GregTechConfig {
         DEPOSITS("deposits", true, "Generate deposits and pits, including clay, peat and magnetite sand."),
         FLUID_SPRINGS("fluid_springs", true, "Generate natural fluid springs."),
         VEGETATION("vegetation", true, "Generate natural trees, bushes, surface plants and twigs. Does not affect planted saplings."),
-        HIVES("hives", true, "Generate natural bee hives."),
         DUNGEONS("dungeons", true, "Generate GT large dungeons and new dungeon locate targets.");
 
         private final String key;
@@ -247,7 +246,6 @@ public final class GregTechConfig {
         HIDDEN_PREFIXES("visibility.HiddenGTPrefixes", false, true),
         ORE_BLOCKS("visibility.OreBlocks", false, true),
         MICROBLOCKS("visibility.MicroBlocks", false, true),
-        BUMBLEBEES("visibility.Bumblebees", false, true),
         FLUID_DISPLAY("visibility.HiddenGTFluidDisplay", false, true),
         TOOL_SOUNDS("general.sound_tools", true, true),
         GT_ALPHA("general.useGTAlphaBlending", true, true),

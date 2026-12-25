@@ -66,7 +66,6 @@ public final class MachineRecipeMaps {
     , Slicer                   = new RecipeMap(MachineRecipeMapDefinitions.Slicer)
     , Nanofab                  = new RecipeMap(MachineRecipeMapDefinitions.Nanofab)
     , Plantalyzer              = new RecipeMap(MachineRecipeMapDefinitions.Plantalyzer)
-    , Bumblelyzer              = new RecipeMap(MachineRecipeMapDefinitions.Bumblelyzer)
     , Boxinator                = new RecipeMap(MachineRecipeMapDefinitions.Boxinator)
     , Unboxinator              = new RecipeMap(MachineRecipeMapDefinitions.Unboxinator)
     , Polarizer                = new RecipeMap(MachineRecipeMapDefinitions.Polarizer)
@@ -119,17 +118,8 @@ public final class MachineRecipeMaps {
     , Anvil                    = new RecipeMap(MachineRecipeMapDefinitions.Anvil)
     , AnvilBendSmall           = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendSmall)
     , AnvilBendBig             = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendBig)
-    , BumbleQueens             = new RecipeMap(MachineRecipeMapDefinitions.BumbleQueens)
     , Trees                    = new RecipeMap(MachineRecipeMapDefinitions.Trees)
     ;
-
-    // -- Dynamic (input-computed) providers -------------------------------
-    // GT6 subclasses RecipeMap and overrides findRecipe() whenever a row depends on the identity of
-    // the inputs rather than on a fixed table: the scanner, printer and replicator read the NBT a
-    // scanner wrote onto a USB stick (wired from GregTech's phase-C loader list), and the Bumblelyzer
-    // scans whichever living bee sits in its input slots (RecipeMapBumblelyzer). The Bumblelyzer's
-    // provider is installed by each node's common setup (GTBumbleBeeRecipes.register()), so it is in
-    // place for every entry point - the loader list, the recipe-viewer index and the game tests alike.
 
     // ── Machine name → RecipeMap lookup ───────────────────────────────────
 

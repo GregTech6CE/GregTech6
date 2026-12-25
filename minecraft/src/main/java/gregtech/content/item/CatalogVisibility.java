@@ -61,7 +61,6 @@ public final class CatalogVisibility {
         // The generic carrier is a bare shell: only a payload-carrying stack (e.g. creative water) is listed.
         if (id.getPath().equals("fluid_display") && !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack))
             return false;
-        if (!Rule.BUMBLEBEES.enabled() && gregtech.content.bumble.BumbleBeeType.speciesOf(stack) != null) return false;
         if (item instanceof FluidDisplayItemLike fluid)
             return !Rule.FLUID_DISPLAY.enabled()
                     && (Rule.HIDDEN_ITEMS.enabled() || !fluid.fluidEntry().isHidden());

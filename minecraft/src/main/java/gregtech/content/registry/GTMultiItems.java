@@ -10,11 +10,7 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
-/**
- * GT6 MultiItem categories (random tools, bottles, food, bumblebees) registered as
- * display items — behaviors (food stats, bee genetics) arrive with their systems.
- * Data comes from {@link GTMultiItemsGen} (transpiled from the GT6 sources).
- */
+/** Registers the retained GT6 MultiItem entries from {@link GTMultiItemsGen}. */
 public final class GTMultiItems {
     private static final Map<String, RegisteredItem<Item>> BY_ID = new LinkedHashMap<>();
 
@@ -45,8 +41,7 @@ public final class GTMultiItems {
             String category = entries[i + 2];
             // GT6's own food numbers (MultiItemFood's FoodStat tables) instead of one blanket
             // placeholder. GTFoodItems.itemProperties falls back to the plain 64-stack properties for
-            // the 59 rows that are display-only in GT6 as well, so nothing stops being edible by
-            // accident - and `cans` uses the separate original MultiItemCans table.
+            // display-only rows, and `cans` uses the separate original MultiItemCans table.
             final Item.Properties props = "food".equals(category) || "cans".equals(category)
                     ? gregtech.content.food.GTFoodItems.itemProperties(id)
                     : new Item.Properties().stacksTo(64);

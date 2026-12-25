@@ -1,6 +1,5 @@
 package gregtech.client;
 
-import gregtech.client.gui.BumbliaryScreen;
 import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.content.block.misc.ColoredConstructionBlock;
 import gregtech.content.block.misc.ColoredGlassBlock;
@@ -21,13 +20,11 @@ import gregtech.content.material.Materials;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTBars;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.content.registry.GTBumbleBlocks;
 import gregtech.content.registry.GTBushes;
 import gregtech.content.registry.GTConstructionBlocks;
 import gregtech.content.registry.GTDungeonBlocks;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTManualStations;
-import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMultiItems;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTSpikes;
@@ -71,10 +68,6 @@ public final class WorldToolClientRegistration {
                 (state, level, pos, tint) ->
                         ((BushBlock) state.getBlock()).tintColour(tint, state.getValue(BushBlock.STAGE)),
                 GTBushes.allBlocks());
-        for (var holder : List.of(GTBumbleBlocks.BUMBLIARY, GTBumbleBlocks.ADVANCED_BUMBLIARY)) {
-            var block = holder.get();
-            colors.registerRgb(block.tintRgb(), block);
-        }
         if (GTManualStations.CRANK != null && GTManualStations.CRANK.isPresent()) {
             colors.registerRgb(CrankBlock.tintRgb(), GTManualStations.CRANK.get());
         }
@@ -138,10 +131,6 @@ public final class WorldToolClientRegistration {
         colors.registerRgb(
                 (stack, tint) -> ((BushBlock) ((BlockItem) stack.getItem()).getBlock()).inventoryColour(tint),
                 bushItems);
-        for (var holder : List.of(GTBumbleBlocks.BUMBLIARY, GTBumbleBlocks.ADVANCED_BUMBLIARY)) {
-            var block = holder.get();
-            colors.registerRgb(block.tintRgb(), block);
-        }
         if (GTManualStations.CRANK != null && GTManualStations.CRANK.isPresent()) {
             colors.registerRgb(CrankBlock.tintRgb(), GTManualStations.CRANK.get());
         }
@@ -224,11 +213,6 @@ public final class WorldToolClientRegistration {
         renderers.blockEntity(GTBlockEntities.PROCESSING_TOOL.get(), ProcessingToolRenderer::new);
         renderers.blockEntity(GTBlockEntities.MATERIAL_ANVIL.get(), MaterialAnvilRenderer::new);
         renderers.blockEntity(GTBlockEntities.SANDWICH_BLOCK.get(), SandwichRenderer::new);
-    }
-
-    public static void registerScreens(ClientRegistrar.Screens screens) {
-        screens.register(GTMenuTypes.BUMBLIARY.get(), BumbliaryScreen::new);
-        screens.register(GTMenuTypes.ADVANCED_BUMBLIARY.get(), BumbliaryScreen::new);
     }
 
     public static void registerExtensions(ClientRegistrar.Extensions extensions) {

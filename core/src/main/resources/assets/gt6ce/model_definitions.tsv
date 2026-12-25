@@ -1,21 +1,5 @@
 # path	parent	render_type	textures
 # Virtual model definitions served by SharedInventoryModelPack.
-block/bumble_hive_black	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/black/bottom;side=gt6ce:block/nature/bumblehive/black/side;top=gt6ce:block/nature/bumblehive/black/top
-block/bumble_hive_blue	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/blue/bottom;side=gt6ce:block/nature/bumblehive/blue/side;top=gt6ce:block/nature/bumblehive/blue/top
-block/bumble_hive_brown	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/brown/bottom;side=gt6ce:block/nature/bumblehive/brown/side;top=gt6ce:block/nature/bumblehive/brown/top
-block/bumble_hive_cyan	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/cyan/bottom;side=gt6ce:block/nature/bumblehive/cyan/side;top=gt6ce:block/nature/bumblehive/cyan/top
-block/bumble_hive_gray	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/gray/bottom;side=gt6ce:block/nature/bumblehive/gray/side;top=gt6ce:block/nature/bumblehive/gray/top
-block/bumble_hive_green	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/green/bottom;side=gt6ce:block/nature/bumblehive/green/side;top=gt6ce:block/nature/bumblehive/green/top
-block/bumble_hive_light_blue	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/light_blue/bottom;side=gt6ce:block/nature/bumblehive/light_blue/side;top=gt6ce:block/nature/bumblehive/light_blue/top
-block/bumble_hive_light_gray	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/light_gray/bottom;side=gt6ce:block/nature/bumblehive/light_gray/side;top=gt6ce:block/nature/bumblehive/light_gray/top
-block/bumble_hive_lime	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/lime/bottom;side=gt6ce:block/nature/bumblehive/lime/side;top=gt6ce:block/nature/bumblehive/lime/top
-block/bumble_hive_magenta	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/magenta/bottom;side=gt6ce:block/nature/bumblehive/magenta/side;top=gt6ce:block/nature/bumblehive/magenta/top
-block/bumble_hive_orange	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/orange/bottom;side=gt6ce:block/nature/bumblehive/orange/side;top=gt6ce:block/nature/bumblehive/orange/top
-block/bumble_hive_pink	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/pink/bottom;side=gt6ce:block/nature/bumblehive/pink/side;top=gt6ce:block/nature/bumblehive/pink/top
-block/bumble_hive_purple	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/purple/bottom;side=gt6ce:block/nature/bumblehive/purple/side;top=gt6ce:block/nature/bumblehive/purple/top
-block/bumble_hive_red	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/red/bottom;side=gt6ce:block/nature/bumblehive/red/side;top=gt6ce:block/nature/bumblehive/red/top
-block/bumble_hive_white	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/white/bottom;side=gt6ce:block/nature/bumblehive/white/side;top=gt6ce:block/nature/bumblehive/white/top
-block/bumble_hive_yellow	minecraft:block/cube_bottom_top		bottom=gt6ce:block/nature/bumblehive/yellow/bottom;side=gt6ce:block/nature/bumblehive/yellow/side;top=gt6ce:block/nature/bumblehive/yellow/top
 block/decoration/bars_brass	gt6ce:block/decoration/bars_template		all=gt6ce:block/machines/casing/hull_bright;particle=gt6ce:block/machines/casing/hull_bright
 block/decoration/bars_brass_0	gt6ce:block/decoration/bars_template_0		all=gt6ce:block/machines/casing/hull_bright;particle=gt6ce:block/machines/casing/hull_bright
 block/decoration/bars_brass_1	gt6ce:block/decoration/bars_template_1		all=gt6ce:block/machines/casing/hull_bright;particle=gt6ce:block/machines/casing/hull_bright
@@ -799,7 +783,6 @@ item/activity_detector_success	minecraft:item/generated		layer0=gt6ce:item/techn
 item/adamantium_boiler_main_barometer	gt6ce:block/machine/multiblock/adamantium_boiler_main_barometer_inventory		
 item/adamantium_dynamo_main_housing	gt6ce:block/machine/multiblock/adamantium_dynamo_main_housing		
 item/adamantium_wall	gt6ce:block/machine/multiblock/adamantium_wall		
-item/advanced_bumbliary	gt6ce:block/tool/advanced_bumbliary		
 item/advanced_button	gt6ce:block/tool/advanced_button_off		
 item/advanced_crafting_table	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_adamantium	gt6ce:block/machine/storage/advanced_crafting_table_north		
@@ -845,37 +828,11 @@ item/advanced_crafting_table_tungsten	gt6ce:block/machine/storage/advanced_craft
 item/advanced_crafting_table_tungsten_carbide	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_tungstensteel	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_ultimet	gt6ce:block/machine/storage/advanced_crafting_table_north		
-item/aero_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/aero_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble
-item/aero_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/aero_bumble_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/aero_bumble_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/aero_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble
-item/aero_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/aero_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/aero_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/aero_comb	minecraft:item/generated		layer0=gt6ce:item/food/aero_comb
 item/air_vent	minecraft:item/generated		layer0=gt6ce:item/technological/air_vent
 item/alcopops	minecraft:item/generated		layer0=gt6ce:item/bottles/alcopops
-item/alienated_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/alienated_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee
-item/alienated_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/alienated_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/alienated_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/alienated_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee
-item/alienated_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/alienated_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/alienated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/alkaline_button_cell_empty	minecraft:item/generated		layer0=gt6ce:item/technological/alkaline_button_cell_empty
 item/alkaline_button_cell_filled	minecraft:item/generated		layer0=gt6ce:item/technological/alkaline_button_cell_filled
 item/ambrosia	minecraft:item/generated		layer0=gt6ce:item/bottles/ambrosia
-item/amnesic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/amnesic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee
-item/amnesic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/amnesic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/amnesic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/amnesic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee
-item/amnesic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/amnesic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/amnesic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/amnesic_comb	minecraft:item/generated		layer0=gt6ce:item/food/amnesic_comb
 item/ananas	minecraft:item/generated		layer0=gt6ce:item/food/ananas
 item/ananas_cider	minecraft:item/generated		layer0=gt6ce:item/bottles/ananas_cider
 item/ananas_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/ananas_ice_cream
@@ -884,14 +841,6 @@ item/ananas_slice	minecraft:item/generated		layer0=gt6ce:item/food/ananas_slice
 item/ananas_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/ananas_smoothie
 item/aneutronic_fusion_power_cell_empty	gt6ce:block/energy/aneutronic_fusion_power_cell_empty		
 item/aneutronic_fusion_power_cell_helium_3	gt6ce:block/energy/aneutronic_fusion_power_cell_helium_3		
-item/antichristumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/antichristumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee
-item/antichristumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/antichristumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/antichristumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/antichristumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee
-item/antichristumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/antichristumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/antichristumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/antidote	minecraft:item/generated		layer0=gt6ce:item/food/antidote
 item/antler	minecraft:item/generated		layer0=gt6ce:item/food/antler
 item/anvil	gt6ce:block/tool/anvil		
@@ -935,14 +884,6 @@ item/apple_slice_2	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_
 item/apple_slice_3	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_3
 item/apple_slice_4	minecraft:item/generated		layer0=gt6ce:item/food/apple_slice_4
 item/apple_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/apple_smoothie
-item/apprentice_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/apprentice_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee
-item/apprentice_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/apprentice_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/apprentice_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/apprentice_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee
-item/apprentice_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/apprentice_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/apprentice_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/apricot_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/apricot_smoothie
 item/arsenic_bronze_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/arsenic_bronze_compound
 item/arsenic_copper_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/arsenic_copper_compound
@@ -1007,14 +948,6 @@ item/bars_steel	gt6ce:block/decoration/bars_steel
 item/bars_tungsten_steel	gt6ce:block/decoration/bars_tungsten_steel		
 item/bars_wrought_iron	gt6ce:block/decoration/bars_wrought_iron		
 item/basalt_generator_module	minecraft:item/generated		layer0=gt6ce:item/randomtools/basalt_generator_module
-item/basalzed_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/basalzed_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee
-item/basalzed_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/basalzed_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/basalzed_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/basalzed_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee
-item/basalzed_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/basalzed_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/basalzed_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/bathing_pot	gt6ce:block/tool/bathing_pot		
 item/bathing_pot_table	gt6ce:block/tool/bathing_pot_table		
 item/bathing_pot_table_wood	gt6ce:block/tool/bathing_pot_table_wood		
@@ -1036,30 +969,6 @@ item/blackberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/blackb
 item/blackberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/blackberry_smoothie
 item/blackstone_generator_module	minecraft:item/generated		layer0=gt6ce:item/randomtools/blackstone_generator_module
 item/blank_cover	minecraft:item/generated		layer0=gt6ce:item/technological/blank_cover
-item/blazing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blazing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee
-item/blazing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blazing_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/blazing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blazing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee
-item/blazing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blazing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blazing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/blitzing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blitzing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee
-item/blitzing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blitzing_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/blitzing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blitzing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee
-item/blitzing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blitzing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blitzing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/blizzful_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blizzful_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee
-item/blizzful_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blizzful_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/blizzful_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/blizzful_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee
-item/blizzful_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/blizzful_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/blizzful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/block_ore_anthracite	gt6ce:block/iconsets/block_ore_anthracite		
 item/block_ore_bauxite	gt6ce:block/iconsets/block_ore_bauxite		
 item/block_ore_gypsum	gt6ce:block/iconsets/block_ore_gypsum		
@@ -1149,167 +1058,6 @@ item/bronze_compound	minecraft:item/generated		layer0=gt6ce:item/randomtools/bro
 item/bronze_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/bronze_key
 item/bronze_wall	gt6ce:block/machine/multiblock/bronze_wall		
 item/brown_clay	minecraft:item/generated		layer0=gt6ce:item/food/brown_clay
-item/builder_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/builder_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee
-item/builder_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/builder_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/builder_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/builder_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee
-item/builder_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/builder_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/builder_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbelvis_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbelvis_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis
-item/bumbelvis_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbelvis_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbelvis_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbelvis_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis
-item/bumbelvis_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbelvis_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbelvis;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_bro_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_bro_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro
-item/bumble_bro_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_bro_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_bro_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_bro_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro
-item/bumble_bro_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_bro_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_bro;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_claus_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_claus_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus
-item/bumble_claus_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_claus_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_claus_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_claus_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus
-item/bumble_claus_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_claus_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_claus;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_elf_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_elf_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf
-item/bumble_elf_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_elf_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_elf_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_elf_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf
-item/bumble_elf_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_elf_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_elf;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_hive_black	gt6ce:block/bumble_hive_black		
-item/bumble_hive_blue	gt6ce:block/bumble_hive_blue		
-item/bumble_hive_brown	gt6ce:block/bumble_hive_brown		
-item/bumble_hive_cyan	gt6ce:block/bumble_hive_cyan		
-item/bumble_hive_gray	gt6ce:block/bumble_hive_gray		
-item/bumble_hive_green	gt6ce:block/bumble_hive_green		
-item/bumble_hive_light_blue	gt6ce:block/bumble_hive_light_blue		
-item/bumble_hive_light_gray	gt6ce:block/bumble_hive_light_gray		
-item/bumble_hive_lime	gt6ce:block/bumble_hive_lime		
-item/bumble_hive_magenta	gt6ce:block/bumble_hive_magenta		
-item/bumble_hive_orange	gt6ce:block/bumble_hive_orange		
-item/bumble_hive_pink	gt6ce:block/bumble_hive_pink		
-item/bumble_hive_purple	gt6ce:block/bumble_hive_purple		
-item/bumble_hive_red	gt6ce:block/bumble_hive_red		
-item/bumble_hive_white	gt6ce:block/bumble_hive_white		
-item/bumble_hive_yellow	gt6ce:block/bumble_hive_yellow		
-item/bumble_in_black_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_in_black_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black
-item/bumble_in_black_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_in_black_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_in_black_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_in_black_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black
-item/bumble_in_black_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_in_black_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_in_black;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_peach_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_peach_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach
-item/bumble_peach_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_peach_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_peach_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_peach_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach
-item/bumble_peach_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_peach_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_peach;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_toad_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_toad_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad
-item/bumble_toad_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_toad_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_toad_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_toad_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad
-item/bumble_toad_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_toad_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_toad;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_tycoon_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_tycoon_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon
-item/bumble_tycoon_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_tycoon_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumble_tycoon_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumble_tycoon_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon
-item/bumble_tycoon_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumble_tycoon_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumble_tycoon;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleaang_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleaang_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang
-item/bumbleaang_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleaang_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleaang_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleaang_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang
-item/bumbleaang_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleaang_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleaang;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblegoth_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblegoth_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth
-item/bumblegoth_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblegoth_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblegoth_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblegoth_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth
-item/bumblegoth_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblegoth_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblegoth;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleheimers_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleheimers_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers
-item/bumbleheimers_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleheimers_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleheimers_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleheimers_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers
-item/bumbleheimers_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleheimers_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleheimers;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleknight_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleknight_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight
-item/bumbleknight_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleknight_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleknight_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleknight_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight
-item/bumbleknight_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleknight_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleknight;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblemonarch_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblemonarch_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch
-item/bumblemonarch_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblemonarch_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblemonarch_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblemonarch_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch
-item/bumblemonarch_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblemonarch_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblemonarch;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleshroom_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleshroom_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom
-item/bumbleshroom_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleshroom_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbleshroom_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbleshroom_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom
-item/bumbleshroom_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbleshroom_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbleshroom;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbletrantor_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbletrantor_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor
-item/bumbletrantor_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbletrantor_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbletrantor_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbletrantor_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor
-item/bumbletrantor_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbletrantor_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbletrantor;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblezan_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblezan_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan
-item/bumblezan_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblezan_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumblezan_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumblezan_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan
-item/bumblezan_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumblezan_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumblezan;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbliary	gt6ce:block/tool/bumbliary		
-item/bumbobee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbobee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee
-item/bumbobee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbobee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/bumbobee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/bumbobee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee
-item/bumbobee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/bumbobee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/bumbobee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/bun	minecraft:item/generated		layer0=gt6ce:item/food/bun
 item/buns	minecraft:item/generated		layer0=gt6ce:item/food/buns
 item/bush	gt6ce:block/plants/bush_stage3		
@@ -1355,14 +1103,6 @@ item/cap_nozzle_stainless_steel	gt6ce:block/tool/cap_nozzle
 item/cap_nozzle_steel	gt6ce:block/tool/cap_nozzle		
 item/cap_nozzle_tantalum_hafnium_carbide	gt6ce:block/tool/cap_nozzle		
 item/cap_nozzle_tungsten	gt6ce:block/tool/cap_nozzle		
-item/captive_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/captive_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee
-item/captive_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/captive_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/captive_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/captive_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee
-item/captive_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/captive_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/captive_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/caramel_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/caramel_ice_cream
 item/carrot_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/carrot_juice
 item/carrot_slice	minecraft:item/generated		layer0=gt6ce:item/food/carrot_slice
@@ -1584,7 +1324,6 @@ item/clay_brown	gt6ce:block/iconsets/clay_brown
 item/clay_builders_wand_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_builders_wand_mold
 item/clay_chisel_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_chisel_mold
 item/clay_chunk_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_chunk_mold
-item/clay_comb	minecraft:item/generated		layer0=gt6ce:item/food/clay_comb
 item/clay_crossing	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_crossing
 item/clay_crucible	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_crucible
 item/clay_double_axe_mold	minecraft:item/generated		layer0=gt6ce:item/randomtools/clay_double_axe_mold
@@ -1630,30 +1369,6 @@ item/coconut	minecraft:item/generated		layer0=gt6ce:item/food/coconut
 item/coconut_cream	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_cream
 item/coconut_milk	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_milk
 item/coconut_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/coconut_smoothie
-item/colonel_bumble_obeeill_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_dead
-item/colonel_bumble_obeeill_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill
-item/colonel_bumble_obeeill_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_princess
-item/colonel_bumble_obeeill_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_queen
-item/colonel_bumble_obeeill_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_dead
-item/colonel_bumble_obeeill_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill
-item/colonel_bumble_obeeill_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_princess
-item/colonel_bumble_obeeill_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonel_bumble_obeeill;layer1=gt6ce:item/bumblebee/overlay_queen
-item/colonial_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/colonial_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee
-item/colonial_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/colonial_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/colonial_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/colonial_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee
-item/colonial_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/colonial_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/colonial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/common_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/common_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee
-item/common_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/common_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/common_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/common_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee
-item/common_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/common_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/common_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/compact_electric_conveyor_ev	minecraft:item/generated		layer0=gt6ce:item/technological/compact__electric_conveyor_ev
 item/compact_electric_conveyor_hv	minecraft:item/generated		layer0=gt6ce:item/technological/compact__electric_conveyor_hv
 item/compact_electric_conveyor_iv	minecraft:item/generated		layer0=gt6ce:item/technological/compact__electric_conveyor_iv
@@ -1798,24 +1513,7 @@ item/cranberry_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/cranber
 item/cranberry_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/cranberry_smoothie
 item/crank	gt6ce:block/machine/tool/crank		
 item/crate	gt6ce:block/decoration/crate		
-item/creative_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/creative_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee
-item/creative_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/creative_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/creative_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/creative_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee
-item/creative_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/creative_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/crusher_wheels	gt6ce:block/machine/multiblock/crusher_wheels		
-item/cryo_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/cryo_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble
-item/cryo_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/cryo_bumble_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/cryo_bumble_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/cryo_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble
-item/cryo_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/cryo_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/cryo_comb	minecraft:item/generated		layer0=gt6ce:item/food/cryo_comb
 item/cryo_distillation_main	gt6ce:block/machine/multiblock/cryo_distillation_main		
 item/crystal_circuit_diamond	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_circuit_diamond
 item/crystal_circuit_emerald	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_circuit_emerald
@@ -1840,14 +1538,6 @@ item/crystal_processor_sapphire	minecraft:item/generated		layer0=gt6ce:item/tech
 item/crystal_processor_socket	minecraft:item/generated		layer0=gt6ce:item/technological/crystal_processor_socket
 item/cucumber	minecraft:item/generated		layer0=gt6ce:item/food/cucumber
 item/cucumber_slice	minecraft:item/generated		layer0=gt6ce:item/food/cucumber_slice
-item/cultivated_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/cultivated_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee
-item/cultivated_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/cultivated_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/cultivated_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/cultivated_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee
-item/cultivated_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/cultivated_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cultivated_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/cure_all	minecraft:item/generated		layer0=gt6ce:item/food/cure_all
 item/currant_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/currant_ice_cream
 item/currant_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/currant_juice
@@ -1856,14 +1546,6 @@ item/dark_beer	minecraft:item/generated		layer0=gt6ce:item/bottles/dark_beer
 item/debug_scanner	minecraft:item/generated		layer0=gt6ce:item/randomtools/debug_scanner
 item/deer_antler	minecraft:item/generated		layer0=gt6ce:item/food/deer_antler
 item/deer_hoof	minecraft:item/generated		layer0=gt6ce:item/food/deer_hoof
-item/demonic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/demonic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee
-item/demonic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/demonic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/demonic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/demonic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee
-item/demonic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/demonic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/demonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/dense_adamantium_wall	gt6ce:block/machine/multiblock/dense_adamantium_wall		
 item/dense_bronze_wall	gt6ce:block/machine/multiblock/dense_bronze_wall		
 item/dense_galvanized_steel_wall	gt6ce:block/machine/fusion/dense_galvanized_steel_wall		
@@ -1877,14 +1559,6 @@ item/desert_nova	minecraft:item/generated		layer0=gt6ce:item/food/desert_nova
 item/diablo_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/diablo_sauce
 item/diabolo_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/diabolo_sauce
 item/distillation_tower_part	gt6ce:block/machine/multiblock/distillation_tower_part		
-item/diving_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/diving_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee
-item/diving_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/diving_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/diving_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/diving_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee
-item/diving_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/diving_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/diving_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/dogmeat	minecraft:item/generated		layer0=gt6ce:item/food/dogmeat
 item/donkey_hoof	minecraft:item/generated		layer0=gt6ce:item/food/donkey_hoof
 item/donkey_meat	minecraft:item/generated		layer0=gt6ce:item/food/donkey_meat
@@ -1958,27 +1632,11 @@ item/dry_bark	minecraft:item/generated		layer0=gt6ce:item/food/dry_bark
 item/dry_grass	minecraft:item/generated		layer0=gt6ce:item/food/dry_grass
 item/duct_tape	minecraft:item/generated		layer0=gt6ce:item/randomtools/duct_tape
 item/duct_tape_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/duct_tape_2
-item/dumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/dumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee
-item/dumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/dumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/dumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/dumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee
-item/dumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/dumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/dumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/dungeon_portal_end	gt6ce:block/dungeon/dungeon_portal_end		
 item/dungeon_portal_nether	gt6ce:block/dungeon/dungeon_portal_nether		
 item/dust_funnel	gt6ce:block/machine/tool/dust_funnel		
 item/dusty_guide_book	minecraft:item/generated		layer0=gt6ce:item/books/dusty_guide_book
 item/dynamite	gt6ce:block/machine/tool/dynamite		
-item/earth_bound_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/earth_bound_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee
-item/earth_bound_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/earth_bound_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/earth_bound_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/earth_bound_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee
-item/earth_bound_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/earth_bound_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/earth_bound_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/egg	minecraft:item/generated		layer0=gt6ce:item/food/egg
 item/egg_dough	minecraft:item/generated		layer0=gt6ce:item/food/egg_dough
 item/egg_white	minecraft:item/generated		layer0=gt6ce:item/food/egg_white
@@ -2010,15 +1668,6 @@ item/empty_blueprint	minecraft:item/generated		layer0=gt6ce:item/randomtools/emp
 item/empty_food_can	minecraft:item/generated		layer0=gt6ce:item/randomtools/empty_food_can
 item/empty_spray_can	minecraft:item/generated		layer0=gt6ce:item/randomtools/empty_spray_can
 item/empty_wax_pill	minecraft:item/generated		layer0=gt6ce:item/food/empty_wax_pill
-item/end_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/end_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee
-item/end_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/end_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/end_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/end_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee
-item/end_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/end_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/end_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/end_comb	minecraft:item/generated		layer0=gt6ce:item/food/end_comb
 item/ender_garbage_bin	gt6ce:block/machine/storage/ender_garbage_bin		
 item/ender_garbage_dump	gt6ce:block/machine/storage/ender_garbage_dump		
 item/energy_display_cover	minecraft:item/generated		layer0=gt6ce:item/technological/energy_display_cover
@@ -2133,14 +1782,6 @@ item/fire_starter	minecraft:item/generated		layer0=gt6ce:item/randomtools/fire_s
 item/fire_starter_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/fire_starter_2
 item/fish_burger	minecraft:item/generated		layer0=gt6ce:item/food/fish_burger
 item/fish_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/fish_oil
-item/flaming_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/flaming_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee
-item/flaming_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/flaming_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/flaming_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/flaming_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee
-item/flaming_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/flaming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/flaming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/flat_dough_with_ketchup	minecraft:item/generated		layer0=gt6ce:item/food/flat_dough_with_ketchup
 item/flattened_dough	minecraft:item/generated		layer0=gt6ce:item/food/flattened_dough
 item/flattened_egg_dough	minecraft:item/generated		layer0=gt6ce:item/food/flattened_egg_dough
@@ -2228,22 +1869,6 @@ item/foodmold_shape_bun	minecraft:item/generated		layer0=gt6ce:item/technologica
 item/foodmold_shape_cylinder	minecraft:item/generated		layer0=gt6ce:item/technological/foodmold_shape_cylinder
 item/foodmold_shape_empty	minecraft:item/generated		layer0=gt6ce:item/technological/foodmold_shape_empty
 item/foodmold_shape_toast	minecraft:item/generated		layer0=gt6ce:item/technological/foodmold_shape_toast
-item/forgetful_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/forgetful_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee
-item/forgetful_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/forgetful_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/forgetful_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/forgetful_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee
-item/forgetful_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/forgetful_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/forgetful_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/freezing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/freezing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee
-item/freezing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/freezing_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/freezing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/freezing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee
-item/freezing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/freezing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/freezing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/fried_egg	minecraft:item/generated		layer0=gt6ce:item/food/fried_egg
 item/fries	minecraft:item/generated		layer0=gt6ce:item/food/fries
 item/fries_2	minecraft:item/generated		layer0=gt6ce:item/food/fries_2
@@ -2252,15 +1877,6 @@ item/frost_suit_boots	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_f
 item/frost_suit_chestplate	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/1
 item/frost_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/0
 item/frost_suit_leggings	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_frost/2
-item/frosty_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/frosty_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee
-item/frosty_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/frosty_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/frosty_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/frosty_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee
-item/frosty_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/frosty_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/frosty_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/frozen_comb	minecraft:item/generated		layer0=gt6ce:item/food/frozen_comb
 item/fruit_remains	minecraft:item/generated		layer0=gt6ce:item/food/fruit_remains
 item/fuel_rod_am_241	gt6ce:block/machine/container/reactor_rod		
 item/fuel_rod_am_243	gt6ce:block/machine/container/reactor_rod		
@@ -2305,14 +1921,6 @@ item/gem_flawless_energiumred	gt6ce:block/energy/gem_flawless_energiumred
 item/gem_legendary_energiumcyan	gt6ce:block/energy/gem_legendary_energiumcyan		
 item/gem_legendary_energiumred	gt6ce:block/energy/gem_legendary_energiumred		
 item/gem_pouch	minecraft:item/generated		layer0=gt6ce:item/randomtools/gem_pouch
-item/general_bumblemond_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_dead
-item/general_bumblemond_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond
-item/general_bumblemond_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_princess
-item/general_bumblemond_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_queen
-item/general_bumblemond_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_dead
-item/general_bumblemond_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond
-item/general_bumblemond_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_princess
-item/general_bumblemond_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/general_bumblemond;layer1=gt6ce:item/bumblebee/overlay_queen
 item/generic_logistics_export_bus	minecraft:item/generated		layer0=gt6ce:item/technological/generic_logistics_export_bus
 item/generic_logistics_import_bus	minecraft:item/generated		layer0=gt6ce:item/technological/generic_logistics_import_bus
 item/generic_logistics_storage_bus	minecraft:item/generated		layer0=gt6ce:item/technological/generic_logistics_storage_bus
@@ -2442,14 +2050,6 @@ item/grilled_ribs	minecraft:item/generated		layer0=gt6ce:item/food/grilled_ribs
 item/grindstone_block	gt6ce:block/machine/tool/grindstone_empty		
 item/guide_book	minecraft:item/generated		layer0=gt6ce:item/books/guide_book
 item/hamburger	minecraft:item/generated		layer0=gt6ce:item/food/hamburger
-item/hard_rock_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/hard_rock_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee
-item/hard_rock_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/hard_rock_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/hard_rock_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/hard_rock_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee
-item/hard_rock_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/hard_rock_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hard_rock_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/hardening_spray	minecraft:item/generated		layer0=gt6ce:item/randomtools/hardening_spray
 item/hardening_spray_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/hardening_spray_2
 item/hatch	gt6ce:block/iconsets/hatch		
@@ -2470,18 +2070,9 @@ item/heat_suit_helmet	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_h
 item/heat_suit_leggings	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_heat/2
 item/heat_transmitter	gt6ce:block/machine/multiblock/heat_transmitter		
 item/heavy_cream	minecraft:item/generated		layer0=gt6ce:item/bottles/heavy_cream
-item/hellish_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/hellish_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee
-item/hellish_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/hellish_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/hellish_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/hellish_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee
-item/hellish_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/hellish_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/hellish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/hemp_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/hemp_oil
 item/hoglin_tusk	minecraft:item/generated		layer0=gt6ce:item/food/hoglin_tusk
 item/holy_water	minecraft:item/generated		layer0=gt6ce:item/bottles/holy_water
-item/honey_comb	minecraft:item/generated		layer0=gt6ce:item/food/honey_comb
 item/honey_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/honey_ice_cream
 item/honeydew	minecraft:item/generated		layer0=gt6ce:item/bottles/honeydew
 item/hoof	minecraft:item/generated		layer0=gt6ce:item/food/hoof
@@ -2502,31 +2093,7 @@ item/huge_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/h
 item/ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/ice_cream
 item/ice_water	minecraft:item/generated		layer0=gt6ce:item/bottles/ice_water
 item/iduns_apple_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/iduns_apple_juice
-item/illuminumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/illuminumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee
-item/illuminumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/illuminumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/illuminumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/illuminumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee
-item/illuminumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/illuminumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/illuminumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/impish_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/impish_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee
-item/impish_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/impish_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/impish_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/impish_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee
-item/impish_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/impish_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/impish_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/implosion_compressor_wall	gt6ce:block/machine/multiblock/implosion_compressor_wall		
-item/industrial_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/industrial_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee
-item/industrial_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/industrial_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/industrial_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/industrial_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee
-item/industrial_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/industrial_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/industrial_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/ingot_pile	gt6ce:block/decoration/pile/ingot_8		
 item/ink_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/ink_bottle
 item/insect_suit_boots	minecraft:item/generated		layer0=gt6ce:item/armor/hazard_insects/3
@@ -2577,31 +2144,6 @@ item/item_barrel_wood_lead	gt6ce:block/machine/storage/item_barrel
 item/item_barrel_wood_treated	gt6ce:block/machine/storage/item_barrel		
 item/juice	minecraft:item/generated		layer0=gt6ce:item/bottles/juice
 item/juicer	gt6ce:block/tool/juicer		
-item/jungle_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee
-item/jungle_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee
-item/jungle_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_bumblebee_t2_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_t2_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2
-item/jungle_bumblebee_t2_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_t2_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_bumblebee_t2_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_t2_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2
-item/jungle_bumblebee_t2_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_t2_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_bumblebee_t3_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_t3_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3
-item/jungle_bumblebee_t3_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_t3_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_bumblebee_t3_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_dead
-item/jungle_bumblebee_t3_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3
-item/jungle_bumblebee_t3_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_princess
-item/jungle_bumblebee_t3_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/jungle_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_queen
-item/jungle_comb	minecraft:item/generated		layer0=gt6ce:item/food/jungle_comb
 item/key_safe_adamantium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_aluminium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_antimony	gt6ce:block/machine/storage/safe_keylocked		
@@ -2951,18 +2493,9 @@ item/low_heat_extruder_shape_swordblade	minecraft:item/generated		layer0=gt6ce:i
 item/low_heat_extruder_shape_tinypipe	minecraft:item/generated		layer0=gt6ce:item/technological/low_heat_extruder_shape_tinypipe
 item/low_heat_extruder_shape_tinyplate	minecraft:item/generated		layer0=gt6ce:item/technological/low_heat_extruder_shape_tinyplate
 item/low_heat_extruder_shape_wire	minecraft:item/generated		layer0=gt6ce:item/technological/low_heat_extruder_shape_wire
-item/lt_bumbleson_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_dead
-item/lt_bumbleson_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson
-item/lt_bumbleson_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_princess
-item/lt_bumbleson_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_queen
-item/lt_bumbleson_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_dead
-item/lt_bumbleson_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson
-item/lt_bumbleson_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_princess
-item/lt_bumbleson_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/lt_bumbleson;layer1=gt6ce:item/bumblebee/overlay_queen
 item/lubricant_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/lubricant_bottle
 item/machine	gt6ce:block/iconsets/machine		
 item/machine_status_display_cover	minecraft:item/generated		layer0=gt6ce:item/technological/machine_status_display_cover
-item/magic_comb	minecraft:item/generated		layer0=gt6ce:item/food/magic_comb
 item/magic_field_absorber	gt6ce:block/energy/magic_field_absorber_down		
 item/magic_research_paper_introduction	minecraft:item/generated		layer0=gt6ce:item/randomtools/magic_research_paper_introduction
 item/magic_research_paper_page_1_8	minecraft:item/generated		layer0=gt6ce:item/randomtools/magic_research_paper_page_1_8
@@ -2973,14 +2506,6 @@ item/magic_research_paper_page_5_8	minecraft:item/generated		layer0=gt6ce:item/r
 item/magic_research_paper_page_6_8	minecraft:item/generated		layer0=gt6ce:item/randomtools/magic_research_paper_page_6_8
 item/magic_research_paper_page_7_8	minecraft:item/generated		layer0=gt6ce:item/randomtools/magic_research_paper_page_7_8
 item/magic_research_paper_page_8_8	minecraft:item/generated		layer0=gt6ce:item/randomtools/magic_research_paper_page_8_8
-item/magician_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/magician_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee
-item/magician_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/magician_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/magician_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/magician_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee
-item/magician_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/magician_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/magician_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/magnalium_gas_turbine_main_housing	gt6ce:block/machine/multiblock/magnalium_gas_turbine_main_housing		
 item/magnalium_steam_turbine_main_housing	gt6ce:block/machine/multiblock/magnalium_steam_turbine_main_housing		
 item/mango_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/mango_juice
@@ -2989,14 +2514,6 @@ item/manual_selector	minecraft:item/generated		layer0=gt6ce:item/technological/m
 item/maple_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/maple_ice_cream
 item/maple_sap	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_sap
 item/maple_syrup	minecraft:item/generated		layer0=gt6ce:item/bottles/maple_syrup
-item/masonic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/masonic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee
-item/masonic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/masonic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/masonic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/masonic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee
-item/masonic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/masonic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/masonic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/mass_storage_adamantium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_aluminium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_antimony	gt6ce:block/machine/storage/mass_storage_stainless_steel		
@@ -3056,7 +2573,6 @@ item/melon_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/melon_ice_
 item/melon_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/melon_juice
 item/melon_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/melon_smoothie
 item/mercury_bottle	minecraft:item/generated		layer0=gt6ce:item/bottles/mercury_bottle
-item/military_comb	minecraft:item/generated		layer0=gt6ce:item/food/military_comb
 item/milk	minecraft:item/generated		layer0=gt6ce:item/bottles/milk
 item/milk_2	minecraft:item/generated		layer0=gt6ce:item/bottles/milk_2
 item/mince_meat_pizza	minecraft:item/generated		layer0=gt6ce:item/food/mince_meat_pizza
@@ -3069,58 +2585,17 @@ item/mixing_bowl_table	gt6ce:block/tool/mixing_bowl_table
 item/mocha_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/mocha_ice_cream
 item/modeled_porcelain_cup	minecraft:item/generated		layer0=gt6ce:item/randomtools/modeled_porcelain_cup
 item/moldy_grass	minecraft:item/generated		layer0=gt6ce:item/food/moldy_grass
-item/monopolistic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/monopolistic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee
-item/monopolistic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/monopolistic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/monopolistic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/monopolistic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee
-item/monopolistic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/monopolistic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/monopolistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/mortar_amethyst	gt6ce:block/machine/tool/mortar_block		
 item/mortar_block	gt6ce:block/machine/tool/mortar_block		
 item/mortar_diamond	gt6ce:block/machine/tool/mortar_block		
 item/mortar_netherite	gt6ce:block/machine/tool/mortar_block		
 item/mortar_sapphire	gt6ce:block/machine/tool/mortar_block		
-item/mr_bumblefreeze_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_dead
-item/mr_bumblefreeze_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze
-item/mr_bumblefreeze_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_princess
-item/mr_bumblefreeze_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_queen
-item/mr_bumblefreeze_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_dead
-item/mr_bumblefreeze_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze
-item/mr_bumblefreeze_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_princess
-item/mr_bumblefreeze_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/mr_bumblefreeze;layer1=gt6ce:item/bumblebee/overlay_queen
 item/mud	gt6ce:block/iconsets/mud		
 item/mud_2	minecraft:item/generated		layer0=gt6ce:item/food/mud_2
 item/mule_hoof	minecraft:item/generated		layer0=gt6ce:item/food/mule_hoof
 item/mule_meat	minecraft:item/generated		layer0=gt6ce:item/food/mule_meat
-item/nether_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/nether_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee
-item/nether_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/nether_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/nether_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/nether_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee
-item/nether_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/nether_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nether_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/nether_comb	minecraft:item/generated		layer0=gt6ce:item/food/nether_comb
 item/nickel_cadmium_cell_empty	minecraft:item/generated		layer0=gt6ce:item/technological/nickel_cadmium_cell_empty
 item/nickel_cadmium_cell_filled	minecraft:item/generated		layer0=gt6ce:item/technological/nickel_cadmium_cell_filled
-item/nihilistic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/nihilistic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee
-item/nihilistic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/nihilistic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/nihilistic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/nihilistic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee
-item/nihilistic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/nihilistic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/nihilistic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/north_pole_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/north_pole_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee
-item/north_pole_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/north_pole_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/north_pole_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/north_pole_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee
-item/north_pole_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/north_pole_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/north_pole_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/notches_brew	minecraft:item/generated		layer0=gt6ce:item/bottles/notches_brew
 item/nozzle	gt6ce:block/tool/cap_nozzle		
 item/nozzle_adamantium	gt6ce:block/tool/nozzle		
@@ -3133,26 +2608,10 @@ item/nut_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/nut_oil
 item/nut_remains	minecraft:item/generated		layer0=gt6ce:item/food/nut_remains
 item/nutella	minecraft:item/generated		layer0=gt6ce:item/bottles/nutella
 item/nutella_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/nutella_ice_cream
-item/occult_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/occult_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee
-item/occult_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/occult_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/occult_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/occult_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee
-item/occult_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/occult_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/occult_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/olive_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/olive_oil
 item/onion	minecraft:item/generated		layer0=gt6ce:item/food/onion
 item/onion_slice	minecraft:item/generated		layer0=gt6ce:item/food/onion_slice
 item/orange_smoothie	minecraft:item/generated		layer0=gt6ce:item/bottles/orange_smoothie
-item/overseer_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/overseer_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee
-item/overseer_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/overseer_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/overseer_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/overseer_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee
-item/overseer_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/overseer_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/overseer_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/panel_asphalt	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
 item/panel_asphalt_black	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
 item/panel_asphalt_blue	gt6ce:item/panel_base		particle=gt6ce:block/iconsets/asphalt;surface=gt6ce:block/iconsets/asphalt
@@ -3293,36 +2752,11 @@ item/press_bullet_casing_shape_large	minecraft:item/generated		layer0=gt6ce:item
 item/press_bullet_casing_shape_medium	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_medium
 item/press_bullet_casing_shape_small	minecraft:item/generated		layer0=gt6ce:item/technological/press_bullet_casing_shape_small
 item/pressure_value	minecraft:item/generated		layer0=gt6ce:item/technological/pressure_value
-item/private_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/private_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble
-item/private_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/private_bumble_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/private_bumble_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/private_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble
-item/private_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/private_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/private_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
 item/progress_sensor	minecraft:item/generated		layer0=gt6ce:item/technological/progress_sensor
 item/pumpkin_juice	minecraft:item/generated		layer0=gt6ce:item/bottles/pumpkin_juice
 item/purple_drink	minecraft:item/generated		layer0=gt6ce:item/bottles/purple_drink
 item/purple_grapes	minecraft:item/generated		layer0=gt6ce:item/food/purple_grapes
 item/purple_raisins	minecraft:item/generated		layer0=gt6ce:item/food/purple_raisins
-item/pyro_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/pyro_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble
-item/pyro_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/pyro_bumble_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/pyro_bumble_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/pyro_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble
-item/pyro_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/pyro_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/pyro_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/pyro_comb	minecraft:item/generated		layer0=gt6ce:item/food/pyro_comb
-item/quakeing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/quakeing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee
-item/quakeing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/quakeing_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/quakeing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/quakeing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee
-item/quakeing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/quakeing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/quakeing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/quantum_energizer_ev	gt6ce:block/machine/energy/quantum_energizer		
 item/quantum_energizer_iv	gt6ce:block/machine/energy/quantum_energizer		
 item/quantum_energizer_luv	gt6ce:block/machine/energy/quantum_energizer		
@@ -3464,15 +2898,6 @@ item/robot_arm_saw_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/r
 item/robot_arm_screwdriver_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/robot_arm_screwdriver_tip
 item/robot_arm_wrench_tip	minecraft:item/generated		layer0=gt6ce:item/randomtools/robot_arm_wrench_tip
 item/rock	gt6ce:block/rock_stone_0		
-item/rock_comb	minecraft:item/generated		layer0=gt6ce:item/food/rock_comb
-item/rocking_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/rocking_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee
-item/rocking_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/rocking_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/rocking_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/rocking_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee
-item/rocking_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/rocking_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/rocking_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/rope	gt6ce:block/machine/tool/rope_coil		
 item/rope_grass	gt6ce:block/machine/tool/rope_coil		
 item/rope_plastic	gt6ce:block/machine/tool/rope_coil		
@@ -3498,15 +2923,6 @@ item/rotational_pump_titanium	gt6ce:block/machine/pump/rotational_pump
 item/rotational_pump_tungstensteel	gt6ce:block/machine/pump/rotational_pump		
 item/rotten_drink	minecraft:item/generated		layer0=gt6ce:item/bottles/rotten_drink
 item/rotten_grass	minecraft:item/generated		layer0=gt6ce:item/food/rotten_grass
-item/royal_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/royal_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee
-item/royal_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/royal_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/royal_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/royal_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee
-item/royal_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/royal_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/royal_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/royal_comb	minecraft:item/generated		layer0=gt6ce:item/food/royal_comb
 item/royal_jelly	minecraft:item/generated		layer0=gt6ce:item/bottles/royal_jelly
 item/rubber_resin	minecraft:item/generated		layer0=gt6ce:item/food/rubber_resin
 item/rum	minecraft:item/generated		layer0=gt6ce:item/bottles/rum
@@ -3559,31 +2975,6 @@ item/sake	minecraft:item/generated		layer0=gt6ce:item/bottles/sake
 item/sand_basalt_magnetite	gt6ce:block/iconsets/sand_basalt_magnetite		
 item/sand_granite_magnetite	gt6ce:block/iconsets/sand_granite_magnetite		
 item/sand_magnetite	gt6ce:block/iconsets/sand_magnetite		
-item/sandy_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee
-item/sandy_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee
-item/sandy_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_bumblebee_t2_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_t2_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2
-item/sandy_bumblebee_t2_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_t2_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_bumblebee_t2_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_t2_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2
-item/sandy_bumblebee_t2_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_t2_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t2;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_bumblebee_t3_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_t3_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3
-item/sandy_bumblebee_t3_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_t3_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_bumblebee_t3_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_dead
-item/sandy_bumblebee_t3_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3
-item/sandy_bumblebee_t3_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_princess
-item/sandy_bumblebee_t3_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/sandy_bumblebee_t3;layer1=gt6ce:item/bumblebee/overlay_queen
-item/sandy_comb	minecraft:item/generated		layer0=gt6ce:item/food/sandy_comb
 item/sap_bag	gt6ce:block/tool/sap_bag		
 item/sapling_blue_mahoe	minecraft:item/generated		layer0=gt6ce:block/iconsets/sapling_small_bluemahoe
 item/sapling_bluespruce	minecraft:item/generated		layer0=gt6ce:block/iconsets/sapling_small_bluespruce
@@ -3610,14 +3001,6 @@ item/sapling_small_rainbowood	minecraft:item/generated		layer0=gt6ce:block/icons
 item/sapling_small_rubber	minecraft:item/generated		layer0=gt6ce:block/iconsets/sapling_small_rubber
 item/sapling_small_willow	minecraft:item/generated		layer0=gt6ce:block/iconsets/sapling_small_willow
 item/sapling_willow	minecraft:item/generated		layer0=gt6ce:block/iconsets/sapling_small_willow
-item/satanic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/satanic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee
-item/satanic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/satanic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/satanic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/satanic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee
-item/satanic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/satanic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/satanic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/scaffold	gt6ce:block/tool/scaffold_1		
 item/scaffold_adamantium	gt6ce:block/tool/scaffold_adamantium_1		
 item/scaffold_aluminium	gt6ce:block/tool/scaffold_aluminium_1		
@@ -3694,7 +3077,6 @@ item/shiny_lighter_empty	minecraft:item/generated		layer0=gt6ce:item/randomtools
 item/shiny_lighter_full	minecraft:item/generated		layer0=gt6ce:item/randomtools/shiny_lighter_full
 item/short_mead	minecraft:item/generated		layer0=gt6ce:item/bottles/short_mead
 item/shredder_blades	gt6ce:block/machine/multiblock/shredder_blades		
-item/shroomy_comb	minecraft:item/generated		layer0=gt6ce:item/food/shroomy_comb
 item/shutter_cover	minecraft:item/generated		layer0=gt6ce:item/technological/shutter_cover
 item/sifting_table	gt6ce:block/machine/tool/sifting_table		
 item/silver_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/silver_key
@@ -3762,7 +3144,6 @@ item/small_tungstensteel_tank_main_valve	gt6ce:block/machine/multiblock/small_tu
 item/soda	minecraft:item/generated		layer0=gt6ce:item/bottles/soda
 item/solar_panel_germanium	gt6ce:block/machine/energy/solar_panel_germanium		
 item/solar_panel_silicon	gt6ce:block/machine/energy/solar_panel_silicon		
-item/soul_comb	minecraft:item/generated		layer0=gt6ce:item/food/soul_comb
 item/soy_milk	minecraft:item/generated		layer0=gt6ce:item/bottles/soy_milk
 item/soylent_burger	minecraft:item/generated		layer0=gt6ce:item/food/soylent_burger
 item/spike_ball_falling_fancy_gold	gt6ce:block/decoration/spike_omni		
@@ -3815,26 +3196,9 @@ item/steam_boiler_tungsten	gt6ce:block/machine/boiler/steam_boiler_inventory
 item/steam_boiler_tungsten_steel	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/steam_boiler_ultimet	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/steel_wall	gt6ce:block/machine/multiblock/steel_wall		
-item/sticky_comb	minecraft:item/generated		layer0=gt6ce:item/food/sticky_comb
 item/sticky_goo	minecraft:item/generated		layer0=gt6ce:item/food/sticky_goo
 item/stone_generator_module	minecraft:item/generated		layer0=gt6ce:item/randomtools/stone_generator_module
-item/stoned_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/stoned_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee
-item/stoned_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/stoned_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/stoned_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/stoned_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee
-item/stoned_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/stoned_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/stoned_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/storage_quadcore_processor_unit	gt6ce:block/machine/fusion/storage_quadcore_processor_unit		
-item/storming_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/storming_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee
-item/storming_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/storming_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/storming_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/storming_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee
-item/storming_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/storming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/storming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/stracciatella_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/stracciatella_ice_cream
 item/strawberry	minecraft:item/generated		layer0=gt6ce:item/food/strawberry
 item/strawberry_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/strawberry_ice_cream
@@ -3863,35 +3227,11 @@ item/strong_steam_boiler_titanium	gt6ce:block/machine/boiler/steam_boiler_invent
 item/strong_steam_boiler_tungsten	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/strong_steam_boiler_tungsten_steel	gt6ce:block/machine/boiler/steam_boiler_inventory		
 item/strong_steam_boiler_ultimet	gt6ce:block/machine/boiler/steam_boiler_inventory		
-item/subnautic_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/subnautic_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee
-item/subnautic_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/subnautic_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/subnautic_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/subnautic_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee
-item/subnautic_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/subnautic_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/subnautic_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/sugary_chocolate_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_chocolate_raisin_dough
 item/sugary_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_dough
 item/sugary_raisin_dough	minecraft:item/generated		layer0=gt6ce:item/food/sugary_raisin_dough
 item/sunflower_oil	minecraft:item/generated		layer0=gt6ce:item/bottles/sunflower_oil
 item/superman_ice_cream	minecraft:item/generated		layer0=gt6ce:item/food/superman_ice_cream
-item/surfing_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/surfing_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee
-item/surfing_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/surfing_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/surfing_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/surfing_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee
-item/surfing_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/surfing_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/surfing_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/swimming_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/swimming_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee
-item/swimming_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/swimming_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/swimming_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/swimming_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee
-item/swimming_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/swimming_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/swimming_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/tab_icon_block_ore	gt6ce:block/material/none/ore		
 item/tab_icon_block_ore_small	gt6ce:block/material/none/oresmall		
 item/tachometer	minecraft:item/generated		layer0=gt6ce:item/randomtools/tachometer
@@ -3920,15 +3260,6 @@ item/tape	minecraft:item/generated		layer0=gt6ce:item/randomtools/tape
 item/tape_2	minecraft:item/generated		layer0=gt6ce:item/randomtools/tape_2
 item/tapped_maple	gt6ce:block/wood/tapped_maple_hole		
 item/tapped_rainbowood	gt6ce:block/wood/tapped_rainbowood_hole		
-item/tera_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/tera_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble
-item/tera_bumble_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/tera_bumble_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/tera_bumble_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
-item/tera_bumble_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble
-item/tera_bumble_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_princess
-item/tera_bumble_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/tera_bumble;layer1=gt6ce:item/bumblebee/overlay_queen
-item/tera_comb	minecraft:item/generated		layer0=gt6ce:item/food/tera_comb
 item/there_is_no_cow_sauce	minecraft:item/generated		layer0=gt6ce:item/bottles/there_is_no_cow_sauce
 item/tin_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/tin_key
 item/tiny_food_can_bread	minecraft:item/generated		layer0=gt6ce:item/cans/tiny_food_can_bread
@@ -4161,17 +3492,8 @@ item/versatile_processor_unit	gt6ce:block/machine/fusion/versatile_processor_uni
 item/vibramantium_gas_turbine_main_housing	gt6ce:block/machine/multiblock/vibramantium_gas_turbine_main_housing		
 item/vibramantium_steam_turbine_main_housing	gt6ce:block/machine/multiblock/vibramantium_steam_turbine_main_housing		
 item/vodka	minecraft:item/generated		layer0=gt6ce:item/bottles/vodka
-item/void_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/void_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee
-item/void_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/void_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/void_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/void_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee
-item/void_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/void_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/void_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/von_da_graagg_generator	gt6ce:block/machine/multiblock/von_da_graagg_generator		
 item/warning_cover	minecraft:item/generated		layer0=gt6ce:item/technological/warning_cover
-item/water_comb	minecraft:item/generated		layer0=gt6ce:item/food/water_comb
 item/white_clay	minecraft:item/generated		layer0=gt6ce:item/food/white_clay
 item/white_currants	minecraft:item/generated		layer0=gt6ce:item/food/white_currants
 item/white_grapes	minecraft:item/generated		layer0=gt6ce:item/food/white_grapes
@@ -4185,23 +3507,7 @@ item/wide_food_can_meat	minecraft:item/generated		layer0=gt6ce:item/cans/wide_fo
 item/wide_food_can_rotten	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_rotten
 item/wide_food_can_unknown	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_unknown
 item/wide_food_can_vegetables	minecraft:item/generated		layer0=gt6ce:item/cans/wide_food_can_vegetables
-item/wild_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/wild_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee
-item/wild_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/wild_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/wild_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/wild_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee
-item/wild_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/wild_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wild_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/wine	minecraft:item/generated		layer0=gt6ce:item/bottles/wine
-item/wizard_bumblebee_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/wizard_bumblebee_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee
-item/wizard_bumblebee_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/wizard_bumblebee_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
-item/wizard_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_dead
-item/wizard_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee
-item/wizard_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
-item/wizard_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/wizard_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
 item/wood_barrel	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_bismuth	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_brass	gt6ce:block/machine/tank_barrel		

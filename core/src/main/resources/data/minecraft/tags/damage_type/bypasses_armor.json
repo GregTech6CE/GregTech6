@@ -1,8 +1,6 @@
 {
   "replace": false,
   "values": [
-    "gt6ce:bumble",
-    "gt6ce:bumble_fire",
     "gt6ce:exploded",
     "gt6ce:radiation",
     "gt6ce:bullet_piercing"

@@ -37,7 +37,6 @@ public final class ClientRegistration {
     public static void registerScreens(ClientRegistrar.Screens screens) {
         MachineClientRegistration.registerScreens(screens);
         StorageClientRegistration.registerScreens(screens);
-        WorldToolClientRegistration.registerScreens(screens);
     }
 
     public static void registerExtensions(ClientRegistrar.Extensions extensions) {

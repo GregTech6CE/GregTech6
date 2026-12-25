@@ -18,12 +18,8 @@ import net.minecraft.world.item.Items;
  * GT6's food items ({@code gregtech/items/MultiItemFood.java}): what each of them feeds you and what it
  * hands back.
  *
- * <p>The port registers the food <em>items</em> from {@code GTMultiItemsGen} (transpiled by
- * {@code tools/transpile_gt6_multiitems.py}, one entry per GT6 {@code addItem(...)} row), and every one
- * of GT6's 251 food items is already there. What was missing is the content of their
- * {@code new FoodStat(...)} argument, which is a separate generated table
- * ({@link GTFoodItemsGen}, {@code tools/extract_gt6_food_items.py}) exactly like
- * {@link GTBottles} is for the bottles.
+ * <p>Food items registered by {@code GTMultiItemsGen} use the original
+ * {@code FoodStat} values from {@link GTFoodItemsGen}.
  *
  * <p>Two GT6 behaviours hang off that table:
  * <ol>

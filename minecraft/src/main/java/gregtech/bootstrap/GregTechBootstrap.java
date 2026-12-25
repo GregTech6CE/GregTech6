@@ -14,7 +14,6 @@ import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.material.MaterialItemCompositions;
 import gregtech.content.multiblock.PlainStructureBlocks;
 import gregtech.content.recipe.BuiltinEventCentrifugeRecipes;
-import gregtech.content.recipe.GTBumbleBeeRecipes;
 import gregtech.content.recipe.MachineRecipeBootstrap;
 import gregtech.content.registry.*;
 import gregtech.content.worldgen.GTFeatures;
@@ -97,8 +96,6 @@ public final class GregTechBootstrap {
         MaterialItemCompositions.registerVanillaBindings();
         MaterialItemCompositions.registerCommon();
         MaterialFormContent.publish();
-        GTBumbleBeeRecipes.register();
-        GTBumbleBeeRecipes.registerDisplayRows();
         MachineRecipeBootstrap.load();
         GregTechAddons.dispatchRecipesReady(new GregTechAddon.Context(
                 LoaderHooks.loaderId(), SharedConstants.getCurrentVersion().getName()));

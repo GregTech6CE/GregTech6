@@ -434,16 +434,6 @@ public final class BasicMachineCatalog {
                         fixed(64, false),
                         Behavior.STANDARD),
                 tiered(
-                        "bumblelyzer",
-                        Bumblelyzer,
-                        20540,
-                        EU,
-                        ELECTRIC,
-                        ANALYZER,
-                        BasicMachineCraftingRecipes::bumblelyzer,
-                        fixed(64, false),
-                        Behavior.STANDARD),
-                tiered(
                         "boxinator",
                         Boxinator,
                         20580,

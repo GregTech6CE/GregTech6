@@ -82,7 +82,6 @@ public final class OriginalToolShapes {
                     {6, 0, 6, 10, 7, 10}
                 };
             case "plant_pot" -> new int[][] {{0, 10, 0, 16, 16, 16}, {1, 0, 1, 15, 10, 15}};
-            case "bumbliary" -> new int[][] {{0, 0, 0, 16, 16, 16}};
             case "sap_bag" -> new int[][] {{5, 0, 0, 11, 7, 6}};
             case "fluid_funnel" -> new int[][] {{5, 9, 0, 11, 10, 6}, {6, 8, 0, 10, 9, 4}, {7, 7, 0, 9, 8, 2}};
             case "tap" -> new int[][] {{6, 6, 2, 10, 7, 4}, {7, 4, 0, 9, 6, 4}, {7, 3, 4, 9, 6, 6}};

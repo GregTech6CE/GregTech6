@@ -71,7 +71,6 @@ public final class CreativeTabCatalog {
             "equipment",
             "bottles",
             "nature_foods",
-            "bumblebees",
             "books");
 
     public static String title(String id) {

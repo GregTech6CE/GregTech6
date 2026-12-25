@@ -299,14 +299,6 @@ public final class MachineRecipeMapDefinitions {
             .bucketInput(true)
             .bucketOutput(true)
             .build();
-    public static final RecipeMapSpec Bumblelyzer = RecipeMapSpec.builder(
-                    "gt.recipe.bumblelyzer", "Bumblelyzer", GUI + "Bumblelyzer")
-            .items(2, 2, 0)
-            .fluids(1, 0, 0)
-            .minimumInputs(2)
-            .bucketInput(true)
-            .bucketOutput(true)
-            .build();
     public static final RecipeMapSpec Boxinator = RecipeMapSpec.builder(
                     "gt.recipe.boxinator", "Boxinator", GUI + "Boxinator")
             .items(2, 1, 2)
@@ -588,15 +580,6 @@ public final class MachineRecipeMapDefinitions {
             .bucketInput(true)
             .bucketOutput(true)
             .build();
-    public static final RecipeMapSpec BumbleQueens = RecipeMapSpec.builder(
-                    "gt.recipe.bumblequeen", "Bumblebee Queen", GUI + "Default")
-            .items(2, 6, 0)
-            .fluids(0, 0, 0)
-            .minimumInputs(1)
-            .bucketInput(true)
-            .bucketOutput(true)
-            .showVoltageAmperage(false)
-            .build();
     public static final RecipeMapSpec Trees = RecipeMapSpec.builder(
                     "gt.recipe.trees", "Family Tree", GUI + "FamilyTree")
             .items(3, 12, 0)
@@ -651,7 +634,6 @@ public final class MachineRecipeMapDefinitions {
                 Slicer,
                 Nanofab,
                 Plantalyzer,
-                Bumblelyzer,
                 Boxinator,
                 Unboxinator,
                 Polarizer,
@@ -691,7 +673,6 @@ public final class MachineRecipeMapDefinitions {
                 Anvil,
                 AnvilBendSmall,
                 AnvilBendBig,
-                BumbleQueens,
                 Trees);
     }
 }

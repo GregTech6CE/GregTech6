@@ -54,7 +54,7 @@ public final class SandwichLayerCatalog {
         layer(19, "cheese", 1, 1, "cheese_slice");
         layer(20, "chili", 2, 2, "chili_pepper");
         layer(21, "chocolate", 3, 2, "chocolate_bar");
-        layer(22, "comb", 1, 1, "honey_comb", "water_comb", "jungle_comb", "shroomy_comb", "royal_comb");
+        layer(22, "comb", 1, 1); // Existing sandwiches can still contain this layer.
         layer(23, "cucumber", 14, 1, "cucumber_slice");
         layer(24, "fish_raw", 1, 2, "raw_fish_bar");
         layer(25, "fish", 1, 2, "cooked_fish_bar");

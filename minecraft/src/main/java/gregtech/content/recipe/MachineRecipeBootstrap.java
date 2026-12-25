@@ -103,8 +103,7 @@ public final class MachineRecipeBootstrap {
                 "GTOreRecipes",
                 () -> gregtech.content.recipe.generated.GTOreRecipes.register(
                         gregtech.GregTechConfig.easyU235Extraction()));
-        // Comb and technology rows live inside GT6 item classes, outside the loader tables.
-        runStep("GTCombRecipes", gregtech.content.recipe.generated.GTCombRecipes::register);
+        // Technology rows live inside GT6 item classes, outside the loader tables.
         runStep("GTTechnologyRecipes", gregtech.content.recipe.generated.GTTechnologyRecipes::register);
         gregtech.engine.material.ItemMaterialRegistry.validateExplicitSnapshot();
         gregtech.engine.recipe.RecipeDiagnostics.report();

@@ -74,36 +74,6 @@
     "width": 16,
     "height": 16
   },
-  "overlay/bumblelyzer_variant_a": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumblelyzer_variant_a.png",
-    "width": 16,
-    "height": 16
-  },
-  "overlay/bumblelyzer_variant_b": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumblelyzer_variant_b.png",
-    "width": 16,
-    "height": 16
-  },
-  "overlay/bumblelyzer_variant_c": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumblelyzer_variant_c.png",
-    "width": 16,
-    "height": 16
-  },
-  "overlay/bumblelyzer_variant_d": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumblelyzer_variant_d.png",
-    "width": 16,
-    "height": 16
-  },
-  "overlay/bumbliary_variant_a": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumbliary_variant_a.png",
-    "width": 16,
-    "height": 16
-  },
-  "overlay/bumbliary_variant_b": {
-    "texture": "gt6ce:textures/gui/components/overlay/bumbliary_variant_b.png",
-    "width": 16,
-    "height": 16
-  },
   "overlay/canner_variant_a": {
     "texture": "gt6ce:textures/gui/components/overlay/canner_variant_a.png",
     "width": 16,
@@ -519,8 +489,8 @@
     "width": 40,
     "height": 18
   },
-  "progress_bar/progress_bar_bumblelyzer": {
-    "texture": "gt6ce:textures/gui/components/progress_bar/progress_bar_bumblelyzer.png",
+  "progress_bar/progress_bar_plantalyzer": {
+    "texture": "gt6ce:textures/gui/components/progress_bar/progress_bar_plantalyzer.png",
     "width": 40,
     "height": 18
   },
@@ -714,16 +684,6 @@
     "width": 40,
     "height": 18
   },
-  "slot/bee": {
-    "texture": "gt6ce:textures/gui/components/slot/bee.png",
-    "width": 18,
-    "height": 18
-  },
-  "slot/bee_dark": {
-    "texture": "gt6ce:textures/gui/components/slot/bee_dark.png",
-    "width": 18,
-    "height": 18
-  },
   "slot/fluid": {
     "texture": "gt6ce:textures/gui/components/slot/fluid.png",
     "width": 18,
@@ -762,11 +722,6 @@
   "special/bath_item_grid": {
     "texture": "gt6ce:textures/gui/components/special/bath_item_grid.png",
     "width": 54,
-    "height": 36
-  },
-  "special/bumbliary_controller_slots": {
-    "texture": "gt6ce:textures/gui/components/special/bumbliary_controller_slots.png",
-    "width": 18,
     "height": 36
   },
   "special/burn_mixer_fluid_grid": {
