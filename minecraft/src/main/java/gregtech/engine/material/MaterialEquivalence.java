@@ -1,9 +1,9 @@
 package gregtech.engine.material;
 
 import gregtech.api.material.*;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.engine.stack.StackData;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

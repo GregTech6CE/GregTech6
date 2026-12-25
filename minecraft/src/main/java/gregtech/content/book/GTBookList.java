@@ -1,7 +1,7 @@
 package gregtech.content.book;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.platform.Mc;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;

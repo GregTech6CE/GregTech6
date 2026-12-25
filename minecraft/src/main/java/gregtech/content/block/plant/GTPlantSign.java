@@ -15,7 +15,7 @@ public final class GTPlantSign {
     private GTPlantSign() {}
 
     public static boolean isPlant(Block block) {
-        return block instanceof BushBlock || gregtech.content.block.PlantSustain.isVanillaOrLoaderPlant(block);
+        return block instanceof BushBlock || gregtech.bridge.block.PlantSustain.isVanillaOrLoaderPlant(block);
     }
 
     public static boolean isPlant(BlockState state) {

@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.book.GTBookList;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
@@ -86,7 +86,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         for (int face = 0; face < 2; face++) {
             var id = face == 0 ? frontLoot : backLoot;
             if (id == null) continue;
-            var table = gregtech.engine.stack.LootCompat.getLootTable(server.getServer(), id);
+            var table = gregtech.bridge.stack.LootCompat.getLootTable(server.getServer(), id);
             if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) continue;
             var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
                     .withParameter(
@@ -170,7 +170,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
+        gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
         frontLoot = tag.contains("gt.dungeonloot.front")
                 ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot.front"))
                 : null;
@@ -184,7 +184,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         if (frontLoot != null) tag.putString("gt.dungeonloot.front", frontLoot.toString());
         if (backLoot != null) tag.putString("gt.dungeonloot.back", backLoot.toString());
         tag.putLong("gt.shelf.loot.seed", lootSeed);

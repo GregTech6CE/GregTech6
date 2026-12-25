@@ -1,8 +1,8 @@
 package gregtech.content.world;
 
+import gregtech.bridge.stack.GTSavedData;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.GTSavedData;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +49,7 @@ public class GarbageData extends GTSavedData {
     public static GarbageData get(Level level) {
         MinecraftServer server = level.getServer();
         if (server == null) throw new IllegalStateException("GarbageData requested on the client");
-        return gregtech.engine.stack.NbtCompat.computeSavedData(
+        return gregtech.bridge.stack.NbtCompat.computeSavedData(
                 server.overworld().getDataStorage(), GarbageData::new, GarbageData::load, NAME);
     }
 
@@ -174,13 +174,13 @@ public class GarbageData extends GTSavedData {
             // oldest ones, which are exactly the ones the container shows and drains.
             if (data.items.size() >= MAX_ENTRIES) break;
             CompoundTag compound = (CompoundTag) savedTag;
-            ItemStack template = gregtech.engine.stack.NbtCompat.readItem(compound.getCompound("Item"), lookup);
+            ItemStack template = gregtech.bridge.stack.NbtCompat.readItem(compound.getCompound("Item"), lookup);
             long count = compound.getLong("Count");
             if (!template.isEmpty() && count > 0) data.items.add(new Entry(template, count));
         }
         for (Tag savedTag : tag.getList("Fluids", Tag.TAG_COMPOUND)) {
             if (data.fluids.size() >= MAX_ENTRIES) break;
-            FluidAmount storedFluid = gregtech.engine.stack.NbtCompat.readFluid((CompoundTag) savedTag, lookup);
+            FluidAmount storedFluid = gregtech.bridge.stack.NbtCompat.readFluid((CompoundTag) savedTag, lookup);
             if (!storedFluid.isEmpty()) data.fluids.add(storedFluid);
         }
         return data;
@@ -193,14 +193,14 @@ public class GarbageData extends GTSavedData {
         for (Entry entry : items) {
             CompoundTag compound = new CompoundTag();
             // Keep the pool count separately; the saved item template represents one item
-            compound.put("Item", gregtech.engine.stack.NbtCompat.saveItem(entry.template, lookup));
+            compound.put("Item", gregtech.bridge.stack.NbtCompat.saveItem(entry.template, lookup));
             compound.putLong("Count", entry.count);
             itemList.add(compound);
         }
         tag.put("Items", itemList);
         ListTag fluidList = new ListTag();
         for (FluidAmount storedFluid : fluids)
-            fluidList.add(gregtech.engine.stack.NbtCompat.saveFluid(storedFluid, lookup));
+            fluidList.add(gregtech.bridge.stack.NbtCompat.saveFluid(storedFluid, lookup));
         tag.put("Fluids", fluidList);
         return tag;
     }

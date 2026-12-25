@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
@@ -121,7 +121,7 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
                 instanceof LargeGasTurbineControllerBlockEntity machine) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     machine,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             machine, builder.getLevel().registryAccess()));
             data.remove("gt.ru");
             data.remove("gt.fuel");
@@ -130,7 +130,7 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
             data.remove("gt.rotor_active");
             data.remove("gt.tank");
             for (int i = 0; i < 3; i++) data.remove("gt.exhaust" + i);
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return java.util.List.of(stack);
     }

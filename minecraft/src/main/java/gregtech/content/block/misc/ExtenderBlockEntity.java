@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.NbtCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;

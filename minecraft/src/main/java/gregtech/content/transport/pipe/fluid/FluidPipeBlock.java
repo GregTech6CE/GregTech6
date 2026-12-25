@@ -1,6 +1,6 @@
 package gregtech.content.transport.pipe.fluid;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.GTWaterloggable;

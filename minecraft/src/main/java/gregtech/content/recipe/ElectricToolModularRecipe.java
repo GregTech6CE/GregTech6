@@ -1,13 +1,16 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
+import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.ElectricToolAssembly;
-import gregtech.engine.stack.EnchantmentCompat;
 import gregtech.engine.tool.GTToolEnchantments;
-import gregtech.platform.Mc;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;

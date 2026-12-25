@@ -4,13 +4,13 @@ import static gregtech.api.material.GTValues.*;
 
 import gregtech.api.material.*;
 import gregtech.bootstrap.InitializationStep;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.data.*;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
-import gregtech.platform.Mc;
 import gregtech.util.OM;
 import java.util.Collections;
 import java.util.IdentityHashMap;

@@ -1,10 +1,10 @@
 package gregtech.content.block.misc;
 
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;

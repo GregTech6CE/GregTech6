@@ -19,8 +19,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.*;
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import net.minecraft.core.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.*;

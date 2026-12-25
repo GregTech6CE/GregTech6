@@ -1,7 +1,7 @@
 package gregtech.content.block.plant;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.BushBlockEntity;
 import gregtech.content.plant.GTBerryBushes;
 import gregtech.engine.GTWaterloggable;
@@ -196,7 +196,7 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
     }
 
     private static String packedBerry(ItemStack stack) {
-        return gregtech.engine.stack.BlockEntityData.readOrEmpty(stack).getString("berry");
+        return gregtech.bridge.stack.BlockEntityData.readOrEmpty(stack).getString("berry");
     }
 
     @Override
@@ -214,7 +214,7 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
                 var data = new CompoundTag();
                 data.putString("berry", bush.berryId());
                 var stack = new ItemStack(this);
-                gregtech.engine.stack.BlockEntityData.write(stack, data, bush.getType());
+                gregtech.bridge.stack.BlockEntityData.write(stack, data, bush.getType());
                 return stack;
             }
         }
@@ -240,7 +240,7 @@ public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
             if (level.getBlockEntity(pos) instanceof BushBlockEntity bush) bush.refreshSupport();
             return;
         }
-        CompoundTag data = gregtech.engine.stack.BlockEntityData.read(stack);
+        CompoundTag data = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (data == null || !data.contains("berry", Tag.TAG_STRING)) return;
         String berryId = data.getString("berry");
         if (gregtech.content.registry.GTBushes.byBerry(berryId) == null) return;

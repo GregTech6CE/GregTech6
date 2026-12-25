@@ -127,6 +127,6 @@ public final class ToolInteractions {
     }
 
     private static void changed(Level level, BlockPos pos) {
-        gregtech.platform.Mc.invalidateCapabilities(level, pos);
+        gregtech.bridge.platform.Mc.invalidateCapabilities(level, pos);
     }
 }

@@ -1,8 +1,8 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.LoaderHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;

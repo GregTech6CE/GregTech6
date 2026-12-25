@@ -1,6 +1,6 @@
 package gregtech.content.tool;
 
-import gregtech.platform.LoaderHooks;
+import gregtech.bridge.platform.LoaderHooks;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -71,7 +71,7 @@ public final class DynamiteExplosion extends Explosion {
         world.playSound(
                 null,
                 center,
-                gregtech.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE),
+                gregtech.bridge.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE),
                 SoundSource.BLOCKS,
                 4,
                 (1 + (world.random.nextFloat() - world.random.nextFloat()) * .2f) * .7f);
@@ -79,7 +79,7 @@ public final class DynamiteExplosion extends Explosion {
             world.sendParticles(
                     ParticleTypes.EXPLOSION, center.getX() + .5, center.getY() + .5, center.getZ() + .5, 1, 0, 0, 0, 0);
         ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
-        gregtech.engine.stack.EnchantmentCompat.enchantFortune(tool, fortune, world);
+        gregtech.bridge.stack.EnchantmentCompat.enchantFortune(tool, fortune, world);
         // Snapshot the positions: chain explosions can change the world while callbacks run.
         for (var pos : new ArrayList<>(getToBlow())) {
             var state = world.getBlockState(pos);

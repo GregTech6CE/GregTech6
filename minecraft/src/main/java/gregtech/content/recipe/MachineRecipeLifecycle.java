@@ -1,6 +1,6 @@
 package gregtech.content.recipe;
 
-import gregtech.platform.LoaderHooks;
+import gregtech.bridge.platform.LoaderHooks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.PlayerList;
 

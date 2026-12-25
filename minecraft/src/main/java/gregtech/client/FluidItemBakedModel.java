@@ -1,6 +1,8 @@
 package gregtech.client;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.util.BoundedCache;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +62,7 @@ public final class FluidItemBakedModel extends GTBakedModel {
     }
 
     /** Remap UV0 from oldSprite atlas coords to fluidSprite atlas coords. */
-    static void remapUv(int[] verts, TextureAtlasSprite from, TextureAtlasSprite to) {
+    public static void remapUv(int[] verts, TextureAtlasSprite from, TextureAtlasSprite to) {
         float u0 = from.getU0(), u1 = from.getU1(), v0 = from.getV0(), v1 = from.getV1();
         float du = u1 - u0, dv = v1 - v0;
         float tu0 = to.getU0(), tu1 = to.getU1(), tv0 = to.getV0(), tv1 = to.getV1();

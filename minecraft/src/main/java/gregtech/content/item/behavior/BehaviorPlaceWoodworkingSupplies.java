@@ -1,6 +1,6 @@
 package gregtech.content.item.behavior;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.*;
 import net.minecraft.world.InteractionResult;

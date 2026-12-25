@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.wood.WoodSpecies;
 import gregtech.content.recipe.WoodCraftingRow.IngredientSpec;
 import gregtech.content.recipe.WoodCraftingRow.Item;
@@ -16,7 +17,6 @@ import gregtech.content.registry.GTWoods;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -17,7 +17,7 @@ import gregtech.content.registry.RegisteredBlock;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.resource.BuiltInPackResources;
+import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.engine.resource.VirtualBlockstateCatalog;
 import gregtech.engine.resource.VirtualModelCatalog;

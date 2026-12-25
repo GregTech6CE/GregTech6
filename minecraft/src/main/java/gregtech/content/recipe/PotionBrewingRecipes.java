@@ -1,10 +1,10 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

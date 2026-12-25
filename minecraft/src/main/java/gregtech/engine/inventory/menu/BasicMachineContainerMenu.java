@@ -1,10 +1,10 @@
 package gregtech.engine.inventory.menu;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.recipe.RecipeMap;

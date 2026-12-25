@@ -1,13 +1,14 @@
 package gregtech.content.recipe;
 
 import com.mojang.serialization.Codec;
+import gregtech.bridge.recipe.GTCustomIngredient;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.GTFluidHandler;
-import gregtech.engine.stack.StackCompat;
 import java.util.Objects;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;

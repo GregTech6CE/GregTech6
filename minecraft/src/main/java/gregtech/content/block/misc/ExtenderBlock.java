@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;

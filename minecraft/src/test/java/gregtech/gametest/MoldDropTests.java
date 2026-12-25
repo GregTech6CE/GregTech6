@@ -15,7 +15,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

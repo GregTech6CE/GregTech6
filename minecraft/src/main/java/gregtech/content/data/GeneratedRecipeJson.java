@@ -2,7 +2,7 @@ package gregtech.content.data;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;

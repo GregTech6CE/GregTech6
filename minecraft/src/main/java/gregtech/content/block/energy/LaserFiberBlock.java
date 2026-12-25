@@ -1,7 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.api.addon.platform.EnergyBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;

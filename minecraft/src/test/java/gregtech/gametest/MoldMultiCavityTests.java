@@ -13,7 +13,7 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.machine.crucible.MoldShapes;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

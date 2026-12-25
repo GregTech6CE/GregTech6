@@ -1,11 +1,11 @@
 package gregtech.mixin;
 
+import gregtech.bridge.fluid.FluidAdapters;
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ForgeCoverCapabilityCache;
 import gregtech.content.cover.PanelCoverHost;
-import gregtech.engine.fluid.FluidAdapters;
-import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.Capability;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = gregtech.content.blockentity.GTBlockEntity.class, remap = false)
+@Mixin(value = gregtech.bridge.blockentity.GTBlockEntity.class, remap = false)
 public abstract class ComponentCoverCapabilitiesMixin {
     @Unique
     private ForgeCoverCapabilityCache gregtech$coverCapabilityCache;

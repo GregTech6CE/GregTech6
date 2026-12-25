@@ -1,12 +1,12 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.CapabilityRelayBlockEntity;
 import gregtech.content.logistics.LogisticsItemFilter;
 import gregtech.content.logistics.LogisticsSemiFilteredItem;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidDisplayBinding;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;

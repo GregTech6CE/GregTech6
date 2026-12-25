@@ -1,9 +1,12 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.ModelValues;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.tool.PortableContainerShapes;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.ModelValues;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

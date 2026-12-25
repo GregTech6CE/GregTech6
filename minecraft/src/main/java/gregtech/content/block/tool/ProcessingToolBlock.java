@@ -1,6 +1,6 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import net.minecraft.core.*;
 import net.minecraft.world.*;

@@ -1,8 +1,10 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.engine.machine.crucible.MoldShapes;
-import gregtech.platform.ModelValues;
 import java.util.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.model.*;

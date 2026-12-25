@@ -1,9 +1,9 @@
 package gregtech.content.cover;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.world.*;

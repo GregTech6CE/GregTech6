@@ -28,7 +28,7 @@ import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.engine.transport.PlacementClickContext;
-import gregtech.platform.ModelValues;
+import gregtech.bridge.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

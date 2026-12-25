@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.BatteryCellRecipeRows.Fill;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.Recipe;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

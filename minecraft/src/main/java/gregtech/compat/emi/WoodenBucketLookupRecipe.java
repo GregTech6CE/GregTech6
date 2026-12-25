@@ -34,7 +34,7 @@ final class WoodenBucketLookupRecipe implements EmiRecipe {
     static void register(EmiRegistry registry) {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level == null) return;
-        for (var entry : gregtech.content.recipe.RecipeLookupCompat.entries(registry.getRecipeManager())) {
+        for (var entry : gregtech.bridge.recipe.RecipeLookupCompat.entries(registry.getRecipeManager())) {
             var nativeRecipe = entry.recipe();
             if (!(nativeRecipe instanceof CraftingRecipe crafting)) continue;
             var output = crafting.getResultItem(level.registryAccess());

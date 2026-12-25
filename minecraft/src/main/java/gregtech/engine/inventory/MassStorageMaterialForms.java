@@ -2,6 +2,7 @@ package gregtech.engine.inventory;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.data.MaterialPrefix;
@@ -9,7 +10,6 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.stack.StackData;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;

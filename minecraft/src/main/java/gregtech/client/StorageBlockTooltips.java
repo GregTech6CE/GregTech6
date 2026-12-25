@@ -21,9 +21,9 @@ public final class StorageBlockTooltips {
                 stack,
                 data == null
                         ? ItemStack.EMPTY
-                        : gregtech.engine.stack.NbtCompat.readItem(
+                        : gregtech.bridge.stack.NbtCompat.readItem(
                                 data.getCompound("gt.template"),
-                                gregtech.engine.stack.RegistryContext.orCurrent(lookup)),
+                                gregtech.bridge.stack.RegistryContext.orCurrent(lookup)),
                 lines);
     }
 

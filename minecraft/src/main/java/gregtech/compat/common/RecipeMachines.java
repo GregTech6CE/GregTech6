@@ -1,5 +1,6 @@
 package gregtech.compat.common;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.FuelGeneratorRegistration;
 import gregtech.content.registry.GTBasicMachines;
@@ -7,7 +8,6 @@ import gregtech.content.registry.GTBurningBoxes;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.content.tool.OpenVesselRules;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import net.minecraft.world.item.ItemStack;
 

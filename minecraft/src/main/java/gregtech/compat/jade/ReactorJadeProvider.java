@@ -1,7 +1,7 @@
 package gregtech.compat.jade;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
-import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

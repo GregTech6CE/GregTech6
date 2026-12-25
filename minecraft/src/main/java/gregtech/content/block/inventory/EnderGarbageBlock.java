@@ -1,7 +1,7 @@
 package gregtech.content.block.inventory;
 
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.EnderGarbageBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;

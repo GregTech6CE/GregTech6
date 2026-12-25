@@ -1,6 +1,6 @@
 package gregtech.client.gui;
 
-import gregtech.client.ClientFluidVisuals;
+import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;

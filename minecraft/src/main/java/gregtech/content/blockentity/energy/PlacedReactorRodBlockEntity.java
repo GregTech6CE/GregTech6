@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -25,21 +25,21 @@ public final class PlacedReactorRodBlockEntity extends GTBlockEntity {
         if (stack.isEmpty() || stack.getItem() != getBlockState().getBlock().asItem()) return;
         stored = stack.copyWithCount(1);
         // BlockEntityTag is not needed inside our stack and must not grow recursively.
-        gregtech.engine.stack.BlockEntityData.remove(stored);
+        gregtech.bridge.stack.BlockEntityData.remove(stored);
         setChanged();
     }
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("Rod", gregtech.engine.stack.NbtCompat.saveItem(rod(), lookup));
+        tag.put("Rod", gregtech.bridge.stack.NbtCompat.saveItem(rod(), lookup));
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         stored = ItemStack.EMPTY;
-        setRod(gregtech.engine.stack.NbtCompat.readItem(tag.getCompound("Rod"), lookup));
+        setRod(gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound("Rod"), lookup));
     }
 
     @Override

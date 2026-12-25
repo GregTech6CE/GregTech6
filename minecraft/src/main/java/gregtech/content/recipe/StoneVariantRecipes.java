@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.MachineRecipeMaps;
@@ -10,7 +11,6 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

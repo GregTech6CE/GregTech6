@@ -1,7 +1,11 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.LoaderHooks;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
@@ -10,10 +14,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.LoaderHooks;
-import gregtech.platform.Mc;
 import java.util.*;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
@@ -511,7 +511,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("Inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putInt("Modes", modes());
         saveRefunds(tag, lookup);
     }
@@ -523,7 +523,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         try {
             var data = tag.getCompound("Inventory").copy();
             data.putInt("Size", SIZE);
-            gregtech.engine.stack.HandlerNbt.load(inventory, data, lookup);
+            gregtech.bridge.stack.HandlerNbt.load(inventory, data, lookup);
             inventory.setStackInSlot(31, ItemStack.EMPTY);
             inventory.setStackInSlot(32, ItemStack.EMPTY);
         } finally {

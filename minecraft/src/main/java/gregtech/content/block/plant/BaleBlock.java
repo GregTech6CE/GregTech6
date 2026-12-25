@@ -1,6 +1,6 @@
 package gregtech.content.block.plant;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;

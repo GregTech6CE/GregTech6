@@ -1,8 +1,8 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.behavior.ItemBehaviors.Consumable;
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;

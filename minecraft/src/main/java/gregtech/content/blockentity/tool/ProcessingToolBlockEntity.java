@@ -1,12 +1,13 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.ProcessingToolBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OpenVesselRules;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -15,7 +16,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.recipe.*;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -487,11 +487,11 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("gt.items", gregtech.engine.stack.HandlerNbt.save(items, lookup));
+        tag.put("gt.items", gregtech.bridge.stack.HandlerNbt.save(items, lookup));
         var list = new ListTag();
         for (var tank : allTanks()) {
             var data = new CompoundTag();
-            gregtech.engine.stack.NbtCompat.writeTank(tank, data, lookup);
+            gregtech.bridge.stack.NbtCompat.writeTank(tank, data, lookup);
             list.add(data);
         }
         tag.put("gt.tanks", list);
@@ -507,11 +507,11 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        if (tag.contains("gt.items")) gregtech.engine.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
+        if (tag.contains("gt.items")) gregtech.bridge.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
         var list = tag.getList("gt.tanks", 10);
         var tanks = allTanks();
         for (int i = 0; i < tanks.size() && i < list.size(); i++)
-            gregtech.engine.stack.NbtCompat.readTank(tanks.get(i), restoredTank(list.getCompound(i), i), lookup);
+            gregtech.bridge.stack.NbtCompat.readTank(tanks.get(i), restoredTank(list.getCompound(i), i), lookup);
     }
 
     @Override

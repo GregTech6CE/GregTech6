@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.Block;

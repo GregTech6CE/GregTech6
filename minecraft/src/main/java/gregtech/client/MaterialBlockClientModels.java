@@ -2,6 +2,7 @@ package gregtech.client;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.mod.GregTechIdentity;

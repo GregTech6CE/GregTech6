@@ -129,7 +129,7 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity
             level.setBlock(worldPosition, state.setValue(HeatExchangerBlock.ACTIVE, history != 0), 3);
         BlockPos front = worldPosition.relative(state.getValue(HeatExchangerBlock.FACING));
         if (!cold.isEmpty() && level.hasChunkAt(front)) {
-            var target = gregtech.engine.capability.BlockCapabilities.fluidHandler(
+            var target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(
                     level, front, state.getValue(HeatExchangerBlock.FACING).getOpposite());
             if (target != null) cold.drain(target.fill(cold.getFluid(), FluidAction.EXECUTE), FluidAction.EXECUTE);
         }

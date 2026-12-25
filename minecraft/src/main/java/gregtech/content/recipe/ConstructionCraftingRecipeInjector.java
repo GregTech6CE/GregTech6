@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTConstructionVariants;
 import gregtech.content.registry.GTItems;
@@ -7,7 +8,6 @@ import gregtech.content.registry.GTToolItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -1,9 +1,10 @@
 package gregtech.content.blockentity;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.plant.BushBlock;
 import gregtech.content.plant.GTBerryBushes;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

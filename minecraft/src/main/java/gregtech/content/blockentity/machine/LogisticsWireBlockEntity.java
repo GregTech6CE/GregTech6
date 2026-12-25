@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.content.registry.GTBlockEntities;

@@ -1,8 +1,9 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.GearboxBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTGearboxes;
@@ -10,7 +11,6 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.GearboxSpec;
 import gregtech.engine.energy.IEnergyBlock;
-import gregtech.platform.ModelValues;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;

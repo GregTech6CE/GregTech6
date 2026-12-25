@@ -87,11 +87,11 @@ public class WoodLeavesBlock extends LeavesBlock {
         // and Fortune do not change it either.
         if (gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.BRANCH_CUTTER))
             return java.util.List.of(sapling());
-        if (gregtech.platform.Mc.canShearsHarvest(tool)
+        if (gregtech.bridge.platform.Mc.canShearsHarvest(tool)
                 || gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.SCISSORS)
-                || gregtech.engine.stack.EnchantmentCompat.silkTouch(tool, builder.getLevel()) > 0)
+                || gregtech.bridge.stack.EnchantmentCompat.silkTouch(tool, builder.getLevel()) > 0)
             return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
-        int fortune = gregtech.engine.stack.EnchantmentCompat.fortune(tool, builder.getLevel());
+        int fortune = gregtech.bridge.stack.EnchantmentCompat.fortune(tool, builder.getLevel());
         int chance = fortune <= 0 ? 50 : fortune >= 4 ? 5 : Math.max(5, 50 - (5 << fortune));
         var random = builder.getLevel().random;
         if (random.nextInt(chance) == 0) return java.util.List.of(sapling());

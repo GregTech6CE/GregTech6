@@ -1,8 +1,8 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.DynamiteBlockEntity;
 import gregtech.content.item.behavior.RemoteActivatable;
 import gregtech.content.tool.DynamiteExplosion;
@@ -37,7 +37,7 @@ public class DynamiteBlock extends GTDirectionalBlock
                 && charge.onIgnite(level, pos, hit.getDirection(), player, held, player.isShiftKeyDown(), 0, 0, 0) > 0
                 && !player.isCreative()) {
             if (held.is(Items.FIRE_CHARGE)) held.shrink(1);
-            else gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
+            else gregtech.bridge.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

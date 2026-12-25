@@ -9,6 +9,8 @@ import gregtech.api.addon.recipe.MachineRecipeDocument;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.addon.recipe.MachineRecipeFields;
 import gregtech.api.addon.recipe.MachineRecipeRemovalDocument;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

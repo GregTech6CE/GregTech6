@@ -18,8 +18,8 @@
  */
 package gregtech.content.item;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.registry.GTToolItems;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.*;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.*;

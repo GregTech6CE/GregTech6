@@ -1,7 +1,7 @@
 package gregtech.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import gregtech.client.VertexCompat;
+import gregtech.bridge.client.VertexCompat;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;

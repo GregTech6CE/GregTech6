@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
+import gregtech.bridge.block.GTBlock;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;

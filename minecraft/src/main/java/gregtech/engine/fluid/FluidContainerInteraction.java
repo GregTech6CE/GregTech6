@@ -1,7 +1,8 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.FluidDisplayItemLike;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;

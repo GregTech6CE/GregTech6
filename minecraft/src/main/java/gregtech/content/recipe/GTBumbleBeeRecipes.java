@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.bumble.BumbleBeeType;
 import gregtech.content.bumble.GTBumbleSpecies;
 import gregtech.content.data.MachineRecipeMaps;
@@ -12,7 +13,6 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackData;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;

@@ -1,9 +1,11 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.stone.StoneType;
-import gregtech.platform.ModelValues;
 import gregtech.util.BoundedCache;
 import java.util.ArrayList;
 import java.util.HashMap;

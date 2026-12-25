@@ -1,9 +1,10 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.food.BottleFillingRows;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.NonNullList;

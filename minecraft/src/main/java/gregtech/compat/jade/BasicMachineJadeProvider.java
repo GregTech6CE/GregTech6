@@ -1,11 +1,11 @@
 package gregtech.compat.jade;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.NbtCompat;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;

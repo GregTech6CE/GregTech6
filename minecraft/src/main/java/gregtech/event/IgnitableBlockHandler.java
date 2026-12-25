@@ -1,7 +1,7 @@
 package gregtech.event;
 
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.item.behavior.ItemBehaviors;
-import gregtech.engine.tool.ToolDamage;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;

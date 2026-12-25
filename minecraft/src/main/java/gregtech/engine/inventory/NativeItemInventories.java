@@ -1,6 +1,6 @@
 package gregtech.engine.inventory;
 
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;

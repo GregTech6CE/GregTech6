@@ -1,10 +1,10 @@
 package gregtech.content.data;
 
 import com.google.gson.Gson;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
-import gregtech.platform.Mc;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

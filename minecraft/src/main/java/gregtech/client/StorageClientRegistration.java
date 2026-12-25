@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.client.gui.AdvancedCraftingScreen;
 import gregtech.client.gui.DataSwitchScreen;
 import gregtech.client.gui.FilterScreen;
@@ -16,7 +17,6 @@ import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.registry.GTMetalChests;
 import gregtech.content.registry.GTSafes;
 import gregtech.content.registry.GTStorageContainers;
-import gregtech.platform.Mc;
 import java.util.stream.Stream;
 import net.minecraft.world.level.ItemLike;
 

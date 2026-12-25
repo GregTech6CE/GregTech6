@@ -3,6 +3,7 @@ package gregtech.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.client.VertexCompat;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.engine.machine.CrucibleSpec;

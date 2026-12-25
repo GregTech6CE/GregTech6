@@ -1,9 +1,10 @@
 package gregtech.client;
 
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.engine.machine.OrthogonalMachineModels;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;

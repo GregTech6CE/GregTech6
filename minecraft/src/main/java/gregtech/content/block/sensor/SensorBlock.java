@@ -1,8 +1,8 @@
 package gregtech.content.block.sensor;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.sensor.SensorBlockEntity;
 import java.util.List;
 import javax.annotation.Nullable;

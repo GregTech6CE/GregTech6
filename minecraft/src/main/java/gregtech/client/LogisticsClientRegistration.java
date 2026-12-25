@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.AddonPipeRegistration;
@@ -9,7 +10,6 @@ import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.GTItemPipes;
 import gregtech.content.registry.GTRelaysFilters;
 import gregtech.content.registry.GTTanks;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;

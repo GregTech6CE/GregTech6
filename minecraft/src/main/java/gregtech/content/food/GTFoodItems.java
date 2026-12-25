@@ -1,7 +1,7 @@
 package gregtech.content.food;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.generated.GTFoodItemsGen;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -165,7 +165,7 @@ public final class GTFoodItems {
             return null;
         }
         Food food = entry.food();
-        return gregtech.platform.Mc.foodProperties(food.level(), food.saturation(), food.alwaysEdible());
+        return gregtech.bridge.platform.Mc.foodProperties(food.level(), food.saturation(), food.alwaysEdible());
     }
 
     /** Item properties for a GT6 food item id: the port's usual stack size plus GT6's food values. */

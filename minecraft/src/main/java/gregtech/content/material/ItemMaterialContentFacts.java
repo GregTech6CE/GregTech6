@@ -1,5 +1,7 @@
 package gregtech.content.material;
 
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.block.inventory.MetalChestBlock;
@@ -7,8 +9,6 @@ import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.engine.material.ItemMaterialRuntimeFacts;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
 import java.util.Set;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -22,10 +22,10 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
     @Override
     public boolean hasStoredContents(ItemStack stack) {
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof LootChestBlock) {
-            var loot = gregtech.engine.stack.BlockEntityData.read(stack);
+            var loot = gregtech.bridge.stack.BlockEntityData.read(stack);
             if (loot == null || !loot.getBoolean("GTLootGenerated")) return true;
         }
-        var blockData = gregtech.engine.stack.BlockEntityData.read(stack);
+        var blockData = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (blockData != null && hasStoredBlockEntityData(stack, blockData)) return true;
         var tag = StackData.read(stack);
         if (tag != null && (tag.contains("Items") || tag.contains("EntityTag") || tag.contains("ChargedProjectiles")))

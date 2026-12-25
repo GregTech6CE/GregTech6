@@ -1,6 +1,6 @@
 package gregtech.client;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.platform.ModelValues;
 
 /** {@link gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity} → baked hull model. */
 public final class CrucibleModelData {

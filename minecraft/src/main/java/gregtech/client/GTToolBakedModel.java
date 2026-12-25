@@ -1,11 +1,12 @@
 package gregtech.client;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;

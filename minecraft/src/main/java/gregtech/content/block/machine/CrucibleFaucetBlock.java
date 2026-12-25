@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;

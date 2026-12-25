@@ -1,5 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
 import gregtech.content.block.misc.SpikeBlock;
 import gregtech.content.item.SpikeBlockItem;
 import net.minecraft.core.RegistryAccess;

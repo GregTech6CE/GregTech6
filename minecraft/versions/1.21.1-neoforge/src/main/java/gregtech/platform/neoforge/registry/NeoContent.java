@@ -2,12 +2,12 @@ package gregtech.platform.neoforge.registry;
 
 import gregtech.GregTechConfig;
 import gregtech.bootstrap.PlatformBootstrap;
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.ModBus;
 import gregtech.content.recipe.NeoRecipeSerializers;
 import gregtech.content.registry.*;
 import gregtech.network.MachinePayloads;
 import gregtech.network.PacketTransport;
-import gregtech.platform.ModBus;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;

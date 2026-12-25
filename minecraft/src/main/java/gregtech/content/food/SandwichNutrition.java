@@ -30,7 +30,7 @@ public final class SandwichNutrition {
         var drink = drink(stack);
         if (drink != null) return Math.max(1, drink.foodLevel());
         var properties = stack.getFoodProperties(null);
-        return properties == null ? 1 : Math.max(1, gregtech.platform.Mc.foodNutrition(properties));
+        return properties == null ? 1 : Math.max(1, gregtech.bridge.platform.Mc.foodNutrition(properties));
     }
 
     public static float saturation(ItemStack stack) {
@@ -41,7 +41,7 @@ public final class SandwichNutrition {
         var drink = drink(stack);
         if (drink != null) return drink.saturation();
         var properties = stack.getFoodProperties(null);
-        return properties == null ? 0 : gregtech.platform.Mc.foodSaturationModifier(properties);
+        return properties == null ? 0 : gregtech.bridge.platform.Mc.foodSaturationModifier(properties);
     }
     /** No hunger addition or empty containers here: those are already handled by the sandwich. */
     public static void apply(ItemStack stack, Player player) {
@@ -53,7 +53,7 @@ public final class SandwichNutrition {
         if (can != null && can.rebreathe() > 0) player.setAirSupply(player.getAirSupply() + can.rebreathe());
         if (item.equals("gt6ce:cure_all") || bottle != null && bottle.extinguish()) player.clearFire();
         if (item.equals("gt6ce:cure_all") || bottle != null && bottle.milk()) {
-            gregtech.engine.effect.MobEffectCompat.cureWithMilk(player);
+            gregtech.bridge.effect.MobEffectCompat.cureWithMilk(player);
         }
         for (var row : SandwichIngredientEffects.forItem(item)) {
             if (player.getRandom().nextInt(100) >= row.chance()) continue;
@@ -62,9 +62,9 @@ public final class SandwichNutrition {
             var id = net.minecraft.resources.ResourceLocation.tryParse(row.effect());
             // IE callbacks are optional, just as the original skips unregistered potion IDs.
             if (id == null) continue;
-            if (row.amplifier() < 0) gregtech.engine.effect.MobEffectCompat.remove(player, id);
+            if (row.amplifier() < 0) gregtech.bridge.effect.MobEffectCompat.remove(player, id);
             else
-                gregtech.engine.effect.MobEffectCompat.apply(
+                gregtech.bridge.effect.MobEffectCompat.apply(
                         player, id, row.duration(), row.amplifier(), row.ambient(), true);
         }
         if (bottle != null && bottle.explosive()) {

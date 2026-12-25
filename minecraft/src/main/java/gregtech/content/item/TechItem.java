@@ -1,5 +1,8 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.GTItem;
+import gregtech.bridge.item.TooltipItem;
+
 /** Pure technological item — carries a display name, no functionality. */
 public class TechItem extends GTItem implements gregtech.engine.recipe.RecipeCatalystLike, TooltipItem {
     private final String englishName;

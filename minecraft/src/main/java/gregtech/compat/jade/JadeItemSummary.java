@@ -1,6 +1,6 @@
 package gregtech.compat.jade;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;

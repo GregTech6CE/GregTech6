@@ -1,6 +1,9 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.ElectricToolAssembly;

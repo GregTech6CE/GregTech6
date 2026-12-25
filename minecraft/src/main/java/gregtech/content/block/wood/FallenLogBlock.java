@@ -1,13 +1,13 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

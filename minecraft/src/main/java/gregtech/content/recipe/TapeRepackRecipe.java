@@ -1,8 +1,11 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.behavior.BehaviorDuctTape;
 import gregtech.content.item.behavior.ItemBehaviors.Consumable;
-import gregtech.engine.stack.StackData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;

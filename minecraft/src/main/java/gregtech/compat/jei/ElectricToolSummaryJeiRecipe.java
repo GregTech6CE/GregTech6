@@ -1,8 +1,8 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.item.ChemicalBatteryItem;
-import gregtech.content.recipe.CraftingGridView;
-import gregtech.content.recipe.GTCustomCraftingRecipe;
 import gregtech.content.tool.ElectricToolAssembly;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;

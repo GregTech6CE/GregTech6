@@ -2,6 +2,8 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.stack.EmiStack;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.FluidDisplayItemLike;
@@ -9,8 +11,6 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
 import java.util.HashSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

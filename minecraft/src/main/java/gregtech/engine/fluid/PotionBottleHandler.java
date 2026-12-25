@@ -1,5 +1,6 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.fluid.VanillaPotionBottling;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;

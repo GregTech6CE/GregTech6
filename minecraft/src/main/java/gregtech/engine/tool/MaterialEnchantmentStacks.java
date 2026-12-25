@@ -1,10 +1,10 @@
 package gregtech.engine.tool;
 
+import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.MaterialToolEnchantments;
 import gregtech.engine.material.MaterialFormItem;
-import gregtech.engine.stack.EnchantmentCompat;
-import gregtech.engine.stack.StackData;
 import java.util.LinkedHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;

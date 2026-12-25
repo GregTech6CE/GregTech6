@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.generated.ChemRecipeResolver;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
@@ -8,7 +9,6 @@ import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.chem.ChemFluid.NativeFluid;
 import gregtech.engine.recipe.chem.ChemIngredient;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -272,7 +272,7 @@ public final class GTMainRecipes {
             if (stack == null || stack.isEmpty()) throw new MissingContent(side + " " + spec.ingredient());
             if (spec.label() != null) {
                 Component name = Component.literal(spec.label());
-                gregtech.platform.Mc.setCustomName(stack, name);
+                gregtech.bridge.platform.Mc.setCustomName(stack, name);
             }
             stacks[index] = stack;
         }

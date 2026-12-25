@@ -77,7 +77,7 @@ public abstract class GTFacingMachineBlockEntity extends GTEnergyBlockEntity {
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("gt.inv"), lookup);
+        gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound("gt.inv"), lookup);
         if (tag.contains(GregTechConstants.NBT_EFFICIENCY)) {
             // spec is fixed per block; stored value ignored for now
         }
@@ -86,6 +86,6 @@ public abstract class GTFacingMachineBlockEntity extends GTEnergyBlockEntity {
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("gt.inv", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("gt.inv", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
     }
 }

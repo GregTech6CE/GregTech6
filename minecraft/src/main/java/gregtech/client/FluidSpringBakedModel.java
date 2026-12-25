@@ -1,7 +1,10 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
-import gregtech.platform.ModelValues;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

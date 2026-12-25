@@ -1,12 +1,12 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.engine.GTWaterloggable;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

@@ -1,8 +1,8 @@
 package gregtech.content.worldgen.dungeon;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.registry.GTFluids;
-import gregtech.platform.Mc;
 import net.minecraft.core.Direction;
 
 /** GT6 workshop 32716 drum, two 32730 taps and 32725 ceiling funnel. */

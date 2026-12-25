@@ -1,6 +1,6 @@
 package gregtech.content.item;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 
 /**
  * Original MultiItemFood 31001: edible even when full, zero nutrition, -50 radiation.

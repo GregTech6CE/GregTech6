@@ -3,10 +3,10 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.api.machine.*;
+import gregtech.bridge.item.TooltipItem;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.energy.EngineCatalog;
-import gregtech.content.item.TooltipItem;
 import gregtech.engine.machine.*;
 import java.util.*;
 import net.minecraft.world.item.BlockItem;

@@ -108,7 +108,7 @@ public final class RecipeDiagnostics {
             ItemStack stack = recipe.itemInputs[i];
             if (stack == null || stack.isEmpty()) continue;
             if (!recipe.exactItemInputs) stack = MaterialUnification.canonical(stack);
-            Object data = gregtech.engine.stack.StackData.dataKey(stack);
+            Object data = gregtech.bridge.stack.StackData.dataKey(stack);
             var key = new StackKey(
                     recipe.itemChoices(i) == null ? stack.getItem() : recipe.itemChoices(i),
                     data,

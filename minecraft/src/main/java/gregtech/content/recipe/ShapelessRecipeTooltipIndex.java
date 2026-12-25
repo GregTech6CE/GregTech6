@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;

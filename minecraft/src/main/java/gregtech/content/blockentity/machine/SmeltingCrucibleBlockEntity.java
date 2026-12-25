@@ -3,6 +3,8 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.platform.ModelValues;
+import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -15,10 +17,8 @@ import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.InitialSmelteryDefinitions;
 import gregtech.engine.machine.crucible.*;
-import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.ModelValues;
 import gregtech.util.GTEntityHelper;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -641,7 +641,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         }
         ItemStack expected = GTItems.getStack(MaterialPrefix.scrapGt, lightest.material, 1);
         return !expected.isEmpty()
-                && gregtech.engine.stack.StackCompat.sameItem(held, expected)
+                && gregtech.bridge.stack.StackCompat.sameItem(held, expected)
                 && held.getCount() < held.getMaxStackSize();
     }
 
@@ -770,7 +770,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     private static void giveScrapToPlayer(Player player, InteractionHand hand, ItemStack scrap) {
         ItemStack clicked = player.getItemInHand(hand);
         if (!clicked.isEmpty()) {
-            if (gregtech.engine.stack.StackCompat.sameItem(clicked, scrap)
+            if (gregtech.bridge.stack.StackCompat.sameItem(clicked, scrap)
                     && clicked.getCount() < clicked.getMaxStackSize()) {
                 clicked.grow(1);
                 return;
@@ -789,7 +789,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             player.setItemInHand(InteractionHand.MAIN_HAND, scrap);
             return;
         }
-        if (gregtech.engine.stack.StackCompat.sameItem(main, scrap) && main.getCount() < main.getMaxStackSize()) {
+        if (gregtech.bridge.stack.StackCompat.sameItem(main, scrap) && main.getCount() < main.getMaxStackSize()) {
             main.grow(1);
             return;
         }
@@ -808,7 +808,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             return;
         }
-        if (gregtech.engine.stack.StackCompat.sameItem(main, stack)
+        if (gregtech.bridge.stack.StackCompat.sameItem(main, stack)
                 && main.getCount() + stack.getCount() <= main.getMaxStackSize()) {
             main.grow(stack.getCount());
             player.setItemInHand(InteractionHand.MAIN_HAND, main);
@@ -867,7 +867,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             list.add(entry);
         }
         tag.put("gt.materials", list);
-        tag.put("gt.cache", gregtech.engine.stack.HandlerNbt.save(cache, lookup));
+        tag.put("gt.cache", gregtech.bridge.stack.HandlerNbt.save(cache, lookup));
     }
 
     @Override

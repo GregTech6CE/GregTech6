@@ -1,8 +1,8 @@
 package gregtech.content.worldgen;
 
-import gregtech.content.registry.DeferredRegistry;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;

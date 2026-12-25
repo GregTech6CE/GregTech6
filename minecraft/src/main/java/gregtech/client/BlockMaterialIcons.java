@@ -1,11 +1,11 @@
 package gregtech.client;
 
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.resource.VirtualAssetPackResources;
-import gregtech.platform.Mc;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;

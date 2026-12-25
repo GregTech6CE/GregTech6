@@ -1,10 +1,10 @@
 package gregtech.content.data;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.registry.GTBasicMachines;
-import gregtech.platform.Mc;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;

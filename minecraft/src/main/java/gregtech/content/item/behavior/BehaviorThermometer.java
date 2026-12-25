@@ -49,6 +49,6 @@ public final class BehaviorThermometer {
         var fluid = tank.fluidHandler().getFluidInTank(0);
         if (fluid.isEmpty()) return 293;
         var fluidEntry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
-        return fluidEntry == null ? gregtech.engine.fluid.FluidCompat.temperature(fluid) : fluidEntry.temperature();
+        return fluidEntry == null ? gregtech.bridge.fluid.FluidCompat.temperature(fluid) : fluidEntry.temperature();
     }
 }

@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.client.TankTooltips;
-import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSounds;
@@ -103,7 +103,7 @@ public class TankBlock extends Block implements EntityBlock, InteractableBlock {
                         net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
                 instanceof TankBlockEntity tank) {
             var data = tank.saveItemData(builder.getLevel().registryAccess());
-            gregtech.engine.stack.BlockEntityData.write(stack, data, tank.getType());
+            gregtech.bridge.stack.BlockEntityData.write(stack, data, tank.getType());
         }
         return java.util.List.of(stack);
     }

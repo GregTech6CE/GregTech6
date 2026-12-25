@@ -1,9 +1,9 @@
 package gregtech.content.data;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.generated.GTSensorRecipesGen;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

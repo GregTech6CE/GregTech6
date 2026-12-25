@@ -1,5 +1,7 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.material.GTValues;
 import gregtech.content.block.BlackSandDefinitions;

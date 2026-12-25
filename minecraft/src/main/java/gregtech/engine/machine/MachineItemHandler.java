@@ -1,7 +1,7 @@
 package gregtech.engine.machine;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 

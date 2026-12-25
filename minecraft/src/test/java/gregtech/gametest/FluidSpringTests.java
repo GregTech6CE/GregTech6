@@ -2,7 +2,7 @@ package gregtech.gametest;
 
 import gregtech.content.blockentity.FluidSpringBlockEntity;
 import gregtech.content.registry.GTFluidSprings;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

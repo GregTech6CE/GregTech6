@@ -1,8 +1,9 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.engine.energy.WireSpec;
-import gregtech.platform.Mc;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;

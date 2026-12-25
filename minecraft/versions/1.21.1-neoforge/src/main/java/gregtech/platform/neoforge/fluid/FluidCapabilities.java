@@ -1,6 +1,6 @@
 package gregtech.platform.neoforge.fluid;
 
-import gregtech.engine.fluid.FluidAdapters;
+import gregtech.bridge.fluid.FluidAdapters;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 

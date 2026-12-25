@@ -2,6 +2,7 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
@@ -25,7 +26,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.AdjacentEnergyControl;
-import gregtech.engine.stack.NbtCompat;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;

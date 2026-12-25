@@ -1,9 +1,9 @@
 package gregtech.content.worldgen.dungeon;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.item.BottleItem;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.platform.Mc;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;

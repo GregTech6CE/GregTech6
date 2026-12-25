@@ -1,7 +1,8 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.BumbliaryBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.blockentity.machine.SmelteryBlockEntityHelper;
 import gregtech.content.bumble.BumbleBeeGenes;
 import gregtech.content.bumble.BumbleBeeType;
@@ -12,7 +13,6 @@ import gregtech.content.bumble.GTBumbleSpecies;
 import gregtech.content.data.GregTechConstants;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -680,7 +680,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity
         super.loadData(tag, lookup);
         brood = NO_BROOD;
         if (tag.contains(NBT_INVENTORY))
-            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound(NBT_INVENTORY), lookup);
+            gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound(NBT_INVENTORY), lookup);
         if (tag.contains(NBT_PROGRESS)) life = tag.getLong(NBT_PROGRESS);
         if (tag.contains(NBT_COOLDOWN)) countdown = tag.getLong(NBT_COOLDOWN);
         if (tag.contains(NBT_INV_OUT)) {
@@ -688,7 +688,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity
             brood = new ItemStack[Math.max(0, size)];
             for (int i = 0; i < brood.length; i++) {
                 brood[i] = tag.contains(NBT_INV_OUT + "." + i)
-                        ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(NBT_INV_OUT + "." + i), lookup)
+                        ? gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(NBT_INV_OUT + "." + i), lookup)
                         : ItemStack.EMPTY;
             }
         }
@@ -697,14 +697,14 @@ public class BumbliaryBlockEntity extends GTBlockEntity
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put(NBT_INVENTORY, gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put(NBT_INVENTORY, gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putLong(NBT_PROGRESS, life);
         tag.putLong(NBT_COOLDOWN, countdown);
         if (brood.length > 0) {
             tag.putInt(NBT_INV_OUT, brood.length);
             for (int i = 0; i < brood.length; i++) {
                 if (brood[i] != null && !brood[i].isEmpty()) {
-                    tag.put(NBT_INV_OUT + "." + i, gregtech.engine.stack.NbtCompat.saveItem(brood[i], lookup));
+                    tag.put(NBT_INV_OUT + "." + i, gregtech.bridge.stack.NbtCompat.saveItem(brood[i], lookup));
                 }
             }
         }

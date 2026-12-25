@@ -1,6 +1,7 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.RockBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.generated.StoneMaterials;

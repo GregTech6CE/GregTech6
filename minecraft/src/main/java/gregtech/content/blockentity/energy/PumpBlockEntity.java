@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -9,7 +10,6 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.PumpSpec;
-import gregtech.engine.stack.NbtCompat;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -255,7 +255,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-            GTFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
+            GTFluidHandler handler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (handler == null) continue;
             var offer = tank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) continue;

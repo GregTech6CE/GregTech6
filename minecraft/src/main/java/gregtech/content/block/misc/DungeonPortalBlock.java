@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
@@ -74,7 +74,7 @@ public class DungeonPortalBlock extends Block implements EntityBlock, TooltipBlo
         if (!(level.getBlockEntity(pos) instanceof DungeonPortalBlockEntity portal)) return InteractionResult.PASS;
         if (igniter) {
             portal.onIgnite(level, pos, hit.getDirection(), player, held, player.isShiftKeyDown(), 0.5F, 0.5F, 0.5F);
-            if (!player.isCreative()) gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
+            if (!player.isCreative()) gregtech.bridge.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
         } else {
             portal.activate();
             if (!player.isCreative()) held.shrink(1);

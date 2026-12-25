@@ -1,6 +1,6 @@
 package gregtech.client;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;

@@ -12,7 +12,7 @@ public final class HandContainerTransfer {
 
     public static Filled prepare(ItemStack held, FluidAmount offered, boolean requireAll) {
         if (held.isEmpty() || offered == null || offered.isEmpty()) return null;
-        var handler = gregtech.engine.stack.StackCompat.fluidHandler(held.copyWithCount(1));
+        var handler = gregtech.bridge.stack.StackCompat.fluidHandler(held.copyWithCount(1));
         if (handler == null) return null;
         int possible = handler.fill(offered, GTFluidHandler.FluidAction.SIMULATE);
         if (possible <= 0 || requireAll && possible < offered.amount()) return null;

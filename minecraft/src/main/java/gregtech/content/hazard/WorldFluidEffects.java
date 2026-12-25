@@ -1,10 +1,10 @@
 package gregtech.content.hazard;
 
+import gregtech.bridge.effect.MobEffectCompat;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.damage.GTHazmat;
 import gregtech.content.data.RegisteredFluids;
-import gregtech.engine.effect.MobEffectCompat;
 import gregtech.engine.fluid.FluidHazards;
-import gregtech.platform.Mc;
 import gregtech.util.GTEntityHelper;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;

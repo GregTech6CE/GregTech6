@@ -1,7 +1,7 @@
 package gregtech.content.block.stone;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.GTWaterloggable;

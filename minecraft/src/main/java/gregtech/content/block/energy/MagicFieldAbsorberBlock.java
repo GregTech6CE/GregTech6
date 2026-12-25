@@ -1,7 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.MagicFieldAbsorberBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;

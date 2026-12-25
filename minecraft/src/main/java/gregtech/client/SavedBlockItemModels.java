@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;

@@ -1,11 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -186,7 +187,7 @@ public final class CraftingTools {
                     && assembly.supportsMaterial(steel)
                     && stacks.stream().noneMatch(s -> s.is(item) && item.monkeyWrenchMode(s))) {
                 var monkey = item.assembledCharged(steel, battery);
-                gregtech.engine.stack.StackData.putBoolean(monkey, "gt.monkey_wrench", true);
+                gregtech.bridge.stack.StackData.putBoolean(monkey, "gt.monkey_wrench", true);
                 stacks.add(monkey);
             }
         }

@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;

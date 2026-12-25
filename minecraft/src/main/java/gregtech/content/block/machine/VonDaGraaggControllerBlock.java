@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.VonDaGraaggControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;

@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.inventory;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.inventory.SafeBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.item.GTDungeonKeyItem;
-import gregtech.engine.stack.NbtCompat;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -131,7 +131,7 @@ public class SafeBlockEntity extends GTBlockEntity {
     /** GT6 rolls one candidate stack per empty slot; preserve preplaced keys and consume the table once. */
     public void generateDungeonLoot() {
         if (dungeonLoot == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) return;
-        var table = gregtech.engine.stack.LootCompat.getLootTable(server.getServer(), dungeonLoot);
+        var table = gregtech.bridge.stack.LootCompat.getLootTable(server.getServer(), dungeonLoot);
         if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) return;
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
                 .withParameter(

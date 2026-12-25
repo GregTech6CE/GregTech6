@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -89,7 +89,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         BlockEntity below = level.getBlockEntity(pos.below());
         // never feed garbage back into a bin (it would loop forever)
         if (below == null || below instanceof EnderGarbageBlockEntity) return;
-        var itemTarget = gregtech.engine.capability.BlockCapabilities.itemHandler(below, Direction.UP);
+        var itemTarget = gregtech.bridge.capability.BlockCapabilities.itemHandler(below, Direction.UP);
         if (itemTarget != null) {
             GarbageData garbage = GarbageData.get(level);
             ItemStack taken = garbage.extractItem(0, 64, true);
@@ -99,7 +99,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
                 if (moved > 0) garbage.extractItem(0, moved, false);
             }
         }
-        var fluidTarget = gregtech.engine.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
+        var fluidTarget = gregtech.bridge.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
         if (fluidTarget != null) {
             GarbageData garbage = GarbageData.get(level);
             FluidAmount available = garbage.drain(16000, true);
@@ -149,7 +149,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         if (data == null || resource.isEmpty()) return FluidAmount.EMPTY;
         for (int i = 0; i < data.fluidCount(); i++) {
             FluidAmount stored = data.viewFluid(i);
-            if (!stored.isEmpty() && gregtech.engine.stack.StackCompat.sameFluid(stored, resource))
+            if (!stored.isEmpty() && gregtech.bridge.stack.StackCompat.sameFluid(stored, resource))
                 return data.drainAt(i, resource.amountInt(), action.simulate());
         }
         return FluidAmount.EMPTY;

@@ -1,9 +1,9 @@
 package gregtech.content.data;
 
 import gregtech.api.material.*;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.OreBlock;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.stack.StackData;
 import java.util.Optional;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +39,7 @@ public final class OreHostPhysics {
     }
 
     private static String rawHost(ItemStack stack) {
-        String stone = gregtech.engine.stack.BlockStateData.getProperty(stack, OreBlock.STONE.getName());
+        String stone = gregtech.bridge.stack.BlockStateData.getProperty(stack, OreBlock.STONE.getName());
         if (stone != null) return stone;
         var tag = StackData.read(stack);
         if (tag != null) {

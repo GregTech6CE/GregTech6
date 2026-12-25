@@ -1,7 +1,7 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.fluid.PortableFluidContainerSpec;

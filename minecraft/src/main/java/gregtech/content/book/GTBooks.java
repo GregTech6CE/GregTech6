@@ -2,10 +2,10 @@ package gregtech.content.book;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.GuideBookItem;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.RegisteredItem;
-import gregtech.engine.stack.StackData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 

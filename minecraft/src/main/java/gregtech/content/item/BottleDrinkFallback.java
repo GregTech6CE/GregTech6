@@ -1,7 +1,7 @@
 package gregtech.content.item;
 
+import gregtech.bridge.effect.MobEffectCompat;
 import gregtech.content.food.DrinkNutritionRows;
-import gregtech.engine.effect.MobEffectCompat;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;

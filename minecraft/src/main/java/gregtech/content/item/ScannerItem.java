@@ -5,12 +5,12 @@
 package gregtech.content.item;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.item.behavior.BehaviorCropnalyzer;
 import gregtech.content.item.behavior.BehaviorScanner;
 import gregtech.content.item.behavior.ItemBehaviors;
 import gregtech.engine.energy.item.IItemEnergy;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.ScannerEnergyRules;
 import java.util.List;
 import net.minecraft.core.BlockPos;

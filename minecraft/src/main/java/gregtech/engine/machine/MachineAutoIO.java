@@ -1,6 +1,6 @@
 package gregtech.engine.machine;
 
-import gregtech.engine.capability.AdjacentCapabilityCache;
+import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;

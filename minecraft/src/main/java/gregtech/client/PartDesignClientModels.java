@@ -1,9 +1,10 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.multiblock.PartDesigns;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockModelShaper;

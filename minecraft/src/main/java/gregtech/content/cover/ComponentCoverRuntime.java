@@ -121,11 +121,11 @@ public final class ComponentCoverRuntime {
     }
 
     private static GTFluidHandler fluid(BlockEntity entity, Direction side) {
-        return gregtech.engine.capability.BlockCapabilities.fluidHandler(entity, side);
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(entity, side);
     }
 
     private static GTItemHandler items(BlockEntity entity, Direction side) {
-        return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, side);
+        return gregtech.bridge.capability.BlockCapabilities.itemHandler(entity, side);
     }
 
     private static void moveFluid(GTFluidHandler from, GTFluidHandler to, int budget) {

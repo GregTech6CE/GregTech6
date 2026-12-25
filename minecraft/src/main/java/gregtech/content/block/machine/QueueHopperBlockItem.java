@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.bridge.item.TooltipItem;
 import gregtech.client.HopperTooltips;
-import gregtech.content.item.TooltipItem;
 import gregtech.engine.machine.HopperSpec;
 import java.util.List;
 import javax.annotation.Nullable;

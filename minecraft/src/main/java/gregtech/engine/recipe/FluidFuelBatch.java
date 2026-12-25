@@ -1,7 +1,7 @@
 package gregtech.engine.recipe;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 
 /** Pure, bounded planning of fluid fuel charges before the input or any exhaust tank changes. */

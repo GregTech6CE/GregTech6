@@ -1,8 +1,8 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

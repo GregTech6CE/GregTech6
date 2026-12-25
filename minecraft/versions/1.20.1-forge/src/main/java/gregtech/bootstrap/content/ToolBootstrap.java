@@ -1,11 +1,11 @@
 package gregtech.bootstrap.content;
 
 import gregtech.GregTech;
+import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.content.recipe.BlockTagCraftingIngredient;
 import gregtech.content.recipe.CraftingToolIngredient;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
-import gregtech.content.recipe.GTCustomIngredient;
 import gregtech.content.recipe.GTToolAssemblyRecipe;
 import gregtech.content.recipe.GTToolHeadRecipe;
 import gregtech.content.recipe.GTToolPatternRecipe;

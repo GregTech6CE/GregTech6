@@ -1,8 +1,8 @@
 package gregtech.engine.material;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.MaterialBlockLike;
-import gregtech.engine.stack.StackData;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;

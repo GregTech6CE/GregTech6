@@ -1,10 +1,11 @@
 package gregtech.content.blockentity;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

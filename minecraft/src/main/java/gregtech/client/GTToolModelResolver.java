@@ -3,6 +3,7 @@ package gregtech.client;
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.content.data.MaterialPrefix;
 import java.util.HashMap;
 import java.util.Map;

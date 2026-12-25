@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
@@ -41,7 +42,7 @@ public final class ReactorRodRenderer<T extends ReactorCoreBlockEntity> implemen
         if (coolant.isEmpty()) return;
         var texture = ClientFluidVisuals.stillTexture(coolant);
         if (texture == null) return;
-        int emission = Math.max(0, Math.min(15, gregtech.engine.fluid.FluidCompat.lightLevel(coolant)));
+        int emission = Math.max(0, Math.min(15, gregtech.bridge.fluid.FluidCompat.lightLevel(coolant)));
         int fluidLight = LightTexture.pack(Math.max(LightTexture.block(light), emission), LightTexture.sky(light));
         // GT6 BlockTextureFluid uses an opaque tint by default; all six faces show through casing slots.
         AnvilCuboidRenderer.draw(

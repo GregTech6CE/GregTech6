@@ -1,6 +1,6 @@
 package gregtech.content.worldgen;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;

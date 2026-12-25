@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.*;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.stone.*;
 import gregtech.content.data.*;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.*;
-import gregtech.platform.Mc;
 import java.util.*;
 import net.minecraft.world.item.*;
 

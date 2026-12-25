@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.inventory.UsbSwitchBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -267,11 +267,11 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         tag.putInt("gt.mode", mode);
-        tag.put("gt_switch", gregtech.engine.stack.HandlerNbt.save(items, lookup));
+        tag.put("gt_switch", gregtech.bridge.stack.HandlerNbt.save(items, lookup));
         for (Direction side : Direction.values()) {
             ItemStack cover = covers[side.ordinal()];
             if (!cover.isEmpty())
-                tag.put("gt_cover_" + side.ordinal(), gregtech.engine.stack.NbtCompat.saveItem(cover, lookup));
+                tag.put("gt_cover_" + side.ordinal(), gregtech.bridge.stack.NbtCompat.saveItem(cover, lookup));
         }
     }
 
@@ -281,11 +281,11 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         mode = gregtech.content.data.UsbDataRules.mode(tag.getInt("gt.mode"));
         CompoundTag inventory = tag.getCompound("gt_switch").copy();
         inventory.putInt("Size", items.getSlots());
-        gregtech.engine.stack.HandlerNbt.load(items, inventory, lookup);
+        gregtech.bridge.stack.HandlerNbt.load(items, inventory, lookup);
         for (Direction side : Direction.values()) {
             String key = "gt_cover_" + side.ordinal();
             covers[side.ordinal()] = tag.contains(key)
-                    ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(key), lookup)
+                    ? gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(key), lookup)
                     : ItemStack.EMPTY;
         }
         panels.loaded();

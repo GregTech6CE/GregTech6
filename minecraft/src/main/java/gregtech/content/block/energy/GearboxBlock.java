@@ -1,7 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.MaterialItem;
@@ -175,7 +175,7 @@ public class GearboxBlock extends Block implements EntityBlock, ToolInteractionT
 
     @Override
     public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
-        var data = gregtech.engine.stack.BlockEntityData.read(stack);
+        var data = gregtech.bridge.stack.BlockEntityData.read(stack);
         int gears = data == null ? 0 : data.getByte("gearMask") & 63;
         int axis = data == null ? 0 : Math.min(3, data.getByte("axisCode") & 255);
         gregtech.client.MechanicalBlockTooltips.appendGearbox(spec, gears, axis, getExplosionResistance(), tooltip);

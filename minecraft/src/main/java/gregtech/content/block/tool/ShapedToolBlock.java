@@ -1,7 +1,7 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.tool.OriginalToolShapes;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;

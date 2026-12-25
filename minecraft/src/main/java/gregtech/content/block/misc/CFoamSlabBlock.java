@@ -1,6 +1,6 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.engine.GTWaterloggable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

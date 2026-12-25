@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.CrucibleCrossingBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;

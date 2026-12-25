@@ -1,20 +1,20 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.TankSpec;
-import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -213,7 +213,7 @@ public class TankBlockEntity extends GTBlockEntity
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
             }
 
-            GTFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
+            GTFluidHandler target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
 
             // Original TileEntityBase08Barrel uses FL.move(tank, adjacent) with Long.MAX_VALUE:
@@ -241,7 +241,7 @@ public class TankBlockEntity extends GTBlockEntity
             if (tank.isEmpty()) break;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-            GTFluidHandler target = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
+            GTFluidHandler target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
             FluidAmount toSend = tank.getFluid();
             if (toSend.isEmpty()) break;

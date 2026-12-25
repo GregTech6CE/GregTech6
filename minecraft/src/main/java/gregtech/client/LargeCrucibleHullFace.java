@@ -2,6 +2,7 @@ package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import gregtech.bridge.client.VertexCompat;
 import net.minecraft.core.Direction;
 
 /** Whole-vessel face emission, separated so UV orientation is testable without a GPU. */

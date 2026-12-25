@@ -79,7 +79,7 @@ public final class BlockHarvestPolicy {
             if (m.prefix().falling()) return Tool.SHOVEL;
             return Tool.PICKAXE;
         }
-        var id = gregtech.platform.Mc.blockId(block);
+        var id = gregtech.bridge.platform.Mc.blockId(block);
         String path = id == null ? "" : id.getPath();
         // Wooden hulls take precedence over machinery implemented by the same base class.
         if (BlockHarvestNames.woodenHull(path)) return Tool.AXE;

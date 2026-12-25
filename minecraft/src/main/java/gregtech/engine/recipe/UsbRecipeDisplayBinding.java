@@ -2,9 +2,9 @@
  * Viewer identity for the original gt.usb.data / gt.usb.tier file layout. */
 package gregtech.engine.recipe;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.data.UsbDataRules;
-import gregtech.engine.stack.StackData;
 import java.util.*;
 import java.util.stream.Collectors;
 import net.minecraft.core.registries.BuiltInRegistries;

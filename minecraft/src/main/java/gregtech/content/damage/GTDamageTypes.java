@@ -1,6 +1,6 @@
 package gregtech.content.damage;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;

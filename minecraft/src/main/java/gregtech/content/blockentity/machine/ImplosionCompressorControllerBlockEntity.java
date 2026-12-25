@@ -131,7 +131,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     @Override
     public GTItemHandler portItems(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ITEM_IO
-                ? gregtech.engine.capability.BlockCapabilities.itemHandler(this, null)
+                ? gregtech.bridge.capability.BlockCapabilities.itemHandler(this, null)
                 : null;
     }
 

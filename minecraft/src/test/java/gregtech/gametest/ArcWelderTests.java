@@ -12,7 +12,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTTechnological;
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.material.GTMaterialRegistry;

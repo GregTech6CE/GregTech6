@@ -1,6 +1,6 @@
 package gregtech.engine.multiblock.tracking;
 
-import gregtech.platform.LoaderHooks;
+import gregtech.bridge.platform.LoaderHooks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;

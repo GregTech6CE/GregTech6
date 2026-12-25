@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.tool.MachineRotationType;
@@ -129,11 +129,11 @@ public class TankControllerBlock extends GTDirectionalBlock
                 instanceof MultiblockTankControllerBlockEntity tank) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     tank,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             tank, tank.getLevel().registryAccess()));
             data.remove("gt.tank");
             data.remove("gt.size");
-            gregtech.engine.stack.BlockEntityData.write(result, data);
+            gregtech.bridge.stack.BlockEntityData.write(result, data);
         }
         return java.util.List.of(result);
     }
@@ -145,11 +145,11 @@ public class TankControllerBlock extends GTDirectionalBlock
         if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     tank,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             tank, tank.getLevel().registryAccess()));
             data.remove("gt.tank");
             data.remove("gt.size");
-            gregtech.engine.stack.BlockEntityData.write(result, data);
+            gregtech.bridge.stack.BlockEntityData.write(result, data);
         }
         return result;
     }
@@ -161,8 +161,8 @@ public class TankControllerBlock extends GTDirectionalBlock
             BlockState state,
             @Nullable net.minecraft.world.entity.LivingEntity placer,
             ItemStack stack) {
-        net.minecraft.nbt.CompoundTag saved = gregtech.engine.stack.BlockEntityData.read(stack);
+        net.minecraft.nbt.CompoundTag saved = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (level.getBlockEntity(pos) instanceof MultiblockTankControllerBlockEntity tank && saved != null)
-            gregtech.engine.stack.NbtCompat.loadBlockEntity(tank, saved, level.registryAccess());
+            gregtech.bridge.stack.NbtCompat.loadBlockEntity(tank, saved, level.registryAccess());
     }
 }

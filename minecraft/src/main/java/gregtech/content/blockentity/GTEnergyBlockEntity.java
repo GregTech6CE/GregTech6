@@ -1,6 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.IEnergyBlock;

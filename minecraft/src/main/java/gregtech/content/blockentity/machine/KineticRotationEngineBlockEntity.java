@@ -2,9 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.RotationEngineDispatch;

@@ -2,11 +2,15 @@ package gregtech.client;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.TwigMaterials;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.worldgen.SurfaceTwigSkins;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

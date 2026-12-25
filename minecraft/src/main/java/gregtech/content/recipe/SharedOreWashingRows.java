@@ -4,6 +4,7 @@ import static gregtech.content.recipe.SourceOreWashingRules.*;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
@@ -15,7 +16,6 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;

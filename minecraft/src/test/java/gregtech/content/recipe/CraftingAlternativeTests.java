@@ -4,7 +4,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

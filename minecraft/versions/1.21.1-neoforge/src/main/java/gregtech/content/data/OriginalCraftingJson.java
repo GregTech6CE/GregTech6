@@ -27,7 +27,7 @@ public final class OriginalCraftingJson {
     /** Preserve serializable components, including those attached by other mods when stacks are constructed. */
     public static JsonObject result(ResourceLocation id, ItemStack output) {
         try {
-            var lookup = gregtech.engine.stack.RegistryContext.current();
+            var lookup = gregtech.bridge.stack.RegistryContext.current();
             var result = ItemStack.CODEC
                     .encodeStart(lookup.createSerializationContext(JsonOps.INSTANCE), output)
                     .getOrThrow()

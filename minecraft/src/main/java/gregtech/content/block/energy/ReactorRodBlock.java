@@ -1,6 +1,6 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.bridge.block.GTBlock;
 import gregtech.content.blockentity.energy.PlacedReactorRodBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;

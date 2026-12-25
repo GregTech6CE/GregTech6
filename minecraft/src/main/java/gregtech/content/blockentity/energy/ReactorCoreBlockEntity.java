@@ -1,14 +1,14 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.nuclear.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -223,7 +223,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
         level.playSound(
                 null,
                 worldPosition,
-                gregtech.platform.Mc.sound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE),
+                gregtech.bridge.platform.Mc.sound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE),
                 net.minecraft.sounds.SoundSource.BLOCKS,
                 1,
                 1);
@@ -268,7 +268,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
         if (tank.isEmpty() || limit <= 0) return;
         var pos = worldPosition.relative(side);
         if (!level.hasChunkAt(pos)) return;
-        var handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, pos, side.getOpposite());
+        var handler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, pos, side.getOpposite());
         if (handler == null) return;
         var available = tank.drain((int) Math.min(Integer.MAX_VALUE, limit), GTFluidHandler.FluidAction.SIMULATE);
         int amount = Math.min(

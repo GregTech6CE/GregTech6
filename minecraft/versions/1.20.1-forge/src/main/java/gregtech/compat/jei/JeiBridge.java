@@ -1,8 +1,8 @@
 package gregtech.compat.jei;
 
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;

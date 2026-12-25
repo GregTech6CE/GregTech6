@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.OriginalCraftingJson;
@@ -13,7 +14,6 @@ import gregtech.content.recipe.ElectricToolModularRecipe;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
 import gregtech.content.recipe.FormConversionCraftingRecipe;
 import gregtech.content.recipe.FormConversionRules;
-import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.RuntimeRecipeBatch;
 import gregtech.content.recipe.RuntimeRecipeLifecycle;
 import gregtech.content.recipe.ToolShapedRecipe;

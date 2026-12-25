@@ -1,5 +1,6 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.block.machine.TankBlock;
 import gregtech.engine.machine.TankSpec;
 import net.minecraft.nbt.CompoundTag;
@@ -25,13 +26,13 @@ public final class PortableTankHandler implements GTFluidHandlerItem {
         var data = data();
         sealed = data.getBoolean("gt.soft_hammer");
         if (data.contains("gt.tank")) {
-            tank.readFromNBT(data.getCompound("gt.tank"), gregtech.engine.stack.RegistryContext.current());
+            tank.readFromNBT(data.getCompound("gt.tank"), gregtech.bridge.stack.RegistryContext.current());
         }
         tank.setOnChanged(this::save);
     }
 
     private CompoundTag data() {
-        return gregtech.engine.stack.BlockEntityData.readOrEmpty(container);
+        return gregtech.bridge.stack.BlockEntityData.readOrEmpty(container);
     }
 
     private void save() {
@@ -39,10 +40,10 @@ public final class PortableTankHandler implements GTFluidHandlerItem {
         if (tank.isEmpty()) data.remove("gt.tank");
         else {
             var contents = new CompoundTag();
-            tank.writeToNBT(contents, gregtech.engine.stack.RegistryContext.current());
+            tank.writeToNBT(contents, gregtech.bridge.stack.RegistryContext.current());
             data.put("gt.tank", contents);
         }
-        gregtech.engine.stack.BlockEntityData.write(
+        gregtech.bridge.stack.BlockEntityData.write(
                 container, data, gregtech.content.registry.GTBlockEntities.TANK.get());
     }
 

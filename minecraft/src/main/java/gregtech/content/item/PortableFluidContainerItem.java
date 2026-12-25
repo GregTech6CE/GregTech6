@@ -1,13 +1,15 @@
 package gregtech.content.item;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.fluid.GTFluidHandlerItemStack;
+import gregtech.bridge.item.GTBlockItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandlerItem;
-import gregtech.engine.fluid.GTFluidHandlerItemStack;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;

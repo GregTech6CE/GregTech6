@@ -1,11 +1,11 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.stack.EnchantmentCompat;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;

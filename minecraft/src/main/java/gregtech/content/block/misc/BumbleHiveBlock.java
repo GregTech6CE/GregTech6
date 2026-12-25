@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;

@@ -1,5 +1,7 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.ClientPackFacade;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.function.Function;

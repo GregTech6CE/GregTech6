@@ -18,7 +18,7 @@ import gregtech.content.registry.GTManualStations;
 import gregtech.content.tool.AnvilRules;
 import gregtech.content.tool.AutoHammerControl.ReadinessMode;
 import gregtech.content.tool.AutoHammerControl.StrikeMode;
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.material.GTMaterialRegistry;

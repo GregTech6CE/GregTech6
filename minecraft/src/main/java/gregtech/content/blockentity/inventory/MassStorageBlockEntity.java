@@ -1,14 +1,14 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.behavior.BehaviorDuctTape;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.MassStorageMaterialForms;
-import gregtech.engine.stack.BlockEntityData;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -337,7 +337,7 @@ public class MassStorageBlockEntity extends GTBlockEntity
         if (!autoOutput() && (!emitsOverflow() || stored() <= baseCapacity())) return;
         BlockPos below = worldPosition.below();
         if (!level.hasChunkAt(below)) return;
-        GTItemHandler target = gregtech.engine.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
+        GTItemHandler target = gregtech.bridge.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
         if (target == null) {
             ejectIntoSpaceBelow(below);
             return;

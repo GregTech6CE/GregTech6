@@ -1,10 +1,12 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.block.FluidSpringBlock;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
 import gregtech.content.registry.GTFluidSprings;
-import gregtech.engine.stack.BlockEntityData;
-import gregtech.platform.Mc;
 import java.util.Arrays;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;

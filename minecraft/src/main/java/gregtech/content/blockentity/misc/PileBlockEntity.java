@@ -1,14 +1,14 @@
 package gregtech.content.blockentity.misc;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.misc.PileBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -172,7 +172,7 @@ public class PileBlockEntity extends GTBlockEntity {
         return heldMaterial != null
                 && storedMaterial != null
                 && heldMaterial.resolve() == storedMaterial.resolve()
-                && gregtech.engine.stack.StackData.sameData(held, stored);
+                && gregtech.bridge.stack.StackData.sameData(held, stored);
     }
 
     /** True when both piles hold the very same stack - GT6's {@code ST.equal} in its column walk. */

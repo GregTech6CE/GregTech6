@@ -1,6 +1,6 @@
 package gregtech.content.bumble;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;

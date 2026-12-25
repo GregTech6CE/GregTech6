@@ -2,9 +2,10 @@ package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.tool.BottleCrateGeometry;
-import gregtech.platform.Mc;
 import java.util.function.IntFunction;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -48,7 +49,7 @@ public final class BottleCrateRenderer implements BlockEntityRenderer<BottleCrat
             int color = stack.is(Items.EXPERIENCE_BOTTLE)
                     ? EXPERIENCE_BOTTLE_TINT
                     : stack.getItem() instanceof PotionItem
-                            ? gregtech.engine.effect.MobEffectCompat.potionColor(stack)
+                            ? gregtech.bridge.effect.MobEffectCompat.potionColor(stack)
                             : ClientFluidVisuals.tintColor(fluid);
             surface(
                     pose.last(),

@@ -1,11 +1,11 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;

@@ -1,7 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.AnvilRules;
@@ -91,13 +91,13 @@ public final class MaterialAnvilBlock extends ShapedToolBlock
         if (entity instanceof MaterialAnvilBlockEntity anvil) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     anvil,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             anvil, anvil.getLevel() != null ? anvil.getLevel().registryAccess() : null));
             data.remove("gt.work0");
             data.remove("gt.work1");
             data.remove("gt.out0");
             data.remove("gt.out1");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return stack;
     }
@@ -120,7 +120,7 @@ public final class MaterialAnvilBlock extends ShapedToolBlock
             List<net.minecraft.network.chat.Component> tooltip,
             net.minecraft.world.item.TooltipFlag flag) {
         long remaining = durability;
-        var data = gregtech.engine.stack.BlockEntityData.readOrEmpty(stack);
+        var data = gregtech.bridge.stack.BlockEntityData.readOrEmpty(stack);
         if (data.contains("gt.durability")) remaining = Math.max(0, data.getLong("gt.durability"));
         tooltip.add(gregtech.client.TooltipHelper.stat(
                 "gt.tooltip.anvil.durability", net.minecraft.ChatFormatting.AQUA, (remaining + 9999) / 10000));

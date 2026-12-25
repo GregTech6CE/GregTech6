@@ -2,11 +2,12 @@ package gregtech.client;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;

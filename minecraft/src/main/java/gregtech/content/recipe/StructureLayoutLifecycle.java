@@ -1,8 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.multiblock.StructureLayoutOverlayRuntime;
 import gregtech.network.PacketSyncStructureLayouts;
-import gregtech.platform.LoaderHooks;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;

@@ -1,5 +1,6 @@
 package gregtech.content.tool;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.CrystalOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
@@ -10,7 +11,6 @@ import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.engine.tool.JackHammerMiningPolicy;
 import gregtech.engine.tool.JackHammerMiningPolicy.BlockKind;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;

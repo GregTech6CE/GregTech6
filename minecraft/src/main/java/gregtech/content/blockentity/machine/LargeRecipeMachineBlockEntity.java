@@ -109,7 +109,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         var be = level.getBlockEntity(pos);
         if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition))
             return null;
-        return gregtech.engine.capability.BlockCapabilities.itemHandler(be, face);
+        return gregtech.bridge.capability.BlockCapabilities.itemHandler(be, face);
     }
 
     private GTFluidHandler fluidsAt(BlockPos pos, Direction face) {
@@ -117,7 +117,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         var be = level.getBlockEntity(pos);
         if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition))
             return null;
-        return gregtech.engine.capability.BlockCapabilities.fluidHandler(be, face);
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, face);
     }
 
     private void pushItems(BlockPos pos, Direction face) {

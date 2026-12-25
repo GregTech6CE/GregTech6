@@ -61,7 +61,7 @@ public final class MachineWorkOutputs {
             for (int pass = 0; pass < 2 && !pending.isEmpty(); pass++)
                 for (int i = firstOutput; i < inventory.getSlots() && !pending.isEmpty(); i++) {
                     var present = inventory.getStackInSlot(i);
-                    if (present.isEmpty() ? pass == 0 : !gregtech.engine.stack.StackCompat.sameItem(present, pending))
+                    if (present.isEmpty() ? pass == 0 : !gregtech.bridge.stack.StackCompat.sameItem(present, pending))
                         continue;
                     int space = Math.min(inventory.getSlotLimit(i), pending.getMaxStackSize()) - present.getCount();
                     int take = Math.min(Math.max(0, space), pending.getCount());
@@ -80,7 +80,7 @@ public final class MachineWorkOutputs {
                     if (pending.isEmpty()) break;
                     if (tank.isEmpty()
                             ? pass == 0
-                            : !gregtech.engine.stack.StackCompat.sameFluid(tank.getFluidInTank(0), pending)) continue;
+                            : !gregtech.bridge.stack.StackCompat.sameFluid(tank.getFluidInTank(0), pending)) continue;
                     int moved = tank.fill(pending, GTFluidHandler.FluidAction.EXECUTE);
                     if (moved > 0) {
                         pending = pending.minus(moved);
@@ -122,9 +122,9 @@ public final class MachineWorkOutputs {
         var itemList = new ListTag();
         var fluidList = new ListTag();
         for (var stack : items)
-            if (!stack.isEmpty()) itemList.add(gregtech.engine.stack.NbtCompat.saveItem(stack, lookup));
+            if (!stack.isEmpty()) itemList.add(gregtech.bridge.stack.NbtCompat.saveItem(stack, lookup));
         for (var stack : fluids)
-            if (!stack.isEmpty()) fluidList.add(gregtech.engine.stack.NbtCompat.saveFluid(stack, lookup));
+            if (!stack.isEmpty()) fluidList.add(gregtech.bridge.stack.NbtCompat.saveFluid(stack, lookup));
         tag.put("items", itemList);
         tag.put("fluids", fluidList);
         return tag;
@@ -133,9 +133,9 @@ public final class MachineWorkOutputs {
     public static MachineWorkOutputs load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
         var result = new MachineWorkOutputs();
         for (var data : tag.getList("items", 10))
-            result.items.add(gregtech.engine.stack.NbtCompat.readItem((CompoundTag) data, lookup));
+            result.items.add(gregtech.bridge.stack.NbtCompat.readItem((CompoundTag) data, lookup));
         for (var data : tag.getList("fluids", 10))
-            result.fluids.add(gregtech.engine.stack.NbtCompat.readFluid((CompoundTag) data, lookup));
+            result.fluids.add(gregtech.bridge.stack.NbtCompat.readFluid((CompoundTag) data, lookup));
         return result;
     }
 }

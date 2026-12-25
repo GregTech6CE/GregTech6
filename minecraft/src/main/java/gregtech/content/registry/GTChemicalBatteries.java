@@ -25,7 +25,7 @@ public final class GTChemicalBatteries {
     }
 
     public static ChemicalBatteryItem item(ChemicalBatterySpec.Chemistry chemistry, int tier) {
-        var id = gregtech.platform.Mc.gregtechId(new ChemicalBatterySpec(chemistry, tier).id());
+        var id = gregtech.bridge.platform.Mc.gregtechId(new ChemicalBatterySpec(chemistry, tier).id());
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (!(item instanceof ChemicalBatteryItem battery))
             throw new IllegalStateException("Missing chemical battery " + id);

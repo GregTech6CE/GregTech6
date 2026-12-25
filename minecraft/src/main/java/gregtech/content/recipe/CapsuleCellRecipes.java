@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.*;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;

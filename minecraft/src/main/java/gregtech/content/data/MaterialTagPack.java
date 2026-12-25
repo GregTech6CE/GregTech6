@@ -4,6 +4,8 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.SpecialProcessValue;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.recipe.RecipeInputTags;
@@ -14,8 +16,6 @@ import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.material.VanillaUnificationDefinitions;
-import gregtech.engine.resource.BuiltInPackResources;
-import gregtech.platform.Mc;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -783,11 +783,11 @@ public final class MaterialTagPack extends BuiltInPackResources {
     }
 
     private static String tagKind(String kind) {
-        return gregtech.platform.Mc.tagDirectory(kind);
+        return gregtech.bridge.platform.Mc.tagDirectory(kind);
     }
     /** 1.21.1 stores tags under singular directories; callers keep the 1.20.1 plural spelling. */
     private static String tagPath(String path) {
-        return gregtech.platform.Mc.normalizeTagPath(path);
+        return gregtech.bridge.platform.Mc.normalizeTagPath(path);
     }
 
     public IoSupplier<InputStream> getRootResource(String... path) {

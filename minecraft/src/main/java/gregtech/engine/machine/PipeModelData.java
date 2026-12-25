@@ -1,6 +1,6 @@
 package gregtech.engine.machine;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.platform.ModelValues;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nullable;

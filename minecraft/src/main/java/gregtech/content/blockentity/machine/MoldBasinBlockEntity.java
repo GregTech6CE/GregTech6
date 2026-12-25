@@ -2,8 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBasinBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
@@ -13,7 +14,6 @@ import gregtech.engine.machine.crucible.MoldCastingRules;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;

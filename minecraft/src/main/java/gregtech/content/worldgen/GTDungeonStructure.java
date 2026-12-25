@@ -1,10 +1,10 @@
 package gregtech.content.worldgen;
 
+import gregtech.bridge.platform.WorldgenCodecs;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import gregtech.content.worldgen.dungeon.GTDungeonChunkRoomFarmMobs;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import gregtech.content.worldgen.dungeon.GTDungeonSharedState;
-import gregtech.platform.WorldgenCodecs;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;

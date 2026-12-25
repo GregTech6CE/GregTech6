@@ -2,6 +2,9 @@ package gregtech.platform;
 
 import gregtech.ConfigFileFormatting;
 import gregtech.bootstrap.registration.CreativeTabBootstrap;
+import gregtech.bridge.platform.EventBusBridge;
+import gregtech.bridge.platform.EventBusBridge.Priority;
+import gregtech.bridge.platform.ModBus;
 import gregtech.compat.common.CompatCraftingPack;
 import gregtech.content.block.misc.LongDistanceTopology;
 import gregtech.content.block.misc.PileItemExpireHandler;
@@ -57,7 +60,6 @@ import gregtech.event.TankContainerInteractionHandler;
 import gregtech.event.VanillaFlintAndSteelHandler;
 import gregtech.event.VanillaWrenchHandler;
 import gregtech.network.PacketSyncOreGeneration;
-import gregtech.platform.EventBusBridge.Priority;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;

@@ -47,7 +47,7 @@ public final class ComponentCoverFallback {
         if (owner == null) return false;
         if (owner instanceof PipeCoverHost) return true;
         for (Class<?> type = owner.getClass();
-                type != BlockEntity.class && type != gregtech.content.blockentity.GTBlockEntity.class && type != null;
+                type != BlockEntity.class && type != gregtech.bridge.blockentity.GTBlockEntity.class && type != null;
                 type = type.getSuperclass())
             if (type.getName().startsWith("gregtech.content.blockentity.")) return true;
         return false;

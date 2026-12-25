@@ -1,9 +1,9 @@
 package gregtech.engine.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
-import gregtech.engine.capability.BlockCapabilities;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;

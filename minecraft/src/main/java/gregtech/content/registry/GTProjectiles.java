@@ -2,9 +2,10 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.entity.MaterialArrowEntity;
 import gregtech.content.item.MaterialArrowItem;
-import gregtech.platform.Mc;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;

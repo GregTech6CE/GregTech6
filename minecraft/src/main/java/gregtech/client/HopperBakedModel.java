@@ -1,6 +1,7 @@
 package gregtech.client;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;

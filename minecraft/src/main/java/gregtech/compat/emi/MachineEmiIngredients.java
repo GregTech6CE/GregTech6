@@ -99,7 +99,7 @@ final class MachineEmiIngredients {
     }
 
     EmiIngredient ingredient(ItemStack stack) {
-        if (gregtech.engine.stack.StackData.hasAnyData(stack)) return create(stack);
+        if (gregtech.bridge.stack.StackData.hasAnyData(stack)) return create(stack);
         return plain.computeIfAbsent(stack.getItem(), item -> create(new ItemStack(item)))
                 .copy()
                 .setAmount(stack.getCount());

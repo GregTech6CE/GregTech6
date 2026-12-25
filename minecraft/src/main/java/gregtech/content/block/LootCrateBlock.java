@@ -1,8 +1,10 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -75,7 +77,7 @@ public class LootCrateBlock extends Block implements TooltipBlock, InteractableB
 
     /** Run a random modern table, then choose one output stack; GT6 chose one weighted entry. */
     public static List<ItemStack> rollVanillaLoot(ServerLevel level, BlockPos pos, RandomSource random) {
-        LootTable table = gregtech.engine.stack.LootCompat.getLootTable(level.getServer(), randomTable(random));
+        LootTable table = gregtech.bridge.stack.LootCompat.getLootTable(level.getServer(), randomTable(random));
         if (table == LootTable.EMPTY) return List.of();
         net.minecraft.world.level.storage.loot.LootParams params =
                 new net.minecraft.world.level.storage.loot.LootParams.Builder(level)

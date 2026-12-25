@@ -1,7 +1,7 @@
 package gregtech.content.transport;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.StackCompat;
 import java.util.function.Supplier;
 import net.minecraft.world.item.ItemStack;
 

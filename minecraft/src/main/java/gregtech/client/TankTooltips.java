@@ -28,10 +28,10 @@ public final class TankTooltips {
             net.minecraft.world.item.ItemStack stack,
             List<Component> tooltip,
             @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        var data = gregtech.engine.stack.BlockEntityData.read(stack);
+        var data = gregtech.bridge.stack.BlockEntityData.read(stack);
         var tank = new gregtech.engine.fluid.FluidTankGT(spec.capacity());
         if (data != null && data.contains("gt.tank"))
-            tank.readFromNBT(data.getCompound("gt.tank"), gregtech.engine.stack.RegistryContext.orCurrent(lookup));
+            tank.readFromNBT(data.getCompound("gt.tank"), gregtech.bridge.stack.RegistryContext.orCurrent(lookup));
         appendTankState(spec, tank, data != null && data.getBoolean("gt.soft_hammer"), tooltip);
     }
 

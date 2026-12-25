@@ -1,7 +1,7 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.recipe.GTMaterialDataRecipes;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;

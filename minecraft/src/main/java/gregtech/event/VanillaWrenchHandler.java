@@ -1,5 +1,6 @@
 package gregtech.event;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -7,7 +8,6 @@ import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.tool.VanillaWrenchTargets;
 import gregtech.platform.BlockRightClickContext;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;

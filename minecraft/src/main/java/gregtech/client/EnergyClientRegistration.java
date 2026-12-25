@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.block.energy.ZpmDischargerBlock;
@@ -23,7 +24,6 @@ import gregtech.content.registry.GTLegacyEnergyDevices;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;

@@ -1,10 +1,10 @@
 package gregtech.content.data;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.ClayMoldCatalog.Form;
 import gregtech.content.recipe.ClayMoldRecipeRules;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

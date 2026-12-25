@@ -1,10 +1,10 @@
 package gregtech.compat.jei;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import java.util.ArrayList;

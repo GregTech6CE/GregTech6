@@ -1,6 +1,6 @@
 package gregtech.compat.jei;
 
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;

@@ -2,6 +2,8 @@ package gregtech.client;
 
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.GTBakedModelWrapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.block.model.ItemOverrides;

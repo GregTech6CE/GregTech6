@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBaseRailBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBaseRailBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.BlockPos;

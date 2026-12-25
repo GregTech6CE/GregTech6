@@ -1,5 +1,6 @@
 package gregtech.content.data;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.ClubRockCrushing;
@@ -11,7 +12,6 @@ import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.tool.ElectricToolWearRules;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;

@@ -2,6 +2,7 @@ package gregtech.engine.fluid;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.material.GTMaterialRegistry;

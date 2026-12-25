@@ -1,5 +1,8 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.BookShelfBlockEntity;
 import gregtech.content.book.BookShelfGeometry;
 import gregtech.content.book.BookShelfVariants;
@@ -233,7 +236,7 @@ public class BookShelfBlock extends GTHorizontalDirectionalBlock
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof BookShelfBlockEntity shelf) {
             for (ItemStack stack : shelf.contents()) popResource(level, pos, stack);
-            gregtech.engine.stack.HandlerNbt.load(
+            gregtech.bridge.stack.HandlerNbt.load(
                     shelf.inventory(), new net.minecraft.nbt.CompoundTag(), level.registryAccess());
         }
         super.onRemove(state, level, pos, newState, movedByPiston);

@@ -3,13 +3,14 @@
  */
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.tool.CraftingToolDefinitions;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;

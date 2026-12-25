@@ -2,8 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.HopperBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.inventory.GTItemHandler;
@@ -12,7 +13,6 @@ import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.machine.HopperSpec;
 import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -205,13 +205,13 @@ public class HopperBlockEntity extends GTBlockEntity
         if (level.getBlockState(targetPos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(targetPos))) {
                 GTItemHandler h =
-                        gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
+                        gregtech.bridge.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
                 if (h != null) return h;
             }
             return null;
         }
         BlockEntity be = level.getBlockEntity(targetPos);
-        if (be != null) return gregtech.engine.capability.BlockCapabilities.itemHandler(be, facing.getOpposite());
+        if (be != null) return gregtech.bridge.capability.BlockCapabilities.itemHandler(be, facing.getOpposite());
         return null;
     }
 
@@ -221,13 +221,13 @@ public class HopperBlockEntity extends GTBlockEntity
         BlockPos abovePos = worldPosition.above();
         if (level.getBlockState(abovePos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(abovePos))) {
-                GTItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
+                GTItemHandler h = gregtech.bridge.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
                 if (h != null) return h;
             }
         }
         BlockEntity aboveBe = level.getBlockEntity(abovePos);
         if (aboveBe != null) {
-            return gregtech.engine.capability.BlockCapabilities.itemHandler(aboveBe, Direction.DOWN);
+            return gregtech.bridge.capability.BlockCapabilities.itemHandler(aboveBe, Direction.DOWN);
         }
         return null;
     }
@@ -663,7 +663,7 @@ public class HopperBlockEntity extends GTBlockEntity
         super.writeUpdateTag(tag, lookup);
         tag.putByte(NBT_MODE, mMode);
         tag.putBoolean(NBT_EXACT, mExactMode);
-        gregtech.engine.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
+        gregtech.bridge.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
     }
 
     @Override
@@ -682,7 +682,7 @@ public class HopperBlockEntity extends GTBlockEntity
         super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_MODE)) mMode = tag.getByte(NBT_MODE);
         if (tag.contains(NBT_EXACT)) mExactMode = tag.getBoolean(NBT_EXACT);
-        gregtech.engine.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
+        gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     // ── GUI ──────────────────────────────────────────────────────────────
@@ -722,7 +722,7 @@ public class HopperBlockEntity extends GTBlockEntity
         mMode = tag.getByte(NBT_MODE);
         mExactMode = tag.getBoolean(NBT_EXACT);
         mCheck = tag.contains(NBT_CHECK) ? tag.getByte(NBT_CHECK) : 3;
-        gregtech.engine.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
+        gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     @Override
@@ -731,6 +731,6 @@ public class HopperBlockEntity extends GTBlockEntity
         tag.putByte(NBT_MODE, mMode);
         if (mExactMode) tag.putBoolean(NBT_EXACT, true);
         if (mCheck != 3) tag.putByte(NBT_CHECK, mCheck);
-        gregtech.engine.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
+        gregtech.bridge.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
     }
 }

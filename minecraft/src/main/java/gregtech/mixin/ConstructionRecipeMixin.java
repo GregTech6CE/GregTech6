@@ -38,7 +38,7 @@ public abstract class ConstructionRecipeMixin {
         if (disabled.isEmpty()) return recipes;
         var kept = new java.util.ArrayList<Object>();
         for (Object entry : recipes) {
-            var id = gregtech.content.recipe.RecipeLookupCompat.rawEntryId(entry);
+            var id = gregtech.bridge.recipe.RecipeLookupCompat.rawEntryId(entry);
             if (!disabled.contains(id.toString())) kept.add(entry);
         }
         return kept;

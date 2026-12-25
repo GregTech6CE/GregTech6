@@ -1,7 +1,7 @@
 package gregtech.content.cover;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 

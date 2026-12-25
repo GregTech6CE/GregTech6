@@ -1,13 +1,13 @@
 package gregtech.content.transport.pipe;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverStore;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.cover.PipeCoverHost;
 import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.machine.PipeModelData;
-import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;

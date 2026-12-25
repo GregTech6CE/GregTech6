@@ -3,6 +3,11 @@ package gregtech.content.item;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.energy.GTVoltageTiers;
 import gregtech.api.material.*;
+import gregtech.bridge.item.GTTieredItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
+import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.tool.ElectricChainsawHarvest;
 import gregtech.content.tool.ElectricJackHammerHarvest;
@@ -13,10 +18,7 @@ import gregtech.content.tool.ElectricWrenchHarvest;
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.ToolAttributeCompat;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -463,7 +465,7 @@ public class ElectricToolItem extends GTTieredItem
         Mc.copyCustomName(stack, canonical);
         var stripped = stack.copyWithCount(1);
         gregtech.engine.tool.GTToolEnchantments.clear(stripped);
-        gregtech.engine.stack.EnchantmentCompat.copyAll(stripped, canonical);
+        gregtech.bridge.stack.EnchantmentCompat.copyAll(stripped, canonical);
         return canonical;
     }
 
@@ -789,7 +791,7 @@ public class ElectricToolItem extends GTTieredItem
             StackData.update(stack, tag -> tag.putLong(KEY_CHARGE, charge));
             gregtech.engine.tool.GTToolEnchantments.apply(
                     stack,
-                    level != null ? level.registryAccess() : gregtech.engine.stack.RegistryContext.currentActive());
+                    level != null ? level.registryAccess() : gregtech.bridge.stack.RegistryContext.currentActive());
         }
         return accepted;
     }

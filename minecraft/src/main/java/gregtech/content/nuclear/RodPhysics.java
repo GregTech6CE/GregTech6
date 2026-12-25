@@ -1,9 +1,9 @@
 package gregtech.content.nuclear;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.FuelRodItem;
 import gregtech.content.registry.GTFuelRods;
 import gregtech.engine.nuclear.RodPhysicsMath;
-import gregtech.engine.stack.StackData;
 import net.minecraft.world.item.ItemStack;
 
 /** GT6 rod rules separated from world scheduling, item registration and container storage. */

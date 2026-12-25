@@ -2,10 +2,10 @@ package gregtech.content.material;
 
 import com.google.gson.*;
 import gregtech.api.material.*;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.*;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.platform.Mc;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;

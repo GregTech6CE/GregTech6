@@ -1,8 +1,8 @@
 /* Gregorius Techneticies / GregTech-6 Team; LGPL-3.0-or-later. */
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
 import gregtech.content.energy.HeatExchangerCatalog;
 import gregtech.engine.tool.*;

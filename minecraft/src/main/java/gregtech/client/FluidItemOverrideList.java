@@ -1,8 +1,9 @@
 package gregtech.client;
 
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.item.FluidDisplayItemLike;
-import gregtech.platform.Mc;
 import gregtech.util.BoundedCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

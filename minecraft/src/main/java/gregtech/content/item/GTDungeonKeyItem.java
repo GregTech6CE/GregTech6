@@ -1,6 +1,7 @@
 package gregtech.content.item;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.stack.StackData;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -81,7 +82,7 @@ public class GTDungeonKeyItem extends Item implements TooltipItem {
 
     /** GT6's {@code getWithNameAndNBT}'s name part: the vanilla custom name of a stack. */
     public static ItemStack withName(ItemStack stack, String name) {
-        gregtech.platform.Mc.setCustomName(stack, Component.literal(name));
+        gregtech.bridge.platform.Mc.setCustomName(stack, Component.literal(name));
         return stack;
     }
 

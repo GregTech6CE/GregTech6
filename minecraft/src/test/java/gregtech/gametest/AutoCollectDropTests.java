@@ -3,7 +3,7 @@ package gregtech.gametest;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

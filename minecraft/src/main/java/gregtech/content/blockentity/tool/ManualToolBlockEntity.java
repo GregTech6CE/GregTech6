@@ -1,12 +1,12 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -273,7 +273,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
             if (enchantmentXp > 0) {
                 ItemStack result = held.copyWithCount(1);
                 int xp = enchantmentXp;
-                gregtech.engine.stack.EnchantmentCompat.clear(result);
+                gregtech.bridge.stack.EnchantmentCompat.clear(result);
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 give(player, result);
                 if (xp > 0 && level instanceof net.minecraft.server.level.ServerLevel server)
@@ -296,8 +296,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         if (gregtech.engine.tool.ToolRepairGuard.blocksDisenchant(held)
                 || !held.isEnchanted()
                 || held.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) return 0;
-        if (gregtech.engine.stack.EnchantmentCompat.hasCurse(held)) return 0;
-        int sum = gregtech.engine.stack.EnchantmentCompat.minCostSum(held);
+        if (gregtech.bridge.stack.EnchantmentCompat.hasCurse(held)) return 0;
+        int sum = gregtech.bridge.stack.EnchantmentCompat.minCostSum(held);
         return (sum + 1) / 2;
     }
 
@@ -339,7 +339,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
             return gregtech.engine.tool.ManualWorkRules.abrasiveUses(
                     item.getMaterial().getName());
         }
-        return stack.is(gregtech.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
+        return stack.is(gregtech.bridge.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
     }
 
     private Recipe recipe(ItemStack input) {

@@ -1,7 +1,9 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -70,7 +72,7 @@ public class FluidSpringBlock extends GTBlock implements EntityBlock, TooltipBlo
                 data.putString("spring", be.fluidId());
                 data.putInt("amount", be.amount());
                 var stack = new ItemStack(this);
-                gregtech.engine.stack.BlockEntityData.write(stack, data, be.getType());
+                gregtech.bridge.stack.BlockEntityData.write(stack, data, be.getType());
                 return stack;
             }
         }
@@ -93,7 +95,7 @@ public class FluidSpringBlock extends GTBlock implements EntityBlock, TooltipBlo
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (spring != null) return;
-        CompoundTag data = gregtech.engine.stack.BlockEntityData.read(stack);
+        CompoundTag data = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (data == null || !data.contains("spring", Tag.TAG_STRING) || !data.contains("amount", Tag.TAG_INT)) return;
         ResourceLocation fluidId = ResourceLocation.tryParse(data.getString("spring"));
         if (fluidId == null || data.getInt("amount") <= 0) return;

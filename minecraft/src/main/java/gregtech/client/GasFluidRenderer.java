@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import gregtech.bridge.client.VertexCompat;
 import gregtech.content.registry.GTFluids;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;

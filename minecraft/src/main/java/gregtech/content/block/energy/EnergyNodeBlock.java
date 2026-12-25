@@ -1,8 +1,8 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
@@ -152,7 +152,7 @@ public class EnergyNodeBlock extends GTDirectionalBlock
     @Override
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (gregtech.content.energy.OriginalEnergyDeviceTooltipData.handles(spec)) {
-            var data = gregtech.engine.stack.BlockEntityData.readOrEmpty(stack);
+            var data = gregtech.bridge.stack.BlockEntityData.readOrEmpty(stack);
             gregtech.client.EnergyDeviceTooltips.append(
                     spec, data.getBoolean("gt.inverted"), getExplosionResistance(), tooltip);
             return;

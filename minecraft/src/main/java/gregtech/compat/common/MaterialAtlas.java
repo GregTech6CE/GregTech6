@@ -5,6 +5,9 @@ import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.MaterialProcessKeys;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.RegistryContext;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
@@ -21,10 +24,7 @@ import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.RegistryContext;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
-import gregtech.platform.Mc;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -453,7 +453,7 @@ public final class MaterialAtlas {
         if (level == null) return;
         record ToolKey(GTMaterial material, Item model) {}
         var electricTools = new LinkedHashMap<ToolKey, Assembly>();
-        for (var registered : gregtech.content.recipe.RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
+        for (var registered : gregtech.bridge.recipe.RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
             var recipe = registered.recipe();
             var id = registered.id();
             if (!recipe.canCraftInDimensions(3, 3)
@@ -486,7 +486,7 @@ public final class MaterialAtlas {
                     if (display == null) continue;
                     var previewResult = display.getResultItem(level.registryAccess());
                     var baseId = directActive ? spec.directSummaryRecipeId() : spec.modularSummaryRecipeId();
-                    var previewId = gregtech.platform.Mc.gregtechId("/" + baseId.getPath());
+                    var previewId = gregtech.bridge.platform.Mc.gregtechId("/" + baseId.getPath());
                     electricTools.put(key, new Assembly(previewResult, previewId, null, display, List.of()));
                 }
             }

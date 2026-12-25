@@ -4,7 +4,7 @@ import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.FiniteBottleFillingRecipe;
 import gregtech.content.recipe.QuarterFluidCraftingIngredient;
@@ -38,7 +38,7 @@ final class VesselCraftingEmiRecipe extends EmiCraftingRecipe {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         var replaced = new HashSet<ResourceLocation>();
-        for (var entry : gregtech.content.recipe.RecipeLookupCompat.entries(registry.getRecipeManager())) {
+        for (var entry : gregtech.bridge.recipe.RecipeLookupCompat.entries(registry.getRecipeManager())) {
             var recipe = entry.recipe();
             var id = entry.id();
             if (!(recipe instanceof CraftingRecipe crafting)

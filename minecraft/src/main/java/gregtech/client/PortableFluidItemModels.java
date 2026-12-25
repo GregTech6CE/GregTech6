@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.content.item.PortableFluidContainerItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 

@@ -1,7 +1,7 @@
 package gregtech.content.data;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.data.UsbDataPort;
-import gregtech.engine.stack.StackData;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;

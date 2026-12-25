@@ -36,6 +36,6 @@ public final class DynamiteSubstrates {
         return explicit
                 || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(BlockTags.BASE_STONE_NETHER)
-                || state.is(gregtech.platform.Mc.oresBlockTag());
+                || state.is(gregtech.bridge.platform.Mc.oresBlockTag());
     }
 }

@@ -1,9 +1,9 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,7 +154,7 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
         ItemStack shell = new ItemStack(this);
         CompoundTag tag = new CompoundTag();
         if (storage.isPacked()) {
-            tag = gregtech.engine.stack.NbtCompat.getUpdateTag(storage, lookup);
+            tag = gregtech.bridge.stack.NbtCompat.getUpdateTag(storage, lookup);
             // GT6 breakBlock emits the fractional material separately and clears it
             // before the kept inventory is written to the harvested block item.
             tag.remove("gt.partial_units");
@@ -163,15 +163,15 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
             // does not travel inside the harvested block item.
             tag.putInt("gt.mode", storage.mode() & 7);
         }
-        gregtech.engine.stack.BlockEntityData.write(shell, tag, storage.getType());
+        gregtech.bridge.stack.BlockEntityData.write(shell, tag, storage.getType());
         return shell;
     }
 
     private ItemStack packedClone(@Nullable BlockEntity entity, @Nullable HolderLookup.Provider lookup) {
         ItemStack stack = new ItemStack(this);
         if (entity instanceof MassStorageBlockEntity storage) {
-            var data = gregtech.engine.stack.NbtCompat.getUpdateTag(storage, lookup);
-            gregtech.engine.stack.BlockEntityData.write(stack, data, storage.getType());
+            var data = gregtech.bridge.stack.NbtCompat.getUpdateTag(storage, lookup);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data, storage.getType());
         }
         return stack;
     }
@@ -220,7 +220,7 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
     /** Direct withdrawals enter the player's inventory; only a full-inventory remainder is dropped. */
     private static void deliverWithdrawal(Player player, ItemStack stack) {
         ItemStack remainder =
-                gregtech.engine.inventory.ItemHandlerCompat.insertPlayerMainInventory(player, stack, false);
+                gregtech.bridge.inventory.ItemHandlerCompat.insertPlayerMainInventory(player, stack, false);
         if (remainder.getCount() != stack.getCount()) player.getInventory().setChanged();
         if (!remainder.isEmpty()) {
             var drop = new net.minecraft.world.entity.item.ItemEntity(

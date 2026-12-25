@@ -1,10 +1,11 @@
 package gregtech.content.blockentity;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

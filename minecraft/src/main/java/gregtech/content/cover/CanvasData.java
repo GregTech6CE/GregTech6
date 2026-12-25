@@ -87,7 +87,7 @@ public final class CanvasData {
         var state = mapped(stack);
         if (state == null && stack.getItem() instanceof BlockItem item) {
             state = item.getBlock().defaultBlockState();
-            var properties = gregtech.engine.stack.BlockStateData.readProperties(stack);
+            var properties = gregtech.bridge.stack.BlockStateData.readProperties(stack);
             for (var entry : properties.entrySet()) {
                 var property = state.getBlock().getStateDefinition().getProperty(entry.getKey());
                 if (property != null) state = set(state, property, entry.getValue());

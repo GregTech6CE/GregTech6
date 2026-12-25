@@ -1,12 +1,12 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsCoverType;
-import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;

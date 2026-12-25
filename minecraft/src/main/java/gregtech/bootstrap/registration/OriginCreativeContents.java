@@ -149,7 +149,7 @@ public final class OriginCreativeContents {
     }
 
     public static synchronized Map<String, List<ItemStack>> pages() {
-        var enchantmentRegistry = gregtech.engine.stack.EnchantmentCompat.activeRegistryIdentity();
+        var enchantmentRegistry = gregtech.bridge.stack.EnchantmentCompat.activeRegistryIdentity();
         if (pages != null && pagesEnchantmentRegistry == enchantmentRegistry) return pages;
         var result = new LinkedHashMap<String, List<ItemStack>>();
         for (String family : CreativeTabCatalog.FAMILIES) result.put(family, new ArrayList<>());
@@ -273,7 +273,7 @@ public final class OriginCreativeContents {
         // shell itself stays hidden by CatalogVisibility.
         var water = gregtech.engine.fluid.FluidDisplayBinding.display(
                 gregtech.engine.fluid.FluidAmount.of(net.minecraft.world.level.material.Fluids.WATER, 1000),
-                gregtech.engine.stack.RegistryContext.current());
+                gregtech.bridge.stack.RegistryContext.current());
         if (!water.isEmpty()) result.get("fluids").add(0, water);
         result.replaceAll((family, stacks) -> List.copyOf(stacks));
         pages = Collections.unmodifiableMap(result);

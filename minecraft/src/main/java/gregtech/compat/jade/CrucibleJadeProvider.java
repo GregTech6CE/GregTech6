@@ -1,9 +1,9 @@
 package gregtech.compat.jade;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

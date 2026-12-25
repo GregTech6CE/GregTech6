@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.MoltenFluidPlans;

@@ -1,8 +1,8 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
 import gregtech.content.worldgen.GTOreBlockResolver;
-import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;

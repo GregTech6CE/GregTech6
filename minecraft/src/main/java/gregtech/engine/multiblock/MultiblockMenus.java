@@ -2,13 +2,13 @@ package gregtech.engine.multiblock;
 
 import gregtech.api.addon.platform.AddonTool;
 import gregtech.api.addon.platform.AddonTools;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.engine.inventory.MultiblockMenuAccess;
 import gregtech.engine.multiblock.tracking.StructureWatchIndex;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

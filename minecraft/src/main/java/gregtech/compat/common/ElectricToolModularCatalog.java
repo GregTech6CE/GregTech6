@@ -1,9 +1,9 @@
 package gregtech.compat.common;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
 import gregtech.content.recipe.ElectricToolModularRecipe;
-import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.tool.ElectricToolAssembly;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;

@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.ZpmModuleBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;

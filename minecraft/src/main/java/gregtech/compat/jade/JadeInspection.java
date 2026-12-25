@@ -1,9 +1,9 @@
 package gregtech.compat.jade;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.NbtCompat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -13,8 +13,8 @@ public final class FilterRules {
         return FilterPolicy.matches(
                 !templateStack.isEmpty() && !candidateStack.isEmpty(),
                 templateStack.is(candidateStack.getItem()),
-                !gregtech.engine.stack.StackData.hasAnyData(templateStack),
-                gregtech.engine.stack.StackCompat.sameItem(templateStack, candidateStack));
+                !gregtech.bridge.stack.StackData.hasAnyData(templateStack),
+                gregtech.bridge.stack.StackCompat.sameItem(templateStack, candidateStack));
     }
 
     public static String prefix(ItemStack candidateStack) {
@@ -38,7 +38,7 @@ public final class FilterRules {
             {"plates", "plate"},
             {"rods", "stick"},
             {"gems", "gem"}
-        }) if (gregtech.platform.Mc.isCommonItemTag(candidateStack, tagMapping[0])) return tagMapping[1];
+        }) if (gregtech.bridge.platform.Mc.isCommonItemTag(candidateStack, tagMapping[0])) return tagMapping[1];
         return "";
     }
 

@@ -1,6 +1,6 @@
 package gregtech.content.tool;
 
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import java.util.ArrayList;
 import java.util.List;

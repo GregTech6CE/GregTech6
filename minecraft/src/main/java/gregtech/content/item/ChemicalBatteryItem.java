@@ -1,11 +1,13 @@
 package gregtech.content.item;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.item.GTBlockItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.energy.ChemicalBatteryBlock;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.engine.energy.item.IItemEnergy;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

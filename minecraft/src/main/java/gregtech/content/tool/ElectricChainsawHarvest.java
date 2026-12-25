@@ -1,9 +1,9 @@
 package gregtech.content.tool;
 
+import gregtech.bridge.platform.LoaderHooks;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.tool.ShearableCompat;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.engine.tool.ShearableCompat;
-import gregtech.platform.LoaderHooks;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;

@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.GTCustomIngredient;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.registries.BuiltInRegistries;

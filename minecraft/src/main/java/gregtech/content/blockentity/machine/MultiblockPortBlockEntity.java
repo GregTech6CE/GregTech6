@@ -1,12 +1,12 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
-import gregtech.platform.ModelValues;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -86,7 +86,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
             if (host instanceof gregtech.engine.fluid.FluidToolTarget tools)
                 return tools.fluidToolHandler(side, filling);
             // Preserve existing access for controllers whose original tool path is not ported yet.
-            return gregtech.engine.capability.BlockCapabilities.fluidHandler(this, side);
+            return gregtech.bridge.capability.BlockCapabilities.fluidHandler(this, side);
         });
     }
 

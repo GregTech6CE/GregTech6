@@ -3,6 +3,7 @@ package gregtech.content.recipe;
 import gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
@@ -13,7 +14,6 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
-import gregtech.platform.Mc;
 import net.minecraft.world.item.ItemStack;
 
 /**

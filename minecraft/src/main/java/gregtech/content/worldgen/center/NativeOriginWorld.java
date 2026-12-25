@@ -230,14 +230,14 @@ public final class NativeOriginWorld implements OriginWorld {
             var text = sign.getFrontText();
             for (int i = 0; i < Math.min(4, lines.length); i++) text = text.setMessage(i, Component.literal(lines[i]));
             // Proto-chunk block entities have no Level yet; setText sends a live world update.
-            CompoundTag tag = gregtech.engine.stack.NbtCompat.saveWithoutMetadata(sign, level.registryAccess());
+            CompoundTag tag = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(sign, level.registryAccess());
             tag.put(
                     "front_text",
                     net.minecraft.world.level.block.entity.SignText.DIRECT_CODEC
-                            .encodeStart(gregtech.engine.stack.NbtCompat.nbtOps(level.registryAccess()), text)
+                            .encodeStart(gregtech.bridge.stack.NbtCompat.nbtOps(level.registryAccess()), text)
                             .result()
                             .orElseThrow(() -> new IllegalStateException("Cannot encode generated road sign")));
-            gregtech.engine.stack.NbtCompat.loadBlockEntityWithComponents(sign, tag, level.registryAccess());
+            gregtech.bridge.stack.NbtCompat.loadBlockEntityWithComponents(sign, tag, level.registryAccess());
             sign.setChanged();
         }
     }
@@ -246,9 +246,9 @@ public final class NativeOriginWorld implements OriginWorld {
     public void beacon(int x, int y, int z, String primary, String secondary) {
         if (!setBlock(x, y, z, OriginSupport.Blocks.beacon, 0, 2)) return;
         if (level.getBlockEntity(new BlockPos(x, y, z)) instanceof BeaconBlockEntity beacon) {
-            CompoundTag tag = gregtech.engine.stack.NbtCompat.saveWithoutMetadata(beacon, level.registryAccess());
-            gregtech.engine.effect.MobEffectCompat.writeBeaconEffects(tag, primary, secondary);
-            gregtech.engine.stack.NbtCompat.loadBlockEntityWithComponents(beacon, tag, level.registryAccess());
+            CompoundTag tag = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(beacon, level.registryAccess());
+            gregtech.bridge.effect.MobEffectCompat.writeBeaconEffects(tag, primary, secondary);
+            gregtech.bridge.stack.NbtCompat.loadBlockEntityWithComponents(beacon, tag, level.registryAccess());
             beacon.setChanged();
         }
     }

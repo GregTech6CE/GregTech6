@@ -1,6 +1,6 @@
 package gregtech.content.loot;
 
-import gregtech.content.item.TooltipItem;
+import gregtech.bridge.item.TooltipItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;

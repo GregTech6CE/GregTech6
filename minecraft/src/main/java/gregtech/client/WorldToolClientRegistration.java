@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.client.gui.BumbliaryScreen;
 import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.content.block.misc.ColoredConstructionBlock;
@@ -39,7 +40,6 @@ import gregtech.content.tool.AutomaticToolRules;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.WoodenBucketVisuals;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

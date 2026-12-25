@@ -1,6 +1,6 @@
 package gregtech.content.block.inventory;
 
-import gregtech.content.item.GTBlockItem;
+import gregtech.bridge.item.GTBlockItem;
 import java.util.function.Supplier;
 
 public final class MetalChestBlockItem extends GTBlockItem {

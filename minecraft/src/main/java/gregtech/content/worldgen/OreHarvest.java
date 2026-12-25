@@ -1,6 +1,6 @@
 package gregtech.content.worldgen;
 
-import gregtech.engine.stack.EnchantmentCompat;
+import gregtech.bridge.stack.EnchantmentCompat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.loot.LootParams;

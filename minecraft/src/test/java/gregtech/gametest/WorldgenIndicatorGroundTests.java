@@ -10,7 +10,7 @@ import gregtech.content.worldgen.GTWorldgenBiomes;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.content.worldgen.VeinTerrain;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;

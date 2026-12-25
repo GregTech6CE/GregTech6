@@ -1,7 +1,7 @@
 package gregtech.client.gui;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.inventory.menu.BumbliaryContainerMenu;
-import gregtech.platform.Mc;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

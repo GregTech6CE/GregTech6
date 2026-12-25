@@ -1,7 +1,7 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.behavior.ItemBehaviors.Outcome;
-import gregtech.engine.stack.StackData;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -48,7 +48,7 @@ public final class BehaviorRemote {
         level.playSound(
                 null,
                 pos,
-                gregtech.platform.Mc.sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING),
+                gregtech.bridge.platform.Mc.sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING),
                 net.minecraft.sounds.SoundSource.BLOCKS,
                 .5F,
                 1F);

@@ -1,6 +1,8 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.GTShapedCraftingRecipe;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;

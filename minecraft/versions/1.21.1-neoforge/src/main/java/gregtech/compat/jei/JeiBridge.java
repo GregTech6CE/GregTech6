@@ -1,7 +1,7 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;

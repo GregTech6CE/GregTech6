@@ -1,11 +1,11 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.capability.BlockCapabilities;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -97,14 +97,14 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock
                 instanceof BedrockDrillControllerBlockEntity drill) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     drill,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             drill, context.getLevel().registryAccess()));
             data.remove("gt.output");
             data.remove("gt.drill_energy");
             data.remove("gt.stone_type");
             data.remove("gt.lubricant");
             // The output slot is dropped separately by onRemove.
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return List.of(stack);
     }
@@ -116,13 +116,13 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock
         if (level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     drill,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             drill, drill.getLevel().registryAccess()));
             data.remove("gt.output");
             data.remove("gt.drill_energy");
             data.remove("gt.stone_type");
             data.remove("gt.lubricant");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return stack;
     }
@@ -130,7 +130,7 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock
     @Override
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        var saved = gregtech.engine.stack.BlockEntityData.read(stack);
+        var saved = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (saved != null && level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill)
             drill.restorePersistentState(saved, level.registryAccess());
     }

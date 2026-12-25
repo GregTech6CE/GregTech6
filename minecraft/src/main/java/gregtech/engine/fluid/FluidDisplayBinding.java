@@ -1,12 +1,12 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.RegistryContext;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluidItems;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.RegistryContext;
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.Tag;

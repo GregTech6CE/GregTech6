@@ -1,5 +1,6 @@
 package gregtech.content.transport.pipe.item;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverItems;
@@ -14,7 +15,6 @@ import gregtech.content.transport.pipe.item.ItemPipeNetwork.Membership;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
 import gregtech.engine.machine.ItemPipeSpec;
-import gregtech.engine.stack.NbtCompat;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -402,7 +402,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<GTItemHandler>
     }
 
     private GTItemHandler itemHandler(BlockEntity entity, Direction face) {
-        return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, face);
+        return gregtech.bridge.capability.BlockCapabilities.itemHandler(entity, face);
     }
 
     private GTItemHandler itemHandlerAt(BlockPos pos, Direction face) {

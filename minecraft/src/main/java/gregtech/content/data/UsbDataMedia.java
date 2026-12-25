@@ -1,7 +1,7 @@
 package gregtech.content.data;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.GTMaterialDataRecipes;
-import gregtech.platform.Mc;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -13,15 +13,15 @@ public final class UsbDataMedia {
 
     public static CompoundTag tag(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
-        return gregtech.engine.stack.StackData.read(stack);
+        return gregtech.bridge.stack.StackData.read(stack);
     }
 
     public static CompoundTag tagOrEmpty(ItemStack stack) {
-        return gregtech.engine.stack.StackData.readOrEmpty(stack);
+        return gregtech.bridge.stack.StackData.readOrEmpty(stack);
     }
 
     public static void store(ItemStack stack, CompoundTag tag) {
-        gregtech.engine.stack.StackData.write(stack, tag);
+        gregtech.bridge.stack.StackData.write(stack, tag);
     }
 
     public static int stickTier(ItemStack stack) {

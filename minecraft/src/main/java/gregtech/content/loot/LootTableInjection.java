@@ -1,7 +1,7 @@
 package gregtech.content.loot;
 
-import gregtech.engine.stack.LootCompat;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.LootCompat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

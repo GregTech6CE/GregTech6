@@ -1,7 +1,7 @@
 /* GregTech-6 Team (2024) / Gregorius Techneticies (2019), LGPL-3.0-or-later. */
 package gregtech.content.data;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;

@@ -1,6 +1,9 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.OriginalFormConversions.Conversion;
 import gregtech.content.registry.GTBlocks;
@@ -12,7 +15,6 @@ import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

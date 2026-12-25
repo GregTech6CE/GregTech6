@@ -2,7 +2,7 @@ package gregtech.content.cover;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 

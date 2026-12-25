@@ -1,6 +1,8 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.EngineBlock;
@@ -9,7 +11,6 @@ import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.registry.GTEngines;
 import gregtech.engine.machine.OrthogonalMachineModels;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;

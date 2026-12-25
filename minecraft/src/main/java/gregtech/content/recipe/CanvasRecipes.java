@@ -25,7 +25,7 @@ public final class CanvasRecipes {
         registered = true;
         var usb = new ItemStack(GTTechnological.get("usb1_stick"));
         var scannedUsb = usb.copy();
-        gregtech.platform.Mc.setCustomName(
+        gregtech.bridge.platform.Mc.setCustomName(
                 scannedUsb, net.minecraft.network.chat.Component.literal("Containing scanned Block"));
         var white = new ItemStack(GTTechnological.get("canvas_white"));
         for (var variant : CanvasRules.VARIANTS) {
