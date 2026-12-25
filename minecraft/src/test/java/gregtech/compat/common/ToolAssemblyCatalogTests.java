@@ -1,5 +1,6 @@
 package gregtech.compat.common;
 
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.MaterialItem;
@@ -156,6 +157,14 @@ public final class ToolAssemblyCatalogTests {
                 "composite gem pickaxe head must not pass pure MaterialEquivalence.form()");
         helper.assertTrue(MaterialEquivalence.form(steelDrillHead) == null,
                 "composite steel drill head must not pass pure MaterialEquivalence.form()");
+        helper.assertTrue(new MaterialEquivalence.Form(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade.resolve())
+                        .equals(MaterialEquivalence.formOrComposite(jadeHead)),
+                "composite gem pickaxe head must resolve through MaterialEquivalence.formOrComposite()");
+        helper.assertTrue(new MaterialEquivalence.Form(MaterialPrefix.toolHeadDrill, Materials.Steel.resolve())
+                        .equals(MaterialEquivalence.formOrComposite(steelDrillHead)),
+                "composite steel drill head must resolve through MaterialEquivalence.formOrComposite()");
+        helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(jadeHead), List.of(), true, 1, 1) == null,
+                "non-simplifiable composite gem pickaxe head must not match Generifier");
 
         // Jade gem-tipped pickaxe from crafting table (3x3) with vanilla wooden stick.
         var jadeQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick));
@@ -238,6 +247,8 @@ public final class ToolAssemblyCatalogTests {
         // Invalid head/handle/composite inputs must remain rejected.
         var emptyGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty, 1);
         var coalGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("Coal"), 1);
+        helper.assertTrue(MaterialEquivalence.formOrComposite(emptyGemHead) == null,
+                "Empty gem pickaxe head must not resolve through MaterialEquivalence.formOrComposite()");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, emptyGemHead, vanillaStick)).find(manager, level) == null,
                 "Empty gem pickaxe head must not craft");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, coalGemHead, vanillaStick)).find(manager, level) == null,
@@ -249,6 +260,41 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick, vanillaStick.copy()))
                         .find(manager, level) == null,
                 "Extra occupied slot must not match gem pickaxe assembly");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void compositeProjectilesMatchGenerifierAndRejectEmptyForms(GameTestHelper helper) {
+        var projectilePrefixes = List.of(
+                MaterialPrefix.arrowGtWood,
+                MaterialPrefix.arrowGtPlastic,
+                MaterialPrefix.bulletGtSmall,
+                MaterialPrefix.bulletGtMedium,
+                MaterialPrefix.bulletGtLarge);
+        for (var prefix : projectilePrefixes) {
+            var rubyAmmo = GTItems.getStack(prefix, Materials.Ruby, 1);
+            var sapphireAmmo = GTItems.getStack(prefix, Materials.Sapphire, 1);
+            var emptyAmmo = GTItems.getStack(prefix, Materials.Empty, 1);
+            helper.assertFalse(rubyAmmo.isEmpty() || sapphireAmmo.isEmpty() || emptyAmmo.isEmpty(),
+                    prefix.getName() + " Ruby/Sapphire/Empty items must be registered");
+
+            helper.assertTrue(MaterialEquivalence.form(rubyAmmo) == null,
+                    prefix.getName() + "/Ruby must not pass pure MaterialEquivalence.form()");
+            helper.assertTrue(new MaterialEquivalence.Form(prefix, Materials.Ruby.resolve())
+                            .equals(MaterialEquivalence.formOrComposite(rubyAmmo)),
+                    prefix.getName() + "/Ruby must resolve through MaterialEquivalence.formOrComposite()");
+            var generified = MachineRecipeMaps.Generifier.findRecipe(List.of(rubyAmmo), List.of(), true, 1, 1);
+            helper.assertTrue(generified != null
+                            && generified.itemOutputs.length == 1
+                            && generified.itemOutputs[0].is(sapphireAmmo.getItem()),
+                    prefix.getName() + "/Ruby must match Generifier recipe to Sapphire");
+
+            helper.assertTrue(MaterialEquivalence.form(emptyAmmo) == null
+                            && MaterialEquivalence.formOrComposite(emptyAmmo) == null,
+                    prefix.getName() + "/Empty must not resolve as a material form");
+            helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(emptyAmmo), List.of(), true, 1, 1) == null,
+                    prefix.getName() + "/Empty must not match Generifier");
+        }
         helper.succeed();
     }
 

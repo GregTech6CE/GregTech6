@@ -19,7 +19,7 @@
 ## 原版炉授权、纯形态识别与耐久缩放
 
 - **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。
-- **纯形态判定边界**：`MaterialEquivalence.form()` 只承认单一完整材料形态为纯材料形态；类似复合钻头等含多种成分或复合物品的条目即使具有主材料身份，也不会被误判为纯锭/纯工具头。
+- **纯形态与复合形态判定边界**：`MaterialEquivalence.form()` 只承认单一完整材料形态为纯材料形态；类似复合工具头、复合弹药等含固定次要组分的条目即使具有主材料身份，也不会被误判为纯锭/纯工具头。需要同时接纳合法复合形态的消费端（如工具装配、通化机）统一通过 `MaterialEquivalence.formOrComposite()` 与 `MaterialChemistry.matchesCompositeForm()` 校验，要求目标为真实 `MaterialFormItem` 且规范化有效组分与前缀声明完全一致；属于复合前缀的条目绝不回退到纯单组分匹配路径，避免伪造或残缺复合数据绕过次要组分校验。
 - **耐久缩放边界**：`ItemCompositionScaling.scale()` 按现存耐久与最大耐久的比例使用防溢出整数算法缩算剩余组分。若损坏导致原主材料余量降为 0 而副金属仍有剩余，缩放结果保持“无有效主材料”标识，绝不把残余副金属提拔伪装为主材料。
 
 ## 从当前配方反推成分

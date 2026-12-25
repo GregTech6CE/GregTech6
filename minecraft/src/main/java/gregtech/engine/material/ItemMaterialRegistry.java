@@ -79,12 +79,13 @@ public final class ItemMaterialRegistry {
     private ItemMaterialRegistry() {}
 
     public static void register(Item item, @Nullable MaterialPrefix prefix, GTMaterial material) {
-        boolean compositeHead = MaterialChemistry.isCompositeHead(prefix);
-        if (item != null && material != null && prefix != null && (prefix.hasEmptyForm() || compositeHead)) {
+        if (item != null && material != null && MaterialChemistry.hasCompositeComponents(prefix)) {
             var parts = MaterialChemistry.prefixMaterialWeights(material, prefix).stream()
                     .map(c -> MaterialComponent.of(c.material(), c.amount()))
                     .toList();
-            String producer = compositeHead ? "GT6 OP tool-head components" : "GT6 OP ammunition components";
+            String producer = MaterialChemistry.isCompositeHead(prefix)
+                    ? "GT6 OP tool-head components"
+                    : "GT6 OP ammunition components";
             if (!parts.isEmpty()) {
                 ItemCompositionSource source = new ItemCompositionSource(
                         ItemCompositionSource.Kind.EXPLICIT,

@@ -2,9 +2,6 @@ package gregtech.engine.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.engine.material.ItemComposition;
-import gregtech.engine.material.MaterialChemistry;
-import gregtech.engine.material.MaterialFormItem;
 import java.util.List;
 
 /** Shared head/handle admission from saltnya's GTToolAssemblyRecipe; stacks stay on the platform. */
@@ -14,24 +11,6 @@ public final class ToolAssemblyRules {
     public record Form(MaterialPrefix prefix, GTMaterial material) {}
 
     public record Inputs(GTMaterial head, GTMaterial handle) {}
-
-    /**
-     * Resolves a genuine composite tool head ({@link MaterialChemistry#isCompositeHead}) whose
-     * effective composition matches its prefix's declared components.
-     */
-    public static Form compositeHeadForm(ItemComposition data, MaterialFormItem materialItem) {
-        if (data == null || materialItem == null) return null;
-        MaterialPrefix prefix = data.prefix();
-        if (!MaterialChemistry.isCompositeHead(prefix) || materialItem.getPrefix() != prefix) return null;
-        GTMaterial primary = data.material();
-        if (!primary.isValid()
-                || materialItem.getMaterial() == null
-                || materialItem.getMaterial().resolve() != primary) {
-            return null;
-        }
-        var expected = MaterialChemistry.prefixMaterialWeights(primary, prefix);
-        return !expected.isEmpty() && data.components().equals(expected) ? new Form(prefix, primary) : null;
-    }
 
     /** Each form represents one nonempty crafting slot, regardless of its stack count. */
     public static Inputs match(ToolDefinition type, List<Form> forms) {

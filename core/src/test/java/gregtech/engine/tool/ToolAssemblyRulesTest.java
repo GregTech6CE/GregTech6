@@ -37,7 +37,7 @@ final class ToolAssemblyRulesTest {
         var plastic = Materials.Plastic;
 
         for (var gem : List.of(Materials.Jade, Materials.Diamond, Materials.Amber, Materials.Ruby)) {
-            var head = resolveCompositeHead(MaterialPrefix.toolHeadPickaxeGem, gem);
+            var head = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, gem);
             assertNotNull(head, gem.getName() + " gem pickaxe head must resolve");
             assertEquals(MaterialPrefix.toolHeadPickaxeGem, head.prefix());
             assertEquals(gem.resolve(), head.material());
@@ -65,13 +65,13 @@ final class ToolAssemblyRulesTest {
         var manaDiamond = GTMaterialRegistry.get("ManaDiamond");
         var coal = GTMaterialRegistry.get("Coal");
 
-        var jadeHead = resolveCompositeHead(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade);
+        var jadeHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade);
         var ironStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, Materials.Iron);
         assertNull(
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(jadeHead, ironStick)),
                 "Jade gem pickaxe must reject metal handle sticks");
 
-        var manaHead = resolveCompositeHead(MaterialPrefix.toolHeadPickaxeGem, manaDiamond);
+        var manaHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, manaDiamond);
         var woodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, wood);
         var greatwoodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, greatwood);
         assertNull(
@@ -81,14 +81,25 @@ final class ToolAssemblyRulesTest {
                 new ToolAssemblyRules.Inputs(manaDiamond.resolve(), greatwood.resolve()),
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(manaHead, greatwoodStick)));
 
-        var coalHead = resolveCompositeHead(MaterialPrefix.toolHeadPickaxeGem, coal);
+        var coalHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, coal);
         assertNotNull(coalHead);
         assertNull(
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(coalHead, woodStick)),
                 "Gems without tool stats (Coal) must be rejected by GEM_PICK head validation");
-        assertNull(
-                ToolAssemblyRules.compositeHeadForm(null, formItem(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty)),
-                "Empty gem pickaxe head must not resolve");
+        var emptyGemItem = formItem(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty);
+        assertTrue(MaterialChemistry.prefixMaterialWeights(Materials.Empty, MaterialPrefix.toolHeadPickaxeGem)
+                .isEmpty());
+        assertFalse(
+                MaterialChemistry.matchesCompositeForm(null, emptyGemItem),
+                "Empty gem pickaxe head without composition must not match");
+        var syntheticEmptyGemData = new ItemComposition(
+                MaterialPrefix.toolHeadPickaxeGem,
+                List.of(MaterialComponent.of(Materials.Iron, GTValues.U9 * 26)),
+                Materials.Empty,
+                TEST_SOURCE);
+        assertFalse(
+                MaterialChemistry.matchesCompositeForm(syntheticEmptyGemData, emptyGemItem),
+                "Non-null composition with Empty primary must be rejected");
     }
 
     @Test
@@ -96,18 +107,39 @@ final class ToolAssemblyRulesTest {
         var jade = Materials.Jade;
         var jadeGemData = compositeComposition(MaterialPrefix.toolHeadPickaxeGem, jade);
         var jadeGemItem = formItem(MaterialPrefix.toolHeadPickaxeGem, jade);
+        var rubyArrowData = compositeComposition(MaterialPrefix.arrowGtWood, Materials.Ruby);
+        var rubyArrowItem = formItem(MaterialPrefix.arrowGtWood, Materials.Ruby);
 
-        // Non-MaterialFormItem carrying a composite toolHeadPickaxeGem composition must be rejected.
-        assertNull(ToolAssemblyRules.compositeHeadForm(jadeGemData, null));
-        // Single-component toolHeadPickaxeGem (missing iron) must be rejected even with a matching item.
+        assertTrue(MaterialPrefix.toolHeadPickaxeGem.hasEmptyForm());
+        assertFalse(MaterialPrefix.toolHeadPickaxeGem.hasEmptyAmmunitionForm());
+        assertTrue(MaterialChemistry.isCompositeHead(MaterialPrefix.toolHeadPickaxeGem));
+        assertTrue(MaterialChemistry.hasCompositeComponents(MaterialPrefix.toolHeadPickaxeGem));
+        assertFalse(MaterialChemistry.hasCompositeComponents(null));
+        assertFalse(MaterialChemistry.hasCompositeComponents(MaterialPrefix.stick));
+        assertFalse(MaterialChemistry.hasCompositeComponents(MaterialPrefix.ingot));
+        assertFalse(MaterialChemistry.hasCompositeComponents(MaterialPrefix.toolHeadPickaxe));
+
+        // Non-MaterialFormItem carrying a composite composition must be rejected.
+        assertFalse(MaterialChemistry.matchesCompositeForm(jadeGemData, null));
+        assertFalse(MaterialChemistry.matchesCompositeForm(rubyArrowData, null));
+        // Single-component composite prefix (missing fixed secondary material) must be rejected.
         var missingIron = new ItemComposition(
                 MaterialPrefix.toolHeadPickaxeGem, List.of(MaterialComponent.of(jade, GTValues.U)), jade, TEST_SOURCE);
-        assertNull(ToolAssemblyRules.compositeHeadForm(missingIron, null));
-        assertNull(ToolAssemblyRules.compositeHeadForm(missingIron, jadeGemItem));
+        assertFalse(MaterialChemistry.matchesCompositeForm(missingIron, null));
+        assertFalse(MaterialChemistry.matchesCompositeForm(missingIron, jadeGemItem));
+        var missingWood = new ItemComposition(
+                MaterialPrefix.arrowGtWood,
+                List.of(MaterialComponent.of(Materials.Ruby, GTValues.U9)),
+                Materials.Ruby,
+                TEST_SOURCE);
+        assertFalse(MaterialChemistry.matchesCompositeForm(missingWood, rubyArrowItem));
         // Mismatched prefix or material between item and composition must be rejected.
-        assertNull(ToolAssemblyRules.compositeHeadForm(jadeGemData, formItem(MaterialPrefix.toolHeadPickaxe, jade)));
-        assertNull(ToolAssemblyRules.compositeHeadForm(
+        assertFalse(
+                MaterialChemistry.matchesCompositeForm(jadeGemData, formItem(MaterialPrefix.toolHeadPickaxe, jade)));
+        assertFalse(MaterialChemistry.matchesCompositeForm(
                 jadeGemData, formItem(MaterialPrefix.toolHeadPickaxeGem, Materials.Ruby)));
+        assertFalse(MaterialChemistry.matchesCompositeForm(
+                rubyArrowData, formItem(MaterialPrefix.arrowGtPlastic, Materials.Ruby)));
         // Tampered secondary metal or damaged/scaled component weights must be rejected.
         var wrongSecondary = new ItemComposition(
                 MaterialPrefix.toolHeadPickaxeGem,
@@ -116,7 +148,17 @@ final class ToolAssemblyRulesTest {
                         MaterialComponent.of(Materials.Copper, GTValues.U9 * 26)),
                 jade,
                 TEST_SOURCE);
-        assertNull(ToolAssemblyRules.compositeHeadForm(wrongSecondary, jadeGemItem));
+        assertFalse(MaterialChemistry.matchesCompositeForm(wrongSecondary, jadeGemItem));
+        var wrongBulletSecondary = new ItemComposition(
+                MaterialPrefix.bulletGtSmall,
+                List.of(
+                        MaterialComponent.of(Materials.Ruby, GTValues.U9),
+                        MaterialComponent.of(Materials.Copper, GTValues.U9),
+                        MaterialComponent.of(Materials.Gunpowder, GTValues.U9)),
+                Materials.Ruby,
+                TEST_SOURCE);
+        assertFalse(MaterialChemistry.matchesCompositeForm(
+                wrongBulletSecondary, formItem(MaterialPrefix.bulletGtSmall, Materials.Ruby)));
         var scaledDown = new ItemComposition(
                 MaterialPrefix.toolHeadPickaxeGem,
                 List.of(
@@ -124,7 +166,7 @@ final class ToolAssemblyRulesTest {
                         MaterialComponent.of(Materials.Iron, GTValues.U9 * 13)),
                 jade,
                 TEST_SOURCE);
-        assertNull(ToolAssemblyRules.compositeHeadForm(scaledDown, jadeGemItem));
+        assertFalse(MaterialChemistry.matchesCompositeForm(scaledDown, jadeGemItem));
         // Multi-component item claiming a non-composite prefix (stick) must be rejected.
         var wood = GTMaterialRegistry.get("Wood");
         var compositeStick = new ItemComposition(
@@ -132,19 +174,21 @@ final class ToolAssemblyRulesTest {
                 List.of(MaterialComponent.of(wood, GTValues.U2), MaterialComponent.of(Materials.Iron, GTValues.U9)),
                 wood,
                 TEST_SOURCE);
-        assertNull(ToolAssemblyRules.compositeHeadForm(compositeStick, formItem(MaterialPrefix.stick, wood)));
+        assertFalse(MaterialChemistry.matchesCompositeForm(compositeStick, formItem(MaterialPrefix.stick, wood)));
     }
 
     @Test
-    void auditsOtherCompositeHeadsAndRejectsCompositeProjectiles() {
+    void auditsOtherCompositeHeadsAndCompositeProjectiles() {
         var wood = GTMaterialRegistry.get("Wood");
         var woodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, wood);
 
         for (var prefix :
                 List.of(MaterialPrefix.toolHeadWrench, MaterialPrefix.toolHeadChainsaw, MaterialPrefix.toolHeadDrill)) {
             assertTrue(MaterialChemistry.isCompositeHead(prefix));
+            assertTrue(MaterialChemistry.hasCompositeComponents(prefix));
+            assertFalse(prefix.hasEmptyAmmunitionForm());
             for (var material : List.of(Materials.Bronze, Materials.Steel)) {
-                var form = resolveCompositeHead(prefix, material);
+                var form = resolveComposite(prefix, material);
                 assertNotNull(form, prefix.getName() + "/" + material.getName() + " must resolve");
                 assertEquals(prefix, form.prefix());
                 assertEquals(material.resolve(), form.material());
@@ -154,23 +198,53 @@ final class ToolAssemblyRulesTest {
             }
         }
 
-        // Composite projectiles are not composite tool heads and must be rejected as tool assembly inputs.
+        // Composite projectiles match composite form validation (including same-material merging and 3-component
+        // sorting)
+        // while staying rejected by manual tool assembly.
         for (var projectile : List.of(
                 new ToolAssemblyRules.Form(MaterialPrefix.arrowGtWood, Materials.Ruby),
                 new ToolAssemblyRules.Form(MaterialPrefix.arrowGtWood, wood),
+                new ToolAssemblyRules.Form(MaterialPrefix.arrowGtPlastic, Materials.Ruby),
                 new ToolAssemblyRules.Form(MaterialPrefix.arrowGtPlastic, Materials.Plastic),
                 new ToolAssemblyRules.Form(MaterialPrefix.bulletGtSmall, Materials.Ruby),
                 new ToolAssemblyRules.Form(MaterialPrefix.bulletGtMedium, Materials.Brass),
                 new ToolAssemblyRules.Form(MaterialPrefix.bulletGtLarge, Materials.Steel))) {
-            var data = compositeComposition(projectile.prefix(), projectile.material());
-            var item = formItem(projectile.prefix(), projectile.material());
             assertFalse(MaterialChemistry.isCompositeHead(projectile.prefix()));
-            assertNull(ToolAssemblyRules.compositeHeadForm(data, item));
+            assertTrue(projectile.prefix().hasEmptyAmmunitionForm());
+            assertTrue(MaterialChemistry.hasCompositeComponents(projectile.prefix()));
+            var form = resolveComposite(projectile.prefix(), projectile.material());
+            assertNotNull(
+                    form,
+                    projectile.prefix().getName() + "/" + projectile.material().getName() + " must resolve");
+            assertEquals(projectile.prefix(), form.prefix());
+            assertEquals(projectile.material().resolve(), form.material());
+            assertNull(ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(form, woodStick)));
+            assertNull(ToolAssemblyRules.match(ToolDefinition.PICKAXE, List.of(form, woodStick)));
+        }
+
+        // Real Empty ammunition compositions carry secondary components with an invalid Empty primary and must be
+        // rejected.
+        for (var ammoPrefix : List.of(
+                MaterialPrefix.arrowGtWood,
+                MaterialPrefix.arrowGtPlastic,
+                MaterialPrefix.bulletGtSmall,
+                MaterialPrefix.bulletGtMedium,
+                MaterialPrefix.bulletGtLarge)) {
+            var weights = MaterialChemistry.prefixMaterialWeights(Materials.Empty, ammoPrefix);
+            assertFalse(weights.isEmpty(), ammoPrefix.getName() + "/Empty must retain secondary components");
+            var emptyData = new ItemComposition(ammoPrefix, weights, Materials.Empty, TEST_SOURCE);
+            assertFalse(
+                    MaterialChemistry.matchesCompositeForm(emptyData, formItem(ammoPrefix, Materials.Empty)),
+                    ammoPrefix.getName() + "/Empty must be rejected by matchesCompositeForm");
         }
     }
 
-    private static ToolAssemblyRules.Form resolveCompositeHead(MaterialPrefix prefix, GTMaterial material) {
-        return ToolAssemblyRules.compositeHeadForm(compositeComposition(prefix, material), formItem(prefix, material));
+    private static ToolAssemblyRules.Form resolveComposite(MaterialPrefix prefix, GTMaterial material) {
+        var data = compositeComposition(prefix, material);
+        var item = formItem(prefix, material);
+        return MaterialChemistry.matchesCompositeForm(data, item)
+                ? new ToolAssemblyRules.Form(data.prefix(), data.material())
+                : null;
     }
 
     private static ItemComposition compositeComposition(MaterialPrefix prefix, GTMaterial material) {

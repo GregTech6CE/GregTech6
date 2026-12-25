@@ -5,10 +5,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialChemistry;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.ToolAssemblyRules;
 import javax.annotation.Nullable;
@@ -72,24 +69,11 @@ public final class GTToolAssemblyRecipe extends GTShapelessCraftingRecipe {
             ItemStack stack = grid.getItem(slot);
             if (stack.isEmpty()) continue;
             if (forms.size() == 2) return null;
-            var form = readForm(stack);
+            var form = MaterialEquivalence.formOrComposite(stack);
             if (form == null) return null;
-            forms.add(form);
+            forms.add(new ToolAssemblyRules.Form(form.prefix(), form.material()));
         }
         return ToolAssemblyRules.match(type.definition(), forms);
-    }
-
-    @Nullable
-    private static ToolAssemblyRules.Form readForm(ItemStack stack) {
-        var form = MaterialEquivalence.form(stack);
-        if (form != null) {
-            return MaterialChemistry.isCompositeHead(form.prefix())
-                    ? null
-                    : new ToolAssemblyRules.Form(form.prefix(), form.material());
-        }
-        var materialItem = stack.getItem() instanceof MaterialFormItem item ? item : null;
-        return ToolAssemblyRules.compositeHeadForm(
-                ItemMaterialRegistry.get(stack).orElse(null), materialItem);
     }
 
     @Override

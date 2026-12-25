@@ -84,7 +84,7 @@ public final class GenerifierRecipeFamily {
     }
 
     private static Recipe build(ItemStack input) {
-        var form = MaterialEquivalence.form(input);
+        var form = MaterialEquivalence.formOrComposite(input);
         if (form != null && GenerifyingRules.simplifiable(form.prefix()))
             return row(form.prefix(), form.material());
         if (input.getItem() instanceof BlockItem item && item.getBlock() instanceof MaterialBlockLike block
