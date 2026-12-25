@@ -32,13 +32,12 @@ public record ItemComposition(
         var normalizedComponents = merged.entrySet().stream()
                 .map(e -> MaterialComponent.of(e.getKey(), e.getValue()))
                 .toList();
-        GTMaterial resolvedPrimary = primaryMaterial == null ? MaterialSentinels.INVALID : primaryMaterial.resolve();
-        if (resolvedPrimary.isValid()
-                && normalizedComponents.stream().noneMatch(c -> c.material().resolve() == resolvedPrimary))
+        if (primaryMaterial.isValid()
+                && normalizedComponents.stream().noneMatch(c -> c.material().resolve() == primaryMaterial))
             throw new IllegalArgumentException("Primary material is not a composition component: " + primaryMaterial);
         return normalizedComponents.stream()
                 .sorted(Comparator.comparing((MaterialComponent component) ->
-                                component.material().resolve() != resolvedPrimary)
+                                component.material().resolve() != primaryMaterial)
                         .thenComparing(
                                 component -> component.material().resolve().getId())
                         .thenComparing(

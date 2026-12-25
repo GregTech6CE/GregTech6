@@ -163,8 +163,6 @@ public final class ToolAssemblyCatalogTests {
         helper.assertTrue(new MaterialEquivalence.Form(MaterialPrefix.toolHeadDrill, Materials.Steel.resolve())
                         .equals(MaterialEquivalence.formOrComposite(steelDrillHead)),
                 "composite steel drill head must resolve through MaterialEquivalence.formOrComposite()");
-        helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(jadeHead), List.of(), true, 1, 1) == null,
-                "non-simplifiable composite gem pickaxe head must not match Generifier");
 
         // Jade gem-tipped pickaxe from crafting table (3x3) with vanilla wooden stick.
         var jadeQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, vanillaStick));
@@ -235,6 +233,8 @@ public final class ToolAssemblyCatalogTests {
 
         var manaHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("ManaDiamond"), 1);
         var greatwoodStick = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Greatwood"), 1);
+        helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(manaHead), List.of(), true, 1, 1) == null,
+                "non-simplifiable ManaDiamond composite gem pickaxe head must not match Generifier");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, vanillaStick)).find(manager, level) == null,
                 "ManaDiamond gem pickaxe must reject ordinary wood stick");
         var manaQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, greatwoodStick));
