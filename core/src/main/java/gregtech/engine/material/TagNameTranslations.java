@@ -8,17 +8,31 @@ import java.util.Map;
 public final class TagNameTranslations {
     private final Map<String, String> language;
     private final Map<String, String> materials = new HashMap<>();
+    private final Map<String, String> materialSlots = new HashMap<>();
     private final Map<String, String> forms = new HashMap<>();
     private final Map<String, String> terms = new HashMap<>();
 
     public TagNameTranslations(Map<String, String> language) {
         this.language = language;
         language.forEach((key, value) -> {
-            if (key.startsWith("material.gt6ce.")) materials.put(normalize(key.substring(15)), value);
+            if (key.startsWith("material.gt6ce.")) {
+                String suffix = key.substring(15);
+                int dot = suffix.indexOf('.');
+                if (dot < 0) {
+                    materials.put(normalize(suffix), value);
+                } else {
+                    String slot = suffix.substring(dot + 1);
+                    if (MaterialNameResolver.ALLOWED_SLOTS.contains(slot)) {
+                        materialSlots.put(normalize(suffix.substring(0, dot)) + "." + slot, value);
+                    }
+                }
+            }
             if (key.startsWith("item.gt6ce.") || key.startsWith("block.gt6ce.")) {
                 int start = key.startsWith("item.") ? 11 : 12;
-                if (value.contains("%s") && value.indexOf('%') == value.lastIndexOf('%'))
-                    forms.put(normalize(key.substring(start)), value);
+                String suffix = key.substring(start);
+                if (suffix.indexOf('.') < 0 && value.contains("%s") && value.indexOf('%') == value.lastIndexOf('%')) {
+                    forms.put(normalize(suffix), value);
+                }
             }
             for (String prefix :
                     new String[] {"itemGroup.gt6ce.", "emi.group.gt6ce.", "tool.gt6ce.", "gt6ce.tag.part."})
@@ -47,8 +61,10 @@ public final class TagNameTranslations {
         String[] parts = path.split("\\.");
         if (parts.length == 2) {
             boolean rawBlock = parts[0].equals("storage_blocks") && parts[1].startsWith("raw_");
-            String template = forms.get(normalize(rawBlock ? "block_raw" : alias(parts[0])));
-            String material = material(rawBlock ? parts[1].substring(4) : parts[1]);
+            String formKey = rawBlock ? "block_raw" : alias(parts[0]);
+            String matPart = rawBlock ? parts[1].substring(4) : parts[1];
+            String template = forms.get(normalize(formKey));
+            String material = material(matPart, slotForForm(formKey, matPart));
             if (template != null && material != null) return template.replace("%s", material);
         }
         StringBuilder result = new StringBuilder();
@@ -63,7 +79,31 @@ public final class TagNameTranslations {
     }
 
     private String material(String part) {
-        return materials.get(normalize(alias(part)));
+        return material(part, null);
+    }
+
+    private String material(String part, String slot) {
+        String normalized = normalize(alias(part));
+        if (slot != null) {
+            String slotted = materialSlots.get(normalized + "." + slot);
+            if (slotted != null) return slotted;
+        }
+        return materials.get(normalized);
+    }
+
+    private static String slotForForm(String formKey, String matPart) {
+        return switch (normalize(formKey)) {
+            case "ore", "oresmall", "oreraw", "blockraw" -> "ore";
+            case "crushed",
+                    "crushedtiny",
+                    "crushedpurified",
+                    "crushedpurifiedtiny",
+                    "crushedcentrifuged",
+                    "crushedcentrifugedtiny" -> "pyrite".equals(normalize(alias(matPart))) ? null : "ore";
+            case "dust", "dustsmall", "dusttiny", "dustdiv72", "blockdust" -> "dust";
+            case "rockgt" -> "rock";
+            default -> null;
+        };
     }
 
     private String part(String part) {
@@ -80,7 +120,7 @@ public final class TagNameTranslations {
             if (value != null && !value.contains("%")) return value;
         }
         if (part.startsWith("raw_")) {
-            value = material(part.substring(4));
+            value = material(part.substring(4), "ore");
             String template = language.get("block.gt6ce.block_raw");
             if (value != null && template != null) return template.replace("%s", value);
         }

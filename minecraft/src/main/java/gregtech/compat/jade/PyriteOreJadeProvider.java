@@ -6,7 +6,6 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreDisplayNames;
 import gregtech.content.block.OreHostStone;
-import gregtech.content.material.Materials;
 import gregtech.content.material.generated.OreMaterials;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.function.BiFunction;
@@ -44,7 +43,7 @@ public enum PyriteOreJadeProvider implements IBlockComponentProvider {
                 small,
                 host,
                 gtOwned,
-                (isSmall, stone) -> OreDisplayNames.oreName(Materials.Gold, isSmall, stone));
+                (isSmall, stone) -> OreDisplayNames.oreName(OreMaterials.Pyrite, isSmall, stone));
     }
 
     @Nullable
