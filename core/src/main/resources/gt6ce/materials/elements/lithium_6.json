@@ -26,12 +26,10 @@
     "MULTIINGOTS",
     "MULTIPLATES",
     "ORES",
-    "PARTS",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
-    "WIRES",
     "round"
   ],
   "processes": {"fuel": {"burnTime": 2000}}

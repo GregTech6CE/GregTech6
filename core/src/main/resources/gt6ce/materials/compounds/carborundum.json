@@ -14,7 +14,7 @@
     "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
   },
   "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
-  "processingFlags": ["QUARTZ"],
+  "processingFlags": ["BRITTLE", "QUARTZ"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

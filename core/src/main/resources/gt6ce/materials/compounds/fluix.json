@@ -8,7 +8,14 @@
   "source": {"id": "appliedenergistics2", "name": "Applied Energistics"},
   "physical": {"meltingPointKelvin": 1490, "boilingPointKelvin": 2646, "density": 3.9516528},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["BLACKLISTED_SMELTER", "CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR", "QUARTZ"],
+  "processingFlags": [
+    "BLACKLISTED_SMELTER",
+    "BRITTLE",
+    "CRYSTALLISABLE",
+    "DATA_PRIORITY_GEM",
+    "MORTAR",
+    "QUARTZ"
+  ],
   "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 2,

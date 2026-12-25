@@ -34,12 +34,10 @@
     "MULTIINGOTS",
     "MULTIPLATES",
     "ORES",
-    "PARTS",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
-    "WIRES",
     "round"
   ],
   "processes": {"oreProcessing": {"byproducts": ["Tin", "Gallium"]}}

@@ -25,12 +25,10 @@
     "MULTIINGOTS",
     "MULTIPLATES",
     "ORES",
-    "PARTS",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
-    "WIRES",
     "round"
   ],
   "tools": {"types": 0, "speed": 1.0, "durability": 16, "quality": 3},

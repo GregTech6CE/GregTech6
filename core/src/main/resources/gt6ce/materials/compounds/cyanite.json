@@ -23,12 +23,10 @@
     "MULTIINGOTS",
     "MULTIPLATES",
     "ORES",
-    "PARTS",
     "PLANTS",
     "PLATES",
     "PROJECTILES",
     "STICKS",
-    "WIRES",
     "round"
   ],
   "processes": {"oreProcessing": {"byproducts": ["Lead", "Radium", "RareEarth"]}}

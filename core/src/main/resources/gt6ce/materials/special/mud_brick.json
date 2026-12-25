@@ -7,5 +7,5 @@
   "texture": "BRICK",
   "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 0.81833994},
   "properties": ["STONE"],
-  "forms": ["DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
+  "forms": ["DUSTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
 }

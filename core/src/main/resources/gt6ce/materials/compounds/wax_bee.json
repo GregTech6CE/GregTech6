@@ -7,17 +7,13 @@
   "source": {"id": "Forestry", "name": "Forestry"},
   "physical": {"meltingPointKelvin": 350, "boilingPointKelvin": 700, "density": 1.0},
   "properties": ["MELTING"],
-  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FOOD", "FURNACE", "MORTAR"],
-  "forms": [
-    "DUSTS",
-    "FOILS",
-    "INGOTS",
-    "MOLTEN",
-    "PARTS",
-    "PLANTS",
-    "PLATES",
-    "STICKS",
-    "WIRES",
-    "round"
-  ]
+  "processingFlags": [
+    "BRITTLE",
+    "DATA_PRIORITY_DUST",
+    "EXTRUDABLE_SIMPLE",
+    "FOOD",
+    "FURNACE",
+    "MORTAR"
+  ],
+  "forms": ["DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "round"]
 }

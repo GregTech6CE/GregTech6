@@ -7,7 +7,7 @@
   "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": [],
-  "processingFlags": ["MORTAR"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": [
     "DUSTS",
     "PARTS",

@@ -8,7 +8,7 @@
   "chemicalFormula": "PO₄",
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 0.3651432},
   "properties": ["UUM"],
-  "processingFlags": ["MORTAR"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["DUSTS", "ORES", "PLANTS"],
   "composition": {
     "divider": 5,

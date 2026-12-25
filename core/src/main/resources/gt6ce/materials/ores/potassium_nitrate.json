@@ -10,7 +10,7 @@
   "source": {"id": "Railcraft", "name": "Railcraft"},
   "physical": {"meltingPointKelvin": 607, "boilingPointKelvin": 1214, "density": 0.17350753},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
   "forms": ["DUSTS", "ORES", "PLANTS"],
   "composition": {
     "divider": 5,

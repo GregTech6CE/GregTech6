@@ -7,7 +7,7 @@
   "source": {"id": "Railcraft", "name": "Railcraft"},
   "physical": {"meltingPointKelvin": 3000, "boilingPointKelvin": 3700, "density": 1.0},
   "properties": [],
-  "processingFlags": ["QUARTZ"],
+  "processingFlags": ["BRITTLE", "QUARTZ"],
   "forms": [
     "DUSTS",
     "GEMS",

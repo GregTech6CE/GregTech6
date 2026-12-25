@@ -7,5 +7,5 @@
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": ["STONE"],
   "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
-  "forms": ["DUSTS", "PARTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
+  "forms": ["DUSTS", "PLANTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
 }

@@ -6,17 +6,6 @@
   "texture": "FINE",
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 1.0},
   "properties": ["MELTING"],
-  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
-  "forms": [
-    "DUSTS",
-    "FOILS",
-    "INGOTS",
-    "MOLTEN",
-    "PARTS",
-    "PLANTS",
-    "PLATES",
-    "STICKS",
-    "WIRES",
-    "round"
-  ]
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "round"]
 }

@@ -5,6 +5,8 @@ import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.generated.MaterialForms;
 import gregtech.content.tool.ElectricToolCatalog;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.LinkedHashMap;
@@ -168,6 +170,12 @@ public final class MaterialPrefix {
     private static final Predicate<GTMaterial> HAS_ORE_PROCESSING = form("ORES").or(form("ORE_PROCESSING"));
     private static final Predicate<GTMaterial> HAS_GEM = form("GEMS");
     private static final Predicate<GTMaterial> HAS_PARTS = form("PARTS");
+    /** GT6 {@code OP.java:212}: {@code new And(PARTS, new Or(STRETCHY, BOUNCY, BRITTLE.NOT))}. */
+    private static final Predicate<GTMaterial> HAS_SPRING =
+            HAS_PARTS.and(m -> MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.STRETCHY)
+                    || MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.BOUNCY)
+                    || !MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.BRITTLE));
+
     private static final Predicate<GTMaterial> TOOL_HEAD_1 = form("TOOL_HEADS");
     private static final Predicate<GTMaterial> TOOL_HEAD_2 = form("MACHINE_TOOL_HEADS");
     private static final Predicate<GTMaterial> ELECTRIC_TOOL_HEAD = TOOL_HEAD_2.and(ElectricToolCatalog::validMaterial);
@@ -267,7 +275,7 @@ public final class MaterialPrefix {
         gearGtSmall = child("gearGtSmall", "Small Gear", gearGt).scannable().simplifiable();
         ring = def("ring", "Ring", HAS_PARTS).simplifiable();
         chain = child("chain", "Chain", ring).scannable().simplifiable();
-        spring = def("spring", "Spring", HAS_PARTS).scannable().simplifiable();
+        spring = def("spring", "Spring", HAS_SPRING).scannable().simplifiable();
         springSmall = child("springSmall", "Small Spring", spring).simplifiable();
 
         rotor = def("rotor", "Rotor", HAS_PARTS).scannable().simplifiable();

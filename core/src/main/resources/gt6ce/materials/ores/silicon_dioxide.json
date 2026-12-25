@@ -10,7 +10,7 @@
   "source": {"id": "IC2", "name": "IndustrialCraft 2"},
   "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
   "properties": ["UUM"],
-  "processingFlags": ["FURNACE", "QUARTZ"],
+  "processingFlags": ["BRITTLE", "FURNACE", "QUARTZ"],
   "forms": ["DUSTS", "ORES", "PLANTS"],
   "composition": {
     "divider": 3,

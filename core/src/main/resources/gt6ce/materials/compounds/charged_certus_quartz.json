@@ -9,7 +9,7 @@
   "source": {"id": "appliedenergistics2", "name": "Applied Energistics"},
   "physical": {"meltingPointKelvin": 1986, "boilingPointKelvin": 3220, "density": 0.777486},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["BLACKLISTED_SMELTER", "DATA_PRIORITY_GEM", "MORTAR", "QUARTZ"],
+  "processingFlags": ["BLACKLISTED_SMELTER", "BRITTLE", "DATA_PRIORITY_GEM", "MORTAR", "QUARTZ"],
   "forms": [
     "DUSTS",
     "GEMS",

@@ -9,7 +9,7 @@
   "chemicalFormula": "((Al₂O₃)(SiO₂)₄)",
   "physical": {"meltingPointKelvin": 2000, "boilingPointKelvin": 4000, "density": 0.81833994},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["MORTAR"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["DUSTS"],
   "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 0},
   "composition": {"divider": 1, "parts": [{"material": "Ceramic", "amount": 648648000}]},

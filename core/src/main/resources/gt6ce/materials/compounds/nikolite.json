@@ -8,7 +8,7 @@
   "source": {"id": "Redpower", "name": "Redpower"},
   "physical": {"meltingPointKelvin": 1500, "boilingPointKelvin": 3000, "density": 3.19592},
   "properties": ["MELTING", "MOLTEN", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",
     "DUSTS",
@@ -16,7 +16,6 @@
     "LENSES",
     "MOLTEN",
     "ORES",
-    "PARTS",
     "PLANTS",
     "PROJECTILES",
     "STICKS",

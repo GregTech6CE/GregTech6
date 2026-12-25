@@ -6,5 +6,5 @@
   "texture": "STONE",
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": ["STONE"],
-  "forms": ["DUSTS", "PARTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
+  "forms": ["DUSTS", "PLATES", "PROJECTILES", "STICKS", "rockGt"]
 }

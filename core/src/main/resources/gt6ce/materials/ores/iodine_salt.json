@@ -9,7 +9,7 @@
   "chemicalFormula": "KIO₃",
   "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 370, "density": 1.1592574},
   "properties": ["UUM"],
-  "processingFlags": ["MORTAR"],
+  "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed"],
   "composition": {
     "divider": 5,
