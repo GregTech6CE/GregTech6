@@ -802,6 +802,116 @@ class MaterialCatalogTest {
         assertTrue(mortar.handHarvestable());
     }
 
+    @Test
+    void nonPartMaterialsDoNotGeneratePartsOrUnrequestedFineWires() {
+        MaterialTestFixture.ensureInitialized();
+        var partPrefixes = List.of(
+                MaterialPrefix.gearGt,
+                MaterialPrefix.gearGtSmall,
+                MaterialPrefix.rotor,
+                MaterialPrefix.ring,
+                MaterialPrefix.chain,
+                MaterialPrefix.spring,
+                MaterialPrefix.springSmall,
+                MaterialPrefix.itemCasing,
+                MaterialPrefix.minecartWheels);
+        for (String name : List.of(
+                "Redstone",
+                "Glowstone",
+                "Nikolite",
+                "Lapis",
+                "Apatite",
+                "Fluorite",
+                "RedFluorite",
+                "Salt",
+                "Gypsum",
+                "Bluestone",
+                "Tuff",
+                "MudBrick",
+                "RedNetherBrick",
+                "Purpur",
+                "Zinc",
+                "Lithium",
+                "Silicon",
+                "BatteryAlloy",
+                "NiobiumTitanium",
+                "RedAlloy",
+                "SolderingAlloy")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialForms.has(material, "PARTS"), name);
+            for (var prefix : partPrefixes) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+        for (String name :
+                List.of("Zinc", "Lithium", "Silicon", "BatteryAlloy", "NiobiumTitanium", "Wax", "WaxBee", "Fluorite")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(MaterialPrefix.wireFine.isValidFor(material), name + " should not generate wireFine");
+        }
+        for (String name :
+                List.of("RedAlloy", "BlueAlloy", "ElectrotineAlloy", "SolderingAlloy", "Copper", "Iron", "Steel")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialPrefix.wireFine.isValidFor(material), name + " should keep wireFine");
+        }
+    }
+
+    @Test
+    void brittleMaterialsDoNotGenerateSpringsUnlessElastic() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Glass",
+                "Obsidian",
+                "Stone",
+                "Flint",
+                "Blaze",
+                "Blizz",
+                "Basalz",
+                "Blitz",
+                "Breeze",
+                "Wax",
+                "WaxBee",
+                "WaxParaffin",
+                "WaxPlant",
+                "NetherQuartz",
+                "CertusQuartz",
+                "Firestone",
+                "Carborundum",
+                "Ice",
+                "EnderPearl",
+                "NetherStar",
+                "Graphite",
+                "GraniteRed")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BRITTLE), name);
+            assertTrue(MaterialPrefix.gearGt.isValidFor(material), name + " should keep non-spring PARTS");
+            assertFalse(MaterialPrefix.spring.isValidFor(material), name + " should not generate spring");
+            assertFalse(MaterialPrefix.springSmall.isValidFor(material), name + " should not generate springSmall");
+        }
+        for (String name : List.of(
+                "SiliconDioxide",
+                "Ashes",
+                "DarkAshes",
+                "Nikolite",
+                "RedFluorite",
+                "ClayBrick",
+                "Sylvite",
+                "Phosphate",
+                "SodiumNitrate",
+                "PotassiumNitrate",
+                "IodineSalt")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.BRITTLE), name);
+        }
+        for (String name : List.of(
+                "Iron", "Steel", "Copper", "Bronze", "StainlessSteel", "Rubber", "Plastic", "Wood", "Diamond")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialPrefix.spring.isValidFor(material), name + " should generate spring");
+            assertTrue(MaterialPrefix.springSmall.isValidFor(material), name + " should generate springSmall");
+        }
+    }
+
     private static long processCount(
             java.util.List<gregtech.engine.material.MaterialDefinition.Declaration> declarations,
             gregtech.api.material.process.MaterialProcessKey<?> key) {
