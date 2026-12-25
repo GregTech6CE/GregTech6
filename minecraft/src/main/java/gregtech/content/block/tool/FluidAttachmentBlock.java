@@ -1,5 +1,7 @@
 package gregtech.content.block.tool;
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
+import net.minecraft.world.level.block.Block;
 import gregtech.content.tool.FluidAttachmentSpec;
 import gregtech.api.material.*;
 import gregtech.engine.material.*;
@@ -22,14 +24,14 @@ import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 /** Material-defined attachment; explicit source tool access precedes ordinary fluid capabilities. */
-public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.tool.ToolInteractionTarget {
+public class FluidAttachmentBlock extends Block implements gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.state.properties.DirectionProperty.create("facing", d -> d != Direction.UP);
     private final java.util.EnumMap<Direction, net.minecraft.world.phys.shapes.VoxelShape> shapes = new java.util.EnumMap<>(Direction.class);
     private final FluidAttachmentSpec spec;
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
+    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand,
@@ -113,7 +115,7 @@ public class FluidAttachmentBlock extends GTBlock implements gregtech.engine.too
     }
 
     @Override
-    protected void appendTooltip(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable BlockGetter level,
+    public void appendTooltip(net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
         String key = spec.fillsTarget()
                 ? (spec.acceptsGas() ? "tooltip.gt6ce.ui.attachment.fill_gas" : "tooltip.gt6ce.ui.attachment.fill_liquid")

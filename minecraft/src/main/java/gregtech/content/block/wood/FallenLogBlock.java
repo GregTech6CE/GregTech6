@@ -1,6 +1,6 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.GTRotatedPillarBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.material.generated.WoodMaterials;
@@ -19,14 +19,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 {@code BlockTreeLog1}: the naturally fallen dry, rotten, mossy and frozen logs. */
-public final class FallenLogBlock extends GTRotatedPillarBlock {
+public final class FallenLogBlock extends RotatedPillarBlock implements InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack tool = player.getItemInHand(hand);
         if (!GTToolHelper.matchesTool(tool, GTToolType.AXE)

@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
@@ -18,7 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget {
+        implements gregtech.engine.multiblock.StructurePreviewSource,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     private final GasGrade grade;
 
     public GasGrade grade() {
@@ -45,7 +50,7 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             Level level,
             BlockPos pos,
@@ -98,7 +103,7 @@ public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines,

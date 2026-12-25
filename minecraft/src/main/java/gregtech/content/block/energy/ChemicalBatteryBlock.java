@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
@@ -24,9 +25,10 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ChemicalBatteryBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class ChemicalBatteryBlock extends GTBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             Level level,
             BlockPos pos,

@@ -1,7 +1,7 @@
 package gregtech.content.block.energy;
 
 import gregtech.api.addon.platform.EnergyBlock;
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -24,10 +25,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Optical cable connections share the cutter interaction and overlay used by other connectors. */
-public final class LaserFiberBlock extends GTBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock {
+public final class LaserFiberBlock extends Block
+        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         return ToolInteractions.use(state, level, pos, player, hand, hit)

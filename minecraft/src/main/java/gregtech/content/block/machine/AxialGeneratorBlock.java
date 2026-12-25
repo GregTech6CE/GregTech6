@@ -1,5 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.engine.tool.MachineRotationType;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.content.blockentity.machine.AxialGeneratorBlockEntity;
@@ -25,7 +27,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
 /** Shared placement, wrench, stop switch and stored-content drops for axial generators. */
-public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget {
+public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override public gregtech.engine.tool.ToolInteractionSpec toolInteraction(BlockState state,ItemStack tool) {
         return gregtech.engine.tool.GTToolHelper.isMachineWrench(tool)
                 ? gregtech.engine.tool.ToolInteractionSpec.facing(FACING,MachineRotationType.ALL) : null;
@@ -36,7 +38,7 @@ public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements 
     }
     public AxialGrade grade() { return grade; }
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
+    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (MachineRotationType.handleWrench(state,level,pos,player,hand,hit,FACING,MachineRotationType.ALL))return InteractionResult.sidedSuccess(level.isClientSide);
         if (level.getBlockEntity(pos) instanceof AxialGeneratorBlockEntity machine) {
@@ -79,7 +81,7 @@ public abstract class AxialGeneratorBlock extends GTDirectionalBlock implements 
         return List.of(stack);
     }
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level,
+    public void appendTooltip(ItemStack stack, BlockGetter level,
             List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
         gregtech.client.GeneratorSourceTooltips.append(gregtech.content.multiblock.OriginalGeneratorTooltipData.find(grade.id()), lines);
     }

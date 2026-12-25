@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.logistics.LogisticsCoverHost;
@@ -42,10 +42,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 24901: six-way cuttable logistics connector, 6/16 block diameter. */
-public final class LogisticsWireBlock extends GTBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock {
+public final class LogisticsWireBlock extends Block
+        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire) {

@@ -1,5 +1,6 @@
 package gregtech.content.block.tool;
 
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.platform.Mc;
@@ -45,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The quicksilver thermometer reads temperature and humidity on any face without opening
  * the nest, delaying breeding, or provoking its queen (GT6 onToolClick2).</p>
  */
-public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock {
+public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock {
 
     private final boolean advanced;
 
@@ -91,7 +92,7 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // `SIDES_TOP[aSide]`: the bees are only reachable from above.
         var heldId = Mc.itemId(player.getItemInHand(hand).getItem());
@@ -167,14 +168,12 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock {
      * thermometer hint. The port reuses its own thermometer key and adds the two missing ones.
      */
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(gregtech.client.TooltipHelper.stat(
                 "tooltip.gt6ce.machine.range", net.minecraft.ChatFormatting.AQUA, advanced ? "3x3x3" : "7x7x7"));
         tooltip.add(Component.translatable("tooltip.gt6ce.machine.tool.scoop")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.gt6ce.crucible.thermometer")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        super.appendTooltip(stack, level, tooltip, flag);
     }
 }

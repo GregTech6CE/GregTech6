@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.AnvilRules;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /** Material identity belongs to registration; contents and wear belong to the placed anvil. */
-public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class MaterialAnvilBlock extends ShapedToolBlock
+        implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
     private final Supplier<GTMaterial> material;
     private final long durability;
 
@@ -73,7 +75,7 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         var rotation = super.useBlock(state, level, pos, player, hand, hit);
@@ -112,7 +114,7 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             BlockGetter level,
             List<net.minecraft.network.chat.Component> tooltip,

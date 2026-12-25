@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
@@ -26,12 +27,13 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Placeable vessel; the same item fluid data survives placement and removal. */
-public final class PortableContainerBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class PortableContainerBlock extends GTBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     private final PortableFluidContainerSpec spec;
     private final VoxelShape shape;
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof PortableContainerBlockEntity vessel) {
             if (player.getItemInHand(hand).isEmpty()

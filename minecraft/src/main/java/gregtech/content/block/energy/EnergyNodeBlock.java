@@ -1,6 +1,8 @@
 package gregtech.content.block.energy;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
@@ -39,10 +41,12 @@ public class EnergyNodeBlock extends GTDirectionalBlock
         implements EntityBlock,
                 EnergyNodeSpecProvider,
                 ToolInteractionTarget,
-                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
+                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry,
+                TooltipBlock,
+                InteractableBlock {
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         // (insert+extract in one click, double withdrawals, armor swap-backs)
@@ -146,8 +150,7 @@ public class EnergyNodeBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (gregtech.content.energy.OriginalEnergyDeviceTooltipData.handles(spec)) {
             var data = gregtech.engine.stack.BlockEntityData.readOrEmpty(stack);
             gregtech.client.EnergyDeviceTooltips.append(

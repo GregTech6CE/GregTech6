@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.nuclear.ReactorPorts;
 import java.util.List;
@@ -23,10 +24,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 single-rod reactor core with shared rod/container interaction. */
-public class ReactorCoreBlock extends GTBlock implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+public class ReactorCoreBlock extends Block
+        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof ReactorCoreBlockEntity core)
             return gregtech.content.nuclear.ReactorInteraction.use(core, player, hand, hit);
@@ -69,8 +71,7 @@ public class ReactorCoreBlock extends GTBlock implements EntityBlock, gregtech.e
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.reactor.updated"));
     }
 

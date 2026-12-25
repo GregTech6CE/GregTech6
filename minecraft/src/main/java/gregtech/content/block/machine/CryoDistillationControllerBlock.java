@@ -2,6 +2,7 @@
  * Original 17111 CU controller, using the native basic-machine tools, menu and recipe engine. */
 package gregtech.content.block.machine;
 
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
@@ -9,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-public class CryoDistillationControllerBlock extends BasicMachineBlock {
+public class CryoDistillationControllerBlock extends BasicMachineBlock implements TooltipBlock {
     public CryoDistillationControllerBlock(Properties properties) {
         super(
                 makeSpec(),
@@ -24,7 +25,7 @@ public class CryoDistillationControllerBlock extends BasicMachineBlock {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.structure(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.CRYO_DISTILLATION_TOWER, tooltip);

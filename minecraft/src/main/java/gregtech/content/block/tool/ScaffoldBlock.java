@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.*;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.tool.UtilityToolRules;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -30,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * vertically supported scaffold in a straight horizontal line remains in place. Design 0 is the
  * two-pixel ledge, 1 the capped frame, 2 the open frame, and 3 the legacy solid block.
  */
-public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterloggedBlock {
+public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterloggedBlock, TooltipBlock {
     public static final IntegerProperty DESIGN = IntegerProperty.create("design", 0, 3);
     private static final VoxelShape LEDGE = Block.box(0, 14, 0, 16, 16, 16);
     private static final VoxelShape LEDGE_SELECTION = Block.box(0, 10, 0, 16, 16, 16);
@@ -67,7 +68,7 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
 
     /** Original scaffold inherits the facing-wrench row without extra instructions. */
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @org.jetbrains.annotations.Nullable BlockGetter level,
             List<net.minecraft.network.chat.Component> tooltip,

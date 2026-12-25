@@ -97,7 +97,7 @@ public class GTWorldFluidBlock extends GTLiquidBlock {
 
     /** {@code LiquidBlock.isPathfindable} with the fluid read through the supplier. */
     @Override
-    protected boolean onIsPathfindable(
+    protected Boolean onIsPathfindable(
             BlockState state, @Nullable BlockGetter level, @Nullable BlockPos pos, PathComputationType type) {
         return !sourceFluid().is(FluidTags.LAVA);
     }

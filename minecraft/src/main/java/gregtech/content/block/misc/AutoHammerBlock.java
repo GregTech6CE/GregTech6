@@ -38,7 +38,7 @@ public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarg
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof AutoHammerBlockEntity hammer) {
             InteractionResult cover = useCoverInteraction(hammer, player, hand, hit);

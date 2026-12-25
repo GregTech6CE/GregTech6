@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.tool.MachineRotationType;
@@ -27,7 +29,10 @@ import org.jetbrains.annotations.Nullable;
 
 /** Multiblock tank controller (3x3x3 or 5x5x5). Size is determined by the block variant. */
 public class TankControllerBlock extends GTDirectionalBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget {
+        implements gregtech.engine.multiblock.StructurePreviewSource,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     private final int size;
     private final TankValveParameters valveSpec;
 
@@ -52,7 +57,7 @@ public class TankControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             Level level,
             BlockPos pos,
@@ -106,7 +111,7 @@ public class TankControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             @NotNull ItemStack stack,
             @Nullable BlockGetter level,
             @Nullable HolderLookup.Provider registries,

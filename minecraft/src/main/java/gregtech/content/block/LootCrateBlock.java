@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,10 +32,10 @@ import org.jetbrains.annotations.Nullable;
  * — a random vanilla chest table with the dungeon chest as the fallback. The port keeps that: the ten
  * vanilla tables GT6's loot loader also touches, with {@code chests/simple_dungeon} first.
  */
-public class LootCrateBlock extends GTBlock {
+public class LootCrateBlock extends Block implements TooltipBlock, InteractableBlock {
     /** GT6 {@code onToolClick}: a crowbar pries the crate open. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (!GTToolHelper.matchesTool(held, GTToolType.CROWBAR)) return InteractionResult.PASS;
@@ -104,8 +105,7 @@ public class LootCrateBlock extends GTBlock {
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("block.gt6ce.loot_crate.tooltip").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

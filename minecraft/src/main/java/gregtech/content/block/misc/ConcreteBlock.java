@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTConstructionBlocks;
 import gregtech.engine.material.MaterialEquivalence;
@@ -34,7 +35,7 @@ import net.minecraft.world.phys.HitResult;
  * GT6 concrete/reinforced-concrete behavior. Retained palette IDs read the old color state;
  * {@link FixedConstructionBlocks.Concrete} stores the color in each registered identity.
  */
-public class ConcreteBlock extends GTBlock {
+public class ConcreteBlock extends GTBlock implements InteractableBlock {
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
     private static final TagKey<Item> IRON_RODS =
             ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "rods/iron"));
@@ -117,7 +118,7 @@ public class ConcreteBlock extends GTBlock {
 
     /** GT6 BlockConcrete: drill-click consumes one iron/steel stick and preserves the dye. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (reinforced || !GTToolHelper.matchesTool(player.getItemInHand(hand), GTToolType.HAND_DRILL))
             return InteractionResult.PASS;

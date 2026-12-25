@@ -2,6 +2,8 @@ package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
@@ -36,10 +38,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 metal chest (MultiTileEntityChest): 54 slots, material-tinted chest shell. */
 public class MetalChestBlock extends GTHorizontalDirectionalBlock
-        implements EntityBlock, SimpleWaterloggedBlock, ToolInteractionTarget {
+        implements EntityBlock, SimpleWaterloggedBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
@@ -221,8 +223,7 @@ public class MetalChestBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.StorageBlockTooltips.chest(
                 stack, this instanceof LootChestBlock lootChest ? lootChest.lootTable() : null, tooltip);
     }

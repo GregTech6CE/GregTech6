@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.MagicFieldAbsorberBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;
@@ -14,14 +15,16 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class MagicFieldAbsorberBlock extends GTBlock implements EntityBlock, ToolInteractionTarget {
+public final class MagicFieldAbsorberBlock extends Block
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // The facing spec is also what the client overlay previews; dispatch it or the wrench does nothing.
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
@@ -82,7 +85,7 @@ public final class MagicFieldAbsorberBlock extends GTBlock implements EntityBloc
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.translatable("gt.tooltip.magicenergyabsorber"));
         tip.add(Component.translatable("tooltip.gt6ce.magic_field_absorber.sources"));
         tip.add(Component.translatable("tooltip.gt6ce.magic_field_absorber.output"));

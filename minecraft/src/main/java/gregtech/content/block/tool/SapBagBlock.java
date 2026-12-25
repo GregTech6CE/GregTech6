@@ -54,7 +54,7 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         // Wrench rotation and the other shared tool interactions keep working.

@@ -2,6 +2,8 @@ package gregtech.content.block.tool;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.EnergyTransfer;
@@ -44,7 +46,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>The original villager-operated idle crank is not implemented by this player-duration fix.</p>
  */
-public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedBlock {
+public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
 
     /** Loader_MultiTileEntities 32111 uses ANY.Iron, whose appearance is MT.Fe. */
     public static int tintRgb() {
@@ -72,7 +74,7 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // Only the main hand drives the crank; processing the off hand would send a second packet.
         if (hand == net.minecraft.world.InteractionHand.OFF_HAND) return InteractionResult.PASS;
@@ -220,8 +222,7 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.crank.1"));
         tooltip.add(Component.translatable("gt.tooltip.crank.2"));
     }

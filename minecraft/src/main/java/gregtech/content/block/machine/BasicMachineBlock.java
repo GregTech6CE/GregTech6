@@ -78,7 +78,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
     private Supplier<BlockEntityType<?>> beTypeSupplier = () -> null;
 
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
+    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         // Wrench rotation first (from GTFacingMachineBlock)
         InteractionResult wrenchResult = super.useBlock(state, level, pos, player, hand, hit);

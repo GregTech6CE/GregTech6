@@ -20,6 +20,7 @@ package gregtech.content.block.misc;
 
 import gregtech.api.material.*;
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import net.minecraft.core.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.*;
@@ -27,7 +28,10 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 
 public class LongDistanceTransformerBlock extends GTDirectionalBlock
-        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, gregtech.engine.machine.GTMachineBlock {
+        implements EntityBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                gregtech.engine.machine.GTMachineBlock,
+                InteractableBlock {
     private final long voltage;
 
     public long voltage() {
@@ -45,7 +49,7 @@ public class LongDistanceTransformerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             net.minecraft.world.level.Level level,
             BlockPos pos,

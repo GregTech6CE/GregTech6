@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** Large Crucible multiblock controller. 3x3x3 hollow of crucible wall blocks, HU-powered.
  *  27x capacity of single-block crucible. */
-public class LargeCrucibleControllerBlock extends GTBlock implements gregtech.engine.multiblock.StructurePreviewSource {
+public class LargeCrucibleControllerBlock extends Block
+        implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock, InteractableBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
         if (!level.isClientSide
@@ -104,7 +106,7 @@ public class LargeCrucibleControllerBlock extends GTBlock implements gregtech.en
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             @NotNull ItemStack stack,
             @Nullable BlockGetter level,
             @NotNull List<Component> tooltip,
@@ -129,7 +131,7 @@ public class LargeCrucibleControllerBlock extends GTBlock implements gregtech.en
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);

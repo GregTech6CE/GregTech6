@@ -1,6 +1,6 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.GTRotatedPillarBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -30,14 +31,14 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6-style tinted log block with fireproof variant support. */
-public class WoodLogBlock extends GTRotatedPillarBlock {
+public class WoodLogBlock extends RotatedPillarBlock implements InteractableBlock {
     /**
      * Axe/saw/knife produce a stripped log; GT tools also drop bark. A plain axe follows vanilla
      * stripping without the extra bark. GT6's hand drill still makes maple/rainbowood sap holes from
      * a horizontal side, and other clicks leave the log untouched.
      */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack stack = player.getItemInHand(hand);
         EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;

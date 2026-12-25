@@ -1,5 +1,6 @@
 package gregtech.content.block.tool;
 
+import gregtech.content.block.TooltipBlock;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
  * {@link ShapedToolBlock} also uses the original two render bounds for this port's collision and
  * outline; the original plant pot instead inherits a full-cube collision and selection box.
  */
-public final class PlantPotBlock extends ShapedToolBlock {
+public final class PlantPotBlock extends ShapedToolBlock implements TooltipBlock {
 
     public PlantPotBlock(Properties properties) {
         super("plant_pot", properties);
@@ -41,8 +42,7 @@ public final class PlantPotBlock extends ShapedToolBlock {
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.multitileentity.plantpot.tooltip.1")
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
     }

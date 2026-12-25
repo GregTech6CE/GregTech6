@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.logistics.ExtenderSpec;
 import gregtech.engine.tool.*;
 import net.minecraft.core.*;
@@ -16,7 +18,8 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 double-facing extender; bridges independently forward each face straight across. */
-public final class SourceExtenderBlock extends GTDirectionalBlock implements EntityBlock, ToolInteractionTarget {
+public final class SourceExtenderBlock extends GTDirectionalBlock
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     public static final DirectionProperty SECONDARY = DirectionProperty.create("secondary");
     private final ExtenderSpec spec;
 
@@ -32,7 +35,7 @@ public final class SourceExtenderBlock extends GTDirectionalBlock implements Ent
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         var tool = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof ExtenderBlockEntity host) {
@@ -131,7 +134,7 @@ public final class SourceExtenderBlock extends GTDirectionalBlock implements Ent
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines,

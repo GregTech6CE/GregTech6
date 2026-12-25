@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -44,7 +45,8 @@ public class HopperBlock extends GTDirectionalBlock
         implements EntityBlock,
                 ToolInteractionTarget,
                 gregtech.engine.tool.ScrewdriverUseTarget,
-                SimpleWaterloggedBlock {
+                SimpleWaterloggedBlock,
+                InteractableBlock {
     // Bowl [0,10,0]-[16,16,16] + Funnel [4,4,4]-[12,10,12] + per-facing nozzle (4px high, none for UP)
     private static final VoxelShape BOWL = Shapes.box(0, 10 / 16.0D, 0, 1.0D, 1.0D, 1.0D);
     private static final VoxelShape FUNNEL =
@@ -79,7 +81,7 @@ public class HopperBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 

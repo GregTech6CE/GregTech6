@@ -16,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class LaserConverterBlock extends AutoToolBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
@@ -83,7 +83,7 @@ public final class LaserConverterBlock extends AutoToolBlock {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             net.minecraft.world.level.BlockGetter world,
             java.util.List<net.minecraft.network.chat.Component> tooltip,

@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Horizontal machine shell (GT6 {@code TileEntityBase09FacingSingle} placement).
  */
 public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
-        implements GTMachineBlock, ToolInteractionTarget {
+        implements GTMachineBlock, ToolInteractionTarget, InteractableBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final VoxelShape SHAPE = Shapes.block();
 
@@ -40,7 +41,7 @@ public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
 
     /** GT6 wrench rotation: click a face to rotate the machine front to that face. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return MachineRotationType.handleWrench(
                         state, level, pos, player, hand, hit, FACING, MachineRotationType.HORIZONTAL)

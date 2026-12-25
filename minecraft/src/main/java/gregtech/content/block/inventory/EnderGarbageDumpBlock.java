@@ -1,6 +1,7 @@
 package gregtech.content.block.inventory;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -30,10 +31,11 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 Ender Garbage Dump: retrieves trash from the global garbage piles (admin block). */
-public class EnderGarbageDumpBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public class EnderGarbageDumpBlock extends Block
+        implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
@@ -94,8 +96,7 @@ public class EnderGarbageDumpBlock extends GTBlock implements EntityBlock, Simpl
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.garbage_dump.1").withStyle(net.minecraft.ChatFormatting.AQUA));
         tooltip.add(Component.translatable("gt.tooltip.garbage_dump.2").withStyle(net.minecraft.ChatFormatting.AQUA));
         tooltip.add(Component.translatable("gt.tooltip.garbage_dump.3").withStyle(net.minecraft.ChatFormatting.AQUA));

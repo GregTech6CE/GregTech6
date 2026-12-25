@@ -1,5 +1,6 @@
 package gregtech.content.block.tool;
 
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -12,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Existing GT6 utility meshes with real manual recipe processing. */
-public final class ProcessingToolBlock extends ShapedToolBlock implements EntityBlock {
+public final class ProcessingToolBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock {
 
     public ProcessingToolBlock(String id, Properties properties) {
         super(id, properties);
@@ -57,7 +58,7 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         var rotation = super.useBlock(state, level, pos, player, hand, hit);
@@ -85,7 +86,7 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             BlockGetter context,
             java.util.List<net.minecraft.network.chat.Component> tooltip,

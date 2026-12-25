@@ -1,6 +1,6 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ZpmModuleBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.GTWaterloggable;
@@ -10,13 +10,14 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ZpmModuleBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class ZpmModuleBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 15);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(4, 0, 4, 12, 4, 12), Block.box(5, 4, 5, 11, 12, 11));
 
@@ -61,7 +62,7 @@ public final class ZpmModuleBlock extends GTBlock implements EntityBlock, Simple
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack s, BlockGetter w, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag f) {
         lines.add(gregtech.client.TooltipHelper.stat(
                 "gt6ce.zpm.charge", net.minecraft.ChatFormatting.GREEN, ZpmEnergy.stored(s), ZpmEnergy.CAPACITY));

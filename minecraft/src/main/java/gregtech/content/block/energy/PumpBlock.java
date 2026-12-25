@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.PumpBlockEntity;
 import gregtech.engine.machine.PumpSpec;
 import java.util.List;
@@ -28,9 +29,10 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 rotational pump — drains fluid blocks using RU power. */
-public class PumpBlock extends GTBlock implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+public class PumpBlock extends Block
+        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)
@@ -93,7 +95,7 @@ public class PumpBlock extends GTBlock implements EntityBlock, gregtech.engine.t
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.pump.1").withStyle(net.minecraft.ChatFormatting.AQUA));
         tooltip.add(Component.translatable("gt.lang.energy.input")
                 .withStyle(net.minecraft.ChatFormatting.GREEN)

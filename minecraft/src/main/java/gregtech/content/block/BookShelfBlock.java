@@ -61,14 +61,14 @@ import org.jetbrains.annotations.Nullable;
  * with the original spine and side textures.
  */
 public class BookShelfBlock extends GTHorizontalDirectionalBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock {
+        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
     /**
      * GT6's click handling: the click lands in the exact slot the player aimed at (GT6's
      * {@code tIndex} formula over the 28-slot layout). Ordinary occupied slots give their item back;
      * buttons and levers activate until taken with sneaking or pincers.
      */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -241,8 +241,7 @@ public class BookShelfBlock extends GTHorizontalDirectionalBlock
 
     /** GT6's shelf tooltips: no GUI, pincers take the books out, the magnifying glass reads them. */
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.StorageBlockTooltips.bookShelf(tooltip);
     }
 

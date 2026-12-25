@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters.Variant;
 import gregtech.content.registry.GTBlockEntities;
@@ -36,7 +38,10 @@ import net.minecraft.world.phys.HitResult;
 
 /** Material-specific GT6 large boiler main barometer, original IDs 17201–17205. */
 public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirectionalBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource, ToolInteractionTarget {
+        implements gregtech.engine.multiblock.StructurePreviewSource,
+                ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     private final Variant variant;
 
     public OriginalLargeBoilerControllerBlock(Variant variant, Properties properties) {
@@ -50,7 +55,7 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -106,8 +111,7 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         var data = gregtech.engine.stack.BlockEntityData.read(stack);
         int efficiency = data != null && data.contains("gt.efficiency") ? data.getInt("gt.efficiency") : 10000;
         gregtech.client.FunctionalBlockTooltips.appendLargeBoiler(

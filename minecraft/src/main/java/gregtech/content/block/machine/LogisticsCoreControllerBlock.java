@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LogisticsCoreControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
@@ -32,9 +34,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6 17997: the outward-facing main block in a 5x5x5 Logistics Core. */
 public final class LogisticsCoreControllerBlock extends GTDirectionalBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource, ToolInteractionTarget {
+        implements gregtech.engine.multiblock.StructurePreviewSource,
+                ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof LogisticsCoreControllerBlockEntity core) {
             var coverResult = gregtech.content.logistics.LogisticsCoverInteraction.use(
@@ -101,8 +106,7 @@ public final class LogisticsCoreControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.standalone(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.LOGISTICS_CORE, tooltip);
     }

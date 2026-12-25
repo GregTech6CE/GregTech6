@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -29,10 +30,10 @@ import org.jetbrains.annotations.Nullable;
  * port opens on right-click instead, matching the loot crate; the yield is the same. The block carries
  * no block entity, so its content is resolved when it opens, not when the dungeon is generated.</p>
  */
-public class MaterialCrateBlock extends GTBlock {
+public class MaterialCrateBlock extends Block implements TooltipBlock, InteractableBlock {
     /** GT6's crowbar-only opening, minus its loot: the crowbar decides whether anything happens. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (!GTToolHelper.matchesTool(held, GTToolType.CROWBAR)) return InteractionResult.PASS;
@@ -53,8 +54,7 @@ public class MaterialCrateBlock extends GTBlock {
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("block.gt6ce.material_crate.tooltip").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

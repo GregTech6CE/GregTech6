@@ -1,5 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.content.block.InteractableBlock;
+import net.minecraft.world.level.block.Block;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.crucible.CrucibleHazards;
 import gregtech.engine.machine.GTMachineBlock;
@@ -30,11 +32,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
 
-import gregtech.content.block.GTBlock;
 /** Smelting crucible shell (GT6 {@code MultiTileEntitySmeltery}). */
-public class SmeltingCrucibleBlock extends GTBlock implements EntityBlock, GTMachineBlock {
+public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachineBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
+    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof SmeltingCrucibleBlockEntity crucible

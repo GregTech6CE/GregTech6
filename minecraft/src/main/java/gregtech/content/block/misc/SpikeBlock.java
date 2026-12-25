@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.material.Materials;
 import gregtech.engine.GTWaterloggable;
@@ -53,7 +54,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Material and shape are registry identity; only mounting direction is block state. */
-public final class SpikeBlock extends GTBlock implements ToolInteractionTarget, SimpleWaterloggedBlock {
+public final class SpikeBlock extends GTBlock
+        implements ToolInteractionTarget, SimpleWaterloggedBlock, InteractableBlock {
     public enum Family {
         METAL,
         STEEL,
@@ -117,7 +119,7 @@ public final class SpikeBlock extends GTBlock implements ToolInteractionTarget, 
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)

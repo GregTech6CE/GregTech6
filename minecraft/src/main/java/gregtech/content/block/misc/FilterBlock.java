@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -10,7 +12,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 
 /** GT6 Filter block — pipe-insertable item/fluid filter. */
 public class FilterBlock extends GTDirectionalBlock
-        implements net.minecraft.world.level.block.EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+        implements net.minecraft.world.level.block.EntityBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty SECONDARY =
             net.minecraft.world.level.block.state.properties.DirectionProperty.create("secondary");
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty SECONDARY_SET =
@@ -38,7 +43,7 @@ public class FilterBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             net.minecraft.world.level.Level level,
             BlockPos pos,
@@ -69,7 +74,7 @@ public class FilterBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines,

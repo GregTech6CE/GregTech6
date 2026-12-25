@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -18,14 +19,14 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 {@code MultiTileEntityGregOLantern}: a horizontal-faced lit pumpkin with a Greg face. */
 public final class GregLanternBlock extends GTHorizontalDirectionalBlock
-        implements gregtech.engine.tool.ToolInteractionTarget {
+        implements gregtech.engine.tool.ToolInteractionTarget, InteractableBlock {
     public GregLanternBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)

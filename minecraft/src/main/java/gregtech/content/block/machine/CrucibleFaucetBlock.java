@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -40,7 +41,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Crucible faucet (GT6 {@code MultiTileEntityFaucet}) — directional pour spout from crucible to mold. */
 public class CrucibleFaucetBlock extends GTHorizontalDirectionalBlock
-        implements EntityBlock, GTMachineBlock, SimpleWaterloggedBlock, ToolInteractionTarget {
+        implements EntityBlock, GTMachineBlock, SimpleWaterloggedBlock, ToolInteractionTarget, InteractableBlock {
     private static final VoxelShape NORTH = Shapes.or(
             Shapes.box(6 / 16.0D, 1 / 16.0D, 0.0D, 10 / 16.0D, 2 / 16.0D, 4 / 16.0D),
             Shapes.box(5 / 16.0D, 2 / 16.0D, 0.0D, 6 / 16.0D, 6 / 16.0D, 4 / 16.0D),
@@ -61,7 +62,7 @@ public class CrucibleFaucetBlock extends GTHorizontalDirectionalBlock
     private final CrucibleSpec spec;
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof CrucibleFaucetBlockEntity faucet)) {
             return InteractionResult.PASS;
