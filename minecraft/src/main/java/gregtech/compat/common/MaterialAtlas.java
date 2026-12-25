@@ -304,15 +304,9 @@ public final class MaterialAtlas {
         if (level == null) return;
         record ToolKey(GTMaterial material, Item model) {}
         var electricTools = new LinkedHashMap<ToolKey, Assembly>();
-        var recipes = level.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
-        for (var registered : recipes) {
-//? if >=1.21.1 {
-            /*var recipe = registered.value();
+        for (var registered : gregtech.content.recipe.RecipeLookupCompat.craftingEntries(level.getRecipeManager())) {
+            var recipe = registered.recipe();
             var id = registered.id();
-*///?} else {
-            var recipe = registered;
-            var id = recipe.getId();
-//?}
             if (!recipe.canCraftInDimensions(3, 3) || recipe.getIngredients().isEmpty()
                     || recipe.getIngredients().size() > 9) continue;
             var result = recipe.getResultItem(level.registryAccess());
