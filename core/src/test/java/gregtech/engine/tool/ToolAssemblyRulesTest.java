@@ -251,6 +251,92 @@ final class ToolAssemblyRulesTest {
         }
     }
 
+    @Test
+    void flintAndTinderWhitelistEnforcesOriginalPrefixGroups() {
+        var nuggetOrRock = List.of(MaterialPrefix.nugget, MaterialPrefix.rockGt);
+        var chippedOrRock = List.of(MaterialPrefix.gemChipped, MaterialPrefix.rockGt);
+        var gemOrRock = List.of(MaterialPrefix.gem, MaterialPrefix.rockGt);
+        var rockOnly = List.of(MaterialPrefix.rockGt);
+
+        for (String name : List.of(
+                "Steel",
+                "Iron",
+                "WroughtIron",
+                "CastIron",
+                "Knightmetal",
+                "Gold",
+                "Arsenic",
+                "Cobalt",
+                "Cobalt60",
+                "Nickel",
+                "Thaumium",
+                "Manasteel",
+                "DamascusSteel",
+                "Netherite",
+                "NetherizedDiamond")) {
+            assertEquals(
+                    nuggetOrRock,
+                    gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(GTMaterialRegistry.get(name)),
+                    name);
+        }
+        for (String name : List.of("RedJasper", "OceanJasper", "TigerEye", "TigerIron", "GreenAventurine")) {
+            assertEquals(
+                    chippedOrRock,
+                    gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(GTMaterialRegistry.get(name)),
+                    name);
+        }
+        for (String name : List.of(
+                "Quartzite",
+                "MilkyQuartz",
+                "NetherQuartz",
+                "Fluix",
+                "Phosphorus",
+                "RedPhosphorus",
+                "Phosphorite",
+                "Phosphate",
+                "Phosphor",
+                "Apatite")) {
+            assertEquals(
+                    gemOrRock,
+                    gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(GTMaterialRegistry.get(name)),
+                    name);
+        }
+        for (String name : List.of(
+                "Chert",
+                "Pyrite",
+                "Hematite",
+                "Cobaltite",
+                "Garnierite",
+                "Pentlandite",
+                "Chromite",
+                "Ilmenite",
+                "BrownLimonite",
+                "YellowLimonite",
+                "Magnetite",
+                "BasalticMineralSand",
+                "GraniticMineralSand",
+                "Arsenopyrite",
+                "Chalcopyrite")) {
+            assertEquals(
+                    rockOnly,
+                    gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(GTMaterialRegistry.get(name)),
+                    name);
+        }
+        for (String rejected :
+                List.of("Redstone", "Glowstone", "Diamond", "Lapis", "Ruby", "Copper", "Bronze", "Empty")) {
+            assertTrue(
+                    gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(GTMaterialRegistry.get(rejected))
+                            .isEmpty(),
+                    rejected + " must not be accepted for flint and tinder");
+        }
+        long totalWhitelisted = GTMaterialRegistry.allMaterials().stream()
+                .filter(m -> m.isValid() && m.resolve() == m)
+                .filter(m -> !gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(m)
+                        .isEmpty())
+                .count();
+        assertEquals(67L, totalWhitelisted, "built-in flint and tinder whitelist count");
+    }
+
     private static ToolAssemblyRules.Form resolveComposite(MaterialPrefix prefix, GTMaterial material) {
         var data = compositeComposition(prefix, material);
         var item = formItem(prefix, material);

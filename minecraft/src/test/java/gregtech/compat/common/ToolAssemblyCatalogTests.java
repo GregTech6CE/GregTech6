@@ -498,4 +498,101 @@ public final class ToolAssemblyCatalogTests {
                 "Querying gemFlawless/Redstone must only return Redstone ore page");
         helper.succeed();
     }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void flintAndTinderWhitelistEnforcesFormsAndAtlasMetadata(GameTestHelper helper) {
+        var rows = ToolAssemblyCatalog.build();
+        var flintRows = rows.stream()
+                .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER && !row.producesHead())
+                .toList();
+        helper.assertTrue(flintRows.size() == 67, "expected 67 whitelisted flint-and-tinder rows, got " + flintRows.size());
+        var flint = new ItemStack(Items.FLINT);
+        for (var row : flintRows) {
+            var material = GTToolHelper.getHead(row.output());
+            var allowed = gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(material);
+            helper.assertTrue(!allowed.isEmpty(), "non-whitelisted flint-and-tinder row: " + material.getName());
+            for (var striker : row.inputs().get(0)) {
+                var slots = List.of(
+                        striker,
+                        ItemStack.EMPTY,
+                        ItemStack.EMPTY,
+                        ItemStack.EMPTY,
+                        flint,
+                        ItemStack.EMPTY,
+                        ItemStack.EMPTY,
+                        ItemStack.EMPTY,
+                        ItemStack.EMPTY);
+                helper.assertTrue(
+                        crafts(helper, "tools/flint_and_tinder", slots, row.output()),
+                        "catalog flint-and-tinder striker must craft: " + material.getName() + " " + striker);
+            }
+        }
+
+        // Wrong striking forms for whitelisted materials and non-whitelisted materials must all be rejected.
+        var rejectedInputs = List.of(
+                GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("RedJasper")),
+                GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("Pyrite")),
+                GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("NetherizedDiamond")),
+                GTItems.getStack(MaterialPrefix.gem, Materials.Redstone),
+                GTItems.getStack(MaterialPrefix.gemChipped, Materials.Redstone),
+                GTItems.getStack(MaterialPrefix.rockGt, Materials.Redstone),
+                GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("Glowstone")),
+                GTItems.getStack(MaterialPrefix.gem, Materials.Diamond),
+                GTItems.getStack(MaterialPrefix.gemChipped, Materials.Diamond),
+                GTItems.getStack(MaterialPrefix.nugget, Materials.Copper));
+        for (var invalidStriker : rejectedInputs) {
+            helper.assertFalse(invalidStriker.isEmpty(), "rejected test fixture stack must exist");
+            var slots = List.of(
+                    invalidStriker,
+                    ItemStack.EMPTY,
+                    ItemStack.EMPTY,
+                    ItemStack.EMPTY,
+                    flint,
+                    ItemStack.EMPTY,
+                    ItemStack.EMPTY,
+                    ItemStack.EMPTY,
+                    ItemStack.EMPTY);
+            helper.assertTrue(
+                    crafts(helper, "tools/flint_and_tinder", slots, ItemStack.EMPTY),
+                    "invalid flint-and-tinder striker must be rejected: " + invalidStriker);
+        }
+
+        // Verify AtlasPanel metadata gating on Redstone, Pyrite, Phosphorus, and Steel/Chert.
+        var atlas = new MaterialAtlas(rows, Map.of(), helper.getLevel());
+        var byMaterial = new java.util.IdentityHashMap<gregtech.api.material.GTMaterial, MaterialAtlas.Page>();
+        for (var page : atlas.pages(MaterialAtlas.Kind.MATERIAL)) byMaterial.put(page.entry().material, page);
+
+        var redstonePage = byMaterial.get(Materials.Redstone);
+        helper.assertTrue(
+                redstonePage != null
+                        && redstonePage.entry().tools.isEmpty()
+                        && !AtlasPanel.showsToolStats(redstonePage)
+                        && !AtlasPanel.showsHandleMaterial(redstonePage.entry())
+                        && !AtlasPanel.showsEnchantments(redstonePage.entry(), true)
+                        && !AtlasPanel.showsEnchantments(redstonePage.entry(), false),
+                "Redstone atlas page must have no tools, tool stats, handle material, or enchantments");
+
+        for (String igniterOnly : List.of("Pyrite", "Hematite", "Phosphorus", "Phosphorite", "Apatite", "Arsenic")) {
+            var mat = GTMaterialRegistry.get(igniterOnly);
+            var page = byMaterial.get(mat);
+            helper.assertTrue(
+                    page != null
+                            && page.entry().tools.size() == 1
+                            && page.entry().tools.get(0).tool().type() == GTToolType.FLINT_AND_TINDER
+                            && !AtlasPanel.showsToolStats(page)
+                            && !AtlasPanel.showsHandleMaterial(page.entry())
+                            && !AtlasPanel.showsEnchantments(page.entry(), false),
+                    igniterOnly + " atlas page must only list flint and tinder without tool stats, handle, or weapon enchants");
+        }
+
+        for (String toolMat : List.of("Steel", "Iron", "Chert", "RedJasper")) {
+            var page = byMaterial.get(GTMaterialRegistry.get(toolMat));
+            helper.assertTrue(
+                    page != null
+                            && AtlasPanel.showsToolStats(page)
+                            && AtlasPanel.showsHandleMaterial(page.entry()),
+                    toolMat + " atlas page must show tool stats and handle material");
+        }
+        helper.succeed();
+    }
 }
