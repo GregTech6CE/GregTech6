@@ -660,4 +660,22 @@ public final class RecipeLookupCompat {
         return ((Recipe<?>) entry).getId();
 //?}
     }
+
+    /** Version-neutral pair of crafting recipe ID and value across 1.20.1 / 1.21.1. */
+    public record CraftingEntry(ResourceLocation id, CraftingRecipe recipe) {}
+
+    /** Lists all registered crafting recipes together with their IDs across 1.20.1 / 1.21.1. */
+    public static List<CraftingEntry> craftingEntries(RecipeManager manager) {
+//? if >=1.21.1 {
+        /*var holders = manager.getAllRecipesFor(RecipeType.CRAFTING);
+        var list = new ArrayList<CraftingEntry>(holders.size());
+        for (var holder : holders) list.add(new CraftingEntry(holder.id(), holder.value()));
+        return list;
+*///?} else {
+        var recipes = manager.getAllRecipesFor(RecipeType.CRAFTING);
+        var list = new ArrayList<CraftingEntry>(recipes.size());
+        for (var recipe : recipes) list.add(new CraftingEntry(recipe.getId(), recipe));
+        return list;
+//?}
+    }
 }

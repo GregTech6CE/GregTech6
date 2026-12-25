@@ -9,26 +9,17 @@ import gregtech.engine.compat.CompatSpecs;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTItems;
+import gregtech.platform.LoaderHooks;
 import com.mojang.logging.LogUtils;
 
-//? if >=1.21.1 {
-/*import net.minecraft.core.registries.BuiltInRegistries;
-*///?}
-
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 //? if >=1.21.1 {
-/*import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 *///?} else {
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.registries.ForgeRegistries;
 //?}
 
 import org.slf4j.Logger;
@@ -73,7 +64,7 @@ public final class CompatRecipes {
         clear();
         int skipped = 0;
         for (var module : CompatSpecs.modules()) {
-            if (!ModList.get().isLoaded(module.modernId())) {
+            if (!LoaderHooks.isModLoaded(module.modernId())) {
                 skipped++;
                 continue;
             }
@@ -202,58 +193,24 @@ public final class CompatRecipes {
     }
 
     private static List<ItemStack> resolve(CompatSpecs.Stack stack, String source) {
-
-//? if >=1.21.1 {
-/*        return switch (stack) {
-            case CompatSpecs.Stack.Item item -> {
-                var value = gregtech.platform.Mc.item(ResourceLocation.parse(item.id()));
-                if (value == null || value == Items.AIR) {
-                    problem(source, "missing item " + item.id());
-                    yield List.of();
-                }
-                yield List.of(new ItemStack(value, item.count()));
-*///?} else {
         if (stack instanceof CompatSpecs.Stack.Item item) {
             var value = gregtech.platform.Mc.item(ResourceLocation.parse(item.id()));
             if (value == null || value == Items.AIR) {
                 problem(source, "missing item " + item.id());
                 return List.of();
-//?}
-
             }
-
-//? if >=1.21.1 {
-/*            case CompatSpecs.Stack.Tag tag -> tagItems(tag.neoTag(), tag.count(), source);
-            case CompatSpecs.Stack.Form form -> {
-                var prefix = PrefixRegistry.byName(form.prefix());
-                var material = GTMaterialRegistry.get(form.material());
-                if (prefix == null || !material.isValid()) {
-                    problem(source, "missing form " + form.prefix() + "/" + form.material());
-                    yield List.of();
-                }
-                var resolved = GTItems.getStack(prefix, material, form.count());
-                if (resolved.isEmpty()) {
-                    problem(source, "unbound form " + form.prefix() + "/" + form.material());
-                    yield List.of();
-                }
-                yield List.of(resolved);
-*///?} else {
             return List.of(new ItemStack(value, item.count()));
         }
-        if (stack instanceof CompatSpecs.Stack.Tag tag) return tagItems(tag.forgeTag(), tag.count(), source);
+        if (stack instanceof CompatSpecs.Stack.Tag tag) {
+            return tagItems(CompatCommonBridge.tagId(tag), tag.count(), source);
+        }
         if (stack instanceof CompatSpecs.Stack.Form form) {
             var prefix = PrefixRegistry.byName(form.prefix());
             var material = GTMaterialRegistry.get(form.material());
             if (prefix == null || !material.isValid()) {
                 problem(source, "missing form " + form.prefix() + "/" + form.material());
                 return List.of();
-//?}
-
             }
-
-//? if >=1.21.1 {
-/*        };
-*///?} else {
             var resolved = GTItems.getStack(prefix, material, form.count());
             if (resolved.isEmpty()) {
                 problem(source, "unbound form " + form.prefix() + "/" + form.material());
@@ -262,35 +219,17 @@ public final class CompatRecipes {
             return List.of(resolved);
         }
         throw new IllegalStateException(stack.getClass().getName());
-//?}
-
     }
 
     private static List<ItemStack> tagItems(String tag, int count, String source) {
         var id = ResourceLocation.tryParse(tag);
-
-//? if >=1.21.1 {
-/*        if (id == null) {
-*///?} else {
-        var manager = ForgeRegistries.ITEMS.tags();
-        if (id == null || manager == null) {
-//?}
-
+        var resolvedItems = id == null ? null : CompatCommonBridge.tagItems(id);
+        if (resolvedItems == null) {
             problem(source, "tag " + tag + " is not bound");
             return List.of();
         }
-        var items = new ArrayList<ItemStack>();
-        var seen = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
-
-//? if >=1.21.1 {
-/*        BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, id)).forEach(holder -> {
-            var item = holder.value();
-*///?} else {
-        manager.getTag(TagKey.create(Registries.ITEM, id)).forEach(item -> {
-//?}
-
-            if (item != Items.AIR && seen.add(item)) items.add(new ItemStack(item, count));
-        });
+        var items = new ArrayList<ItemStack>(resolvedItems.size());
+        for (var item : resolvedItems) items.add(new ItemStack(item, count));
         if (items.isEmpty()) problem(source, "empty tag " + tag);
         return items;
     }
