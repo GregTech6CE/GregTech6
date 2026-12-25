@@ -15,7 +15,7 @@ GT6CE 在同一仓库内维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台
 当共享输入与两个节点（`1.20.1-forge`、`1.21.1-neoforge`）出现分叉（`//?` 分支、节点包装类、重复注册、同名异义实现或初始化顺序差异）时，按以下权威顺序裁决：
 
 1. [`docs/decisions/parity/`](../../decisions/parity/README.md) 中已审阅的 parity 声明；
-2. 原版 GT6 golden 实现；
+2. 原版 GT6 [`PARITY_TARGET`](../../decisions/parity/README.md#上游参照基线) 实现；
 3. `1.21.1-neoforge` 实现（当前主要 playtest 参考与实现基线）；
 4. `1.20.1-forge` 实现（编译与测试门禁，不单独作为行为基准，按上报修复）。
 
