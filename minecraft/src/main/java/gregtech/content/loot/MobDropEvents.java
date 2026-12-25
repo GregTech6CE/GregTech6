@@ -69,12 +69,7 @@ public final class MobDropEvents {
         var kind = kind(dead);
         double jump = dead instanceof AbstractHorse horse ? gregtech.platform.Mc.horseJumpStrength(horse) : 0;
         var context = new MobDropRules.Context(
-                kind,
-                looting,
-                dead instanceof Animal && dead.isBaby(),
-                playerKill,
-                jump,
-                dead.getMaxHealth());
+                kind, looting, dead instanceof Animal && dead.isBaby(), playerKill, jump, dead.getMaxHealth());
         var batch = MobDropRules.additions(context, random::nextInt);
         for (var addition : batch.additions()) {
             var stack = resolved(addition);

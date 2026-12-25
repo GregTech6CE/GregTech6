@@ -92,8 +92,7 @@ public class GTBushesFeature extends Feature<NoneFeatureConfiguration> {
 
     public static int berryIndex(WorldGenLevel level, int x, int z) {
         var noise = new GTCellNoise(level.getSeed());
-        return Math.floorMod(
-                noise.get(x / 2.0F, NOISE_Y, z / 2.0F, ORIGINAL_BUSH_SLOTS), ORIGINAL_BUSH_SLOTS);
+        return Math.floorMod(noise.get(x / 2.0F, NOISE_Y, z / 2.0F, ORIGINAL_BUSH_SLOTS), ORIGINAL_BUSH_SLOTS);
     }
 
     static boolean placeBush(WorldGenLevel level, int x, int z, RandomSource random) {

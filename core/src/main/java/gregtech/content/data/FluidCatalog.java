@@ -591,7 +591,6 @@ public class FluidCatalog {
             Juice_Cactus =
                     fluid("Juice_Cactus", "cactuswater")
                             .withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD | FluidFlags.JUICE),
-
             Soup_Mushroom = fluid("Soup_Mushroom", "mushroomsoup").withFlags(FluidFlags.SIMPLE | FluidFlags.FOOD),
 
             // Oils

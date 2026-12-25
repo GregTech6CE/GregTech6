@@ -53,13 +53,7 @@ public final class MobDropRules {
         RABBIT
     }
 
-    public record Context(
-            Kind kind,
-            int looting,
-            boolean babyAnimal,
-            boolean playerKill,
-            double jump,
-            double health) {
+    public record Context(Kind kind, int looting, boolean babyAnimal, boolean playerKill, double jump, double health) {
         public Context {
             looting = Math.max(0, looting);
         }

@@ -76,7 +76,7 @@ public final class VanillaRecoveryRecipes {
             return;
         }
         if (gregtech.engine.material.VanillaUnificationDefinitions.oreInputKind(id.getPath())
-                        != gregtech.engine.material.VanillaUnificationDefinitions.OreInputKind.OTHER) {
+                != gregtech.engine.material.VanillaUnificationDefinitions.OreInputKind.OTHER) {
             skip(skipped, "source-ore-category");
             return;
         }

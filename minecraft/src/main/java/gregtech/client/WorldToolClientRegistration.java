@@ -229,8 +229,7 @@ public final class WorldToolClientRegistration {
         screens.register(GTMenuTypes.ADVANCED_BUMBLIARY.get(), BumbliaryScreen::new);
     }
 
-    public static void registerExtensions(ClientRegistrar.Extensions extensions) {
-    }
+    public static void registerExtensions(ClientRegistrar.Extensions extensions) {}
 
     public static void clientSetup(ClientRegistrar.ClientSetup setup) {
         for (var flower : BedrockFlowers.ALL) {

@@ -45,9 +45,15 @@ public final class GTMultiItems {
             String category = entries[i + 2];
             final Item.Properties props = new Item.Properties().stacksTo(64);
             switch (id) {
-                case "empty_wax_pill", "peppermint", "blue_pill", "red_pill", "antidote", "cure_all",
-                        "canned_air", "canned_hot_air", "canned_space_air" ->
-                    props.food(gregtech.platform.Mc.foodProperties(0, 0, true));
+                case "empty_wax_pill",
+                        "peppermint",
+                        "blue_pill",
+                        "red_pill",
+                        "antidote",
+                        "cure_all",
+                        "canned_air",
+                        "canned_hot_air",
+                        "canned_space_air" -> props.food(gregtech.platform.Mc.foodProperties(0, 0, true));
                 case "honey_comb", "water_comb", "jungle_comb", "shroomy_comb", "royal_comb" ->
                     props.food(gregtech.platform.Mc.foodProperties(1, 0.1f, false));
             }
