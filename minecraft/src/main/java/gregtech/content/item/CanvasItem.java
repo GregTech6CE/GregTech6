@@ -21,7 +21,7 @@ public final class CanvasItem extends TechItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level,
             List<Component> tooltip,

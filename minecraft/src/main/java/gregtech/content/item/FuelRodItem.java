@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -20,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
  * legacy port content. Compatibility-only items without a definition are not
  * accepted by the current reactor cores.</p>
  */
-public class FuelRodItem extends GTBlockItem {
+public class FuelRodItem extends BlockItem implements TooltipItem {
 
     public static final String TAG_FUEL_TYPE = "gt_fuel_type";
     public static final String TAG_HEALTH = "gt_health";
@@ -169,12 +170,11 @@ public class FuelRodItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             @NotNull ItemStack stack,
             @Nullable Level level,
             @NotNull List<Component> tooltip,
             @NotNull TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
         if (definition != null) {
             tooltip.add(Component.translatable("tooltip.gt6ce.ui.rod.kind."
                             + definition.kind().name().toLowerCase(java.util.Locale.ROOT))

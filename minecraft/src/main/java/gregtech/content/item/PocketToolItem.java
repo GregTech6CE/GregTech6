@@ -191,7 +191,7 @@ public final class PocketToolItem extends GTToolItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             net.minecraft.world.level.Level context,
             java.util.List<net.minecraft.network.chat.Component> tooltip,

@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Material data lives on the {@link Item} instance (registry identity), not on stack NBT.
  */
-public class MaterialItem extends GTItem implements gregtech.engine.material.MaterialFormItem {
+public class MaterialItem extends Item implements gregtech.engine.material.MaterialFormItem, TooltipItem {
     private final MaterialPrefix prefix;
     private final GTMaterial material;
 
@@ -126,9 +126,8 @@ public class MaterialItem extends GTItem implements gregtech.engine.material.Mat
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         MaterialTooltips.append(stack, material, prefix, tooltip, flag);
-        super.appendTooltip(stack, level, tooltip, flag);
     }
 
     public int getTintColor() {

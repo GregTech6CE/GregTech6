@@ -3,16 +3,17 @@ package gregtech.content.item;
 import gregtech.content.block.plant.BushBlock;
 import gregtech.content.plant.GTBerryBushes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 /** Material variant names reuse the actual berry's localized material name. */
-public final class BushBlockItem extends GTBlockItem {
+public final class BushBlockItem extends BlockItem implements TooltipItem {
     public BushBlockItem(BushBlock block, Properties properties) {
         super(block, properties);
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             net.minecraft.world.level.Level level,
             java.util.List<Component> lines,

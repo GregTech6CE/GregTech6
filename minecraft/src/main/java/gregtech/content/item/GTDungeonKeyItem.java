@@ -41,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  *       the port registers them with 64 as well.</li>
  * </ul>
  */
-public class GTDungeonKeyItem extends GTItem {
+public class GTDungeonKeyItem extends Item implements TooltipItem {
 
     /** GT6's {@code NBT_KEY} ({@code CS}). */
     public static final String NBT_KEY = "gt.key";
@@ -97,7 +97,7 @@ public class GTDungeonKeyItem extends GTItem {
      * {@code *BLANK*} for a key that has none.
      */
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.gt6ce.key.lock").withStyle(ChatFormatting.GRAY));
         long keyId = keyId(stack);
         tooltip.add(

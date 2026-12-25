@@ -1,25 +1,20 @@
 package gregtech.content.item;
 
 import gregtech.engine.tool.ToolAttributeCompat;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.network.chat.Component;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 //?}
 
-import javax.annotation.Nullable;
-import java.util.List;
-
 /**
- * Thin {@link Item} adapter that absorbs 1.20.1 / 1.21.1 tooltip, enchantment, attribute,
- * and fluid capability signature differences without holding gameplay fields or state.
+ * Thin {@link Item} adapter that absorbs 1.20.1 / 1.21.1 use-duration, enchantment, combat
+ * attribute, durability-depletion, and fluid capability signature differences without holding
+ * gameplay fields or state.
  */
 public class GTItem extends Item {
 
@@ -29,13 +24,6 @@ public class GTItem extends Item {
 
 //? if >=1.21.1 {
     /*@Override
-    public void appendHoverText(ItemStack stack, TooltipContext context,
-            List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        appendTooltip(stack, context.level(), context.registries(), tooltip, flag);
-    }
-
-    @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         int duration = onGetUseDuration(stack, entity);
         return duration >= 0 ? duration : super.getUseDuration(stack, entity);
@@ -56,13 +44,6 @@ public class GTItem extends Item {
                 : super.getDefaultAttributeModifiers(stack);
     }
 *///?} else {
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level,
-            List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
-        appendTooltip(stack, level, null, tooltip, flag);
-    }
-
     @Override
     public int getUseDuration(ItemStack stack) {
         int duration = onGetUseDuration(stack, null);
@@ -116,6 +97,11 @@ public class GTItem extends Item {
     }
 //?}
 
+    /** Returning {@code >= 0} overrides item use duration across 1.20.1 / 1.21.1. */
+    protected int onGetUseDuration(ItemStack stack, @Nullable LivingEntity entity) {
+        return -1;
+    }
+
     /** Returns {@code false} to reject enchanting-table and loader enchantment checks across 1.20.1 / 1.21.1. */
     protected boolean allowsEnchanting(ItemStack stack) {
         return true;
@@ -144,21 +130,5 @@ public class GTItem extends Item {
     @Nullable
     public IFluidHandlerItem createFluidHandler(ItemStack stack) {
         return null;
-    }
-
-    /** Returns custom item use duration in ticks, or negative to delegate to vanilla defaults. */
-    protected int onGetUseDuration(ItemStack stack, @Nullable LivingEntity entity) {
-        return -1;
-    }
-
-    /** Appends item tooltip lines when registry lookup access may also be required on 1.21.1. */
-    protected void appendTooltip(ItemStack stack, @Nullable Level level,
-            @Nullable HolderLookup.Provider registries, List<Component> tooltip, TooltipFlag flag) {
-        appendTooltip(stack, level, tooltip, flag);
-    }
-
-    /** Appends item tooltip lines across 1.20.1 / 1.21.1. */
-    protected void appendTooltip(ItemStack stack, @Nullable Level level,
-            List<Component> tooltip, TooltipFlag flag) {
     }
 }

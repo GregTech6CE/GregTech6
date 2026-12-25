@@ -6,8 +6,10 @@ import gregtech.api.machine.*;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.energy.EngineCatalog;
+import gregtech.content.item.TooltipItem;
 import gregtech.engine.machine.*;
 import java.util.*;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -143,13 +145,13 @@ public final class GTEngines {
         }
     }
 
-    private static final class EngineItem extends gregtech.content.item.GTBlockItem {
+    private static final class EngineItem extends BlockItem implements TooltipItem {
         EngineItem(EngineBlock block, Properties p) {
             super(block, p);
         }
 
         @Override
-        protected void appendTooltip(
+        public void appendTooltip(
                 net.minecraft.world.item.ItemStack stack,
                 @javax.annotation.Nullable net.minecraft.world.level.Level level,
                 List<net.minecraft.network.chat.Component> lines,

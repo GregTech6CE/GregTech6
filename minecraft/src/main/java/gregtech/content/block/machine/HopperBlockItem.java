@@ -1,17 +1,18 @@
 package gregtech.content.block.machine;
 
 import gregtech.client.HopperTooltips;
-import gregtech.content.item.GTBlockItem;
+import gregtech.content.item.TooltipItem;
 import gregtech.engine.machine.HopperSpec;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /** Block item for GT6 hoppers with detailed material/block tooltips. */
-public class HopperBlockItem extends GTBlockItem {
+public class HopperBlockItem extends BlockItem implements TooltipItem {
     private final HopperSpec spec;
 
     public HopperBlockItem(HopperBlock block, Properties properties, HopperSpec spec) {
@@ -24,8 +25,7 @@ public class HopperBlockItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         HopperTooltips.appendHopper(spec, stack, tooltip);
     }
 }

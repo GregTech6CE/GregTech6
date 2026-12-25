@@ -4,10 +4,11 @@ import gregtech.api.material.GTMaterial;
 import gregtech.client.MaterialTooltips;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
-import gregtech.content.item.GTBlockItem;
+import gregtech.content.item.TooltipItem;
 import gregtech.engine.material.MaterialPresentation;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /** Block item for {@link MaterialBlock} and {@link GTStoneBlock}. */
-public class MaterialBlockItem extends GTBlockItem {
+public class MaterialBlockItem extends BlockItem implements TooltipItem {
     @Nullable
     private final GTMaterial material;
 
@@ -55,7 +56,7 @@ public class MaterialBlockItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         if (material != null && getBlock() instanceof MaterialBlockLike materialBlock) {
             MaterialTooltips.appendBlock(stack, materialBlock.material(), materialBlock.prefix(), tooltip, flag);
         } else if (getBlock() instanceof GTStoneBlock stoneBlock) {
@@ -65,7 +66,6 @@ public class MaterialBlockItem extends GTBlockItem {
             MaterialTooltips.appendStoneBlock(
                     stack, stoneSlab.stoneMaterial(), stoneSlab.variant(), true, tooltip, flag);
         }
-        super.appendTooltip(stack, level, tooltip, flag);
     }
 
     public int getTintColor() {

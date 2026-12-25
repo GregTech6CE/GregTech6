@@ -14,7 +14,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /** The six GT6 hazard suits: four pieces each, 128 durability and one armor point per piece. */
-public final class RadiationSuitItem extends GTArmorItem {
+public final class RadiationSuitItem extends GTArmorItem implements TooltipItem {
     private final String family;
 
     public RadiationSuitItem(Type type) {
@@ -34,7 +34,7 @@ public final class RadiationSuitItem extends GTArmorItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flags) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flags) {
         lines.add(Component.translatable(HazmatSuitCatalog.tooltip(family)));
     }
 

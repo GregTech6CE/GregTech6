@@ -334,7 +334,7 @@ public final class GunToolItem extends GTToolItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack, Level level, List<net.minecraft.network.chat.Component> tooltip, TooltipFlag flag) {
         super.appendTooltip(stack, level, tooltip, flag);
         tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.gt6ce.gun.reload"));

@@ -17,10 +17,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 
-public final class PowerCellItem extends GTBlockItem implements IItemEnergy {
+public final class PowerCellItem extends BlockItem implements IItemEnergy, TooltipItem {
     public static final String CHARGE = "gt.charge";
 
     public PowerCellItem(PowerCellBlock block) {
@@ -132,8 +133,7 @@ public final class PowerCellItem extends GTBlockItem implements IItemEnergy {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, Level level, List<Component> tip, TooltipFlag flags) {
-        super.appendTooltip(stack, level, tip, flags);
+    public void appendTooltip(ItemStack stack, Level level, List<Component> tip, TooltipFlag flags) {
         if (spec().filled()) {
             gregtech.client.TooltipHelper.appendPortableBattery(
                     stored(stack), spec().capacity(), 1, spec().voltage(), "EU", tip);

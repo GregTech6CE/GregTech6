@@ -5,10 +5,11 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 
 /** Original voltage/amperage/loss and pipeline temperature, with a material label for identical covers. */
-public final class LongDistanceBlockItem extends GTBlockItem {
+public final class LongDistanceBlockItem extends BlockItem implements TooltipItem {
     private final LongDistanceCatalog.Spec spec;
 
     public LongDistanceBlockItem(Block block, Properties properties, LongDistanceCatalog.Spec spec) {
@@ -17,9 +18,8 @@ public final class LongDistanceBlockItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack, net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
         if (!spec.material().isEmpty())
             tooltip.add(Component.translatable(
                             "tooltip.gt6ce.long_distance.material",
