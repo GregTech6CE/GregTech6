@@ -341,4 +341,156 @@ public final class ToolAssemblyCatalogTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void materialFormBindingsAndAtlasDeduplicateOreAndUnifiedItems(GameTestHelper helper) {
+        var redstone = Materials.Redstone;
+        var oreStack = gregtech.content.registry.GTBlocks.getStack(
+                gregtech.engine.prefix.BlockMaterialPrefix.ore, redstone);
+        var oreId = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(oreStack.getItem())
+                .toString();
+        var bindings = gregtech.engine.material.MaterialViews.catalog()
+                .formBindings()
+                .find(new gregtech.api.material.MaterialKey(redstone.getName()));
+        var oreBindings = bindings.stream().filter(b -> b.id().equals(oreId)).toList();
+        helper.assertTrue(
+                oreBindings.size() == 1
+                        && oreBindings.get(0).form().name().equals("ore")
+                        && oreBindings.get(0).kind() == gregtech.api.material.form.MaterialFormKind.BLOCK,
+                "gt6ce:ore_redstone must publish once as BLOCK/ore without an oreVanillastone duplicate");
+
+        // Crucible ore melting still relies on ItemMaterialRegistry's oreVanillastone composition tag.
+        var oreComposition = gregtech.engine.material.ItemMaterialRegistry.get(oreStack).orElse(null);
+        helper.assertTrue(
+                oreComposition != null && oreComposition.prefix() == MaterialPrefix.oreVanillastone,
+                "ItemMaterialRegistry must keep oreVanillastone prefix on GT ore blocks");
+        helper.assertTrue(
+                !gregtech.engine.machine.crucible.CrucibleItemInput.parse(oreStack).isEmpty(),
+                "CrucibleItemInput must keep parsing GT ore blocks");
+
+        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), helper.getLevel());
+        var page = atlas.pages(MaterialAtlas.Kind.MATERIAL).stream()
+                .filter(p -> p.entry().material == redstone)
+                .findFirst()
+                .orElseThrow();
+        var seenItems = new HashSet<net.minecraft.world.item.Item>();
+        for (var form : page.entry().forms) {
+            if (!MaterialAtlas.displayedFluid(form.stack()).isEmpty()) continue;
+            helper.assertTrue(
+                    seenItems.add(form.stack().getItem()),
+                    "MaterialAtlas must not list duplicate item form " + form.prefix() + " -> " + form.stack());
+        }
+        var hiddenDust = GTItems.getCreativeStack(MaterialPrefix.dust, redstone).getItem();
+        helper.assertTrue(seenItems.contains(oreStack.getItem()), "Redstone atlas must include gt6ce:ore_redstone");
+        helper.assertTrue(seenItems.contains(Items.REDSTONE), "Redstone atlas must include vanilla redstone dust");
+        helper.assertTrue(!seenItems.contains(hiddenDust), "Redstone atlas must hide duplicated gt6ce:dust_redstone");
+        helper.assertTrue(
+                seenItems.contains(Items.REDSTONE_BLOCK), "Redstone atlas must canonicalize storage block to vanilla");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void oreProcessingAtlasIncludesRouteOutputsAndVanillaOres(GameTestHelper helper) {
+        var atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), Map.of(), helper.getLevel());
+        for (var map : List.of(
+                MachineRecipeMaps.Crusher,
+                MachineRecipeMaps.Hammer,
+                MachineRecipeMaps.Bath,
+                MachineRecipeMaps.Sluice,
+                MachineRecipeMaps.MagneticSeparator,
+                MachineRecipeMaps.Centrifuge,
+                MachineRecipeMaps.Sifting,
+                MachineRecipeMaps.Shredder,
+                MachineRecipeMaps.Anvil,
+                MachineRecipeMaps.Mortar)) {
+            map.visitDisplayRows((row, index) -> atlas.accept(map, row, index));
+        }
+        var orePages = atlas.pages(MaterialAtlas.Kind.ORE);
+        var redstonePage = orePages.stream()
+                .filter(p -> p.entry().material == Materials.Redstone)
+                .findFirst()
+                .orElseThrow();
+        var hiddenDust = GTItems.getCreativeStack(MaterialPrefix.dust, Materials.Redstone).getItem();
+        helper.assertTrue(
+                redstonePage.oreOutputs().stream().anyMatch(s -> s.is(Items.REDSTONE)),
+                "Redstone ore processing page must expose minecraft:redstone as an output for R lookup");
+        helper.assertTrue(
+                redstonePage.oreOutputs().stream().noneMatch(s -> s.is(hiddenDust)),
+                "Redstone ore processing outputs must not expose hidden gt6ce:dust_redstone");
+        helper.assertTrue(
+                redstonePage.lookup().stream().anyMatch(s -> s.is(Items.REDSTONE_ORE))
+                        && redstonePage.lookup().stream().anyMatch(s -> s.is(Items.DEEPSLATE_REDSTONE_ORE)),
+                "Redstone ore processing lookup must include vanilla redstone ore blocks");
+        helper.assertTrue(
+                redstonePage.entry().forms.stream().noneMatch(f -> f.stack().is(Items.REDSTONE_ORE)),
+                "Vanilla ore lookup must not pollute MaterialAtlas forms");
+
+        for (String byproductSource : List.of("Cinnabar", "Glowstone")) {
+            var mat = GTMaterialRegistry.get(byproductSource);
+            var sourcePage = orePages.stream()
+                    .filter(p -> p.entry().material == mat)
+                    .findFirst()
+                    .orElseThrow();
+            helper.assertTrue(
+                    sourcePage.oreOutputs().stream().anyMatch(s -> s.is(Items.REDSTONE)),
+                    byproductSource + " ore processing page must keep minecraft:redstone byproduct output");
+        }
+
+        // Static ORE category ordering (used by EMI with EmiRecipeSorting.none()) puts Redstone before Glowstone & Cinnabar.
+        int redstoneIdx = orePages.indexOf(redstonePage);
+        int glowstoneIdx = orePages.stream()
+                .map(p -> p.entry().material)
+                .toList()
+                .indexOf(GTMaterialRegistry.get("Glowstone"));
+        int cinnabarIdx = orePages.stream()
+                .map(p -> p.entry().material)
+                .toList()
+                .indexOf(GTMaterialRegistry.get("Cinnabar"));
+        helper.assertTrue(
+                redstoneIdx >= 0 && redstoneIdx < glowstoneIdx && redstoneIdx < cinnabarIdx,
+                "Redstone ore page must precede Glowstone and Cinnabar in Kind.ORE order");
+
+        // Dynamic per-output lookup (used by JEI) always places the queried material's own ore page first.
+        var redstoneOutputPages = atlas.orePagesForOutput(new ItemStack(Items.REDSTONE));
+        helper.assertTrue(
+                redstoneOutputPages.size() >= 3 && redstoneOutputPages.get(0).entry().material == Materials.Redstone,
+                "Querying minecraft:redstone must place Redstone ore page first");
+        var cinnabarDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Cinnabar"));
+        var cinnabarOutputPages = atlas.orePagesForOutput(cinnabarDust);
+        helper.assertTrue(
+                !cinnabarOutputPages.isEmpty()
+                        && cinnabarOutputPages.get(0).entry().material == GTMaterialRegistry.get("Cinnabar"),
+                "Querying Cinnabar dust must place Cinnabar ore page first");
+        var glowstoneOutputPages = atlas.orePagesForOutput(new ItemStack(Items.GLOWSTONE_DUST));
+        helper.assertTrue(
+                !glowstoneOutputPages.isEmpty()
+                        && glowstoneOutputPages.get(0).entry().material == GTMaterialRegistry.get("Glowstone"),
+                "Querying Glowstone dust must place Glowstone ore page first");
+        var vanillaOrePages = atlas.orePagesForOutput(new ItemStack(Items.REDSTONE_ORE));
+        helper.assertTrue(
+                vanillaOrePages.size() == 1 && vanillaOrePages.get(0).entry().material == Materials.Redstone,
+                "Querying vanilla redstone_ore must return Redstone ore page first");
+
+        // Fractional dust piles (dustSmall / dustTiny) also resolve byproduct ore pages with own material first.
+        for (MaterialPrefix pilePrefix : List.of(MaterialPrefix.dustSmall, MaterialPrefix.dustTiny)) {
+            var pile = GTItems.getStack(pilePrefix, Materials.Redstone);
+            var pilePages = atlas.orePagesForOutput(pile);
+            helper.assertTrue(
+                    pilePages.size() >= 3
+                            && pilePages.get(0).entry().material == Materials.Redstone
+                            && pilePages.stream().anyMatch(p -> p.entry().material == GTMaterialRegistry.get("Cinnabar"))
+                            && pilePages.stream()
+                                    .anyMatch(p -> p.entry().material == GTMaterialRegistry.get("Glowstone")),
+                    "Querying " + pilePrefix.getName()
+                            + "/Redstone must place Redstone first and include Cinnabar and Glowstone");
+        }
+        // Gems are only produced by Redstone's own sifting route, never by Cinnabar or Glowstone.
+        var gemFlawless = GTItems.getStack(MaterialPrefix.gemFlawless, Materials.Redstone);
+        var gemPages = atlas.orePagesForOutput(gemFlawless);
+        helper.assertTrue(
+                gemPages.size() == 1 && gemPages.get(0).entry().material == Materials.Redstone,
+                "Querying gemFlawless/Redstone must only return Redstone ore page");
+        helper.succeed();
+    }
 }
