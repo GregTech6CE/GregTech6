@@ -172,6 +172,7 @@ public final class MoldDropTests {
     }
 
     private static final int BOLT_SHAPE = (1 << 0) | (1 << 5);
+    private static final int CHUNK_SHAPE = (1 << 0) | (1 << 1) | (1 << 5) | (1 << 6);
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void waterRejectedByMoldBasinAndAutomationWhileCastablesPass(GameTestHelper helper) {
@@ -191,7 +192,7 @@ public final class MoldDropTests {
         var mold = (MoldBlockEntity) level.getBlockEntity(moldPos);
         var basin = (MoldBasinBlockEntity) level.getBlockEntity(basinPos);
         helper.assertTrue(crucible != null && mold != null && basin != null, "smeltery fixtures missing");
-        helper.assertTrue(mold.setDungeonShape(BOLT_SHAPE), "carving bolt shape on mold failed");
+        helper.assertTrue(mold.setDungeonShape(CHUNK_SHAPE), "carving chunk shape on mold failed");
 
         var cheese = GTMaterialRegistry.get("Cheese");
         var ice = GTMaterialRegistry.get("Ice");
@@ -212,8 +213,8 @@ public final class MoldDropTests {
                 "crucible should skip Water and pour Cheese into mold");
         helper.assertTrue(
                 mold.getMoldContentMaterial() == cheese
-                        && mold.getMoldContentAmount() == MaterialPrefix.bolt.getMaterialWeight(),
-                "mold must contain one bolt charge of Cheese, not Water");
+                        && mold.getMoldContentAmount() == MaterialPrefix.chunkGt.getMaterialWeight(),
+                "mold must contain one chunk charge of Cheese, not Water");
         long waterRemaining = crucible.getContentView().stream()
                 .filter(stack -> stack.material.resolve() == Materials.Water.resolve())
                 .mapToLong(stack -> stack.amount)
