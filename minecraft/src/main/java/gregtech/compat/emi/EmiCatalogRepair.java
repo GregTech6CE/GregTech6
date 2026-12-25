@@ -2,7 +2,6 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.stack.EmiStack;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.FluidDisplayItemLike;
@@ -67,14 +66,7 @@ final class EmiCatalogRepair {
                     && resolvedFluid != Fluids.LAVA) {
                 representedGtFluids.add(resolvedFluid);
             }
-            var wrapped = new FluidDisplayEmiStack(
-//? if >=1.21.1 {
-                    /*EmiStack.of(resolvedFluid, fluid.getComponentsPatch(), fluid.getAmount()),
-*///?} else {
-                    EmiStack.of(resolvedFluid, fluid.getTag(), fluid.getAmount()),
-//?}
-                    EmiStack.of(rawStack),
-                    true);
+            var wrapped = new FluidDisplayEmiStack(EmiBridge.fluidStack(fluid), EmiStack.of(rawStack), true);
             if (presentDisplayItems.contains(item)) {
                 boolean[] inserted = {false};
                 registry.addEmiStackAfter(wrapped, candidate -> {
@@ -105,9 +97,8 @@ final class EmiCatalogRepair {
         // Wrap vanilla and third-party fluids already indexed in EMI's sidebar in place.
         var replacedNativeFluids = new HashSet<Fluid>();
         for (var fluid : BuiltInRegistries.FLUID) {
-            if (fluid == Fluids.EMPTY
-                    || representedGtFluids.contains(fluid)
-                    || !presentNativeFluids.contains(fluid)) continue;
+            if (fluid == Fluids.EMPTY || representedGtFluids.contains(fluid) || !presentNativeFluids.contains(fluid))
+                continue;
             var wrapped = new NativeFluidEmiStack(EmiStack.of(fluid));
             boolean[] inserted = {false};
             registry.addEmiStackAfter(wrapped, candidate -> {
@@ -138,9 +129,10 @@ final class EmiCatalogRepair {
                     || assembledElectricTools.contains(electric)
                     || !bareElectricTools.contains(electric)) continue;
             var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(electric);
-            var charged = EmiStack.of(assembly != null
-                    ? electric.assembledCharged(Materials.Adamantium, assembly.defaultBattery())
-                    : electric.assembledCharged(Materials.Adamantium, electric.defaultCapacity()));
+            var charged = EmiStack.of(
+                    assembly != null
+                            ? electric.assembledCharged(Materials.Adamantium, assembly.defaultBattery())
+                            : electric.assembledCharged(Materials.Adamantium, electric.defaultCapacity()));
             boolean[] inserted = {false};
             registry.addEmiStackAfter(charged, candidate -> {
                 if (inserted[0]) return false;
@@ -153,10 +145,6 @@ final class EmiCatalogRepair {
     }
 
     private static boolean isPlainFluid(EmiStack stack) {
-//? if >=1.21.1 {
-        /*return stack.getComponentChanges().isEmpty();
-*///?} else {
-        return !stack.hasNbt();
-//?}
+        return EmiBridge.isPlainFluid(stack);
     }
 }

@@ -1,11 +1,11 @@
 package gregtech.compat.emi;
 
 import dev.emi.emi.api.EmiRegistry;
-import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.content.recipe.FormConversionRules;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
@@ -18,22 +18,11 @@ import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?} else {
-import net.minecraft.world.item.crafting.Recipe;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /** Preserve source selector positions and expose vanilla backing recipes for crafting transfer and AE2 encoding. */
-final class FormConversionEmiRecipe extends EmiCraftingRecipe {
+final class FormConversionEmiRecipe extends EmiBridge.BackingCraftingRecipe {
     private final @Nullable FormConversionRules.Entry dynamicEntry;
-//? if >=1.21.1 {
-    /*private @Nullable RecipeHolder<?> backingRecipe;
-*///?} else {
-    private @Nullable Recipe<?> backingRecipe;
-//?}
-    private volatile boolean backingResolved;
 
     private FormConversionEmiRecipe(
             List<EmiIngredient> inputs,
@@ -41,15 +30,9 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
             ResourceLocation id,
             boolean shapeless,
             @Nullable FormConversionRules.Entry dynamicEntry,
-//? if >=1.21.1 {
-            /*@Nullable RecipeHolder<?> backingRecipe) {
-*///?} else {
-            @Nullable Recipe<?> backingRecipe) {
-//?}
-        super(inputs, output, id, shapeless);
+            @Nullable RecipeLookupCompat.RecipeEntry backingRecipe) {
+        super(inputs, output, id, shapeless, backingRecipe);
         this.dynamicEntry = dynamicEntry;
-        this.backingRecipe = backingRecipe;
-        this.backingResolved = dynamicEntry == null;
     }
 
     // Re-indexing a 3-wide grid into 2x2 changes the source leading-slot modulo.
@@ -59,38 +42,14 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
     }
 
     @Override
-//? if >=1.21.1 {
-    /*public @Nullable RecipeHolder<?> getBackingRecipe() {
-        if (!backingResolved) {
-            RecipeHolder<?> resolved = null;
-            if (dynamicEntry != null) {
-                CraftingRecipe display = FormConversionRules.displayRecipe(
-                        dynamicEntry, FormConversionRules.inputIngredient(dynamicEntry));
-                if (display != null) {
-                    resolved = new RecipeHolder<>(dynamicEntry.id(), display);
-                }
-            }
-            backingRecipe = resolved;
-            backingResolved = true;
-        }
-        return backingRecipe;
+    protected @Nullable RecipeLookupCompat.CraftingEntry resolveBacking() {
+        if (dynamicEntry == null) return null;
+        CraftingRecipe display =
+                FormConversionRules.displayRecipe(dynamicEntry, FormConversionRules.inputIngredient(dynamicEntry));
+        return display == null ? null : new RecipeLookupCompat.CraftingEntry(dynamicEntry.id(), display);
     }
-*///?} else {
-    public @Nullable Recipe<?> getBackingRecipe() {
-        if (!backingResolved) {
-            Recipe<?> resolved = dynamicEntry == null
-                    ? null
-                    : FormConversionRules.displayRecipe(
-                            dynamicEntry, FormConversionRules.inputIngredient(dynamicEntry));
-            backingRecipe = resolved;
-            backingResolved = true;
-        }
-        return backingRecipe;
-    }
-//?}
 
-    static @Nullable FormConversionEmiRecipe fromDynamicEntry(
-            FormConversionRules.Entry entry, EmiIngredient input) {
+    static @Nullable FormConversionEmiRecipe fromDynamicEntry(FormConversionRules.Entry entry, EmiIngredient input) {
         if (input.isEmpty()) return null;
         // EMI reserves leading '/' for synthetic recipes outside vanilla RecipeManager.
         ResourceLocation id = Mc.gregtechId("/" + entry.id().getPath());
@@ -111,14 +70,9 @@ final class FormConversionEmiRecipe extends EmiCraftingRecipe {
         if (level == null) return;
         var manager = registry.getRecipeManager();
         var replaced = new HashSet<ResourceLocation>();
-        for (var entry : manager.getRecipes()) {
-//? if >=1.21.1 {
-            /*var recipe = entry.value();
+        for (var entry : RecipeLookupCompat.entries(manager)) {
+            var recipe = entry.recipe();
             var id = entry.id();
-*///?} else {
-            var recipe = entry;
-            var id = entry.getId();
-//?}
             if (!(recipe instanceof ToolShapelessRecipe conversion)) continue;
             var layout = FormConversionDisplay.layout(conversion);
             if (layout.isEmpty()) continue;

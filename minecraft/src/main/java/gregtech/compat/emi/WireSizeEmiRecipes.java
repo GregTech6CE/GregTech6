@@ -89,10 +89,7 @@ final class WireSizeEmiRecipes {
                 if (hasSplit && oneX != null) {
                     // >1x U: deterministic split target -> target x 1x
                     registry.addRecipe(new SplitFromSizeRecipe(
-                            sizes.get(target),
-                            oneX,
-                            target,
-                            Mc.gregtechId("/wire_split_u/" + family + "/" + target)));
+                            sizes.get(target), oneX, target, Mc.gregtechId("/wire_split_u/" + family + "/" + target)));
                 }
             }
 
@@ -109,14 +106,9 @@ final class WireSizeEmiRecipes {
         }
     }
 
-    static boolean isActiveRecipe(
-            RecipeManager manager, ResourceLocation id, Class<? extends CraftingRecipe> type) {
+    static boolean isActiveRecipe(RecipeManager manager, ResourceLocation id, Class<? extends CraftingRecipe> type) {
         if (manager == null) return false;
-//? if >=1.21.1 {
-        /*return manager.byKey(id).map(holder -> type.isInstance(holder.value())).orElse(false);
-*///?} else {
-        return manager.byKey(id).map(type::isInstance).orElse(false);
-//?}
+        return type.isInstance(gregtech.content.recipe.RecipeLookupCompat.byKey(manager, id));
     }
 
     private static final class SplitToOneRecipe extends EmiPatternCraftingRecipe {
@@ -149,8 +141,7 @@ final class WireSizeEmiRecipes {
         @Override
         public SlotWidget getInputWidget(int slot, int x, int y) {
             if (slot != 0) return new SlotWidget(EmiStack.EMPTY, x, y);
-            return new GeneratedSlotWidget(
-                    random -> EmiStack.of(sizes.get(sizeFor(random))), unique, x, y);
+            return new GeneratedSlotWidget(random -> EmiStack.of(sizes.get(sizeFor(random))), unique, x, y);
         }
 
         @Override
@@ -167,8 +158,7 @@ final class WireSizeEmiRecipes {
     private abstract static class DynamicMergeRecipe extends EmiPatternCraftingRecipe {
         protected final Map<Integer, Item> sizes;
 
-        DynamicMergeRecipe(
-                List<EmiIngredient> inputs, EmiStack output, Map<Integer, Item> sizes, ResourceLocation id) {
+        DynamicMergeRecipe(List<EmiIngredient> inputs, EmiStack output, Map<Integer, Item> sizes, ResourceLocation id) {
             super(inputs, output, id, true);
             this.sizes = sizes;
         }
@@ -204,7 +194,8 @@ final class WireSizeEmiRecipes {
         public SlotWidget getInputWidget(int slot, int x, int y) {
             if (partitions.size() == 1) {
                 int[] parts = partitions.get(0);
-                return new SlotWidget(slot >= parts.length ? EmiStack.EMPTY : EmiStack.of(sizes.get(parts[slot])), x, y);
+                return new SlotWidget(
+                        slot >= parts.length ? EmiStack.EMPTY : EmiStack.of(sizes.get(parts[slot])), x, y);
             }
             return mergeInputWidget(slot, x, y, random -> partitions.get(random.nextInt(partitions.size())));
         }
@@ -312,7 +303,8 @@ final class WireSizeEmiRecipes {
      * {@link EmiRecipe#supportsRecipeTree()}, which would otherwise expose a recipe-tree button on
      * an empty-output U-only recipe.
      */
-    private static final class SplitTransferHandler<T extends AbstractContainerMenu> implements StandardRecipeHandler<T> {
+    private static final class SplitTransferHandler<T extends AbstractContainerMenu>
+            implements StandardRecipeHandler<T> {
         private final Class<T> menuClass;
         private final int craftingSlots;
         private final int inventoryStart;
