@@ -8,6 +8,6 @@
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": ["FLAMMABLE"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
-  "forms": ["DUSTS", "INGOTS", "MULTIINGOTS", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "MULTIINGOTS", "PLANTS"],
   "processes": {"fuel": {"burnTime": 2000, "residue": {"material": "Ashes", "amount": 324324000}}}
 }

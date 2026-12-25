@@ -7,7 +7,7 @@
   "texture": "FINE",
   "chemicalFormula": "CH₄",
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 200, "density": 0.4534719},
-  "properties": ["GAS", "LIQUID", "UUM"],
+  "properties": ["FLAMMABLE", "GAS", "LIQUID", "UUM"],
   "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
   "composition": {
     "divider": 5,

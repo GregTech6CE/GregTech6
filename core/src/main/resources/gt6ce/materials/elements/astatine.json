@@ -12,7 +12,7 @@
     "density": 7.0,
     "atomicProperties": {"protons": 85, "electrons": 85, "neutrons": 124, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ELEMENT", "MELTING", "METALLOID", "SMITHABLE"],
   "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

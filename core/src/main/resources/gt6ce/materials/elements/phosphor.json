@@ -12,7 +12,7 @@
     "density": 1.82,
     "atomicProperties": {"protons": 15, "electrons": 15, "neutrons": 15, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "EXPLOSIVE", "FLAMMABLE", "UUM"],
+  "properties": ["ELEMENT", "EXPLOSIVE", "FLAMMABLE", "NONMETAL", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
   "processes": {

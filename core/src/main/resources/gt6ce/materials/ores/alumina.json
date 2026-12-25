@@ -9,7 +9,7 @@
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 2345, "boilingPointKelvin": 3250, "density": 1.0800574},
   "properties": ["MELTING", "MOLTEN", "UUM"],
-  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS"],
   "composition": {
     "divider": 5,
     "parts": [

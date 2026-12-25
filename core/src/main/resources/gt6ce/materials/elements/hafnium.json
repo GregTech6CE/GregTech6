@@ -12,7 +12,7 @@
     "density": 13.31,
     "atomicProperties": {"protons": 72, "electrons": 72, "neutrons": 106, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ELEMENT", "EXPLOSIVE", "FLAMMABLE", "MELTING", "METAL", "SMITHABLE", "UUM"],
   "processingFlags": ["WASH_FIRESTONE"],
   "forms": [
     "ARMORS",

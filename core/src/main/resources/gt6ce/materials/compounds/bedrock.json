@@ -6,7 +6,7 @@
   "texture": "STONE",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 4000, "boilingPointKelvin": 8000, "density": 13.356248},
-  "properties": ["MELTING", "STONE"],
+  "properties": ["MELTING", "STONE", "UNBURNABLE"],
   "processingFlags": ["BRITTLE"],
   "forms": [
     "DUSTS",

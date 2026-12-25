@@ -6,7 +6,7 @@
   "texture": "STONE",
   "chemicalFormula": "((SiO₂)₂FeMg₂)(Mg(CO₃))₂((SiO₂))₆DarkAsh₃",
   "physical": {"meltingPointKelvin": 1673, "boilingPointKelvin": 3346, "density": 0.9874688},
-  "properties": ["STONE"],
+  "properties": ["STONE", "UNBURNABLE"],
   "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
   "forms": [
     "DUSTS",

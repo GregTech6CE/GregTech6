@@ -6,7 +6,7 @@
   "texture": "STONE",
   "source": {"id": "etfuturum", "name": "Et Futurum"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
-  "properties": ["STONE"],
+  "properties": ["STONE", "UNBURNABLE"],
   "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
   "forms": [
     "DUSTS",

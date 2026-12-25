@@ -9,7 +9,7 @@
   "source": {"id": "Redpower", "name": "Redpower"},
   "physical": {"meltingPointKelvin": 2108, "boilingPointKelvin": 2935, "density": 1.1897146},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

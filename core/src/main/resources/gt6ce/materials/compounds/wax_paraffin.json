@@ -7,5 +7,5 @@
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 1.0},
   "properties": ["MELTING"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
-  "forms": ["DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "STICKS", "round"]
+  "forms": ["DUSTS", "FOILS", "INGOTS", "MOLTEN", "PARTS", "PLANTS", "PLATES", "round"]
 }

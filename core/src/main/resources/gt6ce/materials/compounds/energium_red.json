@@ -8,7 +8,7 @@
   "source": {"id": "IC2", "name": "IndustrialCraft 2"},
   "physical": {"meltingPointKelvin": 1320, "boilingPointKelvin": 2277, "density": 3.9268732},
   "properties": ["UUM"],
-  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM"],
+  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

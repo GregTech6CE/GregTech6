@@ -7,7 +7,7 @@
   "chemicalFormula": "C₁₂H₂₂O₁₁",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 459, "boilingPointKelvin": 918, "density": 0.6049266},
-  "properties": ["MELTING", "UUM"],
+  "properties": ["FLAMMABLE", "MELTING", "UUM"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "FOOD", "FURNACE", "MORTAR"],
   "forms": ["DUSTS", "MOLTEN", "PLANTS", "gemChipped"],
   "composition": {

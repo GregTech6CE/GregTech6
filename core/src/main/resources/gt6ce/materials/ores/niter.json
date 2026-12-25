@@ -7,7 +7,7 @@
   "chemicalFormula": "(KNO₃)(NaNO₃)",
   "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
   "physical": {"meltingPointKelvin": 607, "boilingPointKelvin": 1214, "density": 0.18440752},
-  "properties": ["UUM"],
+  "properties": ["FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {

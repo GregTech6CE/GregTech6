@@ -9,7 +9,7 @@
   "chemicalFormula": "C₆(H₂O)₅",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 500, "density": 1.362},
-  "properties": ["FLAMMABLE", "MELTING", "UUM", "WOOD"],
+  "properties": ["MELTING", "UNBURNABLE", "UUM", "WOOD"],
   "processingFlags": ["MORTAR"],
   "forms": [
     "DUSTS",

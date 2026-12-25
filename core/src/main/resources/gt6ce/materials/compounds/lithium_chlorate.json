@@ -10,7 +10,7 @@
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 0.1083002},
   "properties": ["LIQUID", "MELTING", "UUM"],
   "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
-  "forms": ["DUSTS", "INGOTS", "LIQUID", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "PLANTS"],
   "composition": {
     "divider": 5,
     "parts": [

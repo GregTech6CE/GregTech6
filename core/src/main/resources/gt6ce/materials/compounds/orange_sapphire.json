@@ -8,7 +8,7 @@
   "chemicalFormula": "(Al₂O₃)Cu",
   "physical": {"meltingPointKelvin": 2180, "boilingPointKelvin": 3180, "density": 2.393381},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

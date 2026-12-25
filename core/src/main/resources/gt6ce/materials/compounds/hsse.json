@@ -8,7 +8,7 @@
   "chemicalFormula": "((((Fe))W)₅CrMo₂V)₆CoMnSi",
   "source": {"id": "gregtech", "name": "GregTech 5 Unofficial"},
   "physical": {"meltingPointKelvin": 2367, "boilingPointKelvin": 3886, "density": 9.589215},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

@@ -9,7 +9,7 @@
   "physical": {"meltingPointKelvin": 915, "boilingPointKelvin": 1439, "density": 0.88240016},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
-  "forms": ["DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "ORES", "PLANTS", "PLATES"],
   "composition": {
     "divider": 18,
     "parts": [

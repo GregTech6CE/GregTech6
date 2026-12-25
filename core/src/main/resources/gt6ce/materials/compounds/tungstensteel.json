@@ -8,7 +8,7 @@
   "chemicalFormula": "((Fe))W",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 2870, "boilingPointKelvin": 4481, "density": 13.562},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

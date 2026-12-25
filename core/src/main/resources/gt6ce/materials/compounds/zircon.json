@@ -8,7 +8,7 @@
   "source": {"id": "tropicraft", "name": "Tropicraft"},
   "physical": {"meltingPointKelvin": 1365, "boilingPointKelvin": 2420, "density": 1.4735527},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM", "WASH_FIRESTONE"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM", "WASH_FIRESTONE"],
   "forms": [
     "ARMORS",
     "DUSTS",

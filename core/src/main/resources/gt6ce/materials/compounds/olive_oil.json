@@ -7,7 +7,7 @@
   "texture": "FINE",
   "source": {"id": "harvestcraft", "name": "HarvestCraft"},
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
-  "properties": ["LIQUID"],
+  "properties": ["FLAMMABLE", "LIQUID"],
   "processingFlags": ["FOOD"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
 }

@@ -7,7 +7,7 @@
   "chemicalFormula": "W",
   "source": {"id": "RotaryCraft", "name": "RotaryCraft"},
   "physical": {"meltingPointKelvin": 3695, "boilingPointKelvin": 5828, "density": 19.25},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

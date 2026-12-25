@@ -8,7 +8,7 @@
   "chemicalFormula": "Na₃AlF₆",
   "physical": {"meltingPointKelvin": 1285, "boilingPointKelvin": 2570, "density": 0.5621176},
   "properties": ["ACID", "LIQUID", "MELTING", "UUM"],
-  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS"],
   "composition": {
     "divider": 10,
     "parts": [

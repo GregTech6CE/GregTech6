@@ -6,7 +6,7 @@
   "texture": "STONE",
   "chemicalFormula": "(K₂Mg₆(Al₂O₃)₃F₄(SiO₂)₆)(K₂(Al₂O₃)(SiO₂)₆O)((SiO₂))",
   "physical": {"meltingPointKelvin": 1500, "boilingPointKelvin": 3000, "density": 0.8436734},
-  "properties": ["MAGICAL"],
+  "properties": ["STONE"],
   "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
   "forms": [
     "DUSTS",

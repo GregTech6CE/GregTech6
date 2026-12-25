@@ -5,6 +5,6 @@
   "color": "#FF0000",
   "texture": "FINE",
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
-  "properties": ["LIQUID"],
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "LIQUID"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
 }

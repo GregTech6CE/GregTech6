@@ -7,7 +7,7 @@
   "texture": "SHINY",
   "chemicalFormula": "(CH₄)(H₂O)₂",
   "physical": {"meltingPointKelvin": 215, "boilingPointKelvin": 315, "density": 1.226736},
-  "properties": [],
+  "properties": ["FLAMMABLE"],
   "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
   "forms": ["CONTAINERS", "DUSTS", "PLANTS"],
   "composition": {

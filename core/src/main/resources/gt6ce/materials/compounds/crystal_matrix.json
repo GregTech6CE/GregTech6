@@ -8,7 +8,7 @@
   "chemicalFormula": "(C₄)₂₀Nether Star₂",
   "source": {"id": "Avaritia", "name": "Avaritia"},
   "physical": {"meltingPointKelvin": 3896, "boilingPointKelvin": 5127, "density": 72.6},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

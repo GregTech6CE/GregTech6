@@ -8,7 +8,7 @@
   "source": {"id": "Thaumcraft", "name": "Thaumcraft"},
   "physical": {"meltingPointKelvin": 311, "boilingPointKelvin": 673, "density": 7.8003},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["BRITTLE", "MORTAR"],
+  "processingFlags": ["BRITTLE", "GRADED_GEM", "MORTAR"],
   "forms": ["ARMORS", "DUSTS", "GEMS", "LENSES", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 2,

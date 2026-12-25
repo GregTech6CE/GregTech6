@@ -7,7 +7,7 @@
   "texture": "DULL",
   "source": {"id": "IC2", "name": "IndustrialCraft 2"},
   "physical": {"meltingPointKelvin": 500, "boilingPointKelvin": 2000, "density": 1.0},
-  "properties": ["GAS", "LIQUID", "MELTING"],
+  "properties": ["GAS", "LIQUID", "MELTING", "STONE"],
   "processingFlags": ["BRITTLE"],
-  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "DUSTS", "GASES", "PLANTS"]
+  "forms": ["CONTAINERS", "CONTAINERS_FLUID", "DUSTS", "GASES", "PLANTS", "rockGt"]
 }

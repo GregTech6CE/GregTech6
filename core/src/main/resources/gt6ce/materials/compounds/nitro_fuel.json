@@ -8,7 +8,7 @@
   "chemicalFormula": "(C₃H₅N₃O₉)FuelOil₄",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.1},
-  "properties": ["LIQUID"],
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "LIQUID"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
   "composition": {
     "divider": 5,

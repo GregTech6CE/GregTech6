@@ -10,7 +10,7 @@
   "physical": {"meltingPointKelvin": 2041, "boilingPointKelvin": 3560, "density": 4.542858},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["THERMAL_MOLTEN"],
-  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS"],
   "tools": {"types": 0, "speed": 1.0, "durability": 1, "quality": 2},
   "composition": {
     "divider": 1,

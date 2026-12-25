@@ -8,7 +8,7 @@
   "chemicalFormula": "(Al₂O₃)V",
   "physical": {"meltingPointKelvin": 2318, "boilingPointKelvin": 3321, "density": 1.9183812},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

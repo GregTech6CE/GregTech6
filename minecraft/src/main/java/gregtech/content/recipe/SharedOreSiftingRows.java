@@ -13,7 +13,6 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialInfoRegistry;
-import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
@@ -29,8 +28,6 @@ public final class SharedOreSiftingRows {
     private SharedOreSiftingRows() {}
 
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final Set<MaterialPrefix> ICE_EXCLUDED_GRADES =
-            Set.of(MaterialPrefix.gemLegendary, MaterialPrefix.gemExquisite, MaterialPrefix.gemFlawless);
     private static boolean initialized;
 
     public static Set<Recipe> owned() {
@@ -117,12 +114,8 @@ public final class SharedOreSiftingRows {
 
     private static ItemStack gradeOrGem(
             MaterialPrefix prefix, GTMaterial m, int count, ItemStack ordinaryGem, int fallbackCount) {
-        boolean excluded = MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.NO_GRADED_GEM)
-                || ("Ice".equals(m.getName()) && ICE_EXCLUDED_GRADES.contains(prefix));
-        if (!excluded) {
-            ItemStack graded = GTItems.getStack(prefix, m, count);
-            if (!graded.isEmpty()) return graded;
-        }
+        ItemStack graded = GTItems.getStack(prefix, m, count);
+        if (!graded.isEmpty()) return graded;
         return ordinaryGem.copyWithCount(fallbackCount);
     }
 

@@ -7,7 +7,7 @@
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": [],
-  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR"],
+  "processingFlags": ["CRYSTALLISABLE", "DATA_PRIORITY_GEM", "GRADED_GEM", "MORTAR"],
   "forms": [
     "ARMORS",
     "DUSTS",

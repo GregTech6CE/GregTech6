@@ -10,7 +10,7 @@
   "physical": {"meltingPointKelvin": 880, "boilingPointKelvin": 1655, "density": 0.268607},
   "properties": ["LIQUID", "MELTING", "UUM"],
   "processingFlags": ["DATA_PRIORITY_DUST", "WASH_MERCURY"],
-  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "LIQUID", "ORES", "PLANTS"],
   "composition": {
     "divider": 2,
     "parts": [

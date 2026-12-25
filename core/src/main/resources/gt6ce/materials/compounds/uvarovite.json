@@ -7,7 +7,7 @@
   "chemicalFormula": "Ca₃Cr₂(SiO₂)₃O₆",
   "physical": {"meltingPointKelvin": 1295, "boilingPointKelvin": 2033, "density": 1.2962974},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

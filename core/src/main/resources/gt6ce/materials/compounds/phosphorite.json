@@ -6,19 +6,9 @@
   "texture": "DIAMOND",
   "chemicalFormula": "Ca₅(PO₄)₃F",
   "physical": {"meltingPointKelvin": 758, "boilingPointKelvin": 1252, "density": 0.9774584},
-  "properties": ["MAGICAL", "UUM"],
+  "properties": ["FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 9,
     "parts": [

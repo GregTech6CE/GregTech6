@@ -8,7 +8,7 @@
   "texture": "FINE",
   "chemicalFormula": "H₂S",
   "physical": {"meltingPointKelvin": 191, "boilingPointKelvin": 213, "density": 0.6890599},
-  "properties": ["ACID", "GAS", "LIQUID", "UUM"],
+  "properties": ["ACID", "FLAMMABLE", "GAS", "LIQUID", "UUM"],
   "forms": ["CONTAINERS", "CONTAINERS_GAS", "GASES", "PLANTS"],
   "composition": {
     "divider": 3,

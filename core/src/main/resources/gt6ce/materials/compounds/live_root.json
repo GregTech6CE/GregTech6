@@ -7,7 +7,7 @@
   "chemicalFormula": "(C₆(H₂O)₅)₃Ma",
   "source": {"id": "TwilightForest", "name": "Twilight Forest"},
   "physical": {"meltingPointKelvin": 1178, "boilingPointKelvin": 2465, "density": 1.362},
-  "properties": [],
+  "properties": ["MAGICAL"],
   "processingFlags": ["DATA_PRIORITY_DUST", "MORTAR"],
   "forms": ["DUSTS", "PLANTS"],
   "composition": {
