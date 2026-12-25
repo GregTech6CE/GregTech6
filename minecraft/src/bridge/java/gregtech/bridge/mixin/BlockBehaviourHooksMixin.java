@@ -1,4 +1,4 @@
-package gregtech.mixin;
+package gregtech.bridge.mixin;
 
 import gregtech.content.block.InteractableBlock;
 import net.minecraft.core.BlockPos;

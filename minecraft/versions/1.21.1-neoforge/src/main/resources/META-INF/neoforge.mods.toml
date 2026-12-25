@@ -65,5 +65,8 @@ side="BOTH"
 [[mixins]]
 config="gregtech-neoforge.mixins.json"
 
+[[mixins]]
+config="gregtech-bridge.mixins.json"
+
 [modproperties.${mod_id}]
 apiVersion="${api_version}"
