@@ -11,11 +11,6 @@ public final class SandwichSourceIngredients {
     public record Entry(String item, int layer) {}
 
     public static final java.util.List<Entry> ROWS = java.util.List.of(
-            new Entry("gt6ce:honey_comb", 22), // MultiItemFood.java:226
-            new Entry("gt6ce:water_comb", 22), // MultiItemFood.java:227
-            new Entry("gt6ce:jungle_comb", 22), // MultiItemFood.java:232
-            new Entry("gt6ce:shroomy_comb", 22), // MultiItemFood.java:234
-            new Entry("gt6ce:royal_comb", 22), // MultiItemFood.java:239
             new Entry("gt6ce:lemon_slice", 28), // MultiItemFood.java:274
             new Entry("gt6ce:tomato_slice", 36), // MultiItemFood.java:280
             new Entry("gt6ce:onion_slice", 31), // MultiItemFood.java:291

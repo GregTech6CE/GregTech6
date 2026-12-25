@@ -2,7 +2,6 @@ package gregtech.content.tool;
 
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.BarsBlock;
-import gregtech.content.block.misc.BumbleHiveBlock;
 import gregtech.content.block.plant.GTPlantSign;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.engine.tool.GTToolType;
@@ -62,7 +61,6 @@ public final class ManualToolHarvest {
             case CHISEL -> isChiselTarget(state);
             case PICKAXE, GEM_PICK, CONSTRUCTION_PICK -> isGlassOrIce(state) || block instanceof FlowerPotBlock;
             case HARD_HAMMER, CLUB -> isGlassOrIce(state) || state.is(Blocks.SPAWNER);
-            case SCOOP -> block instanceof BumbleHiveBlock;
             case PLUNGER, PINCERS -> state.is(Blocks.DRAGON_EGG);
             default -> false;
         };

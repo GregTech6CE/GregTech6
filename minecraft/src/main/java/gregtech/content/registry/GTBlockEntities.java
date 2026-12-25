@@ -70,12 +70,10 @@ import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.blockentity.machine.VonDaGraaggControllerBlockEntity;
-import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.blockentity.sensor.SensorBlockEntity;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
-import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.blockentity.tool.DynamiteBlockEntity;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
@@ -159,18 +157,6 @@ public final class GTBlockEntities {
                     GTStorageContainers.BOTTLE_CRATES.stream()
                             .map(RegisteredBlock::get)
                             .toArray(Block[]::new)).build(null));
-
-    public static final Supplier<BlockEntityType<BumbleHiveBlockEntity>> BUMBLE_HIVE =
-            BLOCK_ENTITIES.register("bumble_hive", () -> BlockEntityType.Builder.of(
-                    BumbleHiveBlockEntity::new,
-                    GTBumbleBlocks.allHives()).build(null));
-
-    /** GT6's bumbliary (multi-tile 32741) and advanced bumbliary (32007): both share this type. */
-    public static final Supplier<BlockEntityType<BumbliaryBlockEntity>> BUMBLIARY =
-            BLOCK_ENTITIES.register("bumbliary", () -> BlockEntityType.Builder.of(
-                    BumbliaryBlockEntity::new,
-                    GTBumbleBlocks.BUMBLIARY.get(),
-                    GTBumbleBlocks.ADVANCED_BUMBLIARY.get()).build(null));
 
     public static final Supplier<BlockEntityType<BurningBoxBlockEntity>> BURNING_BOX =
             BLOCK_ENTITIES.register("burning_box", () -> BlockEntityType.Builder.of(

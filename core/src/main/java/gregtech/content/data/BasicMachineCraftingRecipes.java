@@ -120,7 +120,6 @@ public final class BasicMachineCraftingRecipes {
 
     public enum ItemRef implements Ingredient {
         BRICKS("minecraft:bricks"),
-        HONEY_BOTTLE("minecraft:honey_bottle"),
         CRYSTAL_PROCESSOR_DIAMOND("gt6ce:crystal_processor_diamond"),
         CRYSTAL_PROCESSOR_EMERALD("gt6ce:crystal_processor_emerald"),
         CRYSTAL_PROCESSOR_RUBY("gt6ce:crystal_processor_ruby"),
@@ -755,19 +754,6 @@ public final class BasicMachineCraftingRecipes {
                         'X', new Component(EMITTERS, tier),
                         'Y', new Component(SENSORS, tier),
                         'Z', SAPLINGS));
-    }
-
-    public static Recipe bumblelyzer(int tier) {
-        return new Recipe(
-                List.of("WXW", "ZMP", "CYC"),
-                Map.of(
-                        'C', new Circuit(tier),
-                        'M', STANDARD,
-                        'P', CRYSTAL_PROCESSOR_DIAMOND,
-                        'W', new TierWire(tier, true),
-                        'X', new Component(EMITTERS, tier),
-                        'Y', new Component(SENSORS, tier),
-                        'Z', new Alternatives(List.of(HONEY_BOTTLE, FluidContainer.HONEY))));
     }
 
     public static Recipe boxinator(int tier) {

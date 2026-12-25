@@ -22,11 +22,9 @@ import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
-import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.blockentity.sensor.SensorBlockEntity;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
-import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.blockentity.tool.DynamiteBlockEntity;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
@@ -83,7 +81,6 @@ public final class CoverAdmission {
                 || owner instanceof gregtech.engine.machine.ITileEntityCrucible
                 || owner instanceof SapBagBlockEntity
                 || owner instanceof DynamiteBlockEntity
-                || owner instanceof BumbleHiveBlockEntity
                 || owner instanceof BushBlockEntity
                 || owner instanceof EnderGarbageBlockEntity
                 || owner instanceof EnderGarbageDumpBlockEntity
@@ -95,8 +92,6 @@ public final class CoverAdmission {
         if (owner instanceof HopperBlockEntity
                 || owner instanceof QueueHopperBlockEntity
                 || owner instanceof DustFunnelBlockEntity) return side == Direction.UP;
-        // MultiTileEntityBumbliary: bottom and horizontal faces.
-        if (owner instanceof BumbliaryBlockEntity) return side != Direction.UP;
         // MultiTileEntityAdvancedCraftingTable: bottom and horizontal faces, never along the facing axis.
         if (owner instanceof AdvancedCraftingTableBlockEntity table) {
             Direction facing = facing(table, HorizontalDirectionalBlock.FACING);

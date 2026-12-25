@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
  */
 class MachineModelIntegrityTest {
     /** Rows in the shipped table: one per live orthogonal machine model. */
-    private static final int TABLE_ROWS = 842;
+    private static final int TABLE_ROWS = 839;
     /**
      * The machine art budget. The client builds some sprite paths itself, so those files keep
      * their own names and cannot be merged; with that pinned set (including {@code endergarbage/bin/overlay/}

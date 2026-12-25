@@ -92,10 +92,6 @@ public final class GTFeatures {
     public static final Supplier<Feature<NoneFeatureConfiguration>> NETHER_SCATTER =
             FEATURES.register("gt_nether_scatter", GTNetherScatterFeature::new);
 
-    /** GT6's wild bumblebee hives (WorldgenHives, Loader_Worldgen). */
-    public static final Supplier<Feature<NoneFeatureConfiguration>> BUMBLE_HIVES =
-            FEATURES.register("gt_bumble_hives", GTBumbleHivesFeature::new);
-
     public static final Supplier<Feature<NoneFeatureConfiguration>> ORIGIN =
             FEATURES.register("gt_origin", GTOriginFeature::new);
 

@@ -4,7 +4,6 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
-import gregtech.engine.inventory.menu.BumbliaryContainerMenu;
 import gregtech.engine.inventory.menu.DataSwitchMenu;
 import gregtech.engine.inventory.menu.FilterMenu;
 import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
@@ -65,13 +64,6 @@ public final class GTMenuTypes {
             "hdd_switch",
             () -> create((id, inventory, buffer) ->
                     new DataSwitchMenu(id, inventory, UsbSwitchBlock.Kind.HDD)));
-
-    /** GT6's bumbliary GUI (36 slots) and the advanced one (20 slots). */
-    public static final Supplier<MenuType<BumbliaryContainerMenu>> BUMBLIARY = MENU_TYPES.register(
-            "bumbliary", () -> create((id, inventory, buffer) -> new BumbliaryContainerMenu(id, inventory, false)));
-    public static final Supplier<MenuType<BumbliaryContainerMenu>> ADVANCED_BUMBLIARY = MENU_TYPES.register(
-            "advanced_bumbliary",
-            () -> create((id, inventory, buffer) -> new BumbliaryContainerMenu(id, inventory, true)));
 
     private static final int[] HOPPER_SIZES = gregtech.engine.inventory.InventorySlotLayout.supportedSizes();
     private static final Map<Integer, Supplier<MenuType<HopperContainerMenu>>> BY_SIZE = new HashMap<>();

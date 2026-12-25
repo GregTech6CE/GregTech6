@@ -52,7 +52,6 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
 
     public int tintRgb() {
         return switch (toolId) {
-            case "bumbliary" -> gregtech.content.material.generated.WoodMaterials.Wood.getColor();
             case "mixing_bowl", "mixing_bowl_table", "juicer", "plant_pot" ->
                 gregtech.content.material.Materials.Ceramic.getColor();
             case "bathing_pot_wood", "bathing_pot_table_wood" ->

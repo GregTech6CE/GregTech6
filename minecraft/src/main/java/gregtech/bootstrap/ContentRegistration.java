@@ -91,7 +91,6 @@ public final class ContentRegistration {
         gregtech.content.registry.GTRelaysFilters.initialize(registrar);
         gregtech.content.registry.GTManualStations.initialize(registrar);
         gregtech.content.registry.GTMetalChests.initialize(registrar);
-        gregtech.content.registry.GTBumbleBlocks.initialize(registrar);
         gregtech.content.registry.GTSurfaceBlocks.initialize(registrar);
     }
 

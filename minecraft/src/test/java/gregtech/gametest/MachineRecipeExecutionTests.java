@@ -4,9 +4,13 @@ import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTTechnological;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
@@ -16,15 +20,22 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -41,6 +52,84 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class MachineRecipeExecutionTests {
+    @GameTest(template = "test_empty")
+    public static void noBuiltinBeeMachinesOrWildHives(GameTestHelper helper) {
+        var hives = ResourceLocation.parse("gt6ce:gt_bumble_hives");
+        var registries = helper.getLevel().registryAccess();
+        helper.assertTrue(!BuiltInRegistries.FEATURE.containsKey(hives)
+                        && !registries.registryOrThrow(Registries.CONFIGURED_FEATURE).containsKey(hives)
+                        && !registries.registryOrThrow(Registries.PLACED_FEATURE).containsKey(hives),
+                "GT wild hives must not be registered in the base mod");
+        for (String path : List.of("wild_bumblebee_princess", "wild_bumblebee_scanned_queen", "honey_comb",
+                "bumble_hive_yellow", "bumbliary", "advanced_bumbliary", "bumblelyzer_galvanized_steel")) {
+            helper.assertTrue(!BuiltInRegistries.ITEM.containsKey(ResourceLocation.fromNamespaceAndPath("gt6ce", path)),
+                    "Retired beekeeping item is still registered: " + path);
+        }
+        helper.assertTrue(!RecipeMap.RECIPE_MAPS.containsKey("gt.recipe.bumblelyzer")
+                        && !RecipeMap.RECIPE_MAPS.containsKey("gt.recipe.bumblequeen")
+                        && RecipeMap.RECIPE_MAPS.containsKey("gt.recipe.plantalyzer")
+                        && RecipeMap.RECIPE_MAPS.containsKey("gt.recipe.centrifuge"),
+                "Only the beekeeping recipe maps should be retired");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void vanillaHoneycombProducesRadaway(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var nest = helper.absolutePos(new BlockPos(3, 1, 1));
+        level.setBlockAndUpdate(nest, Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL, 5));
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            player.setPos(nest.above().getCenter());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+            var hit = new BlockHitResult(nest.getCenter(), Direction.UP, nest, false);
+            var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(result.consumesAction() && level.getBlockState(nest).getValue(BeehiveBlock.HONEY_LEVEL) == 0,
+                    "Shears did not harvest the full vanilla bee nest");
+        } finally {
+            player.discard();
+        }
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(nest), e -> e.getItem().is(Items.HONEYCOMB));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 3,
+                "Expected three vanilla honeycombs from the nest");
+
+        var shredder = (BasicMachineBlockEntity) place(helper, "shredder_bronze");
+        var wax = processItems(helper, shredder, drops.get(0).getItem().split(1));
+        helper.assertTrue(wax.is(GTItems.getStack(MaterialPrefix.dust, Materials.WaxBee).getItem()),
+                "One honeycomb must shred into beeswax dust, got " + wax);
+
+        var extruder = (BasicMachineBlockEntity) place(helper, "extruder_steel");
+        var mold = GTTechnological.get("low_heat_extruder_shape_bottle");
+        var pill = processItems(helper, extruder, wax, new ItemStack(mold));
+        helper.assertTrue(pill.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("gt6ce:empty_wax_pill")))
+                && extruder.autoIOInventory().items().getStackInSlot(1).is(mold),
+                "Beeswax must produce an empty pill without consuming the bottle mold");
+
+        var boxinator = (BasicMachineBlockEntity) place(helper, "boxinator_galvanized_steel");
+        var medicine = processItems(helper, boxinator, GTItems.getStack(MaterialPrefix.dust, Materials.Iodine), pill);
+        helper.assertTrue(medicine.is(BuiltInRegistries.ITEM.get(ResourceLocation.parse("gt6ce:radaway")))
+                && boxinator.autoIOInventory().items().getStackInSlot(1).isEmpty(),
+                "The boxinator must consume iodine and the empty pill to produce Radaway");
+        helper.succeed();
+    }
+
+    private static ItemStack processItems(GameTestHelper helper, BasicMachineBlockEntity machine, ItemStack... inputs) {
+        // An open outlet ejects the finished item into the world on the same tick.
+        var outlet = machine.autoIORelativeToAbsolute(machine.faceConfig().itemAutoOutput());
+        helper.getLevel().setBlockAndUpdate(machine.getBlockPos().relative(outlet), Blocks.STONE.defaultBlockState());
+        var slots = machine.autoIOInventory().items();
+        for (int i = 0; i < inputs.length; i++) slots.setStackInSlot(i, inputs[i]);
+        var spec = machine.spec();
+        for (int tick = 0; tick < 256 && !machine.autoIOInventory().hasItemOutput(); tick++) {
+            machine.doInject(spec.energyTag(), null, spec.energyInMax(), 1, true);
+            BasicMachineBlockEntity.serverTick(helper.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+        }
+        var output = slots.extractItem(slots.inputCount(), 64, false);
+        helper.assertTrue(slots.getStackInSlot(0).isEmpty() && output.getCount() == 1,
+                spec.id() + " did not consume the input and produce one item, got " + output);
+        return output;
+    }
+
     @GameTest(template = "test_empty")
     public static void mixingBowlUsesHighestExecutablePriority(GameTestHelper helper) {
         var bowl = (ProcessingToolBlockEntity) place(helper, "mixing_bowl");
