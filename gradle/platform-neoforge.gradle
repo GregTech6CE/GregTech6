@@ -164,14 +164,49 @@ def modProperties = [
         api_version: project(':api').version.toString()
 ]
 
+// Rewrites composite model JSON documents from Forge's canonical loader id to NeoForge's
+// loader id while preserving original CRLF/LF line endings byte-for-byte across platforms.
+class CompositeModelLoaderFilter extends java.io.FilterReader {
+    private static final java.util.regex.Pattern COMPOSITE_LOADER_PATTERN = java.util.regex.Pattern.compile(
+            '(?s)\\A(\\s*\\{.*?"loader"\\s*:\\s*")forge:composite(".*)\\z')
+
+    CompositeModelLoaderFilter(Reader input) {
+        super(transform(input))
+    }
+
+    private static Reader transform(Reader input) {
+        StringBuilder buffer = new StringBuilder()
+        char[] chunk = new char[4096]
+        try {
+            int read
+            while ((read = input.read(chunk)) != -1) {
+                buffer.append(chunk, 0, read)
+            }
+        } finally {
+            input.close()
+        }
+        String content = buffer.toString()
+        if (!content.contains('forge:composite')) {
+            return new StringReader(content)
+        }
+        return new StringReader(
+                COMPOSITE_LOADER_PATTERN.matcher(content).replaceFirst('$1neoforge:composite$2'))
+    }
+}
+
 // Shared with Forge and core: only changed resources are copied, deletions reach the output,
 // and texture metadata is dropped on the way through.
 apply from: rootProject.file('gradle/incremental-resources.gradle')
 
 tasks.named('processResources', ProcessResources).configure {
+    filteringCharset = 'UTF-8'
     inputs.properties(modProperties)
+    inputs.property('compositeModelLoaderFilter', 'neoforge:composite:v1')
     filesMatching('META-INF/neoforge.mods.toml') {
         expand(modProperties)
+    }
+    filesMatching('assets/gt6ce/models/**/*.json') {
+        filter(CompositeModelLoaderFilter)
     }
 }
 

@@ -54,7 +54,7 @@ def checkCorePurity = tasks.register('checkCorePurity') {
 
 def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     group = 'verification'
-    description = 'Verifies minecraft/src/main/java and version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
+    description = 'Verifies minecraft/src/main (Java and resources) and version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
     def versionsRoot = file('minecraft/versions')
     def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
             .findAll { it.isDirectory() }
@@ -73,6 +73,8 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     def bridgeResourcesTree = fileTree(file('minecraft/src/bridge/resources'))
     def sharedMainJavaDir = file('minecraft/src/main/java')
     def sharedMainJavaTree = fileTree(sharedMainJavaDir) { include '**/*.java' }
+    def sharedMainResourcesDir = file('minecraft/src/main/resources')
+    def sharedMainResourcesTree = fileTree(sharedMainResourcesDir)
     def apiMinecraftJavaTrees = [
             file('api/minecraft/src/main/java'),
             file('api/minecraft/src/test/java')
@@ -82,6 +84,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     def stampFile = layout.buildDirectory.file('reports/architecture/bridge-boundaries.txt')
 
     inputs.files(sharedMainJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(sharedMainResourcesTree).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(versionJavaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(versionBridgeTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -97,6 +100,20 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                 }
                 nodeDirs.each { File nodeDir ->
                     if (new File(nodeDir, "src/main/java/${rel}").isFile()) {
+                        dupes << "${nodeDir.name}:${rel}"
+                    }
+                }
+            }
+        }
+        dupes.join('\n')
+    })
+    inputs.property('mainResourceDuplicatePaths', providers.provider {
+        def dupes = []
+        if (sharedMainResourcesDir.isDirectory()) {
+            sharedMainResourcesTree.files.toSorted { a, b -> a.path <=> b.path }.each { File resFile ->
+                String rel = normalizeRel(sharedMainResourcesDir, resFile)
+                nodeDirs.each { File nodeDir ->
+                    if (new File(nodeDir, "src/main/resources/${rel}").isFile()) {
                         dupes << "${nodeDir.name}:${rel}"
                     }
                 }
@@ -144,9 +161,15 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         def forbiddenApiLoaderImport = ~/^\s*import\s+(?:static\s+)?(?:net\.minecraftforge|net\.neoforged)\./
         def violations = []
         int sharedMainJavaCount = 0
+        int sharedMainResourcesCount = 0
         int versionJavaCount = 0
         int bridgeJavaCount = 0
         int apiMinecraftJavaCount = 0
+        def binaryResourceExtensions = [
+                '.png', '.jpg', '.jpeg', '.webp', '.gif',
+                '.ogg', '.wav', '.nbt', '.ttf', '.otf',
+                '.zip', '.jar', '.gz', '.bin'
+        ] as Set
 
         // B0: Shared business main Java is compiled directly without Stonecutter preprocessing.
         if (sharedMainJavaDir.isDirectory()) {
@@ -167,6 +190,36 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                     }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
+                    }
+                }
+            }
+        }
+
+        // B0b: Shared main resources are processed directly without Stonecutter;
+        // composite models must use canonical forge:composite and must not collide with node resources.
+        if (sharedMainResourcesDir.isDirectory()) {
+            sharedMainResourcesTree.files.toSorted { a, b -> a.path <=> b.path }.each { File resFile ->
+                sharedMainResourcesCount++
+                String relFromResources = normalizeRel(sharedMainResourcesDir, resFile)
+                String repoRel = normalizeRel(rootProject.projectDir, resFile)
+                nodeDirs.each { File nodeDir ->
+                    if (new File(nodeDir, "src/main/resources/${relFromResources}").isFile()) {
+                        violations << "${repoRel} [MAIN_RESOURCE_DUPLICATE_NODE_PATH] Duplicates minecraft/versions/${nodeDir.name}/src/main/resources/${relFromResources}"
+                    }
+                }
+                String lowerName = resFile.name.toLowerCase(Locale.ROOT)
+                int dotIdx = lowerName.lastIndexOf('.')
+                String ext = dotIdx >= 0 ? lowerName.substring(dotIdx) : ''
+                if (!binaryResourceExtensions.contains(ext)) {
+                    int lineNo = 0
+                    resFile.eachLine('UTF-8') { String line ->
+                        lineNo++
+                        if (line.contains('//?')) {
+                            violations << "${repoRel}:${lineNo} [MAIN_RESOURCE_STONECUTTER_MARKER] ${line.trim()}"
+                        }
+                        if (line.contains('neoforge:composite')) {
+                            violations << "${repoRel}:${lineNo} [MAIN_RESOURCE_NON_CANONICAL_LOADER] ${line.trim()}"
+                        }
                     }
                 }
             }
@@ -272,7 +325,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         File out = stampFile.get().asFile
         out.parentFile.mkdirs()
         out.setText(
-                "verified=${sharedMainJavaCount} main java files, ${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, ${apiMinecraftJavaCount} api/minecraft java files, 0 violations\n",
+                "verified=${sharedMainJavaCount} main java files, ${sharedMainResourcesCount} main resource files, ${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, ${apiMinecraftJavaCount} api/minecraft java files, 0 violations\n",
                 'UTF-8')
     }
 }

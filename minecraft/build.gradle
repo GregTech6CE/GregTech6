@@ -2,19 +2,6 @@
 
 import org.gradle.process.CommandLineArgumentProvider
 
-stonecutter.filters.include('**/*.json', '**/*.mcmeta')
-// Restrict loader rewriting to entire JSON documents. Java text blocks also
-// contain model examples and must retain their original native literals.
-// Unnamed rules apply globally; named rules require an opt-in source marker.
-// Register both directions on both nodes, including after an active-version switch.
-stonecutter.replacements.regex(project.name.endsWith('neoforge')) { replacement ->
-    replacement.phase.set('LAST')
-    replacement.replace('(?s)\\A(\\s*\\{.*?"loader"\\s*:\\s*")forge:composite(".*)\\z',
-            '$1neoforge:composite$2')
-    replacement.reverse('(?s)\\A(\\s*\\{.*?"loader"\\s*:\\s*")neoforge:composite(".*)\\z',
-            '$1forge:composite$2')
-}
-
 // Each version node owns its loader, compile, package and development-run tasks.
 apply from: rootProject.file(project.name.endsWith('neoforge')
         ? 'gradle/platform-neoforge.gradle' : 'gradle/platform-forge.gradle')
@@ -32,54 +19,53 @@ bridgeSources.resources.setSrcDirs([])
 }
 def bridgeGenerate = tasks.named('stonecutterGenerateBridge')
 
-// Shared business Java in minecraft/src/main/java is plain 0-//? Java and is never
-// preprocessed by Stonecutter. Keep main's Stonecutter tasks restricted to resources
-// (which rewrite forge:composite <-> neoforge:composite JSON models).
-tasks.named('stonecutterPrepare').configure { task ->
-    task.source.setFrom(provider {
-        parent.fileTree('src/main') {
-            exclude 'java/**'
-        }.matching(stonecutter.filters)
-    })
-}
-tasks.named('stonecutterGenerate', Sync).configure { Sync task ->
-    task.exclude('java/**')
+// Shared main Java and resources under minecraft/src/main are compiled and processed directly
+// without Stonecutter preprocessing. Disable all three main Stonecutter tasks (including
+// stonecutterMerge so active-version switching cannot write stale cache outputs back to src/main).
+['stonecutterPrepare', 'stonecutterGenerate', 'stonecutterMerge'].each { taskName ->
+    tasks.named(taskName).configure { enabled = false }
 }
 
 // The external sample is a consumer fixture; bridge is merged into main below.
 sourceSets.matching { it.name != 'addonSample' && it.name != 'bridge' }.configureEach { sources ->
-    def suffix = sources.name == 'main' ? '' : sources.name.capitalize()
-    def generate = tasks.named('stonecutterGenerate' + suffix)
-    // SourceDirectorySet.setSrcDirs flattens an Iterable<File>, losing builtBy.
-    // Explicit edges are required on a clean checkout, including custom probes.
-    tasks.named(sources.processResourcesTaskName).configure { dependsOn generate }
     if (sources.name == 'main') {
-        // Compile minecraft/src/main/java directly as plain Java alongside Stonecutter-generated
-        // bridge sources and version-node sources. compileJava no longer depends on stonecutterGenerate.
+        // Compile minecraft/src/main/java and process minecraft/src/main/resources directly
+        // alongside Stonecutter-generated bridge sources and version-node sources.
+        // SourceDirectorySet.setSrcDirs flattens an Iterable<File>, losing builtBy;
+        // explicit task dependencies are required on a clean checkout.
         tasks.named(sources.compileJavaTaskName).configure { dependsOn bridgeGenerate }
         sources.java.setSrcDirs(files(
                 parent.layout.projectDirectory.dir('src/main/java'),
                 layout.buildDirectory.dir('generated/stonecutter/bridge/java'),
                 layout.projectDirectory.dir('src/main/java')
         ).builtBy(bridgeGenerate))
+        sources.resources.setSrcDirs(files(
+                parent.layout.projectDirectory.dir('src/main/resources'),
+                layout.projectDirectory.dir('src/main/resources')
+        ))
+        if (project.name.endsWith('neoforge')) {
+            // The converted 1.21.1 recipe/tag tree is a normal resource input: the development run and
+            // the distribution jar consume exactly the files the build generated.
+            sources.resources.srcDir(files(layout.buildDirectory.dir('generated/recipe-resources'))
+                    .builtBy(tasks.named('generateRecipeResources')))
+            tasks.named(sources.processResourcesTaskName).configure {
+                dependsOn tasks.named('generateRecipeResources')
+            }
+        }
     } else {
+        def generate = tasks.named('stonecutterGenerate' + sources.name.capitalize())
+        // SourceDirectorySet.setSrcDirs flattens an Iterable<File>, losing builtBy.
+        // Explicit edges are required on a clean checkout, including custom probes.
         tasks.named(sources.compileJavaTaskName).configure { dependsOn generate }
+        tasks.named(sources.processResourcesTaskName).configure { dependsOn generate }
         sources.java.setSrcDirs(files(
                 layout.buildDirectory.dir("generated/stonecutter/${sources.name}/java"),
                 layout.projectDirectory.dir("src/${sources.name}/java")
         ).builtBy(generate))
-    }
-    sources.resources.setSrcDirs(files(
-            layout.buildDirectory.dir("generated/stonecutter/${sources.name}/resources"),
-            layout.projectDirectory.dir("src/${sources.name}/resources")).builtBy(generate))
-    if (sources.name == 'main' && project.name.endsWith('neoforge')) {
-        // The converted 1.21.1 recipe/tag tree is a normal resource input: the development run and
-        // the distribution jar consume exactly the files the build generated.
-        sources.resources.srcDir(files(layout.buildDirectory.dir('generated/recipe-resources'))
-                .builtBy(tasks.named('generateRecipeResources')))
-        tasks.named(sources.processResourcesTaskName).configure {
-            dependsOn tasks.named('generateRecipeResources')
-        }
+        sources.resources.setSrcDirs(files(
+                layout.buildDirectory.dir("generated/stonecutter/${sources.name}/resources"),
+                layout.projectDirectory.dir("src/${sources.name}/resources")
+        ).builtBy(generate))
     }
 }
 

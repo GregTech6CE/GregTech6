@@ -9,7 +9,7 @@
 | `core/src/main/resources/assets/gt6ce/` | 共享贴图、模型、声音、语言文件与 GuideME 引导手册 Markdown（`guides/gt6ce/guide/`，英文位于根目录，中文镜像位于 `_zh_cn/`） |
 | `core/src/main/resources/data/` | 共享数据资源 |
 | [`core/src/main/resources/gt6ce/materials/`](../../core/src/main/resources/gt6ce/materials) | 启动时读取的[内置材料与替代组](#内置材料维护)，不参与数据包重载 |
-| `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，经 Stonecutter 处理 |
+| `minecraft/src/main/resources/` | 共享 Minecraft 资源输入，不经 Stonecutter 预处理；复合模型以 `forge:composite` 维护，由 NeoForge `processResources` 在构建期转换为 `neoforge:composite` |
 | `minecraft/versions/<node>/src/main/resources/` | 原生元数据、Mixin/插件声明、版本格式的数据与资源 |
 | `core/src/main/resources/META-INF/licenses/` | 随模组分发的第三方许可与来源声明；项目许可由根目录文件在构建时注入 |
 
