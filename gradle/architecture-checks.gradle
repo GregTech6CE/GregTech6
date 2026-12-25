@@ -73,6 +73,8 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     def bridgeResourcesTree = fileTree(file('minecraft/src/bridge/resources'))
     def sharedMainJavaDir = file('minecraft/src/main/java')
     def sharedMainJavaTree = fileTree(sharedMainJavaDir) { include '**/*.java' }
+    def apiMinecraftJavaDir = file('api/minecraft/src/main/java')
+    def apiMinecraftJavaTree = fileTree(apiMinecraftJavaDir) { include '**/*.java' }
     def stampFile = layout.buildDirectory.file('reports/architecture/bridge-boundaries.txt')
 
     inputs.files(sharedMainJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -80,6 +82,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     inputs.files(versionBridgeTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeResourcesTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(apiMinecraftJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property('bridgeDuplicatePaths', providers.provider {
         def dupes = []
         if (bridgeJavaDir.isDirectory()) {
@@ -133,10 +136,12 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                 'gregtech/engine/machine/'
         ]
         def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
+        def forbiddenPlatformRef = ~/\bgregtech\.platform\.(?:forge|neoforge)\b/
         def violations = []
         int sharedMainJavaCount = 0
         int versionJavaCount = 0
         int bridgeJavaCount = 0
+        int apiMinecraftJavaCount = 0
 
         // B0: Shared business main Java is compiled directly without Stonecutter preprocessing.
         if (sharedMainJavaDir.isDirectory()) {
@@ -154,6 +159,9 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                     lineNo++
                     if (line.contains('//?')) {
                         violations << "${repoRel}:${lineNo} [MAIN_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                    if (forbiddenPlatformRef.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
                     }
                 }
             }
@@ -221,6 +229,24 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                     if (forbiddenBridgeImport.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [BRIDGE_FORBIDDEN_IMPORT] ${line.trim()}"
                     }
+                    if (forbiddenPlatformRef.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
+                    }
+                }
+            }
+        }
+
+        // B8: Shared Minecraft-side API must not reference loader-specific platform packages.
+        if (apiMinecraftJavaDir.isDirectory()) {
+            apiMinecraftJavaTree.files.toSorted { a, b -> a.path <=> b.path }.each { File apiFile ->
+                apiMinecraftJavaCount++
+                String repoRel = normalizeRel(rootProject.projectDir, apiFile)
+                int lineNo = 0
+                apiFile.eachLine('UTF-8') { String line ->
+                    lineNo++
+                    if (forbiddenPlatformRef.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
+                    }
                 }
             }
         }
@@ -234,7 +260,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         File out = stampFile.get().asFile
         out.parentFile.mkdirs()
         out.setText(
-                "verified=${sharedMainJavaCount} main java files, ${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, 0 violations\n",
+                "verified=${sharedMainJavaCount} main java files, ${versionJavaCount} version-node java files, ${bridgeJavaCount} bridge java files, ${apiMinecraftJavaCount} api/minecraft java files, 0 violations\n",
                 'UTF-8')
     }
 }

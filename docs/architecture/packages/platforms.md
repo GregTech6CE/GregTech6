@@ -1,6 +1,6 @@
 # 平台边界：共享门面与节点实现
 
-平台边界按共享门面、NeoForge 实现和 Forge 实现拆分；三层结构、区分与归属、Stonecutter 用法和跨版本边界见[跨版本指南](../versions.md)。
+平台边界按共享门面、NeoForge 实现和 Forge 实现拆分；架构分层、选型与跨版本边界见[跨版本指南](../versions.md)与[Stonecutter 跨版本维护](../stonecutter/README.md)。
 
 | 层 | 页面 | 角色 |
 | --- | --- | --- |

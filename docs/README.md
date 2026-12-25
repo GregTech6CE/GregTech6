@@ -19,6 +19,6 @@
 
 - **归属与链接**：新增文档放在对应专题目录下并从该目录的 `README.md` 链接；文件开头简明说明用途，必要时给出阅读顺序。
 - **单一权威**：每条规则只在其所属专题维护，其他文档直接链接引用。包文档聚焦职责、入口、边界与验收，代码细节以源码为准。
-- **跨版本维护文档**：Stonecutter 裁决原则、四层归属与写法规范统一维护在 [Stonecutter 跨版本维护](architecture/stonecutter/README.md)（含 [设计](architecture/stonecutter/design.md)）；本地静态审计工具的扫描口径与用法见 [tools/stonecutter/README.md](../tools/stonecutter/README.md)。
+- **跨版本维护文档**：Stonecutter 跨版本规范、构建守卫、稳定契约白名单与易碎 API 清单统一维护在 [Stonecutter 跨版本维护](architecture/stonecutter/README.md)。
 - **事实核对**：使用相对路径链接现存文件，命令注明执行目录与当前 Gradle 配置一致；明确区分已实现行为、约定、规划与未验证范围。
 - **交付验证**：文档变更后使用 `python tools/validation/route.py check` 检查路由与链接一致性；修改忽略规则时同步核对临时产物与正式输入文件的状态。
