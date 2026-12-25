@@ -76,14 +76,15 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
                 .filter(stack -> MaterialAtlas.toolMaterial(stack) == null)
                 .toList();
         var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(stacks);
-        var outputs =
-                builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(stacks);
-        if (kind == MaterialAtlas.Kind.ORE) outputs.addItemStacks(page.byproducts());
+        // Kind.ORE outputs are served dynamically by AtlasVariantLookup so each material's own ore page comes first.
+        var outputs = kind == MaterialAtlas.Kind.ORE
+                ? null
+                : builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(stacks);
         for (var stack : stacks) {
             var fluid = MaterialAtlas.displayedFluid(stack);
             if (!fluid.isEmpty()) {
                 inputs.addIngredient(JeiBridge.fluidStackType(), fluid);
-                outputs.addIngredient(JeiBridge.fluidStackType(), fluid);
+                if (outputs != null) outputs.addIngredient(JeiBridge.fluidStackType(), fluid);
             }
         }
     }

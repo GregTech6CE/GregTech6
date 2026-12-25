@@ -147,12 +147,50 @@ public final class MaterialAtlas {
             return kind == Kind.ORE ? List.copyOf(entry.byproducts) : List.of();
         }
 
+        public List<ItemStack> oreOutputs() {
+            if (kind != Kind.ORE) return List.of();
+            var out = new ArrayList<ItemStack>();
+            var seenItems = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
+            var seenFluids = new HashSet<FluidKey>();
+            for (var stack : entry.byproducts) addOutput(out, seenItems, seenFluids, stack);
+            for (var route : entry.routes.values()) {
+                for (var branch : route.branches.values()) {
+                    for (var output : branch.outputs.values()) addOutput(out, seenItems, seenFluids, output.icon);
+                }
+            }
+            for (var stack : entry.rawRouteOutputs) addOutput(out, seenItems, seenFluids, stack);
+            return List.copyOf(out);
+        }
+
+        private void addOutput(
+                List<ItemStack> out, Set<Item> seenItems, Set<FluidKey> seenFluids, ItemStack stack) {
+            if (stack == null || stack.isEmpty()) return;
+            var fluid = displayedFluid(stack);
+            if (!fluid.isEmpty()) {
+                if (seenFluids.add(FluidKey.of(fluid))) out.add(stack);
+                return;
+            }
+            var item = stack.getItem();
+            if (!seenItems.add(item)) return;
+            out.add(stack);
+            var form = entry.oreForms.get(item);
+            if (form != null && form.prefix().equals("dust")) {
+                var target = entry.catalog.get(form.material());
+                if (target != null) {
+                    for (var pile : target.dustPiles) {
+                        if (seenItems.add(pile.getItem())) out.add(pile);
+                    }
+                }
+            }
+        }
+
         public List<ItemStack> lookup() {
             if (kind == Kind.ORE) {
                 var feeds = new LinkedHashMap<Item, ItemStack>();
                 for (var form : entry.forms)
                     if (STAGES.contains(stage(form.prefix())) || LOOKUP_ONLY.contains(form.prefix()))
                         feeds.putIfAbsent(form.stack().getItem(), form.stack());
+                for (var ore : entry.vanillaOres) feeds.putIfAbsent(ore.getItem(), ore);
                 if (!entry.byproducts.isEmpty()) {
                     for (var form : entry.forms) {
                         if (form.prefix().equals("rockGt")) feeds.putIfAbsent(form.stack().getItem(), form.stack());
@@ -174,19 +212,29 @@ public final class MaterialAtlas {
         public final List<Assembly> tools = new ArrayList<>();
         public final List<ItemStack> products = new ArrayList<>();
         public final List<ItemStack> byproducts = new ArrayList<>();
+        final List<ItemStack> vanillaOres = new ArrayList<>();
+        final List<ItemStack> dustPiles = new ArrayList<>();
+        final List<ItemStack> rawRouteOutputs = new ArrayList<>();
+        final Set<Item> rawRouteSeen = Collections.newSetFromMap(new IdentityHashMap<>());
         final Map<OreRoute.Key, OreRoute> routes = new LinkedHashMap<>();
         private final Map<Item, Preview> previews;
         private final Map<FluidKey, MachineRow> fluidPreviews;
         private final Map<GTMaterial, Entry> catalog;
+        private final Map<Item, OreRoute.Form> oreForms;
         private ItemStack icon = ItemStack.EMPTY;
+        int orePriority;
         int recipeRevision;
 
         private Entry(GTMaterial material, Map<Item, Preview> previews, Map<FluidKey, MachineRow> fluidPreviews,
-                      Map<GTMaterial, Entry> catalog) {
+                      Map<GTMaterial, Entry> catalog, Map<Item, OreRoute.Form> oreForms) {
             this.material = material;
             this.previews = previews;
             this.fluidPreviews = fluidPreviews;
             this.catalog = catalog;
+            this.oreForms = oreForms;
+            var source = material.getSourceMod();
+            this.orePriority = material.getCompositionComponents().isEmpty()
+                    || source != null && "minecraft".equals(source.id) ? 1 : 2;
         }
 
         public ItemStack icon() { return icon; }
@@ -217,15 +265,33 @@ public final class MaterialAtlas {
 
     private final Map<GTMaterial, Entry> entries = new LinkedHashMap<>();
     private final Map<Item, OreRoute.Form> oreForms = new IdentityHashMap<>();
+    private final Map<Item, GTMaterial> vanillaOreOwners = new IdentityHashMap<>();
     private final Set<Item> displayItems = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Item, Preview> previews = new IdentityHashMap<>();
     private final Map<FluidKey, MachineRow> fluidPreviews = new HashMap<>();
     private final Map<Item, Preview> craftingPreviews = new IdentityHashMap<>();
     private final Map<RecipeMap, ItemStack> machines = new IdentityHashMap<>();
+    private Map<Item, List<Page>> orePagesByItem;
+    private Map<FluidKey, List<Page>> orePagesByFluid;
+    private int oreIndexRevision = -1;
+    private int routesRevision;
     public static final List<String> STAGES = List.of(
             "ore", "oreRaw", "oreDense", "oreSmall", "rawOreChunk",
             "crushed", "crushedPurified", "crushedCentrifuged");
     private static final Set<String> LOOKUP_ONLY = Set.of("dustSmall", "dustTiny");
+    private static final Set<String> UNIFIED_PREFIXES = Set.of(
+            "ingot",
+            "nugget",
+            "gem",
+            "stick",
+            "dust",
+            "dustTiny",
+            "plate",
+            "plateGem",
+            "blockDust",
+            "blockGem",
+            "blockIngot",
+            "blockSolid");
 
     public static String stage(String prefix) {
         return prefix.equals("oreRaw") || prefix.equals("oreDense") ? "ore" : OreRoute.whole(prefix);
@@ -265,6 +331,7 @@ public final class MaterialAtlas {
             var forms = new ArrayList<>(bindings.find(new MaterialKey(m.getName())));
             forms.sort(Comparator.comparing((gregtech.api.material.form.MaterialFormBinding f) -> f.form().name())
                     .thenComparing(gregtech.api.material.form.MaterialFormBinding::id));
+            var seenItems = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
             for (var form : forms) {
                 String prefix = form.form().name();
                 if (ambientGas && prefix.equals("scrapGt")) continue;
@@ -273,7 +340,15 @@ public final class MaterialAtlas {
                         ? fluid(new FluidStack(BuiltInRegistries.FLUID.get(id), 1000))
                         : new ItemStack(BuiltInRegistries.ITEM.get(id));
                 if (stack.isEmpty()) continue;
+                if (form.kind() != MaterialFormKind.FLUID) {
+                    if (UNIFIED_PREFIXES.contains(prefix) && form.id().startsWith("gt6ce:")) {
+                        stack = gregtech.engine.material.MaterialUnification.canonical(stack);
+                        if (stack.isEmpty()) continue;
+                    }
+                    if (!seenItems.add(stack.getItem())) continue;
+                }
                 entry.forms.add(new Form(prefix, stack));
+                if (form.kind() != MaterialFormKind.FLUID && LOOKUP_ONLY.contains(prefix)) entry.dustPiles.add(stack);
                 displayItems.add(stack.getItem());
                 int rank = ICONS.indexOf(prefix);
                 if (rank < 0) rank = ICONS.size();
@@ -281,6 +356,21 @@ public final class MaterialAtlas {
                 if (rank < best) { entry.icon = stack; best = rank; }
             }
             indexOreForms(entry);
+        }
+        for (var vanilla : gregtech.engine.material.VanillaUnificationDefinitions.entries()) {
+            if (gregtech.engine.material.VanillaUnificationDefinitions.oreInputKind(vanilla.itemPath())
+                    == gregtech.engine.material.VanillaUnificationDefinitions.OreInputKind.OTHER) continue;
+            var material = GTMaterialRegistry.get(vanilla.materialName());
+            if (material == null || !material.isValid()) continue;
+            var item = BuiltInRegistries.ITEM.get(Mc.parseId("minecraft:" + vanilla.itemPath()));
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            var resolved = material.resolve();
+            var entry = entries.get(resolved);
+            if (entry != null && entry.vanillaOres.stream().noneMatch(s -> s.getItem() == item)) {
+                entry.vanillaOres.add(new ItemStack(item));
+                entry.orePriority = 0;
+                vanillaOreOwners.putIfAbsent(item, resolved);
+            }
         }
         for (var entry : entries.values()) {
             if (entry.forms.stream().noneMatch(form -> form.prefix().equals("crushed"))) continue;
@@ -345,12 +435,16 @@ public final class MaterialAtlas {
         }
         if (gregtech.content.recipe.FormConversionRules.isActive(manager)) {
             var aliases = gregtech.engine.material.ItemMaterialForms.aliases();
+            var inputCache = new HashMap<
+                    gregtech.engine.material.ItemMaterialForm, net.minecraft.world.item.crafting.Ingredient>();
             for (var entry : gregtech.content.recipe.FormConversionRules.allEntries()) {
                 var result = entry.output();
                 if (result.isEmpty() || !displayItems.contains(result.getItem())) continue;
                 var existing = previews.get(result.getItem());
                 if (existing != null && (directHead(existing) || existing.id().compareTo(entry.id()) <= 0)) continue;
-                var ingredient = gregtech.content.recipe.FormConversionRules.inputIngredient(entry, aliases);
+                var ingredient = inputCache.computeIfAbsent(
+                        entry.inputForm(),
+                        ignored -> gregtech.content.recipe.FormConversionRules.inputIngredient(entry, aliases));
                 var recipe = gregtech.content.recipe.FormConversionRules.displayRecipe(entry, ingredient);
                 if (recipe != null) {
                     previews.put(result.getItem(), new Assembly(result, entry.id(), null, recipe, List.of()));
@@ -393,12 +487,17 @@ public final class MaterialAtlas {
         previews.putAll(craftingPreviews);
         for (var entry : entries.values()) {
             entry.routes.clear();
+            entry.rawRouteOutputs.clear();
+            entry.rawRouteSeen.clear();
             entry.recipeRevision++;
         }
+        orePagesByItem = null;
+        orePagesByFluid = null;
+        routesRevision++;
     }
 
     private Entry entry(GTMaterial m) {
-        return entries.computeIfAbsent(m.resolve(), key -> new Entry(key, previews, fluidPreviews, entries));
+        return entries.computeIfAbsent(m.resolve(), key -> new Entry(key, previews, fluidPreviews, entries, oreForms));
     }
 
     private void product(GTMaterial m, ItemStack stack) {
@@ -449,7 +548,20 @@ public final class MaterialAtlas {
         if (!ORE_MACHINES.contains(map) && Arrays.stream(recipe.itemOutputs)
                 .noneMatch(s -> !s.isEmpty() && oreInput(s) != null && s.getItem() != feed.getItem()))
             return;
-        OreRoute.collect(entries.get(form.material()).routes, form, row, oreForms);
+        var targetEntry = entries.get(form.material());
+        var collectedRaw = new ArrayList<ItemStack>(4);
+        if (OreRoute.collect(targetEntry.routes, form, row, oreForms, collectedRaw)) {
+            for (var stack : collectedRaw) {
+                var item = stack.getItem();
+                if (!targetEntry.rawRouteSeen.add(item)) continue;
+                var canonical = gregtech.engine.material.MaterialUnification.canonical(stack);
+                if (canonical.isEmpty()) continue;
+                var canonicalItem = canonical.getItem();
+                if (canonicalItem == item || targetEntry.rawRouteSeen.add(canonicalItem))
+                    targetEntry.rawRouteOutputs.add(canonical.copyWithCount(1));
+            }
+            routesRevision++;
+        }
     }
 
     private static int priority(RecipeMap map) {
@@ -470,8 +582,76 @@ public final class MaterialAtlas {
     }
 
     public List<Page> pages(Kind kind) {
-        return entries.values().stream()
-                .filter(e -> e.listed(kind))
-                .map(e -> new Page(kind, e)).toList();
+        var stream = entries.values().stream().filter(e -> e.listed(kind));
+        if (kind == Kind.ORE) stream = stream.sorted(Comparator.comparingInt(e -> e.orePriority));
+        return stream.map(e -> new Page(kind, e)).toList();
+    }
+
+    /** Returns ore processing pages producing or accepting {@code stack}, with its own material first. */
+    public List<Page> orePagesForOutput(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return List.of();
+        var fluid = displayedFluid(stack);
+        if (!fluid.isEmpty()) return orePagesForFluidOutput(fluid);
+        ensureOreOutputIndex();
+        var item = stack.getItem();
+        if (item instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof OreBlock ore) {
+            var entry = entries.get(ore.material().resolve());
+            return entry != null && entry.listed(Kind.ORE) ? List.of(new Page(Kind.ORE, entry)) : List.of();
+        }
+        return orePagesByItem.getOrDefault(item, List.of());
+    }
+
+    /** Returns ore processing pages outputting {@code fluid}. */
+    public List<Page> orePagesForFluidOutput(FluidStack fluid) {
+        if (fluid == null || fluid.isEmpty()) return List.of();
+        ensureOreOutputIndex();
+        return orePagesByFluid.getOrDefault(FluidKey.of(fluid), List.of());
+    }
+
+    private void ensureOreOutputIndex() {
+        if (orePagesByItem != null && oreIndexRevision == routesRevision) return;
+        var itemSets = new IdentityHashMap<Item, LinkedHashSet<Page>>();
+        var fluidSets = new HashMap<FluidKey, LinkedHashSet<Page>>();
+        for (var page : pages(Kind.ORE)) {
+            for (var stack : page.lookup()) indexOreOutput(itemSets, fluidSets, stack, page);
+            for (var stack : page.oreOutputs()) indexOreOutput(itemSets, fluidSets, stack, page);
+        }
+        var byItem = new IdentityHashMap<Item, List<Page>>(itemSets.size());
+        itemSets.forEach((item, set) -> {
+            var owner = ownerMaterial(item);
+            if (owner == null || set.size() <= 1) {
+                byItem.put(item, List.copyOf(set));
+                return;
+            }
+            var ordered = new ArrayList<Page>(set.size());
+            for (var page : set) if (page.entry().material == owner) ordered.add(page);
+            for (var page : set) if (page.entry().material != owner) ordered.add(page);
+            byItem.put(item, List.copyOf(ordered));
+        });
+        var byFluid = new HashMap<FluidKey, List<Page>>(fluidSets.size());
+        fluidSets.forEach((key, set) -> byFluid.put(key, List.copyOf(set)));
+        orePagesByItem = byItem;
+        orePagesByFluid = byFluid;
+        oreIndexRevision = routesRevision;
+    }
+
+    private static void indexOreOutput(
+            Map<Item, LinkedHashSet<Page>> itemSets,
+            Map<FluidKey, LinkedHashSet<Page>> fluidSets,
+            ItemStack stack,
+            Page page) {
+        if (stack == null || stack.isEmpty()) return;
+        var fluid = displayedFluid(stack);
+        if (!fluid.isEmpty()) {
+            fluidSets.computeIfAbsent(FluidKey.of(fluid), ignored -> new LinkedHashSet<>()).add(page);
+            return;
+        }
+        itemSets.computeIfAbsent(stack.getItem(), ignored -> new LinkedHashSet<>()).add(page);
+    }
+
+    private GTMaterial ownerMaterial(Item item) {
+        var form = oreForms.get(item);
+        if (form != null) return form.material();
+        return vanillaOreOwners.get(item);
     }
 }

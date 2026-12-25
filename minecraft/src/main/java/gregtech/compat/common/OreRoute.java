@@ -71,7 +71,8 @@ final class OreRoute {
         };
     }
 
-    static void collect(Map<Key, OreRoute> routes, Form feed, MachineRow row, Map<Item, Form> forms) {
+    static boolean collect(
+            Map<Key, OreRoute> routes, Form feed, MachineRow row, Map<Item, Form> forms, List<ItemStack> rawOutputs) {
         var r = row.recipe();
         var products = new LinkedHashMap<Product, ItemStack>();
         for (int i = 0; i < r.itemOutputs.length; i++) {
@@ -81,13 +82,14 @@ final class OreRoute {
             var item = form == null ? stack.getItem() : form.display;
             var product = new Product(item, StackData.dataKey(stack));
             products.computeIfAbsent(product, ignored -> icon(stack, item));
+            if (rawOutputs != null) rawOutputs.add(stack);
         }
         for (var fluid : r.fluidOutputs) {
             if (fluid == null || fluid.isEmpty() || fluid.getFluid() == Fluids.WATER) continue;
             var product = new Product(fluid.getFluid(), FluidCompat.metadataKey(fluid));
             products.computeIfAbsent(product, ignored -> MaterialAtlas.fluid(fluid));
         }
-        if (products.isEmpty()) return;
+        if (products.isEmpty()) return false;
 
         var primary = products.keySet().iterator().next();
         var main = primary.type instanceof Item item ? forms.get(item) : null;
@@ -121,6 +123,7 @@ final class OreRoute {
             output.recipe = preferWhole(output.recipe, row, forms);
             output.sources.merge(input, 1, Integer::sum);
         });
+        return true;
     }
 
     private static Role roleOf(Product product, Product primary, Form feed, Form main, Map<Item, Form> forms) {

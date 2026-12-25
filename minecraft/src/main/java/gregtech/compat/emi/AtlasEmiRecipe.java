@@ -22,7 +22,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
             Comparison.compareData(stack -> MaterialAtlas.toolMaterial(stack.getItemStack()));
     private final MaterialAtlas.Page page;
     private final EmiRecipeCategory category;
-    private final List<EmiStack> lookups;
+    private final List<EmiIngredient> inputs;
     private final List<EmiStack> outputs;
 
     private AtlasEmiRecipe(
@@ -30,6 +30,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         this.page = page;
         this.category = category;
         var stacks = new java.util.ArrayList<EmiStack>();
+        var seenItems = isOreChart()
+                ? java.util.Collections.newSetFromMap(new IdentityHashMap<net.minecraft.world.item.Item, Boolean>())
+                : null;
         for (var stack : page.lookup()) {
             if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock ore) {
                 // EMI compares the query's host too. Only atlas lookups include all of the block's real states.
@@ -38,6 +41,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                         o -> o.getStateDefinition().getPossibleStates().stream()
                                 .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
                                 .toList()));
+                if (seenItems != null) seenItems.add(stack.getItem());
                 continue;
             }
             var item = EmiStack.of(stack);
@@ -45,10 +49,24 @@ public final class AtlasEmiRecipe implements EmiRecipe {
             stacks.add(item);
             var fluid = MaterialAtlas.displayedFluid(stack);
             if (!fluid.isEmpty()) stacks.add(MachineEmiRecipe.fluid(fluid));
+            else if (seenItems != null) seenItems.add(stack.getItem());
         }
-        this.lookups = List.copyOf(stacks);
-        if (isOreChart()) page.byproducts().forEach(s -> stacks.add(EmiStack.of(s)));
-        this.outputs = List.copyOf(stacks);
+        this.inputs = List.copyOf(stacks);
+        if (isOreChart()) {
+            var outputStacks = new java.util.ArrayList<EmiStack>(stacks);
+            for (var stack : page.oreOutputs()) {
+                var fluid = MaterialAtlas.displayedFluid(stack);
+                if (!fluid.isEmpty()) {
+                    outputStacks.add(EmiStack.of(stack));
+                    outputStacks.add(MachineEmiRecipe.fluid(fluid));
+                } else if (seenItems.add(stack.getItem())) {
+                    outputStacks.add(EmiStack.of(stack));
+                }
+            }
+            this.outputs = List.copyOf(outputStacks);
+        } else {
+            this.outputs = List.copyOf(stacks);
+        }
     }
 
     public boolean isOreChart() {
@@ -65,9 +83,13 @@ public final class AtlasEmiRecipe implements EmiRecipe {
     static void register(EmiRegistry registry, MaterialAtlas atlas) {
         var oreHosts = new IdentityHashMap<OreBlock, List<EmiStack>>();
         for (var kind : MaterialAtlas.Kind.values()) {
+            var icon = EmiStack.of(kind.icon());
             var category =
                     new EmiRecipeCategory(
-                            ResourceLocation.fromNamespaceAndPath("gt6ce", kind.id), EmiStack.of(kind.icon())) {
+                            ResourceLocation.fromNamespaceAndPath("gt6ce", kind.id),
+                            icon,
+                            icon,
+                            EmiRecipeSorting.none()) {
                         @Override
                         public Component getName() {
                             return kind.title();
@@ -91,7 +113,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
 
     @Override
     public List<EmiIngredient> getInputs() {
-        return List.copyOf(lookups);
+        return inputs;
     }
 
     @Override

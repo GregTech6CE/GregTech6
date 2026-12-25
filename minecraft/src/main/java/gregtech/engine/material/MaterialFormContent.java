@@ -47,6 +47,11 @@ public final class MaterialFormContent {
             if (composition.prefix() == null
                     || composition.components().size() != 1
                     || composition.amount() != composition.prefix().getMaterialWeight()) continue;
+            // GT ore blocks are already published under BlockMaterialPrefix.ore; their oreVanillastone
+            // composition entry only marks ordinary 2U ore payload for crucible/composition lookups.
+            if (composition.prefix() == gregtech.content.data.MaterialPrefix.oreVanillastone
+                    && entry.getKey() instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock() instanceof gregtech.content.block.OreBlock) continue;
             GTMaterial material = composition.material().resolve();
             if (!material.isValid()) continue;
             bindings.add(new MaterialFormBinding(
