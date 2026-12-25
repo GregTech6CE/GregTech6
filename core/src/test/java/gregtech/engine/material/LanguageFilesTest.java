@@ -38,15 +38,6 @@ import org.junit.jupiter.api.Test;
 class LanguageFilesTest {
     private static final Path LANG_DIR = Path.of("src/main/resources/assets/gt6ce/lang");
 
-    /**
-     * Legacy exemption for {@code zh_cn.json} while it still carries historical pre-P3
-     * {@code oredict.*} / {@code gt.*} entries.
-     *
-     * <p>TODO(P3): remove {@code "zh_cn.json"} from this exemption once P3 prunes the legacy 80k
-     * keys from {@code zh_cn.json}.
-     */
-    private static final Set<String> LEGACY_KEY_HYGIENE_EXEMPT_LOCALES = Set.of("zh_cn.json");
-
     /** Shipped non-English locales that must explicitly mask every {@code en_us.json} override/hosted-ore key. */
     private static final Set<String> COMPLETE_MASK_LOCALES = Set.of("ja_jp.json", "zh_cn.json");
 
@@ -132,12 +123,12 @@ class LanguageFilesTest {
 
         List<String> localeViolations = new ArrayList<>();
         allLocales.forEach((file, entries) -> {
-            if ("en_us.json".equals(file) || LEGACY_KEY_HYGIENE_EXEMPT_LOCALES.contains(file)) return;
+            if ("en_us.json".equals(file)) return;
             localeViolations.addAll(validateNonEnglishLocaleHygiene(file, entries, enUs, registeredMaterialIds));
         });
         assertTrue(
                 localeViolations.isEmpty(),
-                "Non-exempt locale hygiene violations (" + localeViolations.size() + "):\n"
+                "Non-English locale hygiene violations (" + localeViolations.size() + "):\n"
                         + String.join("\n", localeViolations.subList(0, Math.min(20, localeViolations.size()))));
     }
 
