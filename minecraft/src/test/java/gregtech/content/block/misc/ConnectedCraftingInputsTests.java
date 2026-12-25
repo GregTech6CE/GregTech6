@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.Mc;
 import java.util.ArrayList;
@@ -18,15 +20,11 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
 //?}
 
 @GameTestHolder("gt6ce")
@@ -36,12 +34,12 @@ public final class ConnectedCraftingInputsTests {
 
     @GameTest(template = "test_empty", batch = BATCH)
     public static void aliasedReservationsReturnExtractOnlyItems(GameTestHelper helper) {
-        var storage = new ItemStackHandler(1) {
+        var storage = new GTItemStackHandler(1) {
             @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return stack; }
         };
         var iron = new ItemStack(Items.IRON_INGOT);
         storage.setStackInSlot(0, iron.copy());
-        var inputs = new ConnectedCraftingInputs(List.of(new RangedWrapper(storage, 0, 1), new RangedWrapper(storage, 0, 1)), List.of());
+        var inputs = new ConnectedCraftingInputs(List.of(GTItemHandlers.range(storage, 0, 1), GTItemHandlers.range(storage, 0, 1)), List.of());
         helper.assertTrue(!inputs.take(iron).isEmpty() && !inputs.take(iron).isEmpty(), "two views both report the same iron");
         var refunds = new ArrayList<ItemStack>();
         boolean crafted = inputs.commit(() -> true, refunds::add, fluid -> helper.fail("unexpected fluid"));
@@ -53,12 +51,12 @@ public final class ConnectedCraftingInputsTests {
 
     @GameTest(template = "test_empty", batch = BATCH)
     public static void aliasedReservationsUseIndependentStock(GameTestHelper helper) {
-        var first = new ItemStackHandler(1);
-        var second = new ItemStackHandler(1);
+        var first = new GTItemStackHandler(1);
+        var second = new GTItemStackHandler(1);
         var iron = new ItemStack(Items.IRON_INGOT);
         first.setStackInSlot(0, iron.copy());
         second.setStackInSlot(0, iron.copy());
-        var inputs = new ConnectedCraftingInputs(List.of(first, new RangedWrapper(first, 0, 1), second), List.of());
+        var inputs = new ConnectedCraftingInputs(List.of(first, GTItemHandlers.range(first, 0, 1), second), List.of());
         inputs.take(iron);
         inputs.take(iron);
         boolean crafted = inputs.commit(() -> true, item -> helper.fail("unexpected item"), fluid -> helper.fail("unexpected fluid"));
@@ -114,7 +112,7 @@ public final class ConnectedCraftingInputsTests {
             }
         };
         tank.setFluid(new FluidStack(Fluids.WATER, 1000));
-        var inventory = new ItemStackHandler(1);
+        var inventory = new GTItemStackHandler(1);
         inventory.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         var inputs = new ConnectedCraftingInputs(List.of(inventory), List.of(tank));
         inputs.take(new ItemStack(Items.IRON_INGOT));

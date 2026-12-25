@@ -1,7 +1,10 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.engine.inventory.menu.MetalChestMenu;
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.inventory.menu.MetalChestMenu;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -14,68 +17,94 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /** GT6 metal chest: a plain 54-slot chest. */
-public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.content.cover.PanelCoverHost {
-    private final gregtech.content.cover.ComponentCoverStorage componentCovers = new gregtech.content.cover.ComponentCoverStorage(this);
+public class MetalChestBlockEntity extends GTBlockEntity
+        implements MenuProvider, gregtech.content.cover.PanelCoverHost {
+    private final gregtech.content.cover.ComponentCoverStorage componentCovers =
+            new gregtech.content.cover.ComponentCoverStorage(this);
+
     @Override
     public net.minecraft.world.item.ItemStack getCover(Direction side) {
         return componentCovers.get(side);
     }
+
     @Override
     public boolean attachCover(Direction side, net.minecraft.world.item.ItemStack stack) {
         return componentCovers.attach(side, stack);
     }
+
     @Override
     public net.minecraft.world.item.ItemStack removeCover(Direction side) {
         return componentCovers.remove(side);
     }
+
     @Override
     public gregtech.content.cover.PanelCoverRuntime panels() {
         return componentCovers.panels();
     }
+
     public void tickComponentCovers() {
         componentCovers.tick();
     }
+
     public void dropComponentCovers() {
         componentCovers.drop();
     }
 
+    private final net.minecraft.world.level.block.entity.ChestLidController lid =
+            new net.minecraft.world.level.block.entity.ChestLidController();
+    private final net.minecraft.world.level.block.entity.ContainerOpenersCounter openers =
+            new net.minecraft.world.level.block.entity.ContainerOpenersCounter() {
+                protected void onOpen(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+                    level.playSound(
+                            null,
+                            pos,
+                            net.minecraft.sounds.SoundEvents.CHEST_OPEN,
+                            net.minecraft.sounds.SoundSource.BLOCKS,
+                            .5F,
+                            1F);
+                }
 
-    private final net.minecraft.world.level.block.entity.ChestLidController lid = new net.minecraft.world.level.block.entity.ChestLidController();
-    private final net.minecraft.world.level.block.entity.ContainerOpenersCounter openers = new net.minecraft.world.level.block.entity.ContainerOpenersCounter() {
-        protected void onOpen(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
-            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1F);
-        }
-        protected void onClose(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
-            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1F);
-        }
-        protected void openerCountChanged(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, int oldCount, int count) {
-            level.blockEvent(pos, state.getBlock(), 1, count);
-        }
-        protected boolean isOwnContainer(Player player) {
-            return !player.isSpectator() && player.containerMenu instanceof ChestMenu menu && menu.chest == MetalChestBlockEntity.this;
-        }
-    };
+                protected void onClose(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+                    level.playSound(
+                            null,
+                            pos,
+                            net.minecraft.sounds.SoundEvents.CHEST_CLOSE,
+                            net.minecraft.sounds.SoundSource.BLOCKS,
+                            .5F,
+                            1F);
+                }
+
+                protected void openerCountChanged(
+                        net.minecraft.world.level.Level level,
+                        BlockPos pos,
+                        BlockState state,
+                        int oldCount,
+                        int count) {
+                    level.blockEvent(pos, state.getBlock(), 1, count);
+                }
+
+                protected boolean isOwnContainer(Player player) {
+                    return !player.isSpectator()
+                            && player.containerMenu instanceof ChestMenu menu
+                            && menu.chest == MetalChestBlockEntity.this;
+                }
+            };
 
     public void recheckOpeners() {
         if (level != null && !isRemoved()) openers.recheckOpeners(level, worldPosition, getBlockState());
     }
+
     public float openness(float partialTick) {
         return lid.getOpenness(partialTick);
     }
-    public static void clientTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, MetalChestBlockEntity chest) {
+
+    public static void clientTick(
+            net.minecraft.world.level.Level level, BlockPos pos, BlockState state, MetalChestBlockEntity chest) {
         chest.lid.tickLid();
     }
+
     @Override
     public boolean triggerEvent(int id, int value) {
         if (id == 1) {
@@ -84,40 +113,56 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
         }
         return super.triggerEvent(id, value);
     }
-    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
-    @Override protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean("Open", openers.getOpenerCount() > 0);
         componentCovers.save(tag, lookup);
     }
-    @Override protected void handleDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt,
-            @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void handleDataPacket(
+            Connection net, ClientboundBlockEntityDataPacket pkt, @Nullable HolderLookup.Provider lookup) {
         if (pkt.getTag() != null) readUpdateTag(pkt.getTag(), lookup);
     }
-    @Override protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         lid.shouldBeOpen(tag.getBoolean("Open"));
         componentCovers.load(tag, lookup);
     }
 
-    private final ItemStackHandler inventory = new ItemStackHandler(54) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(54) {
         @Override
-        protected void onContentsChanged(int slot) { setChanged(); }
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
     };
 
     public MetalChestBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.METAL_CHEST.get(), pos, state);
     }
 
-    public ItemStackHandler inventory() { return inventory; }
+    public GTItemStackHandler inventory() {
+        return inventory;
+    }
 
     public boolean canPlayerUse(Player player) {
-        return !isRemoved() && level != null && level.getBlockEntity(worldPosition) == this
-                && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64;
+        return !isRemoved()
+                && level != null
+                && level.getBlockEntity(worldPosition) == this
+                && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
+                        <= 64;
     }
 
     /** Whether this chest already rolled its GT6 loot table (persisted, like GT6's cleared name). */
     private boolean lootGenerated;
+
     private net.minecraft.resources.ResourceLocation dungeonLoot;
     private long dungeonLootSeed;
 
@@ -140,11 +185,13 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
             var table = gregtech.engine.stack.LootCompat.getLootTable(server.getServer(), dungeonLoot);
             if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) return 0;
             var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
-                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
                             net.minecraft.world.phys.Vec3.atCenterOf(worldPosition))
                     .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
             var container = new net.minecraft.world.SimpleContainer(inventory.getSlots());
-            for (int slot = 0; slot < inventory.getSlots(); slot++) container.setItem(slot, inventory.getStackInSlot(slot).copy());
+            for (int slot = 0; slot < inventory.getSlots(); slot++)
+                container.setItem(slot, inventory.getStackInSlot(slot).copy());
             table.fill(container, params, dungeonLootSeed);
             lootGenerated = true;
             dungeonLoot = null;
@@ -157,12 +204,11 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
             if (placed > 0) spawnLootExperience();
             return placed;
         }
-        if (!(getBlockState().getBlock()
-                instanceof gregtech.content.block.inventory.LootChestBlock lootChest)) return 0;
+        if (!(getBlockState().getBlock() instanceof gregtech.content.block.inventory.LootChestBlock lootChest))
+            return 0;
         lootGenerated = true;
         setChanged();
-        int placed = gregtech.content.loot.GTLootTables.fillInto(
-                lootChest.lootTable(), inventory, level.random);
+        int placed = gregtech.content.loot.GTLootTables.fillInto(lootChest.lootTable(), inventory, level.random);
         if (placed > 0) spawnLootExperience();
         return placed;
     }
@@ -170,11 +216,12 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     private void spawnLootExperience() {
         for (int i = 0; i < 5; i++) {
             int value = 5 + level.random.nextInt(5) + level.random.nextInt(5);
-            net.minecraft.world.entity.ExperienceOrb orb =
-                    new net.minecraft.world.entity.ExperienceOrb(level,
-                            worldPosition.getX() + 0.4 + level.random.nextDouble() * 0.2,
-                            worldPosition.getY() + 1.25,
-                            worldPosition.getZ() + 0.4 + level.random.nextDouble() * 0.2, value);
+            net.minecraft.world.entity.ExperienceOrb orb = new net.minecraft.world.entity.ExperienceOrb(
+                    level,
+                    worldPosition.getX() + 0.4 + level.random.nextDouble() * 0.2,
+                    worldPosition.getY() + 1.25,
+                    worldPosition.getZ() + 0.4 + level.random.nextDouble() * 0.2,
+                    value);
             level.addFreshEntity(orb);
         }
     }
@@ -182,8 +229,9 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     /** Loot state carried by a dropped chest; inventory contents drop separately. */
     public CompoundTag lootItemData() {
         CompoundTag data = new CompoundTag();
-        if (dungeonLoot == null && !(getBlockState().getBlock()
-                instanceof gregtech.content.block.inventory.LootChestBlock)) return data;
+        if (dungeonLoot == null
+                && !(getBlockState().getBlock() instanceof gregtech.content.block.inventory.LootChestBlock))
+            return data;
         data.putBoolean("GTLootGenerated", lootGenerated);
         if (dungeonLoot != null) data.putString("gt.dungeonloot", dungeonLoot.toString());
         data.putLong("GTDungeonLootSeed", dungeonLootSeed);
@@ -191,12 +239,15 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     }
 
     /** True when the chest still holds loot from its table (tests read it). */
-    public boolean lootGenerated() { return lootGenerated; }
+    public boolean lootGenerated() {
+        return lootGenerated;
+    }
 
     /** Ordinary crafted chests have no pending loot even before their first opening. */
     public boolean hasPendingLoot() {
-        return !lootGenerated && (dungeonLoot != null
-                || getBlockState().getBlock() instanceof gregtech.content.block.inventory.LootChestBlock);
+        return !lootGenerated
+                && (dungeonLoot != null
+                        || getBlockState().getBlock() instanceof gregtech.content.block.inventory.LootChestBlock);
     }
 
     @Override
@@ -216,13 +267,17 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     private static final class ChestMenu extends MetalChestMenu {
         private final MetalChestBlockEntity chest;
         private boolean closed;
+
         ChestMenu(int id, Inventory playerInv, MetalChestBlockEntity chest) {
             super(id, playerInv, chest);
             this.chest = chest;
             if (!playerInv.player.isSpectator() && chest.level != null)
-                chest.openers.incrementOpeners(playerInv.player, chest.level, chest.worldPosition, chest.getBlockState());
+                chest.openers.incrementOpeners(
+                        playerInv.player, chest.level, chest.worldPosition, chest.getBlockState());
         }
-        @Override public void removed(Player player) {
+
+        @Override
+        public void removed(Player player) {
             super.removed(player);
             if (!closed && !player.isSpectator() && chest.level != null)
                 chest.openers.decrementOpeners(player, chest.level, chest.worldPosition, chest.getBlockState());
@@ -231,7 +286,7 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side == null ? inventory : gregtech.content.cover.ComponentCoverAccess.items(this, side, inventory);
     }
 
@@ -253,7 +308,9 @@ public class MetalChestBlockEntity extends GTBlockEntity implements MenuProvider
         storedInventory.putInt("Size", 54);
         gregtech.engine.stack.HandlerNbt.load(inventory, storedInventory, lookup);
         lootGenerated = tag.getBoolean("GTLootGenerated");
-        dungeonLoot = tag.contains("gt.dungeonloot") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot")) : null;
+        dungeonLoot = tag.contains("gt.dungeonloot")
+                ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot"))
+                : null;
         dungeonLootSeed = tag.getLong("GTDungeonLootSeed");
     }
 }

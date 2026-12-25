@@ -2,23 +2,22 @@ package gregtech.engine.inventory.menu;
 
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.StackCompat;
+import javax.annotation.Nullable;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.*;
-*///?} else {
-import net.minecraftforge.items.*;
-//?}
-import javax.annotation.Nullable;
 
 /** AdvancedCraftingTable.png slot coordinates and server-driven result clicks. */
 public final class AdvancedCraftingMenu extends AbstractContainerMenu {
     public static final int GRID_START = 22, GRID_END = 31, RESULT = 33, FLUSH = 34, STORE = 35, PLAYER_START = 36;
-    @Nullable private final AdvancedCraftingTableBlockEntity table;
-    private final ItemStackHandler inventory;
+
+    @Nullable
+    private final AdvancedCraftingTableBlockEntity table;
+
+    private final GTItemStackHandler inventory;
     // EMI uses the output's container address when issuing its instant-craft click. Keep the
     // virtual addresses equal to their menu addresses instead of silently clicking blueprint 0.
     private final SimpleContainer virtual = new SimpleContainer(36);
@@ -31,7 +30,7 @@ public final class AdvancedCraftingMenu extends AbstractContainerMenu {
     public AdvancedCraftingMenu(int id, Inventory player, @Nullable AdvancedCraftingTableBlockEntity table) {
         super(GTMenuTypes.ADVANCED_CRAFTING.get(), id);
         this.table = table;
-        inventory = table == null ? new ItemStackHandler(71) : table.items();
+        inventory = table == null ? new GTItemStackHandler(71) : table.items();
         addSlot(new TableSlot(30, 135, 28) {
 
             @Override
@@ -64,12 +63,14 @@ public final class AdvancedCraftingMenu extends AbstractContainerMenu {
                 }
             });
         }
-        for (int row = 0; row<3; row++) for (int col = 0; col<9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 8 + col * 18, 84 + row * 18));
-        for (int col = 0; col<9; col++) addSlot(new Slot(player, col, 8 + col * 18, 142));
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 9; col++) addSlot(new Slot(player, 9 + row * 9 + col, 8 + col * 18, 84 + row * 18));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(player, col, 8 + col * 18, 142));
         addDataSlot(modes);
         broadcastChanges();
     }
-    private class TableSlot extends SlotItemHandler {
+
+    private class TableSlot extends GTItemSlot {
         TableSlot(int slot, int x, int y) {
             super(inventory, slot, x, y);
         }
@@ -128,7 +129,8 @@ public final class AdvancedCraftingMenu extends AbstractContainerMenu {
             if (table == null || !stillValid(player)) return;
             if (slot == FLUSH) table.flushGrid();
             else if (slot == STORE) table.storeGrid();
-            else if (click == ClickType.PICKUP || click == ClickType.QUICK_MOVE) craft(player, click == ClickType.QUICK_MOVE, button == 1);
+            else if (click == ClickType.PICKUP || click == ClickType.QUICK_MOVE)
+                craft(player, click == ClickType.QUICK_MOVE, button == 1);
             broadcastChanges();
             return;
         }
@@ -154,10 +156,11 @@ public final class AdvancedCraftingMenu extends AbstractContainerMenu {
                 if (destination < 0 || !fits(player.getInventory().getItem(destination), output)) {
                     if (destination >= 0 && !right) break;
                     destination = -1;
-                    for (int i = 0; i < 36; i++) if (fits(player.getInventory().getItem(i), output)) {
-                        destination = i;
-                        break;
-                    }
+                    for (int i = 0; i < 36; i++)
+                        if (fits(player.getInventory().getItem(i), output)) {
+                            destination = i;
+                            break;
+                        }
                 }
                 if (destination < 0) break;
                 held = player.getInventory().getItem(destination);
@@ -174,19 +177,21 @@ public final class AdvancedCraftingMenu extends AbstractContainerMenu {
             } else setCarried(combined);
         }
     }
+
     private static boolean fits(ItemStack held, ItemStack result) {
-        return (held.isEmpty() || StackCompat.sameItem(held, result)) && held.getCount() + result.getCount() <= result.getMaxStackSize();
+        return (held.isEmpty() || StackCompat.sameItem(held, result))
+                && held.getCount() + result.getCount() <= result.getMaxStackSize();
     }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (index<0 || index >= slots.size() || index >= RESULT && index <= STORE) return ItemStack.EMPTY;
+        if (index < 0 || index >= slots.size() || index >= RESULT && index <= STORE) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
-        if (index<PLAYER_START) {
+        if (index < PLAYER_START) {
             if (!moveItemStackTo(stack, PLAYER_START, slots.size(), true)) return ItemStack.EMPTY;
-        }
-        else if (!moveItemStackTo(stack, 1, 22, false)) return ItemStack.EMPTY;
+        } else if (!moveItemStackTo(stack, 1, 22, false)) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
         return original;

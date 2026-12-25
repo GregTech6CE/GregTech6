@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import java.lang.reflect.Method;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -52,13 +54,13 @@ class McCapabilityInvalidationTest {
         assertDoesNotThrow(() -> Mc.invalidateBlockEntityCapabilities(level, pos));
 
         // Live GTBlockEntity has its cached LazyOptional invalidated and lazily recreated.
-        IItemHandler first = mock(IItemHandler.class);
-        IItemHandler second = mock(IItemHandler.class);
-        IItemHandler[] current = {first};
+        GTItemHandler first = mock(GTItemHandler.class);
+        GTItemHandler second = mock(GTItemHandler.class);
+        GTItemHandler[] current = {first};
         GTBlockEntity gt = new GTBlockEntity(null, pos, null) {
             @Override
             @Nullable
-            protected IItemHandler getItemCapability(@Nullable Direction side) {
+            protected GTItemHandler getItemCapability(@Nullable Direction side) {
                 return current[0];
             }
         };
@@ -69,7 +71,7 @@ class McCapabilityInvalidationTest {
         @SuppressWarnings("unchecked")
         LazyOptional<IItemHandler> before = (LazyOptional<IItemHandler>) cachedItem.invoke(gt, Direction.NORTH);
         assertTrue(before.isPresent());
-        assertSame(first, before.orElseThrow(AssertionError::new));
+        assertSame(first, ItemHandlerAdapters.fromNative(before.orElseThrow(AssertionError::new)));
 
         current[0] = second;
         when(level.getBlockEntity(pos)).thenReturn(gt);
@@ -79,7 +81,7 @@ class McCapabilityInvalidationTest {
         @SuppressWarnings("unchecked")
         LazyOptional<IItemHandler> after = (LazyOptional<IItemHandler>) cachedItem.invoke(gt, Direction.NORTH);
         assertTrue(after.isPresent());
-        assertSame(second, after.orElseThrow(AssertionError::new));
+        assertSame(second, ItemHandlerAdapters.fromNative(after.orElseThrow(AssertionError::new)));
 //?}
     }
 }

@@ -2,6 +2,8 @@ package gregtech.content.blockentity;
 
 import gregtech.engine.energy.EnergyAdapters;
 import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.ModelValues;
 import javax.annotation.Nullable;
@@ -87,7 +89,7 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     /** Exposes an item handler for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
     @Nullable
-    protected IItemHandler getItemCapability(@Nullable Direction side) {
+    protected GTItemHandler getItemCapability(@Nullable Direction side) {
         return null;
     }
 
@@ -106,7 +108,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     /** Resolves item capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
     @Nullable
     public final IItemHandler resolveItemCapability(@Nullable Direction side) {
-        return isRemoved() ? null : getItemCapability(side);
+        return isRemoved() ? null : ItemHandlerAdapters.toNative(getItemCapability(side));
     }
 
     /** Resolves fluid capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
@@ -167,10 +169,11 @@ public abstract class GTBlockEntity extends BlockEntity {
             LazyOptional<IItemHandler> existing = itemCaps[slot];
             if (existing != null && existing.isPresent()) return existing;
         }
-        IItemHandler handler = getItemCapability(side);
+        GTItemHandler handler = getItemCapability(side);
         if (handler == null) return LazyOptional.empty();
+        IItemHandler adapted = ItemHandlerAdapters.toNative(handler);
         if (itemCaps == null) itemCaps = new LazyOptional[CAPABILITY_SLOTS];
-        LazyOptional<IItemHandler> created = LazyOptional.of(() -> handler);
+        LazyOptional<IItemHandler> created = LazyOptional.of(() -> adapted);
         itemCaps[slot] = created;
         return created;
     }

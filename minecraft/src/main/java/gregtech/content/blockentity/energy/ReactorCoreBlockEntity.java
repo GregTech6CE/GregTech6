@@ -3,6 +3,7 @@ package gregtech.content.blockentity.energy;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import gregtech.content.nuclear.*;
@@ -15,11 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import java.util.*;
 
@@ -265,7 +264,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
     }
 
     /** Automation may only touch stopped slots; direct player insertion stops the whole core. */
-    public final IItemHandler items = new IItemHandler() {
+    public final GTItemHandler items = new GTItemHandler() {
         public int getSlots() {
             return rods.length;
         }
@@ -363,7 +362,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity implements BlockConten
                 : filling ? new gregtech.engine.fluid.FluidPort(fluids, true, false) : handFluids;
     }
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return items;
     }
 

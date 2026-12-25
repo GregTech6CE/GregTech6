@@ -2,6 +2,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.multiblock.*;
 import gregtech.content.block.OreBlock;
@@ -23,12 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
 /*import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.*;
 *///?} else {
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
-import net.minecraftforge.items.*;
 //?}
 import java.util.*;
 
@@ -40,7 +40,7 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
     private long energy;
     private int stoneType = java.util.concurrent.ThreadLocalRandom.current().nextInt(StoneType.values().length + 2);
     private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final ItemStackHandler output = new ItemStackHandler(1) {
+    private final GTItemStackHandler output = new GTItemStackHandler(1) {
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -194,7 +194,7 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity imple
         return List.copyOf(deposit);
     }
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return output;
     }
 

@@ -1,14 +1,10 @@
 package gregtech.content.book;
-import gregtech.platform.Mc;
 
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.platform.Mc;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 
 /**
  * Native item-stack adapter for the shelf classifications currently adopted in {@link BookShelfRules}.
@@ -64,7 +60,7 @@ public final class GTBookList {
     }
 
     /** Total stored-item points, before division by twelve and any material bonus. */
-    public static int enchantPower(ItemStackHandler inventory) {
+    public static int enchantPower(GTItemHandler inventory) {
         int points = 0;
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             points += enchantPower(inventory.getStackInSlot(slot));

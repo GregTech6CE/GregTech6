@@ -6,6 +6,7 @@ import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.PartBindings;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.content.block.machine.LogisticsCoreControllerBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.logistics.LogisticsHost;
@@ -28,10 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 import java.util.Collection;
@@ -46,7 +45,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     public static final int BUFFER_SLOTS = LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT;
     public static final int TANK_CAPACITY = 16_000;
     private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final ItemStackHandler items = new ItemStackHandler(BUFFER_SLOTS) {
+    private final GTItemStackHandler items = new GTItemStackHandler(BUFFER_SLOTS) {
 
         @Override
         protected void onContentsChanged(int slot) {
@@ -244,7 +243,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
         return network;
     }
 
-    public ItemStackHandler bufferItems() {
+    public GTItemStackHandler bufferItems() {
         return items;
     }
 

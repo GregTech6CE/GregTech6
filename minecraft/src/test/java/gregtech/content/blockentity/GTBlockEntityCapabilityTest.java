@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 
 import gregtech.engine.energy.EnergyAdapters;
 import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,7 +26,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,7 +60,7 @@ class GTBlockEntityCapabilityTest {
     }
 
     private static final class StubCapabilityBlockEntity extends GTBlockEntity {
-        final Map<Direction, IItemHandler> items = new HashMap<>();
+        final Map<Direction, GTItemHandler> items = new HashMap<>();
         final Map<Direction, IFluidHandler> fluids = new HashMap<>();
         final Map<Direction, GTEnergyStorage> energies = new HashMap<>();
 
@@ -80,7 +81,7 @@ class GTBlockEntityCapabilityTest {
 
         @Override
         @Nullable
-        protected IItemHandler getItemCapability(@Nullable Direction side) {
+        protected GTItemHandler getItemCapability(@Nullable Direction side) {
             itemCalls.computeIfAbsent(side, k -> new AtomicInteger()).incrementAndGet();
             return items.get(side);
         }
@@ -117,7 +118,7 @@ class GTBlockEntityCapabilityTest {
 
     private static void populateAllSlots(StubCapabilityBlockEntity be) {
         for (Direction side : ALL_SLOTS) {
-            be.items.put(side, mock(IItemHandler.class));
+            be.items.put(side, mock(GTItemHandler.class));
             be.fluids.put(side, mock(IFluidHandler.class));
             be.energies.put(side, mock(GTEnergyStorage.class));
         }
@@ -144,23 +145,25 @@ class GTBlockEntityCapabilityTest {
         populateAllSlots(be);
 
         for (Direction side : ALL_SLOTS) {
-            IItemHandler expectedItem = be.items.get(side);
+            GTItemHandler expectedItem = be.items.get(side);
             IFluidHandler expectedFluid = be.fluids.get(side);
             GTEnergyStorage expectedEnergy = be.energies.get(side);
 
-            assertSame(expectedItem, be.resolveItemCapability(side));
+            assertSame(expectedItem, ItemHandlerAdapters.fromNative(be.resolveItemCapability(side)));
             assertSame(expectedFluid, be.resolveFluidCapability(side));
             assertSame(expectedEnergy, EnergyAdapters.fromNative(be.resolveEnergyCapability(side)));
 
             for (Direction other : ALL_SLOTS) {
                 if (other == side) continue;
-                assertNotSame(expectedItem, be.resolveItemCapability(other));
+                assertNotSame(expectedItem, ItemHandlerAdapters.fromNative(be.resolveItemCapability(other)));
                 assertNotSame(expectedFluid, be.resolveFluidCapability(other));
                 assertNotSame(expectedEnergy, EnergyAdapters.fromNative(be.resolveEnergyCapability(other)));
             }
 
 //? if <1.21.1 {
-            assertSame(expectedItem, be.cachedItemCapability(side).orElseThrow(AssertionError::new));
+            assertSame(
+                    expectedItem,
+                    ItemHandlerAdapters.fromNative(be.cachedItemCapability(side).orElseThrow(AssertionError::new)));
             assertSame(expectedFluid, be.cachedFluidCapability(side).orElseThrow(AssertionError::new));
             assertSame(
                     expectedEnergy,
@@ -243,7 +246,7 @@ class GTBlockEntityCapabilityTest {
         assertFalse(be.cachedFluidCapability(null).isPresent());
         assertFalse(be.cachedEnergyCapability(Direction.SOUTH).isPresent());
 
-        IItemHandler item = mock(IItemHandler.class);
+        GTItemHandler item = mock(GTItemHandler.class);
         IFluidHandler fluid = mock(IFluidHandler.class);
         GTEnergyStorage energy = mock(GTEnergyStorage.class);
         be.items.put(Direction.NORTH, item);
@@ -255,7 +258,7 @@ class GTBlockEntityCapabilityTest {
         LazyOptional<IEnergyStorage> energyCap = be.cachedEnergyCapability(Direction.SOUTH);
 
         assertTrue(itemCap.isPresent());
-        assertSame(item, itemCap.orElseThrow(AssertionError::new));
+        assertSame(item, ItemHandlerAdapters.fromNative(itemCap.orElseThrow(AssertionError::new)));
         assertSame(itemCap, be.cachedItemCapability(Direction.NORTH));
 
         assertTrue(fluidCap.isPresent());
@@ -287,10 +290,10 @@ class GTBlockEntityCapabilityTest {
         nullFluid.addListener(opt -> listenerCalls.incrementAndGet());
         nullEnergy.addListener(opt -> listenerCalls.incrementAndGet());
 
-        IItemHandler newEastItem = mock(IItemHandler.class);
+        GTItemHandler newEastItem = mock(GTItemHandler.class);
         IFluidHandler newEastFluid = mock(IFluidHandler.class);
         GTEnergyStorage newEastEnergy = mock(GTEnergyStorage.class);
-        IItemHandler newNullItem = mock(IItemHandler.class);
+        GTItemHandler newNullItem = mock(GTItemHandler.class);
         IFluidHandler newNullFluid = mock(IFluidHandler.class);
         GTEnergyStorage newNullEnergy = mock(GTEnergyStorage.class);
         be.items.put(Direction.EAST, newEastItem);
@@ -324,10 +327,10 @@ class GTBlockEntityCapabilityTest {
         assertNotSame(nullFluid, recreatedNullFluid);
         assertNotSame(nullEnergy, recreatedNullEnergy);
 
-        assertSame(newEastItem, recreatedEastItem.orElseThrow(AssertionError::new));
+        assertSame(newEastItem, ItemHandlerAdapters.fromNative(recreatedEastItem.orElseThrow(AssertionError::new)));
         assertSame(newEastFluid, recreatedEastFluid.orElseThrow(AssertionError::new));
         assertSame(newEastEnergy, EnergyAdapters.fromNative(recreatedEastEnergy.orElseThrow(AssertionError::new)));
-        assertSame(newNullItem, recreatedNullItem.orElseThrow(AssertionError::new));
+        assertSame(newNullItem, ItemHandlerAdapters.fromNative(recreatedNullItem.orElseThrow(AssertionError::new)));
         assertSame(newNullFluid, recreatedNullFluid.orElseThrow(AssertionError::new));
         assertSame(newNullEnergy, EnergyAdapters.fromNative(recreatedNullEnergy.orElseThrow(AssertionError::new)));
         assertEquals(2, be.itemCallCount(Direction.EAST));
@@ -364,7 +367,7 @@ class GTBlockEntityCapabilityTest {
         nullFluid.addListener(opt -> nullListeners.incrementAndGet());
         nullEnergy.addListener(opt -> nullListeners.incrementAndGet());
 
-        IItemHandler updatedNorthItem = mock(IItemHandler.class);
+        GTItemHandler updatedNorthItem = mock(GTItemHandler.class);
         be.items.put(Direction.NORTH, updatedNorthItem);
 
         be.invalidateBlockCapability(Direction.NORTH);
@@ -385,9 +388,9 @@ class GTBlockEntityCapabilityTest {
 
         LazyOptional<IItemHandler> recreatedNorthItem = be.cachedItemCapability(Direction.NORTH);
         assertNotSame(northItem, recreatedNorthItem);
-        assertSame(updatedNorthItem, recreatedNorthItem.orElseThrow(AssertionError::new));
+        assertSame(updatedNorthItem, ItemHandlerAdapters.fromNative(recreatedNorthItem.orElseThrow(AssertionError::new)));
 
-        IItemHandler updatedNullItem = mock(IItemHandler.class);
+        GTItemHandler updatedNullItem = mock(GTItemHandler.class);
         be.items.put(null, updatedNullItem);
         be.invalidateBlockCapability(null);
 
@@ -398,7 +401,9 @@ class GTBlockEntityCapabilityTest {
         assertFalse(nullEnergy.isPresent());
         assertSame(recreatedNorthItem, be.cachedItemCapability(Direction.NORTH));
         assertSame(southItem, be.cachedItemCapability(Direction.SOUTH));
-        assertSame(updatedNullItem, be.cachedItemCapability(null).orElseThrow(AssertionError::new));
+        assertSame(
+                updatedNullItem,
+                ItemHandlerAdapters.fromNative(be.cachedItemCapability(null).orElseThrow(AssertionError::new)));
     }
 
     @Test
@@ -444,8 +449,8 @@ class GTBlockEntityCapabilityTest {
     @Test
     void reentrantListenerDuringInvalidateBlockCapabilitiesGetsFreshHandler() {
         StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(9, 64, 9));
-        IItemHandler first = mock(IItemHandler.class);
-        IItemHandler second = mock(IItemHandler.class);
+        GTItemHandler first = mock(GTItemHandler.class);
+        GTItemHandler second = mock(GTItemHandler.class);
         be.items.put(Direction.EAST, first);
 
         LazyOptional<IItemHandler> oldCap = be.cachedItemCapability(Direction.EAST);
@@ -458,14 +463,14 @@ class GTBlockEntityCapabilityTest {
         LazyOptional<IItemHandler> observed = fromListener.get();
         assertTrue(observed != null && observed.isPresent());
         assertNotSame(oldCap, observed);
-        assertSame(second, observed.orElseThrow(AssertionError::new));
+        assertSame(second, ItemHandlerAdapters.fromNative(observed.orElseThrow(AssertionError::new)));
         assertSame(observed, be.cachedItemCapability(Direction.EAST));
     }
 
     @Test
     void reentrantListenerDuringInvalidateCapsGetsEmptyWithoutRepopulating() {
         StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(10, 64, 10));
-        be.items.put(Direction.EAST, mock(IItemHandler.class));
+        be.items.put(Direction.EAST, mock(GTItemHandler.class));
 
         LazyOptional<IItemHandler> oldCap = be.cachedItemCapability(Direction.EAST);
         int callsBefore = be.itemCallCount(Direction.EAST);
@@ -486,9 +491,9 @@ class GTBlockEntityCapabilityTest {
     /*@Test
     void neoForgeResolvesDirectlyWithoutCachingStaleHandler() {
         StubCapabilityBlockEntity be = new StubCapabilityBlockEntity(new BlockPos(11, 64, 11));
-        IItemHandler item1 = mock(IItemHandler.class);
-        IItemHandler item2 = mock(IItemHandler.class);
-        IItemHandler item3 = mock(IItemHandler.class);
+        GTItemHandler item1 = mock(GTItemHandler.class);
+        GTItemHandler item2 = mock(GTItemHandler.class);
+        GTItemHandler item3 = mock(GTItemHandler.class);
         IFluidHandler fluid1 = mock(IFluidHandler.class);
         IFluidHandler fluid2 = mock(IFluidHandler.class);
         GTEnergyStorage energy1 = mock(GTEnergyStorage.class);
@@ -497,14 +502,14 @@ class GTBlockEntityCapabilityTest {
         be.items.put(Direction.WEST, item1);
         be.fluids.put(Direction.WEST, fluid1);
         be.energies.put(Direction.WEST, energy1);
-        assertSame(item1, be.resolveItemCapability(Direction.WEST));
+        assertSame(item1, ItemHandlerAdapters.fromNative(be.resolveItemCapability(Direction.WEST)));
         assertSame(fluid1, be.resolveFluidCapability(Direction.WEST));
         assertSame(energy1, EnergyAdapters.fromNative(be.resolveEnergyCapability(Direction.WEST)));
 
         be.items.put(Direction.WEST, item2);
         be.fluids.put(Direction.WEST, fluid2);
         be.energies.put(Direction.WEST, energy2);
-        assertSame(item2, be.resolveItemCapability(Direction.WEST));
+        assertSame(item2, ItemHandlerAdapters.fromNative(be.resolveItemCapability(Direction.WEST)));
         assertSame(fluid2, be.resolveFluidCapability(Direction.WEST));
         assertSame(energy2, EnergyAdapters.fromNative(be.resolveEnergyCapability(Direction.WEST)));
 
@@ -516,7 +521,7 @@ class GTBlockEntityCapabilityTest {
         assertNull(be.resolveEnergyCapability(Direction.WEST));
 
         be.items.put(Direction.WEST, item3);
-        assertSame(item3, be.resolveItemCapability(Direction.WEST));
+        assertSame(item3, ItemHandlerAdapters.fromNative(be.resolveItemCapability(Direction.WEST)));
     }
 
     @Test

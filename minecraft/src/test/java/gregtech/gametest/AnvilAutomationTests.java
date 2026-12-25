@@ -19,6 +19,8 @@ import gregtech.content.tool.AnvilRules;
 import gregtech.content.tool.AutoHammerControl.ReadinessMode;
 import gregtech.content.tool.AutoHammerControl.StrikeMode;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -38,13 +40,9 @@ import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
 //?}
 
 /** End-to-end runtime verification for Phase 1 & 2: rotation engine, auto-hammer modes, and anvil 6-face I/O. */
@@ -67,22 +65,22 @@ public final class AnvilAutomationTests {
         // Place anvil facing NORTH: small end = WEST (slot 0), big end = EAST (slot 1), wide/top = balanced.
         var anvil = placeAnvil(helper, anvilPos, Direction.NORTH);
 
-        IItemHandler smallEnd = BlockCapabilities.itemHandler(anvil, Direction.WEST);
-        IItemHandler bigEnd = BlockCapabilities.itemHandler(anvil, Direction.EAST);
-        IItemHandler wideSide = BlockCapabilities.itemHandler(anvil, Direction.NORTH);
-        IItemHandler bottom = BlockCapabilities.itemHandler(anvil, Direction.DOWN);
+        GTItemHandler smallEnd = BlockCapabilities.itemHandler(anvil, Direction.WEST);
+        GTItemHandler bigEnd = BlockCapabilities.itemHandler(anvil, Direction.EAST);
+        GTItemHandler wideSide = BlockCapabilities.itemHandler(anvil, Direction.NORTH);
+        GTItemHandler bottom = BlockCapabilities.itemHandler(anvil, Direction.DOWN);
         helper.assertTrue(
                 smallEnd != null && bigEnd != null && wideSide != null && bottom != null,
                 "anvil exposes capabilities on all faces");
 
         // Small end inserts strictly into slot 0; big end inserts strictly into slot 1.
         helper.assertTrue(
-                ItemHandlerHelper.insertItem(smallEnd, plate.copy(), false).isEmpty(), "small end accepts plate");
+                GTItemHandlers.insertItem(smallEnd, plate.copy(), false).isEmpty(), "small end accepts plate");
         helper.assertTrue(
                 anvil.workpiece(0).getCount() == 1 && anvil.workpiece(1).isEmpty(),
                 "small end routes only to work[0]");
         helper.assertTrue(
-                ItemHandlerHelper.insertItem(bigEnd, doublePlate.copy(), false).isEmpty(),
+                GTItemHandlers.insertItem(bigEnd, doublePlate.copy(), false).isEmpty(),
                 "big end accepts double plate");
         helper.assertTrue(
                 anvil.workpiece(0).getCount() == 1 && anvil.workpiece(1).is(doublePlate.getItem()),
@@ -113,7 +111,7 @@ public final class AnvilAutomationTests {
         // Wide side alternates 1:1 into work[0] and work[1].
         for (int i = 0; i < 4; i++) {
             helper.assertTrue(
-                    ItemHandlerHelper.insertItem(wideSide, plate.copy(), false).isEmpty(),
+                    GTItemHandlers.insertItem(wideSide, plate.copy(), false).isEmpty(),
                     "wide side accepts plate " + i);
         }
         helper.assertTrue(
@@ -123,28 +121,28 @@ public final class AnvilAutomationTests {
         // Fill output buffer completely -> powered strike refuses without consuming inputs or durability.
         level.setBlockAndUpdate(hopperPos, Blocks.AIR.defaultBlockState());
         for (int i = 0; i < 64; i++) {
-            ItemHandlerHelper.insertItem(smallEnd, plate.copy(), false);
-            ItemHandlerHelper.insertItem(bigEnd, plate.copy(), false);
+            GTItemHandlers.insertItem(smallEnd, plate.copy(), false);
+            GTItemHandlers.insertItem(bigEnd, plate.copy(), false);
             if (anvil.usePoweredHammer(AnvilRules.Surface.TOP, 100000, 2) == 0) break;
         }
         // Fill second output slot too using a distinct output (stick -> ring on small end).
         var stick = GTItems.getStack(MaterialPrefix.stick, steel, 1);
         var backupAnvil = placeAnvil(helper, helper.absolutePos(new BlockPos(3, 2, 1)), Direction.NORTH);
-        IItemHandler bSmall = BlockCapabilities.itemHandler(backupAnvil, Direction.WEST);
-        IItemHandler bBig = BlockCapabilities.itemHandler(backupAnvil, Direction.EAST);
+        GTItemHandler bSmall = BlockCapabilities.itemHandler(backupAnvil, Direction.WEST);
+        GTItemHandler bBig = BlockCapabilities.itemHandler(backupAnvil, Direction.EAST);
         for (int i = 0; i < 64; i++) {
-            ItemHandlerHelper.insertItem(bSmall, plate.copy(), false);
-            ItemHandlerHelper.insertItem(bBig, plate.copy(), false);
+            GTItemHandlers.insertItem(bSmall, plate.copy(), false);
+            GTItemHandlers.insertItem(bBig, plate.copy(), false);
             helper.assertTrue(
                     backupAnvil.usePoweredHammer(AnvilRules.Surface.TOP, 100000, 2) > 0, "fill output slot 0");
         }
         for (int i = 0; i < 64; i++) {
-            ItemHandlerHelper.insertItem(bSmall, plate.copy(), false);
-            ItemHandlerHelper.insertItem(bBig, doublePlate.copy(), false);
+            GTItemHandlers.insertItem(bSmall, plate.copy(), false);
+            GTItemHandlers.insertItem(bBig, doublePlate.copy(), false);
             helper.assertTrue(
                     backupAnvil.usePoweredHammer(AnvilRules.Surface.TOP, 100000, 2) > 0, "fill output slot 1");
         }
-        ItemHandlerHelper.insertItem(bSmall, stick.copy(), false);
+        GTItemHandlers.insertItem(bSmall, stick.copy(), false);
         long durBefore = backupAnvil.remainingDurability();
         helper.assertTrue(
                 backupAnvil.usePoweredHammer(AnvilRules.Surface.SMALL, 100000, 2) == 0,
@@ -192,8 +190,8 @@ public final class AnvilAutomationTests {
 
         // With only 1 plate in work[0], BOTH_SLOTS must NEVER flatten plate into itemCasing,
         // while GT6 WASTE_ENERGY keeps draining rotation engine ruBuffer so upstream does not stall.
-        IItemHandler smallEnd = BlockCapabilities.itemHandler(anvil, Direction.WEST);
-        ItemHandlerHelper.insertItem(smallEnd, plate.copy(), false);
+        GTItemHandler smallEnd = BlockCapabilities.itemHandler(anvil, Direction.WEST);
+        GTItemHandlers.insertItem(smallEnd, plate.copy(), false);
         for (int t = 0; t < 32; t++) {
             long injected = engine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true);
             helper.assertTrue(injected == 1, "rotation engine keeps accepting RU under WASTE_ENERGY");
@@ -206,8 +204,8 @@ public final class AnvilAutomationTests {
                 "BOTH_SLOTS prevents flattening lone plate into itemCasing");
 
         // Insert second plate into work[1] -> bronze rotation engine powers bronze hammer without exploding!
-        IItemHandler bigEnd = BlockCapabilities.itemHandler(anvil, Direction.EAST);
-        ItemHandlerHelper.insertItem(bigEnd, plate.copy(), false);
+        GTItemHandler bigEnd = BlockCapabilities.itemHandler(anvil, Direction.EAST);
+        GTItemHandlers.insertItem(bigEnd, plate.copy(), false);
         for (int t = 0; t < 80; t++) {
             engine.doInject(GregTechTags.Energy.RU, Direction.EAST, 32, 1, true);
             KineticRotationEngineBlockEntity.serverTick(level, enginePos, engine.getBlockState(), engine);
@@ -231,12 +229,12 @@ public final class AnvilAutomationTests {
 
         var pos = helper.absolutePos(new BlockPos(1, 2, 1));
         var anvil = placeAnvil(helper, pos, Direction.NORTH);
-        IItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
-        IItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
+        GTItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
+        GTItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
 
         // WroughtIron plate + plate -> plateDouble succeeds.
-        ItemHandlerHelper.insertItem(small, GTItems.getStack(MaterialPrefix.plate, wroughtIron, 1), false);
-        ItemHandlerHelper.insertItem(big, GTItems.getStack(MaterialPrefix.plate, wroughtIron, 1), false);
+        GTItemHandlers.insertItem(small, GTItems.getStack(MaterialPrefix.plate, wroughtIron, 1), false);
+        GTItemHandlers.insertItem(big, GTItems.getStack(MaterialPrefix.plate, wroughtIron, 1), false);
         helper.assertTrue(anvil.usePoweredHammer(AnvilRules.Surface.TOP, 100000, 2) > 0, "WroughtIron self-forges");
         helper.assertTrue(
                 anvil.outputSlot(0).is(GTItems.getStack(MaterialPrefix.plateDouble, wroughtIron).getItem()),
@@ -244,11 +242,11 @@ public final class AnvilAutomationTests {
 
         // AnnealedCopper plate + plate -> plateDouble succeeds.
         var anvil2 = placeAnvil(helper, helper.absolutePos(new BlockPos(2, 2, 1)), Direction.NORTH);
-        ItemHandlerHelper.insertItem(
+        GTItemHandlers.insertItem(
                 BlockCapabilities.itemHandler(anvil2, Direction.WEST),
                 GTItems.getStack(MaterialPrefix.plate, annealedCopper, 1),
                 false);
-        ItemHandlerHelper.insertItem(
+        GTItemHandlers.insertItem(
                 BlockCapabilities.itemHandler(anvil2, Direction.EAST),
                 GTItems.getStack(MaterialPrefix.plate, annealedCopper, 1),
                 false);
@@ -260,11 +258,11 @@ public final class AnvilAutomationTests {
 
         // SteelGalvanized plate + plate must NOT have an anvil double-plate self-forging recipe.
         var anvil3 = placeAnvil(helper, helper.absolutePos(new BlockPos(3, 2, 1)), Direction.NORTH);
-        ItemHandlerHelper.insertItem(
+        GTItemHandlers.insertItem(
                 BlockCapabilities.itemHandler(anvil3, Direction.WEST),
                 GTItems.getStack(MaterialPrefix.plate, galvanized, 1),
                 false);
-        ItemHandlerHelper.insertItem(
+        GTItemHandlers.insertItem(
                 BlockCapabilities.itemHandler(anvil3, Direction.EAST),
                 GTItems.getStack(MaterialPrefix.plate, galvanized, 1),
                 false);
@@ -359,16 +357,16 @@ public final class AnvilAutomationTests {
                 "possible detector emits 0 on empty anvil");
 
         // Single plate under BOTH_SLOTS still emits 0.
-        IItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
-        IItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
-        ItemHandlerHelper.insertItem(small, plate.copy(), false);
+        GTItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
+        GTItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
+        GTItemHandlers.insertItem(small, plate.copy(), false);
         hammer.tickServer();
         helper.assertTrue(
                 hammer.getBlockState().getSignal(level, hammerPos, Direction.DOWN) == 0,
                 "possible detector emits 0 when BOTH_SLOTS has only 1 plate");
 
         // Second plate arrives -> detector emits 15 EVEN while hammer is stopped (enabling source-side wake-up).
-        ItemHandlerHelper.insertItem(big, plate.copy(), false);
+        GTItemHandlers.insertItem(big, plate.copy(), false);
         hammer.tickServer();
         helper.assertTrue(
                 hammer.coverPossible(Direction.UP)
@@ -451,8 +449,8 @@ public final class AnvilAutomationTests {
                         && hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.UP) == 0,
                 "all four detectors emit 0 on idle empty anvil");
 
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.WEST), plate.copy(), false);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.EAST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.WEST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil1, Direction.EAST), plate.copy(), false);
         hammer1.tickServer();
         helper.assertTrue(
                 hammer1.getBlockState().getSignal(level, hammer1Pos, Direction.DOWN) == 15
@@ -515,8 +513,8 @@ public final class AnvilAutomationTests {
                 hammer2.stopped() && hammer2.getBlockState().getSignal(level, hammer2Pos, Direction.DOWN) == 0,
                 "automatic_machine_switch stops idle hammer and progress_sensor emits 0");
 
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.WEST), plate.copy(), false);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.EAST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.WEST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.EAST), plate.copy(), false);
         hammer2.tickServer();
         helper.assertTrue(!hammer2.stopped(), "automatic_machine_switch re-enables hammer when anvil becomes ready");
         for (int t = 0; t < 16; t++) {
@@ -547,8 +545,8 @@ public final class AnvilAutomationTests {
                         Direction.WEST, new ItemStack(BuiltInRegistries.ITEM.get(id("redstone_machine_switch")))),
                 "attach redstone_machine_switch on WEST");
         level.setBlockAndUpdate(hammer3Pos.above(), Blocks.REDSTONE_WIRE.defaultBlockState());
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil3, Direction.WEST), plate.copy(), false);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil3, Direction.EAST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil3, Direction.WEST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil3, Direction.EAST), plate.copy(), false);
 
         for (int t = 0; t < 3; t++) {
             hammer3.tickServer();
@@ -614,12 +612,12 @@ public final class AnvilAutomationTests {
 
         var anvilPos = helper.absolutePos(new BlockPos(1, 2, 1));
         var anvil = placeAnvil(helper, anvilPos, Direction.NORTH);
-        IItemHandler top = BlockCapabilities.itemHandler(anvil, Direction.UP);
-        IItemHandler wide = BlockCapabilities.itemHandler(anvil, Direction.NORTH);
+        GTItemHandler top = BlockCapabilities.itemHandler(anvil, Direction.UP);
+        GTItemHandler wide = BlockCapabilities.itemHandler(anvil, Direction.NORTH);
 
         // Batch of 2 on empty anvil: simulate and execute both leave 0 remainder and split 1 + 1.
-        ItemStack sim2 = ItemHandlerHelper.insertItem(top, plate.copyWithCount(2), true);
-        ItemStack exec2 = ItemHandlerHelper.insertItem(top, plate.copyWithCount(2), false);
+        ItemStack sim2 = GTItemHandlers.insertItem(top, plate.copyWithCount(2), true);
+        ItemStack exec2 = GTItemHandlers.insertItem(top, plate.copyWithCount(2), false);
         helper.assertTrue(
                 sim2.isEmpty()
                         && exec2.isEmpty()
@@ -628,8 +626,8 @@ public final class AnvilAutomationTests {
                 "batch-2 top insertion matches simulate/execute and splits 1 + 1");
 
         // Batch of 3 on (1, 1): simulate and execute both leave 0 remainder and yield (3, 2).
-        ItemStack sim3 = ItemHandlerHelper.insertItem(wide, plate.copyWithCount(3), true);
-        ItemStack exec3 = ItemHandlerHelper.insertItem(wide, plate.copyWithCount(3), false);
+        ItemStack sim3 = GTItemHandlers.insertItem(wide, plate.copyWithCount(3), true);
+        ItemStack exec3 = GTItemHandlers.insertItem(wide, plate.copyWithCount(3), false);
         helper.assertTrue(
                 sim3.isEmpty()
                         && exec3.isEmpty()
@@ -638,10 +636,10 @@ public final class AnvilAutomationTests {
                 "batch-3 wide insertion matches simulate/execute and yields 3 + 2");
 
         // Near-full capacity check: fill to (63, 64), then batch-2 leaves exact remainder 1 in both simulate & execute.
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil, Direction.WEST), plate.copyWithCount(60), false);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil, Direction.EAST), plate.copyWithCount(62), false);
-        ItemStack simOverflow = ItemHandlerHelper.insertItem(top, plate.copyWithCount(2), true);
-        ItemStack execOverflow = ItemHandlerHelper.insertItem(top, plate.copyWithCount(2), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil, Direction.WEST), plate.copyWithCount(60), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil, Direction.EAST), plate.copyWithCount(62), false);
+        ItemStack simOverflow = GTItemHandlers.insertItem(top, plate.copyWithCount(2), true);
+        ItemStack execOverflow = GTItemHandlers.insertItem(top, plate.copyWithCount(2), false);
         helper.assertTrue(
                 simOverflow.getCount() == 1
                         && execOverflow.getCount() == 1
@@ -701,12 +699,12 @@ public final class AnvilAutomationTests {
         hammer.setStrikeMode(StrikeMode.FORCE_TOP);
         hammer.setReadinessMode(ReadinessMode.NON_EMPTY);
 
-        IItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
-        IItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
+        GTItemHandler small = BlockCapabilities.itemHandler(anvil, Direction.WEST);
+        GTItemHandler big = BlockCapabilities.itemHandler(anvil, Direction.EAST);
 
         // Mirrored input order (doublePlate in slot 0, plate in slot 1) still matches triplePlate.
-        ItemHandlerHelper.insertItem(small, doublePlate.copy(), false);
-        ItemHandlerHelper.insertItem(big, plate.copy(), false);
+        GTItemHandlers.insertItem(small, doublePlate.copy(), false);
+        GTItemHandlers.insertItem(big, plate.copy(), false);
         helper.assertTrue(
                 anvil.usePoweredHammer(AnvilRules.Surface.TOP, 100000, 2) > 0
                         && anvil.outputSlot(0).is(triplePlate.getItem()),
@@ -714,11 +712,11 @@ public final class AnvilAutomationTests {
         BlockCapabilities.itemHandler(anvil, Direction.DOWN).extractItem(0, 64, false);
 
         // Empty-slot marker recipe: lone plate -> itemCasing matches; plate + stick mismatches.
-        ItemHandlerHelper.insertItem(small, plate.copy(), false);
+        GTItemHandlers.insertItem(small, plate.copy(), false);
         helper.assertTrue(
                 anvil.requiredPoweredHammerWear(AnvilRules.Surface.TOP) > 0,
                 "single plate with empty second slot matches empty-slot marker recipe");
-        ItemHandlerHelper.insertItem(big, stick.copy(), false);
+        GTItemHandlers.insertItem(big, stick.copy(), false);
         helper.assertTrue(
                 anvil.requiredPoweredHammerWear(AnvilRules.Surface.TOP) == 0,
                 "plate + stick must not match any top anvil recipe");
@@ -738,8 +736,8 @@ public final class AnvilAutomationTests {
         var hammer2 = (AutoHammerBlockEntity) level.getBlockEntity(hammer2Pos);
         hammer2.setStrikeMode(StrikeMode.FORCE_TOP);
         hammer2.setReadinessMode(ReadinessMode.NON_EMPTY);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.WEST), plate.copy(), false);
-        ItemHandlerHelper.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.EAST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.WEST), plate.copy(), false);
+        GTItemHandlers.insertItem(BlockCapabilities.itemHandler(anvil2, Direction.EAST), plate.copy(), false);
         var matchStats = measureHammerInjection(hammer2, 128);
         helper.assertTrue(matchStats[0] == 2, "matching plate + plate accepts 2 KU packets");
 

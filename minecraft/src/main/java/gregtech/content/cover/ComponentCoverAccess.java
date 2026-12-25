@@ -18,14 +18,13 @@
  */
 
 package gregtech.content.cover;
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -38,8 +37,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 public final class ComponentCoverAccess {
     private ComponentCoverAccess() {}
 
-    public static IItemHandler items(PanelCoverHost host, Direction side, IItemHandler inner) {
-        return new IItemHandler() {
+    public static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner) {
+        return new GTItemHandler() {
             private boolean allowed(boolean insert) {
                 return !host.coverOwner().isRemoved()
                         && !host.panels().shuttered(side)

@@ -20,6 +20,9 @@ import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.AdjacentEnergyControl;
 import gregtech.engine.stack.NbtCompat;
 import java.util.Collection;
@@ -44,14 +47,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 /**
@@ -386,9 +383,9 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
         return slots == null ? ItemStack.EMPTY : slots.remove();
     }
 
-    public IItemHandlerModifiable batteryInventory() {
+    public GTItemHandlerModifiable batteryInventory() {
         var slots = batterySlots();
-        return slots == null ? new ItemStackHandler(0) : slots;
+        return slots == null ? GTItemHandlers.empty() : slots;
     }
 
     @Nullable
@@ -670,7 +667,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         var slots = batterySlots();
         return slots == null ? null : slots.capability(side);
     }

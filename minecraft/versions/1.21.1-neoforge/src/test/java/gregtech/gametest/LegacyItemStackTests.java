@@ -3,6 +3,7 @@ package gregtech.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.registry.GTSafes;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
@@ -14,7 +15,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
@@ -63,7 +63,7 @@ public final class LegacyItemStackTests {
                 ]}
                 """);
         var original = payload.copy();
-        var inventory = new ItemStackHandler(1);
+        var inventory = new GTItemStackHandler(1);
         HandlerNbt.load(inventory, payload, helper.getLevel().registryAccess());
         helper.assertTrue(
                 inventory.getSlots() == 6

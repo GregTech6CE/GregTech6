@@ -26,6 +26,9 @@ import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.machine.AdjacentEnergyControl;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -69,15 +72,9 @@ import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 import org.jetbrains.annotations.NotNull;
@@ -114,7 +111,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     private final MachineAutoIO autoIO;
     private final BasicMachineIOPorts ioPorts = new BasicMachineIOPorts(this);
-    private final ItemStackHandler autocraftingProgram = new ItemStackHandler(1) {
+    private final GTItemStackHandler autocraftingProgram = new GTItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return AutocraftingRecipes.isProgram(stack);
@@ -689,12 +686,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     // Tools and automatic transfer
 
     /** Deduct only deliveries confirmed by the shared transfer engine. */
-    protected final void pushOutputItems(IItemHandler target, Direction side) {
+    protected final void pushOutputItems(GTItemHandler target, Direction side) {
         autoIO.pushOutputItems(target, side);
     }
 
     /** A changed source/target must not make an already extracted item disappear. */
-    protected void returnOrDrop(ItemStack leftover, IItemHandler origin) {
+    protected void returnOrDrop(ItemStack leftover, GTItemHandler origin) {
         autoIO.returnOrDrop(leftover, origin);
     }
 
@@ -812,7 +809,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     // Inventory and fluid access
 
-    public IItemHandler autocraftingProgram() { return autocraftingProgram; }
+    public GTItemHandler autocraftingProgram() { return autocraftingProgram; }
     final MachineInventory inventoryStorage() { return inventory; }
     private MachineItemHandler itemHandler() { return inventory == null ? null : inventory.items(); }
     private FluidTankGT[] tanksInput() { return inventory == null ? null : inventory.tanksInput(); }
@@ -837,11 +834,11 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public IItemHandler componentItems(Direction side) {
+    public GTItemHandler componentItems(Direction side) {
         return ioPorts.componentItems();
     }
 
-    public IItemHandlerModifiable inventory() { return inventory == null ? null : inventory.items(); }
+    public GTItemHandlerModifiable inventory() { return inventory == null ? null : inventory.items(); }
 
     /** Normal handler changes and GUI live-stack merges both invalidate the inventory work state. */
     public void inventoryChanged() {
@@ -858,7 +855,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     public int outputSlots() { return recipeMap != null ? recipeMap.itemOutputSlots : 0; }
 
     /** Output slots in this view start at {@link #visibleInputSlots()}. */
-    public IItemHandler itemView() { return ioPorts.itemView(); }
+    public GTItemHandler itemView() { return ioPorts.itemView(); }
 
     @Override
     public void dropContents() {
@@ -1020,7 +1017,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     // Sided capabilities
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return inventory != null ? ioPorts.itemCapability(side, faceConfig) : null;
     }
 

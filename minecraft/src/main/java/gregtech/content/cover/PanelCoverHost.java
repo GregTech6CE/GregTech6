@@ -1,15 +1,14 @@
 package gregtech.content.cover;
 
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Small host boundary: storage and machine capabilities are independent of cover behavior. */
@@ -26,9 +25,9 @@ public interface PanelCoverHost {
         return false;
     }
     default boolean componentTicks() { return true; }
-    default IItemHandler componentItems(Direction side) {
+    default GTItemHandler componentItems(Direction side) {
         var owner = coverOwner();
-        if (owner instanceof IItemHandler handler) return handler;
+        if (owner instanceof GTItemHandler handler) return handler;
         if (owner.getLevel() == null) return null;
         return gregtech.engine.capability.BlockCapabilities.itemHandler(owner, null);
     }

@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.engine.capability.AdjacentCapabilityCache;
+import gregtech.engine.inventory.GTItemHandler;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,11 +13,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Face auto-I/O and the item/fluid transfer helpers used by a basic machine. */
@@ -33,7 +32,7 @@ public final class MachineAutoIO {
     }
 
     private final Host host;
-    private final AdjacentCapabilityCache<IItemHandler> adjacentItems;
+    private final AdjacentCapabilityCache<GTItemHandler> adjacentItems;
     private final AdjacentCapabilityCache<IFluidHandler> adjacentFluids;
 
     public MachineAutoIO(Host host) {
@@ -54,7 +53,7 @@ public final class MachineAutoIO {
         if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
 
         if (be == null) return;
-        IItemHandler source = adjacentItems.get(be, absolute.getOpposite());
+        GTItemHandler source = adjacentItems.get(be, absolute.getOpposite());
         if (source == null) return;
         int inputCount = inventory.items().inputCount();
         if (inputCount <= 0 && inventory.potionInput() == null) return;
@@ -98,7 +97,7 @@ public final class MachineAutoIO {
         BlockEntity be = level.getBlockEntity(adj);
 
         if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(host.autoIOOwner().getBlockPos())) return;
-        IItemHandler target = be != null ? adjacentItems.get(be, absolute.getOpposite()) : null;
+        GTItemHandler target = be != null ? adjacentItems.get(be, absolute.getOpposite()) : null;
 
 
         int firstOutputSlot = inventory.items().inputCount();
@@ -193,7 +192,7 @@ public final class MachineAutoIO {
     }
 
     /** Deduct only deliveries confirmed by the shared transfer engine. */
-    public void pushOutputItems(IItemHandler target, Direction side) {
+    public void pushOutputItems(GTItemHandler target, Direction side) {
         MachineInventory inventory = host.autoIOInventory();
         if (inventory == null) return;
         for (int slot = inventory.items().inputCount(); slot < inventory.items().getSlots(); slot++) {
@@ -206,7 +205,7 @@ public final class MachineAutoIO {
     }
 
     /** A changed source/target must not make an already extracted item disappear. */
-    public void returnOrDrop(ItemStack leftover, IItemHandler origin) {
+    public void returnOrDrop(ItemStack leftover, GTItemHandler origin) {
         if (leftover.isEmpty()) return;
         var returned = gregtech.content.transport.ItemPipeTransferAdapter.transfer(
                 leftover.copy(), () -> origin);

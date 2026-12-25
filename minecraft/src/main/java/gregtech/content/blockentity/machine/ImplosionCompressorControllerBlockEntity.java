@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.*;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
@@ -8,10 +9,8 @@ import net.minecraft.core.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 import java.util.*;
@@ -87,7 +86,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
         super.setRemoved();
     }
     @Override public IFluidHandler portFluids(MultiblockLayout.Role role) { return null; }
-    @Override public IItemHandler portItems(MultiblockLayout.Role role) {
+    @Override public GTItemHandler portItems(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ITEM_IO ? gregtech.engine.capability.BlockCapabilities.itemHandler(this, null) : null;
     }
     @Override public boolean isEnergyAcceptingFrom(EnergyType type,Direction side,boolean theoretical) { return false; }

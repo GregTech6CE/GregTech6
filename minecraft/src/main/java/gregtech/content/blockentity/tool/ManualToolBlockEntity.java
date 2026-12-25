@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.content.blockentity.GTBlockEntity;
@@ -18,10 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 import javax.annotation.Nullable;
@@ -59,7 +58,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     private final Kind kind;
     private ItemStack work = ItemStack.EMPTY;
     private int progress;
-    private final IItemHandler automation = new AutomationHandler();
+    private final GTItemHandler automation = new AutomationHandler();
     public int workProgress() { return progress; }
     public java.util.List<ItemStack> outputSnapshot() { return outputs.stream().map(ItemStack::copy).toList(); }
 
@@ -68,7 +67,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
      * Automation may only fill the input and drain the outputs; the manual path keeps its own
      * stack-sized insertion.
      */
-    private final class AutomationHandler implements IItemHandler {
+    private final class AutomationHandler implements GTItemHandler {
         @Override
         public int getSlots() {
             return 1 + outputs.size();
@@ -129,7 +128,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return kind == Kind.SIFTING ? automation : null;
     }
 

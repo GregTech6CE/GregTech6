@@ -9,6 +9,7 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.tracking.*;
 import net.minecraft.core.BlockPos;
@@ -17,11 +18,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Active transfers use the same per-cell filters as passive capabilities, without caching neighbors. */
@@ -149,7 +148,7 @@ public final class StructureOutputs {
         return accepted;
     }
 
-    public static int items(TrackedMultiblock machine, StructureOutput output, IItemHandler source, int firstSlot) {
+    public static int items(TrackedMultiblock machine, StructureOutput output, GTItemHandler source, int firstSlot) {
         if (output.channel() != PortChannel.ITEM_OUTPUT) throw new IllegalArgumentException("Not an item outlet");
         Outlet outlet = resolve(machine, output);
         if (outlet == null) return 0;

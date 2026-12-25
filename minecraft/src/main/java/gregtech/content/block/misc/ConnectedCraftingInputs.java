@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,12 +11,10 @@ import net.minecraft.world.level.Level;
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import java.util.ArrayList;
 import java.util.List;
@@ -24,16 +23,16 @@ import java.util.function.Consumer;
 
 /** A single craft's reservations; previewing never consumes a neighbouring inventory or tank. */
 final class ConnectedCraftingInputs {
-    private record Items(IItemHandler handler, int slot, ItemStack stack) {}
+    private record Items(GTItemHandler handler, int slot, ItemStack stack) {}
     private record Fluid(IFluidHandler handler, FluidStack stack) {}
-    private final List<IItemHandler> inventories = new ArrayList<>();
+    private final List<GTItemHandler> inventories = new ArrayList<>();
     private final List<IFluidHandler> tanks = new ArrayList<>();
     private static final int MAX_REFUND_TYPES = 9; // One fluid identity per crafting-grid cell.
     private final List<FluidStack> refundTypes = new ArrayList<>();
     private final List<Items> items = new ArrayList<>();
     private final List<Fluid> fluids = new ArrayList<>();
 
-    ConnectedCraftingInputs(List<? extends IItemHandler> inventories, List<? extends IFluidHandler> tanks) {
+    ConnectedCraftingInputs(List<? extends GTItemHandler> inventories, List<? extends IFluidHandler> tanks) {
         this.inventories.addAll(inventories);
         this.tanks.addAll(tanks);
     }
@@ -172,7 +171,7 @@ final class ConnectedCraftingInputs {
         }
     }
 
-    private static int extract(IItemHandler handler, int slot, ItemStack wanted, int missing, List<Items> takenItems) {
+    private static int extract(GTItemHandler handler, int slot, ItemStack wanted, int missing, List<Items> takenItems) {
         if (slot >= handler.getSlots()) return missing;
         var taken = handler.extractItem(slot, missing, false);
         if (taken.isEmpty()) return missing;

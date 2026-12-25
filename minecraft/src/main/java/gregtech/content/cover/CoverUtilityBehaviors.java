@@ -23,15 +23,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Native interactions and utility cover behavior derived from GT6's cover classes.
@@ -173,7 +172,7 @@ public final class CoverUtilityBehaviors {
      * @return whether any item moved, not whether an attempt was made
      */
     public static boolean tickRetriever(Level level, BlockPos machinePos, Direction side,
-                                        IItemHandler target, ItemStack filter, boolean blacklist,
+                                        GTItemHandler target, ItemStack filter, boolean blacklist,
                                         long tickCounter, boolean pending) {
         if (target == null || level == null) return false;
         if (!retrieverDue(tickCounter, pending)) return false;
@@ -181,7 +180,7 @@ public final class CoverUtilityBehaviors {
         if (!level.hasChunkAt(front)) return false;
         BlockEntity be = level.getBlockEntity(front);
         if (be == null) return false;
-        IItemHandler source = BlockCapabilities.itemHandler(be, side.getOpposite());
+        GTItemHandler source = BlockCapabilities.itemHandler(be, side.getOpposite());
         if (source == null) return false;
 
         boolean present = !filter.isEmpty();
@@ -220,7 +219,7 @@ public final class CoverUtilityBehaviors {
     }
 
     /** Insert into every slot of a handler in turn; returns whatever did not fit. */
-    private static ItemStack insert(IItemHandler handler, ItemStack stack, boolean simulate) {
+    private static ItemStack insert(GTItemHandler handler, ItemStack stack, boolean simulate) {
         ItemStack remaining = stack;
         for (int slot = 0; slot < handler.getSlots() && !remaining.isEmpty(); slot++) {
             remaining = handler.insertItem(slot, remaining, simulate);

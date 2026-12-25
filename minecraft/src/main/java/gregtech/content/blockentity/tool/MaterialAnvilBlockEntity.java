@@ -6,6 +6,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.recipe.*;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
@@ -22,13 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-//?}
 
 /**
  * Two workpieces, a 2-slot automated output buffer, 6-face directional I/O, and persisted GT6
@@ -82,7 +77,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         return extracted;
     }
 
-    private final IItemHandler unsidedHandler = new IItemHandler() {
+    private final GTItemHandler unsidedHandler = new GTItemHandler() {
         @Override
         public int getSlots() {
             return 4;
@@ -107,9 +102,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot >= 0 && slot < 2
-                    ? insertIntoWorkSlot(slot, stack, stack.getCount(), simulate)
-                    : stack.copy();
+            return slot >= 0 && slot < 2 ? insertIntoWorkSlot(slot, stack, stack.getCount(), simulate) : stack.copy();
         }
 
         @Override
@@ -118,7 +111,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         }
     };
 
-    private final IItemHandler bottomOutputHandler = new IItemHandler() {
+    private final GTItemHandler bottomOutputHandler = new GTItemHandler() {
         @Override
         public int getSlots() {
             return 2;
@@ -150,7 +143,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         }
     };
 
-    private final IItemHandler balancedInputHandler = new IItemHandler() {
+    private final GTItemHandler balancedInputHandler = new GTItemHandler() {
         @Override
         public int getSlots() {
             return 1;
@@ -193,16 +186,16 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         }
     };
 
-    private final Map<AnvilDomainRules.IoRole, IItemHandler> inputHandlers =
+    private final Map<AnvilDomainRules.IoRole, GTItemHandler> inputHandlers =
             new EnumMap<>(AnvilDomainRules.IoRole.class);
 
-    private IItemHandler handlerForRole(AnvilDomainRules.IoRole role) {
+    private GTItemHandler handlerForRole(AnvilDomainRules.IoRole role) {
         if (role == AnvilDomainRules.IoRole.BOTTOM_OUTPUT) return bottomOutputHandler;
         if (role == AnvilDomainRules.IoRole.BALANCED_INPUT) return balancedInputHandler;
         return inputHandlers.computeIfAbsent(role, InputSideHandler::new);
     }
 
-    private final class InputSideHandler implements IItemHandler {
+    private final class InputSideHandler implements GTItemHandler {
         private final AnvilDomainRules.IoRole role;
 
         InputSideHandler(AnvilDomainRules.IoRole role) {
@@ -247,7 +240,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         if (side == null) return unsidedHandler;
         Direction facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
         return handlerForRole(AnvilRules.ioRole(facing, side));
@@ -287,12 +280,12 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         if (!level.hasChunkAt(belowPos)) return;
         var belowBe = level.getBlockEntity(belowPos);
         if (belowBe == null || belowBe.isRemoved()) return;
-        IItemHandler target = BlockCapabilities.itemHandler(belowBe, Direction.UP);
+        GTItemHandler target = BlockCapabilities.itemHandler(belowBe, Direction.UP);
         if (target == null) return;
         boolean moved = false;
         for (int i = 0; i < output.length; i++) {
             if (output[i].isEmpty()) continue;
-            ItemStack remainder = ItemHandlerHelper.insertItemStacked(target, output[i], false);
+            ItemStack remainder = GTItemHandlers.insertItemStacked(target, output[i], false);
             if (remainder.getCount() != output[i].getCount()) {
                 output[i] = remainder.isEmpty() ? ItemStack.EMPTY : remainder;
                 moved = true;
@@ -575,7 +568,8 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
 
     private void markUpdated() {
         super.setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && !level.isClientSide)
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     @Override
@@ -610,7 +604,10 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         super.loadData(tag, lookup);
         if (tag.contains("gt.durability"))
             durability = Math.max(
-                    0, Math.min(((MaterialAnvilBlock) getBlockState().getBlock()).durability(), tag.getLong("gt.durability")));
+                    0,
+                    Math.min(
+                            ((MaterialAnvilBlock) getBlockState().getBlock()).durability(),
+                            tag.getLong("gt.durability")));
         for (int i = 0; i < 2; i++) work[i] = NbtCompat.readItem(tag.getCompound("gt.work" + i), lookup);
         for (int i = 0; i < 2; i++)
             output[i] = tag.contains("gt.out" + i)

@@ -1,16 +1,18 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.engine.data.UsbDataPort;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.block.inventory.UsbSwitchBlock;
-import gregtech.engine.inventory.menu.DataSwitchMenu;
+import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.recipe.GTMaterialDataRecipes;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.data.UsbDataPort;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.inventory.menu.DataSwitchMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -23,13 +25,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /** GT6's 19000 USB switch (16 sticks) and 19001 HDD switch (one drive, 16 files). */
@@ -40,8 +35,8 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
 
     private final UsbSwitchBlock.Kind kind;
     private int mode;
-    private final ItemStackHandler items;
-    private final ItemStack[] covers = new ItemStack[]{
+    private final GTItemStackHandler items;
+    private final ItemStack[] covers = new ItemStack[] {
         ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
     };
     private final PanelCoverRuntime panels = new PanelCoverRuntime(this);
@@ -111,7 +106,7 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     public UsbSwitchBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.USB_SWITCH.get(), pos, state);
         this.kind = ((UsbSwitchBlock) state.getBlock()).kind();
-        this.items = new ItemStackHandler(kind == UsbSwitchBlock.Kind.USB ? USB_SLOTS : HDD_SLOTS) {
+        this.items = new GTItemStackHandler(kind == UsbSwitchBlock.Kind.USB ? USB_SLOTS : HDD_SLOTS) {
 
             @Override
             protected void onContentsChanged(int slot) {
@@ -132,14 +127,15 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public IItemHandler componentItems(Direction side) {
+    public GTItemHandler componentItems(Direction side) {
         return items;
     }
+
     public UsbSwitchBlock.Kind kind() {
         return kind;
     }
 
-    public ItemStackHandler items() {
+    public GTItemStackHandler items() {
         return items;
     }
 
@@ -154,22 +150,23 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
             mode = next;
             setChanged();
             sync();
-            if (level != null) for (Direction side : Direction.values()) {
-                BlockPos neighbor = worldPosition.relative(side);
-                if (level.hasChunkAt(neighbor)) level.neighborChanged(neighbor, getBlockState().getBlock(), worldPosition);
-            }
+            if (level != null)
+                for (Direction side : Direction.values()) {
+                    BlockPos neighbor = worldPosition.relative(side);
+                    if (level.hasChunkAt(neighbor))
+                        level.neighborChanged(neighbor, getBlockState().getBlock(), worldPosition);
+                }
         }
         return mode;
     }
 
     @Override
     @Nullable
-
     public CompoundTag readUsbData(Direction side, int requestedTier) {
         ItemStack medium = items.getStackInSlot(kind == UsbSwitchBlock.Kind.USB ? mode : 0);
         return kind == UsbSwitchBlock.Kind.USB
-        ? UsbDataMedia.readStick(medium, requestedTier)
-        : UsbDataMedia.readDrive(medium, mode, requestedTier);
+                ? UsbDataMedia.readStick(medium, requestedTier)
+                : UsbDataMedia.readDrive(medium, mode, requestedTier);
     }
 
     @Override
@@ -178,8 +175,8 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         int slot = kind == UsbSwitchBlock.Kind.USB ? mode : 0;
         ItemStack medium = items.getStackInSlot(slot).copy();
         boolean success = kind == UsbSwitchBlock.Kind.USB
-        ? UsbDataMedia.writeStick(medium, requestedTier, data)
-        : UsbDataMedia.writeDrive(medium, mode, requestedTier, data);
+                ? UsbDataMedia.writeStick(medium, requestedTier, data)
+                : UsbDataMedia.writeDrive(medium, mode, requestedTier, data);
         if (success) items.setStackInSlot(slot, medium);
         return success;
     }
@@ -210,8 +207,10 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
     @Override
     public boolean attachCover(Direction side, ItemStack stack) {
         PanelCover panel = PanelCover.of(stack);
-        if (!gregtech.content.cover.CoverItems.isCover(stack) || !covers[side.ordinal()].isEmpty() || !panels.canAttach(side,
-                stack) || !gregtech.content.cover.CoverAdmission.allowCover(this, side, stack)) return false;
+        if (!gregtech.content.cover.CoverItems.isCover(stack)
+                || !covers[side.ordinal()].isEmpty()
+                || !panels.canAttach(side, stack)
+                || !gregtech.content.cover.CoverAdmission.allowCover(this, side, stack)) return false;
         covers[side.ordinal()] = stack.copyWithCount(1);
         panels.attached(side);
         sync();
@@ -231,14 +230,15 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
 
     public void serverTick() {
         panels.beforeTick();
-        for (var side : Direction.values()) gregtech.content.cover.ComponentCoverRuntime.tick(this, side, level.getGameTime());
+        for (var side : Direction.values())
+            gregtech.content.cover.ComponentCoverRuntime.tick(this, side, level.getGameTime());
         panels.afterTick();
     }
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable(kind == UsbSwitchBlock.Kind.USB
-                ? "block.gt6ce.usb_switch" : "block.gt6ce.hdd_switch");
+        return Component.translatable(
+                kind == UsbSwitchBlock.Kind.USB ? "block.gt6ce.usb_switch" : "block.gt6ce.hdd_switch");
     }
 
     @Override
@@ -251,15 +251,18 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         if (level != null && !level.isClientSide)
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
+
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);
     }
+
     @Override
     @Nullable
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
+
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
@@ -267,9 +270,11 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         tag.put("gt_switch", gregtech.engine.stack.HandlerNbt.save(items, lookup));
         for (Direction side : Direction.values()) {
             ItemStack cover = covers[side.ordinal()];
-            if (!cover.isEmpty()) tag.put("gt_cover_" + side.ordinal(), gregtech.engine.stack.NbtCompat.saveItem(cover, lookup));
+            if (!cover.isEmpty())
+                tag.put("gt_cover_" + side.ordinal(), gregtech.engine.stack.NbtCompat.saveItem(cover, lookup));
         }
     }
+
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
@@ -279,12 +284,15 @@ public class UsbSwitchBlockEntity extends GTBlockEntity
         gregtech.engine.stack.HandlerNbt.load(items, inventory, lookup);
         for (Direction side : Direction.values()) {
             String key = "gt_cover_" + side.ordinal();
-            covers[side.ordinal()] = tag.contains(key) ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(key), lookup) : ItemStack.EMPTY;
+            covers[side.ordinal()] = tag.contains(key)
+                    ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(key), lookup)
+                    : ItemStack.EMPTY;
         }
         panels.loaded();
     }
+
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side == null ? items : gregtech.content.cover.ComponentCoverAccess.items(this, side, items);
     }
 }

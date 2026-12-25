@@ -2,6 +2,8 @@ package gregtech.engine.capability;
 
 import gregtech.engine.energy.EnergyAdapters;
 import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -12,11 +14,9 @@ import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Consumer-side block and entity capability lookup across Forge 1.20.1 and NeoForge 1.21.1. */
@@ -25,20 +25,25 @@ public final class BlockCapabilities {
 
 //? if >=1.21.1 {
     /*@Nullable
-    public static IItemHandler itemHandler(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+    public static GTItemHandler itemHandler(Level level, BlockPos pos, @Nullable Direction side) {
+        return ItemHandlerAdapters.fromNative(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side));
     }
 
     @Nullable
-    public static IItemHandler itemHandler(@Nullable BlockEntity entity, @Nullable Direction side) {
+    public static GTItemHandler itemHandler(@Nullable BlockEntity entity, @Nullable Direction side) {
         if (entity == null) return null;
         Level level = entity.getLevel();
-        return level == null ? null : level.getCapability(Capabilities.ItemHandler.BLOCK, entity.getBlockPos(), side);
+        return level == null
+                ? null
+                : ItemHandlerAdapters.fromNative(
+                        level.getCapability(Capabilities.ItemHandler.BLOCK, entity.getBlockPos(), side));
     }
 
     @Nullable
-    public static IItemHandler entityItemHandler(@Nullable Entity entity, @Nullable Direction side) {
-        return entity == null ? null : entity.getCapability(Capabilities.ItemHandler.ENTITY);
+    public static GTItemHandler entityItemHandler(@Nullable Entity entity, @Nullable Direction side) {
+        return entity == null
+                ? null
+                : ItemHandlerAdapters.fromNative(entity.getCapability(Capabilities.ItemHandler.ENTITY));
     }
 
     @Nullable
@@ -75,19 +80,28 @@ public final class BlockCapabilities {
     }
 *///?} else {
     @Nullable
-    public static IItemHandler itemHandler(Level level, BlockPos pos, @Nullable Direction side) {
+    public static GTItemHandler itemHandler(Level level, BlockPos pos, @Nullable Direction side) {
         BlockEntity entity = level.getBlockEntity(pos);
-        return entity == null ? null : entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+        return entity == null
+                ? null
+                : ItemHandlerAdapters.fromNative(
+                        entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
     }
 
     @Nullable
-    public static IItemHandler itemHandler(@Nullable BlockEntity entity, @Nullable Direction side) {
-        return entity == null ? null : entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+    public static GTItemHandler itemHandler(@Nullable BlockEntity entity, @Nullable Direction side) {
+        return entity == null
+                ? null
+                : ItemHandlerAdapters.fromNative(
+                        entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
     }
 
     @Nullable
-    public static IItemHandler entityItemHandler(@Nullable Entity entity, @Nullable Direction side) {
-        return entity == null ? null : entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+    public static GTItemHandler entityItemHandler(@Nullable Entity entity, @Nullable Direction side) {
+        return entity == null
+                ? null
+                : ItemHandlerAdapters.fromNative(
+                        entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
     }
 
     @Nullable

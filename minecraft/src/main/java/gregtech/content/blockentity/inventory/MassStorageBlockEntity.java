@@ -1,45 +1,42 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.api.machine.BlockFace;
-
+import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.item.behavior.BehaviorDuctTape;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.MassStorageMaterialForms;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
-
-import gregtech.content.item.behavior.BehaviorDuctTape;
-import gregtech.content.blockentity.GTBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Bulk item identity, long count and material fractions share one transaction path.
  * Tape packing, template reset, downward output and the original overflow allowance
  * retain their separate saved mode bits.
  */
-public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuctTape.Tapeable, gregtech.api.sensor.ProgressSensorSource, gregtech.api.sensor.WeightSensorSource {
+public class MassStorageBlockEntity extends GTBlockEntity
+        implements BehaviorDuctTape.Tapeable,
+                gregtech.api.sensor.ProgressSensorSource,
+                gregtech.api.sensor.WeightSensorSource {
     public static final long CAPACITY = gregtech.content.storage.OriginalStorageTooltipData.MASS_CAPACITY;
     private final gregtech.engine.inventory.BulkStorageState<ItemStack> storage =
-            new gregtech.engine.inventory.BulkStorageState<>(CAPACITY, StackCompat::sameItem, stack -> stack.copyWithCount(1));
+            new gregtech.engine.inventory.BulkStorageState<>(
+                    CAPACITY, StackCompat::sameItem, stack -> stack.copyWithCount(1));
     private int mode;
     private boolean inventoryChanged = true;
     /** Material below one stored template item; persisted so nugget insertion never loses matter. */
@@ -49,8 +46,8 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         this(gregtech.content.registry.GTBlockEntities.MASS_STORAGE.get(), pos, state);
     }
 
-    protected MassStorageBlockEntity(BlockEntityType<? extends MassStorageBlockEntity> type,
-                                     BlockPos pos, BlockState state) {
+    protected MassStorageBlockEntity(
+            BlockEntityType<? extends MassStorageBlockEntity> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         storage.setCapacity(baseCapacity());
     }
@@ -64,15 +61,22 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         return storage.count();
     }
 
-    @Override public long progressValue(BlockFace side) { return stored(); }
-    @Override public long progressMaximum(BlockFace side) { return baseCapacity(); }
+    @Override
+    public long progressValue(BlockFace side) {
+        return stored();
+    }
 
-    @Override public double weightKilograms(BlockFace side) {
+    @Override
+    public long progressMaximum(BlockFace side) {
+        return baseCapacity();
+    }
+
+    @Override
+    public double weightKilograms(BlockFace side) {
         // Original weightometer reads the full storage slot even while taped shut.
         // Partial material units are not an inventory stack in the original either.
         var item = template();
-        return item.isEmpty() ? 0 : gregtech.engine.sensor.PhysicalItemMass.kilograms(
-                item.copyWithCount(1)) * stored();
+        return item.isEmpty() ? 0 : gregtech.engine.sensor.PhysicalItemMass.kilograms(item.copyWithCount(1)) * stored();
     }
 
     public long partialUnits() {
@@ -100,7 +104,9 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     }
 
     public long baseCapacity() {
-        return getBlockState().getBlock() instanceof gregtech.content.block.inventory.MassStorageBlock block ? block.capacity() : CAPACITY;
+        return getBlockState().getBlock() instanceof gregtech.content.block.inventory.MassStorageBlock block
+                ? block.capacity()
+                : CAPACITY;
     }
 
     public long maximumItems() {
@@ -134,9 +140,18 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
 
     /** GT6 {@code TOOL_ducttape}: one tape use per item, with a minimum cost of 100. */
     @Override
-    public long onTape(Level level, BlockPos pos, Direction side, @Nullable Player player,
-                       ItemStack tape, long uses, long quality, boolean sneaking,
-                       float hitX, float hitY, float hitZ) {
+    public long onTape(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack tape,
+            long uses,
+            long quality,
+            boolean sneaking,
+            float hitX,
+            float hitY,
+            float hitZ) {
         if (level.isClientSide || isPacked() || template().isEmpty() || stored() > uses) return 0;
         mode |= 8;
         markUpdated();
@@ -164,7 +179,8 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     private boolean matches(ItemStack stack) {
         if (stack.isEmpty()) return false;
         ItemStack key = template();
-        return key.isEmpty() || StackCompat.sameItem(key, stack)
+        return key.isEmpty()
+                || StackCompat.sameItem(key, stack)
                 || MassStorageMaterialForms.compatibleUnits(key, stack) > 0;
     }
 
@@ -236,12 +252,13 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     private void markUpdated() {
         inventoryChanged = true;
         setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && !level.isClientSide)
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     // ── Item capability ──────────────────────────────────────────────────────
 
-    private final IItemHandler handler = new IItemHandler() {
+    private final GTItemHandler handler = new GTItemHandler() {
         @Override
         public int getSlots() {
             return 1;
@@ -287,7 +304,7 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         }
     };
 
-    private final IItemHandler bottomHandler = new IItemHandler() {
+    private final GTItemHandler bottomHandler = new GTItemHandler() {
         public int getSlots() {
             return handler.getSlots();
         }
@@ -320,7 +337,7 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         if (!autoOutput() && (!emitsOverflow() || stored() <= baseCapacity())) return;
         BlockPos below = worldPosition.below();
         if (!level.hasChunkAt(below)) return;
-        IItemHandler target = gregtech.engine.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
+        GTItemHandler target = gregtech.engine.capability.BlockCapabilities.itemHandler(level, below, Direction.UP);
         if (target == null) {
             ejectIntoSpaceBelow(below);
             return;
@@ -329,11 +346,11 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
             int amount = (int) Math.min(64, autoOutput() ? stored() : stored() - baseCapacity());
             ItemStack offered = extract(amount, true);
             if (offered.isEmpty()) return;
-            ItemStack rest = gregtech.engine.inventory.ItemHandlerCompat.insertItem(target, offered.copy(), true);
+            ItemStack rest = GTItemHandlers.insertItem(target, offered.copy(), true);
             int accepted = offered.getCount() - rest.getCount();
             if (accepted <= 0) return;
             ItemStack removed = extract(accepted, false);
-            ItemStack returned = gregtech.engine.inventory.ItemHandlerCompat.insertItem(target, removed, false);
+            ItemStack returned = GTItemHandlers.insertItem(target, removed, false);
             if (!returned.isEmpty()) insert(returned, false);
             if (returned.getCount() >= accepted || autoOutput()) return;
         } while (stored() > baseCapacity());
@@ -356,7 +373,7 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side == Direction.DOWN ? bottomHandler : handler;
     }
 
@@ -380,7 +397,9 @@ public class MassStorageBlockEntity extends GTBlockEntity implements BehaviorDuc
         // BulkStorageState's automatic reset only sees whole items. Keep reset
         // under this class's control so it cannot erase fractional contents.
         storage.setResetWhenEmpty(false);
-        ItemStack key = tag.contains("gt.template") ? NbtCompat.readItem(tag.getCompound("gt.template"), lookup) : ItemStack.EMPTY;
+        ItemStack key = tag.contains("gt.template")
+                ? NbtCompat.readItem(tag.getCompound("gt.template"), lookup)
+                : ItemStack.EMPTY;
         storage.restore(key.isEmpty() ? null : key, tag.getLong("gt.stored"));
         partialUnits = key.isEmpty() ? 0 : Math.max(0, tag.getLong("gt.partial_units"));
         clearFilterIfEmpty();

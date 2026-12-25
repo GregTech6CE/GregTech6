@@ -1,5 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
@@ -19,13 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 import javax.annotation.Nullable;
@@ -37,7 +35,7 @@ import javax.annotation.Nullable;
  */
 public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
-    private final ItemStackHandler inventory = new ItemStackHandler(9) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(9) {
 
         @Override
         protected void onContentsChanged(int slot) {
@@ -91,7 +89,7 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
 
     // ── automation: insert only; fluids are voided straight into the dump ─
 
-    private final IItemHandler insertOnly = new IItemHandler() {
+    private final GTItemHandler insertOnly = new GTItemHandler() {
 
         @Override
         public int getSlots() {
@@ -167,7 +165,7 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
     };
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return insertOnly;
     }
 

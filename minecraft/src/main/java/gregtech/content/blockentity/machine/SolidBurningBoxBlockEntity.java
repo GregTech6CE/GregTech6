@@ -1,20 +1,23 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.engine.energy.EnergyTransfer;
-import gregtech.engine.machine.FurnaceFuelHelper;
-import gregtech.engine.machine.MachineSpec;
-import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.GTToolType;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.block.machine.SolidBurningBoxBlock;
-import gregtech.util.GTEntityHelper;
-import gregtech.util.GTPlacementCode;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.machine.FurnaceFuelHelper;
+import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.util.GTEntityHelper;
+import gregtech.util.GTPlacementCode;
+import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,40 +33,51 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
 
 /**
  * Solid-fuel burning box (GT6 {@code MultiTileEntityGeneratorSolid}).
  * Emits HU from the top face; fuel and ashes use front-face click inventory (no GUI).
  */
-public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,gregtech.engine.tool.PoweredToolTarget {
+public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
+        implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,
+                gregtech.engine.tool.PoweredToolTarget {
     public static final int SLOT_LIMIT = 64;
     private static final int FUEL_SLOT = 0;
     private static final int ASH_SLOT = 1;
 
-    private final IItemHandler automation = new IItemHandler() {
-        @Override public int getSlots() { return 2; }
-        @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
-        @Override public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
-        @Override public boolean isItemValid(int slot, ItemStack stack) {
+    private final GTItemHandler automation = new GTItemHandler() {
+        @Override
+        public int getSlots() {
+            return 2;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return inventory.getStackInSlot(slot);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return inventory.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
             return slot == FUEL_SLOT && gregtech.engine.machine.FurnaceFuelValue.getBurnValue(stack) > 0;
         }
-        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return isItemValid(slot, stack) ? inventory.insertItem(slot, stack, simulate) : stack;
         }
-        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return slot == ASH_SLOT ? inventory.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
     };
+
     @Override
     public void setBlockState(BlockState state) {
         Direction oldFacing = getFrontFacing();
@@ -74,12 +88,13 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity imple
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side != getFrontFacing() ? automation : null;
     }
 
     private long energy;
     private boolean burning;
+
     @Nullable
     private ItemStack pendingAsh;
 
@@ -104,11 +119,14 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity imple
             return;
         }
         be.beginMachineChanges();
-        try { be.tickServer(); }
-        finally { be.endMachineChanges(); }
+        try {
+            be.tickServer();
+        } finally {
+            be.endMachineChanges();
+        }
     }
 
-private void tickServer() {
+    private void tickServer() {
         long oldEnergy = energy;
         boolean wasBurning = burning;
         long rate = spec.outputRate();
@@ -223,12 +241,14 @@ private void tickServer() {
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
             if (!stack.isEmpty()) {
-                gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+                gregtech.util.GTItemDrops.dropItemStack(
+                        level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
                 inventory.setStackInSlot(slot, ItemStack.EMPTY);
             }
         }
         if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
+            gregtech.util.GTItemDrops.dropItemStack(
+                    level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
             pendingAsh = null;
         }
     }
@@ -249,8 +269,13 @@ private void tickServer() {
             }
             if (target != getFrontFacing()) {
                 level.setBlock(worldPosition, getBlockState().setValue(GTFacingMachineBlock.FACING, target), 3);
-                level.playSound(null, worldPosition, gregtech.content.registry.GTSounds.WRENCH.get(),
-                        net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(
+                        null,
+                        worldPosition,
+                        gregtech.content.registry.GTSounds.WRENCH.get(),
+                        net.minecraft.sounds.SoundSource.BLOCKS,
+                        1.0F,
+                        1.0F);
                 GTToolHelper.damageForToolClickReturn(held, 10000L, player);
             }
             return InteractionResult.CONSUME;
@@ -294,7 +319,7 @@ private void tickServer() {
             return extractFromFront(player, hand);
         }
         if (held.is(Items.FLINT_AND_STEEL)) {
-            if (usePoweredIgniter(hit.getDirection(),Long.MAX_VALUE,0)) {
+            if (usePoweredIgniter(hit.getDirection(), Long.MAX_VALUE, 0)) {
                 if (!player.isCreative()) {
                     gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
                 }
@@ -307,7 +332,7 @@ private void tickServer() {
         }
         ItemStack fuel = inventory.getStackInSlot(FUEL_SLOT);
         if (fuel.isEmpty()) {
-            ItemStack inserted = ItemHandlerHelper.insertItem(inventory, held.copy(), false);
+            ItemStack inserted = GTItemHandlers.insertItem(inventory, held.copy(), false);
             if (inserted.getCount() < held.getCount()) {
                 if (!player.isCreative()) {
                     held.setCount(inserted.getCount());
@@ -444,13 +469,29 @@ private void tickServer() {
         return 0;
     }
 
-    @Override public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-        if (level==null || level.isClientSide || budget<=0 || !(!burning && !inventory.getStackInSlot(FUEL_SLOT).isEmpty() && isFrontAir())) return false;
-        burning=true;
-        setChanged(); return true;
+    @Override
+    public boolean usePoweredIgniter(net.minecraft.core.Direction side, long budget, int quality) {
+        if (level == null
+                || level.isClientSide
+                || budget <= 0
+                || !(!burning && !inventory.getStackInSlot(FUEL_SLOT).isEmpty() && isFrontAir())) return false;
+        burning = true;
+        setChanged();
+        return true;
     }
-    @Override public long onIgnite(Level world,BlockPos pos,Direction side,@Nullable Player player,ItemStack igniter,boolean sneaking,float hx,float hy,float hz){
-        if (side!=getFrontFacing())return 0;
-        return usePoweredIgniter(side,Long.MAX_VALUE,0)?10000L:0L;
+
+    @Override
+    public long onIgnite(
+            Level world,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack igniter,
+            boolean sneaking,
+            float hx,
+            float hy,
+            float hz) {
+        if (side != getFrontFacing()) return 0;
+        return usePoweredIgniter(side, Long.MAX_VALUE, 0) ? 10000L : 0L;
     }
 }

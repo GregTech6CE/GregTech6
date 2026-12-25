@@ -6,6 +6,9 @@ import gregtech.api.machine.*;
 import gregtech.engine.machine.*;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.inventory.ItemHandlerCompat;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.RecipeInputs;
@@ -32,15 +35,9 @@ import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 import javax.annotation.Nullable;
@@ -66,7 +63,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     protected long energy;
     protected boolean burning;
     protected int cooldown;
-    protected ItemStackHandler inventory;
+    protected GTItemStackHandler inventory;
     protected FluidTankGT fuelTank;
     @Nullable protected ItemStack pendingAsh;
     public long remainingFuelEnergy() { return energy; }
@@ -74,7 +71,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     public ItemStack fuelForInspection() { return inventory.getSlots() > 0 ? inventory.getStackInSlot(0).copy() : ItemStack.EMPTY; }
     public ItemStack ashForInspection() { return inventory.getSlots() > 1 ? inventory.getStackInSlot(1).copy() : ItemStack.EMPTY; }
     public ItemStack pendingAshForInspection() { return pendingAsh == null ? ItemStack.EMPTY : pendingAsh.copy(); }
-    private final IItemHandler automation = new IItemHandler() {
+    private final GTItemHandler automation = new GTItemHandler() {
         public int getSlots() { return inventory == null ? 0 : inventory.getSlots(); }
         public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
         public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
@@ -107,14 +104,14 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     private void initInventoryAndTank() {
         switch (fuelType) {
             case FLUIDIZED_BED -> {
-                inventory = new ItemStackHandler(2) {
+                inventory = new GTItemStackHandler(2) {
                     @Override protected void onContentsChanged(int slot) { setChanged(); }
                 };
                 inventory.setStackInSlot(0, ItemStack.EMPTY); // fuel dust
                 inventory.setStackInSlot(1, ItemStack.EMPTY); // ash
             }
-            case LIQUID, GAS -> inventory = new ItemStackHandler(0);
-            case SOLID -> inventory = new ItemStackHandler(0);
+            case LIQUID, GAS -> inventory = new GTItemStackHandler(0);
+            case SOLID -> inventory = new GTItemStackHandler(0);
         }
         if (fuelType == BurningBoxFuelType.LIQUID || fuelType == BurningBoxFuelType.GAS || fuelType == BurningBoxFuelType.FLUIDIZED_BED) {
             fuelTank = new FluidTankGT(fuelType == BurningBoxFuelType.FLUIDIZED_BED
@@ -306,13 +303,13 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             if (inventory != null && inventory.getSlots() > 1) {
                 ItemStack ash = inventory.getStackInSlot(1);
                 if (!ash.isEmpty()) {
-                    ItemHandlerHelper.giveItemToPlayer(player, inventory.extractItem(1, ash.getCount(), false));
+                    ItemHandlerCompat.giveItemToPlayer(player, inventory.extractItem(1, ash.getCount(), false));
                     return InteractionResult.CONSUME;
                 }
                 if (!burning && inventory.getSlots() > 0) {
                     ItemStack fuel = inventory.getStackInSlot(0);
                     if (!fuel.isEmpty()) {
-                        ItemHandlerHelper.giveItemToPlayer(player, inventory.extractItem(0, fuel.getCount(), false));
+                        ItemHandlerCompat.giveItemToPlayer(player, inventory.extractItem(0, fuel.getCount(), false));
                         return InteractionResult.CONSUME;
                     }
                 }
@@ -423,7 +420,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return inventory != null && side != getFrontFacing() ? automation : null;
     }
 

@@ -1,12 +1,17 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.engine.machine.HopperSpec;
-import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
+import static net.minecraft.world.level.block.DirectionalBlock.FACING;
+
 import gregtech.content.block.machine.HopperBlock;
 import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.inventory.menu.HopperContainerMenu;
+import gregtech.engine.machine.HopperSpec;
+import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,20 +40,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemHandlerHelper;
-//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-
-import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
 /**
  * GT6 hopper block entity ({@code MultiTileEntityHopper}).
@@ -57,7 +50,7 @@ import static net.minecraft.world.level.block.DirectionalBlock.FACING;
  * Screwdriver adjusts emission count (mMode 0-64). Monkey wrench toggles exact/divisible mode.
  */
 public class HopperBlockEntity extends GTBlockEntity
-        implements IItemHandler, IItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
+        implements GTItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_EXACT = "gt.exact";
     private static final String NBT_CHECK = "gt.check";
@@ -89,8 +82,13 @@ public class HopperBlockEntity extends GTBlockEntity
         throw new IllegalStateException("HopperBlockEntity on non-hopper block");
     }
 
-    public HopperSpec spec() { return spec; }
-    private int invsize() { return inventory.size(); }
+    public HopperSpec spec() {
+        return spec;
+    }
+
+    private int invsize() {
+        return inventory.size();
+    }
 
     public Direction getFacing() {
         BlockState state = getBlockState();
@@ -115,7 +113,7 @@ public class HopperBlockEntity extends GTBlockEntity
             Direction facing = getFacing();
             // Phase 1: Output — push items out the facing side (skip UP, skip rail-without-cart)
             if (facing != Direction.UP && !invEmpty()) {
-                IItemHandler target = findOutputTarget(facing);
+                GTItemHandler target = findOutputTarget(facing);
                 if (target != null) {
                     while (tMovedItems + (mMode <= 0 ? 1 : mMode) <= 64) {
                         mLock = true;
@@ -137,7 +135,7 @@ public class HopperBlockEntity extends GTBlockEntity
             }
 
             // Phase 2: Input — pull items from above (rail → minecart, or block entity, or world suction)
-            IItemHandler source = findInputSource();
+            GTItemHandler source = findInputSource();
             if (source != null) {
                 tMovedItems += moveFrom(source);
             } else if (canSuckWorldItems()) {
@@ -155,7 +153,8 @@ public class HopperBlockEntity extends GTBlockEntity
                         if (!slotHas(j)) continue;
                         int maxSize = Math.min(stackLimit, inventory.get(j).getMaxStackSize());
                         if (slotHas(i)) {
-                            if (inventory.get(i).getCount() < maxSize && StackCompat.sameItem(inventory.get(i), inventory.get(j))) {
+                            if (inventory.get(i).getCount() < maxSize
+                                    && StackCompat.sameItem(inventory.get(i), inventory.get(j))) {
                                 tMovedItems += moveInternal(j, i);
                                 if (inventory.get(i).getCount() >= maxSize) break;
                             }
@@ -173,7 +172,10 @@ public class HopperBlockEntity extends GTBlockEntity
             }
         }
         // Retain work notifications until the cooldown/redstone gate permits processing.
-        if (processed) { inventoryChanged = false; blockUpdated = false; }
+        if (processed) {
+            inventoryChanged = false;
+            blockUpdated = false;
+        }
         if (tMovedItems > 0) setChanged();
 
         // Suction: idle check every 20t, switch to every-tick active while items present
@@ -198,11 +200,12 @@ public class HopperBlockEntity extends GTBlockEntity
 
     /** Find output target: rail→minecart inventory, or block entity handler. */
     @Nullable
-    private IItemHandler findOutputTarget(Direction facing) {
+    private GTItemHandler findOutputTarget(Direction facing) {
         BlockPos targetPos = worldPosition.relative(facing);
         if (level.getBlockState(targetPos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(targetPos))) {
-                IItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
+                GTItemHandler h =
+                        gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, facing.getOpposite());
                 if (h != null) return h;
             }
             return null;
@@ -214,11 +217,11 @@ public class HopperBlockEntity extends GTBlockEntity
 
     /** Find input source above: rail→minecart, or block entity (including anvil bottom output). Returns null → use world suction. */
     @Nullable
-    private IItemHandler findInputSource() {
+    private GTItemHandler findInputSource() {
         BlockPos abovePos = worldPosition.above();
         if (level.getBlockState(abovePos).getBlock() instanceof BaseRailBlock) {
             for (AbstractMinecart cart : level.getEntitiesOfClass(AbstractMinecart.class, new AABB(abovePos))) {
-                IItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
+                GTItemHandler h = gregtech.engine.capability.BlockCapabilities.entityItemHandler(cart, Direction.DOWN);
                 if (h != null) return h;
             }
         }
@@ -257,7 +260,7 @@ public class HopperBlockEntity extends GTBlockEntity
      * relies on that: it stops the outer loop after one such transfer, so one pass emits one source
      * stack into one target stack instead of aggregating across slots.
      */
-    private int moveTo(IItemHandler target, int maxAmount, int minAmount) {
+    private int moveTo(GTItemHandler target, int maxAmount, int minAmount) {
         for (int slot = 0; slot < invsize(); slot++) {
             ItemStack stack = inventory.get(slot);
             if (stack.isEmpty() || stack.getCount() < minAmount) continue;
@@ -285,19 +288,20 @@ public class HopperBlockEntity extends GTBlockEntity
     }
 
     /** Pull items from a source handler into this hopper. */
-    private int moveFrom(IItemHandler source) {
+    private int moveFrom(GTItemHandler source) {
         int totalMoved = 0;
         for (int srcSlot = 0; srcSlot < source.getSlots(); srcSlot++) {
             ItemStack simExtract = source.extractItem(srcSlot, 64, true);
             if (simExtract.isEmpty()) continue;
 
-            ItemStack remainder = ItemHandlerHelper.insertItem(this, simExtract, true);
+            ItemStack remainder = GTItemHandlers.insertItem(this, simExtract, true);
             int acceptable = simExtract.getCount() - remainder.getCount();
             if (acceptable <= 0) continue;
 
             ItemStack extracted = source.extractItem(srcSlot, acceptable, false);
             if (!extracted.isEmpty()) {
-                int actuallyInserted = acceptable - ItemHandlerHelper.insertItem(this, extracted, false).getCount();
+                int actuallyInserted = acceptable
+                        - GTItemHandlers.insertItem(this, extracted, false).getCount();
                 totalMoved += actuallyInserted;
                 if (actuallyInserted < acceptable) {
                     // Return excess to source
@@ -347,8 +351,12 @@ public class HopperBlockEntity extends GTBlockEntity
     private boolean suckWorldItems() {
         if (level == null || !canSuckWorldItems()) return false;
         AABB area = new AABB(
-                worldPosition.getX(), worldPosition.getY() + 1.0, worldPosition.getZ(),
-                worldPosition.getX() + 1.0, worldPosition.getY() + 2.0, worldPosition.getZ() + 1.0);
+                worldPosition.getX(),
+                worldPosition.getY() + 1.0,
+                worldPosition.getZ(),
+                worldPosition.getX() + 1.0,
+                worldPosition.getY() + 2.0,
+                worldPosition.getZ() + 1.0);
         for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, area)) {
             if (entity.isRemoved()) continue;
             ItemStack stack = entity.getItem();
@@ -408,10 +416,12 @@ public class HopperBlockEntity extends GTBlockEntity
         return 0;
     }
 
-    // ── IItemHandler (slot permissions mirror GT6 ISidedInventory) ─────────
+    // ── GTItemHandler (slot permissions mirror GT6 ISidedInventory) ────────
 
     @Override
-    public int getSlots() { return invsize(); }
+    public int getSlots() {
+        return invsize();
+    }
 
     @NotNull
     @Override
@@ -471,14 +481,18 @@ public class HopperBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public int getSlotLimit(int slot) { return getSlotLimitFor(slot); }
+    public int getSlotLimit(int slot) {
+        return getSlotLimitFor(slot);
+    }
 
     private int getSlotLimitFor(int slot) {
-        return gregtech.content.transport.HopperControlRules.slotLimit(mMode,false);
+        return gregtech.content.transport.HopperControlRules.slotLimit(mMode, false);
     }
 
     @Override
-    public boolean isItemValid(int slot, @NotNull ItemStack stack) { return true; }
+    public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+        return true;
+    }
 
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
@@ -489,22 +503,29 @@ public class HopperBlockEntity extends GTBlockEntity
         }
     }
 
-    // ── Side-aware IItemHandler wrapper ──────────────────────────────────
+    // ── Side-aware GTItemHandler wrapper ─────────────────────────────────
 
     /**
      * GT6 ISidedInventory mirror: extraction is blocked from the facing side
      * unless mLock is engaged (during output phase).
      */
-    private class SidedHandler implements IItemHandler {
+    private class SidedHandler implements GTItemHandler {
         private final Direction side;
 
-        SidedHandler(Direction side) { this.side = side; }
+        SidedHandler(Direction side) {
+            this.side = side;
+        }
 
-        @Override public int getSlots() { return invsize(); }
+        @Override
+        public int getSlots() {
+            return invsize();
+        }
 
         @NotNull
         @Override
-        public ItemStack getStackInSlot(int slot) { return HopperBlockEntity.this.getStackInSlot(slot); }
+        public ItemStack getStackInSlot(int slot) {
+            return HopperBlockEntity.this.getStackInSlot(slot);
+        }
 
         @NotNull
         @Override
@@ -522,18 +543,23 @@ public class HopperBlockEntity extends GTBlockEntity
             return HopperBlockEntity.this.extractItemInternal(slot, amount, simulate);
         }
 
-        @Override public int getSlotLimit(int slot) { return HopperBlockEntity.this.getSlotLimit(slot); }
+        @Override
+        public int getSlotLimit(int slot) {
+            return HopperBlockEntity.this.getSlotLimit(slot);
+        }
 
-        @Override public boolean isItemValid(int slot, @NotNull ItemStack stack) { return true; }
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return true;
+        }
     }
 
     // ── Capability ──────────────────────────────────────────────────────
 
-    private final java.util.Map<Direction, IItemHandler> sideCaps =
-            new java.util.EnumMap<>(Direction.class);
+    private final java.util.Map<Direction, GTItemHandler> sideCaps = new java.util.EnumMap<>(Direction.class);
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
     }
 
@@ -553,7 +579,9 @@ public class HopperBlockEntity extends GTBlockEntity
     // ── Wrench / tool interaction ───────────────────────────────────────
 
     public void cycleMode(boolean sneak) {
-        mMode=gregtech.content.transport.HopperControlRules.cycle(mMode,sneak,false);setChanged();syncToClient();
+        mMode = gregtech.content.transport.HopperControlRules.cycle(mMode, sneak, false);
+        setChanged();
+        syncToClient();
     }
 
     public void toggleExactMode() {
@@ -569,8 +597,13 @@ public class HopperBlockEntity extends GTBlockEntity
         syncToClient();
     }
 
-    public byte getMode() { return mMode; }
-    public boolean getExactMode() { return mExactMode; }
+    public byte getMode() {
+        return mMode;
+    }
+
+    public boolean getExactMode() {
+        return mExactMode;
+    }
 
     /** GT6: snow golem walking over collects a snowball into any free slot. */
     public void collectSnowball() {
@@ -639,8 +672,8 @@ public class HopperBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void handleDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt,
-            @Nullable HolderLookup.Provider lookup) {
+    protected void handleDataPacket(
+            Connection net, ClientboundBlockEntityDataPacket pkt, @Nullable HolderLookup.Provider lookup) {
         if (pkt.getTag() != null) readUpdateTag(pkt.getTag(), lookup);
     }
 
@@ -663,13 +696,17 @@ public class HopperBlockEntity extends GTBlockEntity
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInv, Player player) {
         return new HopperContainerMenu(GTMenuTypes.forSlotCount(invsize()), containerId, playerInv, this) {
-            @Override protected void inventorySlotChanged(int index) {
+            @Override
+            protected void inventorySlotChanged(int index) {
                 HopperBlockEntity.this.setChanged();
                 inventoryChanged = true;
             }
+
             @Override
             public boolean stillValid(Player viewer) {
-                return !isRemoved() && level != null && viewer.level() == level
+                return !isRemoved()
+                        && level != null
+                        && viewer.level() == level
                         && viewer.distanceToSqr(worldPosition.getCenter()) <= 64
                         && level.hasChunkAt(worldPosition)
                         && level.getBlockEntity(worldPosition) == HopperBlockEntity.this;

@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.LayoutStructures;
@@ -22,11 +23,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
@@ -85,7 +84,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
         var cell = outputCell(false);
         return cell == null ? null : place(cell.right(), cell.up(), cell.back(), cell.face());
     }
-    private IItemHandler itemsAt(BlockPos pos, Direction face) {
+    private GTItemHandler itemsAt(BlockPos pos, Direction face) {
         if (level == null || !level.hasChunkAt(pos)) return null;
         var be = level.getBlockEntity(pos);
         if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition)) return null;
@@ -364,15 +363,15 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity imple
         StructureTracking.onRemoved(this);
         super.setRemoved();
     }
-    private final Map<MultiblockLayout.Role,IItemHandler> itemPorts=new EnumMap<>(MultiblockLayout.Role.class);
+    private final Map<MultiblockLayout.Role,GTItemHandler> itemPorts=new EnumMap<>(MultiblockLayout.Role.class);
     private final Map<MultiblockLayout.Role,IFluidHandler> fluidPorts=new EnumMap<>(MultiblockLayout.Role.class);
-    @Override public IItemHandler portItems(MultiblockLayout.Role role) {
+    @Override public GTItemHandler portItems(MultiblockLayout.Role role) {
         if (role == null) return null;
         return !role.allows(gregtech.api.multiblock.PortChannel.ITEM_INPUT) && !role.allows(gregtech.api.multiblock.PortChannel.ITEM_OUTPUT)
                 ? null : itemPorts.computeIfAbsent(role,this::createItemPort);
     }
-    private IItemHandler createItemPort(MultiblockLayout.Role role) {
-        return new IItemHandler() {
+    private GTItemHandler createItemPort(MultiblockLayout.Role role) {
+        return new GTItemHandler() {
             public int getSlots() {return itemView().getSlots();}
             public ItemStack getStackInSlot(int slot) {return itemView().getStackInSlot(slot);}
             public ItemStack insertItem(int slot,ItemStack stack,boolean simulate) {return role.allows(gregtech.api.multiblock.PortChannel.ITEM_INPUT)&&slot>=0&&slot<visibleInputSlots()&&canInsertAutomatically(slot,stack)?itemView().insertItem(slot,stack,simulate):stack;}
