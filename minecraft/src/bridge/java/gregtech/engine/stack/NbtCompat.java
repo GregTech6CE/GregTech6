@@ -1,7 +1,10 @@
 package gregtech.engine.stack;
 
 import com.mojang.serialization.DynamicOps;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidTank;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -141,6 +144,67 @@ public final class NbtCompat {
         return result;
 *///?} else {
         return FluidStack.loadFluidStackFromNBT(tag);
+//?}
+    }
+
+    /** Saved form of a {@link FluidAmount} (byte/tag-compatible with loader {@code FluidStack} NBT). */
+    public static Tag saveFluid(@Nullable FluidAmount stack, @Nullable HolderLookup.Provider lookup) {
+        return saveFluid(FluidCompat.toNative(stack), lookup);
+    }
+
+    /**
+     * Encodes {@code stack} into NBT when {@code lookup} satisfies the active node's codec
+     * requirements, or returns {@code null} when a required lookup is missing (1.21.1 with null lookup).
+     */
+    public static @Nullable Tag saveFluidOrNull(
+            @Nullable FluidAmount stack, @Nullable HolderLookup.Provider lookup) {
+        return saveFluidOrNull(FluidCompat.toNative(stack), lookup);
+    }
+
+    /** Reads a {@link FluidAmount} from NBT, supporting legacy Forge {@code FluidName}/{@code Amount}/{@code Tag} tags. */
+    public static FluidAmount readFluidAmount(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        return FluidCompat.fromNative(readFluid(tag, lookup));
+    }
+
+    /** Writes a {@link GTFluidTank} into {@code tag} using the exact native {@code FluidTank} format. */
+    public static CompoundTag writeTank(
+            GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+/*        var resolvedLookup = Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
+        FluidStack nativeFluid = FluidCompat.toNative(tank.getFluid());
+        if (!nativeFluid.isEmpty()) {
+            tag.put("Fluid", nativeFluid.save(resolvedLookup));
+        }
+        return tag;
+*///?} else {
+        FluidCompat.toNative(tank.getFluid()).writeToNBT(tag);
+        return tag;
+//?}
+    }
+
+    /** Restores a {@link GTFluidTank} from {@code tag}, supporting both native and nested {@code Fluid}/{@code Amount} formats. */
+    public static void readTank(
+            GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+/*        Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
+        var fluid = readFluidAmount(tag.contains("Fluid") ? tag.getCompound("Fluid") : tag, lookup);
+        long amount = tag.contains("Fluid") && tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
+        tank.setFluid(fluid.isEmpty()
+                ? FluidAmount.EMPTY
+                : fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
+*///?} else {
+        if (tag.contains("Fluid")) {
+            var fluid = readFluidAmount(tag.getCompound("Fluid"), lookup);
+            if (fluid.isEmpty()) {
+                tank.setFluid(FluidAmount.EMPTY);
+                return;
+            }
+            long amount = tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
+            tank.setFluid(fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
+        } else {
+            var fluid = readFluidAmount(tag, lookup);
+            tank.setFluid(fluid.isEmpty() ? FluidAmount.EMPTY : fluid);
+        }
 //?}
     }
 

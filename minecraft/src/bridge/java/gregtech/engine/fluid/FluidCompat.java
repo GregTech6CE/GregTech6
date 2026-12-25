@@ -1,23 +1,32 @@
 package gregtech.engine.fluid;
 
 import gregtech.engine.stack.StackCompat;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraftforge.common.SoundActions;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
@@ -25,8 +34,209 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 public final class FluidCompat {
     public static final IFluidHandler.FluidAction SIMULATE = IFluidHandler.FluidAction.SIMULATE;
     public static final IFluidHandler.FluidAction EXECUTE = IFluidHandler.FluidAction.EXECUTE;
+    public static final GTFluidHandler.FluidAction GT_SIMULATE = GTFluidHandler.FluidAction.SIMULATE;
+    public static final GTFluidHandler.FluidAction GT_EXECUTE = GTFluidHandler.FluidAction.EXECUTE;
+
+    /** Result of a container fluid transfer or world pickup/placement operation. */
+    public record TransferResult(boolean success, ItemStack result) {}
 
     private FluidCompat() {}
+
+    // --- Bridge conversions between FluidAmount/FluidKey and native FluidStack ---
+
+    public static FluidStack toNative(@Nullable FluidAmount amount) {
+        return amount == null || amount.isEmpty() ? FluidStack.EMPTY : amount.key().toNative(amount.amountInt());
+    }
+
+    public static FluidStack toNative(@Nullable FluidKey key, int amount) {
+        return key == null || key.isEmpty() || amount <= 0 ? FluidStack.EMPTY : key.toNative(amount);
+    }
+
+    public static FluidAmount fromNative(@Nullable FluidStack stack) {
+        if (stack == null || stack.isEmpty()) return FluidAmount.EMPTY;
+        return FluidAmount.of(FluidKey.fromNative(stack), stack.getAmount());
+    }
+
+    public static FluidKey keyFromNative(@Nullable FluidStack stack) {
+        return FluidKey.fromNative(stack);
+    }
+
+    // --- Version-neutral FluidAmount helpers ---
+
+    public static FluidAmount of(@Nullable Fluid fluid, long amount) {
+        return FluidAmount.of(fluid, amount);
+    }
+
+    public static FluidAmount copyWithAmount(@Nullable FluidAmount stack, long amount) {
+        return stack == null ? FluidAmount.EMPTY : stack.withAmount(amount);
+    }
+
+    public static FluidAmount withFluid(@Nullable FluidAmount stack, @Nullable Fluid fluid) {
+        return stack == null ? FluidAmount.EMPTY : stack.withFluid(fluid);
+    }
+
+    public static String metadataKey(@Nullable FluidAmount stack) {
+        return stack == null ? "" : stack.metadataKey();
+    }
+
+    public static @Nullable Object dataKey(@Nullable FluidAmount stack) {
+        return stack == null ? null : stack.dataKey();
+    }
+
+    public static boolean sameFluid(@Nullable FluidAmount first, @Nullable FluidAmount second) {
+        return first != null && first.sameFluid(second);
+    }
+
+    public static boolean matches(@Nullable FluidAmount first, @Nullable FluidAmount second) {
+        if (first == null || first.isEmpty()) return second == null || second.isEmpty();
+        return second != null && first.equals(second);
+    }
+
+    public static int hashFluid(@Nullable FluidAmount stack) {
+        return stack == null || stack.isEmpty() ? 0 : stack.hashCode();
+    }
+
+    // --- FluidType property queries ---
+
+    public static boolean hasFluidType(@Nullable Fluid fluid) {
+        return fluid != null && fluid.getFluidType() != null;
+    }
+
+    public static int temperature(@Nullable Fluid fluid) {
+        return fluid == null ? 0 : fluid.getFluidType().getTemperature();
+    }
+
+    public static int temperature(@Nullable FluidAmount stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        FluidStack nativeStack = toNative(stack);
+        return nativeStack.getFluid().getFluidType().getTemperature(nativeStack);
+    }
+
+    public static int density(@Nullable Fluid fluid) {
+        return fluid == null ? 0 : fluid.getFluidType().getDensity();
+    }
+
+    public static int density(@Nullable FluidAmount stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        FluidStack nativeStack = toNative(stack);
+        return nativeStack.getFluid().getFluidType().getDensity(nativeStack);
+    }
+
+    public static int lightLevel(@Nullable Fluid fluid) {
+        return fluid == null ? 0 : fluid.getFluidType().getLightLevel();
+    }
+
+    public static int lightLevel(@Nullable FluidAmount stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        FluidStack nativeStack = toNative(stack);
+        return nativeStack.getFluid().getFluidType().getLightLevel(nativeStack);
+    }
+
+    public static int viscosity(@Nullable Fluid fluid) {
+        return fluid == null ? 0 : fluid.getFluidType().getViscosity();
+    }
+
+    public static int viscosity(@Nullable FluidAmount stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        FluidStack nativeStack = toNative(stack);
+        return nativeStack.getFluid().getFluidType().getViscosity(nativeStack);
+    }
+
+    public static boolean isLighterThanAir(@Nullable Fluid fluid) {
+        return fluid != null && fluid.getFluidType().isLighterThanAir();
+    }
+
+    public static String descriptionId(@Nullable Fluid fluid) {
+        return fluid == null ? "" : fluid.getFluidType().getDescriptionId();
+    }
+
+    public static Component displayName(@Nullable Fluid fluid) {
+        return fluid == null || fluid == Fluids.EMPTY ? Component.empty() : fluid.getFluidType().getDescription();
+    }
+
+    public static Component displayName(@Nullable FluidAmount stack) {
+        return stack == null || stack.isEmpty() ? Component.empty() : stack.displayName();
+    }
+
+    public static @Nullable SoundEvent bucketSound(@Nullable FluidAmount stack, boolean empty) {
+        if (stack == null || stack.isEmpty()) return null;
+        return bucketSound(toNative(stack), empty);
+    }
+
+    // --- FluidUtil wrappers ---
+
+    public static @Nullable GTFluidHandler worldFluidHandler(Level level, BlockPos pos, @Nullable Direction side) {
+//? if >=1.21.1 {
+        /*return FluidAdapters.fromNative(FluidUtil.getFluidHandler(level, pos, side).orElse(null));
+*///?} else {
+        return FluidAdapters.fromNative(FluidUtil.getFluidHandler(level, pos, side).resolve().orElse(null));
+//?}
+    }
+
+    public static TransferResult tryEmptyContainer(
+            ItemStack container,
+            @Nullable GTFluidHandler destination,
+            int maxAmount,
+            @Nullable Player player,
+            boolean doDrain) {
+        if (destination == null) return new TransferResult(false, container);
+        var res = FluidUtil.tryEmptyContainer(
+                container, FluidAdapters.toNative(destination), maxAmount, player, doDrain);
+        return new TransferResult(res.isSuccess(), res.getResult());
+    }
+
+    public static TransferResult tryFillContainer(
+            ItemStack container,
+            @Nullable GTFluidHandler source,
+            int maxAmount,
+            @Nullable Player player,
+            boolean doFill) {
+        if (source == null) return new TransferResult(false, container);
+        var res = FluidUtil.tryFillContainer(container, FluidAdapters.toNative(source), maxAmount, player, doFill);
+        return new TransferResult(res.isSuccess(), res.getResult());
+    }
+
+    public static FluidAmount tryFluidTransfer(
+            @Nullable GTFluidHandler destination,
+            @Nullable GTFluidHandler source,
+            int maxAmount,
+            boolean doTransfer) {
+        if (destination == null || source == null) return FluidAmount.EMPTY;
+        return fromNative(FluidUtil.tryFluidTransfer(
+                FluidAdapters.toNative(destination), FluidAdapters.toNative(source), maxAmount, doTransfer));
+    }
+
+    public static TransferResult tryPickUpFluid(
+            ItemStack emptyContainer, @Nullable Player player, Level level, BlockPos pos, Direction side) {
+        var res = FluidUtil.tryPickUpFluid(emptyContainer, player, level, pos, side);
+        return new TransferResult(res.isSuccess(), res.getResult());
+    }
+
+    public static TransferResult tryPlaceFluid(
+            @Nullable Player player,
+            Level level,
+            InteractionHand hand,
+            BlockPos pos,
+            ItemStack container,
+            @Nullable FluidAmount resource) {
+        var res = FluidUtil.tryPlaceFluid(player, level, hand, pos, container, toNative(resource));
+        return new TransferResult(res.isSuccess(), res.getResult());
+    }
+
+    /** Encodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
+    public static void writeFluid(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
+        writeFluid(buf, toNative(stack));
+    }
+
+    /** Encodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
+    public static void writeFluidAmount(FriendlyByteBuf buf, @Nullable FluidAmount stack) {
+        writeFluid(buf, toNative(stack));
+    }
+
+    /** Decodes an optional (possibly empty) {@link FluidAmount} using the identical wire format. */
+    public static FluidAmount readFluidAmount(FriendlyByteBuf buf) {
+        return fromNative(readFluid(buf));
+    }
 
     /** Creates a plain {@link FluidStack} for {@code fluid}, or {@link FluidStack#EMPTY} if null/non-positive. */
     public static FluidStack of(@Nullable Fluid fluid, int amount) {

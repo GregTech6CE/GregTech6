@@ -1,7 +1,12 @@
 package gregtech.engine.stack;
 
+import gregtech.engine.fluid.FluidAdapters;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.GTFluidHandlerItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
+import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -88,6 +93,28 @@ public final class StackCompat {
     /** The stack's fluid handler; throws when the stack carries none. */
     public static IFluidHandlerItem fluidHandlerOrThrow(ItemStack stack) {
         var handler = fluidHandler(stack);
+        if (handler == null) throw new java.util.NoSuchElementException();
+        return handler;
+    }
+
+    /** Same fluid and same data: the pair two tanks may share. */
+    public static boolean sameFluid(@Nullable FluidAmount first, @Nullable FluidAmount second) {
+        return first != null && first.sameFluid(second);
+    }
+
+    /** The fluid a container item holds as a {@link FluidAmount}, or {@link FluidAmount#EMPTY}. */
+    public static FluidAmount fluidAmountContained(ItemStack stack) {
+        return FluidCompat.fromNative(fluidContained(stack));
+    }
+
+    /** The stack's version-neutral fluid handler, or {@code null} when it carries none. */
+    public static @Nullable GTFluidHandlerItem gtFluidHandler(ItemStack stack) {
+        return FluidAdapters.fromNativeItem(fluidHandler(stack));
+    }
+
+    /** The stack's version-neutral fluid handler; throws when the stack carries none. */
+    public static GTFluidHandlerItem gtFluidHandlerOrThrow(ItemStack stack) {
+        var handler = gtFluidHandler(stack);
         if (handler == null) throw new java.util.NoSuchElementException();
         return handler;
     }

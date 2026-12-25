@@ -5,6 +5,7 @@ import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.addon.AddonMaterials;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPhysicalProperties;
 import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -82,6 +83,13 @@ public final class GTFluids {
         binder.register(FLUIDS);
         ADDON_FLUID_TYPES.values().forEach(binder::register);
         ADDON_FLUIDS.values().forEach(binder::register);
+    }
+
+    /** Registry metadata wins over density: some GT6 gases are heavier than air. */
+    public static boolean isGas(@Nullable FluidAmount stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        var entry = entryForFluid(stack.fluid());
+        return entry != null ? entry.gas() : FluidTypeBridge.isLighterThanAir(stack.fluid());
     }
 
     /** Registry metadata wins over density: some GT6 gases are heavier than air. */
@@ -186,6 +194,24 @@ public final class GTFluids {
 
     public static boolean isPresent(DeferredRegistry.Entry<Fluid, ?> holder) {
         return holder != null && holder.isPresent();
+    }
+
+    /**
+     * A registered GT6 fluid as a {@link FluidAmount}, or {@link FluidAmount#EMPTY} when it is not
+     * registered or {@code mb <= 0}.
+     */
+    public static FluidAmount amount(String field, long mb) {
+        if (mb <= 0L) return FluidAmount.EMPTY;
+        if ("Water".equals(field) || "minecraft:water".equals(field)) {
+            return FluidAmount.of(net.minecraft.world.level.material.Fluids.WATER, mb);
+        }
+        RegisteredFluids.FluidEntry entry = RegisteredFluids.get(field);
+        if (entry == null) return FluidAmount.EMPTY;
+        if (entry.isVanillaLava()) {
+            return FluidAmount.of(net.minecraft.world.level.material.Fluids.LAVA, mb);
+        }
+        var holder = still(field);
+        return !isPresent(holder) ? FluidAmount.EMPTY : FluidAmount.of(holder.get(), mb);
     }
 
     /**

@@ -1,7 +1,11 @@
 package gregtech.compat.jei;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import java.util.List;
+import java.util.function.BiConsumer;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.inputs.IJeiGuiEventListener;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -23,6 +27,15 @@ final class JeiBridge {
 
     static IIngredientType<FluidStack> fluidStackType() {
         return NeoForgeTypes.FLUID_STACK;
+    }
+
+    static void addFluidIngredient(IRecipeSlotBuilder slot, FluidAmount fluid) {
+        slot.addIngredient(NeoForgeTypes.FLUID_STACK, FluidCompat.toNative(fluid));
+    }
+
+    static void addFluidTooltipCallback(IRecipeSlotBuilder slot, BiConsumer<FluidAmount, List<Component>> callback) {
+        slot.addTooltipCallback((view, tooltip) -> view.getDisplayedIngredient(NeoForgeTypes.FLUID_STACK)
+                .ifPresent(shown -> callback.accept(FluidCompat.fromNative(shown), tooltip)));
     }
 
     static List<Component> tooltipLines(ItemStack stack, TooltipFlag flag) {
