@@ -6,18 +6,20 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 
 - 节点源：`minecraft/versions/1.21.1-neoforge/src/main/java`
 - 平台包：`gregtech.platform.neoforge.*`
-- 节点包：`bootstrap`、`content`、`engine`、`client`、`network`、`mixin`、`compat.{common,jade,jei,emi,kubejs}`。节点侧同名包只放加载器/三方版本协议桥与专属入口，共享业务仍在共享输入。
+- 节点包：`content`、`engine`、`mixin`、`compat.{common,jade,jei,emi,kubejs}`。纯 NeoForge 节点实现归入 `gregtech.platform.neoforge.*`；节点侧同名包只放共享引用异构实现、版本分离 Mixin 与第三方版本协议桥，共享业务仍在共享输入。
 
 | 包/入口 | 职责 |
 | --- | --- |
 | `platform.neoforge` | `GregTechNeoForge` 生命周期入口，通过 `ModBus.of(modEventBus)` 启动 `GregTechBootstrap` |
 | `platform.neoforge.fluid` | 原生流体注册（`FluidRegistries`，复用 `GTFlowingFluid` / `FluidTypeBridge`）、流体展示物品（`FluidDisplayItem`）与物品流体能力注册（`FluidCapabilities`，仅保留 5 项 `registerItem`，其中 `WoodenBucketItem` 与 `PortableFluidContainerItem` 统一调用共享薄基类 `createFluidHandler`） |
-| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`：`bind()` 绑定 `PacketTransport.bind(MachinePayloads.transport())`、`SpecialOreBlocks.bind(GTSpecialOreBlocks::all)` 与 `ConfigSpecBridge` 配置规格；`submit(ModBus)` 挂接 `MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力注册；`RetiredStoneAliases`、`LegacyWaterAliases` 与 `LegacyWoodAliases` 处理 1.21.1 旧存档别名迁移 |
+| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`（`bind()` 绑定 `PacketTransport`、`SpecialOreBlocks` 与 `ConfigSpecBridge`；`submit(ModBus)` 挂接 `MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力注册）、节点方块目录（`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTRemainingDecor`、`GTRemainingIconBlocks`）与 1.21.1 旧存档别名迁移（`RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`） |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
-| `network` | `MachinePayloads` 注册 NeoForge `CustomPacketPayload` 与 `StreamCodec`，并通过 `MachinePayloads.transport()` 实现共享 `PacketTransport` SPI |
-| `content.recipe` | `NeoRecipeSerializers`（经 `GTCustomIngredient.Type` 注册自定义成分与配方序列化器）与 `CraftingDatapackTarget`（将共享 `GeneratedCraftingSink` 桥接到 1.21.1 `OriginalCraftingJson` 数据包输出） |
-| `engine` | 双节点 0-`//?` 同构 ABI 的 `engine.fluid.FluidKey`（1.21.1 封装 `DataComponentPatch` 元数据，供共享 `FluidAmount` 复用；不再使用的 `NativeMachineTankData` 已删除） |
-| `client` | `NeoForgeClientBootstrap` 等客户端原生入口（接入 `ClientPackFacade` 等） |
+| `platform.neoforge.recipe` | `NeoRecipeSerializers`（经 `GTCustomIngredient.Type` 注册自定义成分与配方序列化器）、`NeoForgePotionBrewing` 与 1.21.1 `OriginalCraftingJson` 数据包输出 |
+| `platform.neoforge.network` | `MachinePayloads` 注册 NeoForge `CustomPacketPayload` 与 `StreamCodec`，并通过 `MachinePayloads.transport()` 实现共享 `PacketTransport` SPI |
+| `platform.neoforge.client` | `NeoForgeClientBootstrap`、`NeoForgeClientGameEvents`、`NeoForgePotionBrewingClient` 等客户端原生入口（接入 `ClientPackFacade` 等） |
+| `platform.neoforge.tool` | `PoweredToolHarvestEvents`（电动/口袋工具挖掘事件适配） |
+| `content` | 共享引用节点契约：`content.recipe.CraftingDatapackTarget`（将共享 `GeneratedCraftingSink` 桥接到 `OriginalCraftingJson`）、`content.recipe.CraftingFormPosition` 与 `content.registry.GTFluidComponents` |
+| `engine.fluid` | 双节点 0-`//?` 同构 ABI 的 `FluidKey`（1.21.1 封装 `DataComponentPatch` 元数据，供共享 `FluidAmount` 复用） |
 | `mixin` | NeoForge 专属与版本分离 Mixin（含 `BlockCapability` 覆盖板拦截、`loadWithComponents` 覆盖板恢复、表单配方放置、气体浸没、Polymorph 适配与 `GTOptimizationMixinPlugin`，0 `//?`） |
 | `compat.{common,jade,jei,emi,kubejs}` | 1.21.1 第三方模组与兼容数据包薄协议桥（`CompatCommonBridge`、`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2101 接入，0 `//?`） |
 

@@ -11,11 +11,11 @@
 | NeoForge 的 `platform.neoforge.GregTechNeoForge` | 通过 `ModBus.of(...)` 将模组事件总线与 `NeoContent` 传给共享启动入口 | 从共享代码直接调用的跨平台门面 |
 | `bootstrap` | `GregTechBootstrap` 决定共享顺序，`PlatformBootstrap` 定义平台操作，core 的 `InitializationStep` 描述初始化步骤 | 供附属调用的加载器专用 API |
 | `bootstrap.ContentRegistration` | 共享内容家族的固定顺序与平台专属 hook | 直接持有加载器注册类型 |
-| `bootstrap.content` | 内容初始化装配，如共享的 `BlockBootstrap` 和 Forge 的 `FluidBootstrap`、`ToolBootstrap` | 新的内容目录副本 |
+| `bootstrap.content` | 共享内容初始化装配，如 `BlockBootstrap`（加载器专属流体与配方注册位于 `platform.{forge,neoforge}.*`） | 新的内容目录副本 |
 | `bootstrap.registration` | 创造栏装配及原始内容分类顺序 | 在任意时刻可重复调用的注册工具 |
 | `client` | 模型、渲染、颜色、tooltip、预览及客户端同步消费 | 服务端规则与权威库存状态 |
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
-| `network` | 共享同步包定义、编解码与 `PacketTransport` SPI；节点侧由 `GTPackets` / `MachinePayloads` 负责通道注册与发送 | 绕过服务端权限的命令入口 |
+| `network` | 共享同步包定义、编解码与 `PacketTransport` SPI；节点侧由 `platform.forge.network.GTPackets` / `platform.neoforge.network.MachinePayloads` 负责通道注册与发送 | 绕过服务端权限的命令入口 |
 | `event` | 原生事件订阅、筛选和转发（由 `EventRegistrar` 经 `EventBusBridge` 统一注册） | 与事件无关的大段领域算法 |
 | `mixin` | 必要的原版/外部行为注入与访问器（共享根类桥接 Mixin 独立位于 `bridge.mixin` 与 `gregtech-bridge.mixins.json`） | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
