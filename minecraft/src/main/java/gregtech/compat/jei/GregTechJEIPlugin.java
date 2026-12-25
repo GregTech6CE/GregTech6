@@ -203,6 +203,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
             ElectricToolCraftingJeiPlugin.registerPlugin(registration);
             FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
+            ArcWelderJeiPlugin.registerPlugin(registration);
         }
     }
 

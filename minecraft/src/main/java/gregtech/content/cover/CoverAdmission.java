@@ -15,12 +15,13 @@ import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.blockentity.machine.CrucibleCrossingBlockEntity;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
-import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
+import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.blockentity.machine.PistonEngineBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import gregtech.content.blockentity.misc.PileBlockEntity;
@@ -122,9 +123,11 @@ public final class CoverAdmission {
             Direction facing = facing(owner, DirectionalBlock.FACING);
             return facing == null || side != facing;
         }
-        // MultiTileEntityEngine*: only the two faces along the facing axis.
-        if (owner instanceof EngineBaseBlockEntity engine) {
-            Direction facing = facing(engine, DirectionalBlock.FACING);
+        // MultiTileEntityEngine{Steam,Electric,Flux}: recessed piston bodies only allow covers along the facing axis.
+        // MultiTileEntityMotorLiquid (diesel) and MultiTileEntityEngineRotation (bipolar rotation) are full cubes
+        // and inherit GT6 allowCovers = true on all six faces.
+        if (owner instanceof KineticSteamEngineBlockEntity || owner instanceof PistonEngineBlockEntity) {
+            Direction facing = facing(owner, DirectionalBlock.FACING);
             return facing == null || side.getAxis() == facing.getAxis();
         }
         return !(owner instanceof EnergyNodeBlockEntity node) || node.allowsCovers();

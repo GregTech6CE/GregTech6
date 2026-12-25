@@ -152,9 +152,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         long started = System.nanoTime();
         int rows = 0, categories = 0;
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
+            boolean arcWelder = map == gregtech.content.data.MachineRecipeMaps.ArcWelder;
             if (!map.viewerAllowed
-                    || map.recipeRows.stream().noneMatch(r -> r.enabled && !r.hidden) && !map.hasDynamicEnumeration())
-                continue;
+                    || map.recipeRows.stream().noneMatch(r -> r.enabled && !r.hidden)
+                            && !map.hasDynamicEnumeration()
+                            && !arcWelder) continue;
             var workstations = machines.getOrDefault(map, List.of());
             ItemStack icon = RecipeViewerIcons.category(map, machines);
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", map.internalName.toLowerCase(Locale.ROOT));
@@ -179,6 +181,9 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                         gregtech.compat.common.MaterialAtlas.machineId(map, recipeIndex),
                         ingredients));
             });
+            if (arcWelder) {
+                rows += ArcWelderEmiRecipe.register(registry, category, ingredients);
+            }
             categories++;
             if (rows - before >= 1000)
                 Mc.logger()

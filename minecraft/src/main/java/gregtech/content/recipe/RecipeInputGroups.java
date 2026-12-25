@@ -82,11 +82,15 @@ public final class RecipeInputGroups {
     /** Water and mineral water only, for rows that exclude distilled water. */
     public static Fluids undistilledWaters() { return RecipeInputTags.fluids("undistilled_water"); }
 
+    /** Argon or Helium inert shielding gas for reactive and high-alloy arc welding. */
+    public static Fluids inertShieldingGases() { return RecipeInputTags.fluids(ArcWeldingRules.INERT_GAS_TAG_PATH); }
+
     /** Named fluid groups that source tables may reference without depending on this class. */
     public static Fluids fluidGroup(String path) {
         return switch (path) {
             case "any_water" -> waters();
             case "undistilled_water" -> undistilledWaters();
+            case ArcWeldingRules.INERT_GAS_TAG_PATH -> inertShieldingGases();
             default -> throw new IllegalArgumentException("Unknown fluid input group: " + path);
         };
     }

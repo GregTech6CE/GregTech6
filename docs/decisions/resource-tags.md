@@ -38,6 +38,7 @@
 | 原版世界生成、伤害类型和附魔等规则标签 | 生态互操作 | 只按对应引擎规则加入成员，不用作配方候选池 | 未排除 |
 | `<形态>/<材料>`、`*/any_iron_or_steel` | GT 公共分类 | 形态与材料或材料族同时匹配。粉块用 `block_dust/*`，铸造块用 `block_solid/*`，铸造块不进入通用储存块标签 | 正常 |
 | `any_water`、`undistilled_water` | GT 公共分类 | 洗矿、造纸用 `any_water`，接受普通水、矿泉水和蒸馏水。`undistilled_water` 只接受前两种。两者都不继承 `c:water` | 正常 |
+| `inert_shielding_gases` | GT 公共分类 | 电弧焊接器使用的惰性保护气流体标签，默认包含氩气（`Argon`）与氦气（`Helium`），供活泼与高合金金属及提速减耗路线匹配 | 正常 |
 | `vegetable_oils`、`wood_treatment_oils`、`cooking_oils` | GT 公共分类 | 分别按植物油、木材处理油和食用油资格选取。木材处理油可含杂酚油 | 正常 |
 | `calcite_dusts`、`ash_dusts`、`calcite_dust_blocks`、`ash_dust_blocks` | GT 公共分类 | 方解石族、灰烬族按材料族和形态确定成员。混凝土配方分开计量粉和粉块 | 正常 |
 | `panels/*`、`construction/*`、木材、玻璃、皮革、黏土、食物、植株、蜂巢和蜂巢产物等 | GT 公共分类 | 按材质、形态或物种归类。面板染色只在同一材质内互换颜色 | 正常 |

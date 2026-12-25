@@ -110,6 +110,8 @@ public final class LogisticsClientRegistration {
         renderers.blockEntity(GTBlockEntities.MULTIBLOCK_PORT.get(), LogisticsCoverRenderer::new);
         renderers.blockEntity(GTBlockEntities.LOGISTICS_WIRE.get(), LogisticsCoverRenderer::new);
         renderers.blockEntity(GTBlockEntities.EXTENDER.get(), ExtenderCoverRenderer::new);
+        renderers.blockEntity(GTBlockEntities.AUTO_HAMMER.get(), AutoToolCoverRenderer::new);
+        renderers.blockEntity(GTBlockEntities.AUTO_IGNITER.get(), AutoToolCoverRenderer::new);
         renderers.blockEntity(GTBlockEntities.SENSOR.get(), SensorRenderer::new);
     }
 

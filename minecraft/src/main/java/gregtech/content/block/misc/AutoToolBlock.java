@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.cover.PanelCoverInteraction;
+import gregtech.content.cover.UtilityCoverInteraction;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;
 import net.minecraft.core.*;
@@ -14,7 +16,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Six-sided automatic tool housing, sharing wrench selection and preview with other machines. */
+/** Six-sided automatic tool housing, sharing wrench selection, cover panels, and preview with other machines. */
 public abstract class AutoToolBlock extends GTDirectionalBlock implements EntityBlock, ToolInteractionTarget {
     private final long input;
     private final int quality;
@@ -34,9 +36,20 @@ public abstract class AutoToolBlock extends GTDirectionalBlock implements Entity
         return quality;
     }
 
+    protected static InteractionResult useCoverInteraction(
+            AutoToolBlockEntity tool, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult panel = PanelCoverInteraction.use(tool, player, hand, hit, true);
+        if (panel != InteractionResult.PASS) return panel;
+        return UtilityCoverInteraction.use(tool, player, hand, hit);
+    }
+
     @Override
     protected InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof AutoToolBlockEntity tool) {
+            InteractionResult cover = useCoverInteraction(tool, player, hand, hit);
+            if (cover != InteractionResult.PASS) return cover;
+        }
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
         if (player.isShiftKeyDown()
@@ -81,11 +94,22 @@ public abstract class AutoToolBlock extends GTDirectionalBlock implements Entity
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock())
+                && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof AutoToolBlockEntity tool) {
+            tool.dropContents();
+            level.updateNeighbourForOutputSignal(pos, this);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+
+    @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
         return (world, pos, current, entity) -> {
-            if (entity instanceof AutoToolBlockEntity tool) tool.tick();
+            if (entity instanceof AutoToolBlockEntity tool) tool.tickServer();
         };
     }
 }

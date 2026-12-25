@@ -144,7 +144,8 @@ public final class OriginCreativeContents {
             if (!gregtech.content.item.CatalogVisibility.visible(new ItemStack(item))) continue;
             items.add(item);
         }
-        // Source registration order within a category; newly ported entries follow by stable ID.
+        // Source registration order within a category; tiered basic machines group by family and
+        // ascending voltage tier (LV -> MV -> HV -> EV -> IV), other newly ported entries by stable ID.
         items.sort(Comparator.comparingInt((Item item)->{
             // Original canvas loop immediately precedes Magic Research Paper (MultiItemRandomTools).
             if (item instanceof CanvasItem)return SourceCreativeCatalog.entry("magic_research_paper_introduction").order();
@@ -156,7 +157,16 @@ public final class OriginCreativeContents {
             if (item instanceof GTToolItem tool)return tool.toolType().gt6Id();
             var source=SourceCreativeCatalog.entry(path);
             return source==null?Integer.MAX_VALUE:source.order();
-        }).thenComparingInt(item->item instanceof CanvasItem canvas?canvas.variant().originalId():Integer.MAX_VALUE).thenComparing(item->BuiltInRegistries.ITEM.getKey(item).getPath()));
+        }).thenComparingInt(item->item instanceof CanvasItem canvas?canvas.variant().originalId():Integer.MAX_VALUE)
+                .thenComparing(item->item instanceof BlockItem block
+                        && block.getBlock() instanceof gregtech.content.block.machine.BasicMachineBlock machine
+                        ? machine.basicSpec().machineName()
+                        : BuiltInRegistries.ITEM.getKey(item).getPath())
+                .thenComparingInt(item->item instanceof BlockItem block
+                        && block.getBlock() instanceof gregtech.content.block.machine.BasicMachineBlock machine
+                        ? machine.basicSpec().tier()
+                        : Integer.MAX_VALUE)
+                .thenComparing(item->BuiltInRegistries.ITEM.getKey(item).getPath()));
         for (var item:items) {
             if (item instanceof BlockItem construction && gregtech.content.registry.GTConstructionVariants.legacy(construction.getBlock())) continue;
             if (item instanceof gregtech.content.item.PanelItemView panel&&!panel.panelSpec().canonical())continue;

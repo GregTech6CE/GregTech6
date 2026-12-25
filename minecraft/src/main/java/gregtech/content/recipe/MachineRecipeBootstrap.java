@@ -77,6 +77,7 @@ public final class MachineRecipeBootstrap {
         register("PressAmmunitionRecipes", PressAmmunitionRecipes::register);
         register("WelderFamilyRecipes", WelderFamilyRecipes::register);
         register("PipeRecipes", PipeRecipes::register);
+        register("ArcWelderRecipes", ArcWelderRecipes::register);
         register("SharpeningRecipes", SharpeningRecipes::register);
         register("AutoclaveRecipes", AutoclaveRecipes::register);
         register("AnvilShreddingRecipes", AnvilShreddingRecipes::register);

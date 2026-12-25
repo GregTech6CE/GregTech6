@@ -13,7 +13,14 @@ import net.minecraft.world.level.block.Block;
 
 /** Welding recipes from GT6 Loader_MultiTileEntities, metalwall / metalwalldense registrations. */
 public final class StructuralPartRecipes {
+    private static final java.util.Map<gregtech.api.material.GTMaterial, Block> NON_DENSE_WALLS =
+            new java.util.LinkedHashMap<>();
+
     private StructuralPartRecipes() {}
+
+    static java.util.Map<gregtech.api.material.GTMaterial, Block> nonDenseWalls() {
+        return java.util.Collections.unmodifiableMap(NON_DENSE_WALLS);
+    }
 
     public static int register() {
         int count = 0;
@@ -72,6 +79,9 @@ public final class StructuralPartRecipes {
         var rule = new MaterialUnitRecipe(template, 0, materialObject, required, Rounding.WHOLE_OUTPUTS);
         rule.source(plate, prefix.getMaterialWeight());
         rule.publish(MachineRecipeMaps.Welder);
+        if (!dense && materialObject != null && materialObject.isValid()) {
+            NON_DENSE_WALLS.putIfAbsent(materialObject.resolve(), result);
+        }
         return 1;
     }
 }

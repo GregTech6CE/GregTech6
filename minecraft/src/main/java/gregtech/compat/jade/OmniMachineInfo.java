@@ -1,5 +1,6 @@
 package gregtech.compat.jade;
 
+import gregtech.content.block.misc.AutoHammerBlockEntity;
 import gregtech.content.block.misc.AutoToolBlockEntity;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.*;
@@ -27,6 +28,8 @@ final class OmniMachineInfo {
             }
             info.item("input", 0, anvil.workpiece(0));
             info.item("input", 1, anvil.workpiece(1));
+            info.item("output", 0, anvil.outputSlot(0));
+            info.item("output", 1, anvil.outputSlot(1));
         } else if (entity instanceof ManualToolBlockEntity tool) {
             if (tool.kind() == ManualToolBlockEntity.Kind.GRINDSTONE) {
                 info.line("abrasive", tool.stoneUses());
@@ -67,6 +70,17 @@ final class OmniMachineInfo {
         } else if (entity instanceof DustFunnelBlockEntity funnel) {
             info.groupedInventory();
             info.item("input", 0, funnel.inputForInspection());
+        } else if (entity instanceof AutoHammerBlockEntity hammer) {
+            info.state(!hammer.stopped(), hammer.isActive());
+            info.line("stored", hammer.storedEnergy(), hammer.energyUnit());
+            info.line(
+                    "auto_hammer_strike_mode",
+                    JadeInspection.label(
+                            "auto_hammer_strike_" + hammer.strikeMode().id()));
+            info.line(
+                    "auto_hammer_readiness_mode",
+                    JadeInspection.label(
+                            "auto_hammer_readiness_" + hammer.readinessMode().id()));
         } else if (entity instanceof AutoToolBlockEntity tool) {
             info.state(!tool.stopped(), tool.isActive());
             info.line("stored", tool.storedEnergy(), tool.energyUnit());

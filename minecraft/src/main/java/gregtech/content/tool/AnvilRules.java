@@ -35,6 +35,10 @@ public final class AnvilRules {
         return Surface.values()[AnvilDomainRules.surface(facing.ordinal(), side.ordinal(), half, powered)];
     }
 
+    public static AnvilDomainRules.IoRole ioRole(Direction facing, Direction side) {
+        return AnvilDomainRules.ioRole(facing.ordinal(), side.ordinal());
+    }
+
     public static long wear(long energy, long duration, int fatigue, int haste) {
         return AnvilDomainRules.wear(energy, duration, fatigue, haste);
     }

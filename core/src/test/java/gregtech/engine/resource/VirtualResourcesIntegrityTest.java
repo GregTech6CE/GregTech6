@@ -54,10 +54,10 @@ final class VirtualResourcesIntegrityTest {
     private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 461;
+    private static final int EXPECTED_STACK_GROUPS = 462;
     private static final int EXPECTED_REGEX_GROUPS = 45;
     private static final int EXPECTED_TAG_GROUPS = 111;
-    private static final int EXPECTED_ITEM_GROUPS = 305;
+    private static final int EXPECTED_ITEM_GROUPS = 306;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
     private static final int EXPECTED_SMELTERY_COMPONENTS = 145;
     private static final int EXPECTED_HOPPER_ENTRIES = 88;

@@ -1,6 +1,7 @@
 package gregtech.content.tool;
 
-/** Generated from GT6 MT.java by tools/generate_anvil_materials.py.
+/** Self-forging material whitelist based on GT6 {@code MT.java}, plus GT6CE parity additions
+ * {@code AnnealedCopper} and {@code WroughtIron} ({@code SteelGalvanized} stays excluded).
  * Special forging conversions are deliberately separate from the self-forging rules. */
 public final class AnvilMaterialCatalog {
     private AnvilMaterialCatalog() {}
@@ -17,6 +18,7 @@ public final class AnvilMaterialCatalog {
             "Americium241",
             "Americium242",
             "AncientDebris",
+            "AnnealedCopper",
             "Antimony",
             "Arsenic",
             "ArsenicBronze",
@@ -191,6 +193,7 @@ public final class AnvilMaterialCatalog {
             "VibraniumSilver",
             "VibraniumSteel",
             "VibrantAlloy",
+            "WroughtIron",
             "Ytterbium",
             "Yttrium",
             "YttriumBariumCuprate",

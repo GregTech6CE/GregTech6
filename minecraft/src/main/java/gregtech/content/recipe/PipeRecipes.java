@@ -57,7 +57,12 @@ public final class PipeRecipes {
     /** One registered row, for tests and reports. */
     public record Entry(String material, PipeSpec.PipeSize size, String output, boolean itemPipe, Recipe recipe) {}
 
+    record WeldedPipe(GTMaterial material, PipeWeldingRules.Row row, ItemStack output) {}
+
     private static final List<Entry> ENTRIES = new ArrayList<>();
+    private static final Map<String, Map<Integer, ItemStack>> WELDED_BY_MATERIAL = new HashMap<>();
+    private static final Map<net.minecraft.world.item.Item, WeldedPipe> WELDED_BY_OUTPUT =
+            new java.util.IdentityHashMap<>();
 
     private static boolean registered;
 
@@ -65,6 +70,18 @@ public final class PipeRecipes {
 
     public static List<Entry> entries() {
         return Collections.unmodifiableList(ENTRIES);
+    }
+
+    static ItemStack pipeOutput(GTMaterial material, int circuit) {
+        if (material == null) return ItemStack.EMPTY;
+        var perCircuit = WELDED_BY_MATERIAL.get(material.resolve().getName());
+        if (perCircuit == null) return ItemStack.EMPTY;
+        ItemStack stack = perCircuit.get(circuit);
+        return stack == null ? ItemStack.EMPTY : stack.copy();
+    }
+
+    static WeldedPipe weldedPipeForOutput(net.minecraft.world.item.Item item) {
+        return WELDED_BY_OUTPUT.get(item);
     }
 
     public static int register() {
@@ -224,5 +241,9 @@ public final class PipeRecipes {
         rule.source(input.copyWithCount(batchCount), MaterialPrefix.plateCurved.getMaterialWeight());
         Recipe recipe = rule.publish(MachineRecipeMaps.Welder);
         ENTRIES.add(new Entry(material.getName(), row.size(), output.getItem().toString(), itemPipe, recipe));
+        WELDED_BY_MATERIAL
+                .computeIfAbsent(material.resolve().getName(), k -> new HashMap<>())
+                .put(row.circuit(), output.copy());
+        WELDED_BY_OUTPUT.putIfAbsent(output.getItem(), new WeldedPipe(material.resolve(), row, output.copy()));
     }
 }

@@ -2,6 +2,7 @@ package gregtech.content.block.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.AnvilRules;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FluidState;
@@ -56,6 +59,19 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
         return new MaterialAnvilBlockEntity(pos, state);
     }
 
+    @Nullable
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide) return null;
+        if (type == GTBlockEntities.MATERIAL_ANVIL.get()) {
+            return (BlockEntityTicker<T>)
+                    (BlockEntityTicker<MaterialAnvilBlockEntity>) MaterialAnvilBlockEntity::serverTick;
+        }
+        return null;
+    }
+
     @Override
     protected InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -77,6 +93,8 @@ public final class MaterialAnvilBlock extends ShapedToolBlock implements EntityB
                             anvil, anvil.getLevel() != null ? anvil.getLevel().registryAccess() : null));
             data.remove("gt.work0");
             data.remove("gt.work1");
+            data.remove("gt.out0");
+            data.remove("gt.out1");
             gregtech.engine.stack.BlockEntityData.write(stack, data);
         }
         return stack;

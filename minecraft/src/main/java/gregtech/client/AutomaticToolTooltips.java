@@ -26,6 +26,14 @@ public final class AutomaticToolTooltips {
                 Component.translatable(igniter ? "tooltip.gt6ce.ui.except_front" : "gt.lang.face.back")
                         .getString()));
         lines.add(Component.translatable("tooltip.gt6ce.auto_tool.toggle").withStyle(ChatFormatting.DARK_GRAY));
+        if (!igniter) {
+            lines.add(Component.translatable("tooltip.gt6ce.auto_hammer.screwdriver")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(Component.translatable("tooltip.gt6ce.auto_hammer.monkey_wrench")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(
+                    Component.translatable("gt.lang.use.soft.hammer.to.toggle").withStyle(ChatFormatting.DARK_GRAY));
+        }
         lines.add(Component.translatable("tooltip.gt6ce.machine.tool.wrench_facing")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }

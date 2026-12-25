@@ -248,7 +248,8 @@ public final class PanelCoverRuntime {
                     && !spec.detector()
                     && !(host instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity))
                 c.setEnabled(spec.allows(
-                        new MachineCoverSpec.State(host.coverPossible(side), c.running(), c.active(), false),
+                        new MachineCoverSpec.State(
+                                host.coverPossible(side), c.running(), c.active(), host.coverSuccess(side)),
                         incoming(side),
                         MachineCoverSpec.inverted(stack),
                         host.coverOwner().getLevel().getGameTime()));
@@ -325,13 +326,14 @@ public final class PanelCoverRuntime {
                 power = panel.strongConfig() && MachineCoverSpec.strong(stack);
             }
             var spec = MachineCoverSpec.of(stack);
-            // Generic MachineControl has no completion flag; this path currently supplies false.
+            // Hosts without explicit completion tracking inherit coverSuccess(side) == false.
             if (spec != null && spec.detector()) {
                 var c = control(side);
                 signal = c == null
                         ? 0
                         : spec.signal(
-                                new MachineCoverSpec.State(host.coverPossible(side), c.running(), c.active(), false),
+                                new MachineCoverSpec.State(
+                                        host.coverPossible(side), c.running(), c.active(), host.coverSuccess(side)),
                                 MachineCoverSpec.inverted(stack));
                 power = MachineCoverSpec.strong(stack);
             }

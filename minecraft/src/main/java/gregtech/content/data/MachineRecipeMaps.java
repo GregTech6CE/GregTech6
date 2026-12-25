@@ -73,6 +73,7 @@ public final class MachineRecipeMaps {
     , MagneticSeparator        = new RecipeMap(MachineRecipeMapDefinitions.MagneticSeparator)
     , LaserEngraver            = new RecipeMap(MachineRecipeMapDefinitions.LaserEngraver)
     , Welder                   = new RecipeMap(MachineRecipeMapDefinitions.Welder)
+    , ArcWelder                = new RecipeMap(MachineRecipeMapDefinitions.ArcWelder)
     , Freezer                  = new RecipeMap(MachineRecipeMapDefinitions.Freezer)
     , CryoMixer                = new RecipeMap(MachineRecipeMapDefinitions.CryoMixer)
     , Massfab                  = new RecipeMap(MachineRecipeMapDefinitions.Massfab)

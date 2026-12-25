@@ -459,6 +459,16 @@ public final class BasicMachineCatalog {
                         ELECTRIC,
                         TOP_LEFT_TO_RIGHT_BOTTOM_POWER,
                         BasicMachineCraftingRecipes::unboxinator),
+                tiered(
+                        "arcwelder",
+                        ArcWelder,
+                        20600,
+                        EU,
+                        ELECTRIC,
+                        ARC_WELDER,
+                        BasicMachineCraftingRecipes::arcWelder,
+                        doubling(1, false),
+                        Behavior.STANDARD),
                 tiered("polarizer", Polarizer, 20220, MU, ELECTRIC, POLARIZER, BasicMachineCraftingRecipes::polarizer),
                 tiered(
                         "magneticseparator",

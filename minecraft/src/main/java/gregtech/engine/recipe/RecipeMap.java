@@ -71,6 +71,14 @@ public class RecipeMap {
         dynamicInputAdmission = dynamicInputAdmission == null ? admission : dynamicInputAdmission.or(admission);
         return this;
     }
+    private java.util.function.ToLongFunction<FluidStack> dynamicFluidTankSize;
+    /** Rule families can admit fluid ingredients and declare minimum tank sizes without enumerating every row. */
+    public RecipeMap dynamicFluidAdmission(java.util.function.ToLongFunction<FluidStack> minTankSize) {
+        dynamicFluidTankSize = dynamicFluidTankSize == null
+                ? minTankSize
+                : fluid -> Math.max(dynamicFluidTankSize.applyAsLong(fluid), minTankSize.applyAsLong(fluid));
+        return this;
+    }
     private ContextRecipes contextRecipes;
     public RecipeMap contextualRecipes(ContextRecipes provider) {
         contextRecipes = provider;
@@ -918,7 +926,8 @@ public class RecipeMap {
         var id = net.minecraft.resources.ResourceLocation.tryParse(fluidKey);
         var fluid = id == null ? Fluids.EMPTY : net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
         if (fluid == Fluids.EMPTY) return 0L;
-        return Math.max(lookupTable.minTankSize(fluid), MaterialUnitRecipeIndex.minTankSize(this, fluid));
+        long base = Math.max(lookupTable.minTankSize(fluid), MaterialUnitRecipeIndex.minTankSize(this, fluid));
+        return dynamicFluidTankSize == null ? base : Math.max(base, dynamicFluidTankSize.applyAsLong(new FluidStack(fluid, 1)));
     }
 
     /** Whether any registered recipe, including a rule family's generated row, accepts the item. */
@@ -963,6 +972,7 @@ public class RecipeMap {
     /** Whether any registered recipe accepts the given fluid as input. */
     public boolean containsInput(FluidStack fluid) {
         if (fluid == null || fluid.isEmpty()) return false;
+        if (dynamicFluidTankSize != null && dynamicFluidTankSize.applyAsLong(fluid) > 0) return true;
         if (MaterialUnitRecipeIndex.acceptsFluid(this, fluid)) return true;
         var recipes = recipesByInputFluid.get(fluidKey(fluid));
         if (recipes != null && recipes.stream().anyMatch(r -> acceptsFluid(r, fluid))) return true;

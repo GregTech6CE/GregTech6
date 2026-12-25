@@ -28,6 +28,16 @@ final class BasicMachineFaces {
             .fluidAutoIn(TOP)
             .build();
 
+    static final MachineFaceMasks ARC_WELDER = MachineFaceMasks.builder()
+            .itemIn(TOP, LEFT)
+            .itemAutoIn(LEFT)
+            .itemOut(RIGHT)
+            .itemAutoOut(RIGHT)
+            .fluidIn(LEFT, TOP)
+            .fluidAutoIn(TOP)
+            .energyIn(BACK)
+            .build();
+
     static final MachineFaceMasks AUTOCLAVE = MachineFaceMasks.builder()
             .itemIn(TOP, LEFT)
             .itemOut(RIGHT, BACK)

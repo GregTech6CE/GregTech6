@@ -850,6 +850,20 @@ public final class BasicMachineCraftingRecipes {
                         form(screw)));
     }
 
+    public static Recipe arcWelder(int tier) {
+        GTMaterial electrode = tier <= 2 ? Materials.Copper : Materials.AnnealedCopper;
+        return new Recipe(
+                List.of("wWh", "XMX", "CPC"),
+                Map.of(
+                        'C', new Circuit(tier),
+                        'M', STANDARD,
+                        'P', new Pipe(pipeRank(tier), null),
+                        'W', new Wire(4, electrode),
+                        'X', new Component(MOTORS, tier),
+                        'h', HAMMER,
+                        'w', WRENCH));
+    }
+
     public static Recipe freezer(int tier) {
         return new Recipe(
                 List.of("hPw", "PMP", "PSP"),

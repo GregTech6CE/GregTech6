@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.sensor.ProgressSources;
 import gregtech.engine.tool.PoweredToolTarget;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -11,7 +12,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original ten-tick trigger and hundred-tick recharge pause. */
-public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
+public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements ProgressSources.Provider {
     private int cooldown;
     private boolean lastIgnitionSucceeded;
 
@@ -96,6 +97,26 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity {
     public boolean isActive() {
         // Work is shown only while recharging after a successful ignition.
         return cooldown > 0 && lastIgnitionSucceeded;
+    }
+
+    @Override
+    public boolean coverSuccess(Direction side) {
+        return isActive();
+    }
+
+    @Override
+    public ProgressSources.Access progressSource(Direction side) {
+        return new ProgressSources.Access() {
+            @Override
+            public long value() {
+                return cooldown > 0 ? gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS - cooldown : 0L;
+            }
+
+            @Override
+            public long maximum() {
+                return cooldown > 0 ? gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS : 0L;
+            }
+        };
     }
 
     @Override

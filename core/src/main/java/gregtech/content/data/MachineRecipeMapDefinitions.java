@@ -352,6 +352,14 @@ public final class MachineRecipeMapDefinitions {
             .bucketInput(true)
             .bucketOutput(true)
             .build();
+    public static final RecipeMapSpec ArcWelder = RecipeMapSpec.builder(
+                    "gt.recipe.arcwelder", "Arc Welder", GUI + "Welder")
+            .items(9, 1, 1)
+            .fluids(1, 0, 1)
+            .minimumInputs(2)
+            .bucketInput(true)
+            .bucketOutput(true)
+            .build();
     public static final RecipeMapSpec Freezer = RecipeMapSpec.builder("gt.recipe.freezer", "Freezer", GUI + "Freezer")
             .items(1, 1, 1)
             .fluids(1, 1, 0)
@@ -658,6 +666,7 @@ public final class MachineRecipeMapDefinitions {
                 MagneticSeparator,
                 LaserEngraver,
                 Welder,
+                ArcWelder,
                 Freezer,
                 CryoMixer,
                 Massfab,

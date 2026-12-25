@@ -30,14 +30,28 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class MachineCasingRecipes {
     /** GT6's four casing grades with their plate prefix and material units. */
-    private record Grade(MaterialPrefix plates, BlockMaterialPrefix casing, long units) {}
+    record Grade(MaterialPrefix plates, BlockMaterialPrefix casing, long units) {}
 
-    private static final Grade[] GRADES = {
+    static final Grade[] GRADES = {
         new Grade(MaterialPrefix.plate, BlockMaterialPrefix.casingMachine, 8),
         new Grade(MaterialPrefix.plateDouble, BlockMaterialPrefix.casingMachineDouble, 14),
         new Grade(MaterialPrefix.plateQuadruple, BlockMaterialPrefix.casingMachineQuadruple, 26),
         new Grade(MaterialPrefix.plateDense, BlockMaterialPrefix.casingMachineDense, 56)
     };
+
+    static Grade gradeForPlate(MaterialPrefix prefix) {
+        for (Grade grade : GRADES) {
+            if (grade.plates() == prefix) return grade;
+        }
+        return null;
+    }
+
+    static Grade gradeForCasing(BlockMaterialPrefix prefix) {
+        for (Grade grade : GRADES) {
+            if (grade.casing() == prefix) return grade;
+        }
+        return null;
+    }
 
     private MachineCasingRecipes() {}
 

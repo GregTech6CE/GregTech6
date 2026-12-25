@@ -80,6 +80,7 @@ public final class RecipeInputTags {
         groups.put("any_water", RecipeInputGroups.privateFluids("Water", "MnWtr", "DistW"));
         groups.put("undistilled_water", RecipeInputGroups.privateFluids("Water", "MnWtr"));
         groups.put("lubricants", RecipeInputGroups.privateFluids("Lubricant"));
+        groups.put(ArcWeldingRules.INERT_GAS_TAG_PATH, RecipeInputGroups.privateFluids("Argon", "Helium"));
         groups.put(
                 "vegetable_oils",
                 RecipeInputGroups.privateFluids(

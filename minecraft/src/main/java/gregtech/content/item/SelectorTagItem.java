@@ -15,6 +15,10 @@ public final class SelectorTagItem extends TechItem {
         this.configuration = configuration;
     }
 
+    public int configuration() {
+        return configuration;
+    }
+
     @Override
     protected void appendTooltip(
             ItemStack stack,

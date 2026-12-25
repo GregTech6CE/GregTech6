@@ -212,7 +212,7 @@ public class HopperBlockEntity extends GTBlockEntity
         return null;
     }
 
-    /** Find input source above: rail→minecart, or block entity (skipping anvils). Returns null → use world suction. */
+    /** Find input source above: rail→minecart, or block entity (including anvil bottom output). Returns null → use world suction. */
     @Nullable
     private IItemHandler findInputSource() {
         BlockPos abovePos = worldPosition.above();
@@ -224,7 +224,6 @@ public class HopperBlockEntity extends GTBlockEntity
         }
         BlockEntity aboveBe = level.getBlockEntity(abovePos);
         if (aboveBe != null) {
-            if (aboveBe.getClass().getName().contains("Anvil")) return null; // skip anvils, use world suction
             return gregtech.engine.capability.BlockCapabilities.itemHandler(aboveBe, Direction.DOWN);
         }
         return null;
@@ -335,12 +334,11 @@ public class HopperBlockEntity extends GTBlockEntity
         level.addFreshEntity(entity);
     }
 
-    /** GT6: world suction needs no inventory tile entity above (an anvil does not count) and a
-     * non-opaque block above, so a hopper under a machine never scans for dropped items. */
+    /** GT6: world suction needs no inventory tile entity above and a non-opaque block above,
+     * so a hopper under a machine or anvil never scans for dropped items. */
     private boolean canSuckWorldItems() {
         BlockPos abovePos = worldPosition.above();
-        BlockEntity aboveBe = level.getBlockEntity(abovePos);
-        if (aboveBe != null && !aboveBe.getClass().getName().contains("Anvil")) return false;
+        if (level.getBlockEntity(abovePos) != null) return false;
         return !level.getBlockState(abovePos).isSolidRender(level, abovePos);
     }
 

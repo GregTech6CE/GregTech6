@@ -58,18 +58,37 @@ public enum EngineJadeProvider implements IBlockComponentProvider, IServerDataPr
             if (be instanceof PistonEngineBlockEntity piston) {
                 var control = piston.machineControl(null);
                 info.state(control.enabled(), control.running());
-            } else info.state(true, ((KineticRotationEngineBlockEntity) be).isActive());
+            } else {
+                var control = ((KineticRotationEngineBlockEntity) be).machineControl(null);
+                info.state(control.enabled(), control.running());
+            }
             var input = type == EngineType.ELECTRIC
                     ? GregTechTags.Energy.EU
                     : type == EngineType.FLUX ? GregTechTags.Energy.RF : GregTechTags.Energy.RU;
             long tick = accessor.getLevel().getGameTime();
-            EnergyRateText.conversion(
-                    info,
-                    be,
-                    input,
-                    GregTechTags.Energy.KU,
-                    be.conversionMeter().averageInput(tick),
-                    be.conversionMeter().averageOutput(tick));
+            if (be instanceof KineticRotationEngineBlockEntity) {
+                // Single-packet KU max is outputRate(); per-tick total across up to 2 packets reaches 2 * outputRate().
+                info.energyRate(
+                        "average_input",
+                        be.conversionMeter().averageInput(tick),
+                        be.getEnergySizeInputMin(input, null),
+                        be.getEnergySizeInputMax(input, null),
+                        input.name());
+                info.energyRate(
+                        "average_output",
+                        be.conversionMeter().averageOutput(tick),
+                        be.getEnergySizeOutputMin(GregTechTags.Energy.KU, null),
+                        ms.outputRate() * 2,
+                        GregTechTags.Energy.KU.name());
+            } else {
+                EnergyRateText.conversion(
+                        info,
+                        be,
+                        input,
+                        GregTechTags.Energy.KU,
+                        be.conversionMeter().averageInput(tick),
+                        be.conversionMeter().averageOutput(tick));
+            }
             EnergyRateText.efficiency(info, ms.efficiency());
             info.detail("buffer", be.getEnergyStored(input, null), be.getEnergyCapacity(input, null), input.name());
             info.write(tag);

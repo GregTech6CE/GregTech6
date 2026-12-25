@@ -51,4 +51,5 @@ public interface PanelCoverHost {
     default MachineControl coverControl(Direction side){var c=MachineControl.find(coverOwner(),side);return c!=null?c:CoverProgress.control(this,side);}
     default boolean coverPossible(Direction side){var c=coverControl(side);return c!=null&&c.available()&&(c.active()||c.progressMax()>0);}
     default boolean coverSupportsPossible(){return false;}
+    default boolean coverSuccess(Direction side){return false;}
 }
