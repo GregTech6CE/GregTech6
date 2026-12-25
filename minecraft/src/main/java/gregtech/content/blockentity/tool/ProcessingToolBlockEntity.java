@@ -3,6 +3,9 @@ package gregtech.content.blockentity.tool;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.recipe.*;
 import gregtech.content.block.tool.ProcessingToolBlock;
 import gregtech.content.blockentity.GTBlockEntity;
@@ -19,11 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.*;
 *///?} else {
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.*;
 //?}
 import javax.annotation.Nullable;
 import java.util.*;
@@ -34,11 +35,11 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     private final boolean juicer;
     private final boolean wooden;
     private final boolean bowl;
-    private final ItemStackHandler items;
+    private final GTItemStackHandler items;
     private final FluidTankGT[] inputs, outputs;
     public FluidTankGT[] inputTanksForInspection() { return inputs.clone(); }
     public FluidTankGT[] outputTanksForInspection() { return outputs.clone(); }
-    private final IItemHandler itemHandler;
+    private final GTItemHandler itemHandler;
     public ProcessingToolBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.PROCESSING_TOOL.get(), pos, state);
         String id = ((ProcessingToolBlock) state.getBlock()).toolId();
@@ -47,7 +48,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         wooden = profile.wooden();
         bowl = profile.bowl();
         recipes = MachineRecipeMaps.forOpenVessel(profile);
-        items = new ItemStackHandler(recipes.itemInputSlots + recipes.itemOutputSlots) {
+        items = new GTItemStackHandler(recipes.itemInputSlots + recipes.itemOutputSlots) {
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
@@ -61,7 +62,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         };
         inputs = tanks(recipes.fluidInputTanks, gregtech.content.tool.OpenVesselRules.inputCapacity(wooden));
         outputs = tanks(recipes.fluidOutputTanks, gregtech.content.tool.OpenVesselRules.outputCapacity(juicer, wooden));
-        itemHandler = new IItemHandler() {
+        itemHandler = new GTItemHandler() {
 
             public int getSlots() {
                 return items.getSlots();
@@ -170,7 +171,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         return !juicer;
     }
 
-    public IItemHandlerModifiable inventory() {
+    public GTItemHandlerModifiable inventory() {
         return items;
     }
 
@@ -421,7 +422,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return juicer ? null : itemHandler;
     }
 

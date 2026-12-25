@@ -11,6 +11,7 @@ import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.energy.EnergyNodeSpec;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.NativeItemInventories;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
@@ -344,11 +345,10 @@ public final class EnergyDeviceBehaviorTests {
 
 //? if >=1.21.1 {
         /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-        var packedInventory = new net.neoforged.neoforge.items.ItemStackHandler(1);
 *///?} else {
         var player = helper.makeMockPlayer();
-        var packedInventory = new net.minecraftforge.items.ItemStackHandler(1);
 //?}
+        var packedInventory = new GTItemStackHandler(1);
         player.setXRot(0.0F);
         player.setYRot(90.0F);
         player.setYHeadRot(90.0F);

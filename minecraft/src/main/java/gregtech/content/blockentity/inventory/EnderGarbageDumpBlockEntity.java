@@ -1,6 +1,8 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import gregtech.content.world.GarbageData;
 import net.minecraft.core.BlockPos;
@@ -17,13 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemHandlerHelper;
 //?}
 
 import javax.annotation.Nullable;
@@ -44,7 +42,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
     }
 
     /** Extract-only live view over the global garbage piles. */
-    public final class GarbageView implements IItemHandlerModifiable {
+    public final class GarbageView implements GTItemHandlerModifiable {
 
         @Override
         public int getSlots() {
@@ -99,7 +97,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
             GarbageData garbage = GarbageData.get(level);
             ItemStack taken = garbage.extractItem(0, 64, true);
             if (!taken.isEmpty()) {
-                ItemStack leftover = ItemHandlerHelper.insertItemStacked(itemTarget, taken.copy(), false);
+                ItemStack leftover = GTItemHandlers.insertItemStacked(itemTarget, taken.copy(), false);
                 int moved = taken.getCount() - leftover.getCount();
                 if (moved > 0) garbage.extractItem(0, moved, false);
             }

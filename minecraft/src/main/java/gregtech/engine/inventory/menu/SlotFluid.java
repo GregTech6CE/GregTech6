@@ -1,28 +1,25 @@
 package gregtech.engine.inventory.menu;
 
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.SlotItemHandler;
 //?}
 
 /**
  * Ghost slot that displays a fluid tank's contents as a FluidItem icon
  * with an amount overlay. Cannot be manipulated by the player.
  */
-public class SlotFluid extends SlotItemHandler {
+public class SlotFluid extends GTItemSlot {
     private final int tankIndex;
     private final boolean isInput;
     private FluidStack fluid = FluidStack.EMPTY;
     private long amount, capacity;
 
-    public SlotFluid(IItemHandler dummy, int slotIndex, int x, int y, int tankIndex, boolean isInput) {
+    public SlotFluid(GTItemHandler dummy, int slotIndex, int x, int y, int tankIndex, boolean isInput) {
         super(dummy, slotIndex, x, y);
         this.tankIndex = tankIndex;
         this.isInput = isInput;

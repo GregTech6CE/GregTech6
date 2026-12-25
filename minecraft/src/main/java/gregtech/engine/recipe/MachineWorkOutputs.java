@@ -6,13 +6,12 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
 //?}
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
 
 /** Rolled exactly once at job start; unfinished output survives saves and backpressure. */
 public final class MachineWorkOutputs {
@@ -53,7 +52,7 @@ public final class MachineWorkOutputs {
      * merged into any occupied slot, which inflated that stack and destroyed the pending output.
      * </p>
      */
-    public boolean flush(IItemHandlerModifiable inventory,int firstOutput,FluidTankGT[] tanks) {
+    public boolean flush(GTItemHandlerModifiable inventory,int firstOutput,FluidTankGT[] tanks) {
         for (var pending:items) {
             for (int pass=0;pass<2 && !pending.isEmpty();pass++) for (int i=firstOutput;i<inventory.getSlots() && !pending.isEmpty();i++) {
                 var present=inventory.getStackInSlot(i);

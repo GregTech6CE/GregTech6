@@ -3,20 +3,13 @@ package gregtech.engine.inventory.menu;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.content.bumble.BumbleBeeType;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
-//?}
 
 /**
  * GT6's bumbliary container ({@code MultiTileEntityBumbliary.MultiTileEntityGUICommonBumbliary},
@@ -71,20 +64,31 @@ public class BumbliaryContainerMenu extends AbstractContainerMenu {
 
     private void syncScoopMode() {
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
-            @Override public int get() { return scoopMode ? 1 : 0; }
-            @Override public void set(int value) { scoopMode = value != 0; }
+            @Override
+            public int get() {
+                return scoopMode ? 1 : 0;
+            }
+
+            @Override
+            public void set(int value) {
+                scoopMode = value != 0;
+            }
         });
     }
-    public boolean scoopMode() { return scoopMode; }
+
+    public boolean scoopMode() {
+        return scoopMode;
+    }
 
     /** Server-side constructor: the machine owns the slots. */
     public BumbliaryContainerMenu(int containerId, Inventory playerInventory, BumbliaryBlockEntity machine) {
         this(containerId, playerInventory, machine, false);
     }
 
-    public BumbliaryContainerMenu(int containerId, Inventory playerInventory, BumbliaryBlockEntity machine,
-                                  boolean scoopMode) {
-        super(machine.layout().advanced() ? GTMenuTypes.ADVANCED_BUMBLIARY.get() : GTMenuTypes.BUMBLIARY.get(),
+    public BumbliaryContainerMenu(
+            int containerId, Inventory playerInventory, BumbliaryBlockEntity machine, boolean scoopMode) {
+        super(
+                machine.layout().advanced() ? GTMenuTypes.ADVANCED_BUMBLIARY.get() : GTMenuTypes.BUMBLIARY.get(),
                 containerId);
         this.machine = machine;
         this.scoopMode = scoopMode;
@@ -101,31 +105,36 @@ public class BumbliaryContainerMenu extends AbstractContainerMenu {
         this.machine = null;
         this.layout = advanced ? BumbliaryBlockEntity.ADVANCED_LAYOUT : BumbliaryBlockEntity.LAYOUT;
         this.machineSlots = layout.slots();
-        addMachineSlots(new ItemStackHandler(machineSlots), null);
+        addMachineSlots(new GTItemStackHandler(machineSlots), null);
         addPlayerSlots(playerInventory);
         syncScoopMode();
     }
 
     /** Whether this menu drives GT6's advanced bumbliary, which picks the GUI texture. */
-    public boolean advanced() { return layout.advanced(); }
+    public boolean advanced() {
+        return layout.advanced();
+    }
 
     /** The machine behind this menu, or null on the client. */
-    public BumbliaryBlockEntity machine() { return machine; }
+    public BumbliaryBlockEntity machine() {
+        return machine;
+    }
 
-    private void addMachineSlots(IItemHandler handler, BumbliaryBlockEntity machine) {
+    private void addMachineSlots(GTItemHandler handler, BumbliaryBlockEntity machine) {
         int columns = layout.advanced() ? 5 : 9;
         int firstX = layout.advanced() ? 44 : 8;
         for (int index = 0; index < machineSlots; index++) {
             int column = index % columns, row = index / columns;
-            addSlot(new BumbliarySlot(handler, index, layout, machine, () -> scoopMode, firstX + column * 18, 8 + row * 18));
+            addSlot(new BumbliarySlot(
+                    handler, index, layout, machine, () -> scoopMode, firstX + column * 18, 8 + row * 18));
         }
     }
 
     private void addPlayerSlots(Inventory playerInventory) {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(playerInventory, column + row * 9 + 9, 8 + column * 18,
-                        PLAYER_INVENTORY_Y + row * 18));
+                addSlot(new Slot(
+                        playerInventory, column + row * 9 + 9, 8 + column * 18, PLAYER_INVENTORY_Y + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
@@ -136,7 +145,7 @@ public class BumbliaryContainerMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;   // GT6 canTakeStack
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY; // GT6 canTakeStack
         ItemStack stack = slot.getItem();
         ItemStack moved = stack.copy();
         if (index < machineSlots) {
@@ -153,22 +162,29 @@ public class BumbliaryContainerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return machine == null || !machine.isRemoved()
-                && machine.getLevel() == player.level()
-                && player.distanceToSqr(machine.getBlockPos().getCenter()) <= 64
-                && player.level().hasChunkAt(machine.getBlockPos())
-                && player.level().getBlockEntity(machine.getBlockPos()) == machine;
+        return machine == null
+                || !machine.isRemoved()
+                        && machine.getLevel() == player.level()
+                        && player.distanceToSqr(machine.getBlockPos().getCenter()) <= 64
+                        && player.level().hasChunkAt(machine.getBlockPos())
+                        && player.level().getBlockEntity(machine.getBlockPos()) == machine;
     }
 
     /** GT6's {@code Slot_Normal} with its flags. */
-    private static final class BumbliarySlot extends SlotItemHandler {
+    private static final class BumbliarySlot extends GTItemSlot {
         private final boolean canPut, canTake, royal, drone;
         private final java.util.function.BooleanSupplier scoopMode;
         /** The machine this slot belongs to, or null in the client copy of the menu. */
         private final BumbliaryBlockEntity machine;
 
-        BumbliarySlot(IItemHandler handler, int index, BumbliaryBlockEntity.Layout layout,
-                      BumbliaryBlockEntity machine, java.util.function.BooleanSupplier scoopMode, int x, int y) {
+        BumbliarySlot(
+                GTItemHandler handler,
+                int index,
+                BumbliaryBlockEntity.Layout layout,
+                BumbliaryBlockEntity machine,
+                java.util.function.BooleanSupplier scoopMode,
+                int x,
+                int y) {
             super(handler, index, x, y);
             this.scoopMode = scoopMode;
             this.royal = index == layout.royal();
@@ -214,9 +230,10 @@ public class BumbliaryContainerMenu extends AbstractContainerMenu {
          */
         @Override
         public boolean mayPickup(Player player) {
-            boolean inventoryAllows = !royal || (machine != null
-                    ? machine.canTakeOutOfSlot(getSlotIndex())
-                    : BumbliaryBlockEntity.canLeaveRoyalSlot(getItem()));
+            boolean inventoryAllows = !royal
+                    || (machine != null
+                            ? machine.canTakeOutOfSlot(getSlotIndex())
+                            : BumbliaryBlockEntity.canLeaveRoyalSlot(getItem()));
             return inventoryAllows && (player.isCreative() || scoopMode.getAsBoolean() || canTake);
         }
 

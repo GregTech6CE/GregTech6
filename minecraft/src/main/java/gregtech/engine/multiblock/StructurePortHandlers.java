@@ -4,6 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.*;
 import gregtech.content.multiblock.LargeMachineLayouts;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.stack.StackCompat;
 import java.util.function.Supplier;
@@ -15,11 +16,9 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Stable capability views resolve the current owner/rules on every call, including after reload. */
@@ -64,12 +63,12 @@ public final class StructurePortHandlers {
     public record View(MultiblockPortOwner owner, MultiblockLayout.Role role, StructurePorts ports, MachineFace face) {
         boolean face(PortChannel channel) { return role.allows(channel) && ports.rule(channel).allowsFace(face); }
         boolean slot(PortChannel channel, int slot) { return face(channel) && ports.rule(channel).allowsSlot(slot); }
-        IItemHandler items() { return owner.portItems(role, face); }
+        GTItemHandler items() { return owner.portItems(role, face); }
         IFluidHandler fluids() { return owner.portFluids(role, face); }
     }
 
-    public static IItemHandler items(Supplier<View> current) {
-        return new IItemHandler() {
+    public static GTItemHandler items(Supplier<View> current) {
+        return new GTItemHandler() {
             public int getSlots() {
                 var v = current.get();
                 var h = v == null ? null : v.items();
@@ -176,7 +175,7 @@ public final class StructurePortHandlers {
         };
     }
 
-    private static boolean valid(IItemHandler h, int slot) { return h != null && slot >= 0 && slot < h.getSlots(); }
+    private static boolean valid(GTItemHandler h, int slot) { return h != null && slot >= 0 && slot < h.getSlots(); }
     private static boolean sameFluid(FluidStack first, FluidStack second) {
         return StackCompat.sameFluid(first, second);
     }

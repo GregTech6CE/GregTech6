@@ -2,23 +2,17 @@ package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.book.GTBookList;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * GT6 {@code MultiTileEntityBookShelf} ({@code gregapi.tileentity.inventories}): 28 slots that
@@ -60,9 +54,12 @@ public class BookShelfBlockEntity extends GTBlockEntity {
             firstServerTick = false;
             generateDungeonLoot();
         }
-        if (level != null && !level.isClientSide && level.getGameTime() % 300 == 0
+        if (level != null
+                && !level.isClientSide
+                && level.getGameTime() % 300 == 0
                 && (frontLoot != null || backLoot != null)
-                && !level.getEntitiesOfClass(Player.class, new AABB(worldPosition).inflate(32)).isEmpty()) {
+                && !level.getEntitiesOfClass(Player.class, new AABB(worldPosition).inflate(32))
+                        .isEmpty()) {
             generateDungeonLoot();
         }
     }
@@ -75,8 +72,8 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         }
     }
 
-    public void setDungeonLoot(net.minecraft.resources.ResourceLocation front,
-                               net.minecraft.resources.ResourceLocation back, long seed) {
+    public void setDungeonLoot(
+            net.minecraft.resources.ResourceLocation front, net.minecraft.resources.ResourceLocation back, long seed) {
         frontLoot = front;
         backLoot = back;
         lootSeed = seed;
@@ -92,26 +89,32 @@ public class BookShelfBlockEntity extends GTBlockEntity {
             var table = gregtech.engine.stack.LootCompat.getLootTable(server.getServer(), id);
             if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) continue;
             var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
-                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
+                    .withParameter(
+                            net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
                             net.minecraft.world.phys.Vec3.atCenterOf(worldPosition))
                     .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
             var dummy = new net.minecraft.world.SimpleContainer(14);
             long seed = lootSeed ^ (face * 0x9e3779b97f4a7c15L);
             table.fill(dummy, params, seed);
             // Consume the pending table before inventory callbacks, and persist that state.
-            if (face == 0) frontLoot = null; else backLoot = null;
+            if (face == 0) frontLoot = null;
+            else backLoot = null;
             setChanged();
             var random = net.minecraft.util.RandomSource.create(seed);
             for (int entry = 0; entry < 14; entry++) {
                 int slot = face * 14 + random.nextInt(14);
                 if (!inventory.getStackInSlot(slot).isEmpty()) continue;
                 var stack = dummy.getItem(entry);
-                inventory.setStackInSlot(slot, GTBookList.canPlace(stack) ? stack.copyWithCount(1)
-                        : new ItemStack(net.minecraft.world.item.Items.BOOK));
+                inventory.setStackInSlot(
+                        slot,
+                        GTBookList.canPlace(stack)
+                                ? stack.copyWithCount(1)
+                                : new ItemStack(net.minecraft.world.item.Items.BOOK));
             }
         }
     }
-    private final ItemStackHandler inventory = new ItemStackHandler(GTBookList.SLOTS) {
+
+    private final GTItemStackHandler inventory = new GTItemStackHandler(GTBookList.SLOTS) {
         @Override
         public int getSlotLimit(int slot) {
             return 1; // GT6 MultiTileEntityBookShelf.getInventoryStackLimit.
@@ -125,7 +128,8 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return GTBookList.canAutoExtract(getStackInSlot(slot))
-                    ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+                    ? super.extractItem(slot, amount, simulate)
+                    : ItemStack.EMPTY;
         }
 
         @Override
@@ -133,7 +137,8 @@ public class BookShelfBlockEntity extends GTBlockEntity {
             setChanged();
             if (level != null && !level.isClientSide) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-                level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+                level.updateNeighbourForOutputSignal(
+                        worldPosition, getBlockState().getBlock());
             }
         }
     };
@@ -142,7 +147,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
         super(gregtech.content.registry.GTBlockEntities.BOOKSHELF.get(), pos, state);
     }
 
-    public ItemStackHandler inventory() {
+    public GTItemStackHandler inventory() {
         return inventory;
     }
 
@@ -166,8 +171,12 @@ public class BookShelfBlockEntity extends GTBlockEntity {
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
-        frontLoot = tag.contains("gt.dungeonloot.front") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot.front")) : null;
-        backLoot = tag.contains("gt.dungeonloot.back") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot.back")) : null;
+        frontLoot = tag.contains("gt.dungeonloot.front")
+                ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot.front"))
+                : null;
+        backLoot = tag.contains("gt.dungeonloot.back")
+                ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot.back"))
+                : null;
         lootSeed = tag.getLong("gt.shelf.loot.seed");
         redstoneDelay = tag.getByte("gt.shelf.redstone.delay");
     }
@@ -193,7 +202,7 @@ public class BookShelfBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return inventory;
     }
 }

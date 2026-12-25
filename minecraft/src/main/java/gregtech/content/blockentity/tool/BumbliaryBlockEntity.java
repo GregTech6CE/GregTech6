@@ -10,7 +10,11 @@ import gregtech.content.bumble.BumbleWorkplace;
 import gregtech.content.bumble.GTBumbleProducts;
 import gregtech.content.bumble.GTBumbleSpecies;
 import gregtech.content.data.GregTechConstants;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.StackCompat;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -24,17 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * GT6's bumbliary ({@code MultiTileEntityBumbliary}, {@code gregtech/tileentity/tools}) and its
@@ -119,8 +113,8 @@ import java.util.List;
  *       "outside" machine; the port keeps that behaviour on purpose.</li>
  * </ul>
  */
-public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
-        gregtech.engine.inventory.BlockContents {
+public class BumbliaryBlockEntity extends GTBlockEntity
+        implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
     // ── GT6's NBT keys (CS) ───────────────────────────────────────────────────────────
     /** GT6's {@code NBT_PROGRESS}: the queen's remaining life. */
@@ -144,32 +138,58 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
 
     private static final ItemStack[] NO_BROOD = new ItemStack[0];
     private static final Direction[] SIDES_BUT_BOTTOM = {
-            Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+        Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
+    };
 
     /**
      * GT6's slot groups, so the standard and the advanced machine share one implementation
      * ({@code MultiTileEntityBumbliary} and {@code MultiTileEntityBumbliaryAdvanced}).
      */
     public static final class Layout extends gregtech.content.bumble.BumbliarySlotLayouts.Layout {
-        public Layout(boolean advanced,int slots,int royal,int drone,int[] combs,int[] drones,int[] dead,int[] accessible,int productRoll){super(advanced,slots,royal,drone,combs,drones,dead,accessible,productRoll);}
-        private Layout(gregtech.content.bumble.BumbliarySlotLayouts.Layout source){this(source.advanced(),source.slots(),source.royal(),source.drone(),source.combs(),source.drones(),source.dead(),source.accessible(),source.productRoll());}
+        public Layout(
+                boolean advanced,
+                int slots,
+                int royal,
+                int drone,
+                int[] combs,
+                int[] drones,
+                int[] dead,
+                int[] accessible,
+                int productRoll) {
+            super(advanced, slots, royal, drone, combs, drones, dead, accessible, productRoll);
+        }
+
+        private Layout(gregtech.content.bumble.BumbliarySlotLayouts.Layout source) {
+            this(
+                    source.advanced(),
+                    source.slots(),
+                    source.royal(),
+                    source.drone(),
+                    source.combs(),
+                    source.drones(),
+                    source.dead(),
+                    source.accessible(),
+                    source.productRoll());
+        }
     }
-    public static final int SLOT_ROYAL=gregtech.content.bumble.BumbliarySlotLayouts.SLOT_ROYAL;
-    public static final int SLOT_DRONE=gregtech.content.bumble.BumbliarySlotLayouts.SLOT_DRONE;
-    public static final int ADV_SLOT_ROYAL=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOT_ROYAL;
-    public static final int ADV_SLOT_DRONE=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOT_DRONE;
-    public static final int[] SLOTS_COMBS=gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_COMBS;
-    public static final int[] SLOTS_DRONE=gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_DRONE;
-    public static final int[] SLOTS_DEAD=gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_DEAD;
-    public static final int[] ADV_SLOTS_COMBS=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_COMBS;
-    public static final int[] ADV_SLOTS_DRONE=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_DRONE;
-    public static final int[] ADV_SLOTS_DEAD=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_DEAD;
-    public static final int[] ADV_SLOTS_AUTO=gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_AUTO;
-    public static final Layout LAYOUT=new Layout(gregtech.content.bumble.BumbliarySlotLayouts.LAYOUT),ADVANCED_LAYOUT=new Layout(gregtech.content.bumble.BumbliarySlotLayouts.ADVANCED_LAYOUT);
+
+    public static final int SLOT_ROYAL = gregtech.content.bumble.BumbliarySlotLayouts.SLOT_ROYAL;
+    public static final int SLOT_DRONE = gregtech.content.bumble.BumbliarySlotLayouts.SLOT_DRONE;
+    public static final int ADV_SLOT_ROYAL = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOT_ROYAL;
+    public static final int ADV_SLOT_DRONE = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOT_DRONE;
+    public static final int[] SLOTS_COMBS = gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_COMBS;
+    public static final int[] SLOTS_DRONE = gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_DRONE;
+    public static final int[] SLOTS_DEAD = gregtech.content.bumble.BumbliarySlotLayouts.SLOTS_DEAD;
+    public static final int[] ADV_SLOTS_COMBS = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_COMBS;
+    public static final int[] ADV_SLOTS_DRONE = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_DRONE;
+    public static final int[] ADV_SLOTS_DEAD = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_DEAD;
+    public static final int[] ADV_SLOTS_AUTO = gregtech.content.bumble.BumbliarySlotLayouts.ADV_SLOTS_AUTO;
+    public static final Layout LAYOUT = new Layout(gregtech.content.bumble.BumbliarySlotLayouts.LAYOUT),
+            ADVANCED_LAYOUT = new Layout(gregtech.content.bumble.BumbliarySlotLayouts.ADVANCED_LAYOUT);
 
     private final Layout layout;
-    private final ItemStackHandler inventory;
-    private final IItemHandler automation;
+    private final GTItemStackHandler inventory;
+    private final GTItemHandler automation;
 
     /** GT6's {@code mOffSpring}: the brood the dead queen hands out. */
     private ItemStack[] brood = NO_BROOD;
@@ -190,9 +210,8 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
 
     public BumbliaryBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(), pos, state);
-        this.layout = state.getBlock() instanceof BumbliaryBlock block && block.advanced()
-                ? ADVANCED_LAYOUT : LAYOUT;
-        this.inventory = new ItemStackHandler(layout.slots()) {
+        this.layout = state.getBlock() instanceof BumbliaryBlock block && block.advanced() ? ADVANCED_LAYOUT : LAYOUT;
+        this.inventory = new GTItemStackHandler(layout.slots()) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return BumbliaryBlockEntity.this.isItemValidForSlot(slot, stack);
@@ -213,19 +232,42 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
     }
 
     /** The slot groups this machine uses (GT6 decides by its class, the port by its block). */
-    public Layout layout() { return layout; }
+    public Layout layout() {
+        return layout;
+    }
 
     /** The inventory, 36 slots (or 20 for the advanced machine). */
-    public ItemStackHandler inventory() { return inventory; }
+    public GTItemStackHandler inventory() {
+        return inventory;
+    }
 
-    public long life() { return life; }
-    public long countdown() { return countdown; }
-    public boolean endedQueen() { return endedQueen; }
-    public boolean sky() { return sky; }
-    public long temperature() { return temperature; }
-    public float humidity() { return humidity; }
+    public long life() {
+        return life;
+    }
+
+    public long countdown() {
+        return countdown;
+    }
+
+    public boolean endedQueen() {
+        return endedQueen;
+    }
+
+    public boolean sky() {
+        return sky;
+    }
+
+    public long temperature() {
+        return temperature;
+    }
+
+    public float humidity() {
+        return humidity;
+    }
     /** The pending brood, a copy so a caller cannot change what the machine still owes. */
-    public ItemStack[] brood() { return brood.clone(); }
+    public ItemStack[] brood() {
+        return brood.clone();
+    }
 
     // ── environment (GT6 onTickFirst2 and the 1200-tick refresh) ────────────────
 
@@ -262,7 +304,10 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
             }
         }
         temperature = SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition);
-        humidity = level.getBiome(worldPosition).value().getModifiedClimateSettings().downfall();
+        humidity = level.getBiome(worldPosition)
+                .value()
+                .getModifiedClimateSettings()
+                .downfall();
     }
 
     /**
@@ -272,10 +317,9 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
      */
     private boolean rainAtSide(Direction side) {
         if (level == null) return true;
-        if (!level.dimensionType().hasSkyLight()) return false;             // provider.hasNoSky
+        if (!level.dimensionType().hasSkyLight()) return false; // provider.hasNoSky
         BlockPos neighbour = worldPosition.relative(side);
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, neighbour.getX(), neighbour.getZ())
-                <= neighbour.getY();
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, neighbour.getX(), neighbour.getZ()) <= neighbour.getY();
     }
 
     // ── the machine (GT6 onTick2) ───────────────────────────────────────────────────────
@@ -293,7 +337,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
         if (!royal.isEmpty() && royalType != null) {
             // `Util.getBumbleTag(tRoyalStack)`: a bee without a genome gets one here.
             CompoundTag royalGenes = BumbleBeeGenes.of(royal, level.random);
-            if (life > 0 && royalType.aliveVariant() == BumbleBeeType.QUEEN) {   // `% 5 == 2`
+            if (life > 0 && royalType.aliveVariant() == BumbleBeeType.QUEEN) { // `% 5 == 2`
                 if (layout.advanced()) {
                     if (countdown < COUNTDOWN) countdown = COUNTDOWN;
                 } else {
@@ -303,11 +347,12 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
                     if (--life <= 0) {
                         endQueen();
                     } else {
-                        if (life % 300 == 150 && level.random.nextInt(10000)
-                                < BumbleBeeGenes.aggressiveness(royalGenes)) {
+                        if (life % 300 == 150
+                                && level.random.nextInt(10000) < BumbleBeeGenes.aggressiveness(royalGenes)) {
                             int radius = layout.advanced() ? 2 : 4;
                             var area = new net.minecraft.world.phys.AABB(worldPosition).inflate(radius);
-                            for (var target : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area)) {
+                            for (var target :
+                                    level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area)) {
                                 attackEntity(target);
                             }
                         }
@@ -323,7 +368,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
                 // no working queen - a princess waits for a drone, everything else idles.
                 life = 0;
                 brood = NO_BROOD;
-                if (royalType.aliveVariant() == BumbleBeeType.PRINCESS) {        // `% 5 == 1`
+                if (royalType.aliveVariant() == BumbleBeeType.PRINCESS) { // `% 5 == 1`
                     if (--countdown <= 0) {
                         countdown = COUNTDOWN_PAIRING;
                         tryBreed(royal);
@@ -361,16 +406,15 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
         if (index < 0) return;
         int slot = index == 0 ? layout.drone() : spare[index - 1];
 
-        BumbleBreeding.Result result = BumbleBreeding.breed(royal, droneSlots[index],
-                index == 0, level.random);
-        if (result == null) return;                                             // the scan proved it is a drone
+        BumbleBreeding.Result result = BumbleBreeding.breed(royal, droneSlots[index], index == 0, level.random);
+        if (result == null) return; // the scan proved it is a drone
 
         countdown = COUNTDOWN;
-        brood = result.offspring();                                             // mOffSpring
+        brood = result.offspring(); // mOffSpring
         life = result.lifeSpan();
         addToDeadSlots(result.droneDead());
-        shrink(slot, result.droneCost());                                       // decrStackSize
-        inventory.setStackInSlot(layout.royal(), single(result.queen()));       // ST.amount(1, crown)
+        shrink(slot, result.droneCost()); // decrStackSize
+        inventory.setStackInSlot(layout.royal(), single(result.queen())); // ST.amount(1, crown)
 
         for (int droneSlot : spare) {
             ItemStack found = inventory.getStackInSlot(droneSlot);
@@ -412,8 +456,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
             if (child == null || child.isEmpty() || BumbleBeeType.of(child) == null) continue;
             if (checkEnvironment(BumbleBeeGenes.of(child, level.random))) {
                 // An empty main slot is deliberately skipped: promotion only scans spare slots.
-                if (inventory.getStackInSlot(layout.drone()).isEmpty()
-                        || !addStackToSlot(layout.drone(), child)) {
+                if (inventory.getStackInSlot(layout.drone()).isEmpty() || !addStackToSlot(layout.drone(), child)) {
                     for (int slot : layout.drones()) if (addStackToSlot(slot, child)) break;
                 }
             } else {
@@ -428,7 +471,8 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
             ItemStack candidate = inventory.getStackInSlot(slot);
             BumbleBeeType type = BumbleBeeType.of(candidate);
             if (type == null || type.aliveVariant() != BumbleBeeType.PRINCESS) continue;
-            if (princessSlot < 0 || aggressiveness(candidate) > aggressiveness(inventory.getStackInSlot(princessSlot))) {
+            if (princessSlot < 0
+                    || aggressiveness(candidate) > aggressiveness(inventory.getStackInSlot(princessSlot))) {
                 princessSlot = slot;
             }
         }
@@ -448,8 +492,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
         if (!BumbleWorkplace.hasWorkplace(level, worldPosition, species.id(), layout.advanced())) return;
 
         for (int i = 0, products = GTBumbleProducts.count(); i < products; i++) {
-            if (level.random.nextInt(layout.productRoll())
-                    >= GTBumbleProducts.chance(species.id())) continue;
+            if (level.random.nextInt(layout.productRoll()) >= GTBumbleProducts.chance(species.id())) continue;
             ItemStack product = GTBumbleProducts.stack(species.id(), 1);
             if (!product.isEmpty()) addProductToCombSlots(product);
         }
@@ -499,10 +542,10 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
     private boolean isItemValidForSlot(int slot, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         BumbleBeeType type = BumbleBeeType.of(stack);
-        if (type == null) return false;                                         // IItemBumbleBee
-        if (slot == layout.drone()) return type.aliveVariant() == BumbleBeeType.DRONE;      // `% 5 == 0`
-        if (slot == layout.royal()) return type.aliveVariant() == BumbleBeeType.PRINCESS;   // `% 5 == 1`
-        return false;                                                           // everything else
+        if (type == null) return false; // IItemBumbleBee
+        if (slot == layout.drone()) return type.aliveVariant() == BumbleBeeType.DRONE; // `% 5 == 0`
+        if (slot == layout.royal()) return type.aliveVariant() == BumbleBeeType.PRINCESS; // `% 5 == 1`
+        return false; // everything else
     }
 
     /**
@@ -589,24 +632,39 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
      * {@code canExtractItem2} allows {@code aSlot >= 27} while {@code canInsertItem2} is false, so
      * automation may only take the dead bees out.
      */
-    private final class AutomationHandler implements IItemHandler {
-        @Override public int getSlots() { return layout.accessible().length; }
-        @Override public ItemStack getStackInSlot(int slot) {
+    private final class AutomationHandler implements GTItemHandler {
+        @Override
+        public int getSlots() {
+            return layout.accessible().length;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
             int index = mapped(slot);
             return index < 0 ? ItemStack.EMPTY : inventory.getStackInSlot(index);
         }
-        @Override public int getSlotLimit(int slot) {
+
+        @Override
+        public int getSlotLimit(int slot) {
             int index = mapped(slot);
             return index < 0 ? 0 : inventory.getSlotLimit(index);
         }
-        @Override public boolean isItemValid(int slot, ItemStack stack) { return false; }
-        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return stack;                                                       // canInsertItem2
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
         }
-        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack; // canInsertItem2
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
             int index = mapped(slot);
             if (index < 0) return ItemStack.EMPTY;
-            return inventory.extractItem(index, amount, simulate);              // canExtractItem2
+            return inventory.extractItem(index, amount, simulate); // canExtractItem2
         }
 
         private int mapped(int slot) {
@@ -621,7 +679,8 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         brood = NO_BROOD;
-        if (tag.contains(NBT_INVENTORY)) gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound(NBT_INVENTORY), lookup);
+        if (tag.contains(NBT_INVENTORY))
+            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound(NBT_INVENTORY), lookup);
         if (tag.contains(NBT_PROGRESS)) life = tag.getLong(NBT_PROGRESS);
         if (tag.contains(NBT_COOLDOWN)) countdown = tag.getLong(NBT_COOLDOWN);
         if (tag.contains(NBT_INV_OUT)) {
@@ -659,7 +718,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
      */
     public List<ItemStack> breakDrops() {
         List<ItemStack> drops = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getSlots(); slot++) {               // GT6 canDrop
+        for (int slot = 0; slot < inventory.getSlots(); slot++) { // GT6 canDrop
             ItemStack stack = inventory.getStackInSlot(slot);
             if (stack.isEmpty()) continue;
             drops.add(life > 0 ? kill(stack) : stack.copy());
@@ -680,21 +739,23 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable(layout.advanced()
-                ? "block.gt6ce.advanced_bumbliary" : "block.gt6ce.bumbliary");
+        return Component.translatable(layout.advanced() ? "block.gt6ce.advanced_bumbliary" : "block.gt6ce.bumbliary");
     }
 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new gregtech.engine.inventory.menu.BumbliaryContainerMenu(containerId, playerInventory, this, player.isCreative());
+        return new gregtech.engine.inventory.menu.BumbliaryContainerMenu(
+                containerId, playerInventory, this, player.isCreative());
     }
 
     /**: only a living, currently working queen defends the machine. */
     public boolean attackEntity(net.minecraft.world.entity.LivingEntity target) {
         ItemStack royal = inventory.getStackInSlot(layout.royal());
         BumbleBeeType type = BumbleBeeType.of(royal);
-        return life > 0 && type != null && type.aliveVariant() == BumbleBeeType.QUEEN
+        return life > 0
+                && type != null
+                && type.aliveVariant() == BumbleBeeType.QUEEN
                 && gregtech.content.bumble.BumbleSting.attack(royal, target);
     }
 
@@ -705,7 +766,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity implements MenuProvider,
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return automation;
     }
 }

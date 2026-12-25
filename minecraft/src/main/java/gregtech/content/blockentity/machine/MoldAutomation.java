@@ -3,6 +3,7 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.MoltenFluidPlans;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.MoldCastingRules;
 import net.minecraft.core.Direction;
@@ -10,15 +11,13 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Casting accepts a complete liquid portion and exposes only cooled, extractable products. */
-public final class MoldAutomation implements IFluidHandler, IItemHandler {
+public final class MoldAutomation implements IFluidHandler, GTItemHandler {
     public interface Access extends ITileEntityMold {
         long fillMold(GTMaterial material, long amount, long temperature, int side, boolean execute);
         ItemStack automaticOutput();

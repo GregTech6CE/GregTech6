@@ -1,17 +1,12 @@
 package gregtech.engine.machine;
 
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.StackCompat;
-
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 import org.jetbrains.annotations.NotNull;
 
 /** Slot layout for a basic machine: input slots first, output slots after them. */
-public class MachineItemHandler extends ItemStackHandler {
+public class MachineItemHandler extends GTItemStackHandler {
     private final int inputCount;
     private final Runnable onChanged;
     private java.util.function.BooleanSupplier emptyInputsOnly = () -> false;
@@ -32,13 +27,23 @@ public class MachineItemHandler extends ItemStackHandler {
         this.onChanged = onChanged;
     }
 
-    public int inputCount() { return inputCount; }
+    public int inputCount() {
+        return inputCount;
+    }
 
     public Iterable<ItemStack> stacks() {
         return () -> new java.util.Iterator<>() {
             int idx;
-            @Override public boolean hasNext() { return idx < getSlots(); }
-            @Override public ItemStack next() { return getStackInSlot(idx++); }
+
+            @Override
+            public boolean hasNext() {
+                return idx < getSlots();
+            }
+
+            @Override
+            public ItemStack next() {
+                return getStackInSlot(idx++);
+            }
         };
     }
 

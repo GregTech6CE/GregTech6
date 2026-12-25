@@ -1,6 +1,8 @@
 package gregtech.engine.inventory.menu;
 
 import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
@@ -22,14 +24,8 @@ import net.minecraft.world.item.ItemStack;
 
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 //?}
 
 
@@ -69,7 +65,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
             addPotionSlot(blockEntity.autoIOInventory() == null ? null : blockEntity.autoIOInventory().potionInput());
             int totalMachineSlots = recipeMap.itemInputSlots + recipeMap.itemOutputSlots + recipeMap.potionInputSlots
                     + recipeMap.fluidInputTanks + recipeMap.fluidOutputTanks;
-            addFluidSlots(new ItemStackHandler(totalMachineSlots));
+            addFluidSlots(new GTItemStackHandler(totalMachineSlots));
         }
         if (recipeMap == MachineRecipeMaps.Autocrafter)
             addProgramSlot(blockEntity.autocraftingProgram());
@@ -90,11 +86,11 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
         addDataSlots(progressData);
         int totalMachineSlots = recipeMap.itemInputSlots + recipeMap.itemOutputSlots + recipeMap.potionInputSlots
                 + recipeMap.fluidInputTanks + recipeMap.fluidOutputTanks;
-        ItemStackHandler dummy = new ItemStackHandler(totalMachineSlots);
+        GTItemStackHandler dummy = new GTItemStackHandler(totalMachineSlots);
         addMachineSlots(dummy);
-        addPotionSlot(recipeMap.potionInputSlots > 0 ? new ItemStackHandler(1) : null);
+        addPotionSlot(recipeMap.potionInputSlots > 0 ? new GTItemStackHandler(1) : null);
         addFluidSlots(dummy);
-        if (recipeMap == MachineRecipeMaps.Autocrafter) addProgramSlot(new ItemStackHandler(1));
+        if (recipeMap == MachineRecipeMaps.Autocrafter) addProgramSlot(new GTItemStackHandler(1));
         addPlayerSlots(playerInv);
         if (buf != null) {
             readFluidSync(buf);
@@ -129,7 +125,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
     // ── Slot grid ─────────────────────────────────────────────────────────
 
 
-    private void addMachineSlots(IItemHandler inv) {
+    private void addMachineSlots(GTItemHandler inv) {
 
         int inputCount  = recipeMap.itemInputSlots;
         int outputCount = recipeMap.itemOutputSlots;
@@ -139,14 +135,14 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
         addGrid(inv,inputCount,outputCount,false,recipeMap.fluidOutputTanks, false);
     }
 
-    private void addPotionSlot(IItemHandler potion) {
+    private void addPotionSlot(GTItemHandler potion) {
         if (recipeMap.potionInputSlots <= 0 || potion == null) return;
         potionSlot = slots.size();
         addSlot(new SlotInput(potion, 0, 53, 25, this::inventorySlotChanged));
     }
 
 
-    private void addGrid(IItemHandler inv,int start,int count,boolean input,int fluids,boolean shiftForPotion) {
+    private void addGrid(GTItemHandler inv,int start,int count,boolean input,int fluids,boolean shiftForPotion) {
 
         for (int i=0;i<count;i++) {
             var point=shiftForPotion
@@ -157,7 +153,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
         }
     }
 
-    private void addFluidSlots(ItemStackHandler dummy) {
+    private void addFluidSlots(GTItemStackHandler dummy) {
         int baseIndex = recipeMap.itemInputSlots + recipeMap.itemOutputSlots + recipeMap.potionInputSlots;
         // Input fluid slots (left, X=53/35/17, Y from bottom up: 63, 45, 27)
         for (int i = 0; i < recipeMap.fluidInputTanks; i++) {
@@ -174,10 +170,10 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
     }
 
 
-    private void addProgramSlot(IItemHandler handler) {
+    private void addProgramSlot(GTItemHandler handler) {
 
         programSlot = slots.size();
-        addSlot(new SlotItemHandler(handler, 0,
+        addSlot(new GTItemSlot(handler, 0,
                 gregtech.content.recipe.AutocraftingRules.SLOT_X,
                 gregtech.content.recipe.AutocraftingRules.SLOT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {

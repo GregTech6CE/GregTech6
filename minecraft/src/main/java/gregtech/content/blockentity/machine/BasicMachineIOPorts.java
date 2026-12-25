@@ -2,6 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineInventory;
 import java.util.Arrays;
 import net.minecraft.core.Direction;
@@ -10,11 +11,9 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 import org.jetbrains.annotations.NotNull;
@@ -23,8 +22,8 @@ import org.jetbrains.annotations.Nullable;
 /** External inventory views and the per-face access rules for a basic machine. */
 final class BasicMachineIOPorts {
     private final BasicMachineBlockEntity machine;
-    private IItemHandler itemView;
-    private final IItemHandler[] itemSides = new IItemHandler[6];
+    private GTItemHandler itemView;
+    private final GTItemHandler[] itemSides = new GTItemHandler[6];
     private final IFluidHandler[] fluidSides = new IFluidHandler[6];
 
     BasicMachineIOPorts(BasicMachineBlockEntity machine) {
@@ -38,19 +37,19 @@ final class BasicMachineIOPorts {
         machine.invalidateBlockCapabilities();
     }
 
-    IItemHandler itemView() {
+    GTItemHandler itemView() {
         return itemView;
     }
 
     @Nullable
-    IItemHandler itemCapability(@Nullable Direction side, FaceConfig faces) {
+    GTItemHandler itemCapability(@Nullable Direction side, FaceConfig faces) {
         if (machine.inventoryStorage() == null || itemView == null) return null;
         if (side == null) return itemView;
         int relativeSide = machine.relativeDir(side);
         boolean canIn = FaceConfig.has(faces.itemInputs(), relativeSide);
         boolean canOut = FaceConfig.has(faces.itemOutputs(), relativeSide);
         if (!canIn && !canOut) return null;
-        IItemHandler cached = itemSides[relativeSide];
+        GTItemHandler cached = itemSides[relativeSide];
         if (cached == null) {
             cached = new SidedItemHandler(machine, relativeSide, itemView, canIn, canOut);
             itemSides[relativeSide] = cached;
@@ -74,9 +73,9 @@ final class BasicMachineIOPorts {
         return cached;
     }
 
-    IItemHandler componentItems() {
+    GTItemHandler componentItems() {
         if (machine.inventoryStorage() == null) return null;
-        return new IItemHandler() {
+        return new GTItemHandler() {
             @Override public int getSlots() { return itemView.getSlots(); }
             @Override public ItemStack getStackInSlot(int slot) { return itemView.getStackInSlot(slot); }
             @Override public int getSlotLimit(int slot) { return itemView.getSlotLimit(slot); }
@@ -105,8 +104,8 @@ final class BasicMachineIOPorts {
 
     // Cached capabilities stay live with a closed shutter. Each transfer checks the current face and cover.
     private record SidedItemHandler(
-            BasicMachineBlockEntity be, int relativeSide, IItemHandler inner, boolean canInsert, boolean canExtract)
-            implements IItemHandler {
+            BasicMachineBlockEntity be, int relativeSide, GTItemHandler inner, boolean canInsert, boolean canExtract)
+            implements GTItemHandler {
         @Override public int getSlots() { return inner.getSlots(); }
         @Override public ItemStack getStackInSlot(int slot) { return inner.getStackInSlot(slot); }
         @Override public int getSlotLimit(int slot) { return inner.getSlotLimit(slot); }
@@ -178,7 +177,7 @@ final class BasicMachineIOPorts {
     }
 
     /** Ordinary inputs, the dedicated potion inputs, then ordinary outputs. */
-    private final class MachineItemView implements IItemHandler {
+    private final class MachineItemView implements GTItemHandler {
         @Override public int getSlots() {
             MachineInventory inventory = machine.inventoryStorage();
             return inventory.items().getSlots() + inventory.potionCount();

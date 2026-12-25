@@ -4,6 +4,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ForgeCoverCapabilityCache;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.Capability;
@@ -33,7 +34,8 @@ public abstract class ComponentCoverCapabilitiesMixin {
                     ForgeCapabilities.ITEM_HANDLER,
                     side,
                     result.cast(),
-                    raw -> ComponentCoverAccess.items(host, side, raw)));
+                    raw -> ItemHandlerAdapters.toNative(
+                            ComponentCoverAccess.items(host, side, ItemHandlerAdapters.fromNative(raw)))));
         } else {
             cir.setReturnValue(gregtech$coverCapabilityCache.wrap(
                     ForgeCapabilities.FLUID_HANDLER,

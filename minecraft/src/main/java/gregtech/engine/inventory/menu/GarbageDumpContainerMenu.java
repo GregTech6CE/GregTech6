@@ -2,18 +2,12 @@ package gregtech.engine.inventory.menu;
 
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.SlotItemHandler;
-//?}
 
 /**
  * GT6 Ender Garbage Dump GUI: a 54-slot extract-only window over the global
@@ -23,14 +17,13 @@ import net.minecraftforge.items.SlotItemHandler;
 public class GarbageDumpContainerMenu extends HopperContainerMenu {
 
     /** Server: live view over the global garbage. */
-    public GarbageDumpContainerMenu(int containerId, Inventory playerInv, IItemHandler garbageView) {
+    public GarbageDumpContainerMenu(int containerId, Inventory playerInv, GTItemHandler garbageView) {
         super(GTMenuTypes.GARBAGE_DUMP.get(), containerId, playerInv, garbageView);
     }
 
     /** Client: dummy inventory mirrored from the server. */
     public GarbageDumpContainerMenu(int containerId, Inventory playerInv) {
-        super(GTMenuTypes.GARBAGE_DUMP.get(), containerId, playerInv,
-                EnderGarbageDumpBlockEntity.VIEW_SLOTS);
+        super(GTMenuTypes.GARBAGE_DUMP.get(), containerId, playerInv, EnderGarbageDumpBlockEntity.VIEW_SLOTS);
     }
 
     @Override
@@ -60,7 +53,7 @@ public class GarbageDumpContainerMenu extends HopperContainerMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slotCount()) return ItemStack.EMPTY; // no inserting trash here
         Slot slot = slots.get(index);
-        if (!(slot instanceof SlotItemHandler handlerSlot) || !slot.hasItem()) return ItemStack.EMPTY;
+        if (!(slot instanceof GTItemSlot handlerSlot) || !slot.hasItem()) return ItemStack.EMPTY;
         ItemStack taken = handlerSlot.getItemHandler().extractItem(index, 64, false);
         if (taken.isEmpty()) return ItemStack.EMPTY;
         // Inventory.add can report partial success, and creative inventories may void

@@ -1,24 +1,19 @@
 package gregtech.content.loot;
 
 import gregtech.content.book.GTBooks;
-import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.recipe.generated.GTLootGen;
+import gregtech.content.recipe.generated.GeneratedRecipeResolver;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.platform.Mc;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.ItemStackHandler;
-//?}
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * GT6's loot tables, resolved from the rows {@code tools/transpile_gt6_loot.py} generated into
@@ -63,7 +58,7 @@ public final class GTLootTables {
         for (String row : GTLootGen.tableCounts()) {
             String[] parts = row.split("\\|");
             if (parts.length == 3) {
-                COUNTS.put(parts[0], new int[]{Integer.parseInt(parts[1]), Integer.parseInt(parts[2])});
+                COUNTS.put(parts[0], new int[] {Integer.parseInt(parts[1]), Integer.parseInt(parts[2])});
             }
         }
         for (String row : GTLootGen.rows()) {
@@ -74,8 +69,13 @@ public final class GTLootTables {
                 UNRESOLVED.add(parts[0] + " " + parts[4]);
                 continue;
             }
-            Row entry = new Row(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
-                    Integer.parseInt(parts[3]), parts[4], stack);
+            Row entry = new Row(
+                    parts[0],
+                    Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]),
+                    Integer.parseInt(parts[3]),
+                    parts[4],
+                    stack);
             TABLES.computeIfAbsent(entry.table(), key -> new ArrayList<>()).add(entry);
         }
     }
@@ -122,8 +122,14 @@ public final class GTLootTables {
     public static ItemStack roll(String table, RandomSource random) {
         List<Row> rows = rows(table);
         if (rows.isEmpty()) return ItemStack.EMPTY;
-        int index=LootRollRules.pick(rows.stream().mapToInt(Row::weight).toArray(),random::nextInt);
-        if (index>=0){var row=rows.get(index);int count=LootRollRules.count(row.min(),row.max(),random::nextInt);ItemStack stack=row.stack().copy();stack.setCount(Math.min(count,stack.getMaxStackSize()));return stack;}
+        int index = LootRollRules.pick(rows.stream().mapToInt(Row::weight).toArray(), random::nextInt);
+        if (index >= 0) {
+            var row = rows.get(index);
+            int count = LootRollRules.count(row.min(), row.max(), random::nextInt);
+            ItemStack stack = row.stack().copy();
+            stack.setCount(Math.min(count, stack.getMaxStackSize()));
+            return stack;
+        }
 
         return ItemStack.EMPTY;
     }
@@ -138,7 +144,7 @@ public final class GTLootTables {
     public static int[] countRange(String table) {
         load();
         int[] range = COUNTS.get(table);
-        return range == null ? new int[]{8, 24} : range.clone();
+        return range == null ? new int[] {8, 24} : range.clone();
     }
 
     /** Every table GT6 gave roll bounds to (tests and the loot chest read it). */
@@ -154,10 +160,9 @@ public final class GTLootTables {
      *
      * @return how many stacks were placed
      */
-    public static int fillInto(String table, ItemStackHandler inventory,
-                               RandomSource random) {
+    public static int fillInto(String table, GTItemStackHandler inventory, RandomSource random) {
         int[] range = countRange(table);
-        int rolls = LootRollRules.count(range[0],range[1],random::nextInt);
+        int rolls = LootRollRules.count(range[0], range[1], random::nextInt);
         int placed = 0;
         for (int draw = 0; draw < rolls; draw++) {
             ItemStack stack = roll(table, random);

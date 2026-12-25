@@ -3,6 +3,7 @@ package gregtech.compat.jade;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -13,10 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
@@ -90,7 +89,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         tag.put(DATA_KEY, data);
     }
 
-    private static ListTag items(IItemHandler inventory, int first, int count, BlockAccessor accessor) {
+    private static ListTag items(GTItemHandler inventory, int first, int count, BlockAccessor accessor) {
         var result = new ListTag();
         for (int i = first; i < Math.min(inventory.getSlots(), first + count); i++) {
             var stack = inventory.getStackInSlot(i);

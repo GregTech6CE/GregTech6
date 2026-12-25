@@ -2,22 +2,21 @@ package gregtech.engine.multiblock;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
+import gregtech.engine.inventory.GTItemHandler;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import java.util.*;
 
 /** Controllers retain storage; formed parts expose only the role assigned by their definition. */
 public interface MultiblockPortOwner extends StructureController {
     boolean isStructureOk();
-    default IItemHandler portItems(MultiblockLayout.Role role) { return null; }
+    default GTItemHandler portItems(MultiblockLayout.Role role) { return null; }
     IFluidHandler portFluids(MultiblockLayout.Role role);
     /** Port side is relative to the controller; it need not share the controller block's IO faces. */
-    default IItemHandler portItems(MultiblockLayout.Role role, MachineFace face) { return portItems(role); }
+    default GTItemHandler portItems(MultiblockLayout.Role role, MachineFace face) { return portItems(role); }
     default IFluidHandler portFluids(MultiblockLayout.Role role, MachineFace face) { return portFluids(role); }
     /** One physical tank in the same index space as portFluids; null means it cannot be addressed separately. */
     default IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {

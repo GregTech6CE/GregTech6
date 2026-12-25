@@ -3,6 +3,9 @@ package gregtech.content.block.misc;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.stack.StackCompat;
 import gregtech.engine.stack.NbtCompat;
@@ -16,12 +19,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.*;
-import net.neoforged.neoforge.fluids.FluidStack;
+/*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
-import net.minecraftforge.items.*;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -52,7 +53,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     private Object cachedRecipeIdentity;
     private Plan cachedPlan;
     private ItemStack cachedPreview = ItemStack.EMPTY;
-    private final ItemStackHandler inventory = new ItemStackHandler(SIZE) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(SIZE) {
 
         @Override
         protected void onContentsChanged(int slot) {
@@ -78,7 +79,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         super(type, pos, state);
     }
 
-    public ItemStackHandler items() {
+    public GTItemStackHandler items() {
         return inventory;
     }
 
@@ -405,8 +406,8 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         return false;
     }
 
-    private IItemHandlerModifiable view(int[] slots, boolean automation) {
-        return new IItemHandlerModifiable() {
+    private GTItemHandlerModifiable view(int[] slots, boolean automation) {
+        return new GTItemHandlerModifiable() {
 
             private int actual(int slot) {
                 if (slot < 0 || slot >= slots.length) throw new IndexOutOfBoundsException(slot);
@@ -445,9 +446,9 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
         };
     }
 
-    private IItemHandler automationHandler() {
-        IItemHandler delegate = view(automationSlots(), true);
-        return new IItemHandler() {
+    private GTItemHandler automationHandler() {
+        GTItemHandler delegate = view(automationSlots(), true);
+        return new GTItemHandler() {
 
             public int getSlots() {
                 return delegate.getSlots();
@@ -479,7 +480,7 @@ public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements B
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return automationHandler();
     }
     @Override

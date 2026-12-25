@@ -1,18 +1,13 @@
 package gregtech.content.blockentity.misc;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -30,9 +25,11 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
     /** GT6's {@code getDefaultInventory}: nine slots. */
     public static final int SLOTS = 9;
 
-    private final ItemStackHandler inventory = new ItemStackHandler(SLOTS) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(SLOTS) {
         @Override
-        protected void onContentsChanged(int slot) { setChanged(); }
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
     };
 
     public BumbleHiveBlockEntity(BlockPos pos, BlockState state) {
@@ -40,16 +37,23 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
     }
 
     /** The hive's contents, in GT6's slot order. */
-    public ItemStackHandler inventory() { return inventory; }
+    public GTItemStackHandler inventory() {
+        return inventory;
+    }
 
     /** Upgrade the old color-property block after its inventory has loaded. */
     public void migrateLegacyVariant() {
-        if (level == null || level.isClientSide || !getBlockState().hasProperty(gregtech.content.block.misc.BumbleHiveBlock.COLOR)) return;
+        if (level == null
+                || level.isClientSide
+                || !getBlockState().hasProperty(gregtech.content.block.misc.BumbleHiveBlock.COLOR)) return;
         var color = getBlockState().getValue(gregtech.content.block.misc.BumbleHiveBlock.COLOR);
-        var target = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", "bumble_hive_" + color.getName()));
+        var target = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        "gt6ce", "bumble_hive_" + color.getName()));
         if (!(target instanceof gregtech.content.block.misc.FixedBumbleHiveBlock)) return;
         var contents = new ItemStack[SLOTS];
-        for (int i = 0; i < SLOTS; i++) contents[i] = inventory.getStackInSlot(i).copy();
+        for (int i = 0; i < SLOTS; i++)
+            contents[i] = inventory.getStackInSlot(i).copy();
         if (level.setBlock(worldPosition, target.defaultBlockState(), 3)
                 && level.getBlockEntity(worldPosition) instanceof BumbleHiveBlockEntity migrated) {
             for (int i = 0; i < SLOTS; i++) migrated.inventory.setStackInSlot(i, contents[i]);
@@ -81,7 +85,8 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        if (tag.contains("inventory")) gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
+        if (tag.contains("inventory"))
+            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
     }
 
     @Override
@@ -91,5 +96,7 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
     }
 
     /** Kept for the tests: the raw handler without the capability gate. */
-    public IItemHandler rawHandler() { return inventory; }
+    public GTItemHandler rawHandler() {
+        return inventory;
+    }
 }

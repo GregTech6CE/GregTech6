@@ -4,6 +4,8 @@ import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.FallbackCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -12,7 +14,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,14 +34,16 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
     }
 
     @Override
-    public IItemHandler componentItems(Direction side) {
+    public GTItemHandler componentItems(Direction side) {
         var owner = (BlockEntity) (Object) this;
         if (!ComponentCoverFallback.uses(owner)) {
-            if (owner instanceof IItemHandler handler) return handler;
+            if (owner instanceof GTItemHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return owner.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
+            return ItemHandlerAdapters.fromNative(
+                    owner.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null));
         }
-        return owner.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+        return ItemHandlerAdapters.fromNative(
+                owner.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
     }
 
     @Override

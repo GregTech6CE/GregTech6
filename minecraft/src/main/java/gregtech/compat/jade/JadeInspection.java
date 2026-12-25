@@ -1,5 +1,6 @@
 package gregtech.compat.jade;
 
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -16,11 +17,9 @@ import java.util.List;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Bounded, read-only inspection rows. Names are resolved in the viewing client's language. */
@@ -87,7 +86,7 @@ final class JadeInspection {
         item(role, slot, item, true);
     }
 
-    void inventory(String role, IItemHandler inventory, int first, int count) {
+    void inventory(String role, GTItemHandler inventory, int first, int count) {
         if (inventory == null) return;
         for (int i = first; i < Math.min(inventory.getSlots(), first + count) && rows.size() < MAX_ROWS; i++)
             item(role, i - first, inventory.getStackInSlot(i), false);

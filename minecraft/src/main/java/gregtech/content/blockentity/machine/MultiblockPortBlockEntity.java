@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import net.minecraft.server.level.ServerLevel;
@@ -13,11 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /*import net.neoforged.neoforge.fluids.*;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.*;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import java.util.*;
 
@@ -266,7 +265,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
     }
-    private final IItemHandler[] itemViews = new IItemHandler[7];
+    private final GTItemHandler[] itemViews = new GTItemHandler[7];
     private final IFluidHandler[] fluidViews = new IFluidHandler[7];
 
     private gregtech.api.multiblock.StructurePorts portRules(MultiblockPortOwner host) {
@@ -297,7 +296,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
         return host != null && portRules(host).rule(channel).allowsFace(portFace(host, side));
     }
     private static int sideIndex(Direction side) { return side == null ? 6 : side.ordinal(); }
-    private IItemHandler itemView(Direction side) {
+    private GTItemHandler itemView(Direction side) {
         int index = sideIndex(side);
         if (itemViews[index] == null) itemViews[index] = StructurePortHandlers.items(() -> portView(side));
         return itemViews[index];
@@ -307,7 +306,7 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity implements
         if (fluidViews[index] == null) fluidViews[index] = StructurePortHandlers.fluids(() -> portView(side));
         return fluidViews[index];
     }
-    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) { return itemView(side); }
+    @Override protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) { return itemView(side); }
     @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return fluidView(side); }
     @Override public Collection<EnergyType> getEnergyTypes(Direction side) {var o=owner();return o==null?List.of():o.portEnergyTypes(role).stream().filter(t ->
             o.emitsPortEnergy(role,t)&&portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT,side)

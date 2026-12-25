@@ -14,13 +14,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 import javax.annotation.Nullable;
@@ -228,7 +227,7 @@ public class SensorBlockEntity extends GTBlockEntity {
                     }
                 }
                 case ITEM -> {
-                    IItemHandler items = BlockCapabilities.itemHandler(target, facing);
+                    GTItemHandler items = BlockCapabilities.itemHandler(target, facing);
                     if (items != null) {
                         long count = 0, capacity = 0;
                         for (int i = 0; i < items.getSlots(); i++) {
@@ -287,7 +286,7 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                         // The host owns the physical contents; a crucible's cache is not its contents.
                         kilograms = source.weightKilograms(BlockFace.of(facing.ordinal()));
                     } else {
-                        IItemHandler items = BlockCapabilities.itemHandler(target, facing);
+                        GTItemHandler items = BlockCapabilities.itemHandler(target, facing);
                         if (items != null) {
                             for (int i = 0; i < items.getSlots(); i++)
                                 kilograms += gregtech.engine.sensor.PhysicalItemMass.kilograms(items.getStackInSlot(i));
@@ -333,7 +332,7 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                 }
                 case STACKOMETER -> {
                     // GT6 counts occupied inventory slots, regardless of item stack size.
-                    IItemHandler items = BlockCapabilities.itemHandler(target, facing);
+                    GTItemHandler items = BlockCapabilities.itemHandler(target, facing);
                     if (items != null) {
                         int stacks = 0;
                         for (int i = 0; i < items.getSlots(); i++)

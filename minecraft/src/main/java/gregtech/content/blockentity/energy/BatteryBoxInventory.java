@@ -1,13 +1,15 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.item.IItemEnergy;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.stack.NbtCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -21,16 +23,9 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-//?}
 
 /** The menu, automation and energy transfer all see the same fixed battery slots. */
-final class BatteryBoxInventory implements IItemHandlerModifiable {
+final class BatteryBoxInventory implements GTItemHandlerModifiable {
     private final EnergyNodeBlockEntity host;
     private final EnergyType energyType;
     final NonNullList<ItemStack> batteries;
@@ -137,37 +132,41 @@ final class BatteryBoxInventory implements IItemHandlerModifiable {
 
     MenuProvider menu() {
         return new SimpleMenuProvider(
-                (id, playerInventory, player) -> !available() ? null : new HopperContainerMenu(
-                        GTMenuTypes.forSlotCount(getSlots()), id, playerInventory, this) {
-                    @Override
-                    protected void inventorySlotChanged(int index) {
-                        if (available()) host.setChanged();
-                    }
+                (id, playerInventory, player) -> !available()
+                        ? null
+                        : new HopperContainerMenu(GTMenuTypes.forSlotCount(getSlots()), id, playerInventory, this) {
+                            @Override
+                            protected void inventorySlotChanged(int index) {
+                                if (available()) host.setChanged();
+                            }
 
-                    @Override
-                    public boolean stillValid(Player viewer) {
-                        var level = host.getLevel();
-                        var pos = host.getBlockPos();
-                        return available() && level != null && viewer.level() == level
-                                && viewer.distanceToSqr(pos.getCenter()) <= 64
-                                && level.hasChunkAt(pos) && level.getBlockEntity(pos) == host;
-                    }
-                },
+                            @Override
+                            public boolean stillValid(Player viewer) {
+                                var level = host.getLevel();
+                                var pos = host.getBlockPos();
+                                return available()
+                                        && level != null
+                                        && viewer.level() == level
+                                        && viewer.distanceToSqr(pos.getCenter()) <= 64
+                                        && level.hasChunkAt(pos)
+                                        && level.getBlockEntity(pos) == host;
+                            }
+                        },
                 Component.translatable(host.getBlockState().getBlock().getDescriptionId()));
     }
 
-    private final IItemHandler[] sidedHandlers = new IItemHandler[Direction.values().length];
+    private final GTItemHandler[] sidedHandlers = new GTItemHandler[Direction.values().length];
 
-    private IItemHandler sided(Direction side) {
+    private GTItemHandler sided(Direction side) {
         return ComponentCoverAccess.items(host, side, this);
     }
 
     @Nullable
-    IItemHandler capability(@Nullable Direction side) {
+    GTItemHandler capability(@Nullable Direction side) {
         if (!available()) return null;
         if (side == null) return this;
         int index = side.ordinal();
-        IItemHandler handler = sidedHandlers[index];
+        GTItemHandler handler = sidedHandlers[index];
         if (handler == null) {
             handler = sided(side);
             sidedHandlers[index] = handler;
@@ -190,7 +189,8 @@ final class BatteryBoxInventory implements IItemHandlerModifiable {
         batteries.clear();
         ListTag list = tag.getList("gt.batteries", Tag.TAG_COMPOUND);
         for (int slot = 0; slot < Math.min(batteries.size(), list.size()); slot++) {
-            batteries.set(slot, NbtCompat.readItem(list.getCompound(slot), lookup).copyWithCount(1));
+            batteries.set(
+                    slot, NbtCompat.readItem(list.getCompound(slot), lookup).copyWithCount(1));
         }
     }
 

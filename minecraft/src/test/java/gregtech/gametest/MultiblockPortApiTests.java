@@ -8,6 +8,7 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.MultiblockRegistration;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
 import gregtech.engine.recipe.RecipeMap;
@@ -162,11 +163,7 @@ public final class MultiblockPortApiTests {
                                         && processor.inventory().getStackInSlot(2).is(Items.DIAMOND),
                                 "The registered receiver did not process exactly one coal and 250 mB lava");
                         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
-//? if >=1.21.1 {
-                        /*var eject = new net.neoforged.neoforge.items.ItemStackHandler(4);
-*///?} else {
-                        var eject = new net.minecraftforge.items.ItemStackHandler(4);
-//?}
+                        var eject = new GTItemStackHandler(4);
                         eject.setStackInSlot(3, new ItemStack(Items.COAL, 4));
                         helper.assertTrue(gregtech.engine.multiblock.StructureOutputs.items(machine[0], itemOut, eject, 0) == 0,
                                 "A remote port unexpectedly dropped items into air");

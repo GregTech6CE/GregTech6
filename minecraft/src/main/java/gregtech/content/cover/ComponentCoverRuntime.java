@@ -20,17 +20,16 @@
 /* Adapted from Gregorius Techneticies' component covers, LGPL-3.0-or-later. */
 package gregtech.content.cover;
 
+import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Native storage/capability boundary for the shared original component-cover rules. */
@@ -116,7 +115,7 @@ public final class ComponentCoverRuntime {
         return gregtech.engine.capability.BlockCapabilities.fluidHandler(entity, side);
     }
 
-    private static IItemHandler items(BlockEntity entity, Direction side) {
+    private static GTItemHandler items(BlockEntity entity, Direction side) {
         return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, side);
     }
 
@@ -143,13 +142,13 @@ public final class ComponentCoverRuntime {
         }
     }
 
-    private static ItemStack insert(IItemHandler to, ItemStack stack, int slot, boolean simulate) {
+    private static ItemStack insert(GTItemHandler to, ItemStack stack, int slot, boolean simulate) {
         if (slot >= 0) return slot < to.getSlots() ? to.insertItem(slot, stack, simulate) : stack;
         for (int i = 0; i < to.getSlots() && !stack.isEmpty(); i++) stack = to.insertItem(i, stack, simulate);
         return stack;
     }
 
-    private static void moveItem(BlockEntity owner, IItemHandler from, IItemHandler to, int source, int target) {
+    private static void moveItem(BlockEntity owner, GTItemHandler from, GTItemHandler to, int source, int target) {
         if (source >= from.getSlots() || target >= to.getSlots()) return;
         int start = source < 0 ? 0 : source, end = source < 0 ? from.getSlots() : source + 1;
         for (int slot = start; slot < end; slot++) {

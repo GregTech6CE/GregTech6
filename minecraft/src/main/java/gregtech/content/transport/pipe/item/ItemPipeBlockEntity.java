@@ -1,7 +1,5 @@
 package gregtech.content.transport.pipe.item;
 
-import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
-import gregtech.engine.machine.ItemPipeSpec;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverItems;
@@ -13,7 +11,11 @@ import gregtech.content.transport.ItemPipeNetworkTransfer;
 import gregtech.content.transport.pipe.PipeAutoConnections;
 import gregtech.content.transport.pipe.PipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeNetwork.Membership;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.ITileEntityAdjacentInventoryUpdatable;
+import gregtech.engine.machine.ItemPipeSpec;
 import gregtech.engine.stack.NbtCompat;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -25,15 +27,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
 
 /**
  * Native item inventory, network routing endpoint and lazily allocated cover host.
@@ -51,12 +46,13 @@ import java.util.Arrays;
  * <p>The host does not expose MachineControl or ProgressSensorSource. In particular,
  * a transferred-item counter alone does not implement GT6's progress interface.
  */
-public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
-        implements IItemHandler, ITileEntityAdjacentInventoryUpdatable {
+public class ItemPipeBlockEntity extends PipeBlockEntity<GTItemHandler>
+        implements GTItemHandler, ITileEntityAdjacentInventoryUpdatable {
     /** Bandwidth window: transfer counters restart every 20 ticks. */
     private static final int BANDWIDTH_WINDOW = 20;
     /** Each slot holds one ordinary stack. */
     private static final int STACK_LIMIT = 64;
+
     private static final byte NO_ORIGIN = -1;
 
     private final ItemPipeSpec spec;
@@ -68,12 +64,14 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
     private final byte[] slotOrigins;
     /** Stacks carried in window {@link #transferWindow}; see {@link #syncTransferWindow}. */
     private long transferredThisSecond;
+
     private long transferWindow = Long.MIN_VALUE;
     /**
      * The membership cell of the snapshot {@link ItemPipeNetworks} last put this pipe in. Invalidating
      * the snapshot empties the cell, so this pipe needs no visit. Not persisted.
      */
     private @Nullable Membership membership;
+
     private byte disabledInputs;
     private byte disabledOutputs;
 
@@ -81,6 +79,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
     private static final String COVER_UPDATE = "gt.cover_sync";
     /** Read only, to give stacks in older saves the single input side the pipe used to track. */
     private static final String NBT_LAST_RECEIVED = "gt.last_received";
+
     private static final String NBT_SLOT_ORIGINS = "gt.slot_origins";
     private static final String NBT_DISABLED_INPUTS = "gt.disabled_inputs";
     private static final String NBT_DISABLED_OUTPUTS = "gt.disabled_outputs";
@@ -131,7 +130,9 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         throw new IllegalStateException("ItemPipeBlockEntity on non-item-pipe block");
     }
 
-    public ItemPipeSpec spec() { return spec; }
+    public ItemPipeSpec spec() {
+        return spec;
+    }
 
     // ── Scheduling hooks: the pipe has no ticker ─────────────────────────────
 
@@ -161,7 +162,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         ItemPipeNetworks.invalidate(this);
     }
 
-    @Nullable ItemPipeNetwork network() {
+    @Nullable
+    ItemPipeNetwork network() {
         return membership == null ? null : membership.network();
     }
 
@@ -226,18 +228,22 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
             int face = side.ordinal();
             switch (id) {
                 case CoverItems.PUMP, CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
-                        gregtech.content.cover.ComponentCoverRuntime.tick(this,side,level.getGameTime());
+                    gregtech.content.cover.ComponentCoverRuntime.tick(this, side, level.getGameTime());
                 case CoverUtilityBehaviors.RETRIEVER_ITEM -> {
                     ItemStack cover = getCover(side);
                     boolean acted = CoverUtilityBehaviors.tickRetriever(
-                            level, worldPosition, side, this,
+                            level,
+                            worldPosition,
+                            side,
+                            this,
                             CoverUtilityBehaviors.itemFilter(cover, level.registryAccess()),
                             MachineCoverSpec.inverted(cover),
-                            coverTicks, retrieverPending(face) || resumed);
+                            coverTicks,
+                            retrieverPending(face) || resumed);
                     if (acted) setRetrieverPending(face, false);
                     else if (resumed) setRetrieverPending(face, true);
                 }
-                default -> { }
+                default -> {}
             }
         }
         runtime.afterTick();
@@ -245,7 +251,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
 
     @Override
     public boolean supportsFilterCover(String behavior) {
-        return CoverUtilityBehaviors.FILTER_ITEM.equals(behavior) || CoverUtilityBehaviors.RETRIEVER_ITEM.equals(behavior);
+        return CoverUtilityBehaviors.FILTER_ITEM.equals(behavior)
+                || CoverUtilityBehaviors.RETRIEVER_ITEM.equals(behavior);
     }
 
     /**
@@ -263,7 +270,9 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
      * everything.</p>
      */
     boolean coverFilterPermits(Direction side, ItemStack candidate) {
-        return !coverStore.shuttered(side) && CoverUtilityBehaviors.itemFilterPermits(getCover(side), coverStore.stopped(), candidate, level.registryAccess());
+        return !coverStore.shuttered(side)
+                && CoverUtilityBehaviors.itemFilterPermits(
+                        getCover(side), coverStore.stopped(), candidate, level.registryAccess());
     }
 
     /**
@@ -352,9 +361,12 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
             ItemStack stack = source.inventory.get(slot);
             if (stack.isEmpty() || source.cameFrom(slot, targetPos) || !coverPermitsItemTraffic(face, stack)) continue;
             int accepted = gregtech.content.transport.ItemPipeTransferAdapter.transfer(
-                    stack.copyWithCount(Math.min(stack.getCount(), Math.min(STACK_LIMIT, stack.getMaxStackSize()))),
-                    () -> route.valid() && network() == route && source.network() == route
-                            ? itemHandlerAt(targetPos, face.getOpposite()) : null).accepted();
+                            stack.copyWithCount(
+                                    Math.min(stack.getCount(), Math.min(STACK_LIMIT, stack.getMaxStackSize()))),
+                            () -> route.valid() && network() == route && source.network() == route
+                                    ? itemHandlerAt(targetPos, face.getOpposite())
+                                    : null)
+                    .accepted();
             if (accepted <= 0) continue;
             stack.shrink(accepted);
             if (stack.isEmpty()) source.clearSlot(slot);
@@ -374,7 +386,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         return target.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
                 && target.getValue(net.minecraft.world.level.block.ChestBlock.TYPE)
                         != net.minecraft.world.level.block.state.properties.ChestType.SINGLE
-                && pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(target)).equals(originPos);
+                && pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(target))
+                        .equals(originPos);
     }
 
     /** A vanilla hopper or dispenser facing the pipe would hand the stack straight back. */
@@ -388,12 +401,12 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         return false;
     }
 
-    private IItemHandler itemHandler(BlockEntity entity, Direction face) {
+    private GTItemHandler itemHandler(BlockEntity entity, Direction face) {
         return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, face);
     }
 
-    private IItemHandler itemHandlerAt(BlockPos pos,Direction face) {
-        return level != null && level.hasChunkAt(pos) ? itemHandler(level.getBlockEntity(pos),face) : null;
+    private GTItemHandler itemHandlerAt(BlockPos pos, Direction face) {
+        return level != null && level.hasChunkAt(pos) ? itemHandler(level.getBlockEntity(pos), face) : null;
     }
 
     // ── Bandwidth: invSize stacks per second ─────────────────────────────────
@@ -430,17 +443,22 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
 
     /** Whether items may leave through {@code side} right now. */
     boolean canEmitTo(Direction side) {
-        return !coverStore.shuttered(side) && gregtech.content.cover.ComponentCoverRuntime.allowsItem(getCover(side),false) && (disabledOutputs & (1 << side.ordinal())) == 0;
+        return !coverStore.shuttered(side)
+                && gregtech.content.cover.ComponentCoverRuntime.allowsItem(getCover(side), false)
+                && (disabledOutputs & (1 << side.ordinal())) == 0;
     }
 
     /** Whether items may enter through {@code side} right now. */
     boolean canLinkIn(Direction side) {
-        return !coverStore.shuttered(side) && gregtech.content.cover.ComponentCoverRuntime.allowsItem(getCover(side),true) && (disabledInputs & (1 << side.ordinal())) == 0;
+        return !coverStore.shuttered(side)
+                && gregtech.content.cover.ComponentCoverRuntime.allowsItem(getCover(side), true)
+                && (disabledInputs & (1 << side.ordinal())) == 0;
     }
 
     boolean hasStoredItems() {
         return !isEmpty();
     }
+
     private boolean isEmpty() {
         for (ItemStack s : inventory) if (!s.isEmpty()) return false;
         return true;
@@ -458,8 +476,9 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
             for (int slot = 0; slot < inventory.size(); slot++) {
                 ItemStack stack = inventory.get(slot);
                 if (stack.isEmpty()) continue;
-                int moved = gregtech.content.transport.ItemPipeTransferAdapter.transfer(stack.copy(),
-                        () -> itemHandlerAt(targetPos, side.getOpposite())).accepted();
+                int moved = gregtech.content.transport.ItemPipeTransferAdapter.transfer(
+                                stack.copy(), () -> itemHandlerAt(targetPos, side.getOpposite()))
+                        .accepted();
                 if (moved > 0) {
                     stack.shrink(moved);
                     if (stack.isEmpty()) clearSlot(slot);
@@ -475,7 +494,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack stack = inventory.get(slot);
             if (stack.isEmpty()) continue;
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack.copy());
+            gregtech.util.GTItemDrops.dropItemStack(
+                    level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack.copy());
             clearSlot(slot);
         }
     }
@@ -490,8 +510,11 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
     }
 
     private static final PipeAutoConnections<ItemPipeBlockEntity> AUTO_CONNECTIONS = new PipeAutoConnections<>(
-            ItemPipeBlockEntity.class, ItemPipeBlock::propFor, ItemPipeBlockEntity::isFaceManuallyDisconnected,
-            ItemPipeBlockEntity::isConnectableNeighbor, ItemPipeBlockEntity::isNativePlacementEndpoint);
+            ItemPipeBlockEntity.class,
+            ItemPipeBlock::propFor,
+            ItemPipeBlockEntity::isFaceManuallyDisconnected,
+            ItemPipeBlockEntity::isConnectableNeighbor,
+            ItemPipeBlockEntity::isNativePlacementEndpoint);
 
     void autoConnectOnPlace(@Nullable Direction clickedFace) {
         AUTO_CONNECTIONS.onPlace(this, clickedFace);
@@ -503,7 +526,7 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
 
     /** Ordinary capability endpoints connect only when explicitly clicked during placement. */
     private boolean isNativePlacementEndpoint(Direction side) {
-        IItemHandler handler = itemHandlerAt(worldPosition.relative(side), side.getOpposite());
+        GTItemHandler handler = itemHandlerAt(worldPosition.relative(side), side.getOpposite());
         return handler != null && handler.getSlots() > 0;
     }
 
@@ -545,10 +568,12 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         ItemPipeNetworks.invalidate(this);
     }
 
-    // === IItemHandler ===
+    // === GTItemHandler ===
 
     @Override
-    public int getSlots() { return inventory.size(); }
+    public int getSlots() {
+        return inventory.size();
+    }
 
     @NotNull
     @Override
@@ -598,32 +623,39 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
     }
 
     @Override
-    public int getSlotLimit(int slot) { return STACK_LIMIT; }
+    public int getSlotLimit(int slot) {
+        return STACK_LIMIT;
+    }
 
     @Override
-    public boolean isItemValid(int slot, @NotNull ItemStack stack) { return true; }
+    public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+        return true;
+    }
 
     @Override
-    protected IItemHandler unsidedPipeHandler() {
+    protected GTItemHandler unsidedPipeHandler() {
         return this;
     }
 
     @Override
-    protected IItemHandler createFaceHandler(Direction side) {
+    protected GTItemHandler createFaceHandler(Direction side) {
         return new ExternalSideItemHandler(side);
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return capabilityHandler(side);
     }
 
-    /** Wraps this pipe's IItemHandler to record the face each inserted stack came through.
-     *  IItemHandler.insertItem() carries no direction, so the sided view supplies it; the origin
+    /** Wraps this pipe's GTItemHandler to record the face each inserted stack came through.
+     *  GTItemHandler.insertItem() carries no direction, so the sided view supplies it; the origin
      *  keeps that stack from being delivered back into the inventory it came from. */
-    @Override public IItemHandler componentItems(Direction side) { return new SideAwareItemHandler(side); }
+    @Override
+    public GTItemHandler componentItems(Direction side) {
+        return new SideAwareItemHandler(side);
+    }
 
-    private class SideAwareItemHandler implements IItemHandler {
+    private class SideAwareItemHandler implements GTItemHandler {
         private final byte sideOrdinal;
 
         SideAwareItemHandler(Direction side) {
@@ -631,11 +663,15 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         }
 
         @Override
-        public int getSlots() { return ItemPipeBlockEntity.this.getSlots(); }
+        public int getSlots() {
+            return ItemPipeBlockEntity.this.getSlots();
+        }
 
         @NotNull
         @Override
-        public ItemStack getStackInSlot(int slot) { return ItemPipeBlockEntity.this.getStackInSlot(slot); }
+        public ItemStack getStackInSlot(int slot) {
+            return ItemPipeBlockEntity.this.getStackInSlot(slot);
+        }
 
         @NotNull
         @Override
@@ -652,7 +688,9 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         }
 
         @Override
-        public int getSlotLimit(int slot) { return ItemPipeBlockEntity.this.getSlotLimit(slot); }
+        public int getSlotLimit(int slot) {
+            return ItemPipeBlockEntity.this.getSlotLimit(slot);
+        }
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
@@ -750,9 +788,8 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         disabledOutputs = tag.contains(NBT_DISABLED_OUTPUTS) ? tag.getByte(NBT_DISABLED_OUTPUTS) : 0;
         loadManualDisconnects(tag);
         // A counter from a legacy save has no window and cannot consume the current allowance.
-        transferWindow = tag.contains(NBT_TRANSFER_WINDOW, Tag.TAG_LONG)
-                ? tag.getLong(NBT_TRANSFER_WINDOW)
-                : Long.MIN_VALUE;
+        transferWindow =
+                tag.contains(NBT_TRANSFER_WINDOW, Tag.TAG_LONG) ? tag.getLong(NBT_TRANSFER_WINDOW) : Long.MIN_VALUE;
         transferredThisSecond = transferWindow == Long.MIN_VALUE ? 0L : Math.max(0L, tag.getLong(NBT_TRANSFERRED));
         if (tag.contains(NBT_ITEMS)) {
             loadInventory(tag.getCompound(NBT_ITEMS), lookup);
@@ -814,8 +851,14 @@ public class ItemPipeBlockEntity extends PipeBlockEntity<IItemHandler>
         syncTransferWindow();
         return transferredThisSecond;
     }
-    public byte getDisabledInputs() { return disabledInputs; }
-    public byte getDisabledOutputs() { return disabledOutputs; }
+
+    public byte getDisabledInputs() {
+        return disabledInputs;
+    }
+
+    public byte getDisabledOutputs() {
+        return disabledOutputs;
+    }
 
     @Override
     public void adjacentInventoryUpdated(Direction side, BlockPos sourcePos) {

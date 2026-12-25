@@ -1,6 +1,9 @@
 package gregtech.engine.inventory.menu;
 
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlers;
+import gregtech.engine.inventory.GTItemStackHandler;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -8,30 +11,18 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
-import net.minecraftforge.items.wrapper.InvWrapper;
-//?}
 
 /**
  * Shared hopper and queue menu using the current {@code InventorySlotLayout} coordinates.
  * Original GT6 menu behavior is audited separately from this shared layout.
  */
 public class HopperContainerMenu extends AbstractContainerMenu {
-    private final IItemHandler inventory;
+    private final GTItemHandler inventory;
     private final int slotCount;
     private final int playerInvY;
 
     /** Server constructor: uses real BE inventory and the correct MenuType for this slot count. */
-    public HopperContainerMenu(MenuType<?> type, int containerId, Inventory playerInv,
-                               IItemHandler inventory) {
+    public HopperContainerMenu(MenuType<?> type, int containerId, Inventory playerInv, GTItemHandler inventory) {
         super(type, containerId);
         this.inventory = inventory;
         this.slotCount = inventory.getSlots();
@@ -47,17 +38,16 @@ public class HopperContainerMenu extends AbstractContainerMenu {
     /** Client constructor for subclasses with their own MenuType. */
     protected HopperContainerMenu(MenuType<?> type, int containerId, Inventory playerInv, int slotCount) {
         super(type, containerId);
-        this.inventory = new ItemStackHandler(slotCount);
+        this.inventory = new GTItemStackHandler(slotCount);
         this.slotCount = slotCount;
         this.playerInvY = addHopperSlots();
         addPlayerInventory(playerInv, playerInvY);
     }
 
     /** Plain storage uses vanilla slots with a real, shared backing Container. */
-    protected HopperContainerMenu(MenuType<?> type, int containerId, Inventory playerInv,
-                                  Container container) {
+    protected HopperContainerMenu(MenuType<?> type, int containerId, Inventory playerInv, Container container) {
         super(type, containerId);
-        this.inventory = new InvWrapper(container);
+        this.inventory = GTItemHandlers.ofContainer(container);
         this.slotCount = container.getContainerSize();
         var layout = gregtech.engine.inventory.InventorySlotLayout.layout(slotCount);
         int index = 0;
@@ -89,22 +79,23 @@ public class HopperContainerMenu extends AbstractContainerMenu {
     }
 
     /** Called during construction: overrides must use these parameters, not subclass fields. */
-    protected Slot createInventorySlot(IItemHandler handler, int index, int x, int y) {
+    protected Slot createInventorySlot(GTItemHandler handler, int index, int x, int y) {
         return new InventorySlot(handler, index, x, y);
     }
 
     /** Server providers forward live-stack changes to their normal inventory notification path. */
     protected void inventorySlotChanged(int index) {}
 
-    protected class InventorySlot extends SlotItemHandler {
+    protected class InventorySlot extends GTItemSlot {
         private final int inventoryIndex;
 
-        protected InventorySlot(IItemHandler handler, int index, int x, int y) {
+        protected InventorySlot(GTItemHandler handler, int index, int x, int y) {
             super(handler, index, x, y);
             inventoryIndex = index;
         }
 
-        @Override public void setChanged() {
+        @Override
+        public void setChanged() {
             super.setChanged();
             // Native merges can mutate the handler's live stack without calling its setter.
             HopperContainerMenu.this.inventorySlotChanged(inventoryIndex);

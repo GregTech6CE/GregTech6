@@ -9,6 +9,7 @@ import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.machine.crucible.MoldShapes;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -35,11 +36,9 @@ import net.minecraft.world.phys.AABB;
 /*import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Multi-cavity mold carving, synchronous casting, out-of-order slot extraction, and basin stacking (#355). */
@@ -168,7 +167,7 @@ public final class MoldMultiCavityTests {
         coolMoldTo(mold, safeTemp);
         MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
 
-        IItemHandler handler = mold.automation(Direction.DOWN);
+        GTItemHandler handler = mold.automation(Direction.DOWN);
         Item expectedPickaxe = GTItems.getStack(MaterialPrefix.toolHeadRawPickaxe, iron).getItem();
         Item expectedBolt = GTItems.getStack(MaterialPrefix.bolt, iron).getItem();
         helper.assertTrue(
@@ -393,7 +392,7 @@ public final class MoldMultiCavityTests {
 
         Item expectedStick = GTItems.getStack(MaterialPrefix.stick, iron).getItem();
         Item expectedNugget = GTItems.getStack(MaterialPrefix.nugget, iron).getItem();
-        IItemHandler handler = mold.automation(Direction.DOWN);
+        GTItemHandler handler = mold.automation(Direction.DOWN);
         helper.assertTrue(
                 handler.getStackInSlot(0).is(expectedStick)
                         && handler.getStackInSlot(0).getCount() == 1

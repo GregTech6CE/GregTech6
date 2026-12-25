@@ -2,6 +2,8 @@ package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.BlockEntityData;
 import gregtech.engine.stack.HandlerNbt;
 import net.minecraft.core.BlockPos;
@@ -11,13 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-*///?} else {
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 nine-slot bottle crate: whole stacks, synchronized contents and packed block drops. */
@@ -27,7 +22,7 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
 
     private static final String BOTTLES_KEY = "gt_bottles";
 
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final GTItemStackHandler items = new GTItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
@@ -47,7 +42,7 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         super(GTBlockEntities.BOTTLE_CRATE.get(), pos, state);
     }
 
-    public ItemStackHandler items() {
+    public GTItemStackHandler items() {
         return items;
     }
 
@@ -103,14 +98,15 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         loadBottles(items, tag, lookup);
     }
 
-    public static IItemHandler readPackedBottles(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
-        var bottles = new ItemStackHandler(SLOTS);
+    public static GTItemHandler readPackedBottles(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        var bottles = new GTItemStackHandler(SLOTS);
         var data = BlockEntityData.read(stack);
         if (data != null) loadBottles(bottles, data, lookup);
         return bottles;
     }
 
-    private static void loadBottles(ItemStackHandler bottles, CompoundTag data, @Nullable HolderLookup.Provider lookup) {
+    private static void loadBottles(
+            GTItemStackHandler bottles, CompoundTag data, @Nullable HolderLookup.Provider lookup) {
         CompoundTag inventory = data.getCompound(BOTTLES_KEY).copy();
         inventory.putInt("Size", SLOTS);
         HandlerNbt.load(bottles, inventory, lookup);
@@ -139,7 +135,7 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
                 ? gregtech.engine.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess())
                 : removedInventory.copy();
         if (!data.getCompound(BOTTLES_KEY).getList("Items", 10).isEmpty()) {
-            data.putString("id","gt6ce:bottle_crate");
+            data.putString("id", "gt6ce:bottle_crate");
             BlockEntityData.write(result, data);
         }
         return result;
@@ -150,12 +146,13 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
         writeWithoutMetadata(tag, lookup);
     }
 
-    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return items;
     }
 }

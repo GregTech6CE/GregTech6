@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
@@ -24,11 +25,9 @@ import net.minecraft.world.phys.AABB;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 //?}
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +42,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final IFluidHandler fluids = new MoltenPort();
-    private final IItemHandler itemInput = new IItemHandler() {
+    private final GTItemHandler itemInput = new GTItemHandler() {
         @Override public int getSlots() { return 1; }
         @Override public ItemStack getStackInSlot(int slot) { return slot == 0 ? cacheHandler().getStackInSlot(0).copy() : ItemStack.EMPTY; }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -185,7 +184,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 SmelteryBlockEntityHelper.environmentTemperature(level, worldPosition));
     }
 
-    @Override public IItemHandler portItems(MultiblockLayout.Role role) {
+    @Override public GTItemHandler portItems(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ITEM_FLUID_IO ? itemInput : null;
     }
     @Override public IFluidHandler portFluids(MultiblockLayout.Role role) {
@@ -261,7 +260,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     }
 
     @Override protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) { return fluids; }
-    @Override protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) { return itemInput; }
+    @Override protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) { return itemInput; }
 
     /** GT6 top ring's phase-aware fluid bridge, sharing absolute crucible material units. */
     private final class MoltenPort implements IFluidHandler {

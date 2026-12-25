@@ -9,6 +9,8 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.InitialSmelteryDefinitions;
 import gregtech.engine.machine.crucible.*;
@@ -42,12 +44,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 *///?} else {
 import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
 //?}
 
 /**
@@ -83,13 +81,13 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     private int displayedMaterialId = -1;
     private boolean displayedMolten;
-    private final ItemStackHandler cache = new ItemStackHandler(1) {
+    private final GTItemStackHandler cache = new GTItemStackHandler(1) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
         }
     };
-    private final IItemHandler itemInput = new CrucibleAutomationInput(cache);
+    private final GTItemHandler itemInput = new CrucibleAutomationInput(cache);
     private final IFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
 
     private final gregtech.engine.machine.CrucibleSpec spec;
@@ -138,7 +136,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         return spec.meltDownTemperatureK();
     }
 
-    protected ItemStackHandler cacheHandler() {
+    protected GTItemStackHandler cacheHandler() {
         return cache;
     }
 
@@ -962,7 +960,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    protected @Nullable IItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return side == Direction.UP ? itemInput : null;
     }
 
