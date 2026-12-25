@@ -6,7 +6,7 @@
   "texture": "LAPIS",
   "chemicalFormula": "(Al₂O₃)₆(SiO₂)₂Ca₈Na₈",
   "physical": {"meltingPointKelvin": 1352, "boilingPointKelvin": 2218, "density": 1.1154736},
-  "properties": ["MAGICAL", "UUM"],
+  "properties": ["UUM"],
   "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
   "forms": [
     "ARMORS",
@@ -17,7 +17,6 @@
     "PLANTS",
     "PROJECTILES",
     "STICKS",
-    "lens",
     "plateGem"
   ],
   "composition": {

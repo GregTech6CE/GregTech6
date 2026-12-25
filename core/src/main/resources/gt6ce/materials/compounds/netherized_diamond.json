@@ -8,7 +8,7 @@
   "chemicalFormula": "(Au₄Ancient₄)(C₄)₄",
   "source": {"id": "netheriteplus", "name": "Netherite Plus"},
   "physical": {"meltingPointKelvin": 2246, "boilingPointKelvin": 3334, "density": 23.812},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE"],
   "processingFlags": ["COATED"],
   "forms": [
     "ARMORS",

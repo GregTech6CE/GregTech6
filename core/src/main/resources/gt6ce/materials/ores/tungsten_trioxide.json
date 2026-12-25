@@ -10,7 +10,7 @@
   "physical": {"meltingPointKelvin": 1746, "boilingPointKelvin": 1970, "density": 4.813572},
   "properties": ["MELTING", "UUM"],
   "processingFlags": ["MORTAR", "THERMAL_MOLTEN", "WASH_FIRESTONE"],
-  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS", "PLATES", "STICKS"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "ORES", "PLANTS"],
   "composition": {
     "divider": 4,
     "parts": [

@@ -6,6 +6,6 @@
   "texture": "FINE",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 150, "boilingPointKelvin": 500, "density": 1.0},
-  "properties": ["LIQUID"],
+  "properties": ["FLAMMABLE", "LIQUID"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
 }

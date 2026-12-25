@@ -13,7 +13,16 @@
     "density": 13.356248,
     "atomicProperties": {"protons": 222, "electrons": 222, "neutrons": 580, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "MOLTEN", "SMITHABLE", "UUM"],
+  "properties": [
+    "ELEMENT",
+    "MAGICAL",
+    "MAGNETIC",
+    "MELTING",
+    "MOLTEN",
+    "SMITHABLE",
+    "UNBURNABLE",
+    "UUM"
+  ],
   "processingFlags": ["NO_CRUSHED_FORMS", "THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

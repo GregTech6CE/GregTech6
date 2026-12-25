@@ -7,19 +7,9 @@
   "chemicalFormula": "Ca₅(PO₄)₃Cl",
   "source": {"id": "Forestry", "name": "Forestry"},
   "physical": {"meltingPointKelvin": 771, "boilingPointKelvin": 1269, "density": 0.97762704},
-  "properties": ["MAGICAL", "UUM"],
+  "properties": ["FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 9,
     "parts": [

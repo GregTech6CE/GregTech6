@@ -6,7 +6,7 @@
   "texture": "FINE",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 4000, "boilingPointKelvin": 8000, "density": 1.0},
-  "properties": ["MELTING"],
+  "properties": ["MAGICAL", "MELTING", "UNBURNABLE"],
   "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": [
     "DUSTS",

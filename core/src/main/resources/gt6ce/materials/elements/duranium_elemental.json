@@ -14,7 +14,7 @@
     "atomicProperties": {"protons": 145, "electrons": 145, "neutrons": 190, "additionalMass": 0}
   },
   "properties": ["ELEMENT", "MELTING", "SMITHABLE", "UUM"],
-  "processingFlags": ["EXTRUDABLE_SIMPLE", "THERMAL_MOLTEN"],
+  "processingFlags": ["THERMAL_MOLTEN"],
   "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
   "processes": {"oreProcessing": {"byproducts": ["TritaniumDioxide", "Trinium"]}}
 }

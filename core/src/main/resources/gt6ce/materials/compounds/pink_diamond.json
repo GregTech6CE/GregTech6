@@ -9,7 +9,7 @@
   "chemicalFormula": "C₄",
   "physical": {"meltingPointKelvin": 4200, "boilingPointKelvin": 4300, "density": 3.53},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

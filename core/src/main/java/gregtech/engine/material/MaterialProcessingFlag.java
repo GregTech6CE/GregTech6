@@ -31,8 +31,8 @@ public enum MaterialProcessingFlag {
     WASH_FIRESTONE,
     /** Material whose GT6 definition excludes all six {@code crushed*} ore-processing forms. */
     NO_CRUSHED_FORMS,
-    /** Material excluded from graded gem sifting outputs ({@code Lapis}). */
-    NO_GRADED_GEM,
+    /** GT6 {@code OP} graded-gem trait: transparent crystalline non-pearl gem eligible for graded gem forms. */
+    GRADED_GEM,
     /** Material excluded from Compressor {@code dust -> plateGem} conversion ({@code Ice}). */
     NO_COMPRESSOR_GEM_PLATE,
     /** GT6 {@code TD.Properties.BRITTLE}: brittle material (fast shredding and mortar gem/ingot/plate grinding). */

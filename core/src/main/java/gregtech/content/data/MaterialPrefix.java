@@ -169,6 +169,10 @@ public final class MaterialPrefix {
     private static final Predicate<GTMaterial> HAS_DUST = form("DUSTS").or(form("DIRTY_DUSTS"));
     private static final Predicate<GTMaterial> HAS_ORE_PROCESSING = form("ORES").or(form("ORE_PROCESSING"));
     private static final Predicate<GTMaterial> HAS_GEM = form("GEMS");
+    /** GT6 {@code OP} graded-gem predicate: {@code new And(gem, TRANSPARENT, CRYSTAL, PEARL.NOT)}. */
+    private static final Predicate<GTMaterial> HAS_GRADED_GEM =
+            HAS_GEM.and(m -> MaterialInfoRegistry.hasProcessingFlag(m, MaterialProcessingFlag.GRADED_GEM));
+
     private static final Predicate<GTMaterial> HAS_PARTS = form("PARTS");
     /** GT6 {@code OP.java:212}: {@code new And(PARTS, new Or(STRETCHY, BOUNCY, BRITTLE.NOT))}. */
     private static final Predicate<GTMaterial> HAS_SPRING =
@@ -207,14 +211,19 @@ public final class MaterialPrefix {
         crushedCentrifugedTiny = child("crushedCentrifugedTiny", "Tiny Refined Crushed Ore", crushedCentrifuged);
         rockGt = def("rockGt", "Rock", HAS_ORE_PROCESSING.or(form("rockGt")));
 
-        gemChipped =
-                def("gemChipped", "Chipped Gem", HAS_GEM.or(form("gemChipped"))).simplifiable();
-        gemFlawed =
-                def("gemFlawed", "Flawed Gem", HAS_GEM.or(form("gemFlawed"))).simplifiable();
+        // GT6 OP graded gems require TRANSPARENT && CRYSTAL && !PEARL (GRADED_GEM),
+        // plus explicit forced gemChipped/gemFlawed forms (Ice, Salt, Sylvite, IodineSalt, Firestone, Sugar).
+        gemChipped = def("gemChipped", "Chipped Gem", HAS_GRADED_GEM.or(form("gemChipped")))
+                .simplifiable();
+        gemFlawed = def("gemFlawed", "Flawed Gem", HAS_GRADED_GEM.or(form("gemFlawed")))
+                .simplifiable();
         gem = def("gem", "Gem", HAS_GEM.or(form("gem"))).scannable().simplifiable();
-        gemFlawless = def("gemFlawless", "Flawless Gem", HAS_GEM).scannable().simplifiable();
-        gemExquisite = def("gemExquisite", "Exquisite Gem", HAS_GEM).scannable().simplifiable();
-        gemLegendary = def("gemLegendary", "Legendary Gem", HAS_GEM).scannable().simplifiable();
+        gemFlawless =
+                def("gemFlawless", "Flawless Gem", HAS_GRADED_GEM).scannable().simplifiable();
+        gemExquisite =
+                def("gemExquisite", "Exquisite Gem", HAS_GRADED_GEM).scannable().simplifiable();
+        gemLegendary =
+                def("gemLegendary", "Legendary Gem", HAS_GRADED_GEM).scannable().simplifiable();
         bouleGt = def("bouleGt", "Boule", form("bouleGt"), true).scannable().simplifiable();
 
         ingot = def("ingot", "Ingot", form("INGOTS")).scannable().simplifiable();
@@ -294,9 +303,15 @@ public final class MaterialPrefix {
         toolHeadPickaxe = def("toolHeadPickaxe", "Pickaxe Head", TOOL_HEAD_1).scannable();
         toolHeadRawPickaxe =
                 child("toolHeadRawPickaxe", "Raw Pickaxe Head", toolHeadPickaxe).scannable();
-        toolHeadPickaxeGem = def("toolHeadPickaxeGem", "Gem Pickaxe Head", m -> gemFlawed.isValidFor(m))
+        // GT6 OP.toolHeadPickaxeGem: new And(gemFlawed, typemin(1)); Empty is handled by hasEmptyForm().
+        toolHeadPickaxeGem = def(
+                        "toolHeadPickaxeGem", "Gem Pickaxe Head", m -> gemFlawed.isValidFor(m) && TOOL_HEAD_1.test(m))
                 .scannable();
-        toolHeadConstructionPickaxe = child("toolHeadConstructionPickaxe", "Construction Pickaxe Head", toolHeadPickaxe)
+        // GT6 OP.toolHeadConstructionPickaxe: new And(toolHeadPickaxe, typemin(2)).
+        toolHeadConstructionPickaxe = def(
+                        "toolHeadConstructionPickaxe",
+                        "Construction Pickaxe Head",
+                        m -> toolHeadPickaxe.isValidFor(m) && TOOL_HEAD_2.test(m))
                 .scannable();
         toolHeadBuilderwand =
                 def("toolHeadBuilderwand", "Builder Wand Head", TOOL_HEAD_2).scannable();
@@ -308,8 +323,10 @@ public final class MaterialPrefix {
                 child("toolHeadRawSpade", "Raw Spade Head", toolHeadSpade).scannable();
         toolHeadAxe = def("toolHeadAxe", "Axe Head", TOOL_HEAD_1).scannable();
         toolHeadRawAxe = child("toolHeadRawAxe", "Raw Axe Head", toolHeadAxe).scannable();
-        toolHeadAxeDouble =
-                def("toolHeadAxeDouble", "Double Axe Head", TOOL_HEAD_1).scannable();
+        // GT6 OP.toolHeadAxeDouble: new And(toolHeadAxe, typemin(2)).
+        toolHeadAxeDouble = def(
+                        "toolHeadAxeDouble", "Double Axe Head", m -> toolHeadAxe.isValidFor(m) && TOOL_HEAD_2.test(m))
+                .scannable();
         toolHeadRawAxeDouble = child("toolHeadRawAxeDouble", "Raw Double Axe Head", toolHeadAxeDouble)
                 .scannable();
         toolHeadHoe = def("toolHeadHoe", "Hoe Head", TOOL_HEAD_1).scannable();
@@ -346,8 +363,9 @@ public final class MaterialPrefix {
                 def("toolHeadArrow", "Arrow Head", form("toolHeadArrow")).scannable();
         toolHeadRawArrow = child("toolHeadRawArrow", "Raw Arrow Head", toolHeadArrow);
 
-        arrowGtWood = def("arrowGtWood", "Wood Arrow", HAS_PROJECTILES).simplifiable();
-        arrowGtPlastic = def("arrowGtPlastic", "Plastic Arrow", HAS_PROJECTILES).simplifiable();
+        // GT6 OP.arrowGtWood / OP.arrowGtPlastic: new Or(toolHeadArrow, EMPTY); Empty is handled by hasEmptyForm().
+        arrowGtWood = child("arrowGtWood", "Wood Arrow", toolHeadArrow).simplifiable();
+        arrowGtPlastic = child("arrowGtPlastic", "Plastic Arrow", toolHeadArrow).simplifiable();
         bulletGtSmall = def("bulletGtSmall", "Small Bullet", HAS_PROJECTILES).simplifiable();
         bulletGtMedium = def("bulletGtMedium", "Medium Bullet", HAS_PROJECTILES).simplifiable();
         bulletGtLarge = def("bulletGtLarge", "Large Bullet", HAS_PROJECTILES).simplifiable();

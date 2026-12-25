@@ -9,6 +9,7 @@
   "chemicalFormula": "T₂O",
   "physical": {"meltingPointKelvin": 280, "boilingPointKelvin": 377, "density": 1.2112},
   "properties": ["GAS", "LIQUID"],
+  "processingFlags": ["FOOD"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
   "composition": {
     "divider": 3,

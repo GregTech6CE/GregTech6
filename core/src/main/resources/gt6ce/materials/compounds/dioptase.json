@@ -7,7 +7,7 @@
   "chemicalFormula": "(SiO₂)CuO(H₂O)",
   "physical": {"meltingPointKelvin": 1023, "boilingPointKelvin": 1713, "density": 1.7867359},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

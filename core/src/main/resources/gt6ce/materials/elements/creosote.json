@@ -7,6 +7,6 @@
   "texture": "FINE",
   "source": {"id": "Railcraft", "name": "Railcraft"},
   "physical": {"meltingPointKelvin": 100, "boilingPointKelvin": 400, "density": 1.0},
-  "properties": ["LIQUID"],
+  "properties": ["FLAMMABLE", "LIQUID"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"]
 }

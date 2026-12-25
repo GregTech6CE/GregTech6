@@ -8,8 +8,8 @@
   "chemicalFormula": "C₄Ma",
   "source": {"id": "Botania", "name": "Botania"},
   "physical": {"meltingPointKelvin": 4200, "boilingPointKelvin": 4300, "density": 3.53},
-  "properties": ["MELTING"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "properties": ["MAGICAL", "MELTING", "UNBURNABLE"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

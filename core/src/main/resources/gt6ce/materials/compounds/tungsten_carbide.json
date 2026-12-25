@@ -8,7 +8,7 @@
   "chemicalFormula": "WC",
   "source": {"id": "ReactorCraft", "name": "ReactorCraft"},
   "physical": {"meltingPointKelvin": 3070, "boilingPointKelvin": 6270, "density": 15.6},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

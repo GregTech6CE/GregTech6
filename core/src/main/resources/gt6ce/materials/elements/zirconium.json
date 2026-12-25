@@ -14,7 +14,7 @@
     "atomicProperties": {"protons": 40, "electrons": 40, "neutrons": 51, "additionalMass": 0}
   },
   "properties": ["ELEMENT", "MELTING", "METAL", "SMITHABLE", "UUM"],
-  "processingFlags": ["WASH_FIRESTONE"],
+  "processingFlags": ["GRADED_GEM", "WASH_FIRESTONE"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

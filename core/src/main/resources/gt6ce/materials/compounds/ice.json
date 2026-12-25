@@ -20,6 +20,8 @@
     "PROJECTILES",
     "STICKS",
     "TOOL_HEADS",
+    "gemChipped",
+    "gemFlawed",
     "plateGem",
     "round",
     "toolHeadArrow"

@@ -7,7 +7,7 @@
   "chemicalFormula": "(Sn₂AgPt)(BeK₄N₅Ma₆)",
   "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
   "physical": {"meltingPointKelvin": 1897, "boilingPointKelvin": 3427, "density": 12.164175},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MELTING", "METAL", "SMITHABLE"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

@@ -13,7 +13,7 @@
     "density": 2.267,
     "atomicProperties": {"protons": 6, "electrons": 6, "neutrons": 7, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN"],
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "NONMETAL"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": ["DUSTS", "MOLTEN", "ORES", "PLANTS"],
   "processes": {"fuel": {"burnTime": 800}}

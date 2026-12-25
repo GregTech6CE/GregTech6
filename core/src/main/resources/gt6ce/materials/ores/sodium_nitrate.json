@@ -8,7 +8,7 @@
   "texture": "FINE",
   "chemicalFormula": "NaNO₃",
   "physical": {"meltingPointKelvin": 607, "boilingPointKelvin": 1214, "density": 0.19530752},
-  "properties": ["UUM"],
+  "properties": ["FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
   "forms": ["DUSTS", "ORES", "PLANTS"],
   "composition": {

@@ -6,7 +6,7 @@
   "texture": "WOOD",
   "chemicalFormula": "C₆(H₂O)₅",
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 500, "density": 1.362},
-  "properties": ["FLAMMABLE", "MAGICAL", "MELTING", "UUM", "WOOD"],
+  "properties": ["MAGICAL", "MELTING", "UNBURNABLE", "UUM", "WOOD"],
   "processingFlags": ["MORTAR"],
   "forms": [
     "DUSTS",

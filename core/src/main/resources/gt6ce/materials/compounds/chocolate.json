@@ -8,8 +8,8 @@
   "source": {"id": "harvestcraft", "name": "HarvestCraft"},
   "physical": {"meltingPointKelvin": 313, "boilingPointKelvin": 400, "density": 0.8024633},
   "properties": ["MELTING"],
-  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
-  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS", "PLATES", "STICKS"],
+  "processingFlags": ["DATA_PRIORITY_DUST", "EXTRUDABLE_SIMPLE", "FOOD", "FURNACE", "MORTAR"],
+  "forms": ["DUSTS", "INGOTS", "MOLTEN", "PLANTS"],
   "composition": {
     "divider": 2,
     "parts": [

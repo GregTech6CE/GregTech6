@@ -7,7 +7,7 @@
   "chemicalFormula": "VbAd₃",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 5131, "boilingPointKelvin": 13249, "density": 10.827131},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

@@ -7,7 +7,7 @@
   "chemicalFormula": "Ca₃Fe₂(SiO₂)₃O₆",
   "physical": {"meltingPointKelvin": 1258, "boilingPointKelvin": 2052, "density": 1.3686974},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

@@ -7,7 +7,7 @@
   "chemicalFormula": "Fe",
   "source": {"id": "Botania", "name": "Botania"},
   "physical": {"meltingPointKelvin": 2561, "boilingPointKelvin": 4634, "density": 7.874},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

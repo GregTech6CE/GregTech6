@@ -6,7 +6,7 @@
   "texture": "FINE",
   "chemicalFormula": "C₃H₈O₃",
   "physical": {"meltingPointKelvin": 291, "boilingPointKelvin": 563, "density": 1.5},
-  "properties": ["GAS", "LIQUID", "UUM"],
+  "properties": ["FLAMMABLE", "GAS", "LIQUID", "UUM"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
   "composition": {
     "divider": 14,

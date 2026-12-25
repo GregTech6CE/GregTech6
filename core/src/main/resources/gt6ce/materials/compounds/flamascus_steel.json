@@ -8,7 +8,7 @@
   "chemicalFormula": "(((Fe))₅₀VW)Ma",
   "source": {"id": "TwilightForest", "name": "Twilight Forest"},
   "physical": {"meltingPointKelvin": 2996, "boilingPointKelvin": 3696, "density": 8.3812},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

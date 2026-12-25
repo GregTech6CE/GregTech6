@@ -9,8 +9,8 @@
   "source": {"id": "harvestcraft", "name": "HarvestCraft"},
   "physical": {"meltingPointKelvin": 1074, "boilingPointKelvin": 1686, "density": 0.487107},
   "properties": ["UUM"],
-  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR"],
-  "forms": ["DUSTS", "ORES", "PLANTS", "PLATES", "STICKS", "gem", "gemChipped", "gemFlawed"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "FOOD", "MORTAR"],
+  "forms": ["DUSTS", "ORES", "PLANTS", "gem", "gemChipped", "gemFlawed"],
   "composition": {
     "divider": 2,
     "parts": [

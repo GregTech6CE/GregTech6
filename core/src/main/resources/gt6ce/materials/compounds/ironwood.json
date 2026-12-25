@@ -8,7 +8,7 @@
   "chemicalFormula": "Fe₈LiveRoot₉Angmallen₂",
   "source": {"id": "TwilightForest", "name": "Twilight Forest"},
   "physical": {"meltingPointKelvin": 1580, "boilingPointKelvin": 2816, "density": 5.6892223},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
   "processingFlags": ["EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR", "THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

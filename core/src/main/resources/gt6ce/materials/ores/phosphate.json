@@ -7,7 +7,7 @@
   "texture": "DULL",
   "chemicalFormula": "PO₄",
   "physical": {"meltingPointKelvin": 400, "boilingPointKelvin": 800, "density": 0.3651432},
-  "properties": ["UUM"],
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": ["DUSTS", "ORES", "PLANTS"],
   "composition": {

@@ -7,7 +7,7 @@
   "chemicalFormula": "(Al₂O₃)₃(SiO₂)₆Ca₄(H₂O)O₄",
   "physical": {"meltingPointKelvin": 1736, "boilingPointKelvin": 2618, "density": 0.8945756},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

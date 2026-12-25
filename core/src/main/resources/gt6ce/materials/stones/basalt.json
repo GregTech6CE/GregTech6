@@ -7,7 +7,7 @@
   "chemicalFormula": "((SiO₂)₂FeMg₂)(Ca(CO₃))₃((SiO₂))₈DarkAsh₄",
   "source": {"id": "netherlicious", "name": "Netherlicious"},
   "physical": {"meltingPointKelvin": 1673, "boilingPointKelvin": 3346, "density": 0.94297844},
-  "properties": ["STONE"],
+  "properties": ["STONE", "UNBURNABLE"],
   "processingFlags": ["BRITTLE", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
   "forms": [
     "DUSTS",

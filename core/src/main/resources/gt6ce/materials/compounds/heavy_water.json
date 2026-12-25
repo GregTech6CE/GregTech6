@@ -9,6 +9,7 @@
   "chemicalFormula": "D₂O",
   "physical": {"meltingPointKelvin": 277, "boilingPointKelvin": 375, "density": 1.1056},
   "properties": ["GAS", "LIQUID"],
+  "processingFlags": ["FOOD"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
   "composition": {
     "divider": 3,

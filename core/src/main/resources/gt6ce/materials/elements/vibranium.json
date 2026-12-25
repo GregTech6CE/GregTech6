@@ -13,7 +13,7 @@
     "density": 3.2397838,
     "atomicProperties": {"protons": 152, "electrons": 152, "neutrons": 266, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "UUM"],
+  "properties": ["ELEMENT", "UNBURNABLE", "UUM"],
   "processingFlags": ["DATA_PRIORITY_GEM"],
   "forms": [
     "ARMORS",

@@ -7,8 +7,8 @@
   "texture": "SHINY",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 3896, "boilingPointKelvin": 5127, "density": 1.0},
-  "properties": ["MELTING"],
-  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM"],
+  "properties": ["MAGICAL", "MELTING", "UNBURNABLE"],
+  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

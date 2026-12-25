@@ -8,18 +8,8 @@
   "texture": "RUBY",
   "physical": {"meltingPointKelvin": 1633, "boilingPointKelvin": 3266, "density": 0.514464},
   "properties": ["ACID", "MELTING", "UUM"],
-  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "DATA_PRIORITY_GEM", "MORTAR"],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "processes": {
     "oreProcessing": {"byproducts": ["PinkFluorite", "BlueFluorite"]},
     "smelting": {"material": "Fluorite", "amount": 648648000}

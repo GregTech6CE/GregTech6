@@ -7,7 +7,7 @@
   "chemicalFormula": "(BeK₄N₅Ma₆)₉Blaze",
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 3447, "boilingPointKelvin": 4978, "density": 0.6415364},
-  "properties": ["MELTING"],
+  "properties": ["MAGICAL", "MELTING"],
   "processingFlags": ["BRITTLE"],
   "forms": [
     "DUSTS",

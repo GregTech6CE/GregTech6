@@ -7,6 +7,9 @@
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
   "properties": ["FLAMMABLE", "MELTING"],
-  "forms": ["DUSTS"],
-  "processes": {"smelting": {"material": "Ashes", "amount": 72072000}}
+  "forms": [],
+  "processes": {
+    "pulverizing": {"material": "Leather", "amount": 0},
+    "smelting": {"material": "Ashes", "amount": 72072000}
+  }
 }

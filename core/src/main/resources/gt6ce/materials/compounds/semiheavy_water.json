@@ -9,6 +9,7 @@
   "chemicalFormula": "HDO",
   "physical": {"meltingPointKelvin": 275, "boilingPointKelvin": 374, "density": 1.054},
   "properties": ["GAS", "LIQUID"],
+  "processingFlags": ["FOOD"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "GASES", "PLANTS"],
   "composition": {
     "divider": 3,

@@ -7,7 +7,7 @@
   "texture": "METALLIC",
   "source": {"id": "Botania", "name": "Botania"},
   "physical": {"meltingPointKelvin": 3945, "boilingPointKelvin": 6328, "density": 1.0},
-  "properties": ["ALLOY", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

@@ -9,6 +9,7 @@
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 273, "boilingPointKelvin": 373, "density": 1.0},
   "properties": ["LIQUID", "UUM"],
+  "processingFlags": ["FOOD"],
   "forms": ["CONTAINERS", "CONTAINERS_FLUID", "LIQUID", "PLANTS"],
   "composition": {
     "divider": 3,

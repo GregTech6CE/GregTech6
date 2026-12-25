@@ -8,7 +8,7 @@
   "source": {"id": "BiomesOPlenty", "name": "Biomes O' Plenty"},
   "physical": {"meltingPointKelvin": 1525, "boilingPointKelvin": 2460, "density": 2.5809944},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

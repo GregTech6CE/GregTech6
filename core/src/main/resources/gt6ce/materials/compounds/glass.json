@@ -8,7 +8,14 @@
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 1200, "boilingPointKelvin": 2400, "density": 0.777486},
   "properties": ["MELTING", "UUM"],
-  "processingFlags": ["BRITTLE", "DATA_PRIORITY_GEM", "EXTRUDABLE_SIMPLE", "FURNACE", "MORTAR"],
+  "processingFlags": [
+    "BRITTLE",
+    "DATA_PRIORITY_GEM",
+    "EXTRUDABLE_SIMPLE",
+    "FURNACE",
+    "GRADED_GEM",
+    "MORTAR"
+  ],
   "forms": [
     "ARMORS",
     "DUSTS",

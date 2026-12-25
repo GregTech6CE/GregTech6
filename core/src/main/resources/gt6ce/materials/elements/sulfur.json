@@ -13,7 +13,7 @@
     "density": 2.067,
     "atomicProperties": {"protons": 16, "electrons": 16, "neutrons": 16, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "UUM"],
+  "properties": ["ELEMENT", "FLAMMABLE", "MELTING", "MOLTEN", "NONMETAL", "UUM"],
   "processingFlags": ["BRITTLE", "DATA_PRIORITY_DUST", "MORTAR", "THERMAL_MOLTEN"],
   "forms": ["DUSTS", "GEMS", "MOLTEN", "ORES", "PLANTS", "PROJECTILES"],
   "processes": {

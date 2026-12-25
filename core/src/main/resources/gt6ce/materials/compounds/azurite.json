@@ -7,19 +7,9 @@
   "chemicalFormula": "Cu₃(CO₃)₂O(H₂O)",
   "source": {"id": "tropicraft", "name": "Tropicraft"},
   "physical": {"meltingPointKelvin": 382, "boilingPointKelvin": 754, "density": 2.2949336},
-  "properties": ["MAGICAL", "MELTING", "UUM"],
+  "properties": ["MELTING", "UUM"],
   "processingFlags": ["BRITTLE", "FURNACE", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 15,
     "parts": [

@@ -7,7 +7,7 @@
   "chemicalFormula": "(Al₂O₃)MgO",
   "physical": {"meltingPointKelvin": 1814, "boilingPointKelvin": 2529, "density": 1.0199594},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

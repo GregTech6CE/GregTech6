@@ -7,19 +7,9 @@
   "chemicalFormula": "Ca₃(PO₄)₂",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 829, "boilingPointKelvin": 1374, "density": 1.0700573},
-  "properties": ["UUM"],
+  "properties": ["EXPLOSIVE", "FLAMMABLE", "UUM"],
   "processingFlags": ["BRITTLE", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 5,
     "parts": [

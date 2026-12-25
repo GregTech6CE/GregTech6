@@ -8,7 +8,7 @@
   "texture": "RUBY",
   "physical": {"meltingPointKelvin": 1927, "boilingPointKelvin": 3191, "density": 3.1429906},
   "properties": ["UUM"],
-  "processingFlags": ["DATA_PRIORITY_GEM"],
+  "processingFlags": ["DATA_PRIORITY_GEM", "GRADED_GEM"],
   "forms": [
     "ARMORS",
     "DUSTS",

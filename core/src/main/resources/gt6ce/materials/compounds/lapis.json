@@ -8,7 +8,7 @@
   "source": {"id": "minecraft", "name": "Minecraft"},
   "physical": {"meltingPointKelvin": 1335, "boilingPointKelvin": 2221, "density": 1.2419112},
   "properties": ["UUM"],
-  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR", "NO_GRADED_GEM"],
+  "processingFlags": ["BRITTLE", "CRYSTALLISABLE", "MORTAR"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",
@@ -18,7 +18,6 @@
     "PLANTS",
     "PROJECTILES",
     "STICKS",
-    "lens",
     "plateGem"
   ],
   "composition": {

@@ -8,17 +8,7 @@
   "physical": {"meltingPointKelvin": 300, "boilingPointKelvin": 1000, "density": 1.0},
   "properties": [],
   "processingFlags": ["BRITTLE", "MORTAR"],
-  "forms": [
-    "ARMORS",
-    "DUSTS",
-    "GEMS",
-    "ORES",
-    "PLANTS",
-    "PROJECTILES",
-    "STICKS",
-    "lens",
-    "plateGem"
-  ],
+  "forms": ["ARMORS", "DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES", "STICKS", "plateGem"],
   "composition": {
     "divider": 130,
     "parts": [

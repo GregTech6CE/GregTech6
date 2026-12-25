@@ -7,7 +7,7 @@
   "chemicalFormula": "FeMa",
   "source": {"id": "Thaumcraft", "name": "Thaumcraft"},
   "physical": {"meltingPointKelvin": 2311, "boilingPointKelvin": 4134, "density": 7.874},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
+  "properties": ["ALLOY", "MAGICAL", "MAGNETIC", "MELTING", "METAL", "SMITHABLE"],
   "processingFlags": ["THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

@@ -8,7 +8,7 @@
   "chemicalFormula": "Vb((Fe))₃",
   "source": {"id": "gt6ce", "name": "GregTech 6 Community Edition"},
   "physical": {"meltingPointKelvin": 2747, "boilingPointKelvin": 4704, "density": 6.715446},
-  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "SMITHABLE", "UNBURNABLE", "UUM"],
   "forms": [
     "ARMORS",
     "DENSEPLATES",

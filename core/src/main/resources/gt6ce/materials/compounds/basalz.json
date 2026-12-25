@@ -6,7 +6,7 @@
   "texture": "FINE",
   "source": {"id": "ThermalExpansion", "name": "Thermal Expansion"},
   "physical": {"meltingPointKelvin": 1000, "boilingPointKelvin": 3000, "density": 1.0},
-  "properties": ["MAGNETIC"],
+  "properties": ["MAGICAL", "MAGNETIC"],
   "processingFlags": ["BRITTLE", "MORTAR"],
   "forms": [
     "DUSTS",

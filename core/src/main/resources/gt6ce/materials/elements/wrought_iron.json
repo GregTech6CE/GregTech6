@@ -13,7 +13,7 @@
     "density": 7.874,
     "atomicProperties": {"protons": 0, "electrons": 0, "neutrons": 0, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "MAGNETIC", "MELTING", "METAL", "NEVER_FURNACE", "SMITHABLE", "UUM"],
+  "properties": ["ALLOY", "MAGNETIC", "MELTING", "METAL", "NEVER_FURNACE", "SMITHABLE", "UUM"],
   "processingFlags": ["MORTAR", "THERMAL_MOLTEN"],
   "forms": [
     "ARMORS",

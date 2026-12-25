@@ -12,7 +12,7 @@
     "density": 4.809,
     "atomicProperties": {"protons": 34, "electrons": 34, "neutrons": 45, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "UUM"],
+  "properties": ["ELEMENT", "NONMETAL", "UUM"],
   "processingFlags": ["BRITTLE"],
   "forms": ["DUSTS", "GEMS", "ORES", "PLANTS", "PROJECTILES"],
   "processes": {

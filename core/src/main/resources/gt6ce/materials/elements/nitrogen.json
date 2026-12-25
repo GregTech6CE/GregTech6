@@ -12,6 +12,6 @@
     "density": 0.0012506,
     "atomicProperties": {"protons": 7, "electrons": 7, "neutrons": 7, "additionalMass": 0}
   },
-  "properties": ["ELEMENT", "GAS", "LIQUID", "UUM"],
+  "properties": ["ELEMENT", "GAS", "LIQUID", "NONMETAL", "UUM"],
   "forms": ["CONTAINERS_GAS", "GASES"]
 }
