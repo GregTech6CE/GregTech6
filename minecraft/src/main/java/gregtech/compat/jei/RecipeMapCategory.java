@@ -5,11 +5,6 @@ import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.*;
 import gregtech.client.gui.RecipeGuiLayout;
 import gregtech.engine.fluid.FluidDisplayBinding;
-//? if >=1.21.1 {
-/*import mezz.jei.api.neoforge.NeoForgeTypes;
-*///?} else {
-import mezz.jei.api.forge.ForgeTypes;
-//?}
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -32,11 +27,7 @@ import java.util.Locale;
 /** Compact shared GUI components with native JEI ingredients and recipe indexing. */
 public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
     private static final ThreadLocal<RecipeMapCategory> INDEXING = new ThreadLocal<>();
-//? if >=1.21.1 {
-    /*private static final IIngredientType<FluidStack> FLUID_STACK = NeoForgeTypes.FLUID_STACK;
-*///?} else {
-    private static final IIngredientType<FluidStack> FLUID_STACK = ForgeTypes.FLUID_STACK;
-//?}
+    private static final IIngredientType<FluidStack> FLUID_STACK = JeiBridge.fluidStackType();
 
     private final RecipeMap map;
     private final RecipeType<Recipe> type;

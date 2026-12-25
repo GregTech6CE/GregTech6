@@ -1,5 +1,6 @@
 package gregtech.compat.jei;
 
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;
@@ -23,7 +24,6 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
-import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
@@ -38,9 +38,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?}
 
 /**
  * JEI dynamic lookup and layout for {@link WireMergeCraftingRecipe} and
@@ -75,7 +72,7 @@ final class WireSizeJeiPlugin {
     private WireSizeJeiPlugin() {}
 
     static void registerPlugin(IAdvancedRegistration registration) {
-        registration.addTypedRecipeManagerPlugin(RecipeTypes.CRAFTING, new Lookup());
+        JeiBridge.registerCraftingLookup(registration, new Lookup());
     }
 
     /**
@@ -102,7 +99,11 @@ final class WireSizeJeiPlugin {
         if (view.kind() == MergeViewKind.FIXED_TARGET) {
             Item resultItem = WireSizeRules.wireItem(view.family(), view.size());
             if (view.partitions().size() == 1) {
-                grid.createAndSetInputs(builder, deterministicInputs(view.family(), view.partitions().get(0)), 0, 0);
+                grid.createAndSetInputs(
+                        builder,
+                        deterministicInputs(view.family(), view.partitions().get(0)),
+                        0,
+                        0);
             } else {
                 grid.createAndSetInputs(
                         builder, Collections.nCopies(WireRecipePatterns.MAX_GRID_SLOTS, List.of()), 3, 3);
@@ -310,7 +311,8 @@ final class WireSizeJeiPlugin {
     }
 
     private static boolean canMergeTo(String family, int target) {
-        return WireRecipePatterns.hasMergePartitionForTarget(target, familySizes(family).keySet());
+        return WireRecipePatterns.hasMergePartitionForTarget(
+                target, familySizes(family).keySet());
     }
 
     private static boolean canMergeUsing(String family, int base) {
@@ -322,12 +324,8 @@ final class WireSizeJeiPlugin {
     }
 
     static boolean isDynamicWireRecipe(Object recipe) {
-//? if >=1.21.1 {
-        /*Object unwrapped = recipe instanceof RecipeHolder<?> holder ? holder.value() : recipe;
+        Object unwrapped = JeiBridge.unwrapRecipe(recipe);
         return unwrapped instanceof WireMergeCraftingRecipe || unwrapped instanceof WireSplitCraftingRecipe;
-*///?} else {
-        return recipe instanceof WireMergeCraftingRecipe || recipe instanceof WireSplitCraftingRecipe;
-//?}
     }
 
     /**
@@ -347,8 +345,7 @@ final class WireSizeJeiPlugin {
     }
 
     /** Hides/disables {@code +} on dynamic wire views whose real input slots are not uniquely determined. */
-    static final class WireTransferGuard<C extends AbstractContainerMenu, R>
-            implements IRecipeTransferHandler<C, R> {
+    static final class WireTransferGuard<C extends AbstractContainerMenu, R> implements IRecipeTransferHandler<C, R> {
         private final IRecipeTransferHandlerHelper helper;
         private final IRecipeTransferHandler<C, R> delegate;
 
@@ -396,8 +393,14 @@ final class WireSizeJeiPlugin {
         }
     }
 
-    private abstract static class BaseLookup<R> implements ISimpleRecipeManagerPlugin<R> {
-        protected abstract R resolve(ResourceLocation id, Class<? extends CraftingRecipe> type);
+    private static final class Lookup implements JeiCraftingLookup {
+        private static RecipeLookupCompat.CraftingEntry resolve(
+                ResourceLocation id, Class<? extends CraftingRecipe> type) {
+            var level = Minecraft.getInstance().level;
+            if (level == null) return null;
+            var recipe = RecipeLookupCompat.byKey(level.getRecipeManager(), id);
+            return type.isInstance(recipe) ? new RecipeLookupCompat.CraftingEntry(id, (CraftingRecipe) recipe) : null;
+        }
 
         @Override
         public boolean isHandledInput(ITypedIngredient<?> input) {
@@ -415,38 +418,33 @@ final class WireSizeJeiPlugin {
         }
 
         @Override
-        public List<R> getRecipesForInput(ITypedIngredient<?> input) {
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForInput(ITypedIngredient<?> input) {
             WireSpec spec = specOf(input);
             if (spec == null) return List.of();
-            var result = new ArrayList<R>(2);
+            var result = new ArrayList<RecipeLookupCompat.CraftingEntry>(2);
             if (canMergeUsing(spec.id(), spec.size())) {
-                R merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
+                var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
                 if (merge != null) result.add(merge);
             }
             if (canSplitFrom(spec.id(), spec.size())) {
-                R split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
+                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
                 if (split != null) result.add(split);
             }
             return result;
         }
 
         @Override
-        public List<R> getRecipesForOutput(ITypedIngredient<?> output) {
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForOutput(ITypedIngredient<?> output) {
             WireSpec spec = specOf(output);
             if (spec == null) return List.of();
             if (spec.size() == WireRecipePatterns.MIN_SIZE) {
                 if (!canSplitToOne(spec.id())) return List.of();
-                R split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
+                var split = resolve(SPLIT_ID, WireSplitCraftingRecipe.class);
                 return split == null ? List.of() : List.of(split);
             }
             if (!canMergeTo(spec.id(), spec.size())) return List.of();
-            R merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
+            var merge = resolve(MERGE_ID, WireMergeCraftingRecipe.class);
             return merge == null ? List.of() : List.of(merge);
-        }
-
-        @Override
-        public List<R> getAllRecipes() {
-            return List.of();
         }
 
         private static WireSpec specOf(ITypedIngredient<?> ingredient) {
@@ -455,29 +453,5 @@ final class WireSizeJeiPlugin {
                     .map(WireSizeRules::bareWireSpec)
                     .orElse(null);
         }
-    }
-
-    private static final class Lookup
-//? if >=1.21.1 {
-            /*extends BaseLookup<RecipeHolder<CraftingRecipe>> {
-        @SuppressWarnings("unchecked")
-        @Override
-        protected RecipeHolder<CraftingRecipe> resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
-            var level = Minecraft.getInstance().level;
-            if (level == null) return null;
-            var holder = level.getRecipeManager().byKey(id).orElse(null);
-            if (holder == null || !type.isInstance(holder.value())) return null;
-            return (RecipeHolder<CraftingRecipe>) holder;
-        }
-*///?} else {
-            extends BaseLookup<CraftingRecipe> {
-        @Override
-        protected CraftingRecipe resolve(ResourceLocation id, Class<? extends CraftingRecipe> type) {
-            var level = Minecraft.getInstance().level;
-            if (level == null) return null;
-            var recipe = level.getRecipeManager().byKey(id).orElse(null);
-            return type.isInstance(recipe) ? (CraftingRecipe) recipe : null;
-        }
-//?}
     }
 }

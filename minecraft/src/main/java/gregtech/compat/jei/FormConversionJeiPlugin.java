@@ -1,6 +1,7 @@
 package gregtech.compat.jei;
 
 import gregtech.content.recipe.FormConversionRules;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;
@@ -8,10 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
-import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
-import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.Item;
@@ -20,9 +19,6 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?}
 
 /**
  * Lazy JEI lookup for dynamic {@link FormConversionRules} in the vanilla crafting category.
@@ -36,7 +32,7 @@ final class FormConversionJeiPlugin {
     private FormConversionJeiPlugin() {}
 
     static void registerPlugin(IAdvancedRegistration registration) {
-        registration.addTypedRecipeManagerPlugin(RecipeTypes.CRAFTING, new Lookup());
+        JeiBridge.registerCraftingLookup(registration, new Lookup());
     }
 
     static List<CraftingRecipe> recipesForInput(@Nullable RecipeManager manager, ItemStack stack) {
@@ -50,8 +46,7 @@ final class FormConversionJeiPlugin {
     }
 
     private static <R> List<R> materialize(
-            List<FormConversionRules.Entry> entries,
-            BiFunction<FormConversionRules.Entry, CraftingRecipe, R> wrap) {
+            List<FormConversionRules.Entry> entries, BiFunction<FormConversionRules.Entry, CraftingRecipe, R> wrap) {
         if (entries.isEmpty()) return List.of();
         Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
         Map<ItemMaterialForm, Ingredient> ingredients = new HashMap<>();
@@ -65,9 +60,7 @@ final class FormConversionJeiPlugin {
         return result;
     }
 
-    private abstract static class BaseLookup<R> implements ISimpleRecipeManagerPlugin<R> {
-        protected abstract R wrap(FormConversionRules.Entry entry, CraftingRecipe recipe);
-
+    private static final class Lookup implements JeiCraftingLookup {
         private static @Nullable RecipeManager recipeManager() {
             var level = Minecraft.getInstance().level;
             return level == null ? null : level.getRecipeManager();
@@ -90,36 +83,19 @@ final class FormConversionJeiPlugin {
         }
 
         @Override
-        public List<R> getRecipesForInput(ITypedIngredient<?> input) {
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForInput(ITypedIngredient<?> input) {
             if (!FormConversionRules.isActive(recipeManager())) return List.of();
-            return materialize(FormConversionRules.entriesForInput(stackOf(input)), this::wrap);
+            return materialize(
+                    FormConversionRules.entriesForInput(stackOf(input)),
+                    (entry, recipe) -> new RecipeLookupCompat.CraftingEntry(entry.id(), recipe));
         }
 
         @Override
-        public List<R> getRecipesForOutput(ITypedIngredient<?> output) {
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForOutput(ITypedIngredient<?> output) {
             if (!FormConversionRules.isActive(recipeManager())) return List.of();
-            return materialize(FormConversionRules.entriesForOutput(stackOf(output)), this::wrap);
+            return materialize(
+                    FormConversionRules.entriesForOutput(stackOf(output)),
+                    (entry, recipe) -> new RecipeLookupCompat.CraftingEntry(entry.id(), recipe));
         }
-
-        @Override
-        public List<R> getAllRecipes() {
-            return List.of();
-        }
-    }
-
-    private static final class Lookup
-//? if >=1.21.1 {
-            /*extends BaseLookup<RecipeHolder<CraftingRecipe>> {
-        @Override
-        protected RecipeHolder<CraftingRecipe> wrap(FormConversionRules.Entry entry, CraftingRecipe recipe) {
-            return new RecipeHolder<>(entry.id(), recipe);
-        }
-*///?} else {
-            extends BaseLookup<CraftingRecipe> {
-        @Override
-        protected CraftingRecipe wrap(FormConversionRules.Entry entry, CraftingRecipe recipe) {
-            return recipe;
-        }
-//?}
     }
 }

@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import java.util.ArrayList;
@@ -12,14 +13,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
-import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -27,9 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.RecipeHolder;
-*///?}
 
 /**
  * Lazy JEI lookup for dynamic modular and 3x3 direct electric tool assembly in the vanilla crafting
@@ -45,7 +41,7 @@ public final class ElectricToolCraftingJeiPlugin {
     private ElectricToolCraftingJeiPlugin() {}
 
     static void registerPlugin(IAdvancedRegistration registration) {
-        registration.addTypedRecipeManagerPlugin(RecipeTypes.CRAFTING, new Lookup());
+        JeiBridge.registerCraftingLookup(registration, new Lookup());
     }
 
     public static List<CraftingRecipe> recipesForInput(@Nullable RecipeManager manager, ItemStack stack) {
@@ -190,7 +186,8 @@ public final class ElectricToolCraftingJeiPlugin {
                 if (modular) {
                     var id = assembly.modularSummaryRecipeId();
                     if (seen.add(id)) {
-                        result.add(wrap.apply(id, new ElectricToolSummaryJeiRecipe(id, assembly, true, matchedBattery)));
+                        result.add(
+                                wrap.apply(id, new ElectricToolSummaryJeiRecipe(id, assembly, true, matchedBattery)));
                     }
                 }
                 if (direct) {
@@ -260,9 +257,7 @@ public final class ElectricToolCraftingJeiPlugin {
         }
     }
 
-    private abstract static class BaseLookup<R> implements ISimpleRecipeManagerPlugin<R> {
-        protected abstract R wrap(ResourceLocation id, CraftingRecipe recipe);
-
+    private static final class Lookup implements JeiCraftingLookup {
         private static @Nullable RecipeManager recipeManager() {
             var level = Minecraft.getInstance().level;
             return level == null ? null : level.getRecipeManager();
@@ -283,34 +278,13 @@ public final class ElectricToolCraftingJeiPlugin {
         }
 
         @Override
-        public List<R> getRecipesForInput(ITypedIngredient<?> input) {
-            return collectForInput(recipeManager(), stackOf(input), this::wrap);
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForInput(ITypedIngredient<?> input) {
+            return collectForInput(recipeManager(), stackOf(input), RecipeLookupCompat.CraftingEntry::new);
         }
 
         @Override
-        public List<R> getRecipesForOutput(ITypedIngredient<?> output) {
-            return collectForOutput(recipeManager(), stackOf(output), this::wrap);
+        public List<RecipeLookupCompat.CraftingEntry> getRecipesForOutput(ITypedIngredient<?> output) {
+            return collectForOutput(recipeManager(), stackOf(output), RecipeLookupCompat.CraftingEntry::new);
         }
-
-        @Override
-        public List<R> getAllRecipes() {
-            return List.of();
-        }
-    }
-
-    private static final class Lookup
-//? if >=1.21.1 {
-            /*extends BaseLookup<RecipeHolder<CraftingRecipe>> {
-        @Override
-        protected RecipeHolder<CraftingRecipe> wrap(ResourceLocation id, CraftingRecipe recipe) {
-            return new RecipeHolder<>(id, recipe);
-        }
-*///?} else {
-            extends BaseLookup<CraftingRecipe> {
-        @Override
-        protected CraftingRecipe wrap(ResourceLocation id, CraftingRecipe recipe) {
-            return recipe;
-        }
-//?}
     }
 }
