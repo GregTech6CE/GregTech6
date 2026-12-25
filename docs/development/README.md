@@ -8,5 +8,6 @@
 | [文件与产物归属](repository-layout.md) | 源码、测试、工具、文档与临时材料的存放边界 |
 | [Java 注释规范](comments.md) | 注释编写原则、符号引用格式与纯数据表约定 |
 | [验证与验收](validation/README.md) | 改动路径路由、检查命令与结果报告标准 |
+| [本地化翻译指南](localization-guide.md) | 面向译者的多语言模板、`%1$s`/`%2$s` 母岩矿石、词槽与 `LanguageFilesTest` 自检说明 |
 | [碎片贴图与机器 GUI 模板](gui-templates.md) | 九宫格面板、精灵图引用与模板接入方法 |
 | [Issue 分类与标签](github-issue-tags.md) | Issue 类型、性质、领域与分流标签约定 |

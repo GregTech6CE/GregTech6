@@ -6,7 +6,7 @@
 
 | 主题 | 入口 | 说明 |
 | --- | --- | --- |
-| 开发流程与规范 | [开发指南](development/README.md) | 环境搭建、文件归属、Java 注释、GUI 制作与验证验收 |
+| 开发流程与规范 | [开发指南](development/README.md) | 环境搭建、文件归属、Java 注释、本地化翻译（[翻译指南](development/localization-guide.md)）、GUI 制作与验证验收 |
 | 源码架构与跨版本 | [架构总览](architecture/README.md) | 源码分层、包职责边界、资源与 Stonecutter 跨版本维护 |
 | 跨模组兼容与联动 | [兼容与联动](integration/README.md) | 联动内容、配方协调与冲突审计结论 |
 | 长期设计决策 | [长期决策](decisions/README.md) | 设计方针、科技演进路线、材料系统设计、跨平台边界与原版特性差异 |
