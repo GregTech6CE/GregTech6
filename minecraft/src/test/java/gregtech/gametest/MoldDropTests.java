@@ -411,8 +411,8 @@ public final class MoldDropTests {
         helper.assertTrue(mold != null && basin != null, "mold/basin fixture missing");
         mold.setDungeonShape(BOLT_SHAPE);
 
-        List<?> moldGroups = fluidUnitsJadeGroups(level, mold);
-        List<?> basinGroups = fluidUnitsJadeGroups(level, basin);
+        List<?> moldGroups = fluidUnitsJadeGroups(mold);
+        List<?> basinGroups = fluidUnitsJadeGroups(basin);
         helper.assertTrue(moldGroups != null && moldGroups.isEmpty(), "mold must not expose an empty Jade fluid bar");
         helper.assertTrue(
                 basinGroups != null && basinGroups.isEmpty(), "basin must not expose an empty Jade fluid bar");
@@ -449,16 +449,8 @@ public final class MoldDropTests {
         for (ItemEntity entity : itemsNear(level, pos)) entity.discard();
     }
 
-    private static List<?> fluidUnitsJadeGroups(ServerLevel level, BlockEntity entity) {
-//? if >=1.21.1 {
-        /*var accessor = (snownee.jade.api.BlockAccessor) java.lang.reflect.Proxy.newProxyInstance(
-                snownee.jade.api.BlockAccessor.class.getClassLoader(),
-                new Class<?>[] {snownee.jade.api.BlockAccessor.class},
-                (proxy, method, args) -> method.getName().equals("getBlockEntity") ? entity : null);
-        return gregtech.compat.jade.FluidUnitsJadeProvider.INSTANCE.getGroups(accessor);
-*///?} else {
-        return gregtech.compat.jade.FluidUnitsJadeProvider.INSTANCE.getGroups(null, level, entity, false);
-//?}
+    private static List<?> fluidUnitsJadeGroups(BlockEntity entity) {
+        return gregtech.compat.jade.FluidUnitsJadeProvider.INSTANCE.groups(entity);
     }
 
     private static void placeMold(

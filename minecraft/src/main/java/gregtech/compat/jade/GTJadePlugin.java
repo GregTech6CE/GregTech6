@@ -27,10 +27,8 @@ public class GTJadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerFluidStorage(
-                FluidUnitsJadeProvider.INSTANCE, net.minecraft.world.level.block.entity.BlockEntity.class);
-        registration.registerItemStorage(
-                DrawerQuadJadeProvider.INSTANCE, gregtech.content.blockentity.inventory.DrawerQuadBlockEntity.class);
+        JadeBridge.registerFluidStorage(registration, FluidUnitsJadeProvider.INSTANCE);
+        JadeBridge.registerItemStorage(registration, DrawerQuadJadeProvider.INSTANCE);
         registration.registerBlockDataProvider(
                 BatteryBoxJadeProvider.INSTANCE, gregtech.content.blockentity.energy.EnergyNodeBlockEntity.class);
         registration.registerBlockDataProvider(

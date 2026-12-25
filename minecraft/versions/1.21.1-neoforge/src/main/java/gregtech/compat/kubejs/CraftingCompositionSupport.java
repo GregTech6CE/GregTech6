@@ -13,10 +13,6 @@ public final class CraftingCompositionSupport {
         if (!(recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe)
                 || !(recipe instanceof KubeJSCraftingRecipe scripted)
                 || !scripted.kjs$getIngredientActions().isEmpty()) return false;
-//? if >=1.21.1 {
-        /*return scripted.kjs$getModifyResult().isEmpty();
-*///?} else {
-        return scripted.kjs$getModifyResult() == null;
-//?}
+        return scripted.kjs$getModifyResult().isEmpty();
     }
 }
