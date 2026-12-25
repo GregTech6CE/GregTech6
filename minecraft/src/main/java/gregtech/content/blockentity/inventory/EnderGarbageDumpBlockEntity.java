@@ -1,10 +1,13 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.world.GarbageData;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
-import gregtech.content.world.GarbageData;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -16,15 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * GT6 Ender Garbage Dump: accesses the global {@link GarbageData} garbage piles.
@@ -32,7 +26,7 @@ import javax.annotation.Nullable;
  * the inventory/tank below (never into another bin).
  */
 public class EnderGarbageDumpBlockEntity extends GTBlockEntity
-        implements MenuProvider, IFluidHandler, gregtech.engine.fluid.FluidToolTarget {
+        implements MenuProvider, GTFluidHandler, gregtech.engine.fluid.FluidToolTarget {
 
     /** Slots shown in the GUI (a double-chest page of the garbage piles). */
     public static final int VIEW_SLOTS = gregtech.content.storage.GarbageStorageRules.VIEW_SLOTS;
@@ -51,7 +45,9 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return level == null || level.isClientSide ? ItemStack.EMPTY : GarbageData.get(level).viewItem(slot);
+            return level == null || level.isClientSide
+                    ? ItemStack.EMPTY
+                    : GarbageData.get(level).viewItem(slot);
         }
 
         @Override
@@ -62,7 +58,8 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return level == null || level.isClientSide
-                    ? ItemStack.EMPTY : GarbageData.get(level).extractItem(slot, amount, simulate);
+                    ? ItemStack.EMPTY
+                    : GarbageData.get(level).extractItem(slot, amount, simulate);
         }
 
         @Override
@@ -105,9 +102,9 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         var fluidTarget = gregtech.engine.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
         if (fluidTarget != null) {
             GarbageData garbage = GarbageData.get(level);
-            FluidStack available = garbage.drain(16000, true);
+            FluidAmount available = garbage.drain(16000, true);
             if (!available.isEmpty()) {
-                int filled = fluidTarget.fill(available, IFluidHandler.FluidAction.EXECUTE);
+                int filled = fluidTarget.fill(available, GTFluidHandler.FluidAction.EXECUTE);
                 if (filled > 0) garbage.drain(filled, false);
             }
         }
@@ -126,9 +123,9 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public FluidStack getFluidInTank(int tank) {
+    public FluidAmount getFluidInTank(int tank) {
         GarbageData data = garbage();
-        return data == null ? FluidStack.EMPTY : data.viewFluid(tank);
+        return data == null ? FluidAmount.EMPTY : data.viewFluid(tank);
     }
 
     @Override
@@ -137,41 +134,41 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
     }
 
     @Override
-    public boolean isFluidValid(int tank, FluidStack stack) {
+    public boolean isFluidValid(int tank, FluidAmount stack) {
         return false;
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
+    public int fill(FluidAmount resource, FluidAction action) {
         return 0;
     }
 
     @Override
-    public FluidStack drain(FluidStack resource, FluidAction action) {
+    public FluidAmount drain(FluidAmount resource, FluidAction action) {
         GarbageData data = garbage();
-        if (data == null || resource.isEmpty()) return FluidStack.EMPTY;
+        if (data == null || resource.isEmpty()) return FluidAmount.EMPTY;
         for (int i = 0; i < data.fluidCount(); i++) {
-            FluidStack stored = data.viewFluid(i);
+            FluidAmount stored = data.viewFluid(i);
             if (!stored.isEmpty() && gregtech.engine.stack.StackCompat.sameFluid(stored, resource))
-                return data.drainAt(i, resource.getAmount(), action.simulate());
+                return data.drainAt(i, resource.amountInt(), action.simulate());
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     @Override
-    public FluidStack drain(int maxDrain, FluidAction action) {
+    public FluidAmount drain(int maxDrain, FluidAction action) {
         GarbageData data = garbage();
-        return data == null ? FluidStack.EMPTY : data.drain(maxDrain, action.simulate());
+        return data == null ? FluidAmount.EMPTY : data.drain(maxDrain, action.simulate());
     }
 
     /** The dump has no funnel path; taps and nozzles read the garbage fluids. */
     @Override
-    public IFluidHandler fluidToolHandler(Direction side, boolean filling) {
+    public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
         return isRemoved() ? null : this;
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return this;
     }
 
@@ -186,10 +183,13 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
         return new GarbageDumpContainerMenu(containerId, playerInv, view) {
             @Override
             public boolean stillValid(Player player) {
-                return !isRemoved() && level != null && player.level() == level
+                return !isRemoved()
+                        && level != null
+                        && player.level() == level
                         && level.getBlockEntity(worldPosition) == EnderGarbageDumpBlockEntity.this
-                        && player.distanceToSqr(worldPosition.getX() + .5,
-                                worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64;
+                        && player.distanceToSqr(
+                                        worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
+                                <= 64;
             }
         };
     }

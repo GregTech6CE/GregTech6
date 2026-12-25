@@ -4,27 +4,25 @@ import gregtech.GregTechConfig;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.engine.stack.StackCompat;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidUtil;
-*///?} else {
-import net.minecraftforge.fluids.FluidUtil;
-//?}
 
 /** Gate the player click, leaving the tank capability available to taps, funnels and automation. */
 public final class TankContainerInteractionHandler {
     private TankContainerInteractionHandler() {}
 
     public static void use(BlockRightClickContext event) {
-        if (!GregTechConfig.Rule.TANKS_REQUIRE_FLUID_TOOLS.enabled() || event.player().isSpectator()) return;
+        if (!GregTechConfig.Rule.TANKS_REQUIRE_FLUID_TOOLS.enabled()
+                || event.player().isSpectator()) return;
         var held = event.itemStack();
         // Fluid display items are a direct editing tool, not a survival bucket or vessel.
         if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return;
-        if (held.isEmpty() || !tank(event.level().getBlockEntity(event.pos()))
-                || !FluidUtil.getFluidHandler(held.copyWithCount(1)).isPresent()) return;
+        if (held.isEmpty()
+                || !tank(event.level().getBlockEntity(event.pos()))
+                || StackCompat.gtFluidHandler(held.copyWithCount(1)) == null) return;
         if (event.player().isShiftKeyDown() && held.getItem() instanceof BlockItem) {
             // Sneaking still places a portable container instead of pouring its contents.
             event.denyBlockUse();

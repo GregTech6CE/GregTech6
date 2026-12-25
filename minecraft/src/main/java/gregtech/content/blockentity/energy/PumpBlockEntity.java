@@ -1,14 +1,17 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.engine.fluid.FluidTankGT;
-import gregtech.engine.machine.PumpSpec;
-import gregtech.engine.stack.NbtCompat;
 import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.machine.PumpSpec;
+import gregtech.engine.stack.NbtCompat;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -16,18 +19,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import net.minecraft.world.level.block.entity.BlockEntity;
-
-import javax.annotation.Nullable;
 
 /** GT6 rotational pump — accepts RU, drains fluid blocks, outputs to adjacent pipes. */
 public class PumpBlockEntity extends GTEnergyBlockEntity {
@@ -36,8 +30,14 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     private int scanCooldown;
     private int pumpX, pumpZ;
     private final FluidTankGT tank;
-    public long storedPumpEnergy() { return energyBuffer; }
-    public FluidTankGT tankForInspection() { return tank; }
+
+    public long storedPumpEnergy() {
+        return energyBuffer;
+    }
+
+    public FluidTankGT tankForInspection() {
+        return tank;
+    }
 
     private static final int SCAN_AREA = gregtech.engine.energy.PumpWorkRules.SCAN_AREA;
     private static final int ENERGY_TO_START_DRAIN = gregtech.engine.energy.PumpWorkRules.START_ENERGY;
@@ -91,7 +91,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return tank;
     }
 
@@ -120,8 +120,12 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public long doEnergyInjection(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        if (side == null || energyType != GregTechTags.Energy.RU || amount <= 0 || size == Long.MIN_VALUE
+    public long doEnergyInjection(
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (side == null
+                || energyType != GregTechTags.Energy.RU
+                || amount <= 0
+                || size == Long.MIN_VALUE
                 || !isEnergyAcceptingFrom(energyType, side, false)) return 0;
         long packet = Math.abs(size);
         long absorbed = gregtech.engine.energy.PumpWorkRules.accepted(
@@ -134,7 +138,8 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    public long doEnergyExtraction(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
+    public long doEnergyExtraction(
+            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
         return 0;
     }
 
@@ -149,26 +154,32 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
+
     @Override
     public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
         return 8;
     }
+
     @Override
     public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
+
     @Override
     public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return spec().inputSpeed();
     }
+
     @Override
     public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
+
     @Override
     public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
         return spec().inputSpeed();
     }
+
     @Override
     public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return 0;
@@ -193,7 +204,9 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
 
         BlockPos checkPos = basePos.offset(pump.pumpX - SCAN_AREA / 2, 0, pump.pumpZ - SCAN_AREA / 2);
         // Scan downward from current X,Z
-        for (int dy = gregtech.engine.energy.PumpWorkRules.SCAN_DEPTH; dy >= 0 && pump.energyBuffer >= ENERGY_PER_DRAIN; dy--) {
+        for (int dy = gregtech.engine.energy.PumpWorkRules.SCAN_DEPTH;
+                dy >= 0 && pump.energyBuffer >= ENERGY_PER_DRAIN;
+                dy--) {
             BlockPos fluidPos = checkPos.atY(checkPos.getY() - dy);
             if (!level.hasChunkAt(fluidPos)) continue;
 
@@ -204,14 +217,14 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
 
             if (!fluidState.isEmpty() && fluidState.isSource()) {
                 net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
-                var bucket = new FluidStack(fluid, 1000);
+                var bucket = FluidAmount.of(fluid, 1000);
                 // A world source is indivisible: never remove it for a partial fill,
                 // and do not mint a bucket if the block cannot be removed.
-                if (pump.tank.fill(bucket, IFluidHandler.FluidAction.SIMULATE) == 1000
+                if (pump.tank.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) == 1000
                         && level.setBlockAndUpdate(fluidPos, Blocks.AIR.defaultBlockState())) {
-                    int accepted = pump.tank.fill(bucket, IFluidHandler.FluidAction.EXECUTE);
+                    int accepted = pump.tank.fill(bucket, GTFluidHandler.FluidAction.EXECUTE);
                     if (accepted != 1000) {
-                        if (accepted > 0) pump.tank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+                        if (accepted > 0) pump.tank.drain(accepted, GTFluidHandler.FluidAction.EXECUTE);
                         level.setBlockAndUpdate(fluidPos, checkState);
                         break;
                     }
@@ -242,15 +255,15 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
-            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
+            GTFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (handler == null) continue;
-            var offer = tank.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+            var offer = tank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) continue;
-            int capacity = handler.fill(offer, IFluidHandler.FluidAction.SIMULATE);
+            int capacity = handler.fill(offer, GTFluidHandler.FluidAction.SIMULATE);
             if (capacity <= 0) continue;
-            offer.setAmount(Math.min(offer.getAmount(), capacity));
-            int received = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-            if (received > 0) tank.drain(Math.min(received, offer.getAmount()), IFluidHandler.FluidAction.EXECUTE);
+            var toSend = offer.withAmount(Math.min(offer.amountInt(), capacity));
+            int received = handler.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
+            if (received > 0) tank.drain(Math.min(received, toSend.amountInt()), GTFluidHandler.FluidAction.EXECUTE);
         }
     }
 }

@@ -2,6 +2,8 @@ package gregtech.content.blockentity;
 
 import gregtech.engine.energy.EnergyAdapters;
 import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.fluid.FluidAdapters;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.ItemHandlerAdapters;
 import gregtech.engine.stack.NbtCompat;
@@ -95,7 +97,7 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     /** Exposes a fluid handler for {@code side} (or unsided when {@code null}); returns {@code null} if unsupported. */
     @Nullable
-    protected IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return null;
     }
 
@@ -111,10 +113,16 @@ public abstract class GTBlockEntity extends BlockEntity {
         return isRemoved() ? null : ItemHandlerAdapters.toNative(getItemCapability(side));
     }
 
+    /** Resolves version-neutral fluid capability if live; returns {@code null} once removed. */
+    @Nullable
+    public final GTFluidHandler resolveGTFluidCapability(@Nullable Direction side) {
+        return isRemoved() ? null : getFluidCapability(side);
+    }
+
     /** Resolves fluid capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
     @Nullable
     public final IFluidHandler resolveFluidCapability(@Nullable Direction side) {
-        return isRemoved() ? null : getFluidCapability(side);
+        return isRemoved() ? null : FluidAdapters.toNative(getFluidCapability(side));
     }
 
     /** Resolves energy capability if live; returns {@code null} once removed. Used by NeoForge provider wiring. */
@@ -186,10 +194,11 @@ public abstract class GTBlockEntity extends BlockEntity {
             LazyOptional<IFluidHandler> existing = fluidCaps[slot];
             if (existing != null && existing.isPresent()) return existing;
         }
-        IFluidHandler handler = getFluidCapability(side);
+        GTFluidHandler handler = getFluidCapability(side);
         if (handler == null) return LazyOptional.empty();
+        IFluidHandler adapted = FluidAdapters.toNative(handler);
         if (fluidCaps == null) fluidCaps = new LazyOptional[CAPABILITY_SLOTS];
-        LazyOptional<IFluidHandler> created = LazyOptional.of(() -> handler);
+        LazyOptional<IFluidHandler> created = LazyOptional.of(() -> adapted);
         fluidCaps[slot] = created;
         return created;
     }

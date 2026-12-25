@@ -139,7 +139,7 @@ public final class MultiblockTools {
         var fluid = tank.getFluidLong();
         return Component.literal(MultiblockToolRules.amount(tank.getAmount()) + " "
                         + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                .append(fluid.getDisplayName())
+                .append(fluid.displayName())
                 .append(gregtech.content.registry.GTFluids.isGas(fluid) ? " (Gaseous)" : " (Liquid)");
     }
 

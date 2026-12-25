@@ -4,6 +4,8 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.*;
 import gregtech.content.multiblock.LargeMachineLayouts;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.stack.StackCompat;
@@ -13,13 +15,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Stable capability views resolve the current owner/rules on every call, including after reload. */
 public final class StructurePortHandlers {
@@ -41,30 +36,53 @@ public final class StructurePortHandlers {
     }
 
     /** Explicit face variant lets native machines retain their GT6 output ordering. */
-    public static long emitEnergy(TrackedMultiblock machine, net.minecraft.core.BlockPos position,
-                                  net.minecraft.core.Direction side, EnergyType type,
-                                  long size, long amount) {
+    public static long emitEnergy(
+            TrackedMultiblock machine,
+            net.minecraft.core.BlockPos position,
+            net.minecraft.core.Direction side,
+            EnergyType type,
+            long size,
+            long amount) {
         var entity = machine.trackedEntity();
         var level = entity.getLevel();
-        if (entity.isRemoved() || level == null || level.isClientSide || !level.hasChunkAt(position) || amount <= 0) return 0;
-        if (!(level.getBlockEntity(position) instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-                || !part.isBoundTo(entity.getBlockPos()) || !part.isEnergyEmittingTo(type, side, false)) return 0;
+        if (entity.isRemoved() || level == null || level.isClientSide || !level.hasChunkAt(position) || amount <= 0)
+            return 0;
+        if (!(level.getBlockEntity(position)
+                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
+                || !part.isBoundTo(entity.getBlockPos())
+                || !part.isEnergyEmittingTo(type, side, false)) return 0;
         var target = position.relative(side);
         if (!level.hasChunkAt(target)) return 0;
         var receiver = level.getBlockEntity(target);
-        if (receiver == null || receiver == entity
+        if (receiver == null
+                || receiver == entity
                 || receiver instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity other
-                    && other.isBoundTo(entity.getBlockPos())) return 0;
+                        && other.isBoundTo(entity.getBlockPos())) return 0;
         // A passive casing does not acquire an independent generator's environmental checks.
-        return Math.max(0, Math.min(amount, gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
-                type, side.getOpposite(), size, amount, receiver)));
+        return Math.max(
+                0,
+                Math.min(
+                        amount,
+                        gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
+                                type, side.getOpposite(), size, amount, receiver)));
     }
 
     public record View(MultiblockPortOwner owner, MultiblockLayout.Role role, StructurePorts ports, MachineFace face) {
-        boolean face(PortChannel channel) { return role.allows(channel) && ports.rule(channel).allowsFace(face); }
-        boolean slot(PortChannel channel, int slot) { return face(channel) && ports.rule(channel).allowsSlot(slot); }
-        GTItemHandler items() { return owner.portItems(role, face); }
-        IFluidHandler fluids() { return owner.portFluids(role, face); }
+        boolean face(PortChannel channel) {
+            return role.allows(channel) && ports.rule(channel).allowsFace(face);
+        }
+
+        boolean slot(PortChannel channel, int slot) {
+            return face(channel) && ports.rule(channel).allowsSlot(slot);
+        }
+
+        GTItemHandler items() {
+            return owner.portItems(role, face);
+        }
+
+        GTFluidHandler fluids() {
+            return owner.portFluids(role, face);
+        }
     }
 
     public static GTItemHandler items(Supplier<View> current) {
@@ -72,30 +90,49 @@ public final class StructurePortHandlers {
             public int getSlots() {
                 var v = current.get();
                 var h = v == null ? null : v.items();
-                return h == null || !v.face(PortChannel.ITEM_INPUT) && !v.face(PortChannel.ITEM_OUTPUT) ? 0 : h.getSlots();
+                return h == null || !v.face(PortChannel.ITEM_INPUT) && !v.face(PortChannel.ITEM_OUTPUT)
+                        ? 0
+                        : h.getSlots();
             }
+
             public ItemStack getStackInSlot(int slot) {
-                var v = current.get(); var h = v == null ? null : v.items();
+                var v = current.get();
+                var h = v == null ? null : v.items();
                 return valid(h, slot) && (v.slot(PortChannel.ITEM_INPUT, slot) || v.slot(PortChannel.ITEM_OUTPUT, slot))
-                        ? h.getStackInSlot(slot).copy() : ItemStack.EMPTY;
+                        ? h.getStackInSlot(slot).copy()
+                        : ItemStack.EMPTY;
             }
+
             public int getSlotLimit(int slot) {
-                var v = current.get(); var h = v == null ? null : v.items();
+                var v = current.get();
+                var h = v == null ? null : v.items();
                 return valid(h, slot) && (v.slot(PortChannel.ITEM_INPUT, slot) || v.slot(PortChannel.ITEM_OUTPUT, slot))
-                        ? h.getSlotLimit(slot) : 0;
+                        ? h.getSlotLimit(slot)
+                        : 0;
             }
+
             public boolean isItemValid(int slot, ItemStack stack) {
-                var v = current.get(); var h = v == null ? null : v.items();
-                return valid(h, slot) && v.slot(PortChannel.ITEM_INPUT, slot)
-                        && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack) && h.isItemValid(slot, stack);
+                var v = current.get();
+                var h = v == null ? null : v.items();
+                return valid(h, slot)
+                        && v.slot(PortChannel.ITEM_INPUT, slot)
+                        && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)
+                        && h.isItemValid(slot, stack);
             }
+
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                var v = current.get(); var h = v == null ? null : v.items();
-                return valid(h, slot) && v.slot(PortChannel.ITEM_INPUT, slot)
-                        && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack) ? h.insertItem(slot, stack, simulate) : stack;
+                var v = current.get();
+                var h = v == null ? null : v.items();
+                return valid(h, slot)
+                                && v.slot(PortChannel.ITEM_INPUT, slot)
+                                && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)
+                        ? h.insertItem(slot, stack, simulate)
+                        : stack;
             }
+
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                var v = current.get(); var h = v == null ? null : v.items();
+                var v = current.get();
+                var h = v == null ? null : v.items();
                 if (amount <= 0 || !valid(h, slot) || !v.slot(PortChannel.ITEM_OUTPUT, slot)) return ItemStack.EMPTY;
                 var preview = h.extractItem(slot, amount, true);
                 if (!matches(v.ports.rule(PortChannel.ITEM_OUTPUT), preview)) return ItemStack.EMPTY;
@@ -104,56 +141,93 @@ public final class StructurePortHandlers {
         };
     }
 
-    public static IFluidHandler fluids(Supplier<View> current) {
-        return new IFluidHandler() {
+    public static GTFluidHandler fluids(Supplier<View> current) {
+        return new GTFluidHandler() {
+            @Override
             public int getTanks() {
-                var v = current.get(); var h = v == null ? null : v.fluids();
-                return h == null || !v.face(PortChannel.FLUID_INPUT) && !v.face(PortChannel.FLUID_OUTPUT) ? 0 : h.getTanks();
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                return h == null || !v.face(PortChannel.FLUID_INPUT) && !v.face(PortChannel.FLUID_OUTPUT)
+                        ? 0
+                        : h.getTanks();
             }
-            public FluidStack getFluidInTank(int tank) {
-                var v = current.get(); var h = v == null ? null : v.fluids();
-                return visible(v, h, tank) ? h.getFluidInTank(tank).copy() : FluidStack.EMPTY;
+
+            @Override
+            public FluidAmount getFluidInTank(int tank) {
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                return visible(v, h, tank) ? h.getFluidInTank(tank) : FluidAmount.EMPTY;
             }
+
+            @Override
             public int getTankCapacity(int tank) {
-                var v = current.get(); var h = v == null ? null : v.fluids();
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
                 return visible(v, h, tank) ? h.getTankCapacity(tank) : 0;
             }
-            public boolean isFluidValid(int tank, FluidStack stack) {
-                var v = current.get(); var h = v == null ? null : v.fluids();
-                return valid(h, tank) && v.slot(PortChannel.FLUID_INPUT, tank)
-                        && matches(v.ports.rule(PortChannel.FLUID_INPUT), stack) && h.isFluidValid(tank, stack);
+
+            @Override
+            public long getTankCapacityLong(int tank) {
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                return visible(v, h, tank) ? h.getTankCapacityLong(tank) : 0L;
             }
-            public int fill(FluidStack stack, FluidAction action) {
-                var v = current.get(); var h = v == null ? null : v.fluids();
-                if (h == null || !v.face(PortChannel.FLUID_INPUT) || !matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)) return 0;
+
+            @Override
+            public boolean isFluidValid(int tank, FluidAmount stack) {
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                return valid(h, tank)
+                        && v.slot(PortChannel.FLUID_INPUT, tank)
+                        && matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)
+                        && h.isFluidValid(tank, stack);
+            }
+
+            @Override
+            public int fill(FluidAmount stack, FluidAction action) {
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                if (h == null
+                        || stack == null
+                        || stack.isEmpty()
+                        || !v.face(PortChannel.FLUID_INPUT)
+                        || !matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)) return 0;
                 var rule = v.ports.rule(PortChannel.FLUID_INPUT);
                 if (rule.slots().isEmpty()) return h.fill(stack, action);
                 int filled = 0;
+                int total = stack.amountInt();
                 for (int tank : rule.slots()) {
                     if (!valid(h, tank)) continue;
                     var single = v.owner.portFluidTank(v.role, tank, v.face);
                     if (single == null) continue;
-                    var offer = stack.copy();
-                    offer.setAmount(stack.getAmount() - filled);
+                    var offer = stack.withAmount(total - filled);
                     if (!h.isFluidValid(tank, offer)) continue;
                     filled += single.fill(offer, action);
-                    if (filled == stack.getAmount()) break;
+                    if (filled == total) break;
                 }
                 return filled;
             }
-            public FluidStack drain(FluidStack stack, FluidAction action) {
-                if (stack == null || stack.isEmpty()) return FluidStack.EMPTY;
-                return drainSelected(stack, stack.getAmount(), action);
+
+            @Override
+            public FluidAmount drain(FluidAmount stack, FluidAction action) {
+                if (stack == null || stack.isEmpty()) return FluidAmount.EMPTY;
+                return drainSelected(stack, stack.amountInt(), action);
             }
-            public FluidStack drain(int amount, FluidAction action) { return drainSelected(null, amount, action); }
-            private FluidStack drainSelected(FluidStack requested, int amount, FluidAction action) {
-                var v = current.get(); var h = v == null ? null : v.fluids();
-                if (h == null || amount <= 0 || !v.face(PortChannel.FLUID_OUTPUT)) return FluidStack.EMPTY;
+
+            @Override
+            public FluidAmount drain(int amount, FluidAction action) {
+                return drainSelected(null, amount, action);
+            }
+
+            private FluidAmount drainSelected(FluidAmount requested, int amount, FluidAction action) {
+                var v = current.get();
+                var h = v == null ? null : v.fluids();
+                if (h == null || amount <= 0 || !v.face(PortChannel.FLUID_OUTPUT)) return FluidAmount.EMPTY;
                 var rule = v.ports.rule(PortChannel.FLUID_OUTPUT);
-                if (requested != null && !matches(rule, requested)) return FluidStack.EMPTY;
+                if (requested != null && !matches(rule, requested)) return FluidAmount.EMPTY;
                 if (rule.slots().isEmpty() && rule.filters().isEmpty())
                     return requested == null ? h.drain(amount, action) : h.drain(requested, action);
-                FluidStack result = FluidStack.EMPTY;
+                FluidAmount result = FluidAmount.EMPTY;
                 for (int tank = 0; tank < h.getTanks(); tank++) {
                     if (!rule.allowsSlot(tank)) continue;
                     var content = h.getFluidInTank(tank);
@@ -162,44 +236,55 @@ public final class StructurePortHandlers {
                     if (!match.isEmpty() && !sameFluid(match, content)) continue;
                     var single = v.owner.portFluidTank(v.role, tank, v.face);
                     if (single == null) continue;
-                    var offer = requested == null ? content.copy() : requested.copy();
-                    offer.setAmount(amount - result.getAmount());
+                    var offer = (requested == null ? content : requested).withAmount(amount - result.amountInt());
                     var drained = single.drain(offer, action);
                     if (drained.isEmpty()) continue;
-                    if (result.isEmpty()) result = drained.copy();
-                    else result.grow(drained.getAmount());
-                    if (result.getAmount() == amount) break;
+                    result = result.isEmpty() ? drained : result.plus(drained.amount());
+                    if (result.amountInt() == amount) break;
                 }
                 return result;
             }
         };
     }
 
-    private static boolean valid(GTItemHandler h, int slot) { return h != null && slot >= 0 && slot < h.getSlots(); }
-    private static boolean sameFluid(FluidStack first, FluidStack second) {
+    private static boolean valid(GTItemHandler h, int slot) {
+        return h != null && slot >= 0 && slot < h.getSlots();
+    }
+
+    private static boolean sameFluid(FluidAmount first, FluidAmount second) {
         return StackCompat.sameFluid(first, second);
     }
-    private static boolean valid(IFluidHandler h, int tank) { return h != null && tank >= 0 && tank < h.getTanks(); }
-    private static boolean visible(View v, IFluidHandler h, int tank) {
+
+    private static boolean valid(GTFluidHandler h, int tank) {
+        return h != null && tank >= 0 && tank < h.getTanks();
+    }
+
+    private static boolean visible(View v, GTFluidHandler h, int tank) {
         return valid(h, tank) && (v.slot(PortChannel.FLUID_INPUT, tank) || v.slot(PortChannel.FLUID_OUTPUT, tank));
     }
+
     static boolean matches(PortRule rule, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (rule.filters().isEmpty()) return true;
         for (String filter : rule.filters()) {
             if (filter.startsWith("#")) {
                 if (stack.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(filter.substring(1))))) return true;
-            } else if (BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.parse(filter))) return true;
+            } else if (BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(ResourceLocation.parse(filter)))
+                return true;
         }
         return false;
     }
-    static boolean matches(PortRule rule, FluidStack stack) {
+
+    static boolean matches(PortRule rule, FluidAmount stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (rule.filters().isEmpty()) return true;
         for (String filter : rule.filters()) {
             if (filter.startsWith("#")) {
-                if (stack.getFluid().defaultFluidState().is(TagKey.create(Registries.FLUID, ResourceLocation.parse(filter.substring(1))))) return true;
-            } else if (BuiltInRegistries.FLUID.getKey(stack.getFluid()).equals(ResourceLocation.parse(filter))) return true;
+                if (stack.fluid()
+                        .defaultFluidState()
+                        .is(TagKey.create(Registries.FLUID, ResourceLocation.parse(filter.substring(1))))) return true;
+            } else if (BuiltInRegistries.FLUID.getKey(stack.fluid()).equals(ResourceLocation.parse(filter)))
+                return true;
         }
         return false;
     }
@@ -207,22 +292,30 @@ public final class StructurePortHandlers {
     /** Rejected during declaration compilation/reload, not silently ignored by a pipe at runtime. */
     public static void validate(TrackedMultiblock machine, LargeMachineLayouts.Cell cell) {
         if (cell.ports().rules().isEmpty()) return;
-        cell.ports().validate(gregtech.api.multiblock.StructureRole.valueOf(cell.role().name()));
-        if (!(machine instanceof MultiblockPortOwner owner)) throw new IllegalArgumentException("Controller has no transport ports");
+        cell.ports()
+                .validate(gregtech.api.multiblock.StructureRole.valueOf(
+                        cell.role().name()));
+        if (!(machine instanceof MultiblockPortOwner owner))
+            throw new IllegalArgumentException("Controller has no transport ports");
         var part = cell.block();
         var entity = part instanceof net.minecraft.world.level.block.EntityBlock source
-                ? source.newBlockEntity(net.minecraft.core.BlockPos.ZERO, part.defaultBlockState()) : null;
+                ? source.newBlockEntity(net.minecraft.core.BlockPos.ZERO, part.defaultBlockState())
+                : null;
         if (entity instanceof gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity)
-            throw new IllegalArgumentException("Per-cell ports address controller storage, not a condition part's energy buffer");
+            throw new IllegalArgumentException(
+                    "Per-cell ports address controller storage, not a condition part's energy buffer");
         if (!(entity instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity)
                 || cell.plain() != null && cell.plain().startsWith("#"))
             throw new IllegalArgumentException("Per-cell ports require an explicit controller-proxy part: " + cell);
         for (var entry : cell.ports().rules().entrySet()) {
-            var channel = entry.getKey(); var rule = entry.getValue();
+            var channel = entry.getKey();
+            var rule = entry.getValue();
             if (channel.energy()) {
-                if (!rule.faces().isEmpty() && owner.portEnergyTypes(cell.role()).stream().noneMatch(type ->
-                        channel == PortChannel.ENERGY_OUTPUT ? owner.emitsPortEnergy(cell.role(), type)
-                                : owner.acceptsPortEnergy(cell.role(), type)))
+                if (!rule.faces().isEmpty()
+                        && owner.portEnergyTypes(cell.role()).stream()
+                                .noneMatch(type -> channel == PortChannel.ENERGY_OUTPUT
+                                        ? owner.emitsPortEnergy(cell.role(), type)
+                                        : owner.acceptsPortEnergy(cell.role(), type)))
                     throw new IllegalArgumentException("Controller has no transport for " + channel);
                 continue;
             }
@@ -233,11 +326,16 @@ public final class StructurePortHandlers {
             if (count == 0 && !rule.faces().isEmpty())
                 throw new IllegalArgumentException("Controller has no storage for " + channel);
             for (int slot : rule.slots())
-                if (slot >= count) throw new IllegalArgumentException(channel + " slot " + slot + " outside handler size " + count);
-            if (fluid && (!rule.slots().isEmpty() || channel == PortChannel.FLUID_OUTPUT && !rule.filters().isEmpty()))
+                if (slot >= count)
+                    throw new IllegalArgumentException(channel + " slot " + slot + " outside handler size " + count);
+            if (fluid
+                    && (!rule.slots().isEmpty()
+                            || channel == PortChannel.FLUID_OUTPUT
+                                    && !rule.filters().isEmpty()))
                 for (int tank = 0; tank < count; tank++)
                     if (rule.allowsSlot(tank) && owner.portFluidTank(cell.role(), tank) == null)
-                        throw new IllegalArgumentException("Controller cannot address tank " + tank + " separately for " + channel);
+                        throw new IllegalArgumentException(
+                                "Controller cannot address tank " + tank + " separately for " + channel);
             for (String filter : rule.filters()) {
                 if (filter.startsWith("#")) continue; // Tags are populated by the subsequent data reload.
                 var id = ResourceLocation.parse(filter);

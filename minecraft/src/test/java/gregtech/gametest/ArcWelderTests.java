@@ -14,6 +14,7 @@ import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
@@ -29,13 +30,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -122,11 +119,11 @@ public final class ArcWelderTests {
         BasicMachineBlockEntity.serverTick(level, lvPos, lv.getBlockState(), lv);
         helper.assertTrue(lv.recipeDetails() == null, "arc welder must not run without shielding gas");
 
-        IFluidHandler lvTop = BlockCapabilities.fluidHandler(lv, Direction.UP);
+        GTFluidHandler lvTop = BlockCapabilities.fluidHandler(lv, Direction.UP);
         helper.assertTrue(lvTop != null, "arc welder exposes fluid input on TOP");
-        FluidStack co2 = GTFluids.stack("CarbonDioxide", 1000);
+        FluidAmount co2 = GTFluids.amount("CarbonDioxide", 1000);
         helper.assertTrue(
-                lvTop.fill(co2.copy(), IFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts CO2");
+                lvTop.fill(co2, GTFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts CO2");
 
         for (int t = 0; t < 140; t++) {
             lv.doInject(GregTechTags.Energy.EU, Direction.SOUTH, lv.spec().energyInMax(), 2, true);
@@ -146,17 +143,17 @@ public final class ArcWelderTests {
         var mvItems = mv.autoIOInventory().items();
         mvItems.setStackInSlot(0, GTItems.getStack(MaterialPrefix.plate, aluminium, 2));
         mvItems.setStackInSlot(1, tag2.copy());
-        IFluidHandler mvTop = BlockCapabilities.fluidHandler(mv, Direction.UP);
-        mvTop.fill(co2.copy(), IFluidHandler.FluidAction.EXECUTE);
+        GTFluidHandler mvTop = BlockCapabilities.fluidHandler(mv, Direction.UP);
+        mvTop.fill(co2, GTFluidHandler.FluidAction.EXECUTE);
         mv.doInject(GregTechTags.Energy.EU, Direction.SOUTH, mv.spec().energyInMax(), 2, true);
         BasicMachineBlockEntity.serverTick(level, mvPos, mv.getBlockState(), mv);
         helper.assertTrue(
                 mv.recipeDetails() == null, "reactive Aluminium must NOT weld with CO2 shielding gas");
 
         mv.getTanksInput()[0].setEmpty();
-        FluidStack argon = GTFluids.stack("Argon", 1000);
+        FluidAmount argon = GTFluids.amount("Argon", 1000);
         helper.assertTrue(
-                mvTop.fill(argon.copy(), IFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts Argon");
+                mvTop.fill(argon, GTFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts Argon");
         for (int t = 0; t < 60; t++) {
             mv.doInject(GregTechTags.Energy.EU, Direction.SOUTH, mv.spec().energyInMax(), 2, true);
             BasicMachineBlockEntity.serverTick(level, mvPos, mv.getBlockState(), mv);
@@ -173,10 +170,10 @@ public final class ArcWelderTests {
         var ivItems = iv.autoIOInventory().items();
         ivItems.setStackInSlot(0, GTItems.getStack(MaterialPrefix.plate, titanium, 2));
         ivItems.setStackInSlot(1, tag2.copy());
-        IFluidHandler ivTop = BlockCapabilities.fluidHandler(iv, Direction.UP);
-        FluidStack helium = GTFluids.stack("Helium", 1000);
+        GTFluidHandler ivTop = BlockCapabilities.fluidHandler(iv, Direction.UP);
+        FluidAmount helium = GTFluids.amount("Helium", 1000);
         helper.assertTrue(
-                ivTop.fill(helium.copy(), IFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts Helium");
+                ivTop.fill(helium, GTFluidHandler.FluidAction.EXECUTE) == 1000, "top tank accepts Helium");
         for (int t = 0; t < 160; t++) {
             iv.doInject(GregTechTags.Energy.EU, Direction.SOUTH, iv.spec().energyInMax(), 2, true);
             BasicMachineBlockEntity.serverTick(level, ivPos, iv.getBlockState(), iv);
@@ -368,8 +365,8 @@ public final class ArcWelderTests {
         var items = iv.autoIOInventory().items();
         items.setStackInSlot(0, GTItems.getStack(MaterialPrefix.plate, steel, 32));
         items.setStackInSlot(1, new ItemStack(GTTechnological.selectorTag(2)));
-        IFluidHandler top = BlockCapabilities.fluidHandler(iv, Direction.UP);
-        int filled = top.fill(GTFluids.stack("CarbonDioxide", 10_000), IFluidHandler.FluidAction.EXECUTE);
+        GTFluidHandler top = BlockCapabilities.fluidHandler(iv, Direction.UP);
+        int filled = top.fill(GTFluids.amount("CarbonDioxide", 10_000), GTFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(filled >= 800, "IV dynamic fluid tank scales above 800 mB CO2 (filled=" + filled + ")");
 
         for (int t = 0; t < 120; t++) {
@@ -402,8 +399,8 @@ public final class ArcWelderTests {
         casingItems.setStackInSlot(1, GTItems.getStack(MaterialPrefix.plate, steel, 18));
         casingItems.setStackInSlot(2, GTItems.getStack(MaterialPrefix.stickLong, steel, 8));
         casingItems.setStackInSlot(3, GTItems.getStack(MaterialPrefix.stickLong, steel, 8));
-        IFluidHandler casingTop = BlockCapabilities.fluidHandler(casingIv, Direction.UP);
-        int filledCasing = casingTop.fill(GTFluids.stack("CarbonDioxide", 10_000), IFluidHandler.FluidAction.EXECUTE);
+        GTFluidHandler casingTop = BlockCapabilities.fluidHandler(casingIv, Direction.UP);
+        int filledCasing = casingTop.fill(GTFluids.amount("CarbonDioxide", 10_000), GTFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(filledCasing >= 1600, "IV tank scales for 8x Steel casing CO2 (filled=" + filledCasing + ")");
 
         for (int t = 0; t < 260; t++) {
@@ -431,8 +428,8 @@ public final class ArcWelderTests {
         plateItems.setStackInSlot(1, GTItems.getStack(MaterialPrefix.plate, steel, 64));
         plateItems.setStackInSlot(2, GTItems.getStack(MaterialPrefix.plate, steel, 16));
         plateItems.setStackInSlot(3, new ItemStack(GTTechnological.selectorTag(5)));
-        IFluidHandler plateTop = BlockCapabilities.fluidHandler(plateIv, Direction.UP);
-        plateTop.fill(GTFluids.stack("CarbonDioxide", 10_000), IFluidHandler.FluidAction.EXECUTE);
+        GTFluidHandler plateTop = BlockCapabilities.fluidHandler(plateIv, Direction.UP);
+        plateTop.fill(GTFluids.amount("CarbonDioxide", 10_000), GTFluidHandler.FluidAction.EXECUTE);
 
         for (int t = 0; t < 300; t++) {
             plateIv.doInject(GregTechTags.Energy.EU, Direction.SOUTH, plateIv.spec().energyInMax(), 2, true);

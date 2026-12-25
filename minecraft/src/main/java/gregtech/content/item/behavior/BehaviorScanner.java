@@ -148,8 +148,13 @@ public final class BehaviorScanner {
                 }
             }
             // WD — modern fluid capabilities expose tanks on the clicked face.
-            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side);
-            if (handler == null && be instanceof IFluidHandler direct) handler = direct;
+            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(
+                    gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side));
+            if (handler == null && be instanceof gregtech.engine.fluid.GTFluidHandler direct) {
+                handler = gregtech.engine.fluid.FluidAdapters.toNative(direct);
+            } else if (handler == null && be instanceof IFluidHandler direct) {
+                handler = direct;
+            }
             if (handler != null) {
                 cost += COST_PER_SECTION;
                 for (int i = 0; i < handler.getTanks(); i++) {

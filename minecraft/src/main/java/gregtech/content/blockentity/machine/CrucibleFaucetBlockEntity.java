@@ -1,26 +1,22 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.material.GTMaterial;
+import gregtech.api.material.GTValues;
+import gregtech.content.block.machine.CrucibleFaucetBlock;
+import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.MoltenFluidHandler;
+import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.ITileEntityCrucible;
 import gregtech.engine.machine.ITileEntityMold;
-import gregtech.api.material.GTMaterial;
-import gregtech.api.material.GTValues;
-import gregtech.engine.fluid.MoltenFluidHandler;
-import gregtech.engine.fluid.MoltenFluidPlans;
-import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
-import gregtech.content.block.machine.CrucibleFaucetBlock;
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.registry.GTBlockEntities;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -29,8 +25,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-
-import javax.annotation.Nullable;
 
 /**
  * Crucible faucet block entity (GT6 {@code MultiTileEntityFaucet}).
@@ -45,6 +39,7 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
 
     /** GT6 auto-pull: {@code true} pours once a second, {@code false} pours on a redstone signal. */
     private boolean autoPull = false;
+
     private boolean redstoneInput = false;
 
     private static final String NBT_FACING = "gt.faucet.facing";
@@ -204,22 +199,21 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
     /** GT6 pours one material unit, or the exact remainder below one, into the vessel's own tanks. */
     private long fillOpenVessel(BlockPos pos, GTMaterial material, long amount) {
         long units = Math.min(amount, GTValues.U);
-        FluidStack molten = MoltenFluidHandler.moltenFluid(material, 1);
+        FluidAmount molten = MoltenFluidHandler.moltenFluid(material, 1);
         if (molten.isEmpty()) return 0;
         var ratio = MoltenFluidHandler.ratio(material, molten);
         int millibuckets = MoltenFluidPlans.millibuckets(units, ratio);
         if (millibuckets <= 0) return 0;
-        FluidStack pour = molten.copy();
-        pour.setAmount(millibuckets);
-        IFluidHandler sink = fluidHandlerBelow(pos);
+        FluidAmount pour = molten.withAmount(millibuckets);
+        GTFluidHandler sink = fluidHandlerBelow(pos);
         if (sink == null) return 0;
         // GT6's FL.fillAll accepts the whole portion or nothing, so no material is lost.
-        if (sink.fill(pour, IFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
-        int filled = sink.fill(pour, IFluidHandler.FluidAction.EXECUTE);
+        if (sink.fill(pour, GTFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
+        int filled = sink.fill(pour, GTFluidHandler.FluidAction.EXECUTE);
         return Math.min(units, MoltenFluidPlans.toUnits(filled, ratio));
     }
 
-    private IFluidHandler fluidHandlerBelow(BlockPos pos) {
+    private GTFluidHandler fluidHandlerBelow(BlockPos pos) {
         return gregtech.engine.capability.BlockCapabilities.fluidHandler(level, pos, Direction.UP);
     }
 
@@ -279,10 +273,26 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
     }
 
     // Accessors
-    public Direction getFacing() { return facing; }
-    public boolean isAutoPull() { return autoPull; }
-    public CrucibleSpec spec() { return spec; }
-    @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
-    @Override protected void handleDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup){if (packet.getTag()!=null)readUpdateTag(packet.getTag(),lookup);}
+    public Direction getFacing() {
+        return facing;
+    }
+
+    public boolean isAutoPull() {
+        return autoPull;
+    }
+
+    public CrucibleSpec spec() {
+        return spec;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void handleDataPacket(
+            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
+        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
+    }
 }

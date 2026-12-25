@@ -16,18 +16,13 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
  */
-
 package gregtech.content.cover;
+
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /**
  * Live cover checks around a host capability: shutter, component direction and filters.
@@ -56,28 +51,43 @@ public final class ComponentCoverAccess {
             public int getSlotLimit(int slot) {
                 return inner.getSlotLimit(slot);
             }
+
             public boolean isItemValid(int slot, ItemStack stack) {
                 return allowed(true)
-                        && CoverUtilityBehaviors.itemFilterPermits(host.getCover(side), host.panels().stopped(), stack, host.coverOwner().getLevel().registryAccess())
+                        && CoverUtilityBehaviors.itemFilterPermits(
+                                host.getCover(side),
+                                host.panels().stopped(),
+                                stack,
+                                host.coverOwner().getLevel().registryAccess())
                         && inner.isItemValid(slot, stack);
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
                 return allowed(true)
-                        && CoverUtilityBehaviors.itemFilterPermits(host.getCover(side), host.panels().stopped(), stack, host.coverOwner().getLevel().registryAccess())
-                        ? inner.insertItem(slot, stack, simulate) : stack;
+                                && CoverUtilityBehaviors.itemFilterPermits(
+                                        host.getCover(side),
+                                        host.panels().stopped(),
+                                        stack,
+                                        host.coverOwner().getLevel().registryAccess())
+                        ? inner.insertItem(slot, stack, simulate)
+                        : stack;
             }
 
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
                 return allowed(false)
-                        && CoverUtilityBehaviors.itemFilterPermits(host.getCover(side), host.panels().stopped(), inner.getStackInSlot(slot), host.coverOwner().getLevel().registryAccess())
-                        ? inner.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+                                && CoverUtilityBehaviors.itemFilterPermits(
+                                        host.getCover(side),
+                                        host.panels().stopped(),
+                                        inner.getStackInSlot(slot),
+                                        host.coverOwner().getLevel().registryAccess())
+                        ? inner.extractItem(slot, amount, simulate)
+                        : ItemStack.EMPTY;
             }
         };
     }
 
-    public static IFluidHandler fluids(PanelCoverHost host, Direction side, IFluidHandler inner) {
-        return new IFluidHandler() {
+    public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
+        return new GTFluidHandler() {
             private boolean allowed(boolean fill) {
                 return !host.coverOwner().isRemoved()
                         && !host.panels().shuttered(side)
@@ -88,36 +98,56 @@ public final class ComponentCoverAccess {
                 return inner.getTanks();
             }
 
-            public FluidStack getFluidInTank(int tank) {
+            public FluidAmount getFluidInTank(int tank) {
                 return inner.getFluidInTank(tank);
             }
 
             public int getTankCapacity(int tank) {
                 return inner.getTankCapacity(tank);
             }
-            public boolean isFluidValid(int tank, FluidStack stack) {
+
+            public boolean isFluidValid(int tank, FluidAmount stack) {
                 return allowed(true)
-                        && CoverUtilityBehaviors.fluidFilterPermits(host.getCover(side), host.panels().stopped(), stack, host.coverOwner().getLevel().registryAccess())
+                        && CoverUtilityBehaviors.fluidFilterPermits(
+                                host.getCover(side),
+                                host.panels().stopped(),
+                                stack,
+                                host.coverOwner().getLevel().registryAccess())
                         && inner.isFluidValid(tank, stack);
             }
 
-            public int fill(FluidStack stack, FluidAction action) {
+            public int fill(FluidAmount stack, FluidAction action) {
                 return allowed(true)
-                        && CoverUtilityBehaviors.fluidFilterPermits(host.getCover(side), host.panels().stopped(), stack, host.coverOwner().getLevel().registryAccess())
-                        ? inner.fill(stack, action) : 0;
+                                && CoverUtilityBehaviors.fluidFilterPermits(
+                                        host.getCover(side),
+                                        host.panels().stopped(),
+                                        stack,
+                                        host.coverOwner().getLevel().registryAccess())
+                        ? inner.fill(stack, action)
+                        : 0;
             }
 
-            public FluidStack drain(FluidStack stack, FluidAction action) {
+            public FluidAmount drain(FluidAmount stack, FluidAction action) {
                 return allowed(false)
-                        && CoverUtilityBehaviors.fluidFilterPermits(host.getCover(side), host.panels().stopped(), stack, host.coverOwner().getLevel().registryAccess())
-                        ? inner.drain(stack, action) : FluidStack.EMPTY;
+                                && CoverUtilityBehaviors.fluidFilterPermits(
+                                        host.getCover(side),
+                                        host.panels().stopped(),
+                                        stack,
+                                        host.coverOwner().getLevel().registryAccess())
+                        ? inner.drain(stack, action)
+                        : FluidAmount.EMPTY;
             }
 
-            public FluidStack drain(int amount, FluidAction action) {
-                if (!allowed(false)) return FluidStack.EMPTY;
+            public FluidAmount drain(int amount, FluidAction action) {
+                if (!allowed(false)) return FluidAmount.EMPTY;
                 var sample = inner.drain(amount, FluidAction.SIMULATE);
-                return CoverUtilityBehaviors.fluidFilterPermits(host.getCover(side), host.panels().stopped(), sample, host.coverOwner().getLevel().registryAccess())
-                        ? inner.drain(amount, action) : FluidStack.EMPTY;
+                return CoverUtilityBehaviors.fluidFilterPermits(
+                                host.getCover(side),
+                                host.panels().stopped(),
+                                sample,
+                                host.coverOwner().getLevel().registryAccess())
+                        ? inner.drain(amount, action)
+                        : FluidAmount.EMPTY;
             }
         };
     }

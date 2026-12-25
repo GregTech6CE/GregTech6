@@ -19,6 +19,7 @@ import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.MachineOverload;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
@@ -45,22 +46,22 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /**
  * Hosts GT6 energy converters, solar panels and battery boxes. The block's specification
  * selects its energy types, packet sizes and device-specific behavior.
  */
 public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
-        implements EnergyNodeSpecProvider, AdjacentEnergyControl.Provider, BlockContents, MachineControl.Provider, PanelCoverHost {
+        implements EnergyNodeSpecProvider,
+                AdjacentEnergyControl.Provider,
+                BlockContents,
+                MachineControl.Provider,
+                PanelCoverHost {
     private EnergyNodeSpec spec;
     private final EnergyConversionMeter conversionMeter = new EnergyConversionMeter();
     /** Stored in input units (litres of steam for turbines). */
     long bufferedInput;
+
     boolean converterStopped;
     private long lastSyncedBuffer = -1;
 
@@ -442,7 +443,9 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean attachCover(Direction side, ItemStack stack) {
-        if (!CoverItems.isCover(stack) || !getCover(side).isEmpty() || !panels().canAttach(side, stack)
+        if (!CoverItems.isCover(stack)
+                || !getCover(side).isEmpty()
+                || !panels().canAttach(side, stack)
                 || !CoverAdmission.allowCover(this, side, stack)) {
             return false;
         }
@@ -617,14 +620,14 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public long doInject(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount,
-            boolean execute) {
+    public long doInject(
+            EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
         return behavior.inject(energyType, side, packetSize, packetCount, execute);
     }
 
     @Override
-    public long doExtract(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount,
-            boolean execute) {
+    public long doExtract(
+            EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
         return behavior.extract(energyType, side, packetSize, packetCount, execute);
     }
 
@@ -673,7 +676,7 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         var turbine = behavior.turbine();
         return turbine != null && turbine.exposesInlet(side) ? turbine.capability(side) : null;
     }
@@ -683,8 +686,8 @@ public class EnergyNodeBlockEntity extends GTEnergyBlockEntity
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        covers.forEach((side, stack) ->
-                tag.put("gt.battery_cover_" + side.ordinal(), NbtCompat.saveItem(stack, lookup)));
+        covers.forEach(
+                (side, stack) -> tag.put("gt.battery_cover_" + side.ordinal(), NbtCompat.saveItem(stack, lookup)));
         tag.putBoolean("gt.inverted", inverted);
         tag.putBoolean("gt.converter_stopped", converterStopped);
         behavior.save(tag, lookup);

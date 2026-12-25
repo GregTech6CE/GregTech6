@@ -11,6 +11,8 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.stack.NbtCompat;
@@ -41,13 +43,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -241,18 +239,18 @@ public final class MoldDropTests {
                 mold.fillMold(ice, GTValues.U, 350L, Direction.UP.ordinal()) == 0,
                 "mold must reject direct Ice casting");
 
-        var waterFluid = new FluidStack(Fluids.WATER, 1000);
-        var lavaFluid = new FluidStack(Fluids.LAVA, 1000);
+        var waterFluid = FluidAmount.of(Fluids.WATER, 1000);
+        var lavaFluid = FluidAmount.of(Fluids.LAVA, 1000);
         var moldAuto = mold.automation(Direction.UP);
         var basinAuto = basin.automation(Direction.UP);
         helper.assertFalse(moldAuto.isFluidValid(0, waterFluid), "mold automation must reject water as invalid fluid");
         helper.assertTrue(
-                moldAuto.fill(waterFluid, IFluidHandler.FluidAction.EXECUTE) == 0,
+                moldAuto.fill(waterFluid, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "mold automation must refuse filling water");
         helper.assertFalse(
                 basinAuto.isFluidValid(0, waterFluid), "basin automation must reject water as invalid fluid");
         helper.assertTrue(
-                basinAuto.fill(waterFluid, IFluidHandler.FluidAction.EXECUTE) == 0,
+                basinAuto.fill(waterFluid, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "basin automation must refuse filling water");
         helper.assertTrue(moldAuto.isFluidValid(0, lavaFluid), "mold automation must accept lava");
         helper.assertTrue(basinAuto.isFluidValid(0, lavaFluid), "basin automation must accept lava");

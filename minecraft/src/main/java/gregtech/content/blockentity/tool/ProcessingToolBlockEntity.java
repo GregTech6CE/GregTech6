@@ -1,35 +1,29 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
-import gregtech.engine.fluid.FluidContainerInteraction;
-import gregtech.engine.fluid.FluidTankGT;
-import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.inventory.GTItemHandlerModifiable;
-import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.recipe.*;
 import gregtech.content.block.tool.ProcessingToolBlock;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OpenVesselRules;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidContainerInteraction;
+import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemHandlerModifiable;
+import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.recipe.*;
 import gregtech.engine.stack.StackCompat;
+import java.util.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.*;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.*;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import javax.annotation.Nullable;
-import java.util.*;
 
 /** GT6 bowl/bath/juicer: manual 32 GU recipes, finite tanks and atomic processing. */
 public final class ProcessingToolBlockEntity extends GTBlockEntity implements BlockContents {
@@ -39,9 +33,17 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     private final boolean bowl;
     private final GTItemStackHandler items;
     private final FluidTankGT[] inputs, outputs;
-    public FluidTankGT[] inputTanksForInspection() { return inputs.clone(); }
-    public FluidTankGT[] outputTanksForInspection() { return outputs.clone(); }
+
+    public FluidTankGT[] inputTanksForInspection() {
+        return inputs.clone();
+    }
+
+    public FluidTankGT[] outputTanksForInspection() {
+        return outputs.clone();
+    }
+
     private final GTItemHandler itemHandler;
+
     public ProcessingToolBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.PROCESSING_TOOL.get(), pos, state);
         String id = ((ProcessingToolBlock) state.getBlock()).toolId();
@@ -100,21 +102,25 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
 
     private FluidTankGT[] tanks(int count, int capacity) {
         var tanks = new FluidTankGT[count];
-        var material = wooden ? gregtech.content.material.generated.WoodMaterials.Wood
-        : bowl || juicer ? gregtech.content.material.Materials.Ceramic
-        : gregtech.content.material.Materials.StainlessSteel;
-        for (int i = 0; i < count; i++) tanks[i] = new FluidTankGT(capacity)
-                .setMaxTemperature(material.getMeltingPoint() - (wooden ? 0 : 100)).setOnChanged(this::changed);
+        var material = wooden
+                ? gregtech.content.material.generated.WoodMaterials.Wood
+                : bowl || juicer
+                        ? gregtech.content.material.Materials.Ceramic
+                        : gregtech.content.material.Materials.StainlessSteel;
+        for (int i = 0; i < count; i++)
+            tanks[i] = new FluidTankGT(capacity)
+                    .setMaxTemperature(material.getMeltingPoint() - (wooden ? 0 : 100))
+                    .setOnChanged(this::changed);
         return tanks;
     }
 
     /** GT6's open-vessel fill gates; the wooden bath accepts only simple, non-hazardous liquids. */
-    private boolean acceptsFluid(FluidStack stack) {
+    private boolean acceptsFluid(FluidAmount stack) {
         if (stack == null || stack.isEmpty()) return false;
-        var fluid = stack.getFluid();
+        var fluid = stack.fluid();
         var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid);
-        long temperature = entry == null ? fluid.getFluidType().getTemperature() : entry.temperature();
-        int density = fluid.getFluidType().getDensity();
+        long temperature = entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
+        int density = FluidCompat.density(fluid);
         long limit = inputs.length == 0 ? Long.MAX_VALUE : inputs[0].maxTemperature();
         return gregtech.content.tool.OpenVesselRules.accepts(
                 wooden,
@@ -137,21 +143,24 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         if (juicer || level == null || level.isClientSide || !level.isRainingAt(worldPosition.above())) return;
         var above = worldPosition.above();
         var cover = level.getBlockState(above);
-        if (!cover.getFluidState().isEmpty() || cover.isFaceSturdy(level, above, Direction.DOWN)
+        if (!cover.getFluidState().isEmpty()
+                || cover.isFaceSturdy(level, above, Direction.DOWN)
                 || cover.isFaceSturdy(level, above, Direction.UP)) return;
         var climate = level.getBiome(worldPosition).value().getModifiedClimateSettings();
         int amount = rainfallAmount(climate.downfall(), climate.temperature(), level.isThundering());
         if (amount == 0) return;
-        var water = new FluidStack(net.minecraft.world.level.material.Fluids.WATER, amount);
+        var water = FluidAmount.of(net.minecraft.world.level.material.Fluids.WATER, amount);
         // Use the original input-tank preference without requiring an installed recipe for water.
-        for (var tank : inputs) if (tank.getFluidInTank(0).isFluidEqual(water)) {
-            tank.fill(water, IFluidHandler.FluidAction.EXECUTE);
-            return;
-        }
-        for (var tank : inputs) if (tank.isEmpty()) {
-            tank.fill(water, IFluidHandler.FluidAction.EXECUTE);
-            return;
-        }
+        for (var tank : inputs)
+            if (tank.getFluidInTank(0).sameFluid(water)) {
+                tank.fill(water, GTFluidHandler.FluidAction.EXECUTE);
+                return;
+            }
+        for (var tank : inputs)
+            if (tank.isEmpty()) {
+                tank.fill(water, GTFluidHandler.FluidAction.EXECUTE);
+                return;
+            }
     }
 
     public RecipeMap recipes() {
@@ -165,7 +174,10 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
 
     /** Manual storage aligns with automation: recipe inputs only, excluding fluid containers. */
     public boolean handlesHandInput(ItemStack stack) {
-        return !juicer && !stack.isEmpty() && !FluidContainerInteraction.isFluidContainer(stack) && isRecipeInput(stack);
+        return !juicer
+                && !stack.isEmpty()
+                && !FluidContainerInteraction.isFluidContainer(stack)
+                && isRecipeInput(stack);
     }
 
     /** GT6 faucets pour into bathing pots and mixing bowls, never into a juicer. */
@@ -184,7 +196,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     private List<FluidAmount> inputFluids() {
-        return Arrays.stream(inputs).map(t -> FluidCompat.fromNative(t.getFluidInTank(0))).toList();
+        return Arrays.stream(inputs).map(t -> t.getFluidInTank(0)).toList();
     }
 
     /** Output capacity is checked at worst-case yields before inputs or RNG are touched. */
@@ -193,17 +205,22 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     public boolean processMixer(Player player, ItemStack stack) {
-        return player != null && player.mayBuild() && level.mayInteract(player,
-                worldPosition) && bowl && stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
-                && electric.toolName().equals("Mixer") && electric.isPoweredUsable(stack) && process(player, stack);
+        return player != null
+                && player.mayBuild()
+                && level.mayInteract(player, worldPosition)
+                && bowl
+                && stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
+                && electric.toolName().equals("Mixer")
+                && electric.isPoweredUsable(stack)
+                && process(player, stack);
     }
 
     private record Batch(Recipe recipe, RecipeInputs.Remaining remaining) {}
 
     @Nullable
     private Batch planBatch(List<ItemStack> items, List<FluidAmount> fluids) {
-        Recipe recipe = recipes.findStaticRecipe(items, fluids,
-                row -> OpenVesselRules.recipePower(row.energyPerTick) && canOutput(row));
+        Recipe recipe = recipes.findStaticRecipe(
+                items, fluids, row -> OpenVesselRules.recipePower(row.energyPerTick) && canOutput(row));
         if (recipe == null) return null;
         var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
         return remaining == null ? null : new Batch(recipe, remaining);
@@ -215,44 +232,50 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         if (batch == null) return false;
         var recipe = batch.recipe();
         var remaining = batch.remaining();
-        for (int i = 0; i < remaining.items().size(); i++) items.setStackInSlot(i, remaining.items().get(i));
-        for (int i = 0; i < inputs.length; i++) inputs[i].setFluid(FluidCompat.toNative(remaining.fluids().get(i)));
+        for (int i = 0; i < remaining.items().size(); i++)
+            items.setStackInSlot(i, remaining.items().get(i));
+        for (int i = 0; i < inputs.length; i++)
+            inputs[i].setFluid(remaining.fluids().get(i));
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             var out = recipe.itemOutputs[i];
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
             if (count > 0) mergeOutput(i, out.copyWithCount((int) count));
         }
-        for (int i = 0; i < recipe.fluidOutputs.length; i++) outputs[i].fill(FluidCompat.toNative(recipe.fluidOutputs[i]), IFluidHandler.FluidAction.EXECUTE);
+        for (int i = 0; i < recipe.fluidOutputs.length; i++)
+            outputs[i].fill(recipe.fluidOutputs[i], GTFluidHandler.FluidAction.EXECUTE);
         if (powered.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
             long total = Math.max(1, Math.abs(recipe.energyPerTick) * (long) recipe.durationTicks);
             electric.consumeInteractionEnergy(powered, Math.max(1, (total + 3) / 4), player);
         } else if (player != null) {
             double divisor = OpenVesselRules.exhaustionDivisor(juicer, recipes == MachineRecipeMaps.Bath);
-            player.causeFoodExhaustion((float) Math.min(Float.MAX_VALUE, Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / divisor));
+            player.causeFoodExhaustion((float) Math.min(
+                    Float.MAX_VALUE, Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / divisor));
         }
         changed();
         return true;
     }
 
     private boolean canOutput(Recipe recipe) {
-        if (recipe.itemOutputs.length > recipes.itemOutputSlots || recipe.fluidOutputs.length > outputs.length) return false;
+        if (recipe.itemOutputs.length > recipes.itemOutputSlots || recipe.fluidOutputs.length > outputs.length)
+            return false;
         if (recipe.needsEmptyOutput) {
-            for (int i = recipes.itemInputSlots; i < items.getSlots(); i++) if (!items.getStackInSlot(i).isEmpty()) return false;
+            for (int i = recipes.itemInputSlots; i < items.getSlots(); i++)
+                if (!items.getStackInSlot(i).isEmpty()) return false;
             for (var tank : outputs) if (!tank.isEmpty()) return false;
         }
         for (int i = 0; !juicer && i < recipe.itemOutputs.length; i++) {
             var out = recipe.itemOutputs[i];
             if (out == null || out.isEmpty()) continue;
             var present = items.getStackInSlot(recipes.itemInputSlots + i);
-            if ((!present.isEmpty() && !StackCompat.sameItem(present,
-                    out)) || present.getCount() + out.getCount() > out.getMaxStackSize()) return false;
+            if ((!present.isEmpty() && !StackCompat.sameItem(present, out))
+                    || present.getCount() + out.getCount() > out.getMaxStackSize()) return false;
         }
         for (int i = 0; i < recipe.fluidOutputs.length; i++) {
             var out = recipe.fluidOutputs[i];
             if (out == null || out.isEmpty()) continue;
             // GT6 Juicer.canOutput checks existing liquid, not capacity minus the next batch.
-            if (juicer && outputs[i].getFluidInTank(0).getAmount() >= Math.max(1000L, 1L + out.amount())) return false;
-            if (outputs[i].fill(FluidCompat.toNative(out), IFluidHandler.FluidAction.SIMULATE) != out.amountInt()) return false;
+            if (juicer && outputs[i].getFluidInTank(0).amount() >= Math.max(1000L, 1L + out.amount())) return false;
+            if (outputs[i].fill(out, GTFluidHandler.FluidAction.SIMULATE) != out.amountInt()) return false;
         }
         return true;
     }
@@ -280,17 +303,20 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     public void interact(Player player, InteractionHand hand, Direction side) {
-        if (level == null || level.isClientSide || !player.mayBuild() || !level.mayInteract(player, worldPosition)) return;
+        if (level == null || level.isClientSide || !player.mayBuild() || !level.mayInteract(player, worldPosition))
+            return;
         var held = player.getItemInHand(hand);
-        if (held.getItem() instanceof gregtech.content.item.ElectricToolItem electric && electric.toolName().equals("Mixer")) {
+        if (held.getItem() instanceof gregtech.content.item.ElectricToolItem electric
+                && electric.toolName().equals("Mixer")) {
             if (side == Direction.UP) processMixer(player, held);
             return;
         }
         if (gregtech.engine.tool.GTToolHelper.matchesTool(held, gregtech.engine.tool.GTToolType.PLUNGER)) {
-            for (var tank : allTanks()) if (!tank.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty()) {
-                gregtech.engine.tool.GTToolHelper.damageForUse(held, 1, player);
-                return;
-            }
+            for (var tank : allTanks())
+                if (!tank.drain(1000, GTFluidHandler.FluidAction.EXECUTE).isEmpty()) {
+                    gregtech.engine.tool.GTToolHelper.damageForUse(held, 1, player);
+                    return;
+                }
         }
         if (juicer) {
             if (!juiceHeld(player, hand)) FluidContainerInteraction.use(player, hand, manualFluids);
@@ -324,7 +350,8 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         var batch = planBatch(List.of(held), List.of());
         if (batch == null) return false;
         var recipe = batch.recipe();
-        if (!player.getAbilities().instabuild) player.setItemInHand(hand, batch.remaining().items().get(0));
+        if (!player.getAbilities().instabuild)
+            player.setItemInHand(hand, batch.remaining().items().get(0));
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
             while (count > 0) {
@@ -334,10 +361,17 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
             }
         }
         for (int i = 0; i < recipe.fluidOutputs.length; i++)
-            if (recipe.fluidOutputs[i] != null) outputs[i].fill(FluidCompat.toNative(recipe.fluidOutputs[i]), IFluidHandler.FluidAction.EXECUTE);
-        player.causeFoodExhaustion((float) Math.min(Float.MAX_VALUE, Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / 10000));
-        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.SLIME_SQUISH,
-                net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1F);
+            if (recipe.fluidOutputs[i] != null)
+                outputs[i].fill(recipe.fluidOutputs[i], GTFluidHandler.FluidAction.EXECUTE);
+        player.causeFoodExhaustion((float)
+                Math.min(Float.MAX_VALUE, Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / 10000));
+        level.playSound(
+                null,
+                worldPosition,
+                net.minecraft.sounds.SoundEvents.SLIME_SQUISH,
+                net.minecraft.sounds.SoundSource.BLOCKS,
+                .5F,
+                1F);
         changed();
         return true;
     }
@@ -362,64 +396,70 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         result.addAll(Arrays.asList(inputs));
         return result;
     }
-    private final IFluidHandler fluids = fluidAccess(false);
-    private final IFluidHandler manualFluids = fluidAccess(true);
+
+    private final GTFluidHandler fluids = fluidAccess(false);
+    private final GTFluidHandler manualFluids = fluidAccess(true);
 
     /** Pipes take products only; held containers may also recover unprocessed ingredients. */
-    private IFluidHandler fluidAccess(boolean manual) {
-        return new IFluidHandler() {
+    private GTFluidHandler fluidAccess(boolean manual) {
+        return new GTFluidHandler() {
 
-        public int getTanks() {
-            return inputs.length + outputs.length;
-        }
-
-        public FluidStack getFluidInTank(int tank) {
-            return allTanks().get(tank).getFluidInTank(0).copy();
-        }
-
-        public int getTankCapacity(int tank) {
-            return allTanks().get(tank).getTankCapacity(0);
-        }
-
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank >= outputs.length && acceptsFluid(stack);
-        }
-
-        public int fill(FluidStack stack, FluidAction action) {
-            if (!acceptsFluid(stack)) return 0;
-            for (var tank : inputs) if (tank.getFluidInTank(0).isFluidEqual(stack)) return tank.fill(stack, action);
-            for (var tank : inputs) if (tank.isEmpty()) return tank.fill(stack, action);
-            return 0;
-        }
-
-        public FluidStack drain(FluidStack stack, FluidAction action) {
-            for (var tank : outputs) if (tank.getFluidInTank(0).isFluidEqual(stack)) return tank.drain(stack, action);
-            if (manual) for (var tank : inputs) if (tank.getFluidInTank(0).isFluidEqual(stack)) return tank.drain(stack, action);
-            return FluidStack.EMPTY;
-        }
-
-        public FluidStack drain(int amount, FluidAction action) {
-            // GT6 rotates the first output once per second so one fluid cannot starve the others.
-            for (int i = 0; i < outputs.length; i++) {
-                int index = manual || level == null ? i : (int) ((level.getGameTime() / 20 + i) % outputs.length);
-                if (!outputs[index].isEmpty()) return outputs[index].drain(amount, action);
+            public int getTanks() {
+                return inputs.length + outputs.length;
             }
-            if (manual) for (var tank : inputs) if (!tank.isEmpty()) return tank.drain(amount, action);
-            return FluidStack.EMPTY;
-        }
+
+            public FluidAmount getFluidInTank(int tank) {
+                return allTanks().get(tank).getFluidInTank(0);
+            }
+
+            public int getTankCapacity(int tank) {
+                return allTanks().get(tank).getTankCapacity(0);
+            }
+
+            public boolean isFluidValid(int tank, FluidAmount stack) {
+                return tank >= outputs.length && acceptsFluid(stack);
+            }
+
+            public int fill(FluidAmount stack, FluidAction action) {
+                if (!acceptsFluid(stack)) return 0;
+                for (var tank : inputs) if (tank.getFluidInTank(0).sameFluid(stack)) return tank.fill(stack, action);
+                for (var tank : inputs) if (tank.isEmpty()) return tank.fill(stack, action);
+                return 0;
+            }
+
+            public FluidAmount drain(FluidAmount stack, FluidAction action) {
+                for (var tank : outputs) if (tank.getFluidInTank(0).sameFluid(stack)) return tank.drain(stack, action);
+                if (manual)
+                    for (var tank : inputs)
+                        if (tank.getFluidInTank(0).sameFluid(stack)) return tank.drain(stack, action);
+                return FluidAmount.EMPTY;
+            }
+
+            public FluidAmount drain(int amount, FluidAction action) {
+                // GT6 rotates the first output once per second so one fluid cannot starve the others.
+                for (int i = 0; i < outputs.length; i++) {
+                    int index = manual || level == null ? i : (int) ((level.getGameTime() / 20 + i) % outputs.length);
+                    if (!outputs[index].isEmpty()) return outputs[index].drain(amount, action);
+                }
+                if (manual) for (var tank : inputs) if (!tank.isEmpty()) return tank.drain(amount, action);
+                return FluidAmount.EMPTY;
+            }
         };
     }
 
-    public FluidStack displayFluid() {
-        for (var tank : allTanks()) if (!tank.isEmpty()) return tank.getFluidInTank(0).copy();
-        return FluidStack.EMPTY;
+    public FluidAmount displayFluid() {
+        for (var tank : allTanks()) if (!tank.isEmpty()) return tank.getFluidInTank(0);
+        return FluidAmount.EMPTY;
     }
 
     public ItemStack displayItem() {
-        for (int i = items.getSlots() - 1; i >= 0; i--) if (!items.getStackInSlot(i).isEmpty()) return items.getStackInSlot(i).copy();
+        for (int i = items.getSlots() - 1; i >= 0; i--)
+            if (!items.getStackInSlot(i).isEmpty())
+                return items.getStackInSlot(i).copy();
         return ItemStack.EMPTY;
     }
-    public IFluidHandler fluidHandler() {
+
+    public GTFluidHandler fluidHandler() {
         return fluids;
     }
 
@@ -429,18 +469,21 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return fluids;
     }
+
     private void changed() {
         setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && !level.isClientSide)
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     @Override
     public void dropContents() {
         BlockContents.drop(this, items);
     }
+
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
@@ -460,6 +503,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         migrated.putLong("Capacity", gregtech.content.tool.OpenVesselRules.outputCapacity(true, wooden));
         return migrated;
     }
+
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
@@ -469,6 +513,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         for (int i = 0; i < tanks.size() && i < list.size(); i++)
             gregtech.engine.stack.NbtCompat.readTank(tanks.get(i), restoredTank(list.getCompound(i), i), lookup);
     }
+
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);

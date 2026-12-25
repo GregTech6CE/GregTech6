@@ -1,47 +1,44 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.content.block.machine.LogisticsCoreControllerBlock;
+import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.data.GregTechTags;
+import gregtech.content.logistics.LogisticsCoreLayout;
+import gregtech.content.logistics.LogisticsCoreLayout.Counts;
+import gregtech.content.logistics.LogisticsCoreStructure;
+import gregtech.content.logistics.LogisticsCoverHost;
+import gregtech.content.logistics.LogisticsCoverType;
+import gregtech.content.logistics.LogisticsCovers;
+import gregtech.content.logistics.LogisticsCpuDisplay;
+import gregtech.content.logistics.LogisticsHost;
+import gregtech.content.logistics.LogisticsNetwork;
+import gregtech.content.logistics.LogisticsRoutingPass;
+import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.PartBindings;
-import gregtech.engine.fluid.FluidTankGT;
-import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.content.block.machine.LogisticsCoreControllerBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
-import gregtech.content.logistics.LogisticsHost;
-import gregtech.content.logistics.LogisticsCoverHost;
-import gregtech.content.logistics.LogisticsCovers;
-import gregtech.content.logistics.LogisticsCoverType;
-import gregtech.content.logistics.LogisticsCoreLayout;
-import gregtech.content.logistics.LogisticsCoreLayout.Counts;
-import gregtech.content.logistics.LogisticsCpuDisplay;
-import gregtech.content.logistics.LogisticsNetwork;
-import gregtech.content.logistics.LogisticsCoreStructure;
-import gregtech.content.logistics.LogisticsRoutingPass;
-import gregtech.content.data.GregTechTags;
-import gregtech.content.registry.GTBlockEntities;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-
-import javax.annotation.Nullable;
 
 /** GT6 Logistics Core structure, EU input, network discovery and private 108-slot buffers. */
 public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntity
-implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engine.multiblock.tracking.TrackedMultiblock {
+        implements MultiblockPortOwner,
+                LogisticsCoverHost,
+                BlockContents,
+                gregtech.engine.multiblock.tracking.TrackedMultiblock {
     public static final int BUFFER_SLOTS = LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT;
     public static final int TANK_CAPACITY = 16_000;
     private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
@@ -59,12 +56,13 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
 
     /** Usage at the latest one-second gate; an unpowered pass resets it. */
     private LogisticsCpuDisplay.Usage usedProcessors = LogisticsCpuDisplay.Usage.ZERO;
+
     private long energy;
 
     private FluidTankGT[] makeTanks() {
         var result = new FluidTankGT[BUFFER_SLOTS];
         for (int i = 0; i < result.length; i++)
-        result[i] = new FluidTankGT(TANK_CAPACITY).setOnChanged(this::setChanged);
+            result[i] = new FluidTankGT(TANK_CAPACITY).setOnChanged(this::setChanged);
         return result;
     }
 
@@ -75,7 +73,9 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
         return gregtech.content.multiblock.SpecialStructures.logistics(this);
     }
-    @Override public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+
+    @Override
+    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
         int logic = 0, control = 0, storage = 0, conversion = 0;
         for (var cell : match.fixedCells()) {
@@ -83,33 +83,52 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
             if (cell.cell().role() != MultiblockLayout.Role.CASING) continue;
             var contribution = LogisticsCoreLayout.contribution(cell.cell().part());
             if (contribution == null) continue;
-            logic += contribution.logic(); control += contribution.control();
-            storage += contribution.storage(); conversion += contribution.conversion();
+            logic += contribution.logic();
+            control += contribution.control();
+            storage += contribution.storage();
+            conversion += contribution.conversion();
         }
         // PER_CELL stays declarative metadata until the user decides which families enable it; the
         // runtime binding below remains atomic.
-        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(this, bindings, candidates,
-                pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part && part.canBind(worldPosition),
-                (pos, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role), this::releasePart);
+        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(
+                this,
+                bindings,
+                candidates,
+                pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part
+                        && part.canBind(worldPosition),
+                (pos, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role),
+                this::releasePart);
         if (claimed == gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED) return unbind();
-        processors = new Counts(logic, control, Math.min(LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT, storage), conversion);
+        processors =
+                new Counts(logic, control, Math.min(LogisticsCoreLayout.MAX_STORAGE_CPU_COUNT, storage), conversion);
         return true;
     }
     /** Matched cells stay bound while the cube is incomplete so a wand click on a part keeps building. */
-    @Override public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+    @Override
+    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::releasePart);
+        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(
+                this, bindings, match, false, this::releasePart);
     }
-    @Override public void releaseStructureClaims() { unbind(); }
-    @Override public boolean isStructureOk() {
+
+    @Override
+    public void releaseStructureClaims() {
+        unbind();
+    }
+
+    @Override
+    public boolean isStructureOk() {
         return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
     }
-    @Override public void structureFormedChanged(boolean formed) {
+
+    @Override
+    public void structureFormedChanged(boolean formed) {
         if (!formed) {
             processors = null;
             network = LogisticsNetwork.Snapshot.empty();
         }
     }
+
     private boolean unbind() {
         bindings.clear(this::releasePart);
         gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
@@ -119,9 +138,9 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     private void releasePart(BlockPos pos) {
-        if (level != null && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part)
-        part.release(worldPosition);
+        if (level != null
+                && level.hasChunkAt(pos)
+                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
     }
 
     @Override
@@ -143,8 +162,8 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
         super.onChunkUnloaded();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state,
-            LogisticsCoreControllerBlockEntity controller) {
+    public static void serverTick(
+            Level level, BlockPos pos, BlockState state, LogisticsCoreControllerBlockEntity controller) {
         // GT6 routes once per second, but charges standby power on every server tick.
         if (level.getGameTime() % 20 == 0) {
             LogisticsCpuDisplay.Usage previous = controller.usedProcessors;
@@ -153,8 +172,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
                 controller.scanNetwork();
                 controller.updateDisplays(previous);
                 controller.routeNetworkOnce(true);
-            }
-            else controller.network = LogisticsNetwork.Snapshot.empty();
+            } else controller.network = LogisticsNetwork.Snapshot.empty();
             if (!previous.equals(controller.usedProcessors)) controller.setChanged();
         }
         long cost = controller.processors == null ? 20 : controller.processors.fixedEnergyPerTick();
@@ -172,7 +190,9 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     /** Refresh discovery after validating and binding the structure; also called by the per-second tick. */
     public LogisticsNetwork.Snapshot scanNetwork() {
         if (processors == null) return network;
-        network = LogisticsNetwork.scan(level, worldPosition,
+        network = LogisticsNetwork.scan(
+                level,
+                worldPosition,
                 getBlockState().getValue(LogisticsCoreControllerBlock.FACING),
                 LogisticsCoreStructure.range(processors));
         return network;
@@ -184,14 +204,15 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     private LogisticsRoutingPass.Result routeNetworkOnce(boolean networkReady) {
-        if (level == null || level.isClientSide || processors == null
-                || energy < processors.routingThreshold()) return new LogisticsRoutingPass.Result(0, 0, 0, 0);
+        if (level == null || level.isClientSide || processors == null || energy < processors.routingThreshold())
+            return new LogisticsRoutingPass.Result(0, 0, 0, 0);
         if (!networkReady) scanNetwork();
         var result = LogisticsRoutingPass.route(level, network, processors.logic(), processors.conversion());
         usedProcessors = new LogisticsCpuDisplay.Usage(
                 Math.max(usedProcessors.logic(), result.usedLogic()),
                 Math.max(usedProcessors.control(), controlUsage()),
-                0, Math.max(usedProcessors.conversion(), result.usedConversion()));
+                0,
+                Math.max(usedProcessors.conversion(), result.usedConversion()));
         if (result.energyCost() > 0) {
             energy = Math.max(0, energy - result.energyCost());
         }
@@ -221,7 +242,8 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
         for (BlockPos pos : network.positions()) {
             if (!(level.getBlockEntity(pos) instanceof LogisticsCoverHost host)) continue;
             for (Direction side : Direction.values()) {
-                LogisticsCoverType type = LogisticsCoverType.of(host.logisticsCovers().get(side));
+                LogisticsCoverType type =
+                        LogisticsCoverType.of(host.logisticsCovers().get(side));
                 if (type == null || type.role() != LogisticsCoverType.Role.DISPLAY) continue;
                 int total = switch (type) {
                     case CPU_LOGIC -> processors.logic();
@@ -342,7 +364,7 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     @Override
-    public IFluidHandler portFluids(MultiblockLayout.Role role) {
+    public GTFluidHandler portFluids(MultiblockLayout.Role role) {
         return null;
     }
 
@@ -383,14 +405,14 @@ implements MultiblockPortOwner, LogisticsCoverHost, BlockContents, gregtech.engi
     }
 
     @Override
-    public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type,
-            long size, long amount, boolean execute) {
+    public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) {
         if (!acceptsEU(role, type) || !isStructureOk()) return 0;
         return injectEU(size, amount, execute);
     }
 
     private long injectEU(long size, long amount, boolean execute) {
-        var plan = gregtech.engine.logistics.LogisticsCorePowerRules.inject(energy, energyCapacity(), size, amount, execute);
+        var plan = gregtech.engine.logistics.LogisticsCorePowerRules.inject(
+                energy, energyCapacity(), size, amount, execute);
         if (plan.explode()) gregtech.engine.energy.MachineOverload.explode(this, 6);
         else if (execute && plan.accepted() > 0) {
             energy = plan.energy();

@@ -61,7 +61,8 @@ public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements Entit
             if (!level.setBlock(pos, state.setValue(RESIN, false), 3)) return InteractionResult.PASS;
             gregtech.engine.fluid.HandContainerTransfer.give(player, resin);
         } else {
-            var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(player.getItemInHand(hand), resinFluid(), true);
+            var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(
+                    player.getItemInHand(hand), gregtech.engine.fluid.FluidCompat.fromNative(resinFluid()), true);
             if (filled == null) return InteractionResult.PASS;
             if (!level.setBlock(pos, state.setValue(RESIN, false), 3)) return InteractionResult.PASS;
             gregtech.engine.fluid.HandContainerTransfer.replaceOne(player, hand, filled.container());

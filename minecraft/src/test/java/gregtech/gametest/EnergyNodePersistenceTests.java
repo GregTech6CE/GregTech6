@@ -180,7 +180,7 @@ public final class EnergyNodePersistenceTests {
         var tank = new CompoundTag();
         tank.putLong("Amount", 7L);
         tank.putLong("Capacity", node.spec().inputRate() * 4);
-        tank.put("Fluid", NbtCompat.saveFluid(GTFluids.stack("Steam", 7), lookup));
+        tank.put("Fluid", NbtCompat.saveFluid(GTFluids.amount("Steam", 1), lookup));
         tag.put("gt.steam", tank);
     }
 

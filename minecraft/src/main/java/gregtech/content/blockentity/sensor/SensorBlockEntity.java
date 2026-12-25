@@ -1,10 +1,13 @@
 package gregtech.content.blockentity.sensor;
 
-import gregtech.api.machine.BlockFace;
-
 import gregtech.api.addon.platform.AddonSensor;
 import gregtech.api.addon.platform.SensorContext;
+import gregtech.api.machine.BlockFace;
 import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -13,16 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import gregtech.engine.capability.BlockCapabilities;
-import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * Samples the selected input at the end of each server tick, after machines have worked.
@@ -31,14 +25,30 @@ import javax.annotation.Nullable;
 public class SensorBlockEntity extends GTBlockEntity {
 
     public enum Kind {
-        FLUID, ITEM, ENERGY, PROGRESS,
-        THERMOMETER, TACHOMETER, WEIGHTOMETRIC, BUCKETOMETER,
-        KILOBUCKETOMETER, GIBBLOMETER, STACKOMETER, LUMINOMETER,
-        PLAYERCOUNTER, CHRONOMETER, GEIGER, LASEROMETER,
+        FLUID,
+        ITEM,
+        ENERGY,
+        PROGRESS,
+        THERMOMETER,
+        TACHOMETER,
+        WEIGHTOMETRIC,
+        BUCKETOMETER,
+        KILOBUCKETOMETER,
+        GIBBLOMETER,
+        STACKOMETER,
+        LUMINOMETER,
+        PLAYERCOUNTER,
+        CHRONOMETER,
+        GEIGER,
+        LASEROMETER,
         // GT6 has four weight-o-meters that differ only in their scale (gramm / kilogramme /
         // tons / kilotons - Loader_MultiTileEntities) and a TPS meter. The port's
         // WEIGHTOMETRIC is GT6's Heavy one (tonnes, maximum 65535), so these complete the set.
-        WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM, WEIGHTOMETRIC_SUPER_HEAVY, TPS, KILOGIBBLOMETER
+        WEIGHTOMETRIC_LIGHT,
+        WEIGHTOMETRIC_MEDIUM,
+        WEIGHTOMETRIC_SUPER_HEAVY,
+        TPS,
+        KILOGIBBLOMETER
     }
 
     /** GT6 {@code MultiTileEntityTPSmeter} {@code getTickRate()}: one sample every 20 ticks. */
@@ -51,11 +61,16 @@ public class SensorBlockEntity extends GTBlockEntity {
     public static final long TPS_MAX = 2000L;
 
     private Direction configuredInput;
+
     public Direction inputSide() {
         var front = getBlockState().getValue(DirectionalBlock.FACING);
-        return configuredInput != null && gregtech.engine.sensor.SensorPanelRules.validInputSide(front.ordinal(), configuredInput.ordinal())
-                ? configuredInput : front.getOpposite();
+        return configuredInput != null
+                        && gregtech.engine.sensor.SensorPanelRules.validInputSide(
+                                front.ordinal(), configuredInput.ordinal())
+                ? configuredInput
+                : front.getOpposite();
     }
+
     public boolean setInputSide(Direction side) {
         if (!gregtech.engine.sensor.SensorPanelRules.validInputSide(
                 getBlockState().getValue(DirectionalBlock.FACING).ordinal(), side.ordinal())) return false;
@@ -63,7 +78,12 @@ public class SensorBlockEntity extends GTBlockEntity {
         syncInputSide();
         return true;
     }
-    public void resetInputSide() { configuredInput = null; syncInputSide(); }
+
+    public void resetInputSide() {
+        configuredInput = null;
+        syncInputSide();
+    }
+
     private void syncInputSide() {
         setChanged();
         if (level != null) {
@@ -73,12 +93,16 @@ public class SensorBlockEntity extends GTBlockEntity {
     }
 
     private final Kind kind;
-    @javax.annotation.Nullable private final AddonSensor addon;
+
+    @javax.annotation.Nullable
+    private final AddonSensor addon;
+
     private long value;
     private int signal; // 0..15
 
     /** The last averaged sample and its maximum, so a click re-derives the display at once. */
     private long measuredValue;
+
     private long measuredMaximum;
     private boolean hasMeasurement;
     private gregtech.engine.sensor.SensorControl.Mode mode = gregtech.engine.sensor.SensorControl.Mode.DISPLAY;
@@ -87,6 +111,7 @@ public class SensorBlockEntity extends GTBlockEntity {
 
     /** GT6 {@code MultiTileEntityTPSmeter}: the last wall-clock sample and the value it produced. */
     private long tpsSampleTime;
+
     private long tpsValue = TPS_DEFAULT;
 
     /** GT6 {@code MultiTileEntityTPSmeter}: sample the wall clock every {@code getTickRate()} ticks. */
@@ -96,7 +121,9 @@ public class SensorBlockEntity extends GTBlockEntity {
         tpsSampleTime = now;
     }
 
-    public long tpsValue() { return tpsValue; }
+    public long tpsValue() {
+        return tpsValue;
+    }
 
     /**
      * The arithmetic of {@code MultiTileEntityTPSmeter}:
@@ -105,43 +132,56 @@ public class SensorBlockEntity extends GTBlockEntity {
      * test can drive it without a clock.
      */
     public static long tpsFromElapsed(long elapsedMillis, int tickRate) {
-        return gregtech.engine.sensor.SensorPanelRules.tpsFromElapsed(elapsedMillis,tickRate);
+        return gregtech.engine.sensor.SensorPanelRules.tpsFromElapsed(elapsedMillis, tickRate);
     }
 
     private final gregtech.engine.sensor.SensorAverage average = new gregtech.engine.sensor.SensorAverage();
+
     public gregtech.engine.sensor.SixCellDisplay.Glyph[] displayCells() {
         String unit = addon != null ? addon.unit() : gregtech.engine.sensor.SensorPanelRules.unit(kind.name());
         int color = addon != null ? addon.color() : gregtech.engine.sensor.SensorPanelRules.color(kind.name());
-        return gregtech.engine.sensor.SixCellDisplay.sensor(value,mode,hexadecimal,unit,color);
+        return gregtech.engine.sensor.SixCellDisplay.sensor(value, mode, hexadecimal, unit, color);
     }
+
     public String displayText() {
         String number = hexadecimal ? Long.toHexString(value).toUpperCase(java.util.Locale.ROOT) : Long.toString(value);
         return switch (mode) {
-            case GREATER -> ">" + number; case EQUAL -> "=" + number; case SMALLER -> "<" + number;
-            case SCALE -> "/" + number; case PERCENT -> number + "%";
-            case FULL -> "=100%"; case NOT_FULL -> "<100%"; default -> number;
+            case GREATER -> ">" + number;
+            case EQUAL -> "=" + number;
+            case SMALLER -> "<" + number;
+            case SCALE -> "/" + number;
+            case PERCENT -> number + "%";
+            case FULL -> "=100%";
+            case NOT_FULL -> "<100%";
+            default -> number;
         };
     }
+
     public boolean control(double x, double y, boolean screwdriver, boolean reset) {
-        boolean click = !reset && gregtech.engine.sensor.SensorControl.thresholdChange(x,y,hexadecimal) != 0
+        boolean click = !reset
+                && gregtech.engine.sensor.SensorControl.thresholdChange(x, y, hexadecimal) != 0
                 && (screwdriver || gregtech.engine.sensor.SensorControl.hasThreshold(mode));
-        if (reset) { mode = gregtech.engine.sensor.SensorControl.Mode.DISPLAY; threshold = 0; hexadecimal = false; average.resize(1); }
-        else if (screwdriver) {
+        if (reset) {
+            mode = gregtech.engine.sensor.SensorControl.Mode.DISPLAY;
+            threshold = 0;
+            hexadecimal = false;
+            average.resize(1);
+        } else if (screwdriver) {
             if (x >= 2 && x <= 14 && y >= 2 && y <= 4) hexadecimal = !hexadecimal;
             else {
-                int change = gregtech.engine.sensor.SensorControl.thresholdChange(x,y,hexadecimal);
-                if (change != 0) average.resize(average.size()+change);
-                else mode = gregtech.engine.sensor.SensorControl.Mode.values()[(mode.ordinal()+1)%8];
+                int change = gregtech.engine.sensor.SensorControl.thresholdChange(x, y, hexadecimal);
+                if (change != 0) average.resize(average.size() + change);
+                else mode = gregtech.engine.sensor.SensorControl.Mode.values()[(mode.ordinal() + 1) % 8];
             }
         } else {
             if (!gregtech.engine.sensor.SensorControl.hasThreshold(mode)) return false;
-            int change = gregtech.engine.sensor.SensorControl.thresholdChange(x,y,hexadecimal);
+            int change = gregtech.engine.sensor.SensorControl.thresholdChange(x, y, hexadecimal);
             if (change == 0) return false;
             threshold = Math.max(0, Math.min(hexadecimal ? 65535 : 9999, threshold + change));
         }
         if (hasMeasurement) {
-            var reading = gregtech.engine.sensor.SensorControl.evaluate(
-                    mode, measuredValue, measuredMaximum, threshold);
+            var reading =
+                    gregtech.engine.sensor.SensorControl.evaluate(mode, measuredValue, measuredMaximum, threshold);
             value = reading.displayed();
             signal = reading.signal();
         } else {
@@ -149,8 +189,14 @@ public class SensorBlockEntity extends GTBlockEntity {
         }
         setChanged();
         if (level != null && !level.isClientSide) {
-            if (click) level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(),
-                    net.minecraft.sounds.SoundSource.BLOCKS, 1F, 1F);
+            if (click)
+                level.playSound(
+                        null,
+                        worldPosition,
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(),
+                        net.minecraft.sounds.SoundSource.BLOCKS,
+                        1F,
+                        1F);
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
@@ -168,20 +214,44 @@ public class SensorBlockEntity extends GTBlockEntity {
         }
     }
 
-    public Kind kind() { return kind; }
+    public Kind kind() {
+        return kind;
+    }
 
     /** The addon kind id, or the built-in enum name. */
-    public String kindName() { return addon != null ? addon.id() : kind.name(); }
-    public long value() { return value; }
-    public int signal() { return signal; }
+    public String kindName() {
+        return addon != null ? addon.id() : kind.name();
+    }
+
+    public long value() {
+        return value;
+    }
+
+    public int signal() {
+        return signal;
+    }
 
     /** Snapshot of the last server sample; inspecting never resamples or changes averaging history. */
-    public record Inspection(gregtech.engine.sensor.SensorControl.Mode mode, int threshold, int samples,
-                             boolean measured, long value, long maximum, boolean hexadecimal, String addonUnit) {}
+    public record Inspection(
+            gregtech.engine.sensor.SensorControl.Mode mode,
+            int threshold,
+            int samples,
+            boolean measured,
+            long value,
+            long maximum,
+            boolean hexadecimal,
+            String addonUnit) {}
 
     public Inspection inspection() {
-        return new Inspection(mode, threshold, average.size(), hasMeasurement, measuredValue, measuredMaximum,
-                hexadecimal, addon == null ? null : addon.unit());
+        return new Inspection(
+                mode,
+                threshold,
+                average.size(),
+                hasMeasurement,
+                measuredValue,
+                measuredMaximum,
+                hexadecimal,
+                addon == null ? null : addon.unit());
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SensorBlockEntity be) {
@@ -206,7 +276,8 @@ public class SensorBlockEntity extends GTBlockEntity {
         if (be.kind == Kind.TPS && level.getGameTime() % TPS_TICK_RATE == 0) be.sampleTps();
 
         long newValue = be.kind == Kind.THERMOMETER && targetLoaded
-                ? gregtech.engine.sensor.SensorEnvironment.temperature(level, targetPos) : 0;
+                ? gregtech.engine.sensor.SensorEnvironment.temperature(level, targetPos)
+                : 0;
         long maximum = 0;
         if (be.addon != null) {
             SensorContext context = new SensorContext(level, pos, target, facing);
@@ -218,7 +289,7 @@ public class SensorBlockEntity extends GTBlockEntity {
         } else if (target != null) {
             switch (be.kind) {
                 case FLUID -> {
-                    IFluidHandler fluids = BlockCapabilities.fluidHandler(target, facing);
+                    GTFluidHandler fluids = BlockCapabilities.fluidHandler(target, facing);
                     if (fluids != null) {
                         var totals = gregtech.engine.fluid.FluidStorageInspection.read(target, fluids);
                         long amount = totals.amount(), capacity = totals.capacity();
@@ -241,7 +312,8 @@ public class SensorBlockEntity extends GTBlockEntity {
                 case ENERGY -> {
                     if (target instanceof gregtech.content.blockentity.energy.ElectricWireBlockEntity wire) {
                         newValue = wire.lastWattage();
-                        maximum = gregtech.engine.sensor.SensorPanelRules.transferMaximum(wire.voltage(), wire.amperage());
+                        maximum = gregtech.engine.sensor.SensorPanelRules.transferMaximum(
+                                wire.voltage(), wire.amperage());
                     }
                 }
                 case PROGRESS -> {
@@ -250,18 +322,18 @@ public class SensorBlockEntity extends GTBlockEntity {
                         newValue = progress.value();
                         maximum = progress.maximum();
                     } else if (target instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
-                        newValue = ((gregtech.mixin.BaseSpawnerAccessor)spawner.getSpawner()).gregtech$spawnDelay();
+                        newValue = ((gregtech.mixin.BaseSpawnerAccessor) spawner.getSpawner()).gregtech$spawnDelay();
                         maximum = Integer.MAX_VALUE; // Original sensor binds Long.MAX_VALUE to a signed int.
                     }
-                    newValue = Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,newValue));
-                    maximum = Math.max(Integer.MIN_VALUE,Math.min(Integer.MAX_VALUE,maximum));
+                    newValue = Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, newValue));
+                    maximum = Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, maximum));
                 }
                 case THERMOMETER -> {
                     if (target instanceof gregtech.api.sensor.TemperatureSource source) {
                         newValue = source.temperatureK(BlockFace.of(facing.ordinal()));
                         maximum = source.maximumK(BlockFace.of(facing.ordinal()));
-                    }
-else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity crucible) {
+                    } else if (target
+                            instanceof gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity crucible) {
                         newValue = crucible.getTemperature();
                         maximum = crucible.getMeltDownLimitK();
                     }
@@ -269,18 +341,18 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                 case TACHOMETER -> {
                     if (target instanceof gregtech.content.blockentity.energy.AxleBlockEntity axle) {
                         newValue = axle.transferredLast();
-                        maximum = gregtech.engine.sensor.SensorPanelRules.transferMaximum(axle.maxSpeed(), axle.maxPower());
-                    }
-                    else if (target instanceof gregtech.content.blockentity.energy.GearboxBlockEntity gearbox
-                            && target.getBlockState().getBlock() instanceof gregtech.content.block.energy.GearboxBlock block) {
+                        maximum = gregtech.engine.sensor.SensorPanelRules.transferMaximum(
+                                axle.maxSpeed(), axle.maxPower());
+                    } else if (target instanceof gregtech.content.blockentity.energy.GearboxBlockEntity gearbox
+                            && target.getBlockState().getBlock()
+                                    instanceof gregtech.content.block.energy.GearboxBlock block) {
                         newValue = gearbox.transferredLast();
                         // GT6's custom-gearbox meter used rated speed * 16 instead.
                         maximum = gregtech.engine.sensor.SensorPanelRules.transferMaximum(
                                 block.spec().maxSpeed(), block.spec().maxPower());
                     }
                 }
-                case WEIGHTOMETRIC, WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM,
-                     WEIGHTOMETRIC_SUPER_HEAVY -> {
+                case WEIGHTOMETRIC, WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM, WEIGHTOMETRIC_SUPER_HEAVY -> {
                     double kilograms = 0;
                     if (target instanceof gregtech.api.sensor.WeightSensorSource source) {
                         // The host owns the physical contents; a crucible's cache is not its contents.
@@ -295,7 +367,8 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                     newValue = switch (be.kind) {
                         case WEIGHTOMETRIC_LIGHT -> gregtech.engine.sensor.SensorMeasurements.grams(kilograms);
                         case WEIGHTOMETRIC_MEDIUM -> gregtech.engine.sensor.SensorMeasurements.kilograms(kilograms);
-                        case WEIGHTOMETRIC_SUPER_HEAVY -> gregtech.engine.sensor.SensorMeasurements.kilotonnes(kilograms);
+                        case WEIGHTOMETRIC_SUPER_HEAVY ->
+                            gregtech.engine.sensor.SensorMeasurements.kilotonnes(kilograms);
                         default -> gregtech.engine.sensor.SensorMeasurements.tonnes(kilograms);
                     };
                 }
@@ -303,7 +376,7 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                     // Handled before the target lookup: the TPS meter measures the whole server.
                 }
                 case BUCKETOMETER, KILOBUCKETOMETER -> {
-                    IFluidHandler fluids = BlockCapabilities.fluidHandler(target, facing);
+                    GTFluidHandler fluids = BlockCapabilities.fluidHandler(target, facing);
                     if (fluids != null) {
                         var totals = gregtech.engine.fluid.FluidStorageInspection.read(target, fluids);
                         long amount = totals.amount(), capacity = totals.capacity();
@@ -314,14 +387,16 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                         };
                         maximum = switch (be.kind) {
                             case BUCKETOMETER -> gregtech.engine.sensor.SensorMeasurements.cubicMetres(capacity);
-                            case KILOBUCKETOMETER -> gregtech.engine.sensor.SensorMeasurements.cubicDecametres(capacity);
+                            case KILOBUCKETOMETER ->
+                                gregtech.engine.sensor.SensorMeasurements.cubicDecametres(capacity);
                             default -> capacity;
                         };
                     }
                 }
                 case GIBBLOMETER, KILOGIBBLOMETER -> {
                     if (target instanceof gregtech.api.sensor.CompressionSensorSource compressed) {
-                        long amount = compressed.gibblValue(BlockFace.of(facing.ordinal())), capacity = compressed.gibblMaximum(BlockFace.of(facing.ordinal()));
+                        long amount = compressed.gibblValue(BlockFace.of(facing.ordinal())),
+                                capacity = compressed.gibblMaximum(BlockFace.of(facing.ordinal()));
                         newValue = be.kind == Kind.GIBBLOMETER
                                 ? gregtech.engine.sensor.SensorMeasurements.gibbl(amount)
                                 : gregtech.engine.sensor.SensorMeasurements.kiloGibbl(amount);
@@ -341,7 +416,9 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
                         maximum = items.getSlots();
                     }
                 }
-                case LUMINOMETER, PLAYERCOUNTER, CHRONOMETER -> { /* sampled without a block entity below */ }
+                case LUMINOMETER, PLAYERCOUNTER, CHRONOMETER -> {
+                    /* sampled without a block entity below */
+                }
                 case GEIGER -> {
                     if (target instanceof gregtech.content.blockentity.energy.ReactorCoreBlockEntity reactor) {
                         newValue = reactor.neutronTotal();
@@ -361,21 +438,28 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
 
         if (be.addon == null) {
             // Bulk storage exposes legal stacks to automation, but the meter must read its full count.
-            if (be.kind == Kind.ITEM && target instanceof gregtech.content.blockentity.inventory.MassStorageBlockEntity storage) {
-                newValue = storage.stored(); maximum = storage.baseCapacity();
+            if (be.kind == Kind.ITEM
+                    && target instanceof gregtech.content.blockentity.inventory.MassStorageBlockEntity storage) {
+                newValue = storage.stored();
+                maximum = storage.baseCapacity();
             }
             switch (be.kind) {
-                case WEIGHTOMETRIC, WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM,
-                     WEIGHTOMETRIC_SUPER_HEAVY -> maximum = gregtech.engine.sensor.SensorMeasurements.MAX_COUNT;
+                case WEIGHTOMETRIC, WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM, WEIGHTOMETRIC_SUPER_HEAVY ->
+                    maximum = gregtech.engine.sensor.SensorMeasurements.MAX_COUNT;
                 case LUMINOMETER -> {
-                    newValue = level.getMaxLocalRawBrightness(pos.relative(facing.getOpposite())); maximum = 15;
+                    newValue = level.getMaxLocalRawBrightness(pos.relative(facing.getOpposite()));
+                    maximum = 15;
                 }
                 case PLAYERCOUNTER -> {
                     if (level.getServer() != null) {
-                        newValue = level.getServer().getPlayerCount(); maximum = level.getServer().getMaxPlayers();
+                        newValue = level.getServer().getPlayerCount();
+                        maximum = level.getServer().getMaxPlayers();
                     }
                 }
-                case CHRONOMETER -> { newValue = gregtech.engine.sensor.SensorMeasurements.timeOfDayMinutes(level.getDayTime()); maximum = 1440; }
+                case CHRONOMETER -> {
+                    newValue = gregtech.engine.sensor.SensorMeasurements.timeOfDayMinutes(level.getDayTime());
+                    maximum = 1440;
+                }
                 default -> {}
             }
         }
@@ -405,6 +489,7 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
         tag.putIntArray("gt.average", average.values());
         tag.putInt("gt.average_index", average.index());
     }
+
     private void saveDisplay(CompoundTag tag) {
         tag.putByte("gt.sensor_input", (byte) inputSide().ordinal());
         tag.putLong("gt.value", value);
@@ -423,18 +508,21 @@ else if (target instanceof gregtech.content.blockentity.machine.SmeltingCrucible
         super.loadData(tag, lookup);
         int input = tag.contains("gt.sensor_input") ? tag.getByte("gt.sensor_input") : -1;
         configuredInput = gregtech.engine.sensor.SensorPanelRules.validInputSide(
-                getBlockState().getValue(DirectionalBlock.FACING).ordinal(), input) ? Direction.values()[input] : null;
+                        getBlockState().getValue(DirectionalBlock.FACING).ordinal(), input)
+                ? Direction.values()[input]
+                : null;
         value = tag.getLong("gt.value");
         signal = Math.max(0, Math.min(15, tag.getInt("gt.signal")));
-        mode = gregtech.engine.sensor.SensorControl.Mode.values()[Math.max(0,Math.min(7,tag.getInt("gt.control_mode")))];
-        threshold = Math.max(0,Math.min(65535,tag.getInt("gt.threshold")));
+        mode = gregtech.engine.sensor.SensorControl.Mode.values()[
+                Math.max(0, Math.min(7, tag.getInt("gt.control_mode")))];
+        threshold = Math.max(0, Math.min(65535, tag.getInt("gt.threshold")));
         hexadecimal = tag.getBoolean("gt.hex");
         hasMeasurement = tag.contains("gt.measured_value");
         if (hasMeasurement) {
             measuredValue = tag.getLong("gt.measured_value");
             measuredMaximum = tag.getLong("gt.measured_max");
         }
-        average.restore(tag.getIntArray("gt.average"),tag.getInt("gt.average_index"));
+        average.restore(tag.getIntArray("gt.average"), tag.getInt("gt.average_index"));
     }
 
     @Override

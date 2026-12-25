@@ -9,6 +9,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.CrucibleSpec;
@@ -17,12 +18,12 @@ import gregtech.engine.machine.crucible.*;
 import gregtech.engine.stack.HandlerNbt;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.platform.ModelValues;
 import gregtech.util.GTEntityHelper;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;
-import gregtech.platform.ModelValues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -42,11 +43,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /**
  * Smelting crucible (GT6 {@code MultiTileEntitySmeltery}).
@@ -88,7 +84,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         }
     };
     private final GTItemHandler itemInput = new CrucibleAutomationInput(cache);
-    private final IFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
+    private final GTFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
 
     private final gregtech.engine.machine.CrucibleSpec spec;
     private ThermalState thermal = new ThermalState(293, 293, 0, 100);
@@ -108,10 +104,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     protected SmeltingCrucibleBlockEntity(
-            BlockEntityType<?> type,
-            BlockPos pos,
-            BlockState state,
-            gregtech.engine.machine.CrucibleSpec spec) {
+            BlockEntityType<?> type, BlockPos pos, BlockState state, gregtech.engine.machine.CrucibleSpec spec) {
         super(type, pos, state);
         this.spec = spec;
     }
@@ -606,7 +599,10 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             cache.setStackInSlot(0, ItemStack.EMPTY);
             if (pincers) {
                 GTToolHelper.damageForUse(
-                        held, 1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+                        held,
+                        1,
+                        player,
+                        hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             } else {
                 GTEntityHelper.applyTemperatureDamage(player, getTemperature(), 1.0F, 5.0F);
             }
@@ -654,7 +650,8 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         if (GTToolHelper.isCrucibleScrapeShovel(held)) {
             return findLightestSolidStack() != null;
         }
-        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS)) return !getCacheStack().isEmpty();
+        if (GTToolHelper.matchesTool(held, GTToolType.PINCERS))
+            return !getCacheStack().isEmpty();
         if (!canHandScrape(player, hand)) {
             return false;
         }
@@ -773,7 +770,8 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     private static void giveScrapToPlayer(Player player, InteractionHand hand, ItemStack scrap) {
         ItemStack clicked = player.getItemInHand(hand);
         if (!clicked.isEmpty()) {
-            if (gregtech.engine.stack.StackCompat.sameItem(clicked, scrap) && clicked.getCount() < clicked.getMaxStackSize()) {
+            if (gregtech.engine.stack.StackCompat.sameItem(clicked, scrap)
+                    && clicked.getCount() < clicked.getMaxStackSize()) {
                 clicked.grow(1);
                 return;
             }
@@ -928,8 +926,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    public long doInject(
-            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+    public long doInject(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         if (!gregtech.engine.machine.crucible.CrucibleEnergyRules.accepts(energyType) || amount <= 0) {
             return 0;
         }
@@ -965,11 +962,11 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return side == Direction.DOWN ? null : moltenFluidHandler;
     }
 
-    public IFluidHandler moltenFluidHandler() {
+    public GTFluidHandler moltenFluidHandler() {
         return moltenFluidHandler;
     }
 }

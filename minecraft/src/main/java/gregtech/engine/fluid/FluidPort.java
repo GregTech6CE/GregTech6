@@ -1,20 +1,44 @@
 package gregtech.engine.fluid;
 
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
 /** Transfer permissions around an existing tank; storage always belongs to the controller. */
-public record FluidPort(IFluidHandler delegate,boolean accepts,boolean extracts) implements IFluidHandler {
-    public int getTanks(){return delegate.getTanks();}
-    public FluidStack getFluidInTank(int tank){return delegate.getFluidInTank(tank).copy();}
-    public int getTankCapacity(int tank){return delegate.getTankCapacity(tank);}
-    public boolean isFluidValid(int tank,FluidStack stack){return accepts&&delegate.isFluidValid(tank,stack);}
-    public int fill(FluidStack stack,FluidAction action){return accepts?delegate.fill(stack,action):0;}
-    public FluidStack drain(FluidStack stack,FluidAction action){return extracts?delegate.drain(stack,action):FluidStack.EMPTY;}
-    public FluidStack drain(int amount,FluidAction action){return extracts?delegate.drain(amount,action):FluidStack.EMPTY;}
+public record FluidPort(GTFluidHandler delegate, boolean accepts, boolean extracts) implements GTFluidHandler {
+    @Override
+    public int getTanks() {
+        return delegate.getTanks();
+    }
+
+    @Override
+    public FluidAmount getFluidInTank(int tank) {
+        return delegate.getFluidInTank(tank);
+    }
+
+    @Override
+    public int getTankCapacity(int tank) {
+        return delegate.getTankCapacity(tank);
+    }
+
+    @Override
+    public long getTankCapacityLong(int tank) {
+        return delegate.getTankCapacityLong(tank);
+    }
+
+    @Override
+    public boolean isFluidValid(int tank, FluidAmount stack) {
+        return accepts && delegate.isFluidValid(tank, stack);
+    }
+
+    @Override
+    public int fill(FluidAmount stack, FluidAction action) {
+        return accepts ? delegate.fill(stack, action) : 0;
+    }
+
+    @Override
+    public FluidAmount drain(FluidAmount stack, FluidAction action) {
+        return extracts ? delegate.drain(stack, action) : FluidAmount.EMPTY;
+    }
+
+    @Override
+    public FluidAmount drain(int amount, FluidAction action) {
+        return extracts ? delegate.drain(amount, action) : FluidAmount.EMPTY;
+    }
 }

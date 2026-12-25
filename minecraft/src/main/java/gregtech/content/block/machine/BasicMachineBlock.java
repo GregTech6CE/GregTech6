@@ -1,74 +1,35 @@
 package gregtech.content.block.machine;
 
-
-
-import gregtech.engine.machine.BasicMachineSpec;
-
-import gregtech.engine.machine.MachineSpec;
-
-
-
-import gregtech.engine.tool.GTToolHelper;
-
-
-
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.RecipeControllerFamily;
-
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.machine.MachineSpec;
+import gregtech.engine.tool.GTToolHelper;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-
 import net.minecraft.core.Direction;
-
 import net.minecraft.server.level.ServerPlayer;
-
 import net.minecraft.world.InteractionHand;
-
 import net.minecraft.world.InteractionResult;
-
 import net.minecraft.world.entity.player.Player;
-
 import net.minecraft.world.item.ItemStack;
-
 import net.minecraft.world.level.BlockGetter;
-
 import net.minecraft.world.level.Level;
-
 import net.minecraft.world.level.block.Block;
-
-
 import net.minecraft.world.level.block.entity.BlockEntity;
-
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
-
 import net.minecraft.world.level.block.entity.BlockEntityType;
-
 import net.minecraft.world.level.block.state.BlockState;
-
 import net.minecraft.world.level.block.state.StateDefinition;
-
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-
 import net.minecraft.world.phys.BlockHitResult;
 
-
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-
-import javax.annotation.Nullable;
-
-import java.util.function.Supplier;
-
-
-
 /** GT6 basic machine block with wrench rotation (3x3 grid face selection) and right-click GUI. */
-
-public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.engine.multiblock.StructurePreviewSource {
+public class BasicMachineBlock extends GTFacingMachineBlock
+        implements gregtech.engine.multiblock.StructurePreviewSource {
 
     public static final BooleanProperty RUNNING = BooleanProperty.create("running");
 
@@ -78,8 +39,8 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
     private Supplier<BlockEntityType<?>> beTypeSupplier = () -> null;
 
     @Override
-    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useBlock(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // Wrench rotation first (from GTFacingMachineBlock)
         InteractionResult wrenchResult = super.useBlock(state, level, pos, player, hand, hit);
         if (wrenchResult != InteractionResult.PASS) {
@@ -123,7 +84,8 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
             Direction side = hit.getDirection();
             String coverId = gregtech.content.cover.CoverItems.behavior(utilityBe.getCover(side));
 
-            if (!utilityBe.consumesTool(held) && gregtech.content.cover.CoverUtilityBehaviors.CRAFTING_TABLE.equals(coverId)) {
+            if (!utilityBe.consumesTool(held)
+                    && gregtech.content.cover.CoverUtilityBehaviors.CRAFTING_TABLE.equals(coverId)) {
                 if (!level.isClientSide) {
                     gregtech.content.cover.CoverUtilityBehaviors.clickCraftingCover(
                             player, (net.minecraft.server.level.ServerLevel) level, pos);
@@ -168,60 +130,52 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
     public BasicMachineBlock(
             BasicMachineSpec basicSpec, Properties properties, RecipeControllerFamily controllerFamily) {
 
-        super(new MachineSpec(basicSpec.id(), basicSpec.material().getLocalName(), basicSpec.material().getColor(),
-
-                0, 0, basicSpec.textureFolder(), basicSpec.hardness(), basicSpec.blastResistance()),
-
+        super(
+                new MachineSpec(
+                        basicSpec.id(),
+                        basicSpec.material().getLocalName(),
+                        basicSpec.material().getColor(),
+                        0,
+                        0,
+                        basicSpec.textureFolder(),
+                        basicSpec.hardness(),
+                        basicSpec.blastResistance()),
                 properties);
 
         this.basicSpec = basicSpec;
         this.controllerFamily = controllerFamily;
 
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH)
-
-                .setValue(LIT, false).setValue(RUNNING, false));
-
+        registerDefaultState(defaultBlockState()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(LIT, false)
+                .setValue(RUNNING, false));
     }
 
-
-
-    public BasicMachineSpec basicSpec() { return basicSpec; }
-
-
+    public BasicMachineSpec basicSpec() {
+        return basicSpec;
+    }
 
     @Override
-
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 
         builder.add(FACING, LIT, RUNNING);
-
     }
-
-
 
     public void setBeTypeSupplier(Supplier<BlockEntityType<?>> supplier) {
 
         this.beTypeSupplier = supplier;
-
     }
 
-
-
     @Nullable
-
     public BlockEntityType<?> beType() {
 
         return beTypeSupplier.get();
-
     }
 
-
-
     @Nullable
-
     @Override
-
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide || type != beType() ? null : controllerFamily.serverTicker();
     }
 
@@ -233,67 +187,51 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
     }
 
     /**
-
-     * Cover items attachable to machine faces.
-
      *
-
+     * Cover items attachable to machine faces.
+     *
+     *
+     *
      * <p>Delegated to {@link gregtech.content.cover.CoverItems#isCover}: GT6 gives the
-
+     *
      * cover role to the vanilla redstone torch/repeater ({@code GT_API}) and to the compact
-
+     *
      * electric pump/conveyor/robot arm ({@code MultiItemTechnological}), so neither is a
-
+     *
      * {@code TechItem} in the port.</p>
-
+     *
      */
-
     private static boolean isCoverItem(ItemStack stack) {
 
         return gregtech.content.cover.CoverItems.isCover(stack);
-
     }
-
-
 
     // ── Redstone emission from cover_redstone_torch / cover_redstone_repeater ──
 
-
-
     /**
-
+     *
      * GT6's asphalt cover boosts whoever walks over it ({@code CoverAsphalt}: the entity's
-
+     *
      * horizontal motion is multiplied while it moves, is on the ground, is not sneaking and is not in
-
+     *
      * water). It is bound to the Asphalt Panel block ({@code Loader_MultiTileEntities}), so the
-
+     *
      * face that matters is the one being walked on - the machine's top.
-
+     *
      */
-
     @Override
-
     public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
 
         super.stepOn(level, pos, state, entity);
-
     }
 
-
-
     @Override
-
     public boolean isSignalSource(BlockState state) {
 
         return true;
-
     }
 
-
-
     @Override
-
     public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
         BlockEntity be = level.getBlockEntity(pos);
@@ -301,31 +239,29 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
         if (be instanceof BasicMachineBlockEntity bmbe) {
 
             return bmbe.getRedstoneSignal(side.getOpposite());
-
         }
 
         return 0;
-
     }
 
-    @Override public int getDirectSignal(BlockState state,BlockGetter level,BlockPos pos,Direction side){
+    @Override
+    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
-        return level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine?machine.getStrongRedstoneSignal(side.getOpposite()):0;
-
+        return level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine
+                ? machine.getStrongRedstoneSignal(side.getOpposite())
+                : 0;
     }
-
-
 
     @Override
     public gregtech.engine.tool.ToolInteractionSpec toolInteraction(BlockState state, ItemStack tool) {
         // The monkey wrench controls automatic transfers on recipe machines, not their facing.
         return gregtech.engine.tool.GTToolHelper.matchesTool(tool, gregtech.engine.tool.GTToolType.MONKEY_WRENCH)
-                ? null : super.toolInteraction(state, tool);
+                ? null
+                : super.toolInteraction(state, tool);
     }
 
-    private InteractionResult useRemainder(BlockState state, Level level, BlockPos pos, Player player,
-
-                                           InteractionHand hand, BlockEntity be) {
+    private InteractionResult useRemainder(
+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockEntity be) {
 
         // Tool-specific actions already ran; an unhandled tool may open the GUI.
         // Igniters run at the item level after the block declines; do not swallow them with the GUI.
@@ -336,97 +272,84 @@ public class BasicMachineBlock extends GTFacingMachineBlock implements gregtech.
 
         if (!level.isClientSide) {
 
-
-
             if (be instanceof BasicMachineBlockEntity basicBe && player instanceof ServerPlayer sp) {
-
-
 
                 openMenu(sp, basicBe);
 
                 return InteractionResult.sidedSuccess(level.isClientSide);
-
             }
-
         }
 
         return InteractionResult.sidedSuccess(level.isClientSide);
-
     }
 
     /** Shared menu payload for normal interaction and spectator previews. */
     public void openMenu(ServerPlayer sp, BasicMachineBlockEntity basicBe) {
         gregtech.platform.Mc.openMenu(sp, basicBe, buf -> {
+            buf.writeUtf(basicSpec.machineName());
 
+            // Write fluid tank contents for initial client sync
 
+            int inputCount = basicBe.getTanks();
 
-                    buf.writeUtf(basicSpec.machineName());
+            int fluidSlotBase = basicBe.inputSlots() + basicBe.outputSlots();
 
-                    // Write fluid tank contents for initial client sync
+            for (int i = 0; i < inputCount; i++) {
 
-                    int inputCount = basicBe.getTanks();
+                FluidAmount fs = basicBe.getFluidInTank(i);
 
-                    int fluidSlotBase = basicBe.inputSlots() + basicBe.outputSlots();
-
-                    for (int i = 0; i < inputCount; i++) {
-
-                        FluidStack fs = basicBe.getFluidInTank(i);
-
-                        gregtech.engine.fluid.FluidCompat.writeFluid(buf, fs);
-                        var inputs = basicBe.getTanksInput();
-                        var tank = i < inputs.length ? inputs[i] : basicBe.getTanksOutput()[i - inputs.length];
-                        buf.writeVarLong(tank.getAmount());
-                        buf.writeVarLong(i < inputs.length ? tank.capacity()
-                                : basicBe.fluidOutputDisplayCapacity(i - inputs.length));
-
-
-
-
-                    }
-
-                });
-
+                gregtech.engine.fluid.FluidCompat.writeFluid(buf, fs);
+                var inputs = basicBe.getTanksInput();
+                var tank = i < inputs.length ? inputs[i] : basicBe.getTanksOutput()[i - inputs.length];
+                buf.writeVarLong(tank.getAmount());
+                buf.writeVarLong(
+                        i < inputs.length ? tank.capacity() : basicBe.fluidOutputDisplayCapacity(i - inputs.length));
+            }
+        });
     }
 
-    @Override public void neighborChanged(BlockState state, Level level, BlockPos pos,
-
-            Block neighbor, BlockPos neighborPos, boolean moving) {
+    @Override
+    public void neighborChanged(
+            BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moving) {
 
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine)
-
             machine.adjacentEnergySourcesChanged();
 
         super.neighborChanged(state, level, pos, neighbor, neighborPos, moving);
-
     }
 
-    @Override public void onRemove(net.minecraft.world.level.block.state.BlockState state,
+    @Override
+    public void onRemove(
+            net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState next,
+            boolean moving) {
 
-            net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
-
-            net.minecraft.world.level.block.state.BlockState next, boolean moving) {
-
-        if (!state.is(next.getBlock()) && !level.isClientSide
-
+        if (!state.is(next.getBlock())
+                && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
 
             // Source BasicMachine.breakBlock releases stopped adjacent sources before removing the controller.
 
-            if (contents instanceof BasicMachineBlockEntity machine) machine.machineControl(null).setEnabled(true);
+            if (contents instanceof BasicMachineBlockEntity machine)
+                machine.machineControl(null).setEnabled(true);
 
             contents.dropContents();
 
             level.updateNeighbourForOutputSignal(pos, this);
-
         }
 
         super.onRemove(state, level, pos, next, moving);
-
     }
 
-    @Override public java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
+    @Override
+    public java.util.List<ItemStack> getDrops(
+            BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
 
-        return java.util.List.of(createMachineDrop(state,builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)));
-
+        return java.util.List.of(createMachineDrop(
+                state,
+                builder.getOptionalParameter(
+                        net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)));
     }
 }

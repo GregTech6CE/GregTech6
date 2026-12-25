@@ -1,22 +1,17 @@
 package gregtech.content.blockentity;
 
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.*;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.*;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Function;
 
 /**
  * Live, sided capability forwarding without local storage.
@@ -35,10 +30,12 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     protected final net.minecraft.world.level.Level targetLevel(Target target) {
         return target.level() == null ? level : target.level();
     }
+
     private static final gregtech.engine.logistics.RelayVisitSet<CapabilityRelayBlockEntity> ACTIVE =
             new gregtech.engine.logistics.RelayVisitSet<>();
     private final Map<Direction, GTItemHandler> itemCaps = new EnumMap<>(Direction.class);
-    private final Map<Direction, IFluidHandler> fluidCaps = new EnumMap<>(Direction.class);
+    private final Map<Direction, GTFluidHandler> fluidCaps = new EnumMap<>(Direction.class);
+
     protected CapabilityRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
@@ -49,7 +46,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
         return true;
     }
 
-    protected boolean permitsFluid(FluidStack stack) {
+    protected boolean permitsFluid(FluidAmount stack) {
         return true;
     }
 
@@ -57,7 +54,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
         return permitsItem(stack);
     }
 
-    protected boolean permitsFluid(Direction side, FluidStack stack) {
+    protected boolean permitsFluid(Direction side, FluidAmount stack) {
         return permitsFluid(stack);
     }
 
@@ -76,6 +73,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     protected boolean exposes(Direction side) {
         return side != null;
     }
+
     protected final <T, R> R forward(
             Direction side, BiFunction<BlockEntity, Direction, T> lookup, R unavailable, Function<T, R> operation) {
         var visited = ACTIVE.get();
@@ -94,6 +92,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
             if (visited.isEmpty()) ACTIVE.remove();
         }
     }
+
     @Override
     protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsItems()
@@ -102,7 +101,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsFluids()
                 ? fluidCaps.computeIfAbsent(side, FluidRelay::new)
                 : null;
@@ -112,7 +111,7 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
         return forward(side, BlockCapabilities::itemHandler, unavailable, operation);
     }
 
-    private <R> R forwardFluids(Direction side, R unavailable, Function<IFluidHandler, R> operation) {
+    private <R> R forwardFluids(Direction side, R unavailable, Function<GTFluidHandler, R> operation) {
         return forward(side, BlockCapabilities::fluidHandler, unavailable, operation);
     }
 
@@ -130,40 +129,60 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return forwardItems(side, ItemStack.EMPTY,
-                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots() ? targetHandler.getStackInSlot(slot).copy() : ItemStack.EMPTY);
+            return forwardItems(
+                    side,
+                    ItemStack.EMPTY,
+                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots()
+                            ? targetHandler.getStackInSlot(slot).copy()
+                            : ItemStack.EMPTY);
         }
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return forwardItems(side, stack,
+            return forwardItems(
+                    side,
+                    stack,
                     targetHandler -> slot >= 0 && slot < targetHandler.getSlots() && permitsItem(side, stack)
                             // Vanilla InvWrapper can retain the offered instance in an empty slot.
                             // The receiver must own its stack; later extraction must not mutate the caller's offer.
-                            ? targetHandler.insertItem(slot, stack.copy(), simulate) : stack);
+                            ? targetHandler.insertItem(slot, stack.copy(), simulate)
+                            : stack);
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return forwardItems(side, ItemStack.EMPTY,
-                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots() && permitsItem(side, targetHandler.getStackInSlot(slot))
-                            ? targetHandler.extractItem(slot, amount, simulate) : ItemStack.EMPTY);
+            return forwardItems(
+                    side,
+                    ItemStack.EMPTY,
+                    targetHandler -> slot >= 0
+                                    && slot < targetHandler.getSlots()
+                                    && permitsItem(side, targetHandler.getStackInSlot(slot))
+                            ? targetHandler.extractItem(slot, amount, simulate)
+                            : ItemStack.EMPTY);
         }
 
         @Override
         public int getSlotLimit(int slot) {
-            return forwardItems(side, 0,
-                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots() ? targetHandler.getSlotLimit(slot) : 0);
+            return forwardItems(
+                    side,
+                    0,
+                    targetHandler ->
+                            slot >= 0 && slot < targetHandler.getSlots() ? targetHandler.getSlotLimit(slot) : 0);
         }
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return forwardItems(side, false,
-                    targetHandler -> slot >= 0 && slot < targetHandler.getSlots() && permitsItem(side, stack) && targetHandler.isItemValid(slot, stack));
+            return forwardItems(
+                    side,
+                    false,
+                    targetHandler -> slot >= 0
+                            && slot < targetHandler.getSlots()
+                            && permitsItem(side, stack)
+                            && targetHandler.isItemValid(slot, stack));
         }
     }
 
-    private final class FluidRelay implements IFluidHandler {
+    private final class FluidRelay implements GTFluidHandler {
         private final Direction side;
 
         FluidRelay(Direction side) {
@@ -172,46 +191,66 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
 
         @Override
         public int getTanks() {
-            return forwardFluids(side, 0, IFluidHandler::getTanks);
+            return forwardFluids(side, 0, GTFluidHandler::getTanks);
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
-            return forwardFluids(side, FluidStack.EMPTY,
-                    targetHandler -> tank >= 0 && tank < targetHandler.getTanks() ? targetHandler.getFluidInTank(tank).copy() : FluidStack.EMPTY);
+        public FluidAmount getFluidInTank(int tank) {
+            return forwardFluids(
+                    side,
+                    FluidAmount.EMPTY,
+                    targetHandler -> tank >= 0 && tank < targetHandler.getTanks()
+                            ? targetHandler.getFluidInTank(tank)
+                            : FluidAmount.EMPTY);
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            return forwardFluids(side, 0,
-                    targetHandler -> tank >= 0 && tank < targetHandler.getTanks() ? targetHandler.getTankCapacity(tank) : 0);
+            return forwardFluids(
+                    side,
+                    0,
+                    targetHandler ->
+                            tank >= 0 && tank < targetHandler.getTanks() ? targetHandler.getTankCapacity(tank) : 0);
         }
 
         @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return forwardFluids(side, false,
-                    targetHandler -> tank >= 0 && tank < targetHandler.getTanks() && permitsFluid(side, stack) && targetHandler.isFluidValid(tank, stack));
+        public boolean isFluidValid(int tank, FluidAmount stack) {
+            return forwardFluids(
+                    side,
+                    false,
+                    targetHandler -> tank >= 0
+                            && tank < targetHandler.getTanks()
+                            && permitsFluid(side, stack)
+                            && targetHandler.isFluidValid(tank, stack));
         }
 
         @Override
-        public int fill(FluidStack stack, FluidAction action) {
-            return forwardFluids(side, 0, targetHandler -> permitsFluid(side, stack) ? targetHandler.fill(stack, action) : 0);
+        public int fill(FluidAmount stack, FluidAction action) {
+            return forwardFluids(
+                    side, 0, targetHandler -> permitsFluid(side, stack) ? targetHandler.fill(stack, action) : 0);
         }
 
         @Override
-        public FluidStack drain(FluidStack stack, FluidAction action) {
+        public FluidAmount drain(FluidAmount stack, FluidAction action) {
             return supportsFluidExtraction()
-            ? forwardFluids(side, FluidStack.EMPTY,
-                    targetHandler -> permitsFluid(side, stack) ? targetHandler.drain(stack, action) : FluidStack.EMPTY)
-            : FluidStack.EMPTY;
+                    ? forwardFluids(
+                            side,
+                            FluidAmount.EMPTY,
+                            targetHandler ->
+                                    permitsFluid(side, stack) ? targetHandler.drain(stack, action) : FluidAmount.EMPTY)
+                    : FluidAmount.EMPTY;
         }
 
         @Override
-        public FluidStack drain(int amount, FluidAction action) {
-            return supportsFluidExtraction() ? forwardFluids(side, FluidStack.EMPTY, targetHandler -> {
-                var candidate = targetHandler.drain(amount, FluidAction.SIMULATE);
-                return permitsFluid(side, candidate) ? targetHandler.drain(candidate, action) : FluidStack.EMPTY;
-            }) : FluidStack.EMPTY;
+        public FluidAmount drain(int amount, FluidAction action) {
+            return supportsFluidExtraction()
+                    ? forwardFluids(side, FluidAmount.EMPTY, targetHandler -> {
+                        var candidate = targetHandler.drain(amount, FluidAction.SIMULATE);
+                        return permitsFluid(side, candidate)
+                                ? targetHandler.drain(candidate, action)
+                                : FluidAmount.EMPTY;
+                    })
+                    : FluidAmount.EMPTY;
         }
     }
 }

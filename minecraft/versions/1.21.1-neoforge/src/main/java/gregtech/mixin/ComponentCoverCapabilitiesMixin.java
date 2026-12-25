@@ -3,6 +3,7 @@ package gregtech.mixin;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.fluid.FluidAdapters;
 import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,7 +39,8 @@ public abstract class ComponentCoverCapabilitiesMixin {
             cir.setReturnValue(ItemHandlerAdapters.toNative(
                     ComponentCoverAccess.items(host, side, ItemHandlerAdapters.fromNative((IItemHandler) result))));
         } else if ((Object) this == Capabilities.FluidHandler.BLOCK) {
-            cir.setReturnValue(ComponentCoverAccess.fluids(host, side, (IFluidHandler) result));
+            cir.setReturnValue(FluidAdapters.toNative(
+                    ComponentCoverAccess.fluids(host, side, FluidAdapters.fromNative((IFluidHandler) result))));
         }
     }
 }

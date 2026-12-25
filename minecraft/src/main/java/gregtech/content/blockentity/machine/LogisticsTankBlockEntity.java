@@ -70,7 +70,7 @@ public final class LogisticsTankBlockEntity extends TankBlockEntity
     @Override
     public @Nullable Fluid fluidStorageFilter() {
         var retained = getFluidTank().getFluidLong();
-        return retained.isEmpty() ? null : retained.getFluid();
+        return retained.isEmpty() ? null : retained.fluid();
     }
 
     /**

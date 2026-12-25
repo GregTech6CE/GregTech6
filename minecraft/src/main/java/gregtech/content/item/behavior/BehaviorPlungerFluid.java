@@ -89,7 +89,8 @@ public final class BehaviorPlungerFluid {
         if (be == null) return false;
 
         for (Direction side : Direction.values()) {
-            IFluidHandler handler = gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side);
+            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(
+                    gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side));
             if (handler == null) continue;
             FluidStack simulated = handler.drain(DRAIN_AMOUNT, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) continue;

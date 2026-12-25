@@ -1,19 +1,12 @@
 package gregtech.engine.fluid;
 
-import gregtech.engine.stack.StackCompat;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import java.util.Map;
 import java.util.function.ToLongFunction;
+import org.jetbrains.annotations.Nullable;
 
-/** Native fluid identity and persistence adapter over the shared long storage rules. */
-public class FluidTankGT implements IFluidHandler {
-    private FluidStack fluid = FluidStack.EMPTY;
+/** Version-neutral fluid identity and persistence adapter over the shared long storage rules. */
+public class FluidTankGT implements GTFluidHandler {
+    private FluidKey fluid = FluidKey.EMPTY;
     private final LongFluidStorage storage;
     private long maxTemperature = Long.MAX_VALUE;
     private Runnable onChanged = () -> {};
@@ -70,9 +63,14 @@ public class FluidTankGT implements IFluidHandler {
         return fluidKey(fluid);
     }
 
-    private static String fluidKey(FluidStack value) {
+    private static String fluidKey(@Nullable FluidKey value) {
         return value == null || value.isEmpty()
-                ? null : value.getFluid().builtInRegistryHolder().key().location().toString();
+                ? null
+                : value.fluid().builtInRegistryHolder().key().location().toString();
+    }
+
+    private static String fluidKey(@Nullable FluidAmount value) {
+        return value == null || value.isEmpty() ? null : fluidKey(value.key());
     }
 
     public long add(long offered) {
@@ -83,13 +81,17 @@ public class FluidTankGT implements IFluidHandler {
         return accepted;
     }
 
-    public long add(long offered, FluidStack match) {
-        return match == null || match.isEmpty() || fluid.isEmpty()
-                || ContainerFluidIdentity.source(match.getFluid()) != fluid.getFluid() ? 0 : add(offered);
+    public long add(long offered, @Nullable FluidAmount match) {
+        return match == null
+                        || match.isEmpty()
+                        || fluid.isEmpty()
+                        || ContainerFluidIdentity.source(match.fluid()) != fluid.fluid()
+                ? 0
+                : add(offered);
     }
 
     private void clearSpentIdentity() {
-        if (getAmount() <= 0 && !storage.keepsFilterOnEmpty()) fluid = FluidStack.EMPTY;
+        if (getAmount() <= 0 && !storage.keepsFilterOnEmpty()) fluid = FluidKey.EMPTY;
     }
 
     public long remove(long requested) {
@@ -108,35 +110,50 @@ public class FluidTankGT implements IFluidHandler {
         return true;
     }
 
-    public void setFluid(FluidStack value, long amount) {
-        value = ContainerFluidIdentity.canonical(value);
-        if (getAmount() == amount && fluid.getAmount() == value.getAmount()
-                && (fluid.isEmpty() && value.isEmpty() || sameIdentity(value))) return;
-        fluid = value.copy();
+    public void setFluid(@Nullable FluidKey key, long amount) {
+        FluidKey canonical = ContainerFluidIdentity.canonical(key);
+        if (getAmount() == amount && fluid.equals(canonical)) return;
+        fluid = canonical;
         storage.setAmount(amount);
         onChanged.run();
     }
 
-    public void setFluid(FluidStack value) {
-        setFluid(value, value.getAmount());
+    public void setFluid(@Nullable FluidAmount value, long amount) {
+        setFluid(value == null ? FluidKey.EMPTY : value.key(), amount);
+    }
+
+    public void setFluid(@Nullable FluidAmount value) {
+        if (value == null || value.isEmpty()) {
+            setFluid(FluidKey.EMPTY, 0L);
+        } else {
+            setFluid(value.key(), value.amount());
+        }
     }
 
     public void setEmpty() {
         if (fluid.isEmpty() && getAmount() == 0) return;
-        fluid = FluidStack.EMPTY;
+        fluid = FluidKey.EMPTY;
         storage.setAmount(0);
         onChanged.run();
     }
 
-    private boolean sameIdentity(FluidStack value) {
-        return StackCompat.sameFluid(fluid, value);
+    private boolean sameIdentity(@Nullable FluidKey value) {
+        return !fluid.isEmpty() && value != null && !value.isEmpty() && fluid.equals(value);
+    }
+
+    private boolean sameIdentity(@Nullable FluidAmount value) {
+        return value != null && !value.isEmpty() && sameIdentity(value.key());
     }
 
     public long capacity() {
         return storage.capacity(key());
     }
 
-    public long capacity(FluidStack value) {
+    public long capacity(@Nullable FluidKey value) {
+        return storage.capacity(fluidKey(value));
+    }
+
+    public long capacity(@Nullable FluidAmount value) {
         return storage.capacity(fluidKey(value));
     }
 
@@ -161,15 +178,21 @@ public class FluidTankGT implements IFluidHandler {
         return storage.amount();
     }
 
-    public FluidStack getFluid() {
-        if (fluid.isEmpty()) return FluidStack.EMPTY;
-        var result = fluid.copy();
-        result.setAmount(bindInt(getAmount()));
-        return result;
+    /** Stored fluid identity, which may remain non-empty at zero amount when {@code keepFilterOnEmpty} is set. */
+    public FluidKey getFluidKey() {
+        return fluid;
     }
 
-    public FluidStack getFluidLong() {
-        return fluid.isEmpty() ? FluidStack.EMPTY : fluid.copy();
+    public FluidAmount getFluid() {
+        return FluidAmount.of(fluid, getAmount());
+    }
+
+    /**
+     * Preserves retained filter identity at zero amount (with amount clamped to at least 1)
+     * while reporting full {@code long} amounts when non-empty.
+     */
+    public FluidAmount getFluidLong() {
+        return fluid.isEmpty() ? FluidAmount.EMPTY : FluidAmount.of(fluid, Math.max(1L, getAmount()));
     }
 
     public boolean isEmpty() {
@@ -177,9 +200,11 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     /** Whether this tank already holds the fluid, matching what {@link #fill} would accept. */
-    public boolean contains(FluidStack stack) {
-        return !fluid.isEmpty() && stack != null && !stack.isEmpty()
-                && sameIdentity(ContainerFluidIdentity.canonical(stack));
+    public boolean contains(@Nullable FluidAmount stack) {
+        return !fluid.isEmpty()
+                && stack != null
+                && !stack.isEmpty()
+                && sameIdentity(ContainerFluidIdentity.canonical(stack.key()));
     }
 
     public int getCapacity() {
@@ -187,7 +212,7 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     /** Hazard admission is the owning BE's responsibility, as in the original. */
-    public boolean isFluidValid(FluidStack stack) {
+    public boolean isFluidValid(FluidAmount stack) {
         return true;
     }
 
@@ -197,7 +222,7 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     @Override
-    public FluidStack getFluidInTank(int tank) {
+    public FluidAmount getFluidInTank(int tank) {
         return getFluid();
     }
 
@@ -207,27 +232,31 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     @Override
-    public boolean isFluidValid(int tank, FluidStack stack) {
+    public long getTankCapacityLong(int tank) {
+        return capacity();
+    }
+
+    @Override
+    public boolean isFluidValid(int tank, FluidAmount stack) {
         return isFluidValid(stack);
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
+    public int fill(FluidAmount resource, FluidAction action) {
         resource = ContainerFluidIdentity.canonical(resource);
         if (resource.isEmpty()) return 0;
         if (fluid.isEmpty()) {
-            int accepted = bindInt(Math.min(resource.getAmount(), capacity(resource)));
+            int accepted = bindInt(Math.min(resource.amount(), capacity(resource)));
             if (accepted <= 0) return 0;
             if (action.execute()) {
-                fluid = resource.copy();
-                fluid.setAmount(1);
+                fluid = resource.key();
                 storage.setAmount(accepted);
                 onChanged.run();
             }
             return accepted;
         }
-        if (!StackCompat.sameFluid(fluid, resource)) return 0;
-        int accepted = bindInt(Math.min(resource.getAmount(), capacity(resource) - getAmount()));
+        if (!sameIdentity(resource)) return 0;
+        int accepted = bindInt(Math.min(resource.amount(), capacity(resource) - getAmount()));
         if (accepted <= 0) return 0;
         if (action.execute()) {
             storage.setAmount(getAmount() + accepted);
@@ -237,19 +266,20 @@ public class FluidTankGT implements IFluidHandler {
     }
 
     @Override
-    public FluidStack drain(FluidStack resource, FluidAction action) {
+    public FluidAmount drain(FluidAmount resource, FluidAction action) {
         resource = ContainerFluidIdentity.canonical(resource);
-        if (resource.isEmpty() || fluid.isEmpty() || storage.preventsDraining() || !StackCompat.sameFluid(fluid, resource)) return FluidStack.EMPTY;
-        return drain(resource.getAmount(), action);
+        if (resource.isEmpty() || fluid.isEmpty() || storage.preventsDraining() || !sameIdentity(resource)) {
+            return FluidAmount.EMPTY;
+        }
+        return drain(resource.amountInt(), action);
     }
 
     @Override
-    public FluidStack drain(int requested, FluidAction action) {
-        if (requested <= 0 || fluid.isEmpty() || storage.preventsDraining()) return FluidStack.EMPTY;
+    public FluidAmount drain(int requested, FluidAction action) {
+        if (requested <= 0 || fluid.isEmpty() || storage.preventsDraining()) return FluidAmount.EMPTY;
         int removed = bindInt(Math.min(requested, getAmount()));
-        if (removed <= 0) return FluidStack.EMPTY;
-        var result = fluid.copy();
-        result.setAmount(removed);
+        if (removed <= 0) return FluidAmount.EMPTY;
+        FluidAmount result = FluidAmount.of(fluid, removed);
         if (action.execute()) {
             storage.remove(removed);
             clearSpentIdentity();
@@ -261,18 +291,24 @@ public class FluidTankGT implements IFluidHandler {
     public static int bindInt(long value) {
         return LongFluidStorage.bindInt(value);
     }
-    public void writeToNBT(net.minecraft.nbt.CompoundTag tag,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+
+    public void writeToNBT(
+            net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         tag.putLong("Amount", getAmount());
         tag.putLong("Capacity", baseCapacity());
-        if (!fluid.isEmpty()) tag.put("Fluid", gregtech.engine.stack.NbtCompat.saveFluid(fluid, lookup));
+        if (!fluid.isEmpty())
+            tag.put("Fluid", gregtech.engine.stack.NbtCompat.saveFluid(FluidAmount.of(fluid, 1L), lookup));
     }
 
-    public void readFromNBT(net.minecraft.nbt.CompoundTag tag,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+    public void readFromNBT(
+            net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         storage.restore(tag.getLong("Amount"), tag.contains("Capacity") ? tag.getLong("Capacity") : null);
-        if (tag.contains("Fluid")) fluid = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound("Fluid"), lookup);
-        else fluid = FluidStack.EMPTY;
+        if (tag.contains("Fluid")) {
+            fluid = gregtech.engine.stack.NbtCompat.readFluidAmount(tag.getCompound("Fluid"), lookup)
+                    .key();
+        } else {
+            fluid = FluidKey.EMPTY;
+        }
         // A removed or unknown fluid must not leave an amount without a fluid behind.
         if (fluid.isEmpty()) storage.setAmount(0);
         fluid = ContainerFluidIdentity.canonical(fluid);

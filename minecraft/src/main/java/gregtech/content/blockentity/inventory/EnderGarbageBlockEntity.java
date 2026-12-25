@@ -1,11 +1,14 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.world.GarbageData;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.inventory.menu.HopperContainerMenu;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,22 +21,14 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * GT6 Ender Garbage Bin: a 9-slot buffer that periodically teleports its
  * contents (and any piped-in fluids) into the global {@link GarbageData}
  * garbage dump. A redstone signal pauses it.
  */
-public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvider, gregtech.engine.inventory.BlockContents {
+public class EnderGarbageBlockEntity extends GTBlockEntity
+        implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
     private final GTItemStackHandler inventory = new GTItemStackHandler(9) {
 
@@ -76,13 +71,20 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInv, Player player) {
         return new HopperContainerMenu(GTMenuTypes.forSlotCount(9), containerId, playerInv, inventory) {
-            @Override protected void inventorySlotChanged(int index) { EnderGarbageBlockEntity.this.setChanged(); }
+            @Override
+            protected void inventorySlotChanged(int index) {
+                EnderGarbageBlockEntity.this.setChanged();
+            }
+
             @Override
             public boolean stillValid(Player player) {
-                return !isRemoved() && level != null && player.level() == level
+                return !isRemoved()
+                        && level != null
+                        && player.level() == level
                         && level.getBlockEntity(worldPosition) == EnderGarbageBlockEntity.this
-                        && player.distanceToSqr(worldPosition.getX() + .5,
-                                worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64;
+                        && player.distanceToSqr(
+                                        worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
+                                <= 64;
             }
         };
     }
@@ -123,7 +125,7 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         }
     };
 
-    private final IFluidHandler fluidVoid = new IFluidHandler() {
+    private final GTFluidHandler fluidVoid = new GTFluidHandler() {
 
         @Override
         public int getTanks() {
@@ -131,8 +133,8 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
-            return FluidStack.EMPTY;
+        public FluidAmount getFluidInTank(int tank) {
+            return FluidAmount.EMPTY;
         }
 
         @Override
@@ -141,26 +143,26 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
         }
 
         @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
+        public boolean isFluidValid(int tank, FluidAmount stack) {
             return true;
         }
 
         @Override
-        public int fill(FluidStack resource, FluidAction action) {
+        public int fill(FluidAmount resource, FluidAction action) {
             if (resource == null || resource.isEmpty()) return 0;
             if (level == null || level.isClientSide || level.hasNeighborSignal(worldPosition)) return 0;
-            if (action.execute()) GarbageData.get(level).trash(resource.copy());
-            return resource.getAmount();
+            if (action.execute()) GarbageData.get(level).trash(resource);
+            return resource.amountInt();
         }
 
         @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
+        public FluidAmount drain(FluidAmount resource, FluidAction action) {
+            return FluidAmount.EMPTY;
         }
 
         @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
+        public FluidAmount drain(int maxDrain, FluidAction action) {
+            return FluidAmount.EMPTY;
         }
     };
 
@@ -170,7 +172,7 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return fluidVoid;
     }
 
@@ -185,7 +187,8 @@ public class EnderGarbageBlockEntity extends GTBlockEntity implements MenuProvid
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        if (tag.contains("Inventory")) gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("Inventory"), lookup);
+        if (tag.contains("Inventory"))
+            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("Inventory"), lookup);
     }
 
     @Override

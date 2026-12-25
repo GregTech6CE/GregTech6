@@ -8,7 +8,9 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.MultiblockRegistration;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
@@ -30,15 +32,11 @@ import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 //?}
 
@@ -57,8 +55,8 @@ public final class MultiblockPortApiTests {
             helper.assertTrue(map.addRecipe(recipe) != null, "Backpressure fixture recipe was rejected");
             var inventory = new gregtech.engine.machine.MachineInventory(map, 1, () -> {});
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
-            inventory.tanksOutput()[0].setFluid(new FluidStack(Fluids.WATER, 100));
-            inventory.tanksOutput()[1].setFluid(new FluidStack(Fluids.WATER, 16000));
+            inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 100));
+            inventory.tanksOutput()[1].setFluid(FluidAmount.of(Fluids.WATER, 16000));
             var owner = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(helper.absolutePos(BlockPos.ZERO), Blocks.FURNACE.defaultBlockState());
             owner.setLevel(helper.getLevel());
             var config = new gregtech.engine.machine.RecipeProcessor.Config() {
@@ -95,7 +93,7 @@ public final class MultiblockPortApiTests {
             helper.assertTrue(processor.startJob() != gregtech.engine.machine.RecipeProcessor.StartResult.STARTED
                     && inventory.items().getStackInSlot(0).getCount() == 2,
                     "A full later tank was ignored or blocked work consumed inputs");
-            inventory.tanksOutput()[1].drain(1, IFluidHandler.FluidAction.EXECUTE);
+            inventory.tanksOutput()[1].drain(1, GTFluidHandler.FluidAction.EXECUTE);
             processor.invalidate();
             helper.assertTrue(processor.startJob() == gregtech.engine.machine.RecipeProcessor.StartResult.STARTED
                     && inventory.items().getStackInSlot(0).getCount() == 1,
@@ -152,8 +150,8 @@ public final class MultiblockPortApiTests {
                                 machine[0].portFluidTank(Role.FLUID_OUTPUT, 2), 250) == 0, "Active fluid ignored tank selection");
                         helper.assertTrue(gregtech.engine.multiblock.StructureOutputs.fluid(machine[0], fluidOut, 3,
                                 machine[0].portFluidTank(Role.FLUID_OUTPUT, 3), 250) == 250, "Active fluid transfer failed");
-                        helper.assertTrue(fluids(level, target, front).getFluidInTank(0).getAmount() == 250
-                                && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).getAmount() == 150,
+                        helper.assertTrue(fluids(level, target, front).getFluidInTank(0).amount() == 250
+                                && machine[0].portFluids(Role.FLUID_OUTPUT).getFluidInTank(3).amount() == 150,
                                 "Active fluid transfer duplicated or lost contents");
                         var processor = (BasicMachineBlockEntity) level.getBlockEntity(target);
                         helper.assertTrue(processor.doInject(GregTechTags.Energy.EU, front, 32, 1, true) == 1,
@@ -191,8 +189,8 @@ public final class MultiblockPortApiTests {
     private static void seedOutputs(LargeRecipeMachineBlockEntity machine) {
         machine.inventory().setStackInSlot(2, new ItemStack(Items.IRON_INGOT, 2));
         machine.inventory().setStackInSlot(3, new ItemStack(Items.COAL, 4));
-        machine.getTanksOutput()[0].setFluid(new FluidStack(Fluids.WATER, 300));
-        machine.getTanksOutput()[1].setFluid(new FluidStack(Fluids.LAVA, 400));
+        machine.getTanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 300));
+        machine.getTanksOutput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 400));
     }
 
     // Keep the global layout reload separate from tests of tagged structures.
@@ -219,8 +217,8 @@ public final class MultiblockPortApiTests {
                 var fluidsIn = fluids(level, portPos, front);
                 var fluidsOut = fluids(level, portPos, front.getOpposite());
                 var iron = new ItemStack(Items.IRON_INGOT, 3);
-                var water = new FluidStack(Fluids.WATER, 200);
-                var lava = new FluidStack(Fluids.LAVA, 200);
+                var water = FluidAmount.of(Fluids.WATER, 200);
+                var lava = FluidAmount.of(Fluids.LAVA, 200);
                 helper.assertTrue(input.insertItem(1, iron, true).isEmpty() && input.getStackInSlot(1).isEmpty(), "Item simulation mutated storage");
                 helper.assertTrue(input.insertItem(0, iron, false).getCount() == 3, "Wrong slot accepted items");
                 helper.assertTrue(input.insertItem(1, new ItemStack(Items.COAL), false).getCount() == 1, "Wrong item passed filter");
@@ -230,32 +228,32 @@ public final class MultiblockPortApiTests {
                 helper.assertTrue(input.extractItem(1, 3, false).isEmpty() && input.extractItem(3, 1, false).isEmpty(), "Input face extracted contents");
                 helper.assertTrue(output.extractItem(2, 1, false).isEmpty(), "Non-selected output slot exposed");
                 helper.assertTrue(output.extractItem(3, 1, false).is(Items.COAL), "Selected output slot failed");
-                helper.assertTrue(fluidsIn.fill(water, IFluidHandler.FluidAction.SIMULATE) == 200
+                helper.assertTrue(fluidsIn.fill(water, GTFluidHandler.FluidAction.SIMULATE) == 200
                         && fluidsIn.getFluidInTank(1).isEmpty(), "Fluid simulation mutated storage");
-                helper.assertTrue(fluidsIn.fill(lava, IFluidHandler.FluidAction.EXECUTE) == 0, "Wrong fluid passed tag filter");
-                helper.assertTrue(fluidsOut.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Wrong face filled tanks");
-                helper.assertTrue(fluids(level, portPos, null).fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Unsided fluid bypass");
-                helper.assertTrue(fluidsIn.fill(water, IFluidHandler.FluidAction.EXECUTE) == 200, "Selected tank did not fill");
+                helper.assertTrue(fluidsIn.fill(lava, GTFluidHandler.FluidAction.EXECUTE) == 0, "Wrong fluid passed tag filter");
+                helper.assertTrue(fluidsOut.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0, "Wrong face filled tanks");
+                helper.assertTrue(fluids(level, portPos, null).fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0, "Unsided fluid bypass");
+                helper.assertTrue(fluidsIn.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 200, "Selected tank did not fill");
                 helper.assertTrue(machine[0].portFluids(Role.FLUID_IO).getFluidInTank(0).isEmpty(), "Fluid went to first rather than selected tank");
-                helper.assertTrue(fluidsIn.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Input face drained fluid");
-                helper.assertTrue(fluidsOut.drain(water, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Output filter ignored requested fluid");
-                var preview = fluidsOut.drain(1000, IFluidHandler.FluidAction.SIMULATE);
-                helper.assertTrue(preview.getFluid() == Fluids.LAVA && preview.getAmount() == 400, "Output mixed fluids or used wrong tank");
-                helper.assertTrue(fluidsOut.drain(200, IFluidHandler.FluidAction.EXECUTE).getFluid() == Fluids.LAVA, "Selected tank did not drain");
-                helper.assertTrue(fluidsOut.getFluidInTank(3).getAmount() == 200, "Drain simulation consumed fluid");
-                helper.assertTrue(fluids(level, portPos.above(), front).fill(water, IFluidHandler.FluidAction.EXECUTE) == 200, "Repeat cell lost its policy");
-                helper.assertTrue(fluids(level, portPos.above(), front.getOpposite()).fill(water, IFluidHandler.FluidAction.EXECUTE) == 0, "Repeat cell used unrestricted policy");
+                helper.assertTrue(fluidsIn.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(), "Input face drained fluid");
+                helper.assertTrue(fluidsOut.drain(water, GTFluidHandler.FluidAction.EXECUTE).isEmpty(), "Output filter ignored requested fluid");
+                var preview = fluidsOut.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
+                helper.assertTrue(preview.fluid() == Fluids.LAVA && preview.amount() == 400, "Output mixed fluids or used wrong tank");
+                helper.assertTrue(fluidsOut.drain(200, GTFluidHandler.FluidAction.EXECUTE).fluid() == Fluids.LAVA, "Selected tank did not drain");
+                helper.assertTrue(fluidsOut.getFluidInTank(3).amount() == 200, "Drain simulation consumed fluid");
+                helper.assertTrue(fluids(level, portPos.above(), front).fill(water, GTFluidHandler.FluidAction.EXECUTE) == 200, "Repeat cell lost its policy");
+                helper.assertTrue(fluids(level, portPos.above(), front.getOpposite()).fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0, "Repeat cell used unrestricted policy");
                 // Coal and lava are valid map inputs, rejected above only by this cell's filters.
                 var directItems = machine[0].portItems(Role.ITEM_IO);
                 var directFluids = machine[0].portFluids(Role.FLUID_INPUT);
                 helper.assertTrue(directItems.insertItem(0, new ItemStack(Items.COAL), true).isEmpty()
-                                && directFluids.fill(lava, IFluidHandler.FluidAction.SIMULATE) == 200,
+                                && directFluids.fill(lava, GTFluidHandler.FluidAction.SIMULATE) == 200,
                         "The controller did not accept the unfiltered recipe inputs");
                 helper.assertTrue(directItems.insertItem(0, new ItemStack(Items.STONE), false).getCount() == 1
-                                && directFluids.fill(GTFluids.stack("Diesel", 200), IFluidHandler.FluidAction.EXECUTE) == 0,
+                                && directFluids.fill(GTFluids.amount("Diesel", 200), GTFluidHandler.FluidAction.EXECUTE) == 0,
                         "The controller accepted inputs absent from its recipe map");
-                var combined = machine[0].portFluids(Role.FLUID_OUTPUT).drain(1000, IFluidHandler.FluidAction.SIMULATE);
-                helper.assertTrue(combined.getFluid() == Fluids.WATER && combined.getAmount() == 300, "Unrestricted handler merged water and lava");
+                var combined = machine[0].portFluids(Role.FLUID_OUTPUT).drain(1000, GTFluidHandler.FluidAction.SIMULATE);
+                helper.assertTrue(combined.fluid() == Fluids.WATER && combined.amount() == 300, "Unrestricted handler merged water and lava");
                 var energy = (MultiblockPortBlockEntity) level.getBlockEntity(energyPos);
                 var eu = GregTechTags.Energy.EU;
                 helper.assertTrue(energy.isEnergyAcceptingFrom(eu, front.getClockWise(), false)
@@ -268,22 +266,22 @@ public final class MultiblockPortApiTests {
                 var selected = StructurePorts.builder().fluidInput(PortRule.ALL.slots(0, 1).filter("minecraft:water"))
                         .fluidOutput(PortRule.ALL.slots(2, 3).filter("minecraft:water", "minecraft:lava")).build();
                 var multiple = StructurePortHandlers.fluids(() -> new StructurePortHandlers.View(machine[0], Role.FLUID_IO, selected, null));
-                var larger = new FluidStack(Fluids.WATER, 2000);
-                helper.assertTrue(multiple.fill(larger, IFluidHandler.FluidAction.SIMULATE) == 1600
-                        && multiple.fill(larger, IFluidHandler.FluidAction.EXECUTE) == 1600, "Selected tanks were not filled together");
-                var oneFluid = multiple.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(oneFluid.getFluid() == Fluids.WATER && oneFluid.getAmount() == 300
-                        && multiple.getFluidInTank(3).getAmount() == 200, "Filtered drain mixed different output fluids");
+                var larger = FluidAmount.of(Fluids.WATER, 2000);
+                helper.assertTrue(multiple.fill(larger, GTFluidHandler.FluidAction.SIMULATE) == 1600
+                        && multiple.fill(larger, GTFluidHandler.FluidAction.EXECUTE) == 1600, "Selected tanks were not filled together");
+                var oneFluid = multiple.drain(1000, GTFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(oneFluid.fluid() == Fluids.WATER && oneFluid.amount() == 300
+                        && multiple.getFluidInTank(3).amount() == 200, "Filtered drain mixed different output fluids");
                 level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
                 helper.assertTrue(input.getSlots() == 0 && input.insertItem(1, new ItemStack(Items.IRON_INGOT, 3), false).getCount() == 3
                         && output.extractItem(3, 1, false).isEmpty(), "Cached item view survived removal");
-                helper.assertTrue(fluidsIn.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && fluidsOut.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Cached fluid view survived removal");
+                helper.assertTrue(fluidsIn.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && fluidsOut.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(), "Cached fluid view survived removal");
                 for (var pos : java.util.List.of(portPos, portPos.above(), energyPos, origin.relative(front.getOpposite())))
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             });
         }
-        var cached = new IFluidHandler[1];
+        var cached = new GTFluidHandler[1];
         var name = gregtech.engine.addon.AddonMachines.structureName("gt6ce_api_test", "ports_api_test");
         var source = StructureApiTestAddon.portsLayout();
         var closed = new StructureLayout(name, source.cells().stream().map(cell -> {
@@ -302,21 +300,21 @@ public final class MultiblockPortApiTests {
         }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Reload fixture not formed"))
                 .thenExecute(() -> {
                     cached[0] = fluids(level, portPos, Direction.NORTH);
-                    helper.assertTrue(cached[0].fill(new FluidStack(Fluids.WATER, 1), IFluidHandler.FluidAction.EXECUTE) == 1, "Original rule rejected fill");
+                    helper.assertTrue(cached[0].fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.EXECUTE) == 1, "Original rule rejected fill");
                     gregtech.content.multiblock.StructureLayoutOverlayRuntime.applySynced(java.util.Map.of(name,
                             gregtech.engine.kubejs.StructureLayoutDocuments.canonical(closed)));
                     gregtech.engine.multiblock.tracking.StructureEpoch.bump(java.util.Set.of(name));
                 }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Reloaded structure not formed"))
                 .thenExecute(() -> {
                     try {
-                        helper.assertTrue(cached[0].fill(new FluidStack(Fluids.WATER, 1), IFluidHandler.FluidAction.EXECUTE) == 0,
+                        helper.assertTrue(cached[0].fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.EXECUTE) == 0,
                                 "Cached capability ignored reloaded policy");
                     } finally {
                         gregtech.content.multiblock.StructureLayoutOverlayRuntime.applySynced(java.util.Map.of());
                         gregtech.engine.multiblock.tracking.StructureEpoch.bump(java.util.Set.of(name));
                     }
                 }).thenWaitUntil(() -> helper.assertTrue(machine[0].isStructureOk(), "Baseline structure not restored"))
-                .thenExecute(() -> helper.assertTrue(cached[0].fill(new FluidStack(Fluids.WATER, 1), IFluidHandler.FluidAction.EXECUTE) == 1,
+                .thenExecute(() -> helper.assertTrue(cached[0].fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.EXECUTE) == 1,
                         "Cached capability did not recover with baseline policy"))
                 .thenSucceed();
     }
@@ -339,12 +337,12 @@ public final class MultiblockPortApiTests {
                                     && Role.CASING.name().equals(binding.getString("gt.port_role")),
                             "The condition part packet did not identify its controller and role");
                     helper.assertTrue(items(level, origin, Direction.NORTH).insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty()
-                                    && machine.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 100
+                                    && machine.fill(FluidAmount.of(Fluids.WATER, 100), GTFluidHandler.FluidAction.EXECUTE) == 100
                                     && machine.doInject(eu, null, 32, 1, true) == 1,
                             "The large recipe machine rejected its ingredients or energy");
                 }).thenIdle(2).thenExecute(() -> {
                     helper.assertTrue(!condition.satisfied() && machine.inventory().getStackInSlot(0).is(Items.IRON_INGOT)
-                                    && machine.getFluidInTank(0).getAmount() == 100 && machine.getEnergyTick() == 32,
+                                    && machine.getFluidInTank(0).amount() == 100 && machine.getEnergyTick() == 32,
                             "An unpaid condition consumed recipe inputs");
                     helper.assertTrue(condition.doInject(eu, Direction.SOUTH, 32, 1, true) == 0
                                     && condition.doInject(eu, Direction.NORTH, 32, 1, true) == 1,
@@ -385,7 +383,7 @@ public final class MultiblockPortApiTests {
         var machine = (FuelTurbineBlockEntity) level.getBlockEntity(origin);
         var blocked = (BasicMachineBlockEntity) level.getBlockEntity(outlet.above());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Output fixture not formed"))
-                .thenExecute(() -> helper.assertTrue(machine.fill(GTFluids.stack("Diesel", 1), IFluidHandler.FluidAction.EXECUTE) == 1,
+                .thenExecute(() -> helper.assertTrue(machine.fill(GTFluids.amount("Diesel", 1), GTFluidHandler.FluidAction.EXECUTE) == 1,
                         "The declared fuel table rejected diesel"))
                 .thenWaitUntil(() -> helper.assertTrue(machine.fuelAmount() == 0 && machine.exhaustAmount() == 1,
                         "The turbine did not burn the diesel charge"))
@@ -417,8 +415,8 @@ public final class MultiblockPortApiTests {
             helper.assertTrue(machine.portItems(Role.ITEM_IO) != null && machine.portFluids(Role.ITEM_IO) == null, "Item-only role differs from API");
             var input = machine.portFluids(Role.FLUID_INPUT);
             var output = machine.portFluids(Role.FLUID_OUTPUT);
-            helper.assertTrue(output.fill(new FluidStack(Fluids.WATER, 1), IFluidHandler.FluidAction.EXECUTE) == 0
-                    && input.drain(1, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "Unidirectional role allowed reverse flow");
+            helper.assertTrue(output.fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.EXECUTE) == 0
+                    && input.drain(1, GTFluidHandler.FluidAction.EXECUTE).isEmpty(), "Unidirectional role allowed reverse flow");
             for (int i = 0; i < machine.getTanks(); i++)
                 helper.assertTrue(machine.portFluidTank(Role.ITEM_FLUID_IO, i) != null, "Recipe tank cannot be selected");
             checked++;
@@ -454,11 +452,7 @@ public final class MultiblockPortApiTests {
         return level.getBlockEntity(pos).getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElseThrow(AssertionError::new);
 //?}
     }
-    private static IFluidHandler fluids(ServerLevel level, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);
-*///?} else {
-        return level.getBlockEntity(pos).getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElseThrow(AssertionError::new);
-//?}
+    private static GTFluidHandler fluids(ServerLevel level, BlockPos pos, Direction side) {
+        return BlockCapabilities.fluidHandler(level, pos, side);
     }
 }

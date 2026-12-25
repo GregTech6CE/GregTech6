@@ -1,6 +1,8 @@
 package gregtech.content.cover;
 
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -12,13 +14,6 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Native GT6 drain and air-vent behavior, using original period constants with host-supplied clocks.
  * Drain operations preserve all-or-nothing fills, gravity and source-block rules, bulk GT waters,
@@ -67,8 +62,8 @@ public final class CoverAttachmentBehaviors {
      * @param tickCounter the owner's cover tick counter, advancing once per server tick
      * @return whether the cover moved any fluid, which is the only thing worth reporting
      */
-    public static boolean tickDrain(Level level, BlockPos machinePos, Direction side, IFluidHandler sink,
-                                    long tickCounter) {
+    public static boolean tickDrain(
+            Level level, BlockPos machinePos, Direction side, GTFluidHandler sink, long tickCounter) {
         if (sink == null) return false;
         boolean acted = false;
         // Both branches are evaluated independently: they run on different periods.
@@ -77,13 +72,23 @@ public final class CoverAttachmentBehaviors {
         return acted;
     }
 
-    public static void walkOverDrain(Level level,BlockPos pos,IFluidHandler sink,net.minecraft.world.entity.Entity entity){
-        if (level.isClientSide||sink==null||level.getGameTime()%20!=5)return;
-        String field=null;int amount=1;
-        if (entity instanceof net.minecraft.world.entity.animal.Squid)field="InkSquid";
-        else if (entity instanceof net.minecraft.world.entity.monster.MagmaCube slime){field="Blaze";amount=Math.max(1,slime.getSize());}
-        else if (entity instanceof net.minecraft.world.entity.monster.Slime slime){field="Slime_Green";amount=Math.max(1,slime.getSize());}
-        if (field!=null){var fluid=GTFluids.still(field);if (fluid!=null)sink.fill(new FluidStack(fluid.get(),amount),IFluidHandler.FluidAction.EXECUTE);}
+    public static void walkOverDrain(
+            Level level, BlockPos pos, GTFluidHandler sink, net.minecraft.world.entity.Entity entity) {
+        if (level.isClientSide || sink == null || level.getGameTime() % 20 != 5) return;
+        String field = null;
+        int amount = 1;
+        if (entity instanceof net.minecraft.world.entity.animal.Squid) field = "InkSquid";
+        else if (entity instanceof net.minecraft.world.entity.monster.MagmaCube slime) {
+            field = "Blaze";
+            amount = Math.max(1, slime.getSize());
+        } else if (entity instanceof net.minecraft.world.entity.monster.Slime slime) {
+            field = "Slime_Green";
+            amount = Math.max(1, slime.getSize());
+        }
+        if (field != null) {
+            var fluid = GTFluids.still(field);
+            if (fluid != null) sink.fill(FluidAmount.of(fluid.get(), amount), GTFluidHandler.FluidAction.EXECUTE);
+        }
     }
 
     /**
@@ -96,7 +101,7 @@ public final class CoverAttachmentBehaviors {
      *   <li>Vanilla water and lava keep vanilla's source-block rule and one 1000 mB block.</li>
      * </ul>
      */
-    private static boolean drainFluidBlock(Level level, BlockPos machinePos, Direction side, IFluidHandler sink) {
+    private static boolean drainFluidBlock(Level level, BlockPos machinePos, Direction side, GTFluidHandler sink) {
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
         BlockState state = level.getBlockState(front);
@@ -109,14 +114,16 @@ public final class CoverAttachmentBehaviors {
         if (!gtWorldBlock && !fluidState.isSource()) return false;
         var biome = level.getBiome(front);
         int waterLevel = level.getSeaLevel();
-        boolean infiniteVanilla = fluid == Fluids.WATER && front.getY() >= waterLevel - 15
-                && front.getY() <= waterLevel && biome.is(net.minecraft.tags.BiomeTags.IS_RIVER);
-        if (infiniteVanilla) return sink.fill(new FluidStack(fluid, 16000), IFluidHandler.FluidAction.EXECUTE) > 0;
+        boolean infiniteVanilla = fluid == Fluids.WATER
+                && front.getY() >= waterLevel - 15
+                && front.getY() <= waterLevel
+                && biome.is(net.minecraft.tags.BiomeTags.IS_RIVER);
+        if (infiniteVanilla) return sink.fill(FluidAmount.of(fluid, 16000), GTFluidHandler.FluidAction.EXECUTE) > 0;
         if (!gtWorldBlock) {
             if (!drainsAt(side, fluid)) return false;
-            FluidStack bucket = new FluidStack(fluid, FLUID_BLOCK_AMOUNT);
-            if (sink.fill(bucket, IFluidHandler.FluidAction.SIMULATE) < FLUID_BLOCK_AMOUNT) return false;
-            if (sink.fill(bucket, IFluidHandler.FluidAction.EXECUTE) != FLUID_BLOCK_AMOUNT) return false;
+            FluidAmount bucket = FluidAmount.of(fluid, FLUID_BLOCK_AMOUNT);
+            if (sink.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) < FLUID_BLOCK_AMOUNT) return false;
+            if (sink.fill(bucket, GTFluidHandler.FluidAction.EXECUTE) != FLUID_BLOCK_AMOUNT) return false;
             level.setBlock(front, Blocks.AIR.defaultBlockState(), 3);
             return true;
         }
@@ -125,9 +132,9 @@ public final class CoverAttachmentBehaviors {
         int quanta = Math.max(1, fluidState.getAmount());
         int drained = 0;
         for (int i = 0; i < quanta; i++) {
-            FluidStack quantum = new FluidStack(collected, QUANTUM_AMOUNT);
-            if (sink.fill(quantum, IFluidHandler.FluidAction.SIMULATE) < QUANTUM_AMOUNT) break;
-            if (sink.fill(quantum, IFluidHandler.FluidAction.EXECUTE) != QUANTUM_AMOUNT) break;
+            FluidAmount quantum = FluidAmount.of(collected, QUANTUM_AMOUNT);
+            if (sink.fill(quantum, GTFluidHandler.FluidAction.SIMULATE) < QUANTUM_AMOUNT) break;
+            if (sink.fill(quantum, GTFluidHandler.FluidAction.EXECUTE) != QUANTUM_AMOUNT) break;
             drained++;
         }
         if (drained == 0) return false;
@@ -137,7 +144,8 @@ public final class CoverAttachmentBehaviors {
         } else {
             FlowingFluid flowing = (FlowingFluid) fluid;
             FluidState remaining = left >= FLUID_BLOCK_AMOUNT / QUANTUM_AMOUNT
-                    ? flowing.getSource(false) : flowing.getFlowing(left, false);
+                    ? flowing.getSource(false)
+                    : flowing.getFlowing(left, false);
             level.setBlock(front, remaining.createLegacyBlock(), 3);
         }
         return true;
@@ -147,7 +155,8 @@ public final class CoverAttachmentBehaviors {
     private static boolean drainsAtGtFluid(Direction side, Fluid fluid) {
         if (side.getAxis().isHorizontal()) return true;
         return gregtech.engine.fluid.FluidHazards.isLighterThanAir(fluid)
-                ? side == Direction.DOWN : side == Direction.UP;
+                ? side == Direction.DOWN
+                : side == Direction.UP;
     }
 
     /**
@@ -158,7 +167,9 @@ public final class CoverAttachmentBehaviors {
     private static boolean drainsAt(Direction side, Fluid fluid) {
         if (side.getAxis().isHorizontal()) return true;
         if (isGas(fluid)) return true;
-        return gregtech.engine.fluid.FluidHazards.isLighterThanAir(fluid) ? side == Direction.DOWN : side == Direction.UP;
+        return gregtech.engine.fluid.FluidHazards.isLighterThanAir(fluid)
+                ? side == Direction.DOWN
+                : side == Direction.UP;
     }
 
     /**
@@ -168,8 +179,8 @@ public final class CoverAttachmentBehaviors {
      * <p>{@code FL.fill_} ignores whether the machine had room ({@code CoverDrain}), so this
      * returns the ordinary "did anything go in" answer rather than pretending to be strict.</p>
      */
-    private static boolean collectRain(Level level, BlockPos machinePos, Direction side, IFluidHandler sink) {
-        if (side == Direction.DOWN) return false;                       // SIDES_TOP_HORIZONTAL
+    private static boolean collectRain(Level level, BlockPos machinePos, Direction side, GTFluidHandler sink) {
+        if (side == Direction.DOWN) return false; // SIDES_TOP_HORIZONTAL
         if (!level.isRaining()) return false;
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
@@ -178,8 +189,8 @@ public final class CoverAttachmentBehaviors {
         var climate = level.getBiome(front).value().getModifiedClimateSettings();
         long amount = rainAmount(climate.downfall(), climate.temperature(), level.isThundering());
         if (amount <= 0) return false;
-        FluidStack rain = new FluidStack(Fluids.WATER, (int) Math.min(Integer.MAX_VALUE, amount));
-        return sink.fill(rain, IFluidHandler.FluidAction.EXECUTE) > 0;
+        FluidAmount rain = FluidAmount.of(Fluids.WATER, (int) Math.min(Integer.MAX_VALUE, amount));
+        return sink.fill(rain, GTFluidHandler.FluidAction.EXECUTE) > 0;
     }
 
     /** Current rain obstruction/support adapter; original BlockMetaType handling is not included. */
@@ -188,21 +199,26 @@ public final class CoverAttachmentBehaviors {
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
         BlockState state = level.getBlockState(front);
-        if (!state.getFluidState().isEmpty() || state.getBlock() instanceof LiquidBlock
+        if (!state.getFluidState().isEmpty()
+                || state.getBlock() instanceof LiquidBlock
                 || state.isFaceSturdy(level, front, side.getOpposite())
                 || state.isFaceSturdy(level, front, Direction.UP)) return false;
         if (state.getBlock() instanceof net.minecraft.world.level.block.SlabBlock
                 || state.getBlock() instanceof net.minecraft.world.level.block.StairBlock)
             return rainReaches(level, front.above());
-        return rainReaches(level, front) && (side == Direction.UP
-                || level.getBlockState(front.below()).isFaceSturdy(level, front.below(), Direction.UP));
+        return rainReaches(level, front)
+                && (side == Direction.UP
+                        || level.getBlockState(front.below()).isFaceSturdy(level, front.below(), Direction.UP));
     }
 
     // TileEntityBase01Root.getRain uses precipitation height, not skylight brightness.
     private static boolean rainReaches(Level level, BlockPos pos) {
         return level.dimensionType().hasSkyLight()
-                && level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
-                        pos.getX(), pos.getZ()) <= pos.getY();
+                && level.getHeight(
+                                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                                pos.getX(),
+                                pos.getZ())
+                        <= pos.getY();
     }
 
     /**
@@ -263,27 +279,35 @@ public final class CoverAttachmentBehaviors {
      * @param tickCounter the owner's cover tick counter, advancing once per server tick
      * @return whether any air went in, i.e. whether a partial 256000 mB fill was accepted
      */
-    public static boolean tickVent(Level level, BlockPos machinePos, Direction side, IFluidHandler sink,
-                                   long tickCounter) {
+    public static boolean tickVent(
+            Level level, BlockPos machinePos, Direction side, GTFluidHandler sink, long tickCounter) {
         if (sink == null) return false;
         if (tickCounter % VENT_CYCLE != ventPhase(side)) return false;
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
         if (!collectableAir(level, front)) return false;
-        String field=ventAirField(level.dimension());
-        if (!Level.OVERWORLD.equals(level.dimension())&&!Level.NETHER.equals(level.dimension())&&!Level.END.equals(level.dimension())){
-            var biome=level.getBiome(front);
-            if (biome.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce","no_collectable_air")))
-                    ||biome.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c","is_void"))))return false;
-            if (biome.is(net.minecraft.tags.BiomeTags.IS_END))field="Air_End";
-            else if (biome.is(net.minecraft.tags.BiomeTags.IS_NETHER))field="Air_Nether";
+        String field = ventAirField(level.dimension());
+        if (!Level.OVERWORLD.equals(level.dimension())
+                && !Level.NETHER.equals(level.dimension())
+                && !Level.END.equals(level.dimension())) {
+            var biome = level.getBiome(front);
+            if (biome.is(net.minecraft.tags.TagKey.create(
+                            net.minecraft.core.registries.Registries.BIOME,
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                    "gt6ce", "no_collectable_air")))
+                    || biome.is(net.minecraft.tags.TagKey.create(
+                            net.minecraft.core.registries.Registries.BIOME,
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "is_void"))))
+                return false;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_END)) field = "Air_End";
+            else if (biome.is(net.minecraft.tags.BiomeTags.IS_NETHER)) field = "Air_Nether";
         }
         var air = GTFluids.still(field);
         if (air == null) return false;
         // FL.fill_ semantics: fill what fits, drop the rest. No second call and no all-or-nothing
         // simulate, exactly like CoverVent.
-        FluidStack stack = new FluidStack(air.get(), VENT_AIR_AMOUNT);
-        return sink.fill(stack, IFluidHandler.FluidAction.EXECUTE) > 0;
+        FluidAmount stack = FluidAmount.of(air.get(), VENT_AIR_AMOUNT);
+        return sink.fill(stack, GTFluidHandler.FluidAction.EXECUTE) > 0;
     }
 
     /**

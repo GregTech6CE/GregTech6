@@ -1,43 +1,38 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.engine.fluid.FluidPort;
-import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.content.registry.*;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidPort;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.GTFluidTank;
+import gregtech.engine.multiblock.MultiblockLayout;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
-//?}
-
-import javax.annotation.Nullable;
 
 /** GT6 17211–17214: a steam batch drives two consecutive RU pulses; 170 L condense to 1 L. */
-public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity implements IFluidHandler {
+public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity implements GTFluidHandler {
     private long pending;
     private int steamCounter;
-    private final FluidTank steam = new FluidTank(grade().inputMaximum() * 4, LargeTurbineControllerBlockEntity::isSteam) {
+    private final GTFluidTank steam =
+            new GTFluidTank(grade().inputMaximum() * 4, LargeTurbineControllerBlockEntity::isSteam) {
+
+                @Override
+                protected void onContentsChanged() {
+                    setChanged();
+                }
+            };
+    private final GTFluidTank water = new GTFluidTank(grade().inputMaximum() * 4) {
 
         @Override
         protected void onContentsChanged() {
             setChanged();
         }
     };
-    private final FluidTank water = new FluidTank(grade().inputMaximum() * 4) {
+    private final GTFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
 
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-        }
-    };
-    private final IFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
     public LargeTurbineControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LARGE_TURBINE.get(), pos, state);
     }
@@ -49,12 +44,13 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         if (front() != before) invalidateBlockCapabilities();
     }
 
-    private static boolean isSteam(FluidStack stack) {
+    private static boolean isSteam(FluidAmount stack) {
         var fluid = GTFluids.still("Steam");
-        return !stack.isEmpty() && fluid != null && GTFluids.isPresent(fluid) && stack.getFluid() == fluid.get();
+        return !stack.isEmpty() && fluid != null && GTFluids.isPresent(fluid) && stack.fluid() == fluid.get();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, LargeTurbineControllerBlockEntity machine) {
+    public static void serverTick(
+            Level level, BlockPos pos, BlockState state, LargeTurbineControllerBlockEntity machine) {
         machine.tick();
     }
 
@@ -69,17 +65,18 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
             energy += pending;
             pending = 0;
             setChanged();
-        }
-        else if (!stopped && steam.getFluidAmount() >= grade().input()) {
+        } else if (!stopped && steam.getFluidAmount() >= grade().input()) {
             int amount = steam.getFluidAmount();
             steam.drain(amount, FluidAction.EXECUTE);
             energy += amount / 2;
             pending = amount / 2;
-            int condensed = (steamCounter + amount) / gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO;
-            steamCounter = (steamCounter + amount) % gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO;
+            int condensed = (steamCounter + amount)
+                    / gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO;
+            steamCounter = (steamCounter + amount)
+                    % gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO;
             var distilled = GTFluids.still("DistW");
-            if (condensed > 0 && distilled != null && GTFluids.isPresent(distilled)) water.fill(new FluidStack(distilled.get(), condensed),
-                    FluidAction.EXECUTE);
+            if (condensed > 0 && distilled != null && GTFluids.isPresent(distilled))
+                water.fill(FluidAmount.of(distilled.get(), condensed), FluidAction.EXECUTE);
             // As in GT6 the distilled-water tank voids excess; a full output never blocks the shaft.
             setChanged();
         }
@@ -91,11 +88,11 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     /** GT6 plunger empties the input tank first, then the condensed water tank. */
     public int purgeFluid() {
         var tank = steam.isEmpty() ? water : steam;
-        return tank.drain(tank.getFluidAmount(), FluidAction.EXECUTE).getAmount();
+        return tank.drain(tank.getFluidAmount(), FluidAction.EXECUTE).amountInt();
     }
 
     @Override
-    public IFluidHandler portFluids(MultiblockLayout.Role role) {
+    public GTFluidHandler portFluids(MultiblockLayout.Role role) {
         return switch (role) {
             case FLUID_INPUT -> input;
             case FLUID_OUTPUT -> output;
@@ -105,9 +102,10 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     }
 
     @Override
-    public IFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
+    public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
         if (role == null || tank < 0 || tank >= getTanks()) return null;
-        return new gregtech.engine.fluid.FluidPort(tank == 0 ? steam : water,
+        return new gregtech.engine.fluid.FluidPort(
+                tank == 0 ? steam : water,
                 tank == 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
                 tank > 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
     }
@@ -118,8 +116,8 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     }
 
     @Override
-    public FluidStack getFluidInTank(int tank) {
-        return tank == 0 ? steam.getFluid().copy() : tank == 1 ? water.getFluid().copy() : FluidStack.EMPTY;
+    public FluidAmount getFluidInTank(int tank) {
+        return tank == 0 ? steam.getFluid() : tank == 1 ? water.getFluid() : FluidAmount.EMPTY;
     }
 
     @Override
@@ -128,28 +126,29 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     }
 
     @Override
-    public boolean isFluidValid(int tank, FluidStack stack) {
+    public boolean isFluidValid(int tank, FluidAmount stack) {
         return tank == 0 && !stopped && !overloaded && isSteam(stack);
     }
 
     @Override
-    public int fill(FluidStack stack, FluidAction action) {
+    public int fill(FluidAmount stack, FluidAction action) {
         int filled = isFluidValid(0, stack) ? steam.fill(stack, action) : 0;
         if (action.execute() && level != null) conversionMeter.input(level.getGameTime(), filled);
         return filled;
     }
 
     @Override
-    public FluidStack drain(FluidStack stack, FluidAction action) {
+    public FluidAmount drain(FluidAmount stack, FluidAction action) {
         return water.drain(stack, action);
     }
 
     @Override
-    public FluidStack drain(int amount, FluidAction action) {
+    public FluidAmount drain(int amount, FluidAction action) {
         return water.drain(amount, action);
     }
+
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return side == null || side == front() ? this : null;
     }
 
@@ -166,10 +165,11 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         pending = Math.max(0, Math.min(grade().inputMaximum(), tag.getLong("gt.pending")));
-        steamCounter = Math.floorMod(tag.getInt("gt.steam_counter"),
+        steamCounter = Math.floorMod(
+                tag.getInt("gt.steam_counter"),
                 gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO);
         gregtech.engine.stack.NbtCompat.readTank(steam, tag.getCompound("gt.steam"), lookup);
-        if (!steam.isEmpty() && !isSteam(steam.getFluid())) steam.setFluid(FluidStack.EMPTY);
+        if (!steam.isEmpty() && !isSteam(steam.getFluid())) steam.setFluid(FluidAmount.EMPTY);
         gregtech.engine.stack.NbtCompat.readTank(water, tag.getCompound("gt.water"), lookup);
     }
 }

@@ -1,18 +1,12 @@
 package gregtech.engine.fluid;
 
 import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.engine.stack.StackCompat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Filled-first original interaction priority, with survival-equivalent creative container exchange. */
 public final class FluidContainerInteraction {
@@ -22,7 +16,7 @@ public final class FluidContainerInteraction {
     public static boolean isFluidContainer(ItemStack stack) {
         return !stack.isEmpty()
                 && (stack.getItem() instanceof FluidDisplayItemLike
-                        || FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent());
+                        || StackCompat.gtFluidHandler(stack.copyWithCount(1)) != null);
     }
 
     /** Client-safe container check; does not rely on unsynced client tank contents. */
@@ -41,18 +35,18 @@ public final class FluidContainerInteraction {
      * target refuses the transfer, preventing portable tanks from placing as blocks and
      * vanilla buckets from spilling into the world.
      */
-    public static InteractionResult interact(Player player, InteractionHand hand, IFluidHandler tank) {
+    public static InteractionResult interact(Player player, InteractionHand hand, GTFluidHandler tank) {
         if (!canInteract(player, hand)) return InteractionResult.PASS;
         use(player, hand, tank);
         return InteractionResult.CONSUME;
     }
 
-    public static boolean use(Player player, InteractionHand hand, IFluidHandler tank) {
+    public static boolean use(Player player, InteractionHand hand, GTFluidHandler tank) {
         var held = player.getItemInHand(hand);
         if (held.isEmpty()) return false;
         boolean display = held.getItem() instanceof FluidDisplayItemLike;
         // Probe one item: stacked containers are processed one at a time.
-        var item = FluidUtil.getFluidHandler(held.copyWithCount(1)).orElse(null);
+        var item = StackCompat.gtFluidHandler(held.copyWithCount(1));
         if (item == null) return false;
         boolean filled = false;
         for (int i = 0; i < item.getTanks(); i++) {
@@ -66,15 +60,15 @@ public final class FluidContainerInteraction {
         // only ever pours out; filling it would silently replace the fluid it stands for.
         boolean emptying = filled || display;
         var result = emptying
-                ? FluidUtil.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true)
-                : FluidUtil.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
-        if (!result.isSuccess() && emptying && !display) {
+                ? FluidCompat.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true)
+                : FluidCompat.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
+        if (!result.success() && emptying && !display) {
             // Partially filled containers against output-only endpoints or full tanks fall back to filling.
             emptying = false;
-            result = FluidUtil.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
+            result = FluidCompat.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
         }
-        if (!result.isSuccess()) return false;
-        applyResult(player, hand, held, result.getResult(), emptying);
+        if (!result.success()) return false;
+        applyResult(player, hand, held, result.result(), emptying);
         return true;
     }
 
@@ -82,12 +76,12 @@ public final class FluidContainerInteraction {
      * One-way pour from a held fluid container into {@code tank}, keeping stacked {@code copyWithCount(1)}
      * semantics without exposing reverse draining.
      */
-    public static boolean pour(Player player, InteractionHand hand, IFluidHandler tank) {
+    public static boolean pour(Player player, InteractionHand hand, GTFluidHandler tank) {
         var held = player.getItemInHand(hand);
         if (held.isEmpty()) return false;
-        var result = FluidUtil.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true);
-        if (!result.isSuccess()) return false;
-        applyResult(player, hand, held, result.getResult(), true);
+        var result = FluidCompat.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true);
+        if (!result.success()) return false;
+        applyResult(player, hand, held, result.result(), true);
         return true;
     }
 

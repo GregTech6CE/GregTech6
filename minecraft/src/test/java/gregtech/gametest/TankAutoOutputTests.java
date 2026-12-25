@@ -1,7 +1,7 @@
 package gregtech.gametest;
 
-import static gregtech.engine.fluid.FluidCompat.EXECUTE;
-import static gregtech.engine.fluid.FluidCompat.SIMULATE;
+import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
+import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 
 import gregtech.content.block.machine.TankBlock;
 import gregtech.content.blockentity.machine.TankBlockEntity;
@@ -9,6 +9,9 @@ import gregtech.content.cover.CoverStackData;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTanks;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,14 +23,9 @@ import net.minecraft.world.item.ItemStack;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -55,11 +53,11 @@ public final class TankAutoOutputTests {
         receiver.toggleAutoOutput();
 
         var level = helper.getLevel();
-        var probe = GTFluids.stack(gas, 50);
+        var probe = GTFluids.amount(gas, 50);
         for (var side : new Direction[] {Direction.UP, Direction.DOWN}) {
             var port = capability(level, source, side);
             helper.assertTrue(port != null && port.fill(probe, SIMULATE) == 50
-                            && port.drain(50, SIMULATE).getAmount() == 50,
+                            && port.drain(50, SIMULATE).amount() == 50,
                     "the filled gas drum exposes fill and drain on " + side);
         }
 
@@ -161,12 +159,12 @@ public final class TankAutoOutputTests {
     }
 
     private static void fill(GameTestHelper helper, TankBlockEntity drum, String name, int amount) {
-        FluidStack fluid = GTFluids.stack(name, amount);
-        helper.assertTrue(fluid != null && drum.fill(fluid, EXECUTE) == amount, "drum accepts " + name);
+        FluidAmount fluid = GTFluids.amount(name, amount);
+        helper.assertTrue(!fluid.isEmpty() && drum.fill(fluid, EXECUTE) == amount, "drum accepts " + name);
     }
 
     private static int amount(TankBlockEntity drum) {
-        return drum.getFluidInTank(0).getAmount();
+        return drum.getFluidInTank(0).amountInt();
     }
 
     private static void tick(TankBlockEntity drum) {
@@ -176,11 +174,7 @@ public final class TankAutoOutputTests {
         block.getTicker(level, state, GTBlockEntities.TANK.get()).tick(level, drum.getBlockPos(), state, drum);
     }
 
-    private static IFluidHandler capability(ServerLevel level, TankBlockEntity drum, Direction side) {
-//? if >=1.21.1 {
-        /*return level.getCapability(Capabilities.FluidHandler.BLOCK, drum.getBlockPos(), side);
-*///?} else {
-        return drum.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+    private static GTFluidHandler capability(ServerLevel level, TankBlockEntity drum, Direction side) {
+        return BlockCapabilities.fluidHandler(drum, side);
     }
 }

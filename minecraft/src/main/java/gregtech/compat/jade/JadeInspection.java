@@ -108,6 +108,11 @@ final class JadeInspection {
         rendersFluids = true;
     }
 
+    void fluid(String role, int slot, gregtech.engine.fluid.FluidAmount fluid, long amount, long capacity) {
+        if (fluid == null || fluid.isEmpty()) return;
+        fluid(role, slot, gregtech.engine.fluid.FluidCompat.toNative(fluid), amount, capacity);
+    }
+
     private static void group(CompoundTag row, String kind, String role) {
         if (row == null) return;
         row.putString("kind", kind);
@@ -121,6 +126,14 @@ final class JadeInspection {
         for (int i = 0; i < Math.min(16, tanks.getTanks()); i++) {
             var fluid = tanks.getFluidInTank(i);
             fluid(role, i, fluid, fluid.getAmount(), tanks.getTankCapacity(i));
+        }
+    }
+
+    void tanks(String role, gregtech.engine.fluid.GTFluidHandler tanks) {
+        if (tanks == null) return;
+        for (int i = 0; i < Math.min(16, tanks.getTanks()); i++) {
+            var fluid = tanks.getFluidInTank(i);
+            fluid(role, i, fluid, fluid.amount(), tanks.getTankCapacityLong(i));
         }
     }
 

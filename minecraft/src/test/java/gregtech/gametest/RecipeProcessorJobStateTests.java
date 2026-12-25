@@ -19,11 +19,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -42,8 +40,8 @@ public final class RecipeProcessorJobStateTests {
         var map = map("gt6ce_test_processor_fluid_delta", 0, 0, 2, 0);
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            inventory.tanksInput()[1].setFluid(new FluidStack(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
+            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
+            inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
@@ -55,7 +53,7 @@ public final class RecipeProcessorJobStateTests {
             helper.assertTrue(inventory.tanksInput()[0].getAmount() == LONG_TANK_AMOUNT - 1000,
                     "Consumed 1000 mB but the tank holds " + inventory.tanksInput()[0].getAmount() + " mB");
             helper.assertTrue(inventory.tanksInput()[1].getAmount() == LONG_TANK_AMOUNT
-                            && inventory.tanksInput()[1].getFluid().getFluid() == Fluids.LAVA,
+                            && inventory.tanksInput()[1].getFluid().fluid() == Fluids.LAVA,
                     "A tank the recipe did not use was rewritten");
         } finally {
             RecipeMap.unregister(map);
@@ -68,8 +66,8 @@ public final class RecipeProcessorJobStateTests {
         var map = map("gt6ce_test_processor_fluid_split", 0, 0, 2, 0);
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), 600);
-            inventory.tanksInput()[1].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
+            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), 600);
+            inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
@@ -92,8 +90,8 @@ public final class RecipeProcessorJobStateTests {
         var map = map("gt6ce_test_processor_output_fluid", 0, 0, 0, 2);
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksOutput()[0].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            inventory.tanksOutput()[1].setFluid(new FluidStack(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
+            inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
+            inventory.tanksOutput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
@@ -116,7 +114,7 @@ public final class RecipeProcessorJobStateTests {
         var map = map("gt6ce_test_processor_fluid_catalyst", 0, 0, 1, 0);
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), LONG_TANK_AMOUNT);
+            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             var harness = new Harness(map, inventory, helper);
             var processor = new RecipeProcessor(harness, harness, harness);
             var catalyst = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
@@ -126,7 +124,7 @@ public final class RecipeProcessorJobStateTests {
             helper.assertTrue(inventory.tanksInput()[0].getAmount() == LONG_TANK_AMOUNT,
                     "A catalyst fluid was consumed");
 
-            inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 1), 500);
+            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), 500);
             processor.invalidate();
             var costly = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);

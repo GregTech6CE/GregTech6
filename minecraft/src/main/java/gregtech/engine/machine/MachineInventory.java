@@ -1,24 +1,17 @@
 package gregtech.engine.machine;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.recipe.RecipeMap;
-import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
 
 /** Items, input tanks and output tanks of a basic machine, including the block-facing fluid contract. */
-public final class MachineInventory implements IFluidHandler {
+public final class MachineInventory implements GTFluidHandler {
     private final RecipeMap recipeMap;
     private final MachineItemHandler items;
     private final MachineItemHandler potionInput;
@@ -41,8 +34,8 @@ public final class MachineInventory implements IFluidHandler {
         // largest recipe amount by parallel × 2.
         for (int i = 0; i < tanksInput.length; i++) {
             tanksInput[i] = new FluidTankGT(MachineFluidRules.INPUT_BASE_CAPACITY)
-                    .setAdjustableCapacity(recipeMap::minTankSize,
-                            MachineFluidRules.inputCapacityMultiplier(parallelLimit))
+                    .setAdjustableCapacity(
+                            recipeMap::minTankSize, MachineFluidRules.inputCapacityMultiplier(parallelLimit))
                     .setOnChanged(onChanged);
         }
         // GT6's MultiTileEntityBasicMachine output tanks are unbounded (new FluidTankGT()); a finite
@@ -61,12 +54,29 @@ public final class MachineInventory implements IFluidHandler {
         for (var tank : tanksOutput) tank.setCapacityPreservingContents(Long.MAX_VALUE);
     }
 
-    public MachineItemHandler items() { return items; }
-    public MachineItemHandler potionInput() { return potionInput; }
-    public FluidTankGT[] tanksInput() { return tanksInput; }
-    public FluidTankGT[] tanksOutput() { return tanksOutput; }
-    public int inputCount() { return inputCount; }
-    public int potionCount() { return potionCount; }
+    public MachineItemHandler items() {
+        return items;
+    }
+
+    public MachineItemHandler potionInput() {
+        return potionInput;
+    }
+
+    public FluidTankGT[] tanksInput() {
+        return tanksInput;
+    }
+
+    public FluidTankGT[] tanksOutput() {
+        return tanksOutput;
+    }
+
+    public int inputCount() {
+        return inputCount;
+    }
+
+    public int potionCount() {
+        return potionCount;
+    }
 
     /** Ordinary input slots followed by the dedicated potion slots, in matching order. */
     public List<ItemStack> matchingInputItems() {
@@ -92,7 +102,8 @@ public final class MachineInventory implements IFluidHandler {
         if (potionInput != null && potionInput.getStackInSlot(0).isEmpty()) return true;
         for (int i = 0; i < items.inputCount(); i++) {
             var stack = items.getStackInSlot(i);
-            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), items.getSlotLimit(i))) return true;
+            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), items.getSlotLimit(i)))
+                return true;
         }
         return false;
     }
@@ -119,33 +130,35 @@ public final class MachineInventory implements IFluidHandler {
         return result;
     }
 
-    public List<FluidStack> inputFluids() {
-        var result = new ArrayList<FluidStack>(tanksInput.length);
+    public List<FluidAmount> inputFluids() {
+        var result = new ArrayList<FluidAmount>(tanksInput.length);
         for (var tank : tanksInput) result.add(tank.getFluidInTank(0));
         return result;
     }
 
-    public List<FluidStack> outputTankFluids() {
-        var result = new ArrayList<FluidStack>(tanksOutput.length);
+    public List<FluidAmount> outputTankFluids() {
+        var result = new ArrayList<FluidAmount>(tanksOutput.length);
         for (var tank : tanksOutput) result.add(tank.getFluidInTank(0));
         return result;
     }
 
-    public static Iterable<FluidStack> contents(FluidTankGT[] tanks) {
+    public static Iterable<FluidAmount> contents(FluidTankGT[] tanks) {
         if (tanks == null) return Collections.emptyList();
-        FluidStack[] list = new FluidStack[tanks.length];
+        FluidAmount[] list = new FluidAmount[tanks.length];
         for (int i = 0; i < tanks.length; i++) list[i] = tanks[i].getFluid();
         return Arrays.asList(list);
     }
 
     @Override
-    public int getTanks() { return tanksInput.length + tanksOutput.length; }
+    public int getTanks() {
+        return tanksInput.length + tanksOutput.length;
+    }
 
     @Override
-    public @NotNull FluidStack getFluidInTank(int tank) {
+    public FluidAmount getFluidInTank(int tank) {
         if (tank < tanksInput.length) return tanksInput[tank].getFluid();
         int outIdx = tank - tanksInput.length;
-        return outIdx < tanksOutput.length ? tanksOutput[outIdx].getFluid() : FluidStack.EMPTY;
+        return outIdx < tanksOutput.length ? tanksOutput[outIdx].getFluid() : FluidAmount.EMPTY;
     }
 
     @Override
@@ -156,7 +169,14 @@ public final class MachineInventory implements IFluidHandler {
     }
 
     @Override
-    public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+    public long getTankCapacityLong(int tank) {
+        if (tank < tanksInput.length) return tanksInput[tank].capacity();
+        int outIdx = tank - tanksInput.length;
+        return outIdx < tanksOutput.length ? tanksOutput[outIdx].capacity() : 0L;
+    }
+
+    @Override
+    public boolean isFluidValid(int tank, FluidAmount stack) {
         if (tank < 0 || tank >= tanksInput.length) return false;
         if (tanksInput[tank].contains(stack)) return true;
         return tanksInput[tank].isEmpty() && recipeAcceptsFluid(stack);
@@ -167,7 +187,7 @@ public final class MachineInventory implements IFluidHandler {
      * fluid keeps receiving it, a new fluid needs an unclaimed recipe input and an empty tank.
      * Returning the full tank as-is keeps a surplus input from spilling into the other slots.
      */
-    private FluidTankGT inputTankFor(FluidStack resource) {
+    private FluidTankGT inputTankFor(FluidAmount resource) {
         if (resource == null || resource.isEmpty()) return null;
         for (var tank : tanksInput) if (tank.contains(resource)) return tank;
         if (!recipeAcceptsFluid(resource)) return null;
@@ -175,69 +195,69 @@ public final class MachineInventory implements IFluidHandler {
         return null;
     }
 
-    private boolean recipeAcceptsFluid(FluidStack resource) {
-        return recipeMap != null && recipeMap.containsInput(gregtech.engine.fluid.FluidCompat.fromNative(resource));
+    private boolean recipeAcceptsFluid(FluidAmount resource) {
+        return recipeMap != null && recipeMap.containsInput(resource);
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
+    public int fill(FluidAmount resource, FluidAction action) {
         FluidTankGT target = inputTankFor(resource);
         return target == null ? 0 : target.fill(resource, action);
     }
 
     @Override
-    public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+    public FluidAmount drain(FluidAmount resource, FluidAction action) {
         for (int i = 0; i < tanksOutput.length; i++) {
-            FluidStack drained = tanksOutput[i].drain(resource, action);
+            FluidAmount drained = tanksOutput[i].drain(resource, action);
             if (!drained.isEmpty()) return drained;
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     @Override
-    public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+    public FluidAmount drain(int maxDrain, FluidAction action) {
         for (int i = 0; i < tanksOutput.length; i++) {
-            FluidStack drained = tanksOutput[i].drain(maxDrain, action);
+            FluidAmount drained = tanksOutput[i].drain(maxDrain, action);
             if (!drained.isEmpty()) return drained;
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     /**
      * Attachment access drains outputs before inputs, as Original's tap and nozzle do.
      * Kept apart from {@link #drain}: pipes must never pull a recipe input through the capability.
      */
-    public FluidStack toolDrain(FluidStack resource, FluidAction action) {
+    public FluidAmount toolDrain(FluidAmount resource, FluidAction action) {
         for (var tank : tanksOutput) {
-            FluidStack drained = tank.drain(resource, action);
+            FluidAmount drained = tank.drain(resource, action);
             if (!drained.isEmpty()) return drained;
         }
         for (var tank : tanksInput) {
-            FluidStack drained = tank.drain(resource, action);
+            FluidAmount drained = tank.drain(resource, action);
             if (!drained.isEmpty()) return drained;
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
-    public FluidStack toolDrain(int maxDrain, FluidAction action) {
+    public FluidAmount toolDrain(int maxDrain, FluidAction action) {
         for (var tank : tanksOutput) {
-            FluidStack drained = tank.drain(maxDrain, action);
+            FluidAmount drained = tank.drain(maxDrain, action);
             if (!drained.isEmpty()) return drained;
         }
         for (var tank : tanksInput) {
-            FluidStack drained = tank.drain(maxDrain, action);
+            FluidAmount drained = tank.drain(maxDrain, action);
             if (!drained.isEmpty()) return drained;
         }
-        return FluidStack.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     /** Input-only view for cap nozzles and funnels; attachments bypass the facing capability. */
-    public IFluidHandler toolFillHandler() {
+    public GTFluidHandler toolFillHandler() {
         return toolFillView;
     }
 
     /** Drain-only view ordered output first, then input; the attachment filters gas and liquid. */
-    public IFluidHandler toolDrainHandler() {
+    public GTFluidHandler toolDrainHandler() {
         return toolDrainView;
     }
 
@@ -248,73 +268,106 @@ public final class MachineInventory implements IFluidHandler {
         return input < tanksInput.length ? tanksInput[input] : null;
     }
 
-    private final IFluidHandler toolFillView = new IFluidHandler() {
-        public int getTanks() { return tanksInput.length; }
-
-        public @NotNull FluidStack getFluidInTank(int tank) {
-            return tank >= 0 && tank < tanksInput.length ? tanksInput[tank].getFluid() : FluidStack.EMPTY;
+    private final GTFluidHandler toolFillView = new GTFluidHandler() {
+        @Override
+        public int getTanks() {
+            return tanksInput.length;
         }
 
+        @Override
+        public FluidAmount getFluidInTank(int tank) {
+            return tank >= 0 && tank < tanksInput.length ? tanksInput[tank].getFluid() : FluidAmount.EMPTY;
+        }
+
+        @Override
         public int getTankCapacity(int tank) {
             return tank >= 0 && tank < tanksInput.length ? tanksInput[tank].getCapacity() : 0;
         }
 
-        public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+        @Override
+        public long getTankCapacityLong(int tank) {
+            return tank >= 0 && tank < tanksInput.length ? tanksInput[tank].capacity() : 0L;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidAmount stack) {
             return MachineInventory.this.isFluidValid(tank, stack);
         }
 
-        public int fill(FluidStack resource, FluidAction action) {
+        @Override
+        public int fill(FluidAmount resource, FluidAction action) {
             return MachineInventory.this.fill(resource, action);
         }
 
-        public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
+        @Override
+        public FluidAmount drain(FluidAmount resource, FluidAction action) {
+            return FluidAmount.EMPTY;
         }
 
-        public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
+        @Override
+        public FluidAmount drain(int maxDrain, FluidAction action) {
+            return FluidAmount.EMPTY;
         }
     };
 
-    private final IFluidHandler toolDrainView = new IFluidHandler() {
-        public int getTanks() { return tanksOutput.length + tanksInput.length; }
-
-        public @NotNull FluidStack getFluidInTank(int tank) {
-            FluidTankGT found = toolTank(tank);
-            return found == null ? FluidStack.EMPTY : found.getFluid();
+    private final GTFluidHandler toolDrainView = new GTFluidHandler() {
+        @Override
+        public int getTanks() {
+            return tanksOutput.length + tanksInput.length;
         }
 
+        @Override
+        public FluidAmount getFluidInTank(int tank) {
+            FluidTankGT found = toolTank(tank);
+            return found == null ? FluidAmount.EMPTY : found.getFluid();
+        }
+
+        @Override
         public int getTankCapacity(int tank) {
             FluidTankGT found = toolTank(tank);
             return found == null ? 0 : found.getCapacity();
         }
 
-        public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+        @Override
+        public long getTankCapacityLong(int tank) {
+            FluidTankGT found = toolTank(tank);
+            return found == null ? 0L : found.capacity();
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidAmount stack) {
             return false;
         }
 
-        public int fill(FluidStack resource, FluidAction action) {
+        @Override
+        public int fill(FluidAmount resource, FluidAction action) {
             return 0;
         }
 
-        public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+        @Override
+        public FluidAmount drain(FluidAmount resource, FluidAction action) {
             return toolDrain(resource, action);
         }
 
-        public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+        @Override
+        public FluidAmount drain(int maxDrain, FluidAction action) {
             return toolDrain(maxDrain, action);
         }
     };
 
     /** One-slot input that only accepts vanilla potion items. */
     private static final class PotionInput extends MachineItemHandler {
-        PotionInput(Runnable onChanged) { super(1, 1, onChanged); }
+        PotionInput(Runnable onChanged) {
+            super(1, 1, onChanged);
+        }
 
-        @Override public boolean isItemValid(int slot, ItemStack stack) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
             return slot == 0 && stack.getItem() instanceof net.minecraft.world.item.PotionItem;
         }
 
-        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return isItemValid(slot, stack) ? super.insertItem(slot, stack, simulate) : stack;
         }
     }

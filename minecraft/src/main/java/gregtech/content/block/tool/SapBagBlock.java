@@ -1,7 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.blockentity.SapBagBlockEntity;
-import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.GTFluidHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -72,7 +72,7 @@ public class SapBagBlock extends ShapedToolBlock implements EntityBlock {
         var filled = gregtech.engine.fluid.HandContainerTransfer.prepare(
                 player.getItemInHand(hand), bag.tank().getFluid(), false);
         if (filled == null) return InteractionResult.PASS;
-        bag.drain(filled.amount(), FluidCompat.EXECUTE);
+        bag.drain(filled.amount(), GTFluidHandler.FluidAction.EXECUTE);
         gregtech.engine.fluid.HandContainerTransfer.replaceOne(player, hand, filled.container());
         return InteractionResult.CONSUME;
     }

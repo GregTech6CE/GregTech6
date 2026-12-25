@@ -4,6 +4,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ForgeCoverCapabilityCache;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.fluid.FluidAdapters;
 import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,7 +42,8 @@ public abstract class ComponentCoverCapabilitiesMixin {
                     ForgeCapabilities.FLUID_HANDLER,
                     side,
                     result.cast(),
-                    raw -> ComponentCoverAccess.fluids(host, side, raw)));
+                    raw -> FluidAdapters.toNative(
+                            ComponentCoverAccess.fluids(host, side, FluidAdapters.fromNative(raw)))));
         }
     }
 }

@@ -74,7 +74,8 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         data.putInt("more", Math.max(0, machine.inspectionPendingItemCount() - pending.size()));
         var pendingFluids = new ListTag();
         for (var fluid : machine.inspectionPendingFluids())
-            pendingFluids.add(saveFluid(fluid, fluid.getAmount(), fluid.getAmount(), accessor));
+            pendingFluids.add(saveFluid(
+                    gregtech.engine.fluid.FluidCompat.toNative(fluid), fluid.amount(), fluid.amount(), accessor));
         data.put("pendingFluids", pendingFluids);
         data.put("inputItems", items(machine.itemView(), 0, machine.visibleInputSlots(), accessor));
         data.put("outputItems", items(machine.itemView(), machine.visibleInputSlots(), machine.outputSlots(), accessor));
@@ -107,7 +108,8 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         var tanks = input ? machine.getTanksInput() : machine.getTanksOutput();
         if (tanks != null) for (int i = 0; i < tanks.length; i++) {
             var tank = tanks[i];
-            if (!tank.isEmpty()) result.add(saveFluid(tank.getFluid(), tank.getAmount(),
+            if (!tank.isEmpty()) result.add(saveFluid(
+                    gregtech.engine.fluid.FluidCompat.toNative(tank.getFluid()), tank.getAmount(),
                     input ? tank.capacity() : machine.fluidOutputDisplayCapacity(i), accessor));
         }
         return result;

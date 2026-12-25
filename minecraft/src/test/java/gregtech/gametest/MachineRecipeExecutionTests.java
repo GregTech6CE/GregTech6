@@ -7,8 +7,9 @@ import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
@@ -28,14 +29,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -85,25 +81,21 @@ public final class MachineRecipeExecutionTests {
     public static void mixingBowlAgreesWithNativeDyeRecipes(GameTestHelper helper) {
         var bowl = (ProcessingToolBlockEntity) place(helper, "mixing_bowl");
         var map = bowl.recipes();
-//? if >=1.21.1 {
-        /*var fluids = bowl.fluidHandler();
-*///?} else {
-        var fluids = bowl.getCapability(ForgeCapabilities.FLUID_HANDLER).orElseThrow(AssertionError::new);
-//?}
+        var fluids = BlockCapabilities.fluidHandler(bowl, null);
         var colors = DyeColor.values();
-        var water = new FluidStack(Fluids.WATER, 144);
+        var water = FluidAmount.of(Fluids.WATER, 144);
         for (int first = 0; first < colors.length; first++) {
             for (int second = first + 1; second < colors.length; second++) {
                 var left = dye(colors[first]);
                 var right = dye(colors[second]);
-                var expected = map.findRecipe(List.of(left, right), List.of(FluidCompat.fromNative(water)), false, map.itemInputSlots, map.itemOutputSlots);
+                var expected = map.findRecipe(List.of(left, right), List.of(water), false, map.itemInputSlots, map.itemOutputSlots);
                 helper.assertTrue(expected != null && expected.fluidOutputs.length == 1, "Missing dye row for " + left + " and " + right);
                 bowl.inventory().setStackInSlot(0, left);
                 bowl.inventory().setStackInSlot(1, right);
-                helper.assertTrue(fluids.fill(water.copy(), IFluidHandler.FluidAction.EXECUTE) == 144 && bowl.process(null),
+                helper.assertTrue(fluids.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 144 && bowl.process(null),
                         "Bowl failed to process " + left + " and " + right);
-                var actual = fluids.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(actual.getFluid() == expected.fluidOutputs[0].fluid() && actual.getAmount() == 216,
+                var actual = fluids.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(actual.fluid() == expected.fluidOutputs[0].fluid() && actual.amount() == 216,
                         "Bowl and mixer disagreed for " + colors[first] + " and " + colors[second]);
             }
         }
@@ -146,18 +138,18 @@ public final class MachineRecipeExecutionTests {
             var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "centrifuge_titanium"));
             level.setBlockAndUpdate(pos, block.defaultBlockState());
             var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
-            var water = FluidCompat.toNative(DyeProcessingRecipes.fluid(field, 100_000));
-            IFluidHandler inputFace = null;
+            var water = DyeProcessingRecipes.fluid(field, 100_000);
+            GTFluidHandler inputFace = null;
             for (Direction side : Direction.values()) {
-                var candidate = fluidCapability(level, pos, side);
-                if (candidate != null && candidate.fill(water.copy(), IFluidHandler.FluidAction.SIMULATE) == 100_000) {
+                var candidate = BlockCapabilities.fluidHandler(level, pos, side);
+                if (candidate != null && candidate.fill(water, GTFluidHandler.FluidAction.SIMULATE) == 100_000) {
                     inputFace = candidate;
                     break;
                 }
             }
             helper.assertTrue(inputFace != null,
                     "Centrifuge fluid capability did not expose 100,000 mB capacity for " + field);
-            helper.assertTrue(inputFace.fill(water.copy(), IFluidHandler.FluidAction.EXECUTE) == 100_000,
+            helper.assertTrue(inputFace.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 100_000,
                     "Centrifuge did not accept 100,000 mB of " + field);
             helper.assertTrue(
                     machine.getTanksInput()[0].getAmount() == 100_000
@@ -231,17 +223,6 @@ public final class MachineRecipeExecutionTests {
             RecipeMap.unregister(map);
         }
         helper.succeed();
-    }
-
-    private static IFluidHandler fluidCapability(
-            net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);
-*///?} else {
-        return level.getBlockEntity(pos)
-                .getCapability(ForgeCapabilities.FLUID_HANDLER, side)
-                .orElse(null);
-//?}
     }
 
     private static void assertRefusedWithoutConsumption(GameTestHelper helper, BasicMachineBlockEntity machine, Recipe row) {

@@ -96,7 +96,7 @@ public final class CoverProgress {
                 long amount = 0;
                 if (fluids != null)
                     for (int i = 0; i < fluids.getTanks(); i++)
-                        amount += fluids.getFluidInTank(i).getAmount();
+                        amount += fluids.getFluidInTank(i).amount();
                 else if (items != null)
                     for (int i = 0; i < items.getSlots(); i++)
                         amount += items.getStackInSlot(i).getCount();

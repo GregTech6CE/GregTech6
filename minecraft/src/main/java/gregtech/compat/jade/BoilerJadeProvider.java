@@ -45,7 +45,7 @@ public enum BoilerJadeProvider implements IBlockComponentProvider, IServerDataPr
             tag.put(
                     WATER_VIEW,
                     FluidView.writeDefault(
-                            JadeFluidObject.of(water.getFluid(), large.waterAmount()),
+                            JadeFluidObject.of(water.fluid(), large.waterAmount()),
                             large.directFluidHandler().getTankCapacity(0)));
             tag.putLong(HEAT, large.storedHeat());
             tag.putLong(MAX_HEAT, large.heatCapacity());
@@ -78,7 +78,7 @@ public enum BoilerJadeProvider implements IBlockComponentProvider, IServerDataPr
             tag.put(
                     WATER_VIEW,
                     FluidView.writeDefault(
-                            JadeFluidObject.of(water.getFluid().getFluid(), water.getAmount()), water.capacity()));
+                            JadeFluidObject.of(water.getFluid().fluid(), water.getAmount()), water.capacity()));
         }
         tag.putLong(HEAT, boiler.storedHeat());
         if (spec != null) tag.putLong(MAX_HEAT, spec.heatCapacity());

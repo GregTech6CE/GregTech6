@@ -5,7 +5,6 @@ import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.recipe.GTMaterialDataRecipes;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
@@ -89,7 +88,7 @@ public final class RecipeLookup {
     private static List<FluidAmount> fluidAmounts(gregtech.engine.fluid.FluidTankGT[] tanks) {
         if (tanks == null || tanks.length == 0) return List.of();
         var list = new ArrayList<FluidAmount>(tanks.length);
-        for (var tank : tanks) list.add(FluidCompat.fromNative(tank.getFluid()));
+        for (var tank : tanks) list.add(tank.getFluid());
         return list;
     }
 }

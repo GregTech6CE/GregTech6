@@ -1,24 +1,18 @@
 package gregtech.content.logistics;
 
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** The fluid half of GT6's import/export, storage and defragmentation passes. */
 public final class LogisticsFluidRouter {
-    private record Endpoint(BlockPos targetPos, IFluidHandler handler, FluidStack filter) {}
+    private record Endpoint(BlockPos targetPos, GTFluidHandler handler, FluidAmount filter) {}
 
     private LogisticsFluidRouter() {}
 
@@ -39,10 +33,10 @@ public final class LogisticsFluidRouter {
             if (hostEntity instanceof LogisticsStorageHost direct) {
                 int priority = direct.fluidStoragePriority();
                 if (priority >= 1 && priority <= 3) {
-                    IFluidHandler handler = BlockCapabilities.fluidHandler(hostEntity, null);
+                    GTFluidHandler handler = BlockCapabilities.fluidHandler(hostEntity, null);
                     if (handler != null) {
                         var fluid = direct.fluidStorageFilter();
-                        FluidStack filter = fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, 1);
+                        FluidAmount filter = fluid == null ? FluidAmount.EMPTY : FluidAmount.of(fluid, 1);
                         storages.get(priority - 1).add(new Endpoint(hostPos.immutable(), handler, filter));
                     }
                 }
@@ -53,12 +47,15 @@ public final class LogisticsFluidRouter {
             for (Direction face : Direction.values()) {
                 ItemStack cover = host.logisticsCovers().get(face);
                 LogisticsCoverType type = LogisticsCoverType.of(cover);
-                if (type == null || !type.routesFluids()
+                if (type == null
+                        || !type.routesFluids()
                         || (type.role() != LogisticsCoverType.Role.IMPORT
-                        && type.role() != LogisticsCoverType.Role.EXPORT
-                        && type.role() != LogisticsCoverType.Role.STORAGE)) continue;
+                                && type.role() != LogisticsCoverType.Role.EXPORT
+                                && type.role() != LogisticsCoverType.Role.STORAGE)) continue;
 
-                FluidStack filter = type.filtered() ? LogisticsCoverInteraction.fluidFilter(cover, level.registryAccess()) : FluidStack.EMPTY;
+                FluidAmount filter = type.filtered()
+                        ? LogisticsCoverInteraction.fluidFilter(cover, level.registryAccess())
+                        : FluidAmount.EMPTY;
                 if (type.filtered() && filter.isEmpty()) continue;
                 BlockPos targetPos = hostPos.relative(face);
                 if (!level.hasChunkAt(targetPos)) continue;
@@ -69,17 +66,20 @@ public final class LogisticsFluidRouter {
                 // GT6 classifies a generic bus aimed at an item semi-filter solely as an
                 // item route, even when that tile also relays a fluid capability.
                 if (!type.filtered() && target instanceof LogisticsSemiFilteredItem) continue;
-                IFluidHandler handler = BlockCapabilities.fluidHandler(target, face.getOpposite());
+                GTFluidHandler handler = BlockCapabilities.fluidHandler(target, face.getOpposite());
                 if (handler == null) continue;
 
                 int rank = type.effectivePriority(LogisticsCoverInteraction.value(cover)) - 1;
-                Endpoint endpoint = new Endpoint(targetPos.immutable(), handler, filter.copy());
+                Endpoint endpoint = new Endpoint(targetPos.immutable(), handler, filter);
                 (switch (type.role()) {
-                    case IMPORT -> imports;
-                    case EXPORT -> exports;
-                    case STORAGE -> storages;
-                    default -> throw new IllegalStateException("Unsupported fluid logistics role " + type.role());
-                }).get(rank).add(endpoint);
+                            case IMPORT -> imports;
+                            case EXPORT -> exports;
+                            case STORAGE -> storages;
+                            default ->
+                                throw new IllegalStateException("Unsupported fluid logistics role " + type.role());
+                        })
+                        .get(rank)
+                        .add(endpoint);
             }
         }
         return new Session(imports, exports, storages);
@@ -95,29 +95,31 @@ public final class LogisticsFluidRouter {
         private final List<List<Endpoint>> exports;
         private final List<List<Endpoint>> storages;
 
-        private Session(List<List<Endpoint>> imports, List<List<Endpoint>> exports,
-                        List<List<Endpoint>> storages) {
+        private Session(List<List<Endpoint>> imports, List<List<Endpoint>> exports, List<List<Endpoint>> storages) {
             this.imports = imports;
             this.exports = exports;
             this.storages = storages;
         }
 
         public int tryRankPair(int exportRank, int importRank, int conversion) {
-            return tryPair(LogisticsCoverType.Role.IMPORT, importRank,
-                    LogisticsCoverType.Role.EXPORT, exportRank, conversion);
+            return tryPair(
+                    LogisticsCoverType.Role.IMPORT, importRank, LogisticsCoverType.Role.EXPORT, exportRank, conversion);
         }
 
-        public int tryPair(LogisticsCoverType.Role sourceRole, int sourceRank,
-                           LogisticsCoverType.Role destinationRole, int destinationRank, int conversion) {
-            if (conversion <= 0 || destinationRank < 0 || destinationRank >= 3
-                    || sourceRank < 0 || sourceRank >= 3)
+        public int tryPair(
+                LogisticsCoverType.Role sourceRole,
+                int sourceRank,
+                LogisticsCoverType.Role destinationRole,
+                int destinationRank,
+                int conversion) {
+            if (conversion <= 0 || destinationRank < 0 || destinationRank >= 3 || sourceRank < 0 || sourceRank >= 3)
                 return 0;
             int limit = (int) Math.min(Integer.MAX_VALUE, 16_000L * conversion);
             // GT6's moveFluids(list,list) walks imports first and stops on the first transfer.
-            List<Endpoint> sources = (sourceRole == LogisticsCoverType.Role.IMPORT
-                    ? imports : storages).get(sourceRank);
-            List<Endpoint> destinations = (destinationRole == LogisticsCoverType.Role.EXPORT
-                    ? exports : storages).get(destinationRank);
+            List<Endpoint> sources =
+                    (sourceRole == LogisticsCoverType.Role.IMPORT ? imports : storages).get(sourceRank);
+            List<Endpoint> destinations =
+                    (destinationRole == LogisticsCoverType.Role.EXPORT ? exports : storages).get(destinationRank);
             for (Endpoint source : sources)
                 for (Endpoint destination : destinations) {
                     if (source.targetPos.equals(destination.targetPos)) continue;
@@ -129,47 +131,44 @@ public final class LogisticsFluidRouter {
     }
 
     private static int movePair(Endpoint source, Endpoint destination, int limit) {
-        if (!source.filter.isEmpty() && !destination.filter.isEmpty()
-                && source.filter.getFluid() != destination.filter.getFluid()) return 0;
+        if (!source.filter.isEmpty()
+                && !destination.filter.isEmpty()
+                && source.filter.fluid() != destination.filter.fluid()) return 0;
 
-        // A fluid handler may expose several tanks. Asking it to drain the tank's full FluidStack
-        // preserves NBT through both sides, while the GT6 filters compare fluid identity only.
+        // A fluid handler may expose several tanks. Asking it to drain the tank's full FluidAmount
+        // preserves metadata through both sides, while the GT6 filters compare fluid identity only.
         for (int tank = 0; tank < source.handler.getTanks(); tank++) {
-            FluidStack candidate = source.handler.getFluidInTank(tank);
-            if (candidate.isEmpty() || !matches(source.filter, candidate)
-                    || !matches(destination.filter, candidate)) continue;
-            FluidStack request = candidate.copy();
-            request.setAmount(limit);
-            FluidStack available = source.handler.drain(request, IFluidHandler.FluidAction.SIMULATE);
-            if (available.isEmpty() || !matches(source.filter, available)
-                    || !matches(destination.filter, available)) continue;
-            if (available.getAmount() > limit) available.setAmount(limit);
-            int accepted = destination.handler.fill(available, IFluidHandler.FluidAction.SIMULATE);
+            FluidAmount candidate = source.handler.getFluidInTank(tank);
+            if (candidate.isEmpty() || !matches(source.filter, candidate) || !matches(destination.filter, candidate))
+                continue;
+            FluidAmount request = candidate.withAmount(limit);
+            FluidAmount available = source.handler.drain(request, GTFluidHandler.FluidAction.SIMULATE);
+            if (available.isEmpty() || !matches(source.filter, available) || !matches(destination.filter, available))
+                continue;
+            if (available.amount() > limit) available = available.withAmount(limit);
+            int accepted = destination.handler.fill(available, GTFluidHandler.FluidAction.SIMULATE);
             if (accepted <= 0) continue;
 
-            FluidStack extraction = available.copy();
-            extraction.setAmount(Math.min(accepted, available.getAmount()));
-            FluidStack drained = source.handler.drain(extraction, IFluidHandler.FluidAction.EXECUTE);
+            FluidAmount extraction = available.withAmount(Math.min(accepted, available.amountInt()));
+            FluidAmount drained = source.handler.drain(extraction, GTFluidHandler.FluidAction.EXECUTE);
             if (drained.isEmpty()) continue;
             if (!matches(source.filter, drained) || !matches(destination.filter, drained)) {
-                source.handler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                source.handler.fill(drained, GTFluidHandler.FluidAction.EXECUTE);
                 continue;
             }
             // Recheck after the real drain in case the destination changed since simulation.
             // Try to return any remainder; a rejected return is not buffered here.
-            int moved = destination.handler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-            moved = Math.max(0, Math.min(moved, drained.getAmount()));
-            if (moved < drained.getAmount()) {
-                FluidStack remainder = drained.copy();
-                remainder.setAmount(drained.getAmount() - moved);
-                source.handler.fill(remainder, IFluidHandler.FluidAction.EXECUTE);
+            int moved = destination.handler.fill(drained, GTFluidHandler.FluidAction.EXECUTE);
+            moved = Math.max(0, Math.min(moved, drained.amountInt()));
+            if (moved < drained.amountInt()) {
+                source.handler.fill(drained.minus(moved), GTFluidHandler.FluidAction.EXECUTE);
             }
             if (moved > 0) return moved;
         }
         return 0;
     }
 
-    private static boolean matches(FluidStack filter, FluidStack candidate) {
-        return filter.isEmpty() || filter.getFluid() == candidate.getFluid();
+    private static boolean matches(FluidAmount filter, FluidAmount candidate) {
+        return filter.isEmpty() || filter.fluid() == candidate.fluid();
     }
 }

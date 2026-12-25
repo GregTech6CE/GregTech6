@@ -1,39 +1,42 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.engine.multiblock.*;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.AxialStructureTransform;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.content.multiblock.SharedTurbineStructure;
-import gregtech.content.data.GregTechTags;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.multiblock.*;
+import java.util.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import java.util.*;
-
-import javax.annotation.Nullable;
 
 /** Shared solid 3x3x4 assembly and rear shaft output. Storage belongs only to the controller. */
-public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity implements MultiblockPortOwner,
-        gregtech.api.platform.machine.MachineControl.Provider, gregtech.engine.multiblock.tracking.TrackedMultiblock {
+public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity
+        implements MultiblockPortOwner,
+                gregtech.api.platform.machine.MachineControl.Provider,
+                gregtech.engine.multiblock.tracking.TrackedMultiblock {
     protected long energy;
     protected boolean stopped, overloaded;
     private boolean converting, emitted;
-    protected final gregtech.engine.energy.EnergyConversionMeter conversionMeter = new gregtech.engine.energy.EnergyConversionMeter();
-    public gregtech.engine.energy.EnergyConversionMeter conversionMeter() { return conversionMeter; }
+    protected final gregtech.engine.energy.EnergyConversionMeter conversionMeter =
+            new gregtech.engine.energy.EnergyConversionMeter();
+
+    public gregtech.engine.energy.EnergyConversionMeter conversionMeter() {
+        return conversionMeter;
+    }
+
     private boolean rotorFormed, rotorActive;
     private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(this,
+            gregtech.engine.machine.MachineControls.switchable(
+                    this,
                     () -> !this.stopped,
                     value -> {
                         this.stopped = !value || this.overloaded;
@@ -49,10 +52,16 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
 
     private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
     private boolean structureFormed;
-    @Override public void structureFormedChanged(boolean formed) { structureFormed = formed; }
+
+    @Override
+    public void structureFormedChanged(boolean formed) {
+        structureFormed = formed;
+    }
+
     protected boolean structureOk() {
         return structureFormed;
     }
+
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
 
@@ -124,6 +133,7 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
         return definition;
     }
+
     private List<gregtech.engine.multiblock.tracking.CompiledPattern.FixedCell> structureCells(Direction front) {
         AxialGrade grade = grade();
         var layout = SharedTurbineStructure.LAYOUT.cells();
@@ -133,55 +143,80 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
             int part = coil ? 18040 : grade.materials().wallId();
             var role = AxialStructureTransform.role(front, cell.right(), cell.up(), cell.back(), grade.steam());
             var spec = new gregtech.content.multiblock.LargeMachineLayouts.Cell(
-                    cell.right(), cell.up(), cell.back(), part, role, null,
-                    role == MultiblockLayout.Role.ENERGY_OUTPUT ? (grade.steam() ? 3 : 2) : -1, List.of(),
-                    grade.steam() ? gregtech.content.multiblock.OriginalMultiblockPortRules.turbine(
-                            gregtech.api.multiblock.StructureRole.valueOf(role.name()), false) : gregtech.api.multiblock.StructurePorts.DEFAULT);
+                    cell.right(),
+                    cell.up(),
+                    cell.back(),
+                    part,
+                    role,
+                    null,
+                    role == MultiblockLayout.Role.ENERGY_OUTPUT ? (grade.steam() ? 3 : 2) : -1,
+                    List.of(),
+                    grade.steam()
+                            ? gregtech.content.multiblock.OriginalMultiblockPortRules.turbine(
+                                    gregtech.api.multiblock.StructureRole.valueOf(role.name()), false)
+                            : gregtech.api.multiblock.StructurePorts.DEFAULT);
             var offset = AxialStructureTransform.at(BlockPos.ZERO, front, cell.right(), cell.up(), cell.back());
             cells.add(new gregtech.engine.multiblock.tracking.CompiledPattern.FixedCell(
                     offset.getX(), offset.getY(), offset.getZ(), spec));
         }
         return cells;
     }
-    @Override public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+
+    @Override
+    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         if (level == null || isRemoved()) return false;
         var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
         for (var fixed : match.fixedCells()) {
             var cell = fixed.cell();
             if (cell.role() != MultiblockLayout.Role.AIR) parts.put(fixed.pos(), cell.role());
         }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(this, bindings, parts,
-                position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                        && port.canBind(worldPosition),
-                (position, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                this::release) != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+        return gregtech.engine.multiblock.tracking.StructureClaims.update(
+                        this,
+                        bindings,
+                        parts,
+                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
+                                && port.canBind(worldPosition),
+                        (position, role) ->
+                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
+                        this::release)
+                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
     }
     /** Placed housing parts stay bound while the machine is incomplete so a wand click keeps building. */
-    @Override public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+    @Override
+    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         if (level == null || isRemoved()) return;
         gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
     }
-    @Override public void releaseStructureClaims() {
+
+    @Override
+    public void releaseStructureClaims() {
         bindings.clear(this::release);
         gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
     }
-    @Override public boolean isStructureOk() {
+
+    @Override
+    public boolean isStructureOk() {
         return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
     }
 
     private void release(BlockPos pos) {
-        if (level != null && level.hasChunkAt(pos)
+        if (level != null
+                && level.hasChunkAt(pos)
                 && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
     }
 
-    @Override public void onLoad() {
+    @Override
+    public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
     }
-    @Override public void onChunkUnloaded() {
+
+    @Override
+    public void onChunkUnloaded() {
         gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
         super.onChunkUnloaded();
     }
+
     @Override
     public void setRemoved() {
         if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
@@ -205,8 +240,13 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
         }
         if (output >= grade().outputMinimum()) {
             converting = true;
-            emitted = gregtech.engine.multiblock.StructureOutputs.energy(this,
-                    gregtech.content.multiblock.OriginalMultiblockOutputRules.SHAFT, outputType(), output, 1) > 0;
+            emitted = gregtech.engine.multiblock.StructureOutputs.energy(
+                            this,
+                            gregtech.content.multiblock.OriginalMultiblockOutputRules.SHAFT,
+                            outputType(),
+                            output,
+                            1)
+                    > 0;
             if (emitted) conversionMeter.output(level.getGameTime(), output, 1);
         }
         energy = Math.max(0, energy - grade().inputMaximum());
@@ -214,7 +254,7 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
     }
 
     @Override
-    public IFluidHandler portFluids(MultiblockLayout.Role role) {
+    public GTFluidHandler portFluids(MultiblockLayout.Role role) {
         return null;
     }
 
@@ -288,6 +328,7 @@ public abstract class AxialGeneratorBlockEntity extends GTEnergyBlockEntity impl
     public long getEnergyCapacity(EnergyType type, Direction side) {
         return 0;
     }
+
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);

@@ -4,6 +4,7 @@ import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineToolSettings;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
@@ -26,12 +27,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
 /** Tool interactions and automatic transfer settings of a basic machine. */
 final class BasicMachineTools {
     private final BasicMachineBlockEntity machine;
@@ -43,14 +38,29 @@ final class BasicMachineTools {
         this.markMachineDataChanged = markMachineDataChanged;
     }
 
-    void save(CompoundTag tag) { settings.save(tag); }
-    void load(CompoundTag tag) { settings.load(tag); }
-    boolean enabled(Transfer transfer) { return settings.enabled(transfer); }
-    boolean emptyInputsOnly() { return settings.emptyInputsOnly(); }
-    boolean emptyOutputsOnly() { return settings.emptyOutputsOnly(); }
+    void save(CompoundTag tag) {
+        settings.save(tag);
+    }
+
+    void load(CompoundTag tag) {
+        settings.load(tag);
+    }
+
+    boolean enabled(Transfer transfer) {
+        return settings.enabled(transfer);
+    }
+
+    boolean emptyInputsOnly() {
+        return settings.emptyInputsOnly();
+    }
+
+    boolean emptyOutputsOnly() {
+        return settings.emptyOutputsOnly();
+    }
 
     boolean allowsRecipeStart(MachineInventory inventory) {
-        return !settings.emptyOutputsOnly() || inventory == null
+        return !settings.emptyOutputsOnly()
+                || inventory == null
                 || (!inventory.hasItemOutput() && !inventory.hasFluidOutput());
     }
 
@@ -77,28 +87,35 @@ final class BasicMachineTools {
             if (FaceConfig.autoValid(side)) machine.autoOutputItems(level, pos, side);
             else machine.positionedItemOutput();
         }
-        if (machine.automaticTransferEnabled(Transfer.FLUID_INPUT)
-                && inventory.tanksInput().length > 0) {
+        if (machine.automaticTransferEnabled(Transfer.FLUID_INPUT) && inventory.tanksInput().length > 0) {
             int side = faceConfig.fluidAutoInput();
             if (FaceConfig.autoValid(side)) machine.autoInputFluids(level, pos, side);
             else machine.positionedFluidInput();
         }
         if (machine.automaticTransferEnabled(Transfer.FLUID_OUTPUT)
-                && inventory.tanksOutput().length > 0 && FaceConfig.autoValid(faceConfig.fluidAutoOutput())) {
+                && inventory.tanksOutput().length > 0
+                && FaceConfig.autoValid(faceConfig.fluidAutoOutput())) {
             machine.autoOutputFluids(level, pos, faceConfig.fluidAutoOutput());
         }
     }
 
-    InteractionResult use(Player player, InteractionHand hand, BlockHitResult hit, FaceConfig faceConfig,
-            boolean configured) {
+    InteractionResult use(
+            Player player, InteractionHand hand, BlockHitResult hit, FaceConfig faceConfig, boolean configured) {
         Level level = machine.getLevel();
         BlockPos pos = machine.getBlockPos();
         var held = player.getItemInHand(hand);
         GTToolType tool = null;
         for (var candidate : new GTToolType[] {
-                GTToolType.SCREWDRIVER, GTToolType.MONKEY_WRENCH,
-                GTToolType.SOFT_HAMMER, GTToolType.MAGNIFYING_GLASS, GTToolType.PLUNGER}) {
-            if (GTToolHelper.matchesTool(held, candidate)) { tool = candidate; break; }
+            GTToolType.SCREWDRIVER,
+            GTToolType.MONKEY_WRENCH,
+            GTToolType.SOFT_HAMMER,
+            GTToolType.MAGNIFYING_GLASS,
+            GTToolType.PLUNGER
+        }) {
+            if (GTToolHelper.matchesTool(held, candidate)) {
+                tool = candidate;
+                break;
+            }
         }
         if (tool == null || level == null || !configured) return InteractionResult.PASS;
         if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos))
@@ -143,18 +160,21 @@ final class BasicMachineTools {
                 if (trashed == 0) return InteractionResult.PASS;
                 cost = trashed;
             }
-            default -> { return InteractionResult.PASS; }
+            default -> {
+                return InteractionResult.PASS;
+            }
         }
         for (var message : messages) player.displayClientMessage(message, false);
         if (cost > 0) {
-            GTToolHelper.damageForToolClickReturn(held, cost, player,
-                    hand == InteractionHand.MAIN_HAND
-                            ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+            GTToolHelper.damageForToolClickReturn(
+                    held,
+                    cost,
+                    player,
+                    hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             if (tool != GTToolType.MAGNIFYING_GLASS) {
                 machine.inventoryChanged();
                 markMachineDataChanged.run();
-                level.playSound(null, pos, SoundEvents.LEVER_CLICK,
-                        SoundSource.BLOCKS, 0.5F, 1.0F);
+                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.0F);
             }
         }
         return InteractionResult.CONSUME;
@@ -163,10 +183,10 @@ final class BasicMachineTools {
     /** Original GT6 plunger: trash up to 1000 mB from the first non-empty output, then input tank. */
     private static long purgeTank(Level level, FluidTankGT[] tanks) {
         for (var tank : tanks) {
-            var drained = tank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+            var drained = tank.drain(1000, GTFluidHandler.FluidAction.EXECUTE);
             if (!drained.isEmpty()) {
                 GarbageData.get(level).trash(drained);
-                return drained.getAmount();
+                return drained.amount();
             }
         }
         return 0;
@@ -180,9 +200,11 @@ final class BasicMachineTools {
     }
 
     private void appendProcessingMode(List<Component> messages) {
-        messages.add(Component.translatable(settings.emptyOutputsOnly()
-                ? "message.gt6ce.machine.output_empty" : "message.gt6ce.machine.output_space"));
-        messages.add(Component.translatable(settings.emptyInputsOnly()
-                ? "message.gt6ce.machine.input_empty" : "message.gt6ce.machine.input_all"));
+        messages.add(Component.translatable(
+                settings.emptyOutputsOnly()
+                        ? "message.gt6ce.machine.output_empty"
+                        : "message.gt6ce.machine.output_space"));
+        messages.add(Component.translatable(
+                settings.emptyInputsOnly() ? "message.gt6ce.machine.input_empty" : "message.gt6ce.machine.input_all"));
     }
 }
