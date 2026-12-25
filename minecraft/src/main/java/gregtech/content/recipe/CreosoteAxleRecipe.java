@@ -2,8 +2,10 @@ package gregtech.content.recipe;
 
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.stack.StackCompat;
 import java.util.stream.Stream;
@@ -84,25 +86,25 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
                     || input.isEmpty()
                     || input.getItem() instanceof FluidDisplayItemLike
                     || FluidDisplayBinding.hasPayload(input)) return false;
-            var need = FluidCompat.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
+            var need = FluidAmount.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
             if (need.isEmpty()) return false;
             var one = input.copyWithCount(1);
             var handler = StackCompat.fluidHandler(one);
             if (handler == null) return false;
             var before = StackCompat.fluidContained(one);
-            if (before.isEmpty() || !FluidCompat.sameFluid(before, need) || before.getAmount() < 1000) return false;
-            var taken = handler.drain(need, FluidCompat.EXECUTE);
-            if (taken.isEmpty() || !FluidCompat.sameFluid(taken, need) || taken.getAmount() != 1000) return false;
+            if (before.isEmpty() || !FluidCompat.sameFluid(before, need) || before.amount() < 1000) return false;
+            var taken = handler.drain(need, GTFluidHandler.FluidAction.EXECUTE);
+            if (taken.isEmpty() || !FluidCompat.sameFluid(taken, need) || taken.amount() != 1000) return false;
             var after = StackCompat.fluidContained(handler.getContainer());
             // Reject creative/infinite handlers even if they claim to drain successfully.
-            return before.getAmount() - after.getAmount() == 1000;
+            return before.amount() - after.amount() == 1000;
         }
 
         static ItemStack drainOne(ItemStack input) {
             var handler = StackCompat.fluidHandlerOrThrow(input.copyWithCount(1));
-            var need = FluidCompat.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
-            var drained = handler.drain(need, FluidCompat.EXECUTE);
-            if (drained.isEmpty() || !FluidCompat.sameFluid(drained, need) || drained.getAmount() != 1000) {
+            var need = FluidAmount.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
+            var drained = handler.drain(need, GTFluidHandler.FluidAction.EXECUTE);
+            if (drained.isEmpty() || !FluidCompat.sameFluid(drained, need) || drained.amount() != 1000) {
                 throw new IllegalStateException("Creosote axle did not drain 1000 mB");
             }
             return handler.getContainer();

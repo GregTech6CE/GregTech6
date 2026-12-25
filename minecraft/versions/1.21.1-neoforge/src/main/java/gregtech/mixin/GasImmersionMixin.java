@@ -1,6 +1,6 @@
 package gregtech.mixin;
 
-import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.FluidTypeBridge;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +14,6 @@ public abstract class GasImmersionMixin {
     // Loader-added method, not a Mojang-mapped name. Both loaders populate immersion through it.
     @Inject(method = "setFluidTypeHeight", at = @At("HEAD"), cancellable = true, remap = false)
     private void gregtech$excludeGasImmersion(FluidType type, double height, CallbackInfo ci) {
-        if (GTFluids.isNonLiquidType(type)) ci.cancel();
+        if (FluidTypeBridge.isNonLiquidType(type)) ci.cancel();
     }
 }

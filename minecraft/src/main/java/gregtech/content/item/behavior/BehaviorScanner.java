@@ -3,9 +3,17 @@ package gregtech.content.item.behavior;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.engine.tool.GTToolHelper;
 import gregtech.content.data.BlockHarvestPolicy;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.platform.Mc;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -16,19 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * Portable/debug block diagnostics adapted from GT6 Behavior_Scanner and WD.scan.
@@ -80,8 +75,8 @@ public final class BehaviorScanner {
      * @param out the current diagnostic lines; supported sections and costs still differ from GT6
      * @return the EU the scan costs, i.e. {@code COST_PER_SECTION} per reported section
      */
-    public static long scan(Level level, BlockPos pos, Direction side, int scanLevel, @Nullable Player player,
-                            List<String> out) {
+    public static long scan(
+            Level level, BlockPos pos, Direction side, int scanLevel, @Nullable Player player, List<String> out) {
         if (out == null) return 0L;
         List<String> lines = new ArrayList<>();
         long cost = 0L;
@@ -121,8 +116,8 @@ public final class BehaviorScanner {
                     parts.add("Mode: " + control.mode());
                 }
                 cost += COST_PER_SECTION;
-                parts.add("Running: " + (control.active() ? "Actively"
-                        : control.running() ? "Passively" : "Not Possible"));
+                parts.add("Running: "
+                        + (control.active() ? "Actively" : control.running() ? "Passively" : "Not Possible"));
                 lines.add(String.join(" --- ", parts));
             }
 
@@ -148,19 +143,16 @@ public final class BehaviorScanner {
                 }
             }
             // WD — modern fluid capabilities expose tanks on the clicked face.
-            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(
-                    gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side));
-            if (handler == null && be instanceof gregtech.engine.fluid.GTFluidHandler direct) {
-                handler = gregtech.engine.fluid.FluidAdapters.toNative(direct);
-            } else if (handler == null && be instanceof IFluidHandler direct) {
+            GTFluidHandler handler = BlockCapabilities.fluidHandler(be, side);
+            if (handler == null && be instanceof GTFluidHandler direct) {
                 handler = direct;
             }
             if (handler != null) {
                 cost += COST_PER_SECTION;
                 for (int i = 0; i < handler.getTanks(); i++) {
-                    FluidStack fluid = handler.getFluidInTank(i);
-                    lines.add("Tank " + i + ": " + fluid.getAmount() + " / " + handler.getTankCapacity(i) + " "
-                            + (fluid.isEmpty() ? "Empty" : fluid.getDisplayName().getString()));
+                    FluidAmount fluid = handler.getFluidInTank(i);
+                    lines.add("Tank " + i + ": " + fluid.amount() + " / " + handler.getTankCapacity(i) + " "
+                            + (fluid.isEmpty() ? "Empty" : fluid.displayName().getString()));
                 }
             }
         }
@@ -188,7 +180,8 @@ public final class BehaviorScanner {
      * <p>{@code IInventory.getInventoryName()} became {@link Nameable#getCustomName()} in 1.20.1;
      * the original's "name is set" test is {@link Nameable#hasCustomName()}.</p>
      */
-    private static String blockName(Level level, BlockPos pos, @Nullable net.minecraft.world.level.block.entity.BlockEntity be) {
+    private static String blockName(
+            Level level, BlockPos pos, @Nullable net.minecraft.world.level.block.entity.BlockEntity be) {
         if (be instanceof Nameable nameable && nameable.hasCustomName()) {
             Component name = nameable.getCustomName();
             if (name != null && !name.getString().isEmpty()) return name.getString();

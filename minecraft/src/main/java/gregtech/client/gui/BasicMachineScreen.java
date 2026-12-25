@@ -1,10 +1,11 @@
 package gregtech.client.gui;
 
 import gregtech.client.ClientFluidVisuals;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;
-
-
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -13,16 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-
-import java.util.List;
-import java.util.Optional;
 
 public class BasicMachineScreen extends MachineContainerScreen<BasicMachineContainerMenu> implements FluidRecipeScreen {
     private final ResourceLocation texture;
@@ -34,22 +25,28 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
         var progress = template.map(GuiTemplate::progress).orElse(null);
         int x = progress == null ? 78 : progress.x(), y = progress == null ? 24 : progress.y();
         int width = progress == null ? 20 : progress.width(), height = progress == null ? 18 : progress.height();
-        return mouseX >= leftPos + x && mouseX < leftPos + x + width
-                && mouseY >= topPos + y && mouseY < topPos + y + height;
+        return mouseX >= leftPos + x
+                && mouseX < leftPos + x + width
+                && mouseY >= topPos + y
+                && mouseY < topPos + y + height;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && overRecipeArrow(mouseX, mouseY)
-                && RecipeViewerNavigation.open(menu.recipeMap())) return true;
+        if (button == 0 && overRecipeArrow(mouseX, mouseY) && RecipeViewerNavigation.open(menu.recipeMap()))
+            return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    @Override public FluidStack fluidAt(int mouseX, int mouseY) {
-        for (Slot slot : menu.slots) if (slot instanceof SlotFluid fluid
-                && mouseX >= leftPos + slot.x && mouseX < leftPos + slot.x + 16
-                && mouseY >= topPos + slot.y && mouseY < topPos + slot.y + 16) return fluid.fluid().copy();
-        return FluidStack.EMPTY;
+    @Override
+    public FluidAmount fluidAt(int mouseX, int mouseY) {
+        for (Slot slot : menu.slots)
+            if (slot instanceof SlotFluid fluid
+                    && mouseX >= leftPos + slot.x
+                    && mouseX < leftPos + slot.x + 16
+                    && mouseY >= topPos + slot.y
+                    && mouseY < topPos + slot.y + 16) return fluid.fluid();
+        return FluidAmount.EMPTY;
     }
 
     public BasicMachineScreen(BasicMachineContainerMenu menu, Inventory playerInv, Component title) {
@@ -69,10 +66,14 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
         renderFluidSlots(graphics);
         renderFluidTooltip(graphics, mouseX, mouseY);
         renderTooltip(graphics, mouseX, mouseY);
-        if (overRecipeArrow(mouseX, mouseY) && menu.recipeMap() != null
-                && menu.recipeMap().viewerAllowed && RecipeViewerNavigation.available())
+        if (overRecipeArrow(mouseX, mouseY)
+                && menu.recipeMap() != null
+                && menu.recipeMap().viewerAllowed
+                && RecipeViewerNavigation.available())
             graphics.renderTooltip(font, Component.translatable("gt.lang.recipes"), mouseX, mouseY);
-        if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.programSlot() >= 0
+        if (hoveredSlot != null
+                && !hoveredSlot.hasItem()
+                && menu.programSlot() >= 0
                 && hoveredSlot.index == menu.programSlot())
             graphics.renderTooltip(font, Component.translatable("gt.autocrafting.insert.blueprint"), mouseX, mouseY);
     }
@@ -80,7 +81,7 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
     private void renderFluidTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         for (Slot slot : menu.slots) {
             if (!(slot instanceof SlotFluid sf)) continue;
-            FluidStack fluid = sf.fluid();
+            FluidAmount fluid = sf.fluid();
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
             if (mouseX < x || mouseX >= x + 16 || mouseY < y || mouseY >= y + 16) continue;
@@ -94,7 +95,7 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
     private void renderFluidSlots(GuiGraphics graphics) {
         for (Slot slot : menu.slots) {
             if (!(slot instanceof SlotFluid sf)) continue;
-            FluidStack fluid = sf.fluid();
+            FluidAmount fluid = sf.fluid();
             if (fluid.isEmpty()) continue;
 
             int x = leftPos + slot.x;
@@ -104,7 +105,8 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
             if (stillTex == null) continue;
 
             TextureAtlasSprite sprite = Minecraft.getInstance()
-                    .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(stillTex);
+                    .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                    .apply(stillTex);
 
             int color = ClientFluidVisuals.tintColor(fluid);
             float r = ((color >> 16) & 0xFF) / 255f;
@@ -118,7 +120,9 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
     }
 
     @Override
-    protected ResourceLocation brandingTexture() { return texture; }
+    protected ResourceLocation brandingTexture() {
+        return texture;
+    }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -127,11 +131,22 @@ public class BasicMachineScreen extends MachineContainerScreen<BasicMachineConta
         var template = GuiTemplates.find(GuiTemplates.forTexture(texture));
         if (template.isPresent() && template.get().progress() != null) {
             var progress = template.get().progress();
-            progress.draw(graphics, leftPos + progress.x(), topPos + progress.y(),
+            progress.draw(
+                    graphics,
+                    leftPos + progress.x(),
+                    topPos + progress.y(),
                     progressRenderer.sample(menu.progressFraction()));
         } else if (template.isEmpty()) {
-            progressRenderer.draw(graphics, GuiTemplates.legacyTexture(texture), leftPos + 78, topPos + 24,
-                    176, 0, 20, 18, menu.progressFraction());
+            progressRenderer.draw(
+                    graphics,
+                    GuiTemplates.legacyTexture(texture),
+                    leftPos + 78,
+                    topPos + 24,
+                    176,
+                    0,
+                    20,
+                    18,
+                    menu.progressFraction());
         }
     }
 }

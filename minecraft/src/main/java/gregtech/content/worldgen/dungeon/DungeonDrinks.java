@@ -2,17 +2,13 @@ package gregtech.content.worldgen.dungeon;
 
 import gregtech.content.item.BottleItem;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.platform.Mc;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Resolves optional dungeon drinks after the game registries have loaded. */
 final class DungeonDrinks {
@@ -39,22 +35,22 @@ final class DungeonDrinks {
     }
 
     @Nullable
-    static FluidStack fluid(String field, int amount) {
+    static FluidAmount fluid(String field, int amount) {
         return fluid(field, field, amount);
     }
 
     @Nullable
-    static FluidStack fluid(String field, String fallbackField, int amount) {
+    static FluidAmount fluid(String field, String fallbackField, int amount) {
         String path = drinkPath(field);
         if (path != null) {
             var addonFluid = Mc.fluid(ResourceLocation.fromNamespaceAndPath(FOOD_ADDON, path));
             if (addonFluid != null && addonFluid != Fluids.EMPTY) {
-                return new FluidStack(addonFluid, amount);
+                return FluidAmount.of(addonFluid, amount);
             }
         }
-        FluidStack fallback = GTFluids.stack(fallbackField, amount);
+        FluidAmount fallback = GTFluids.amount(fallbackField, amount);
         if (path != null && (fallback == null || fallback.isEmpty())) {
-            return new FluidStack(Fluids.WATER, amount);
+            return FluidAmount.of(Fluids.WATER, amount);
         }
         return fallback;
     }

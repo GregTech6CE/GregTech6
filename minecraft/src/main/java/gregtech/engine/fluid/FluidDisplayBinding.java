@@ -15,11 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Lossless actual-fluid payload for display items, including external fluids and fluid NBT. */
 public final class FluidDisplayBinding {
@@ -27,7 +22,7 @@ public final class FluidDisplayBinding {
 
     private FluidDisplayBinding() {}
 
-    public static FluidStack resolveCurrent(ItemStack stack) {
+    public static FluidAmount resolveCurrent(ItemStack stack) {
         return resolve(stack, RegistryContext.current());
     }
 
@@ -42,14 +37,10 @@ public final class FluidDisplayBinding {
      * back to the generic carrier so a foreign fluid never borrows an unrelated GT fluid item.
      */
     public static ItemStack display(FluidAmount fluid, @Nullable HolderLookup.Provider lookup) {
-        return display(FluidCompat.toNative(fluid), lookup);
-    }
-
-    public static ItemStack display(FluidStack fluid, @Nullable HolderLookup.Provider lookup) {
-        if (fluid.isEmpty()) return ItemStack.EMPTY;
+        if (fluid == null || fluid.isEmpty()) return ItemStack.EMPTY;
         Tag encoded = NbtCompat.saveFluidOrNull(fluid, lookup);
         if (encoded == null) return ItemStack.EMPTY;
-        var source = ContainerFluidIdentity.source(fluid.getFluid());
+        var source = ContainerFluidIdentity.source(fluid.fluid());
         var fluidId = BuiltInRegistries.FLUID.getKey(source);
         Item carrierItem = fluidId != null && !"minecraft".equals(fluidId.getNamespace())
                 ? BuiltInRegistries.ITEM.get(Mc.id(fluidId.getNamespace(), "fluid_item_" + fluidId.getPath()))
@@ -71,21 +62,22 @@ public final class FluidDisplayBinding {
         return displayStack;
     }
 
-    public static FluidStack resolve(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
-        if (!(stack.getItem() instanceof FluidDisplayItemLike carrierItem)) return FluidStack.EMPTY;
+    public static FluidAmount resolve(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+        if (!(stack.getItem() instanceof FluidDisplayItemLike carrierItem)) return FluidAmount.EMPTY;
         var data = StackData.read(stack);
         if (data != null && data.contains(TAG, 10)) return NbtCompat.readFluid(data.getCompound(TAG), lookup);
-        if (carrierItem.fluidEntry().isVanillaLava()) return new FluidStack(Fluids.LAVA, 1000);
+        if (carrierItem.fluidEntry().isVanillaLava()) return FluidAmount.of(Fluids.LAVA, 1000);
         var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        var fluidId = ResourceLocation.fromNamespaceAndPath(itemId.getNamespace(),
+        var fluidId = ResourceLocation.fromNamespaceAndPath(
+                itemId.getNamespace(),
                 RegisteredFluids.sanitizePath(carrierItem.fluidEntry().registryName()));
         var fluid = BuiltInRegistries.FLUID.get(fluidId);
-        return fluid == null || fluid == Fluids.EMPTY ? FluidStack.EMPTY : new FluidStack(fluid, 1000);
+        return fluid == null || fluid == Fluids.EMPTY ? FluidAmount.EMPTY : FluidAmount.of(fluid, 1000);
     }
 
     /** Amount is presentation data, not a JEI fluid subtype. */
     public static String subtype(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
         var fluid = resolve(stack, lookup);
-        return fluid.isEmpty() ? "empty" : BuiltInRegistries.FLUID.getKey(fluid.getFluid()) + "/" + FluidCompat.metadataKey(fluid);
+        return fluid.isEmpty() ? "empty" : BuiltInRegistries.FLUID.getKey(fluid.fluid()) + "/" + fluid.metadataKey();
     }
 }

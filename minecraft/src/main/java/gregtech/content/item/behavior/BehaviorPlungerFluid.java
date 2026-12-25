@@ -1,20 +1,15 @@
 package gregtech.content.item.behavior;
 
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.tool.GTToolHelper;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * GT6 {@code Behavior_Plunger_Fluid} ({@code Behavior_Plunger_Fluid}) — the plunger's
@@ -41,8 +36,8 @@ import javax.annotation.Nullable;
  *       covering multi-block hands the click on. The port resolves the plain block entity, the same
  *       simplification every other behaviour in this package makes.</li>
  *   <li>1.7.10's {@code IFluidHandler.drain(side, maxDrain, doDrain)} returns {@code null} for "no
- *       fluid"; Forge's 1.20.1 {@code drain(int, FluidAction)} returns an empty
- *       {@link FluidStack}. The original only ever tests for {@code null}, so a partial drain also
+ *       fluid"; {@link GTFluidHandler#drain(int, GTFluidHandler.FluidAction)} returns an empty
+ *       {@link FluidAmount}. The original only ever tests for {@code null}, so a partial drain also
  *       counts as "there is fluid here" — the port keeps that: any non-empty simulate result is
  *       enough, the real drain then takes up to {@code 1000} mB.</li>
  *   <li>GT6's creative bypass lives in {@code MultiItemTool.doDamage} ({@code MultiItemTool}:
@@ -76,26 +71,25 @@ public final class BehaviorPlungerFluid {
      * untouched.</p>
      *
      * @param level  the level the clicked block stands in
-     * @param pos    the clicked block; its block entity has to be an {@link IFluidHandler}
+     * @param pos    the clicked block; its block entity has to expose a {@link GTFluidHandler}
      * @param player the plunger's holder, or {@code null} for GT6's auto-tool case
      * @param plunger the plunger stack, damaged by {@code costs} unless the holder is in creative
      * @param costs  GT6's {@code mCosts} — {@link #COSTS} for the port's plunger
      * @return whether fluid was drained, i.e. whether the tool was damaged
      */
-    public static boolean plungeFluid(Level level, BlockPos pos, @Nullable Player player, ItemStack plunger,
-                                      int costs) {
+    public static boolean plungeFluid(
+            Level level, BlockPos pos, @Nullable Player player, ItemStack plunger, int costs) {
         if (level.isClientSide) return false;
         var be = level.getBlockEntity(pos);
         if (be == null) return false;
 
         for (Direction side : Direction.values()) {
-            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(
-                    gregtech.engine.capability.BlockCapabilities.fluidHandler(be, side));
+            GTFluidHandler handler = BlockCapabilities.fluidHandler(be, side);
             if (handler == null) continue;
-            FluidStack simulated = handler.drain(DRAIN_AMOUNT, IFluidHandler.FluidAction.SIMULATE);
+            FluidAmount simulated = handler.drain(DRAIN_AMOUNT, GTFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) continue;
             if (!pay(plunger, costs, player)) return false;
-            FluidStack drained = handler.drain(DRAIN_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+            FluidAmount drained = handler.drain(DRAIN_AMOUNT, GTFluidHandler.FluidAction.EXECUTE);
             return !drained.isEmpty();
         }
         return false;

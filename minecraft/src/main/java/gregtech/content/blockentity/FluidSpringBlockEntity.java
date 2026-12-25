@@ -1,8 +1,11 @@
 package gregtech.content.blockentity;
 
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.platform.Mc;
 import gregtech.platform.ModelValues;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -13,15 +16,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidType;
-//?}
-
-import javax.annotation.Nullable;
 
 /**
  * Fixed spring variants take their fluid and roll interval from the registry definition.
@@ -61,9 +55,9 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
     }
 
     /** Metadata view for tools: output fluid and nominal roll bound, not a drainable inventory. */
-    public FluidStack springFluid() {
+    public FluidAmount springFluid() {
         Fluid fluid = fluid();
-        return fluid == null ? FluidStack.EMPTY : new FluidStack(fluid, amount());
+        return fluid == null ? FluidAmount.EMPTY : FluidAmount.of(fluid, amount());
     }
 
     public Fluid fluid() {
@@ -96,14 +90,17 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
         }
     }
 
-    public static <T extends FluidSpringBlockEntity> void serverTick(Level level, BlockPos pos, BlockState state, T be) {
+    public static <T extends FluidSpringBlockEntity> void serverTick(
+            Level level, BlockPos pos, BlockState state, T be) {
         be.tick();
     }
 
     /** Server activation and randomized output for this port's fixed and legacy springs. */
     public void tick() {
         if (level == null || level.isClientSide) return;
-        if (definition() == null && !fluidId.isEmpty() && gregtech.content.registry.GTFluidSprings.byFluid(fluidId) != null) {
+        if (definition() == null
+                && !fluidId.isEmpty()
+                && gregtech.content.registry.GTFluidSprings.byFluid(fluidId) != null) {
             setSpring(fluidId, amount);
             return;
         }
@@ -141,8 +138,7 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
     }
 
     private static Block fluidBlockOf(Fluid fluid) {
-        FluidType type = fluid.getFluidType();
-        if (type == null) return null;
+        if (!FluidCompat.hasFluidType(fluid)) return null;
         // This lookup assumes matching fluid/block keys; it does not query a fluid-owned world block.
         ResourceLocation id = Mc.fluidId(fluid);
         return id == null ? null : Mc.block(id);
@@ -162,7 +158,8 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         fluidId = definition() == null ? tag.getString("spring") : "";
-        amount = gregtech.content.worldgen.FluidSprings.Spring.positiveAmount(tag.contains("amount") ? tag.getInt("amount") : DEFAULT_AMOUNT);
+        amount = gregtech.content.worldgen.FluidSprings.Spring.positiveAmount(
+                tag.contains("amount") ? tag.getInt("amount") : DEFAULT_AMOUNT);
         active = tag.getBoolean("active");
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
@@ -192,6 +189,7 @@ public class FluidSpringBlockEntity extends GTBlockEntity {
     public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
+
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);

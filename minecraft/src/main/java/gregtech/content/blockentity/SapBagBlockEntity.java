@@ -3,7 +3,6 @@ package gregtech.content.blockentity;
 import gregtech.content.block.wood.TreeHoleBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.stack.NbtCompat;
@@ -96,7 +95,7 @@ public class SapBagBlockEntity extends GTBlockEntity implements GTFluidHandler {
                 }
             }
         } else {
-            tank.fill(FluidCompat.fromNative(hole.resinFluid()), FluidAction.EXECUTE);
+            tank.fill(hole.resinFluid(), FluidAction.EXECUTE);
             setChanged();
         }
     }

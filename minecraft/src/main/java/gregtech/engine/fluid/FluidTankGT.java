@@ -304,7 +304,7 @@ public class FluidTankGT implements GTFluidHandler {
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         storage.restore(tag.getLong("Amount"), tag.contains("Capacity") ? tag.getLong("Capacity") : null);
         if (tag.contains("Fluid")) {
-            fluid = gregtech.engine.stack.NbtCompat.readFluidAmount(tag.getCompound("Fluid"), lookup)
+            fluid = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound("Fluid"), lookup)
                     .key();
         } else {
             fluid = FluidKey.EMPTY;

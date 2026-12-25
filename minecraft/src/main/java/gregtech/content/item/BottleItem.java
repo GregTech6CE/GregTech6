@@ -1,6 +1,7 @@
 package gregtech.content.item;
 
 import gregtech.content.food.GTDrinks;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.platform.Mc;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -12,11 +13,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * A GT6 drink bottle ({@code MultiItemBottles}): right-clicking drinks the source portion of the fluid
@@ -63,7 +59,9 @@ public class BottleItem extends GTItem implements TooltipItem {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @org.jetbrains.annotations.Nullable Level level,
+    public void appendTooltip(
+            ItemStack stack,
+            @org.jetbrains.annotations.Nullable Level level,
             java.util.List<net.minecraft.network.chat.Component> tooltip,
             net.minecraft.world.item.TooltipFlag flag) {
         // Original MultiItemBottles inherits MultiItem's per-item description.
@@ -86,8 +84,15 @@ public class BottleItem extends GTItem implements TooltipItem {
     }
 
     /** Crafting consumes one bottle and returns the empty container, as in GT6. */
-    @Override public boolean hasCraftingRemainingItem(ItemStack stack) { return true; }
-    @Override public ItemStack getCraftingRemainingItem(ItemStack stack) { return emptyBottle(); }
+    @Override
+    public boolean hasCraftingRemainingItem(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public ItemStack getCraftingRemainingItem(ItemStack stack) {
+        return emptyBottle();
+    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -101,7 +106,7 @@ public class BottleItem extends GTItem implements TooltipItem {
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);
         }
-        if (!GTDrinks.canDrink(player, new FluidStack(fluid, amount()))) {
+        if (!GTDrinks.canDrink(player, FluidAmount.of(fluid, amount()))) {
             return InteractionResultHolder.pass(stack);
         }
         player.startUsingItem(hand);
@@ -133,7 +138,7 @@ public class BottleItem extends GTItem implements TooltipItem {
             var fallback = BottleDrinkFallback.row(fluidKey);
             if (fallback == null || !GTDrinks.canEat(player, true, fallback.alwaysEdible())) return stack;
             BottleDrinkFallback.drink(player, fallback);
-        } else if (!GTDrinks.drink(player, new FluidStack(fluid, amount()))) {
+        } else if (!GTDrinks.drink(player, FluidAmount.of(fluid, amount()))) {
             return stack;
         }
         if (!player.getAbilities().instabuild) {

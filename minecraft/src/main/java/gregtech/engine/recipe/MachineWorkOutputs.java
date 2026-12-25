@@ -135,7 +135,7 @@ public final class MachineWorkOutputs {
         for (var data : tag.getList("items", 10))
             result.items.add(gregtech.engine.stack.NbtCompat.readItem((CompoundTag) data, lookup));
         for (var data : tag.getList("fluids", 10))
-            result.fluids.add(gregtech.engine.stack.NbtCompat.readFluidAmount((CompoundTag) data, lookup));
+            result.fluids.add(gregtech.engine.stack.NbtCompat.readFluid((CompoundTag) data, lookup));
         return result;
     }
 }

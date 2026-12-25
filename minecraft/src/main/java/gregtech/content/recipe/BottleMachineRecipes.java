@@ -5,7 +5,6 @@ import gregtech.content.data.generated.GTBottlesGen;
 import gregtech.content.fluid.VanillaPotionBottling;
 import gregtech.content.item.BottleItem;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.PotionBottleHandler;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
@@ -36,7 +35,7 @@ public final class BottleMachineRecipes {
                 continue;
             }
             var filled = new ItemStack(item);
-            var liquid = FluidCompat.fromNative(gregtech.engine.fluid.PotionBottleHandler.contents(filled));
+            var liquid = PotionBottleHandler.contents(filled);
             if (liquid.isEmpty()) {
                 MISSING.add(id);
                 continue;
@@ -70,7 +69,7 @@ public final class BottleMachineRecipes {
     /** The vanilla water bottle keeps its canner rows after the potion removal. */
     private static int registerWaterBottle() {
         var water = FluidAmount.of(Fluids.WATER, VanillaPotionBottling.AMOUNT);
-        var filled = PotionBottleHandler.filled(FluidCompat.toNative(water));
+        var filled = PotionBottleHandler.filled(water);
         if (filled.isEmpty()) return 0;
         int count = 0;
         var empty = new ItemStack(Items.GLASS_BOTTLE);

@@ -1,29 +1,31 @@
 package gregtech.content.worldgen.dungeon;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.block.misc.PileBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
-import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTBlocks;
+import gregtech.content.registry.GTBookShelves;
 import gregtech.content.registry.GTDungeonBlocks;
 import gregtech.content.registry.GTItems;
-import gregtech.content.registry.SharedDecorBlocks;
-
-import gregtech.content.registry.GTBookShelves;
+import gregtech.content.registry.GTLasers;
 import gregtech.content.registry.GTMetalChests;
 import gregtech.content.registry.GTSafes;
 import gregtech.content.registry.GTTanks;
-
-import gregtech.content.registry.GTLasers;
+import gregtech.content.registry.SharedDecorBlocks;
 import gregtech.content.worldgen.GTSurfaceFlora;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.platform.Mc;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -40,18 +42,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 /**
  * Port of GT6's {@code DungeonData} ({@code gregapi/worldgen/dungeon/DungeonData.java}): the context a
@@ -117,18 +109,20 @@ public final class GTDungeonData {
 
     /** GT6 {@code CS.DYE_NAMES}: its coloured blocks use black=0 through white=15. */
     private static final DyeColor[] GT6_DYES = {
-            DyeColor.BLACK, DyeColor.RED, DyeColor.GREEN, DyeColor.BROWN,
-            DyeColor.BLUE, DyeColor.PURPLE, DyeColor.CYAN, DyeColor.LIGHT_GRAY,
-            DyeColor.GRAY, DyeColor.PINK, DyeColor.LIME, DyeColor.YELLOW,
-            DyeColor.LIGHT_BLUE, DyeColor.MAGENTA, DyeColor.ORANGE, DyeColor.WHITE};
+        DyeColor.BLACK, DyeColor.RED, DyeColor.GREEN, DyeColor.BROWN,
+        DyeColor.BLUE, DyeColor.PURPLE, DyeColor.CYAN, DyeColor.LIGHT_GRAY,
+        DyeColor.GRAY, DyeColor.PINK, DyeColor.LIME, DyeColor.YELLOW,
+        DyeColor.LIGHT_BLUE, DyeColor.MAGENTA, DyeColor.ORANGE, DyeColor.WHITE
+    };
 
     /** GT6 {@code BlocksGT.POT_FLOWER_TILES/METAS}, including all nine red-flower metadata values. */
     private static final Block[] POT_FLOWERS = {
-            Blocks.POTTED_CACTUS, Blocks.POTTED_BROWN_MUSHROOM, Blocks.POTTED_RED_MUSHROOM,
-            Blocks.POTTED_DANDELION, Blocks.POTTED_POPPY, Blocks.POTTED_BLUE_ORCHID,
-            Blocks.POTTED_ALLIUM, Blocks.POTTED_AZURE_BLUET, Blocks.POTTED_RED_TULIP,
-            Blocks.POTTED_ORANGE_TULIP, Blocks.POTTED_WHITE_TULIP, Blocks.POTTED_PINK_TULIP,
-            Blocks.POTTED_OXEYE_DAISY};
+        Blocks.POTTED_CACTUS, Blocks.POTTED_BROWN_MUSHROOM, Blocks.POTTED_RED_MUSHROOM,
+        Blocks.POTTED_DANDELION, Blocks.POTTED_POPPY, Blocks.POTTED_BLUE_ORCHID,
+        Blocks.POTTED_ALLIUM, Blocks.POTTED_AZURE_BLUET, Blocks.POTTED_RED_TULIP,
+        Blocks.POTTED_ORANGE_TULIP, Blocks.POTTED_WHITE_TULIP, Blocks.POTTED_PINK_TULIP,
+        Blocks.POTTED_OXEYE_DAISY
+    };
 
     public final WorldGenLevel level;
     /** Cell origin (GT6's {@code mX}/{@code mY}/{@code mZ}). */
@@ -137,6 +131,7 @@ public final class GTDungeonData {
     public final StoneType primary, secondary;
     /** The dungeon's colour theme, {@code 0..15} (GT6's {@code mColor}). */
     public final int color, colorInversed;
+
     public final byte[][] layout;
     public final int roomX, roomZ, connectionCount;
     public final long[] keyIds;
@@ -147,19 +142,64 @@ public final class GTDungeonData {
     public final RandomSource random;
     private final @Nullable GTDungeonSharedState.CellState sharedState;
 
-    public GTDungeonData(WorldGenLevel level, int x, int y, int z, StoneType primary, StoneType secondary,
-                         int color, byte[][] layout, int roomX, int roomZ, int connectionCount,
-                         long[] keyIds, ItemStack[] keyStacks, boolean[] generatedKeys,
-                         Set<BlockPos> lightUpdates, Set<String> tags, RandomSource random) {
-        this(level, x, y, z, primary, secondary, color, layout, roomX, roomZ, connectionCount,
-                keyIds, keyStacks, generatedKeys, lightUpdates, tags, random, null);
+    public GTDungeonData(
+            WorldGenLevel level,
+            int x,
+            int y,
+            int z,
+            StoneType primary,
+            StoneType secondary,
+            int color,
+            byte[][] layout,
+            int roomX,
+            int roomZ,
+            int connectionCount,
+            long[] keyIds,
+            ItemStack[] keyStacks,
+            boolean[] generatedKeys,
+            Set<BlockPos> lightUpdates,
+            Set<String> tags,
+            RandomSource random) {
+        this(
+                level,
+                x,
+                y,
+                z,
+                primary,
+                secondary,
+                color,
+                layout,
+                roomX,
+                roomZ,
+                connectionCount,
+                keyIds,
+                keyStacks,
+                generatedKeys,
+                lightUpdates,
+                tags,
+                random,
+                null);
     }
 
-    public GTDungeonData(WorldGenLevel level, int x, int y, int z, StoneType primary, StoneType secondary,
-                         int color, byte[][] layout, int roomX, int roomZ, int connectionCount,
-                         long[] keyIds, ItemStack[] keyStacks, boolean[] generatedKeys,
-                         Set<BlockPos> lightUpdates, Set<String> tags, RandomSource random,
-                         @Nullable GTDungeonSharedState.CellState sharedState) {
+    public GTDungeonData(
+            WorldGenLevel level,
+            int x,
+            int y,
+            int z,
+            StoneType primary,
+            StoneType secondary,
+            int color,
+            byte[][] layout,
+            int roomX,
+            int roomZ,
+            int connectionCount,
+            long[] keyIds,
+            ItemStack[] keyStacks,
+            boolean[] generatedKeys,
+            Set<BlockPos> lightUpdates,
+            Set<String> tags,
+            RandomSource random,
+            @Nullable GTDungeonSharedState.CellState sharedState) {
         this.level = level;
         this.x = x;
         this.y = y;
@@ -183,51 +223,152 @@ public final class GTDungeonData {
 
     // ── GT6's probability helpers ─────────────────────────────────────────────────────────────
 
-    public int next(int bound) { return random.nextInt(bound); }
+    public int next(int bound) {
+        return random.nextInt(bound);
+    }
     /** GT6: a random positive stack size. */
-    public int nextStack() { return 1 + random.nextInt(64); }
-    public int nextMetaA() { return next1in3() ? color : next(16); }
-    public int nextMetaB() { return next1in3() ? colorInversed : next(16); }
-    public boolean next1in2() { return random.nextBoolean(); }
-    public boolean next1in3() { return next(3) < 1; }
-    public boolean next1in4() { return next(4) < 1; }
-    public boolean next1in5() { return next(5) < 1; }
-    public boolean next1in6() { return next(6) < 1; }
-    public boolean next1in7() { return next(7) < 1; }
-    public boolean next1in8() { return next(8) < 1; }
-    public boolean next1in9() { return next(9) < 1; }
-    public boolean next2in3() { return next(3) < 2; }
-    public boolean next2in5() { return next(5) < 2; }
-    public boolean next2in7() { return next(7) < 2; }
-    public boolean next3in4() { return next(4) < 3; }
-    public boolean next3in5() { return next(5) < 3; }
-    public boolean next4in5() { return next(5) < 4; }
-    public boolean next5in6() { return next(6) < 5; }
+    public int nextStack() {
+        return 1 + random.nextInt(64);
+    }
+
+    public int nextMetaA() {
+        return next1in3() ? color : next(16);
+    }
+
+    public int nextMetaB() {
+        return next1in3() ? colorInversed : next(16);
+    }
+
+    public boolean next1in2() {
+        return random.nextBoolean();
+    }
+
+    public boolean next1in3() {
+        return next(3) < 1;
+    }
+
+    public boolean next1in4() {
+        return next(4) < 1;
+    }
+
+    public boolean next1in5() {
+        return next(5) < 1;
+    }
+
+    public boolean next1in6() {
+        return next(6) < 1;
+    }
+
+    public boolean next1in7() {
+        return next(7) < 1;
+    }
+
+    public boolean next1in8() {
+        return next(8) < 1;
+    }
+
+    public boolean next1in9() {
+        return next(9) < 1;
+    }
+
+    public boolean next2in3() {
+        return next(3) < 2;
+    }
+
+    public boolean next2in5() {
+        return next(5) < 2;
+    }
+
+    public boolean next2in7() {
+        return next(7) < 2;
+    }
+
+    public boolean next3in4() {
+        return next(4) < 3;
+    }
+
+    public boolean next3in5() {
+        return next(5) < 3;
+    }
+
+    public boolean next4in5() {
+        return next(5) < 4;
+    }
+
+    public boolean next5in6() {
+        return next(6) < 5;
+    }
 
     // ── the rock family (GT6's {@code DungeonData}) ────────────────────────────────────
 
     /** Whether this cell's local height uses the dungeon's secondary rock (GT6: {@code aY == 2}). */
-    public StoneType rockAt(int localY) { return localY == 2 ? secondary : primary; }
+    public StoneType rockAt(int localY) {
+        return localY == 2 ? secondary : primary;
+    }
 
     public boolean stone(int ax, int ay, int az, StoneVariant variant) {
         return set(ax, ay, az, GTBlocks.getStoneState(rockAt(ay), variant));
     }
 
-    public boolean bricks(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS); }
-    public boolean brick(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS); }
-    public boolean cobbles(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.COBBLE); }
-    public boolean cobble(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.COBBLE); }
-    public boolean mossycobble(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.COBBLE_MOSSY); }
-    public boolean cracked(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS_CRACKED); }
-    public boolean mossy(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS_MOSSY); }
-    public boolean chiseled(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS_CHISELED); }
-    public boolean tiles(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.TILES); }
-    public boolean smalltiles(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.SMALL_TILES); }
-    public boolean smallbricks(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.SMALL_BRICKS); }
-    public boolean smooth(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.SMOOTH); }
-    public boolean redstoned(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS_REDSTONE); }
-    public boolean reinforced(int ax, int ay, int az) { return stone(ax, ay, az, StoneVariant.BRICKS_REINFORCED); }
-    public boolean air(int ax, int ay, int az) { return set(ax, ay, az, Blocks.AIR.defaultBlockState()); }
+    public boolean bricks(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS);
+    }
+
+    public boolean brick(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS);
+    }
+
+    public boolean cobbles(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.COBBLE);
+    }
+
+    public boolean cobble(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.COBBLE);
+    }
+
+    public boolean mossycobble(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.COBBLE_MOSSY);
+    }
+
+    public boolean cracked(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS_CRACKED);
+    }
+
+    public boolean mossy(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS_MOSSY);
+    }
+
+    public boolean chiseled(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS_CHISELED);
+    }
+
+    public boolean tiles(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.TILES);
+    }
+
+    public boolean smalltiles(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.SMALL_TILES);
+    }
+
+    public boolean smallbricks(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.SMALL_BRICKS);
+    }
+
+    public boolean smooth(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.SMOOTH);
+    }
+
+    public boolean redstoned(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS_REDSTONE);
+    }
+
+    public boolean reinforced(int ax, int ay, int az) {
+        return stone(ax, ay, az, StoneVariant.BRICKS_REINFORCED);
+    }
+
+    public boolean air(int ax, int ay, int az) {
+        return set(ax, ay, az, Blocks.AIR.defaultBlockState());
+    }
 
     // --- the rock slabs (GT6's {@code BlockStones.mSlabs[SIDE_*]}) ------------------------------
 
@@ -301,17 +442,39 @@ public final class GTDungeonData {
     // ── the colour family (GT6's {@code DungeonData}) ──────────────────────────────────
 
     public boolean glass(int ax, int ay, int az) {
-        return set(ax, ay, az, gregtech.content.block.misc.FixedConstructionColor.recolor(
-                gregtech.content.registry.GTConstructionBlocks.GLASS_CLEAR.get().defaultBlockState(), GT6_DYES[color]));
+        return set(
+                ax,
+                ay,
+                az,
+                gregtech.content.block.misc.FixedConstructionColor.recolor(
+                        gregtech.content.registry.GTConstructionBlocks.GLASS_CLEAR
+                                .get()
+                                .defaultBlockState(),
+                        GT6_DYES[color]));
     }
     /** GT6's coloured glowing glass uses the same 16-colour metadata as its normal glass. */
     public boolean glassglow(int ax, int ay, int az) {
-        return set(ax, ay, az, gregtech.content.block.misc.FixedConstructionColor.recolor(
-                gregtech.content.registry.GTConstructionBlocks.GLASS_GLOW.get().defaultBlockState(), GT6_DYES[color]));
+        return set(
+                ax,
+                ay,
+                az,
+                gregtech.content.block.misc.FixedConstructionColor.recolor(
+                        gregtech.content.registry.GTConstructionBlocks.GLASS_GLOW
+                                .get()
+                                .defaultBlockState(),
+                        GT6_DYES[color]));
     }
+
     public boolean colored(int ax, int ay, int az) {
-        return set(ax, ay, az, gregtech.content.block.misc.FixedConstructionColor.recolor(
-                gregtech.content.registry.GTConstructionBlocks.CONCRETE.get().defaultBlockState(), GT6_DYES[color]));
+        return set(
+                ax,
+                ay,
+                az,
+                gregtech.content.block.misc.FixedConstructionColor.recolor(
+                        gregtech.content.registry.GTConstructionBlocks.CONCRETE
+                                .get()
+                                .defaultBlockState(),
+                        GT6_DYES[color]));
     }
 
     /**
@@ -326,8 +489,13 @@ public final class GTDungeonData {
     public boolean lamp(int ax, int ay, int az, int redstoneBrickOffset) {
         light(new BlockPos(x + ax, y + ay, z + az));
         if (redstoneBrickOffset != 0) redstoned(ax, ay + redstoneBrickOffset, az);
-        return set(ax, ay, az, Blocks.REDSTONE_LAMP.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
+        return set(
+                ax,
+                ay,
+                az,
+                Blocks.REDSTONE_LAMP
+                        .defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
     }
 
     // ── decorations (GT6's {@code DungeonData}) ────────────────────────────────────────
@@ -342,9 +510,25 @@ public final class GTDungeonData {
      * ({@code WorldgenDungeonGT}), two silver, two gold and one platinum. Among the seventeen entries
      * their share is five in seventeen, below the five in eight of the eight-entry coin list.</p>
      */
-    public static final String[] PILE_METALS = {"Copper", "Copper", "Tin", "Bronze", "Iron", "Iron", "Iron",
-            "Steel", "Steel", "StainlessSteel", "StainlessSteel", "DamascusSteel",
-            "Silver", "Silver", "Gold", "Gold", "Platinum"};
+    public static final String[] PILE_METALS = {
+        "Copper",
+        "Copper",
+        "Tin",
+        "Bronze",
+        "Iron",
+        "Iron",
+        "Iron",
+        "Steel",
+        "Steel",
+        "StainlessSteel",
+        "StainlessSteel",
+        "DamascusSteel",
+        "Silver",
+        "Silver",
+        "Gold",
+        "Gold",
+        "Platinum"
+    };
 
     /**
      * GT6's gem list ({@code DungeonChunkRoomStorage}) reduced to the gem and crystal entries GT6's
@@ -352,8 +536,21 @@ public final class GTDungeonData {
      * The list feeds {@link PileKind#GEM_PLATE} the same way {@link #PILE_METALS} feeds the other two
      * forms; entries the port has no item for are skipped by {@link #rollPileItem}, which walks the list.
      */
-    public static final String[] PILE_GEMS = {"Diamond", "Emerald", "Ruby", "GreenSapphire", "BlueSapphire",
-            "Amethyst", "NetherQuartz", "CertusQuartz", "Lapis", "Redstone", "Glowstone", "Apatite", "Coal"};
+    public static final String[] PILE_GEMS = {
+        "Diamond",
+        "Emerald",
+        "Ruby",
+        "GreenSapphire",
+        "BlueSapphire",
+        "Amethyst",
+        "NetherQuartz",
+        "CertusQuartz",
+        "Lapis",
+        "Redstone",
+        "Glowstone",
+        "Apatite",
+        "Coal"
+    };
 
     /**
      * GT6's loot crate ({@code MultiTileEntityLootCrate}, 32110): the corridor scatters it in the
@@ -438,8 +635,7 @@ public final class GTDungeonData {
      * used to; the port registers every id used by the dungeon unconditionally.
      */
     public static Block container(String id) {
-        Block block = Mc.block(
-                ResourceLocation.fromNamespaceAndPath("gt6ce", id));
+        Block block = Mc.block(ResourceLocation.fromNamespaceAndPath("gt6ce", id));
         return block == null ? GTTanks.WOOD_BARREL.get() : block;
     }
 
@@ -463,8 +659,7 @@ public final class GTDungeonData {
 
     /** GT6's {@code ingots}/{@code plates}/{@code gemplates} with their {@code aStackSize} argument. */
     public boolean pile(int ax, int ay, int az, PileKind kind, int stackSize) {
-        return pile(ax, ay, az, kind, stackSize,
-                kind == PileKind.GEM_PLATE ? PILE_GEMS : PILE_METALS);
+        return pile(ax, ay, az, kind, stackSize, kind == PileKind.GEM_PLATE ? PILE_GEMS : PILE_METALS);
     }
 
     /**
@@ -560,23 +755,46 @@ public final class GTDungeonData {
 
     /** GT6 places a dungeon chest with a vanilla loot category; the port uses the 1.20.1 table. */
     public boolean chest(int ax, int ay, int az, String lootTable) {
-        return chest(ax, ay, az, lootTable, GTMetalChests.chest(gregtech.content.material.Materials.Steel, false), shelfFacing(ax, az));
+        return chest(
+                ax,
+                ay,
+                az,
+                lootTable,
+                GTMetalChests.chest(gregtech.content.material.Materials.Steel, false),
+                shelfFacing(ax, az));
     }
 
     /** GT6 steel mechanical/key safes 2010/3010, retaining the room's loot and key. */
     public boolean safe(int ax, int ay, int az, String lootTable, long keyId, boolean keyLocked) {
         var block = GTSafes.safe(gregtech.content.material.Materials.Steel, keyLocked);
-        if (!set(ax, ay, az, block.defaultBlockState().setValue(gregtech.content.block.inventory.SafeBlock.FACING, shelfFacing(ax, az)))) return false;
-        if (level.getBlockEntity(new BlockPos(x + ax, y + ay, z + az)) instanceof gregtech.content.blockentity.inventory.SafeBlockEntity safe) {
+        if (!set(
+                ax,
+                ay,
+                az,
+                block.defaultBlockState()
+                        .setValue(gregtech.content.block.inventory.SafeBlock.FACING, shelfFacing(ax, az))))
+            return false;
+        if (level.getBlockEntity(new BlockPos(x + ax, y + ay, z + az))
+                instanceof gregtech.content.blockentity.inventory.SafeBlockEntity safe) {
             if (keyLocked) safe.setKeyId(keyId);
             safe.setDungeonLoot(dungeonLootId(lootTable), random.nextLong());
         }
         return true;
     }
 
-    public boolean chest(int ax, int ay, int az, String lootTable,
-                         gregtech.content.block.inventory.MetalChestBlock block, Direction facing) {
-        if (!set(ax, ay, az, block.defaultBlockState().setValue(gregtech.content.block.inventory.MetalChestBlock.FACING, facing))) return false;
+    public boolean chest(
+            int ax,
+            int ay,
+            int az,
+            String lootTable,
+            gregtech.content.block.inventory.MetalChestBlock block,
+            Direction facing) {
+        if (!set(
+                ax,
+                ay,
+                az,
+                block.defaultBlockState().setValue(gregtech.content.block.inventory.MetalChestBlock.FACING, facing)))
+            return false;
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         if (level.getBlockEntity(pos) instanceof gregtech.content.blockentity.inventory.MetalChestBlockEntity chest) {
             chest.setDungeonLoot(dungeonLootId(lootTable), random.nextLong());
@@ -601,16 +819,20 @@ public final class GTDungeonData {
             case 1 -> gregtech.content.material.Materials.Bronze;
             default -> gregtech.content.material.Materials.Steel;
         };
-        return chest(ax, ay, az, lootTable, wooden ? GTMetalChests.chest(material, true)
-                : GTMetalChests.chest(material, false), shelfFacing(ax, az));
+        return chest(
+                ax,
+                ay,
+                az,
+                lootTable,
+                wooden ? GTMetalChests.chest(material, true) : GTMetalChests.chest(material, false),
+                shelfFacing(ax, az));
     }
 
     /** Shelf loot is stored on the block entity and rolled lazily on interaction or destruction. */
     /** Existing room shelves are against a chunk wall; their front points into the room. */
     public static Direction shelfFacing(int x, int z) {
         int xWall = Math.min(x, 15 - x), zWall = Math.min(z, 15 - z);
-        return xWall < zWall ? (x < 8 ? Direction.EAST : Direction.WEST)
-                : (z < 8 ? Direction.SOUTH : Direction.NORTH);
+        return xWall < zWall ? (x < 8 ? Direction.EAST : Direction.WEST) : (z < 8 ? Direction.SOUTH : Direction.NORTH);
     }
 
     public static ResourceLocation dungeonLootId(String name) {
@@ -635,12 +857,20 @@ public final class GTDungeonData {
      * the key back when the shelf is broken - like GT6's shelf, whose inventory drops with it.</p>
      */
     public boolean shelf(int ax, int ay, int az, @Nullable String lootTable, @Nullable ItemStack key, int keySlot) {
-        if (!set(ax, ay, az, GTBookShelves.get("bookshelf").defaultBlockState()
-                .setValue(gregtech.content.block.BookShelfBlock.FACING, shelfFacing(ax, az)))) return false;
+        if (!set(
+                ax,
+                ay,
+                az,
+                GTBookShelves.get("bookshelf")
+                        .defaultBlockState()
+                        .setValue(gregtech.content.block.BookShelfBlock.FACING, shelfFacing(ax, az)))) return false;
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         if (level.getBlockEntity(pos) instanceof gregtech.content.blockentity.inventory.BookShelfBlockEntity shelf) {
             if (lootTable != null) shelf.setDungeonLoot(dungeonLootId(lootTable), null, random.nextLong());
-            if (key != null && !key.isEmpty() && keySlot >= 0 && keySlot < shelf.inventory().getSlots()) {
+            if (key != null
+                    && !key.isEmpty()
+                    && keySlot >= 0
+                    && keySlot < shelf.inventory().getSlots()) {
                 shelf.inventory().setStackInSlot(keySlot, key.copy());
             }
             shelf.setChanged();
@@ -654,8 +884,14 @@ public final class GTDungeonData {
      * {@code NBT_INV_LIST}).
      */
     public boolean chestContents(int ax, int ay, int az, ItemStack... contents) {
-        if (!set(ax, ay, az, GTMetalChests.chest(gregtech.content.material.Materials.Gold, true)
-                .defaultBlockState().setValue(gregtech.content.block.inventory.MetalChestBlock.FACING, shelfFacing(ax, az)))) return false;
+        if (!set(
+                ax,
+                ay,
+                az,
+                GTMetalChests.chest(gregtech.content.material.Materials.Gold, true)
+                        .defaultBlockState()
+                        .setValue(gregtech.content.block.inventory.MetalChestBlock.FACING, shelfFacing(ax, az))))
+            return false;
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         if (level.getBlockEntity(pos) instanceof gregtech.content.blockentity.inventory.MetalChestBlockEntity chest) {
             for (int slot = 0; slot < contents.length; slot++) {
@@ -691,19 +927,19 @@ public final class GTDungeonData {
      * step pattern {@link #chest} and {@link #pile} use). A {@code null} stack places the container
      * empty, which is what GT6's own measuring pot write does.</p>
      */
-    public boolean tank(int ax, int ay, int az, Block block, @Nullable FluidStack fluid) {
+    public boolean tank(int ax, int ay, int az, Block block, @Nullable FluidAmount fluid) {
         if (!set(ax, ay, az, block.defaultBlockState())) return false;
         if (fluid == null || fluid.isEmpty()) return true;
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         BlockEntity entity = level.getBlockEntity(pos);
         if (entity instanceof TankBlockEntity tank) {
-            tank.getFluidTank().setFluid(gregtech.engine.fluid.FluidCompat.fromNative(fluid));
+            tank.getFluidTank().setFluid(fluid);
             return true;
         }
         if (entity != null) {
-            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(BlockCapabilities.fluidHandler(
-                    level.getLevel(), pos, level.getBlockState(pos), entity, null));
-            if (handler != null) handler.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
+            GTFluidHandler handler =
+                    BlockCapabilities.fluidHandler(level.getLevel(), pos, level.getBlockState(pos), entity, null);
+            if (handler != null) handler.fill(fluid, GTFluidHandler.FluidAction.EXECUTE);
         }
         return true;
     }
@@ -714,8 +950,7 @@ public final class GTDungeonData {
     public boolean portal(int ax, int ay, int az, Block block, long keyId) {
         if (!set(ax, ay, az, block.defaultBlockState())) return false;
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
-        if (level.getBlockEntity(pos)
-                instanceof gregtech.content.block.misc.DungeonPortalBlockEntity portal) {
+        if (level.getBlockEntity(pos) instanceof gregtech.content.block.misc.DungeonPortalBlockEntity portal) {
             portal.setKeyId(keyId);
         }
         return true;
@@ -728,7 +963,7 @@ public final class GTDungeonData {
 
     /** GT6 {@code DungeonData.cup}: multi-tile 32739 with a 250 mB {@code NBT_TANK}. */
     public boolean cup(int ax, int ay, int az, @Nullable String fluidField) {
-        FluidStack fluid = fluidField == null ? null : DungeonDrinks.fluid(fluidField, 250);
+        FluidAmount fluid = fluidField == null ? null : DungeonDrinks.fluid(fluidField, 250);
         if (fluidField != null && fluid == null) return false;
         Block cup = Mc.block(Mc.gregtechId("fluid_cup"));
         return cup != null && tank(ax, ay, az, cup, fluid);
@@ -745,16 +980,28 @@ public final class GTDungeonData {
             pot = GTDungeonBlocks.pottedFlower(BedrockFlowers.ALL.get(next(9)).id());
         } else {
             // BlockFlowersB has eight actual metadata values.
-            pot = GTDungeonBlocks.pottedFlower(BedrockFlowers.ALL.get(9 + next(8)).id());
+            pot = GTDungeonBlocks.pottedFlower(
+                    BedrockFlowers.ALL.get(9 + next(8)).id());
         }
         return set(ax, ay, az, pot.defaultBlockState());
     }
 
     /** GT6's loose flower on the floor. */
     public boolean flower(int ax, int ay, int az) {
-        Block[] flowers = {Blocks.POPPY, Blocks.DANDELION, Blocks.BLUE_ORCHID, Blocks.ALLIUM, Blocks.AZURE_BLUET,
-                Blocks.RED_TULIP, Blocks.ORANGE_TULIP, Blocks.WHITE_TULIP, Blocks.PINK_TULIP, Blocks.OXEYE_DAISY,
-                Blocks.CORNFLOWER, Blocks.LILY_OF_THE_VALLEY};
+        Block[] flowers = {
+            Blocks.POPPY,
+            Blocks.DANDELION,
+            Blocks.BLUE_ORCHID,
+            Blocks.ALLIUM,
+            Blocks.AZURE_BLUET,
+            Blocks.RED_TULIP,
+            Blocks.ORANGE_TULIP,
+            Blocks.WHITE_TULIP,
+            Blocks.PINK_TULIP,
+            Blocks.OXEYE_DAISY,
+            Blocks.CORNFLOWER,
+            Blocks.LILY_OF_THE_VALLEY
+        };
         return set(ax, ay, az, flowers[next(flowers.length)].defaultBlockState());
     }
 
@@ -769,14 +1016,16 @@ public final class GTDungeonData {
     public boolean zpm(int ax, int ay, int az, boolean active) {
         if (!gregtech.GregTechConfig.Rule.ZPMS.enabled()) return false;
         if (!set(ax, ay, az, GTLasers.ZPM.get().defaultBlockState())) return false;
-        if (!(level.getBlockEntity(new BlockPos(x + ax,y + ay,z + az))
+        if (!(level.getBlockEntity(new BlockPos(x + ax, y + ay, z + az))
                 instanceof gregtech.content.blockentity.energy.ZpmModuleBlockEntity module))
             throw new IllegalStateException("Dungeon ZPM entity missing");
         module.initializeDungeonEnergy(active);
         return true;
     }
 
-    public boolean zpm(int ax, int ay, int az) { return zpm(ax, ay, az, next2in3()); }
+    public boolean zpm(int ax, int ay, int az) {
+        return zpm(ax, ay, az, next2in3());
+    }
 
     /** GT6's obsidian wall piece; the port always uses plain obsidian. */
     public boolean obsidian(int ax, int ay, int az) {
@@ -796,13 +1045,14 @@ public final class GTDungeonData {
             level.scheduleTick(pos, fluid.getType(), fluid.getType().getTickDelay(level));
         // Shape checks must see the completed room and neighbouring chunks. Vanilla consumes
         // this queue in LevelChunk.postProcessGeneration after the feature stages finish.
-        if (placed && level instanceof net.minecraft.server.level.WorldGenRegion
+        if (placed
+                && level instanceof net.minecraft.server.level.WorldGenRegion
                 && (block instanceof net.minecraft.world.level.block.RedStoneWireBlock
-                    || block instanceof net.minecraft.world.level.block.CrossCollisionBlock
-                    || block instanceof net.minecraft.world.level.block.WallBlock
-                    || block instanceof net.minecraft.world.level.block.BaseRailBlock
-                    || block instanceof net.minecraft.world.level.block.ScaffoldingBlock
-                    || block instanceof gregtech.content.block.tool.ScaffoldBlock)) {
+                        || block instanceof net.minecraft.world.level.block.CrossCollisionBlock
+                        || block instanceof net.minecraft.world.level.block.WallBlock
+                        || block instanceof net.minecraft.world.level.block.BaseRailBlock
+                        || block instanceof net.minecraft.world.level.block.ScaffoldingBlock
+                        || block instanceof gregtech.content.block.tool.ScaffoldBlock)) {
             level.getChunk(pos).markPosForPostprocessing(pos);
         }
         return placed;
@@ -829,10 +1079,14 @@ public final class GTDungeonData {
         return level.getBlockState(pos).isSolidRender(level, pos);
     }
 
-    public void light(BlockPos pos) { lightUpdates.add(pos); }
+    public void light(BlockPos pos) {
+        lightUpdates.add(pos);
+    }
 
     /** GT6's {@code ChunkCoordinates}, for rooms that remember where to light. */
-    public void light(int ax, int ay, int az) { light(new BlockPos(x + ax, y + ay, z + az)); }
+    public void light(int ax, int ay, int az) {
+        light(new BlockPos(x + ax, y + ay, z + az));
+    }
 
     /** The layout value of a neighbouring cell, or {@code 1} when outside (GT6 indexes the array directly). */
     public byte neighbour(int dx, int dz) {
@@ -842,13 +1096,19 @@ public final class GTDungeonData {
     }
 
     /** Whether a neighbouring cell is part of the dungeon (GT6's {@code != 0} test). */
-    public boolean connected(int dx, int dz) { return neighbour(dx, dz) != 0; }
+    public boolean connected(int dx, int dz) {
+        return neighbour(dx, dz) != 0;
+    }
 
     /** The port's server level, for the few helpers that need it. */
-    public ServerLevel server() { return level.getLevel(); }
+    public ServerLevel server() {
+        return level.getLevel();
+    }
 
     /** Unused so far: GT6 tags the cell for the rooms that need a specific tag. */
-    public boolean hasTag(String tag) { return tags.contains(tag); }
+    public boolean hasTag(String tag) {
+        return tags.contains(tag);
+    }
 
     /**
      * GT6's record of which dungeon keys were already handed out ({@code mGeneratedKeys}). Worldgen
@@ -903,5 +1163,7 @@ public final class GTDungeonData {
     }
 
     /** True for the fluids GT6 treats as water in its dungeon rooms. */
-    public boolean waterFluid() { return level.getFluidState(new BlockPos(x, y, z)).is(Fluids.WATER); }
+    public boolean waterFluid() {
+        return level.getFluidState(new BlockPos(x, y, z)).is(Fluids.WATER);
+    }
 }

@@ -16,7 +16,7 @@ public final class FluidContainerInteraction {
     public static boolean isFluidContainer(ItemStack stack) {
         return !stack.isEmpty()
                 && (stack.getItem() instanceof FluidDisplayItemLike
-                        || StackCompat.gtFluidHandler(stack.copyWithCount(1)) != null);
+                        || StackCompat.fluidHandler(stack.copyWithCount(1)) != null);
     }
 
     /** Client-safe container check; does not rely on unsynced client tank contents. */
@@ -46,7 +46,7 @@ public final class FluidContainerInteraction {
         if (held.isEmpty()) return false;
         boolean display = held.getItem() instanceof FluidDisplayItemLike;
         // Probe one item: stacked containers are processed one at a time.
-        var item = StackCompat.gtFluidHandler(held.copyWithCount(1));
+        var item = StackCompat.fluidHandler(held.copyWithCount(1));
         if (item == null) return false;
         boolean filled = false;
         for (int i = 0; i < item.getTanks(); i++) {

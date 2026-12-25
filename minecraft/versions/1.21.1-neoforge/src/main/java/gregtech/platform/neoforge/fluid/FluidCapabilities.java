@@ -1,5 +1,6 @@
 package gregtech.platform.neoforge.fluid;
 
+import gregtech.engine.fluid.FluidAdapters;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
@@ -10,20 +11,20 @@ public final class FluidCapabilities {
     public static void register(RegisterCapabilitiesEvent event) {
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) -> new gregtech.engine.fluid.PortableTankHandler(stack),
+                (stack, context) -> FluidAdapters.toNativeItem(new gregtech.engine.fluid.PortableTankHandler(stack)),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                         .filter(gregtech.engine.fluid.PortableTankHandler::accepts)
                         .toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) -> new gregtech.engine.fluid.PotionBottleHandler(stack),
+                (stack, context) -> FluidAdapters.toNativeItem(new gregtech.engine.fluid.PotionBottleHandler(stack)),
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                         .filter(gregtech.engine.fluid.PotionBottleHandler::acceptsItem)
                         .toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) ->
-                        ((gregtech.content.item.WoodenBucketItem) stack.getItem()).createFluidHandler(stack),
+                (stack, context) -> FluidAdapters.toNativeItem(
+                        ((gregtech.content.item.WoodenBucketItem) stack.getItem()).createFluidHandler(stack)),
                 gregtech.content.registry.GTMultiItems.all().stream()
                         .map(holder -> holder.get())
                         .filter(item -> item instanceof gregtech.content.item.WoodenBucketItem)
@@ -34,8 +35,8 @@ public final class FluidCapabilities {
                 FluidRegistries.allItems().map(holder -> holder.get()).toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) ->
-                        ((gregtech.content.item.PortableFluidContainerItem) stack.getItem()).createFluidHandler(stack),
+                (stack, context) -> FluidAdapters.toNativeItem(
+                        ((gregtech.content.item.PortableFluidContainerItem) stack.getItem()).createFluidHandler(stack)),
                 gregtech.content.registry.GTToolBlocks.PORTABLE.stream()
                         .map(block -> block.get().asItem())
                         .toArray(net.minecraft.world.item.Item[]::new));

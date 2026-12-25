@@ -20,9 +20,9 @@ public final class UtilityCoverInteraction {
         if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) {
             var display = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(held);
             if (display.isEmpty()) return FluidAmount.EMPTY;
-            return FluidCompat.fromNative(display).withAmount(1000);
+            return display.withAmount(1000);
         }
-        var container = StackCompat.gtFluidHandler(held);
+        var container = StackCompat.fluidHandler(held);
         if (container != null) {
             var fluid = container.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.SIMULATE);
             if (!fluid.isEmpty()) return fluid;

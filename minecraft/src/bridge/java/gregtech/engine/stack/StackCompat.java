@@ -8,13 +8,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+/*import net.neoforged.neoforge.fluids.FluidUtil;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 //?}
 
 /**
@@ -68,53 +64,27 @@ public final class StackCompat {
     }
 
     /** Same fluid and same data: the pair two tanks may share. */
-    public static boolean sameFluid(FluidStack first, FluidStack second) {
-//? if >=1.21.1 {
-        /*return FluidStack.isSameFluidSameComponents(first, second);
-*///?} else {
-        return first.isFluidEqual(second);
-//?}
-    }
-
-    /** The fluid a container item holds, or an empty stack. */
-    public static FluidStack fluidContained(ItemStack stack) {
-        return FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
-    }
-
-    /** The stack's fluid handler, or null when it carries none. */
-    public static IFluidHandlerItem fluidHandler(ItemStack stack) {
-//? if >=1.21.1 {
-/*        return FluidUtil.getFluidHandler(stack).orElse(null);
-*///?} else {
-        return FluidUtil.getFluidHandler(stack).resolve().orElse(null);
-//?}
-    }
-
-    /** The stack's fluid handler; throws when the stack carries none. */
-    public static IFluidHandlerItem fluidHandlerOrThrow(ItemStack stack) {
-        var handler = fluidHandler(stack);
-        if (handler == null) throw new java.util.NoSuchElementException();
-        return handler;
-    }
-
-    /** Same fluid and same data: the pair two tanks may share. */
     public static boolean sameFluid(@Nullable FluidAmount first, @Nullable FluidAmount second) {
         return first != null && first.sameFluid(second);
     }
 
     /** The fluid a container item holds as a {@link FluidAmount}, or {@link FluidAmount#EMPTY}. */
-    public static FluidAmount fluidAmountContained(ItemStack stack) {
-        return FluidCompat.fromNative(fluidContained(stack));
+    public static FluidAmount fluidContained(ItemStack stack) {
+        return FluidCompat.fromNative(FluidUtil.getFluidContained(stack).orElse(null));
     }
 
     /** The stack's version-neutral fluid handler, or {@code null} when it carries none. */
-    public static @Nullable GTFluidHandlerItem gtFluidHandler(ItemStack stack) {
-        return FluidAdapters.fromNativeItem(fluidHandler(stack));
+    public static @Nullable GTFluidHandlerItem fluidHandler(ItemStack stack) {
+//? if >=1.21.1 {
+/*        return FluidAdapters.fromNativeItem(FluidUtil.getFluidHandler(stack).orElse(null));
+*///?} else {
+        return FluidAdapters.fromNativeItem(FluidUtil.getFluidHandler(stack).resolve().orElse(null));
+//?}
     }
 
     /** The stack's version-neutral fluid handler; throws when the stack carries none. */
-    public static GTFluidHandlerItem gtFluidHandlerOrThrow(ItemStack stack) {
-        var handler = gtFluidHandler(stack);
+    public static GTFluidHandlerItem fluidHandlerOrThrow(ItemStack stack) {
+        var handler = fluidHandler(stack);
         if (handler == null) throw new java.util.NoSuchElementException();
         return handler;
     }

@@ -1,5 +1,6 @@
 package gregtech.platform.forge.transport;
 
+import gregtech.engine.fluid.FluidAdapters;
 import gregtech.engine.fluid.PortableTankHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,8 @@ public final class PortableTankCapabilities {
     public static void attach(AttachCapabilitiesEvent<ItemStack> event) {
         var stack = event.getObject();
         if (!PortableTankHandler.accepts(stack.getItem())) return;
-        LazyOptional<IFluidHandlerItem> handler = LazyOptional.of(() -> new PortableTankHandler(stack));
+        LazyOptional<IFluidHandlerItem> handler =
+                LazyOptional.of(() -> FluidAdapters.toNativeItem(new PortableTankHandler(stack)));
         event.addCapability(ResourceLocation.fromNamespaceAndPath("gt6ce", "portable_tank"), new ICapabilityProvider() {
             @Override
             public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {

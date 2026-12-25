@@ -6,7 +6,6 @@ import gregtech.content.block.inventory.EnderGarbageDumpBlock;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.BurningBoxBlock;
-import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
 import gregtech.content.block.machine.LargeHeatExchangerControllerBlock;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
@@ -21,19 +20,15 @@ import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
+import gregtech.engine.fluid.GTFluidHandler;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /** Shared item-level pre-check so handheld containers yield to block handlers and avoid stray placements. */
@@ -71,9 +66,8 @@ final class PortableFluidItemUse {
     }
 
     @Nullable
-    static IFluidHandler fluidHandler(UseOnContext context) {
-        return FluidUtil.getFluidHandler(context.getLevel(), context.getClickedPos(), context.getClickedFace())
-                .orElse(null);
+    static GTFluidHandler fluidHandler(UseOnContext context) {
+        return FluidCompat.worldFluidHandler(context.getLevel(), context.getClickedPos(), context.getClickedFace());
     }
 
     static InteractionResult onItemUseFirst(UseOnContext context) {
@@ -85,7 +79,8 @@ final class PortableFluidItemUse {
                 || !player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) {
             return InteractionResult.PASS;
         }
-        if (player.isShiftKeyDown() && context.getItemInHand().getItem() instanceof net.minecraft.world.item.BlockItem) {
+        if (player.isShiftKeyDown()
+                && context.getItemInHand().getItem() instanceof net.minecraft.world.item.BlockItem) {
             return InteractionResult.PASS;
         }
         var state = level.getBlockState(pos);
@@ -94,8 +89,7 @@ final class PortableFluidItemUse {
         var handler = fluidHandler(context);
         if (handler == null) return InteractionResult.PASS;
         if (level.isClientSide) return FluidContainerInteraction.clientResult(player, context.getHand());
-        return FluidContainerInteraction.interact(
-                player, context.getHand(), gregtech.engine.fluid.FluidAdapters.fromNative(handler));
+        return FluidContainerInteraction.interact(player, context.getHand(), handler);
     }
 
     static boolean blocksAccidentalPlacement(UseOnContext context) {

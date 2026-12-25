@@ -4,8 +4,9 @@ import com.mojang.serialization.Codec;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
 import gregtech.content.item.FluidDisplayItemLike;
-import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.stack.StackCompat;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -46,20 +47,21 @@ public final class QuarterFluidCraftingIngredient extends GTCustomIngredient {
         var handler = StackCompat.fluidHandler(stack.copyWithCount(1));
         if (handler == null) return false;
         var before = StackCompat.fluidContained(handler.getContainer());
-        if (before.isEmpty() || before.getFluid() != wanted || before.getAmount() != 250) return false;
-        var requested = FluidCompat.of(wanted, 250);
-        var taken = handler.drain(requested, FluidCompat.EXECUTE);
-        if (!StackCompat.sameFluid(taken, requested) || taken.getAmount() != 250) return false;
+        if (before.isEmpty() || before.fluid() != wanted || before.amount() != 250) return false;
+        var requested = FluidAmount.of(wanted, 250);
+        var taken = handler.drain(requested, GTFluidHandler.FluidAction.EXECUTE);
+        if (!StackCompat.sameFluid(taken, requested) || taken.amount() != 250) return false;
         var after = StackCompat.fluidContained(handler.getContainer());
-        return before.getAmount() - after.getAmount() == 250;
+        return before.amount() - after.amount() == 250;
     }
 
     public ItemStack drainOne(ItemStack stack) {
         if (!test(stack)) throw new IllegalStateException("Invalid finite 250 mB crafting ingredient");
         if (stack.getItem() instanceof BottleItem) return BottleItem.emptyBottle();
         var handler = StackCompat.fluidHandlerOrThrow(stack.copyWithCount(1));
-        var drained = handler.drain(FluidCompat.of(GTDrinks.fluidForField(fluidKey), 250), FluidCompat.EXECUTE);
-        if (drained.getAmount() != 250) throw new IllegalStateException("Torch recipe did not drain 250 mB");
+        var drained = handler.drain(
+                FluidAmount.of(GTDrinks.fluidForField(fluidKey), 250), GTFluidHandler.FluidAction.EXECUTE);
+        if (drained.amount() != 250) throw new IllegalStateException("Torch recipe did not drain 250 mB");
         return handler.getContainer();
     }
 

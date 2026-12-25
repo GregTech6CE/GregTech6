@@ -7,8 +7,8 @@ import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.stack.StackCompat;
 import java.util.Objects;
@@ -171,20 +171,20 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
             var handler = StackCompat.fluidHandler(one);
             if (handler == null) return false;
             var before = StackCompat.fluidContained(one);
-            if (before.isEmpty() || !accepts(before.getFluid()) || before.getAmount() < 1000) return false;
-            var requested = FluidCompat.copyWithAmount(before, 1000);
-            var taken = handler.drain(requested, FluidCompat.EXECUTE);
-            if (!StackCompat.sameFluid(taken, requested) || taken.getAmount() != 1000) return false;
+            if (before.isEmpty() || !accepts(before.fluid()) || before.amount() < 1000) return false;
+            var requested = before.withAmount(1000);
+            var taken = handler.drain(requested, GTFluidHandler.FluidAction.EXECUTE);
+            if (!StackCompat.sameFluid(taken, requested) || taken.amount() != 1000) return false;
             var after = StackCompat.fluidContained(handler.getContainer());
-            return before.getAmount() - after.getAmount() == 1000;
+            return before.amount() - after.amount() == 1000;
         }
 
         static ItemStack drainOne(ItemStack input) {
             if (input.getItem() instanceof BottleItem) return BottleItem.emptyBottle();
             var handler = StackCompat.fluidHandlerOrThrow(input.copyWithCount(1));
             var before = StackCompat.fluidContained(input);
-            var drained = handler.drain(FluidCompat.copyWithAmount(before, 1000), FluidCompat.EXECUTE);
-            if (drained.getAmount() != 1000) {
+            var drained = handler.drain(before.withAmount(1000), GTFluidHandler.FluidAction.EXECUTE);
+            if (drained.amount() != 1000) {
                 throw new IllegalStateException("Bottle filling recipe did not drain 1000 mB");
             }
             return handler.getContainer();

@@ -11,7 +11,7 @@ public final class WorkshopFluidStation {
 
     public static void place(GTDungeonData data, int x, int y, int z) {
         var drum = java.util.Objects.requireNonNull(Mc.block(Mc.gregtechId("drum_stainless_steel")));
-        data.tank(x, y, z, drum, GTFluids.stack("Water", 64000));
+        data.tank(x, y, z, drum, GTFluids.amount("Water", 64000));
         attachment(data, x - 1, y, z, "tap_stainless_steel", Direction.EAST);
         attachment(data, x, y, z - 1, "tap_stainless_steel", Direction.SOUTH);
         attachment(data, x, y + 1, z, "fluid_funnel_stainless_steel", Direction.DOWN);

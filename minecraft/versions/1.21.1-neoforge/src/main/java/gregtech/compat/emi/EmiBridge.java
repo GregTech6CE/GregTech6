@@ -19,24 +19,17 @@ import org.jetbrains.annotations.Nullable;
 final class EmiBridge {
     private EmiBridge() {}
 
-    static EmiStack fluidStack(FluidStack stack) {
-        return EmiStack.of(stack.getFluid(), stack.getComponentsPatch(), stack.getAmount());
-    }
-
     static EmiStack fluidStack(FluidAmount stack) {
-        return fluidStack(FluidCompat.toNative(stack));
-    }
-
-    static EmiStack displayFluid(FluidStack stack) {
-        return Client.displayFluid(stack);
+        FluidStack nativeStack = FluidCompat.toNative(stack);
+        return EmiStack.of(nativeStack.getFluid(), nativeStack.getComponentsPatch(), nativeStack.getAmount());
     }
 
     static EmiStack displayFluid(FluidAmount stack) {
-        return Client.displayFluid(FluidCompat.toNative(stack));
+        return Client.displayFluid(stack);
     }
 
     private static final class Client {
-        static EmiStack displayFluid(FluidStack stack) {
+        static EmiStack displayFluid(FluidAmount stack) {
             var nativeStack = fluidStack(stack);
             var client = net.minecraft.client.Minecraft.getInstance();
             if (client.level == null) return nativeStack;
@@ -49,12 +42,9 @@ final class EmiBridge {
         return stack.getComponentChanges().isEmpty();
     }
 
-    static FluidStack toFluidStack(Fluid fluid, int amount, EmiStack source) {
-        return new FluidStack(BuiltInRegistries.FLUID.wrapAsHolder(fluid), amount, source.getComponentChanges());
-    }
-
     static FluidAmount toFluidAmount(Fluid fluid, int amount, EmiStack source) {
-        return FluidCompat.fromNative(toFluidStack(fluid, amount, source));
+        return FluidCompat.fromNative(
+                new FluidStack(BuiltInRegistries.FLUID.wrapAsHolder(fluid), amount, source.getComponentChanges()));
     }
 
     abstract static class WrappedFluidEmiStack extends EmiStack {

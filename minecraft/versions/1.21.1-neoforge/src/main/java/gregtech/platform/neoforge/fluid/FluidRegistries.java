@@ -6,6 +6,7 @@ import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.registry.DeferredRegistry;
+import gregtech.content.registry.FluidTypeBridge;
 import gregtech.content.registry.GTFlowingFluid;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
@@ -59,7 +60,8 @@ public final class FluidRegistries {
             String path = RegisteredFluids.sanitizePath(entry.registryName());
             if (!paths.add(path)) continue;
             String namespace = GTFluids.namespace(entry);
-            var type = GTFluids.fluidTypes(namespace).register(path, () -> GTFluids.createFluidType(entry));
+            var type =
+                    FluidTypeBridge.fluidTypes(namespace).register(path, () -> FluidTypeBridge.createFluidType(entry));
             var stillRef = new AtomicReference<DeferredRegistry.Entry<Fluid, ? extends Fluid>>();
             var blockRef = new AtomicReference<RegisteredBlock<? extends LiquidBlock>>();
             // Negative density is the original's densityDir = -1: these fluids rise instead of

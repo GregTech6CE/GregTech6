@@ -1,13 +1,9 @@
 package gregtech.engine.inventory.menu;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /**
  * Ghost slot that displays a fluid tank's contents as a FluidItem icon
@@ -16,7 +12,7 @@ import net.minecraftforge.fluids.FluidStack;
 public class SlotFluid extends GTItemSlot {
     private final int tankIndex;
     private final boolean isInput;
-    private FluidStack fluid = FluidStack.EMPTY;
+    private FluidAmount fluid = FluidAmount.EMPTY;
     private long amount, capacity;
 
     public SlotFluid(GTItemHandler dummy, int slotIndex, int x, int y, int tankIndex, boolean isInput) {
@@ -25,21 +21,39 @@ public class SlotFluid extends GTItemSlot {
         this.isInput = isInput;
     }
 
-    public int tankIndex() { return tankIndex; }
-    public boolean isInput() { return isInput; }
+    public int tankIndex() {
+        return tankIndex;
+    }
 
-    public FluidStack fluid() { return fluid; }
-    public long amount() { return amount; }
-    public long capacity() { return capacity; }
-    public void setFluid(FluidStack f, long amount, long capacity) {
-        this.fluid = f != null ? f.copy() : FluidStack.EMPTY;
+    public boolean isInput() {
+        return isInput;
+    }
+
+    public FluidAmount fluid() {
+        return fluid;
+    }
+
+    public long amount() {
+        return amount;
+    }
+
+    public long capacity() {
+        return capacity;
+    }
+
+    public void setFluid(FluidAmount f, long amount, long capacity) {
+        this.fluid = f != null ? f : FluidAmount.EMPTY;
         this.amount = Math.max(0, amount);
         this.capacity = Math.max(0, capacity);
     }
 
     @Override
-    public boolean mayPlace(ItemStack stack) { return false; }
+    public boolean mayPlace(ItemStack stack) {
+        return false;
+    }
 
     @Override
-    public boolean mayPickup(Player player) { return false; }
+    public boolean mayPickup(Player player) {
+        return false;
+    }
 }

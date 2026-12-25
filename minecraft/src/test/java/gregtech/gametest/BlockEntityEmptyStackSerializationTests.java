@@ -8,6 +8,7 @@ import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.LockerBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -20,11 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -47,8 +46,8 @@ public final class BlockEntityEmptyStackSerializationTests {
         CompoundTag emptyItem = (CompoundTag) NbtCompat.saveItem(ItemStack.EMPTY, lookup);
         helper.assertTrue(NbtCompat.readItem(emptyItem, lookup).isEmpty(), "empty ItemStack round-trips empty");
 
-        CompoundTag emptyFluid = (CompoundTag) NbtCompat.saveFluid(FluidStack.EMPTY, lookup);
-        helper.assertTrue(NbtCompat.readFluid(emptyFluid, lookup).isEmpty(), "empty FluidStack round-trips empty");
+        CompoundTag emptyFluid = (CompoundTag) NbtCompat.saveFluid(FluidAmount.EMPTY, lookup);
+        helper.assertTrue(NbtCompat.readFluid(emptyFluid, lookup).isEmpty(), "empty FluidAmount round-trips empty");
 
         assertBlockEntityRoundTrip(helper, level, new BlockPos(0, 1, 0),
                 b -> b instanceof ReactorCoreBlock, ReactorCoreBlockEntity.class, "reactor core");

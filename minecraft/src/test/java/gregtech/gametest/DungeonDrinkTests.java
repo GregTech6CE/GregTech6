@@ -7,6 +7,7 @@ import gregtech.content.item.BottleItem;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.worldgen.dungeon.DungeonBottleSupplies;
 import gregtech.content.worldgen.dungeon.GTDungeonData;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
 import java.util.HashSet;
@@ -21,12 +22,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -40,12 +39,12 @@ public final class DungeonDrinkTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void dungeonCupPlacesTheSelectedDrink(GameTestHelper helper) {
-        var coreMead = GTFluids.stack("Mead", 250);
+        var coreMead = GTFluids.amount("Mead", 250);
         var expected = ModList.get().isLoaded("gt6food")
                 ? Mc.fluid(foodId("mead"))
-                : coreMead == null || coreMead.isEmpty() ? Fluids.WATER : coreMead.getFluid();
+                : coreMead.isEmpty() ? Fluids.WATER : coreMead.fluid();
         var actual = placeCup(helper, "Mead");
-        helper.assertTrue(actual.getFluid() == expected && actual.getAmount() == 250,
+        helper.assertTrue(actual.fluid() == expected && actual.amount() == 250,
                 "the cup contains 250 mB of the selected registered fluid");
         helper.succeed();
     }
@@ -54,7 +53,7 @@ public final class DungeonDrinkTests {
     public static void dungeonCupFallsBackWhenItsDrinkHasNoCoreFluid(GameTestHelper helper) {
         var expected = ModList.get().isLoaded("gt6food") ? Mc.fluid(foodId("holy_water")) : Fluids.WATER;
         var actual = placeCup(helper, "Holywater");
-        helper.assertTrue(actual.getFluid() == expected && actual.getAmount() == 250,
+        helper.assertTrue(actual.fluid() == expected && actual.amount() == 250,
                 "the cup uses the addon's Holy Water or water when it is unavailable");
         helper.succeed();
     }
@@ -112,7 +111,7 @@ public final class DungeonDrinkTests {
                 new HashSet<>(), new HashSet<>(), RandomSource.create(seed));
     }
 
-    private static FluidStack placeCup(GameTestHelper helper, String field) {
+    private static FluidAmount placeCup(GameTestHelper helper, String field) {
         var origin = helper.absolutePos(new BlockPos(0, 1, 0));
         var data = dungeon(helper, origin, 0);
         helper.assertTrue(data.cup(0, 0, 0, field), "the dungeon can place a filled cup");

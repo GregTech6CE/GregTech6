@@ -27,10 +27,8 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 *///?} else {
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
 //?}
 
 /**
@@ -108,48 +106,14 @@ public final class NbtCompat {
 //?}
     }
 
-    /** Saved form of a fluid stack (empty stacks encode cleanly on both nodes). */
-    public static Tag saveFluid(FluidStack stack, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        return stack.saveOptional(java.util.Objects.requireNonNull(lookup, "stack codec needs the registry lookup"));
-*///?} else {
-        return stack.writeToNBT(new CompoundTag());
-//?}
-    }
-
-    /**
-     * Encodes {@code stack} into NBT when {@code lookup} satisfies the active node's codec
-     * requirements, or returns {@code null} when a required lookup is missing (1.21.1 with null lookup).
-     */
-    public static @Nullable Tag saveFluidOrNull(FluidStack stack, @Nullable HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        if (lookup == null) return null;
-        return stack.saveOptional(lookup);
-*///?} else {
-        return stack.writeToNBT(new CompoundTag());
-//?}
-    }
-
-    public static FluidStack readFluid(CompoundTag tag, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        if (!tag.contains("FluidName")) return FluidStack.parseOptional(java.util.Objects.requireNonNull(lookup, "stack codec needs the registry lookup"), tag);
-        // Legacy Forge FluidName/Amount identity envelope.
-        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("FluidName"));
-        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id)) return FluidStack.EMPTY;
-        var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
-        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return FluidStack.EMPTY;
-        var result = new FluidStack(fluid, Math.max(1, tag.getInt("Amount")));
-        if (tag.contains("Tag")) result.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                net.minecraft.world.item.component.CustomData.of(tag.getCompound("Tag")));
-        return result;
-*///?} else {
-        return FluidStack.loadFluidStackFromNBT(tag);
-//?}
-    }
-
     /** Saved form of a {@link FluidAmount} (byte/tag-compatible with loader {@code FluidStack} NBT). */
     public static Tag saveFluid(@Nullable FluidAmount stack, @Nullable HolderLookup.Provider lookup) {
-        return saveFluid(FluidCompat.toNative(stack), lookup);
+        FluidStack nativeStack = FluidCompat.toNative(stack);
+//? if >=1.21.1 {
+/*        return nativeStack.saveOptional(Objects.requireNonNull(lookup, "stack codec needs the registry lookup"));
+*///?} else {
+        return nativeStack.writeToNBT(new CompoundTag());
+//?}
     }
 
     /**
@@ -158,12 +122,37 @@ public final class NbtCompat {
      */
     public static @Nullable Tag saveFluidOrNull(
             @Nullable FluidAmount stack, @Nullable HolderLookup.Provider lookup) {
-        return saveFluidOrNull(FluidCompat.toNative(stack), lookup);
+        FluidStack nativeStack = FluidCompat.toNative(stack);
+//? if >=1.21.1 {
+/*        if (lookup == null) return null;
+        return nativeStack.saveOptional(lookup);
+*///?} else {
+        return nativeStack.writeToNBT(new CompoundTag());
+//?}
     }
 
     /** Reads a {@link FluidAmount} from NBT, supporting legacy Forge {@code FluidName}/{@code Amount}/{@code Tag} tags. */
-    public static FluidAmount readFluidAmount(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        return FluidCompat.fromNative(readFluid(tag, lookup));
+    public static FluidAmount readFluid(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+/*        if (!tag.contains("FluidName")) {
+            return FluidCompat.fromNative(FluidStack.parseOptional(
+                    Objects.requireNonNull(lookup, "stack codec needs the registry lookup"), tag));
+        }
+        // Legacy Forge FluidName/Amount identity envelope.
+        net.minecraft.resources.ResourceLocation id =
+                net.minecraft.resources.ResourceLocation.tryParse(tag.getString("FluidName"));
+        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id))
+            return FluidAmount.EMPTY;
+        var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id);
+        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return FluidAmount.EMPTY;
+        var result = new FluidStack(fluid, Math.max(1, tag.getInt("Amount")));
+        if (tag.contains("Tag")) result.set(
+                net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                net.minecraft.world.item.component.CustomData.of(tag.getCompound("Tag")));
+        return FluidCompat.fromNative(result);
+*///?} else {
+        return FluidCompat.fromNative(FluidStack.loadFluidStackFromNBT(tag));
+//?}
     }
 
     /** Writes a {@link GTFluidTank} into {@code tag} using the exact native {@code FluidTank} format. */
@@ -187,14 +176,14 @@ public final class NbtCompat {
             GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
 /*        Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
-        var fluid = readFluidAmount(tag.contains("Fluid") ? tag.getCompound("Fluid") : tag, lookup);
+        var fluid = readFluid(tag.contains("Fluid") ? tag.getCompound("Fluid") : tag, lookup);
         long amount = tag.contains("Fluid") && tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
         tank.setFluid(fluid.isEmpty()
                 ? FluidAmount.EMPTY
                 : fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
 *///?} else {
         if (tag.contains("Fluid")) {
-            var fluid = readFluidAmount(tag.getCompound("Fluid"), lookup);
+            var fluid = readFluid(tag.getCompound("Fluid"), lookup);
             if (fluid.isEmpty()) {
                 tank.setFluid(FluidAmount.EMPTY);
                 return;
@@ -202,7 +191,7 @@ public final class NbtCompat {
             long amount = tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
             tank.setFluid(fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
         } else {
-            var fluid = readFluidAmount(tag, lookup);
+            var fluid = readFluid(tag, lookup);
             tank.setFluid(fluid.isEmpty() ? FluidAmount.EMPTY : fluid);
         }
 //?}
@@ -214,40 +203,6 @@ public final class NbtCompat {
 
     public static void readTank(FluidTankGT tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tank.readFromNBT(tag, lookup);
-    }
-
-    /** Writes a loader {@link FluidTank} into {@code tag}; 1.20.1 ignores the lookup. */
-    public static CompoundTag writeTank(
-            FluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        return tank.writeToNBT(Objects.requireNonNull(lookup, "tank codec needs the registry lookup"), tag);
-*///?} else {
-        return tank.writeToNBT(tag);
-//?}
-    }
-
-    /** Restores a loader {@link FluidTank} from {@code tag}, supporting legacy nested {@code Fluid} envelopes. */
-    public static void readTank(FluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-/*        Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
-        var fluid = readFluid(tag.contains("Fluid") ? tag.getCompound("Fluid") : tag, lookup);
-        long amount = tag.contains("Fluid") && tag.contains("Amount") ? tag.getLong("Amount") : fluid.getAmount();
-        if (!fluid.isEmpty()) fluid.setAmount((int) Math.max(0, Math.min(tank.getCapacity(), amount)));
-        tank.setFluid(fluid);
-*///?} else {
-        if (tag.contains("Fluid")) {
-            var fluid = FluidStack.loadFluidStackFromNBT(tag.getCompound("Fluid"));
-            if (fluid.isEmpty()) {
-                tank.setFluid(FluidStack.EMPTY);
-                return;
-            }
-            long amount = tag.contains("Amount") ? tag.getLong("Amount") : fluid.getAmount();
-            fluid.setAmount((int) Math.max(0, Math.min(tank.getCapacity(), amount)));
-            tank.setFluid(fluid);
-        } else {
-            tank.readFromNBT(tag);
-        }
-//?}
     }
 
     /** Saves {@link NonNullList} items via {@link ContainerHelper}; 1.20.1 ignores the lookup. */

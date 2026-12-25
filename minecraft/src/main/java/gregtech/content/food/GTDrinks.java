@@ -1,23 +1,17 @@
 package gregtech.content.food;
 
-import gregtech.content.nuclear.PlayerRadiation;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.data.generated.GTDrinksGen;
+import gregtech.content.nuclear.PlayerRadiation;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * GT6 {@code CS.DrinksGT}: what a drink does to you.
@@ -34,9 +28,18 @@ import java.util.Map;
  */
 public final class GTDrinks {
     /** One {@code FoodStatDrink} row: the food values and the one statistic the port tracks. */
-    public record Row(String field, int foodLevel, float saturation, int radiation, boolean alwaysEdible,
-                      boolean invisibleParticles, String useAction, boolean milk, boolean extinguish,
-                      boolean explosive, List<DrinkNutritionRows.Effect> effects) {}
+    public record Row(
+            String field,
+            int foodLevel,
+            float saturation,
+            int radiation,
+            boolean alwaysEdible,
+            boolean invisibleParticles,
+            String useAction,
+            boolean milk,
+            boolean extinguish,
+            boolean explosive,
+            List<DrinkNutritionRows.Effect> effects) {}
 
     private static final Map<Fluid, Row> BY_FLUID = new IdentityHashMap<>();
     private static final List<String> UNRESOLVED = new java.util.ArrayList<>();
@@ -50,7 +53,18 @@ public final class GTDrinks {
         }
         built = true;
         for (DrinkNutritionRows.Row source : GTDrinksGen.ROWS) {
-            Row row=new Row(source.field(),source.foodLevel(),source.saturation(),source.radiation(),source.alwaysEdible(),source.invisibleParticles(),source.useAction(),source.milk(),source.extinguish(),source.explosive(),source.effects());
+            Row row = new Row(
+                    source.field(),
+                    source.foodLevel(),
+                    source.saturation(),
+                    source.radiation(),
+                    source.alwaysEdible(),
+                    source.invisibleParticles(),
+                    source.useAction(),
+                    source.milk(),
+                    source.extinguish(),
+                    source.explosive(),
+                    source.effects());
             // GT6 keys drinks by FL field name for most fluids and by the FL.create("...") name for the
             // brews; the port keys its own table by field, so try both and finally match on the registry
             // path with sanitizePath applied to both sides (which is what the port itself registers).
@@ -103,10 +117,8 @@ public final class GTDrinks {
             return null;
         }
         // The catalog binds Lava to the vanilla fluid rather than a GT deferred holder.
-        if (entry.isVanillaLava())
-            return net.minecraft.world.level.material.Fluids.LAVA;
-        for (var ro
-                : gregtech.content.registry.GTFluids.FLUIDS.entries()) {
+        if (entry.isVanillaLava()) return net.minecraft.world.level.material.Fluids.LAVA;
+        for (var ro : gregtech.content.registry.GTFluids.FLUIDS.entries()) {
             if (GTFluids.isPresent(ro) && gregtech.content.registry.GTFluids.entryForFluid(ro.get()) == entry) {
                 return ro.get();
             }
@@ -120,9 +132,9 @@ public final class GTDrinks {
         return fluid == null ? null : BY_FLUID.get(fluid);
     }
 
-    /** Convenience for a stack. */
-    public static Row rowFor(FluidStack stack) {
-        return stack == null || stack.isEmpty() ? null : rowFor(stack.getFluid());
+    /** Convenience for a fluid volume. */
+    public static Row rowFor(FluidAmount stack) {
+        return stack == null || stack.isEmpty() ? null : rowFor(stack.fluid());
     }
 
     /** How many of GT6's drink fluids exist in the port (the rest are other mods' / potion brews). */
@@ -154,12 +166,11 @@ public final class GTDrinks {
     }
 
     /** Canonical potions and the original drink registry only; never arbitrary tank fluids. */
-    public static boolean canDrink(Player player, FluidStack stack) {
+    public static boolean canDrink(Player player, FluidAmount stack) {
         if (stack == null || stack.isEmpty()) return false;
         var bottle = gregtech.engine.fluid.PotionBottleHandler.filled(stack);
-        int portion = bottle.getItem() instanceof gregtech.content.item.BottleItem item
-                ? item.amount() : 250;
-        if (stack.getAmount() < portion) return false;
+        int portion = bottle.getItem() instanceof gregtech.content.item.BottleItem item ? item.amount() : 250;
+        if (stack.amount() < portion) return false;
         Row row = rowFor(stack);
         boolean potion = !bottle.isEmpty();
         return (row != null || potion) && canEat(player, potion, row != null && row.alwaysEdible());
@@ -202,7 +213,7 @@ public final class GTDrinks {
      * GT6 {@code FoodStat.onEaten} for a drink: food level, saturation, the drink sound and the source
      * effects. Returns false when the fluid is not a drink, so callers can pass.
      */
-    public static boolean drink(Player player, FluidStack stack) {
+    public static boolean drink(Player player, FluidAmount stack) {
         Row row = rowFor(stack);
         if (player.level().isClientSide || !canDrink(player, stack)) {
             return false;
@@ -210,29 +221,42 @@ public final class GTDrinks {
         // Source effects have GT6 durations (including splash/lingering), so never apply both tables.
         if (row == null) potionEffects(player, gregtech.engine.fluid.PotionBottleHandler.filled(stack));
         if (row != null) {
-        if (row.extinguish()) player.clearFire();
-        if (row.milk()) {
-            gregtech.engine.effect.MobEffectCompat.cureWithMilk(player);
-        }
-        for (var effect : row.effects()) {
-            var id = effectId(effect.sourceId());
-            if (id != null && player.getRandom().nextInt(100) < effect.chance()) {
-                gregtech.engine.effect.MobEffectCompat.applyOrTrigger(
-                        player, id, effect.duration(), effect.amplifier(), false, !row.invisibleParticles());
+            if (row.extinguish()) player.clearFire();
+            if (row.milk()) {
+                gregtech.engine.effect.MobEffectCompat.cureWithMilk(player);
+            }
+            for (var effect : row.effects()) {
+                var id = effectId(effect.sourceId());
+                if (id != null && player.getRandom().nextInt(100) < effect.chance()) {
+                    gregtech.engine.effect.MobEffectCompat.applyOrTrigger(
+                            player, id, effect.duration(), effect.amplifier(), false, !row.invisibleParticles());
+                }
+            }
+            if (row.explosive()) {
+                player.level()
+                        .explode(
+                                player,
+                                player.getX(),
+                                player.getY(),
+                                player.getZ(),
+                                4,
+                                true,
+                                net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+                player.hurt(player.damageSources().explosion(player, player), Float.MAX_VALUE);
+            }
+            player.getFoodData().eat(row.foodLevel(), row.saturation());
+            if (row.radiation() != 0) {
+                PlayerRadiation.change(player, row.radiation());
             }
         }
-        if (row.explosive()) {
-            player.level().explode(player, player.getX(), player.getY(), player.getZ(), 4, true,
-                    net.minecraft.world.level.Level.ExplosionInteraction.TNT);
-            player.hurt(player.damageSources().explosion(player, player), Float.MAX_VALUE);
-        }
-        player.getFoodData().eat(row.foodLevel(), row.saturation());
-        if (row.radiation() != 0) {
-            PlayerRadiation.change(player, row.radiation());
-        }
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS,
-                0.5F, 0.4F / (player.level().random.nextFloat() * 0.4F + 0.8F));
+        player.level()
+                .playSound(
+                        null,
+                        player.blockPosition(),
+                        SoundEvents.GENERIC_DRINK,
+                        SoundSource.PLAYERS,
+                        0.5F,
+                        0.4F / (player.level().random.nextFloat() * 0.4F + 0.8F));
         return true;
     }
 }

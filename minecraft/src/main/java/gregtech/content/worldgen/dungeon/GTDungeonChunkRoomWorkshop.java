@@ -59,7 +59,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
     /**
      * GT6's fluid field names of the containers of this room ({@code FL.Propane}, {@code FL.Oxygen},
      * {@code FL.Helium} at, {@code FL.Water} at); the port's
-     * {@code GTFluids.stack} resolves them to the registered fluids.
+     * {@code GTFluids.amount} resolves them to the registered fluids.
      */
     private static final String PROPANE = "Propane", OXYGEN = "Oxygen", HELIUM = "Helium", WATER = "Water";
 
@@ -430,7 +430,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
                 y,
                 z,
                 container(stainless ? "fluid_barometer_gas_cylinder_stainless_steel" : "fluid_barometer_gas_cylinder"),
-                GTFluids.stack(fluid, 8000));
+                GTFluids.amount(fluid, 8000));
     }
 
     /**
@@ -450,7 +450,7 @@ public class GTDungeonChunkRoomWorkshop extends GTDungeonChunkRoomEmpty {
      * filled with GT6's 64000 mB of water.
      */
     private static void drum(GTDungeonData data, int x, int y, int z) {
-        data.tank(x, y, z, container("drum_stainless_steel"), GTFluids.stack(WATER, 64000));
+        data.tank(x, y, z, container("drum_stainless_steel"), GTFluids.amount(WATER, 64000));
     }
 
     /**

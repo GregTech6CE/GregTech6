@@ -294,7 +294,7 @@ public final class CoverUtilityBehaviors {
     public static FluidAmount fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidAmount.EMPTY;
-        FluidAmount stored = gregtech.engine.stack.NbtCompat.readFluidAmount(tag.getCompound(FILTER_FLUID_KEY), lookup);
+        FluidAmount stored = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
         return stored == null ? FluidAmount.EMPTY : stored;
     }
 

@@ -1,22 +1,17 @@
 package gregtech.content.recipe;
 
 import gregtech.content.tool.WoodenBucketCatalog;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.stack.StackCompat;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import java.util.ArrayList;
-import java.util.List;
 
 /** Native examples for fluid-content ingredients, never for recipes consuming the vessel itself. */
 final class FiniteCraftingVessels {
@@ -38,27 +33,27 @@ final class FiniteCraftingVessels {
         var result = new ArrayList<ItemStack>();
         for (var fluid : fluids) {
             if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-            var required = new FluidStack(fluid, amount);
+            var required = FluidAmount.of(fluid, amount);
             for (var vessel : empty) {
                 var handler = StackCompat.fluidHandler(vessel.copy());
-                if (handler == null || handler.fill(required, IFluidHandler.FluidAction.EXECUTE) != amount) continue;
+                if (handler == null || handler.fill(required, GTFluidHandler.FluidAction.EXECUTE) != amount) continue;
                 var filled = handler.getContainer().copy();
                 var before = StackCompat.fluidContained(filled);
                 // Wooden buckets canonicalize some families; never advertise a different fluid.
-                if (!sameFluid(before, required) || before.getAmount() != amount) continue;
-                var drained = handler.drain(required, IFluidHandler.FluidAction.EXECUTE);
+                if (!sameFluid(before, required) || before.amount() != amount) continue;
+                var drained = handler.drain(required, GTFluidHandler.FluidAction.EXECUTE);
                 var after = StackCompat.fluidContained(handler.getContainer());
-                if (!sameFluid(drained, required) || drained.getAmount() != amount
-                        || before.getAmount() - after.getAmount() != amount) continue;
-                if (result.stream().noneMatch(existing -> StackCompat.sameItem(existing, filled)))
-                    result.add(filled);
+                if (!sameFluid(drained, required)
+                        || drained.amount() != amount
+                        || before.amount() - after.amount() != amount) continue;
+                if (result.stream().noneMatch(existing -> StackCompat.sameItem(existing, filled))) result.add(filled);
             }
         }
         if (result.isEmpty()) throw new IllegalStateException("No finite crafting vessel for requested fluids");
         return List.copyOf(result);
     }
 
-    private static boolean sameFluid(FluidStack first, FluidStack second) {
+    private static boolean sameFluid(FluidAmount first, FluidAmount second) {
         return StackCompat.sameFluid(first, second);
     }
 

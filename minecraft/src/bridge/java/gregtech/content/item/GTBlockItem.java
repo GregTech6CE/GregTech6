@@ -1,16 +1,12 @@
 package gregtech.content.item;
 
+import gregtech.engine.fluid.GTFluidHandlerItem;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
-//?}
 
 /**
  * Thin {@link BlockItem} adapter that absorbs 1.20.1 / 1.21.1 use-duration, custom item renderer,
@@ -58,14 +54,14 @@ public class GTBlockItem extends BlockItem {
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(
             ItemStack stack, @Nullable net.minecraft.nbt.CompoundTag nbt) {
-        IFluidHandlerItem handler = createFluidHandler(stack);
+        GTFluidHandlerItem handler = createFluidHandler(stack);
         if (handler == null) return super.initCapabilities(stack, nbt);
-        if (handler instanceof net.minecraftforge.common.capabilities.ICapabilityProvider provider) {
-            return provider;
-        }
+        net.minecraftforge.fluids.capability.IFluidHandlerItem nativeHandler =
+                gregtech.engine.fluid.FluidAdapters.toNativeItem(handler);
         return new net.minecraftforge.common.capabilities.ICapabilityProvider() {
-            private final net.minecraftforge.common.util.LazyOptional<IFluidHandlerItem> optional =
-                    net.minecraftforge.common.util.LazyOptional.of(() -> handler);
+            private final net.minecraftforge.common.util.LazyOptional<
+                            net.minecraftforge.fluids.capability.IFluidHandlerItem>
+                    optional = net.minecraftforge.common.util.LazyOptional.of(() -> nativeHandler);
 
             @Override
             public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
@@ -87,13 +83,12 @@ public class GTBlockItem extends BlockItem {
     /**
      * Declares an item fluid capability handler across 1.20.1 / 1.21.1.
      *
-     * <p>On 1.20.1 Forge, {@code initCapabilities} exposes non-null handlers as
-     * {@code FLUID_HANDLER_ITEM} (returning {@code handler} directly if it already implements
-     * {@code ICapabilityProvider}, otherwise wrapping it in a {@code LazyOptional}). On 1.21.1
+     * <p>On 1.20.1 Forge, {@code initCapabilities} adapts non-null handlers via
+     * {@code FluidAdapters.toNativeItem} and exposes them as {@code FLUID_HANDLER_ITEM}. On 1.21.1
      * NeoForge, {@code FluidCapabilities} binds this hook during {@code RegisterCapabilitiesEvent}.</p>
      */
     @Nullable
-    public IFluidHandlerItem createFluidHandler(ItemStack stack) {
+    public GTFluidHandlerItem createFluidHandler(ItemStack stack) {
         return null;
     }
 

@@ -72,13 +72,13 @@ final class ConnectedCraftingInputs {
     /** Refill the returned vessel, as MultiTileEntityAdvancedCraftingTable.consumeSlot does. */
     boolean refill(ItemStack used, ItemStack remainder) {
         if (remainder.getCount() != 1) return false;
-        var contained = StackCompat.fluidAmountContained(used);
+        var contained = StackCompat.fluidContained(used);
         if (contained.isEmpty()) return false;
         // An executed reservation can become a refund. Include both the stored credits and
         // this craft's planned types when checking if a new identity would exceed the limit.
         boolean known = knownRefundType(contained);
         if (!known && refundTypes.size() >= MAX_REFUND_TYPES) return false;
-        var vessel = StackCompat.gtFluidHandler(remainder.copy());
+        var vessel = StackCompat.fluidHandler(remainder.copy());
         if (vessel == null
                 || vessel.fill(contained, GTFluidHandler.FluidAction.EXECUTE) != contained.amountInt()
                 || !AdvancedCraftingTableBlockEntity.same(vessel.getContainer(), used)) return false;
