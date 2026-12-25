@@ -12,8 +12,7 @@ evaluationDependsOn(":api-platform:${project.name}")
 def platformApi = project(":api-platform:${project.name}")
 
 version = mod_version
-// Stonecutter gives the host and API nodes the same project name. Keep their
-// internal module identities distinct when the host version exceeds the API's.
+// Keep host and API internal module identities distinct when the host version exceeds the API's.
 group = "${mod_group_id}.mod"
 
 base {
@@ -192,6 +191,7 @@ configurations.named('testCompileOnly').configure {
 mixin {
     add sourceSets.main, 'gregtech.refmap.json'
     config 'gregtech.mixins.json'
+    config 'gregtech-bridge.mixins.json'
 }
 
 def mixinMappingsFile = layout.buildDirectory.file('mixin/gregtech.refmap.json.mappings.tsrg')
@@ -252,7 +252,7 @@ def forgeManifestAttributes = [
         'Implementation-Vendor' : mod_authors,
         // Production Forge reads MixinConfigs from MANIFEST.MF; ModDevGradle's mixin.config
         // only injects --mixin.config into development runs.
-        'MixinConfigs'          : 'gregtech.mixins.json'
+        'MixinConfigs'          : 'gregtech.mixins.json,gregtech-bridge.mixins.json'
 ]
 
 // Stage 1a: named (Mojmap) platform intermediate. Keep :core and :api out of the
@@ -508,38 +508,49 @@ def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
             def mf = zip.getInputStream(manifestEntry).withCloseable { new java.util.jar.Manifest(it) }
             def mixinConfigsAttr = mf.mainAttributes.getValue('MixinConfigs')
             def declaredConfigs = mixinConfigsAttr ? mixinConfigsAttr.split(',').collect { it.trim() } : []
-            if (!declaredConfigs.contains('gregtech.mixins.json')) {
+            def requiredConfigs = ['gregtech.mixins.json', 'gregtech-bridge.mixins.json']
+            def missingConfigs = requiredConfigs.findAll { !declaredConfigs.contains(it) }
+            if (!missingConfigs.isEmpty()) {
                 throw new GradleException(
-                        "MANIFEST.MF MixinConfigs must include gregtech.mixins.json, got: ${mixinConfigsAttr}")
+                        "MANIFEST.MF MixinConfigs must include ${requiredConfigs.join(', ')}, missing ${missingConfigs.join(', ')}, got: ${mixinConfigsAttr}")
             }
 
-            // Check 4: gregtech.mixins.json and non-empty refmap (mappings + data.searge).
-            def configEntry = zip.getEntry('gregtech.mixins.json')
-            if (configEntry == null) throw new GradleException('Missing gregtech.mixins.json in distribution JAR')
-            def config = zip.getInputStream(configEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
-            if (!config.refmap) throw new GradleException('gregtech.mixins.json does not declare a refmap')
-            def refmapEntry = zip.getEntry(config.refmap.toString())
-            if (refmapEntry == null) throw new GradleException("Missing refmap ${config.refmap} in distribution JAR")
-            def refmap = zip.getInputStream(refmapEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
-            if (!(refmap.mappings instanceof Map) || refmap.mappings.isEmpty()) {
-                throw new GradleException("Refmap ${config.refmap} has empty mappings")
-            }
-            if (!(refmap.data instanceof Map) || !(refmap.data.searge instanceof Map) || refmap.data.searge.isEmpty()) {
-                throw new GradleException("Refmap ${config.refmap} has empty data.searge mappings")
-            }
-
-            def pkg = config.package ? config.package.toString().replace('.', '/') + '/' : ''
-            def declared = ((config.mixins ?: []) + (config.client ?: []))
+            // Check 4: required mixin configs and non-empty refmap (mappings + data.searge).
+            def refmap = null
+            def declared = []
             def unobfuscated = []
-            declared.each { mixinName ->
-                def internal = "${pkg}${mixinName.toString().replace('.', '/')}"
-                def meta = inspectClass(zip, internal)
-                if (meta.targets.any { it.startsWith('net/minecraft/') }) {
-                    meta.shadowFields.findAll { it.remap && !(it.name ==~ srgPattern) }.each {
-                        unobfuscated << "${internal}.${it.name} (field)"
+            requiredConfigs.each { configName ->
+                def configEntry = zip.getEntry(configName)
+                if (configEntry == null) throw new GradleException("Missing ${configName} in distribution JAR")
+                def config = zip.getInputStream(configEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                if (!config.refmap) throw new GradleException("${configName} does not declare a refmap")
+                def refmapEntry = zip.getEntry(config.refmap.toString())
+                if (refmapEntry == null) throw new GradleException("Missing refmap ${config.refmap} in distribution JAR")
+                def parsedRefmap = zip.getInputStream(refmapEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                if (!(parsedRefmap.mappings instanceof Map) || parsedRefmap.mappings.isEmpty()) {
+                    throw new GradleException("Refmap ${config.refmap} has empty mappings")
+                }
+                if (!(parsedRefmap.data instanceof Map) || !(parsedRefmap.data.searge instanceof Map) || parsedRefmap.data.searge.isEmpty()) {
+                    throw new GradleException("Refmap ${config.refmap} has empty data.searge mappings")
+                }
+                refmap = parsedRefmap
+
+                def pkg = config.package ? config.package.toString().replace('.', '/') + '/' : ''
+                def configMixins = ((config.mixins ?: []) + (config.client ?: []))
+                configMixins.each { mixinName ->
+                    def internal = "${pkg}${mixinName.toString().replace('.', '/')}".toString()
+                    declared << internal
+                    def meta = inspectClass(zip, internal)
+                    if (configName == 'gregtech-bridge.mixins.json' && !parsedRefmap.mappings.containsKey(internal)) {
+                        throw new GradleException("Bridge mixin ${internal} missing from refmap ${config.refmap}")
                     }
-                    meta.shadowMethods.findAll { it.remap && !objectMethods.contains(it.name) && !(it.name ==~ srgPattern) }.each {
-                        unobfuscated << "${internal}.${it.name}${it.desc} (method)"
+                    if (meta.targets.any { it.startsWith('net/minecraft/') }) {
+                        meta.shadowFields.findAll { it.remap && !(it.name ==~ srgPattern) }.each {
+                            unobfuscated << "${internal}.${it.name} (field)"
+                        }
+                        meta.shadowMethods.findAll { it.remap && !objectMethods.contains(it.name) && !(it.name ==~ srgPattern) }.each {
+                            unobfuscated << "${internal}.${it.name}${it.desc} (method)"
+                        }
                     }
                 }
             }
@@ -579,7 +590,7 @@ def verifyPackagedMixins = tasks.register('verifyPackagedMixins') {
             out.parentFile.mkdirs()
             out.setText(
                     "verified=${declared.size()} mixins, ${refmap.mappings.size()} refmap entries, " +
-                    "${tsrgCount} tsrg mappings, MixinConfigs=gregtech.mixins.json, single mods.toml jar in build/libs\n",
+                    "${tsrgCount} tsrg mappings, MixinConfigs=${requiredConfigs.join(',')}, single mods.toml jar in build/libs\n",
                     'UTF-8')
         }
     }

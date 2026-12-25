@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "gregtech.bridge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockBehaviourHooksMixin",
+    "BlockHooksMixin",
+    "BlockItemHooksMixin",
+    "ItemHooksMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

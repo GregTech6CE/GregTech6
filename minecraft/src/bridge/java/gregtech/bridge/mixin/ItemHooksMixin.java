@@ -1,4 +1,4 @@
-package gregtech.mixin;
+package gregtech.bridge.mixin;
 
 import gregtech.content.item.TooltipItem;
 import java.util.List;
