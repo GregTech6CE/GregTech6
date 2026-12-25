@@ -335,6 +335,8 @@ class MaterialCatalogTest {
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Plastic"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Tin"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("DuraniumElemental"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
         assertFalse(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Sugar"), MaterialProcessingFlag.EXTRUDABLE_SIMPLE));
@@ -352,7 +354,9 @@ class MaterialCatalogTest {
         assertFalse(
                 MaterialInfoRegistry.isCrushedFormExcluded(GTMaterialRegistry.get("Copper"), MaterialPrefix.crushed));
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
-                GTMaterialRegistry.get("Lapis"), MaterialProcessingFlag.NO_GRADED_GEM));
+                GTMaterialRegistry.get("Diamond"), MaterialProcessingFlag.GRADED_GEM));
+        assertFalse(MaterialInfoRegistry.hasProcessingFlag(
+                GTMaterialRegistry.get("Lapis"), MaterialProcessingFlag.GRADED_GEM));
         assertTrue(MaterialInfoRegistry.hasProcessingFlag(
                 GTMaterialRegistry.get("Ice"), MaterialProcessingFlag.NO_COMPRESSOR_GEM_PLATE));
         assertTrue(
@@ -409,7 +413,7 @@ class MaterialCatalogTest {
                             || path.equals("wash_firestone")
                             || path.equals("no_ore_input")
                             || path.equals("no_crushed_forms")
-                            || path.equals("no_graded_gem")
+                            || path.equals("graded_gem")
                             || path.equals("no_compressor_gem_plate")
                             || path.equals("brittle")
                             || path.equals("food")
@@ -909,6 +913,413 @@ class MaterialCatalogTest {
             var material = GTMaterialRegistry.get(name);
             assertTrue(MaterialPrefix.spring.isValidFor(material), name + " should generate spring");
             assertTrue(MaterialPrefix.springSmall.isValidFor(material), name + " should generate springSmall");
+        }
+    }
+
+    @Test
+    void arrowsRequireArrowToolHeadOrEmpty() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Redstone",
+                "Glowstone",
+                "Lapis",
+                "Zinc",
+                "Lithium",
+                "Sulfur",
+                "Phosphor",
+                "Salt",
+                "Superconductor",
+                "Tuff")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialPrefix.toolHeadArrow.isValidFor(material), name);
+            assertFalse(MaterialPrefix.arrowGtWood.isValidFor(material), name);
+            assertFalse(MaterialPrefix.arrowGtPlastic.isValidFor(material), name);
+        }
+        for (String name : List.of("Iron", "Steel", "Diamond", "Ruby", "Wood", "Plastic", "NetherQuartz")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialPrefix.toolHeadArrow.isValidFor(material), name);
+            assertTrue(MaterialPrefix.arrowGtWood.isValidFor(material), name);
+            assertTrue(MaterialPrefix.arrowGtPlastic.isValidFor(material), name);
+        }
+        assertTrue(MaterialPrefix.arrowGtWood.isValidFor(Materials.Empty));
+        assertTrue(MaterialPrefix.arrowGtPlastic.isValidFor(Materials.Empty));
+        assertFalse(MaterialPrefix.toolHeadArrow.isValidFor(Materials.Empty));
+    }
+
+    @Test
+    void gemPickaxeHeadsRequireFlawedGemAndToolHead1OrEmpty() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Redstone",
+                "Glowstone",
+                "Nikolite",
+                "Realgar",
+                "Cinnabar",
+                "EnergiumRed",
+                "EnergiumCyan",
+                "Salt",
+                "Sylvite",
+                "IodineSalt",
+                "Coal",
+                "Lapis",
+                "Flint",
+                "EnderPearl",
+                "NetherQuartz",
+                "Vibranium")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(
+                    MaterialPrefix.toolHeadPickaxeGem.isValidFor(material),
+                    name + " should not generate toolHeadPickaxeGem");
+        }
+        for (String name : List.of(
+                "Diamond",
+                "Emerald",
+                "Ruby",
+                "Jade",
+                "Amber",
+                "Glass",
+                "NetherStar",
+                "Zircon",
+                "Zirconium",
+                "Ice",
+                "Firestone")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(
+                    MaterialPrefix.toolHeadPickaxeGem.isValidFor(material),
+                    name + " should generate toolHeadPickaxeGem");
+        }
+        assertTrue(MaterialPrefix.toolHeadPickaxeGem.isValidFor(Materials.Empty));
+    }
+
+    @Test
+    void constructionPickaxeAndDoubleAxeRequireMachineToolHeads() {
+        MaterialTestFixture.ensureInitialized();
+        var tier2Only = List.of(
+                MaterialPrefix.toolHeadConstructionPickaxe,
+                MaterialPrefix.toolHeadAxeDouble,
+                MaterialPrefix.toolHeadRawAxeDouble);
+        for (String name : List.of(
+                "Wood",
+                "Stone",
+                "Flint",
+                "Glass",
+                "Ice",
+                "Rubber",
+                "Plastic",
+                "Bone",
+                "Blaze",
+                "NetherQuartz",
+                "CertusQuartz",
+                "Sculk")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertEquals(1, material.getToolTypes(), name);
+            assertTrue(MaterialPrefix.toolHeadPickaxe.isValidFor(material), name);
+            assertTrue(MaterialPrefix.toolHeadAxe.isValidFor(material), name);
+            for (var prefix : tier2Only) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+        for (String name : List.of("Iron", "Steel", "Bronze", "Diamond", "Ruby", "EnderPearl", "Firestone")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(material.getToolTypes() >= 2, name);
+            for (var prefix : tier2Only) {
+                assertTrue(prefix.isValidFor(material), name + " should generate " + prefix.getName());
+            }
+        }
+    }
+
+    @Test
+    void gradedGemsFollowTransparentCrystalNonPearlRuleAndForcedOverrides() {
+        MaterialTestFixture.ensureInitialized();
+        var allGraded = List.of(
+                MaterialPrefix.gemChipped,
+                MaterialPrefix.gemFlawed,
+                MaterialPrefix.gemFlawless,
+                MaterialPrefix.gemExquisite,
+                MaterialPrefix.gemLegendary);
+        var upperGraded = List.of(MaterialPrefix.gemFlawless, MaterialPrefix.gemExquisite, MaterialPrefix.gemLegendary);
+
+        for (String name : List.of(
+                "Diamond",
+                "Emerald",
+                "Ruby",
+                "Sapphire",
+                "Amethyst",
+                "Amber",
+                "Jade",
+                "Glass",
+                "NetherStar",
+                "Redstone",
+                "Glowstone",
+                "Nikolite",
+                "Realgar",
+                "Cinnabar",
+                "EnergiumRed",
+                "EnergiumCyan",
+                "Zircon",
+                "Zirconium")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialPrefix.gem.isValidFor(material), name);
+            for (var prefix : allGraded) {
+                assertTrue(prefix.isValidFor(material), name + " should generate " + prefix.getName());
+            }
+        }
+        for (String name : List.of(
+                "Coal",
+                "Charcoal",
+                "Flint",
+                "Lapis",
+                "Lazurite",
+                "Sodalite",
+                "Apatite",
+                "EnderPearl",
+                "EnderEye",
+                "NetherQuartz",
+                "CertusQuartz",
+                "Fluorite",
+                "RedFluorite",
+                "Sulfur",
+                "Phosphor",
+                "Vibranium",
+                "NetherizedDiamond",
+                "Proustite",
+                "Pyrargyrite")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialPrefix.gem.isValidFor(material), name);
+            for (var prefix : allGraded) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+        for (String name : List.of("Ice", "Firestone", "Salt", "Sylvite", "IodineSalt")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertTrue(MaterialPrefix.gem.isValidFor(material), name);
+            assertTrue(MaterialPrefix.gemChipped.isValidFor(material), name);
+            assertTrue(MaterialPrefix.gemFlawed.isValidFor(material), name);
+            for (var prefix : upperGraded) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+        var sugar = GTMaterialRegistry.get("Sugar");
+        assertTrue(MaterialPrefix.gemChipped.isValidFor(sugar));
+        assertFalse(MaterialPrefix.gem.isValidFor(sugar));
+        assertFalse(MaterialPrefix.gemFlawed.isValidFor(sugar));
+        for (var prefix : upperGraded) {
+            assertFalse(prefix.isValidFor(sugar), "Sugar should not generate " + prefix.getName());
+        }
+        var tantalum = GTMaterialRegistry.get("Tantalum");
+        assertTrue(MaterialPrefix.gem.isValidFor(tantalum));
+        for (var prefix : allGraded) {
+            assertFalse(prefix.isValidFor(tantalum), "Tantalum should not generate " + prefix.getName());
+        }
+    }
+
+    @Test
+    void builtinMaterialFormsMatchGt6ParityAfterSpuriousFormCleanup() {
+        MaterialTestFixture.ensureInitialized();
+        var plateAndStick =
+                List.of(MaterialPrefix.plate, MaterialPrefix.stick, MaterialPrefix.bolt, MaterialPrefix.screw);
+        for (String name : List.of(
+                "Alumina", "Salt", "MeatRaw", "Cheese", "Chocolate", "SoylentGreen", "Ashes", "DyeLime", "Cinnamon")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            for (var prefix : plateAndStick) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+        for (String name : List.of("Ashes", "DyeLime", "Cinnamon")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(MaterialPrefix.foil.isValidFor(material), name);
+            assertFalse(MaterialPrefix.bulletGtSmall.isValidFor(material), name);
+        }
+
+        var asbestos = GTMaterialRegistry.get("Asbestos");
+        assertTrue(MaterialPrefix.plate.isValidFor(asbestos));
+        for (var prefix : List.of(MaterialPrefix.stick, MaterialPrefix.bolt, MaterialPrefix.screw)) {
+            assertFalse(prefix.isValidFor(asbestos), "Asbestos should not generate " + prefix.getName());
+        }
+        for (String name : List.of("Wax", "WaxBee", "WaxParaffin", "WaxPlant")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialPrefix.plate.isValidFor(material), name);
+            assertTrue(MaterialPrefix.foil.isValidFor(material), name);
+            assertTrue(MaterialPrefix.ingot.isValidFor(material), name);
+            for (var prefix : List.of(MaterialPrefix.stick, MaterialPrefix.bolt, MaterialPrefix.screw)) {
+                assertFalse(prefix.isValidFor(material), name + " should not generate " + prefix.getName());
+            }
+        }
+
+        for (String name : List.of(
+                "Flint",
+                "Lapis",
+                "Lazurite",
+                "Apatite",
+                "Fluorite",
+                "RedFluorite",
+                "Phosphorus",
+                "RedPhosphorus",
+                "Monazite",
+                "Azurite",
+                "Eudialyte")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.isValid(), name);
+            assertFalse(MaterialPrefix.lens.isValidFor(material), name + " should not generate lens");
+        }
+        for (String name : List.of("Diamond", "Ruby", "Glass", "Ice")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(MaterialPrefix.lens.isValidFor(material), name + " should keep lens");
+        }
+
+        var titaniumIridium = GTMaterialRegistry.get("TitaniumIridium");
+        assertFalse(MaterialPrefix.railGt.isValidFor(titaniumIridium));
+        assertTrue(MaterialPrefix.toolHeadArrow.isValidFor(titaniumIridium));
+        assertTrue(MaterialPrefix.arrowGtWood.isValidFor(titaniumIridium));
+        assertTrue(MaterialForms.has(titaniumIridium, "ARMORS"));
+        assertTrue(MaterialForms.has(titaniumIridium, "INGOTS_HOT"));
+        assertTrue(MaterialForms.has(titaniumIridium, "PLANTS"));
+
+        var graphene = GTMaterialRegistry.get("Graphene");
+        assertTrue(MaterialPrefix.plate.isValidFor(graphene));
+        assertTrue(MaterialPrefix.foil.isValidFor(graphene));
+        assertTrue(MaterialPrefix.stick.isValidFor(graphene));
+        assertTrue(MaterialPrefix.wireFine.isValidFor(graphene));
+        for (var prefix : List.of(
+                MaterialPrefix.dust,
+                MaterialPrefix.ingot,
+                MaterialPrefix.ingotDouble,
+                MaterialPrefix.plateDouble,
+                MaterialPrefix.plateDense)) {
+            assertFalse(prefix.isValidFor(graphene), "Graphene should not generate " + prefix.getName());
+        }
+
+        var clayBrick = GTMaterialRegistry.get("ClayBrick");
+        assertFalse(MaterialPrefix.dust.isValidFor(clayBrick));
+        assertEquals(
+                new MaterialTarget(new MaterialKey("Ceramic"), GTValues.U),
+                PulverizationMaterialHelper.target(new MaterialKey("ClayBrick")).orElseThrow());
+        var leather = GTMaterialRegistry.get("Leather");
+        assertFalse(MaterialPrefix.dust.isValidFor(leather));
+        assertTrue(
+                PulverizationMaterialHelper.target(new MaterialKey("Leather")).isEmpty());
+
+        var constructionFoam = GTMaterialRegistry.get("ConstructionFoam");
+        assertTrue(constructionFoam.has(MaterialProperty.STONE));
+        assertTrue(MaterialPrefix.rockGt.isValidFor(constructionFoam));
+    }
+
+    @Test
+    void builtinPropertiesAndProcessingFlagsMatchGt6Parity() {
+        MaterialTestFixture.ensureInitialized();
+        for (String name : List.of(
+                "Granite",
+                "GraniteRed",
+                "GraniteBlack",
+                "Apatite",
+                "Phosphorite",
+                "Lazurite",
+                "Sodalite",
+                "Monazite",
+                "Azurite")) {
+            assertFalse(GTMaterialRegistry.get(name).has(MaterialProperty.MAGICAL), name);
+        }
+        for (String name : List.of(
+                "Adamantium",
+                "Blaze",
+                "ManaDiamond",
+                "EnderEye",
+                "NetherStar",
+                "Firestone",
+                "Thaumium",
+                "Manasteel",
+                "Terrasteel",
+                "CosmicNeutronium")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.MAGICAL), name);
+        }
+
+        for (String name : List.of("Granite", "GraniteRed", "GraniteBlack", "ConstructionFoam")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.STONE), name);
+        }
+
+        for (String name : List.of("Hafnium", "Phosphorus", "Glyceryl", "Fuel", "Diesel", "Petrol")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.has(MaterialProperty.FLAMMABLE), name);
+            assertTrue(material.has(MaterialProperty.EXPLOSIVE), name);
+        }
+        for (String name : List.of("NaquadahEnriched", "Naquadria")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.EXPLOSIVE), name);
+        }
+        for (String name : List.of(
+                "Tungsten",
+                "Blaze",
+                "NetherStar",
+                "Netherite",
+                "AncientDebris",
+                "Basalt",
+                "Bedrock",
+                "Netherrack",
+                "Crimsonwood",
+                "Warpedwood",
+                "Rainbowood")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.UNBURNABLE), name);
+        }
+        for (String name : List.of("Netherrack", "Crimsonwood", "Warpedwood", "Rainbowood")) {
+            assertFalse(GTMaterialRegistry.get(name).has(MaterialProperty.FLAMMABLE), name);
+        }
+
+        for (String name : List.of("Boron", "Silicon", "Germanium", "Arsenic", "Antimony", "Tellurium", "Astatine")) {
+            var material = GTMaterialRegistry.get(name);
+            assertTrue(material.has(MaterialProperty.METALLOID), name);
+            assertFalse(material.has(MaterialProperty.METAL), name);
+        }
+        for (String name : List.of("Hydrogen", "Carbon", "Oxygen", "Sulfur", "Phosphor", "Chlorine", "Helium")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.NONMETAL), name);
+        }
+
+        for (String name : List.of(
+                "Carborundum",
+                "AnnealedCopper",
+                "WroughtIron",
+                "IronMagnetic",
+                "Cyanite",
+                "AncientDebris",
+                "Efrine",
+                "Adamantine",
+                "CosmicNeutronium")) {
+            assertFalse(GTMaterialRegistry.get(name).has(MaterialProperty.ELEMENT), name);
+        }
+        for (String name : List.of("Carborundum", "AnnealedCopper", "WroughtIron")) {
+            assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.ALLOY), name);
+        }
+        assertFalse(GTMaterialRegistry.get("Graphene").has(MaterialProperty.ALLOY));
+
+        for (String name : List.of(
+                "Salt",
+                "Wheat",
+                "Rye",
+                "Potato",
+                "Cheese",
+                "Chocolate",
+                "Cinnamon",
+                "Milk",
+                "Honey",
+                "Water",
+                "WaterDistilled")) {
+            assertTrue(
+                    MaterialInfoRegistry.hasProcessingFlag(GTMaterialRegistry.get(name), MaterialProcessingFlag.FOOD),
+                    name);
+        }
+        for (String name : List.of("SiliconDioxide", "Nikolite", "Firestone", "RedFluorite", "Prismarine")) {
+            assertTrue(
+                    MaterialInfoRegistry.hasProcessingFlag(
+                            GTMaterialRegistry.get(name), MaterialProcessingFlag.CRYSTALLISABLE),
+                    name);
         }
     }
 

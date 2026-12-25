@@ -77,9 +77,18 @@ class MaterialFormCatalogTest {
 
     @Test
     void dustRailAndCasingRulesComeFromTheirOwnFormGroups() {
-        assertEquals(MaterialFormKind.ITEM, rule(rules("Graphene"), "dust").kind());
+        assertEquals(MaterialFormKind.ITEM, rule(rules("Ashes"), "dust").kind());
         assertEquals(
                 MaterialFormKind.ITEM, rule(rules("ConstructionFoam"), "dust").kind());
+        assertEquals(
+                MaterialFormKind.ITEM, rule(rules("ConstructionFoam"), "rockGt").kind());
+
+        var graphene = rules("Graphene");
+        assertTrue(graphene.stream().noneMatch(r -> r.form().equals(new FormKey("dust"))));
+        assertTrue(graphene.stream().noneMatch(r -> r.form().equals(new FormKey("ingot"))));
+        assertEquals(MaterialFormKind.ITEM, rule(graphene, "plate").kind());
+        assertEquals(MaterialFormKind.ITEM, rule(graphene, "foil").kind());
+        assertEquals(MaterialFormKind.ITEM, rule(graphene, "wireFine").kind());
 
         var material = GTMaterialRegistry.get("Superconductor");
         assertTrue(MaterialForms.of(material).containsAll(Set.of("DUSTS", "RAILS", "MACHINE_CASINGS")));

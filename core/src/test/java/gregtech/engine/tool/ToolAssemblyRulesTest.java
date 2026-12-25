@@ -81,11 +81,23 @@ final class ToolAssemblyRulesTest {
                 new ToolAssemblyRules.Inputs(manaDiamond.resolve(), greatwood.resolve()),
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(manaHead, greatwoodStick)));
 
+        assertFalse(MaterialPrefix.toolHeadPickaxeGem.isValidFor(coal), "Coal must not generate a gem pickaxe head");
+        assertFalse(
+                MaterialPrefix.toolHeadPickaxeGem.isValidFor(Materials.Redstone),
+                "Non-tool transparent crystals (Redstone) must not generate a gem pickaxe head");
         var coalHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, coal);
         assertNotNull(coalHead);
         assertNull(
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(coalHead, woodStick)),
                 "Gems without tool stats (Coal) must be rejected by GEM_PICK head validation");
+        assertTrue(
+                MaterialPrefix.toolHeadPickaxeGem.isValidFor(Materials.Glass),
+                "Glass (gemFlawed && types >= 1) keeps toolHeadPickaxeGem");
+        var glassHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, Materials.Glass);
+        assertNotNull(glassHead);
+        assertNull(
+                ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(glassHead, woodStick)),
+                "Tier-1 gem pickaxe heads (Glass) must be rejected by GEM_PICK minToolTypes(2)");
         var emptyGemItem = formItem(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty);
         assertTrue(MaterialChemistry.prefixMaterialWeights(Materials.Empty, MaterialPrefix.toolHeadPickaxeGem)
                 .isEmpty());

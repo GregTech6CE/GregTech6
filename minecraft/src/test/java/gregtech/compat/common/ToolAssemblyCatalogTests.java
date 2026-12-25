@@ -247,12 +247,17 @@ public final class ToolAssemblyCatalogTests {
         // Invalid head/handle/composite inputs must remain rejected.
         var emptyGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty, 1);
         var coalGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("Coal"), 1);
+        var redstoneGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Redstone, 1);
+        var glassGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Glass, 1);
+        helper.assertTrue(coalGemHead.isEmpty(), "Coal must not register a gem pickaxe head");
+        helper.assertTrue(redstoneGemHead.isEmpty(), "Non-tool Redstone must not register a gem pickaxe head");
+        helper.assertFalse(glassGemHead.isEmpty(), "Glass (gemFlawed && typemin(1)) must register a gem pickaxe head");
         helper.assertTrue(MaterialEquivalence.formOrComposite(emptyGemHead) == null,
                 "Empty gem pickaxe head must not resolve through MaterialEquivalence.formOrComposite()");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, emptyGemHead, vanillaStick)).find(manager, level) == null,
                 "Empty gem pickaxe head must not craft");
-        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, coalGemHead, vanillaStick)).find(manager, level) == null,
-                "Coal gem pickaxe head (no tool stats) must not craft");
+        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, glassGemHead, vanillaStick)).find(manager, level) == null,
+                "Tier-1 Glass gem pickaxe head must not craft GEM_PICK");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, jadeHead, ironStick)).find(manager, level) == null,
                 "Jade gem pickaxe head must reject iron stick");
         helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, steelDrillHead, vanillaStick)).find(manager, level) == null,
