@@ -2,6 +2,8 @@ package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +35,7 @@ import net.minecraft.world.phys.HitResult;
 
 /** Bulk-storage front interaction, mode tools, tape packing and harvest; remaining tool gap: ALIGN-136. */
 public class MassStorageBlock extends GTHorizontalDirectionalBlock
-        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Nullable
     private final GTMaterial material;
 
@@ -48,7 +50,7 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         // (insert+extract in one click, double withdrawals, armor swap-backs)
@@ -193,7 +195,7 @@ public class MassStorageBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @javax.annotation.Nullable BlockGetter level,
             @javax.annotation.Nullable HolderLookup.Provider registries,

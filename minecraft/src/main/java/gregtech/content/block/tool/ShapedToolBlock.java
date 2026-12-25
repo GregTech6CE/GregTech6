@@ -1,6 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.tool.OriginalToolShapes;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;
@@ -17,12 +18,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Shared outline, collision and wrench rotation for the restored utility meshes. */
-public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements ToolInteractionTarget {
+public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements ToolInteractionTarget, InteractableBlock {
     private final String toolId;
     private final EnumMap<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)

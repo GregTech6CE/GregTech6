@@ -1,6 +1,8 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -49,12 +51,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6's six-face advanced button with pulse, switch and indicator-lamp modes. */
 public final class AdvancedButtonBlock extends GTDirectionalBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock {
+        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final BooleanProperty LIT = BooleanProperty.create("lit");
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         boolean screwdriver = GTToolHelper.isScrewdriver(held);
@@ -199,8 +201,7 @@ public final class AdvancedButtonBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         for (String operation : new String[] {
             "screwdriver", "cutter", "monkey_wrench",
             "soft_hammer", "magnifying_glass", "sneak"

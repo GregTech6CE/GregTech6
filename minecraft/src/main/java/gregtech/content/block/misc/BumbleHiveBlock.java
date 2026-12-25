@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code mDroppable}, and only then does the hive hand out its contents — a piston, an explosion or
  * {@code /setblock} destroys the colony with the block.</p>
  */
-public class BumbleHiveBlock extends GTBlock implements EntityBlock {
+public class BumbleHiveBlock extends GTBlock implements EntityBlock, TooltipBlock {
 
     /** Legacy colour state; current fixed variants omit this property. */
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
@@ -89,11 +90,9 @@ public class BumbleHiveBlock extends GTBlock implements EntityBlock {
 
     /** GT6's thermometer tooltip ({@code addToolTips}), reusing the port's own lang key. */
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.gt6ce.crucible.thermometer")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        super.appendTooltip(stack, level, tooltip, flag);
     }
 
     @Override

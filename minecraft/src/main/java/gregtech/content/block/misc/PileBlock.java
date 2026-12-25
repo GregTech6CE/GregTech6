@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
@@ -76,7 +77,7 @@ import org.jetbrains.annotations.Nullable;
  *       already had.</li>
  * </ul>
  */
-public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     /**
      * The stack size GT6 draws, as a block state.
      *
@@ -183,7 +184,7 @@ public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
      * empties its pile removes that block, since in GT6 the pile is its items.</p>
      */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PileBlockEntity pile)) return InteractionResult.PASS;
         // GT6: `if (isClientSide()) return T;` (MultiTileEntityPlaceable) - the client never

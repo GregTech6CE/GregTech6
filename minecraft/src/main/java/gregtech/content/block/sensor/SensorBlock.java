@@ -1,6 +1,8 @@
 package gregtech.content.block.sensor;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.sensor.SensorBlockEntity;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -21,7 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /** GT6 sensor panel block (fluid/item/energy/progress meters). */
-public class SensorBlock extends GTDirectionalBlock implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+public class SensorBlock extends GTDirectionalBlock
+        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Nullable
     private final SensorBlockEntity.Kind kind;
@@ -30,7 +33,7 @@ public class SensorBlock extends GTDirectionalBlock implements EntityBlock, greg
     private final gregtech.api.addon.platform.AddonSensor addon;
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             Level level,
             BlockPos pos,
@@ -175,8 +178,7 @@ public class SensorBlock extends GTDirectionalBlock implements EntityBlock, greg
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.SensorTooltips.add(tooltip, this);
     }
 }

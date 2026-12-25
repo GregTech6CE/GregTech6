@@ -1,6 +1,8 @@
 package gregtech.content.block.energy;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ReactorCore2x2BlockEntity;
 import gregtech.content.nuclear.ReactorPorts;
 import java.util.List;
@@ -29,10 +31,10 @@ import org.jetbrains.annotations.Nullable;
 
 /** Four-rod core with a directional hot-fluid outlet. */
 public class ReactorCore2x2Block extends GTHorizontalDirectionalBlock
-        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override
-    protected @NotNull InteractionResult useBlock(
+    public @NotNull InteractionResult useBlock(
             @NotNull BlockState state,
             @NotNull Level level,
             @NotNull BlockPos pos,
@@ -95,7 +97,7 @@ public class ReactorCore2x2Block extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             @NotNull ItemStack stack,
             @Nullable BlockGetter level,
             @NotNull List<Component> tooltip,

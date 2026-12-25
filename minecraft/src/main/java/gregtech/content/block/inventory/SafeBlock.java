@@ -2,6 +2,8 @@ package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -31,9 +33,13 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 15-slot mechanical or key-controlled safe, with front-only GUI access. */
 public class SafeBlock extends GTDirectionalBlock
-        implements EntityBlock, SimpleWaterloggedBlock, gregtech.engine.tool.ToolInteractionTarget {
+        implements EntityBlock,
+                SimpleWaterloggedBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         // (insert+extract in one click, double withdrawals, armor swap-backs)
@@ -167,8 +173,7 @@ public class SafeBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.StorageBlockTooltips.safe(stack, keyLocked, tooltip);
     }
 }

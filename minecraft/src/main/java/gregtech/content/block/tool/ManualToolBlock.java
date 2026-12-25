@@ -1,6 +1,8 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -26,7 +28,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 manual tool stations: mortar, grind stone, sifting table. */
-public class ManualToolBlock extends GTHorizontalDirectionalBlock implements EntityBlock, ToolInteractionTarget {
+public class ManualToolBlock extends GTHorizontalDirectionalBlock
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty STONE =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("stone");
 
@@ -54,7 +57,7 @@ public class ManualToolBlock extends GTHorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         // (insert+extract in one click, double withdrawals, armor swap-backs)
@@ -140,8 +143,7 @@ public class ManualToolBlock extends GTHorizontalDirectionalBlock implements Ent
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.FunctionalBlockTooltips.appendManual(kind.name(), getExplosionResistance(), tooltip);
     }
 }

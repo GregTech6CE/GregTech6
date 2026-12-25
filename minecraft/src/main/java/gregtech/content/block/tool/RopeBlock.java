@@ -1,6 +1,8 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -29,7 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * GT6 Rope (MultiTileEntityRope): climbable wall strip; right-clicking with
  * more rope extends it downwards.
  */
-public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWaterloggedBlock {
+public class RopeBlock extends GTHorizontalDirectionalBlock
+        implements SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
 
     /**
      * GT6 draws every rope with the same greyscale texture tinted by the rope's material
@@ -49,7 +52,7 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
@@ -149,8 +152,7 @@ public class RopeBlock extends GTHorizontalDirectionalBlock implements SimpleWat
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("gt.tooltip.rope.1").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 

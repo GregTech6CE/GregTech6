@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link FluidSpringBlockEntity} then pushes its fluid upwards. Player placed springs work the same
  * way, so a spring head plus a pump is a real (if slow) infinite fluid source.
  */
-public class FluidSpringBlock extends GTBlock implements EntityBlock {
+public class FluidSpringBlock extends GTBlock implements EntityBlock, TooltipBlock {
     private final gregtech.content.worldgen.FluidSprings.Spring spring;
 
     public FluidSpringBlock(Properties properties) {
@@ -46,7 +46,7 @@ public class FluidSpringBlock extends GTBlock implements EntityBlock {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @Nullable BlockGetter level,
             List<net.minecraft.network.chat.Component> lines,

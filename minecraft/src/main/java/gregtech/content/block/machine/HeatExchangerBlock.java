@@ -2,6 +2,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
 import gregtech.content.energy.HeatExchangerCatalog;
 import gregtech.engine.tool.*;
@@ -19,7 +20,8 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class HeatExchangerBlock extends GTDirectionalBlock implements EntityBlock, ToolInteractionTarget {
+public final class HeatExchangerBlock extends GTDirectionalBlock
+        implements EntityBlock, ToolInteractionTarget, InteractableBlock {
     public static final BooleanProperty ACTIVE = BlockStateProperties.LIT;
     private static final VoxelShape COLLISION = Shapes.box(0, 0, 0, 1, 0.875, 1);
     private final HeatExchangerCatalog.Spec spec;
@@ -36,7 +38,7 @@ public final class HeatExchangerBlock extends GTDirectionalBlock implements Enti
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);

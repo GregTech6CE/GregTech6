@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
@@ -33,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 MultiTileEntitySandwich: layered food that can also provide redstone. */
-public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     private static final VoxelShape DEFAULT_SHAPE = Block.box(1, 0, 1, 15, 1, 15);
 
     public SandwichBlock(Properties properties) {
@@ -42,7 +43,7 @@ public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleW
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);

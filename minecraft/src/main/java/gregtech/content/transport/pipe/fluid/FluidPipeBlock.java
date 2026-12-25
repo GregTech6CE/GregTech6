@@ -1,5 +1,6 @@
 package gregtech.content.transport.pipe.fluid;
 
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.GTWaterloggable;
@@ -48,7 +49,8 @@ public class FluidPipeBlock extends MaterialPipeBlock
                 SimpleWaterloggedBlock,
                 ToolInteractionTarget,
                 PipeGeometry.PipeConnectorGeometry,
-                gregtech.engine.inventory.PipeFormLike {
+                gregtech.engine.inventory.PipeFormLike,
+                InteractableBlock {
     public static final BooleanProperty UP = gregtech.engine.transport.PipeConnections.UP;
     public static final BooleanProperty DOWN = gregtech.engine.transport.PipeConnections.DOWN;
     public static final BooleanProperty NORTH = gregtech.engine.transport.PipeConnections.NORTH;
@@ -61,7 +63,7 @@ public class FluidPipeBlock extends MaterialPipeBlock
     private final PipeSpec spec;
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 

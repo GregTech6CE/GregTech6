@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.BoilerSpec;
@@ -37,7 +39,9 @@ import net.minecraft.world.phys.BlockHitResult;
 public class BoilerTankBlock extends GTBlock
         implements EntityBlock,
                 gregtech.engine.tool.ToolInteractionTarget,
-                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
+                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry,
+                TooltipBlock,
+                InteractableBlock {
 
     /** Original boilers retain a full-width attachment surface; they do not use the engine's tiny outlets. */
     @Override
@@ -84,7 +88,7 @@ public class BoilerTankBlock extends GTBlock
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && hand == InteractionHand.MAIN_HAND) {
             BlockEntity be = level.getBlockEntity(pos);
@@ -145,8 +149,7 @@ public class BoilerTankBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         var data = gregtech.engine.stack.BlockEntityData.read(stack);
         int efficiency = data != null && data.contains("gt.efficiency") ? data.getShort("gt.efficiency") : 10000;
         gregtech.client.FunctionalBlockTooltips.appendBoiler(spec, efficiency, getExplosionResistance(), tooltip);

@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTBaseRailBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6's {@code BlockRailRoad}: a 0.5-speed road-stripe rail, not a full road block. */
-public final class RoadStripeRailBlock extends GTBaseRailBlock {
+public final class RoadStripeRailBlock extends GTBaseRailBlock implements InteractableBlock {
     public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
     public static final BooleanProperty REFLECTOR = BooleanProperty.create("reflector");
 
@@ -39,7 +40,7 @@ public final class RoadStripeRailBlock extends GTBaseRailBlock {
 
     /** GT6 tool-click toggles stripe/reflector metadata bit 8 in place. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack tool = player.getItemInHand(hand);
         if (!isToggleTool(tool)) return InteractionResult.PASS;

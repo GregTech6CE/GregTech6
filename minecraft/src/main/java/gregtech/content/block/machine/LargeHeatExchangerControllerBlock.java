@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity;
 import gregtech.engine.tool.MachineRotationType;
 import javax.annotation.Nullable;
@@ -16,7 +18,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource, gregtech.engine.tool.ToolInteractionTarget {
+        implements gregtech.engine.multiblock.StructurePreviewSource,
+                gregtech.engine.tool.ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
 
     public LargeHeatExchangerControllerBlock(Properties properties) {
         super(properties);
@@ -24,7 +29,7 @@ public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             Level level,
             BlockPos pos,
@@ -108,7 +113,7 @@ public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             @Nullable net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> tooltip,

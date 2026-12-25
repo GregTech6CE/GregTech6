@@ -16,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class ZpmDischargerBlock extends AutoToolBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState s, Level l, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (ToolInteractions.use(s, l, p, player, hand, hit)) return InteractionResult.sidedSuccess(l.isClientSide);
@@ -105,7 +105,7 @@ public final class ZpmDischargerBlock extends AutoToolBlock {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack s,
             net.minecraft.world.level.BlockGetter w,
             java.util.List<net.minecraft.network.chat.Component> lines,

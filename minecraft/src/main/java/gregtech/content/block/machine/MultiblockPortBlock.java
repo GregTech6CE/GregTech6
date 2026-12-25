@@ -1,14 +1,16 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class MultiblockPortBlock extends GTBlock implements EntityBlock {
+public final class MultiblockPortBlock extends Block implements EntityBlock, TooltipBlock, InteractableBlock {
     @Override
-    protected net.minecraft.world.InteractionResult useBlock(
+    public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
             net.minecraft.world.level.Level level,
             BlockPos pos,
@@ -40,7 +42,7 @@ public final class MultiblockPortBlock extends GTBlock implements EntityBlock {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             @javax.annotation.Nullable net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines,

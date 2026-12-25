@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -17,7 +18,9 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 Extender block — sided inventory/fluid interface extension. */
 public class ExtenderBlock extends GTDirectionalBlock
-        implements net.minecraft.world.level.block.EntityBlock, gregtech.engine.tool.ToolInteractionTarget {
+        implements net.minecraft.world.level.block.EntityBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                InteractableBlock {
     public static final DirectionProperty SECONDARY = DirectionProperty.create("secondary");
 
     public ExtenderBlock(Properties properties) {
@@ -27,7 +30,7 @@ public class ExtenderBlock extends GTDirectionalBlock
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return gregtech.engine.tool.ToolInteractions.use(state, level, pos, player, hand, hit)
                 ? InteractionResult.sidedSuccess(level.isClientSide)

@@ -18,7 +18,7 @@ public final class ChargingCraftingTableBlock extends AdvancedCraftingTableBlock
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             net.minecraft.world.item.ItemStack stack,
             @javax.annotation.Nullable net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> tooltip,

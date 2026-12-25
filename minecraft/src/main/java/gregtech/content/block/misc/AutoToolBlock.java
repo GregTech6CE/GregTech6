@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.cover.UtilityCoverInteraction;
 import gregtech.engine.tool.*;
@@ -17,7 +19,8 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Six-sided automatic tool housing, sharing wrench selection, cover panels, and preview with other machines. */
-public abstract class AutoToolBlock extends GTDirectionalBlock implements EntityBlock, ToolInteractionTarget {
+public abstract class AutoToolBlock extends GTDirectionalBlock
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     private final long input;
     private final int quality;
 
@@ -44,7 +47,7 @@ public abstract class AutoToolBlock extends GTDirectionalBlock implements Entity
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof AutoToolBlockEntity tool) {
             InteractionResult cover = useCoverInteraction(tool, player, hand, hit);
@@ -67,7 +70,7 @@ public abstract class AutoToolBlock extends GTDirectionalBlock implements Entity
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             net.minecraft.world.level.BlockGetter level,
             java.util.List<net.minecraft.network.chat.Component> lines,

@@ -1,6 +1,7 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.AxleBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.AxleConnectionRules;
@@ -43,13 +44,15 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 rotational axle block — RU conductor with pipe-style 6-way connections. */
-public class AxleBlock extends GTBlock
+public class AxleBlock extends Block
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.machine.PipeGeometry.AxleConnectorGeometry,
-                ToolInteractionTarget {
+                ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -196,7 +199,7 @@ public class AxleBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.MechanicalBlockTooltips.appendAxle(spec, getExplosionResistance(), tooltip);
     }
 

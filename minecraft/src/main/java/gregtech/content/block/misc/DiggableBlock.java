@@ -3,6 +3,7 @@ package gregtech.content.block.misc;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.block.GTFallingBlock;
 import gregtech.content.block.PlantSustain;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
  * halve a walking creature's horizontal motion; the five clays stay put and cannot grow plants.
  * Each variant always drops four of its exact GT6 ball/ingot item, independently of Fortune.
  */
-public final class DiggableBlock extends GTFallingBlock {
+public final class DiggableBlock extends GTFallingBlock implements TooltipBlock {
     public enum Variant {
         MUD("mud", "mud_2", MapColor.DIRT),
         BROWN_CLAY("clay_brown", "brown_clay", MapColor.CLAY),
@@ -169,8 +170,7 @@ public final class DiggableBlock extends GTFallingBlock {
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (variant.isLoose()) {
             tooltip.add(Component.translatable("gt.lang.walkspeed").withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("gt.lang.gravity").withStyle(ChatFormatting.GOLD));

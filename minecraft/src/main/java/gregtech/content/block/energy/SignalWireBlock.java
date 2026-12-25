@@ -1,7 +1,8 @@
 package gregtech.content.block.energy;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.SignalWireBlockEntity;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.GTWaterloggable;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -26,10 +28,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Six independent ports; the common cutter spec also drives the client face overlay. */
-public final class SignalWireBlock extends GTBlock
-        implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, PipeGeometry.WireConnectorGeometry {
+public final class SignalWireBlock extends Block
+        implements EntityBlock,
+                ToolInteractionTarget,
+                SimpleWaterloggedBlock,
+                PipeGeometry.WireConnectorGeometry,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit))
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -221,7 +228,7 @@ public final class SignalWireBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level, List<Component> text, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> text, TooltipFlag flag) {
 
         text.add(Component.translatable("tooltip.gt6ce.signal_wire.range", range));
         text.add(Component.translatable("tooltip.gt6ce.signal_wire.controls"));

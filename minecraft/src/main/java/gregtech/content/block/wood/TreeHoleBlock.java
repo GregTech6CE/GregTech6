@@ -1,5 +1,6 @@
 package gregtech.content.block.wood;
 
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.TreeHoleBlockEntity;
 import gregtech.engine.stack.StackCompat;
 import gregtech.platform.Mc;
@@ -43,10 +44,10 @@ import gregtech.content.block.GTHorizontalDirectionalBlock;
  * This port's right-click branch selects the resin item (rubber) or sap fluid (maple/rainbowood);
  * the original rubber hole can provide both. Breaking a hole drops its source log.
  */
-public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements EntityBlock {
+public class TreeHoleBlock extends GTHorizontalDirectionalBlock implements EntityBlock, InteractableBlock {
     /** GT6 {@code onBlockActivated3}: hand out the resin, or fill the container the player holds. */
     @Override
-    protected InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
+    public InteractionResult useBlock(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || hit.getDirection() != state.getValue(FACING)
                 // Modern portable vessels are BlockItems too; retain their container interaction.

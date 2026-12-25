@@ -1,6 +1,7 @@
 package gregtech.content.block.plant;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.BushBlockEntity;
 import gregtech.content.plant.GTBerryBushes;
 import gregtech.engine.GTWaterloggable;
@@ -48,10 +49,10 @@ import org.jetbrains.annotations.Nullable;
  * {@link GTBerryBushes#stageColour} gives GT6's exact colour per stage, applied by the client colour
  * handler.
  */
-public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public class BushBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     /** GT6 {@code onBlockActivated3}: harvest when ripe, otherwise take a berry as the bush's type. */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof BushBlockEntity bush)) return InteractionResult.PASS;

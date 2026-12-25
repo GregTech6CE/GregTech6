@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticElectricEngineBlockEntity;
@@ -52,7 +53,8 @@ public class EngineBlock extends GTDirectionalBlock
         implements EntityBlock,
                 GTMachineBlock,
                 ToolInteractionTarget,
-                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry {
+                gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry,
+                InteractableBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     @Override
@@ -170,7 +172,7 @@ public class EngineBlock extends GTDirectionalBlock
     // ── Interaction ───────────────────────────────────────────────────────
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 

@@ -1,7 +1,8 @@
 package gregtech.content.block.energy;
 
 import gregtech.client.WireTooltips;
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.WireSpec;
@@ -44,14 +45,16 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 electric wire block with pipe-style 6-way BooleanProperty connections and dynamic thickness. */
-public class ElectricWireBlock extends GTBlock
+public class ElectricWireBlock extends Block
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.energy.WireMaterialLike,
                 PipeGeometry.WireConnectorGeometry,
-                ToolInteractionTarget {
+                ToolInteractionTarget,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (ToolInteractions.use(state, level, pos, player, hand, hit)) {
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -206,7 +209,7 @@ public class ElectricWireBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         WireTooltips.append(spec, tooltip);
     }
 

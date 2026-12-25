@@ -1,6 +1,8 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.stack.BlockEntityData;
@@ -36,7 +38,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 Dust Funnel: combines dust sizes and sends the selected form downward. */
-public class DustFunnelBlock extends GTBlock implements EntityBlock {
+public class DustFunnelBlock extends GTBlock implements EntityBlock, TooltipBlock, InteractableBlock {
 
     /** GT6 output forms in toggle order: blockDust, dust, dustSmall, dustTiny, dustDiv72. */
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 4);
@@ -60,7 +62,7 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         // both hands fire use(); handling the off hand double-triggers
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;

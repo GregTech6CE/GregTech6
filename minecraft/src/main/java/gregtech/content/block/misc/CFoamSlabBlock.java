@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.block.InteractableBlock;
 import gregtech.engine.GTWaterloggable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 BlockMetaType six directional half blocks, used by street edges and bridge parapets. */
 public class CFoamSlabBlock extends ColoredConstructionBlock
-        implements gregtech.engine.block.FaceGridSlab, SimpleWaterloggedBlock {
+        implements gregtech.engine.block.FaceGridSlab, SimpleWaterloggedBlock, InteractableBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     private static final VoxelShape[] SHAPES = {
         Block.box(0, 0, 0, 16, 8, 16), Block.box(0, 8, 0, 16, 16, 16),
@@ -74,7 +75,7 @@ public class CFoamSlabBlock extends ColoredConstructionBlock
      * because the occupied cell is not replaceable and placement always lands beside it.
      */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Block whole = wholeBlock(state);
         if (whole == null

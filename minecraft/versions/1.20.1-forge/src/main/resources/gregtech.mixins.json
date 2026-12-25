@@ -9,6 +9,8 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
+    "BlockBehaviourHooksMixin",
+    "BlockHooksMixin",
     "BlockItemHooksMixin",
     "ComponentCoverCapabilitiesMixin",
     "ComponentCoverHostMixin",

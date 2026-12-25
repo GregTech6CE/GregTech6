@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.VonDaGraaggControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,8 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * The original GT6 17996 spawn inhibitor controller. Its front is fixed downward,
  * so placement and wrench use must not introduce a rotatable facing state.
  */
-public final class VonDaGraaggControllerBlock extends GTBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource {
+public final class VonDaGraaggControllerBlock extends Block
+        implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock {
 
     public VonDaGraaggControllerBlock(Properties properties) {
         super(properties);
@@ -43,8 +44,7 @@ public final class VonDaGraaggControllerBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.UtilityControllerTooltips.vonDaGraagg(tooltip);
     }
 

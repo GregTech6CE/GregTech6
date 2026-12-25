@@ -1,6 +1,8 @@
 package gregtech.content.block.tool;
 
 import gregtech.content.block.GTDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.tool.DynamiteBlockEntity;
 import gregtech.content.item.behavior.RemoteActivatable;
 import gregtech.content.tool.DynamiteExplosion;
@@ -23,9 +25,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** GT6 mining charges: fixed 3x3x3 blast, material-resistance threshold and a cancellable fuse. */
-public class DynamiteBlock extends GTDirectionalBlock implements RemoteActivatable, EntityBlock {
+public class DynamiteBlock extends GTDirectionalBlock
+        implements RemoteActivatable, EntityBlock, TooltipBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (!(held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE))) return InteractionResult.PASS;
@@ -194,8 +197,7 @@ public class DynamiteBlock extends GTDirectionalBlock implements RemoteActivatab
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(gregtech.client.TooltipHelper.stat(
                 "tooltip.gt6ce.dynamite.resistance", net.minecraft.ChatFormatting.AQUA, maxResistance));
         tooltip.add(

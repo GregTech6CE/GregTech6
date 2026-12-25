@@ -15,7 +15,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 
 /**
  * Thin {@link LiquidBlock} adapter absorbing 1.20.1 / 1.21.1 constructor, fluid-lookup,
- * fluid-interaction, pathfinding, and bucket-pickup signature differences without holding
+ * fluid-interaction, bucket-pickup, and pathfindability signature differences without holding
  * gameplay state.
  */
 public abstract class GTLiquidBlock extends LiquidBlock {
@@ -53,35 +53,27 @@ public abstract class GTLiquidBlock extends LiquidBlock {
 
 //? if >=1.21.1 {
     /*@Override
-    public boolean isPathfindable(BlockState state, PathComputationType type) {
-        return onIsPathfindable(state, null, null, type);
-    }
-*///?} else {
-    @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
-        return onIsPathfindable(state, level, pos, type);
-    }
-//?}
-
-    protected boolean onIsPathfindable(
-            BlockState state, @Nullable BlockGetter level, @Nullable BlockPos pos, PathComputationType type) {
-//? if >=1.21.1 {
-        /*return super.isPathfindable(state, type);
-*///?} else {
-        return super.isPathfindable(state, level, pos, type);
-//?}
-    }
-
-//? if >=1.21.1 {
-    /*@Override
     public ItemStack pickupBlock(
             @Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
         return onPickupBlock(player, level, pos, state);
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        Boolean custom = onIsPathfindable(state, null, null, type);
+        return custom != null ? custom : super.isPathfindable(state, type);
     }
 *///?} else {
     @Override
     public ItemStack pickupBlock(LevelAccessor level, BlockPos pos, BlockState state) {
         return onPickupBlock(null, level, pos, state);
+    }
+
+    @Override
+    public boolean isPathfindable(
+            BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+        Boolean custom = onIsPathfindable(state, level, pos, type);
+        return custom != null ? custom : super.isPathfindable(state, level, pos, type);
     }
 //?}
 
@@ -92,5 +84,12 @@ public abstract class GTLiquidBlock extends LiquidBlock {
 *///?} else {
         return super.pickupBlock(level, pos, state);
 //?}
+    }
+
+    /** Returning non-null overrides liquid pathfindability across 1.20.1 / 1.21.1. */
+    @Nullable
+    protected Boolean onIsPathfindable(
+            BlockState state, @Nullable BlockGetter level, @Nullable BlockPos pos, PathComputationType type) {
+        return null;
     }
 }

@@ -1,6 +1,8 @@
 package gregtech.content.block.inventory;
 
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.UsbSwitchBlockEntity;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.data.UsbDataMedia;
@@ -29,9 +31,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** Two GT6 data switches: 19000 selects one of 16 sticks; 19001 selects one file on a HDD. */
-public class UsbSwitchBlock extends GTHorizontalDirectionalBlock implements EntityBlock {
+public class UsbSwitchBlock extends GTHorizontalDirectionalBlock
+        implements EntityBlock, TooltipBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || !(level.getBlockEntity(pos) instanceof UsbSwitchBlockEntity machine))
             return InteractionResult.PASS;
@@ -112,8 +115,7 @@ public class UsbSwitchBlock extends GTHorizontalDirectionalBlock implements Enti
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(kind == Kind.USB ? "gt.tooltip.usb_switch" : "gt.tooltip.hdd_switch")
                 .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }

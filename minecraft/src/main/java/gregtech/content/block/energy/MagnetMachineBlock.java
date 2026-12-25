@@ -20,7 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /** GT6 bipolar magnet: four input faces, positive front and negative rear output. */
 public final class MagnetMachineBlock extends EnergyNodeBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         ItemStack tool = player.getItemInHand(hand);

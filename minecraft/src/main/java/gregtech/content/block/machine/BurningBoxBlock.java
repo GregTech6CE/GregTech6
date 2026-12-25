@@ -31,7 +31,7 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     private final boolean dense;
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof BurningBoxBlockEntity burningBox) {

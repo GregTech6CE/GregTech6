@@ -41,10 +41,10 @@ import org.jetbrains.annotations.Nullable;
  * material. Its stored material chooses the surface texture, while
  * ordinary pebbles retain their position-dependent shape.
  */
-public class RockBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock {
+public class RockBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     /** Right-click picks the rock up (rockGt item, or only raw ore when marking a bedrock deposit). */
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
             List<ItemStack> stacks = yields(level.getBlockEntity(pos));

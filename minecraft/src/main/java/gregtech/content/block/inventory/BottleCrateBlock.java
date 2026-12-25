@@ -2,6 +2,8 @@ package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
 import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.stack.StackCompat;
@@ -32,9 +34,13 @@ import org.jetbrains.annotations.Nullable;
 
 /** GT6 bottle crate: nine X/Z cells, whole-stack interaction and inventory-preserving drops. */
 public class BottleCrateBlock extends GTHorizontalDirectionalBlock
-        implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, SimpleWaterloggedBlock {
+        implements EntityBlock,
+                gregtech.engine.tool.ToolInteractionTarget,
+                SimpleWaterloggedBlock,
+                TooltipBlock,
+                InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || !(level.getBlockEntity(pos) instanceof BottleCrateBlockEntity crate))
             return InteractionResult.PASS;
@@ -229,8 +235,7 @@ public class BottleCrateBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.StorageBlockTooltips.bottleCrate(tooltip);
     }
 

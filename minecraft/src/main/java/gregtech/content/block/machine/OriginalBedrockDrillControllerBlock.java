@@ -1,6 +1,8 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.capability.BlockCapabilities;
@@ -28,9 +30,9 @@ import net.minecraft.world.phys.HitResult;
 
 /** GT6 numeric ID 17999: real top-center drilling controller, output on its upper side. */
 public final class OriginalBedrockDrillControllerBlock extends GTBlock
-        implements gregtech.engine.multiblock.StructurePreviewSource {
+        implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock, InteractableBlock {
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof BedrockDrillControllerBlockEntity drill))
             return InteractionResult.PASS;
@@ -83,8 +85,7 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock
     }
 
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         gregtech.client.OriginalControllerTooltips.standalone(
                 gregtech.content.multiblock.OriginalControllerTooltipData.Family.BEDROCK_DRILL, tooltip);
     }

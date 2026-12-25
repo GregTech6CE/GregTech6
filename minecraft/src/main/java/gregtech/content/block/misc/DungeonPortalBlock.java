@@ -1,6 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
+import gregtech.content.block.TooltipBlock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
@@ -30,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 /** GT6 craftable miniature portal: cross-dimension items, fluids, GT/FE energy and signals.
  * Existing registry ids are retained. Dungeon rooms use vanilla portals separately.
  */
-public class DungeonPortalBlock extends GTBlock implements EntityBlock {
+public class DungeonPortalBlock extends Block implements EntityBlock, TooltipBlock, InteractableBlock {
 
     /** GT6's {@code mActive} as a block state, so the model can follow it. */
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
@@ -57,7 +58,7 @@ public class DungeonPortalBlock extends GTBlock implements EntityBlock {
     private final Target target;
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         // GT6's magnifying glass report for the link state and the counterpart's coordinates.
@@ -138,8 +139,7 @@ public class DungeonPortalBlock extends GTBlock implements EntityBlock {
 
     /** GT6's portal tooltips ({@code MultiTileEntityMiniPortalNether}, {@code MultiTileEntityMiniPortalEnd}). */
     @Override
-    protected void appendTooltip(
-            ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
         if (target == Target.NETHER) {
             tooltip.add(
                     Component.translatable("tooltip.gt6ce.portal.nether.range").withStyle(ChatFormatting.AQUA));

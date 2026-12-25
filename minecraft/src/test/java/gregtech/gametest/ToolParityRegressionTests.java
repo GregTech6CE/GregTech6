@@ -18,6 +18,7 @@ import gregtech.content.registry.GTWoods;
 import gregtech.content.tool.DynamiteSubstrates;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -275,7 +276,7 @@ public final class ToolParityRegressionTests {
         player.setItemInHand(hand, drill);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
 
-        InteractionResult result = log.use(state, level, pos, player, hand, hit);
+        InteractionResult result = Mc.useBlock(state, drill, level, pos, player, hand, hit);
 
         helper.assertTrue(result.consumesAction(), "the hand drill drills the log");
         helper.assertTrue(level.getBlockState(pos).is(hole), "the log becomes its sap hole");

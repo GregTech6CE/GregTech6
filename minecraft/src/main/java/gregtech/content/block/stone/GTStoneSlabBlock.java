@@ -1,7 +1,7 @@
 package gregtech.content.block.stone;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.GTBlock;
+import gregtech.content.block.InteractableBlock;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.GTWaterloggable;
@@ -34,8 +34,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6-style oriented stone half-block (any axis, including vertical). */
-public final class GTStoneSlabBlock extends GTBlock
-        implements SimpleWaterloggedBlock, gregtech.engine.block.FaceGridSlab {
+public final class GTStoneSlabBlock extends Block
+        implements SimpleWaterloggedBlock, gregtech.engine.block.FaceGridSlab, InteractableBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
@@ -167,7 +167,7 @@ public final class GTStoneSlabBlock extends GTBlock
     }
 
     @Override
-    protected InteractionResult useBlock(
+    public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (!(held.getItem() instanceof GTStoneSlabBlockItem slabItem)) return InteractionResult.PASS;
