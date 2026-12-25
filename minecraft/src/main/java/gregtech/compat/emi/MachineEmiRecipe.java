@@ -11,6 +11,11 @@ import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.fluids.FluidStack;
+*///?} else {
+import net.minecraftforge.fluids.FluidStack;
+//?}
 import java.util.ArrayList;
 import java.util.List;
 
@@ -59,25 +64,13 @@ public final class MachineEmiRecipe implements EmiRecipe {
         for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) outputs.add(fluid(fluid));
         this.inputs = List.copyOf(inputs); this.catalysts = List.copyOf(catalysts); this.outputs = List.copyOf(outputs);
     }
-//? if >=1.21.1 {
-    /*static EmiStack fluid(net.neoforged.neoforge.fluids.FluidStack stack) {
-        return EmiStack.of(stack.getFluid(), stack.getComponentsPatch(), stack.getAmount());
-*///?} else {
-    static EmiStack fluid(net.minecraftforge.fluids.FluidStack stack) {
-        return EmiStack.of(stack.getFluid(), stack.getTag(), stack.getAmount());
-//?}
+    static EmiStack fluid(FluidStack stack) {
+        return EmiBridge.fluidStack(stack);
     }
+
     /** Only the visible slot gets the GT icon; indexing and R/U retain the real fluid key/components. */
-//? if >=1.21.1 {
-    /*private static EmiStack displayFluid(net.neoforged.neoforge.fluids.FluidStack stack) {
-*///?} else {
-    private static EmiStack displayFluid(net.minecraftforge.fluids.FluidStack stack) {
-//?}
-        var nativeStack = fluid(stack);
-        var client = net.minecraft.client.Minecraft.getInstance();
-        if (client.level == null) return nativeStack;
-        var display = gregtech.engine.fluid.FluidDisplayBinding.display(stack, client.level.registryAccess());
-        return display.isEmpty() ? nativeStack : new FluidDisplayEmiStack(nativeStack, EmiStack.of(display));
+    private static EmiStack displayFluid(FluidStack stack) {
+        return EmiBridge.displayFluid(stack);
     }
     @Override public EmiRecipeCategory getCategory() { return category; }
     @Override public ResourceLocation getId() { return id; }
@@ -128,11 +121,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
         }
     }
     private void side(WidgetHolder widgets, boolean input, ItemStack[] items,
-//? if >=1.21.1 {
-                      /*net.neoforged.neoforge.fluids.FluidStack[] fluids,float scale,float offset,RecipeGuiLayout layout) {
-*///?} else {
-                      net.minecraftforge.fluids.FluidStack[] fluids,float scale,float offset,RecipeGuiLayout layout) {
-//?}
+                      FluidStack[] fluids, float scale, float offset, RecipeGuiLayout layout) {
         for (int i = 0; i < items.length; i++) {
             if (items[i] == null || items[i].isEmpty()) continue;
             var p = layout.point(input, false, i);

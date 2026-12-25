@@ -52,17 +52,12 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
     private RecipeGuiLayout cachedLayout;
 
     private ArcWelderEmiRecipe(
-            EmiRecipeCategory category,
-            RecipeMap map,
-            ViewerTemplate template,
-            MachineEmiIngredients ingredients) {
+            EmiRecipeCategory category, RecipeMap map, ViewerTemplate template, MachineEmiIngredients ingredients) {
         this.category = category;
         this.map = map;
         this.variants = template.variants();
-        this.id = Mc.gregtechId("/arc_welder/"
-                + template.id()
-                + "/"
-                + template.gas().name().toLowerCase(Locale.ROOT));
+        this.id = Mc.gregtechId(
+                "/arc_welder/" + template.id() + "/" + template.gas().name().toLowerCase(Locale.ROOT));
         this.unique = id.hashCode();
 
         Recipe first = variants.get(0).recipe();
@@ -227,15 +222,15 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
             EmiIngredient fluidWidgetIngredient;
             if (representative.hasFluidAlternatives(i)) {
                 var choices = representative.viewerFluidInputAlternatives(i);
-                if (choices.size() == 1) fluidWidgetIngredient = displayFluid(choices.get(0));
+                if (choices.size() == 1) fluidWidgetIngredient = EmiBridge.displayFluid(choices.get(0));
                 else {
                     var options = choices.stream()
-                            .map(member -> displayFluid(member).setAmount(1))
+                            .map(member -> EmiBridge.displayFluid(member).setAmount(1))
                             .toList();
                     fluidWidgetIngredient = EmiIngredient.of(options, fluid.getAmount());
                 }
             } else {
-                fluidWidgetIngredient = displayFluid(fluid);
+                fluidWidgetIngredient = EmiBridge.displayFluid(fluid);
             }
             widgets.add(new FittedSlot(fluidWidgetIngredient, p.x() - 1, p.y() - 1, scale, offset));
         }
@@ -255,18 +250,6 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                             offset))
                     .recipeContext(this);
         }
-    }
-
-//? if >=1.21.1 {
-    /*private static EmiStack displayFluid(net.neoforged.neoforge.fluids.FluidStack stack) {
-*///?} else {
-    private static EmiStack displayFluid(net.minecraftforge.fluids.FluidStack stack) {
-//?}
-        var nativeStack = MachineEmiRecipe.fluid(stack);
-        var client = net.minecraft.client.Minecraft.getInstance();
-        if (client.level == null) return nativeStack;
-        var display = gregtech.engine.fluid.FluidDisplayBinding.display(stack, client.level.registryAccess());
-        return display.isEmpty() ? nativeStack : new FluidDisplayEmiStack(nativeStack, EmiStack.of(display));
     }
 
     private static final class FittedSlot extends SlotWidget {
@@ -302,10 +285,7 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                 graphics.pose().translate(offset, 0, 0);
                 graphics.pose().scale(scale, scale, 1);
                 super.render(
-                        graphics,
-                        (int) Math.floor((mouseX - offset) / scale),
-                        (int) Math.floor(mouseY / scale),
-                        delta);
+                        graphics, (int) Math.floor((mouseX - offset) / scale), (int) Math.floor(mouseY / scale), delta);
             } finally {
                 drawing = false;
                 graphics.pose().popPose();
@@ -347,10 +327,7 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                 graphics.pose().translate(offset, 0, 0);
                 graphics.pose().scale(scale, scale, 1);
                 super.render(
-                        graphics,
-                        (int) Math.floor((mouseX - offset) / scale),
-                        (int) Math.floor(mouseY / scale),
-                        delta);
+                        graphics, (int) Math.floor((mouseX - offset) / scale), (int) Math.floor(mouseY / scale), delta);
             } finally {
                 drawing = false;
                 graphics.pose().popPose();

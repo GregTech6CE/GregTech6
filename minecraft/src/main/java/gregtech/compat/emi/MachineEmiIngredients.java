@@ -50,18 +50,10 @@ final class MachineEmiIngredients {
         return aliases.isEmpty() ? EmiStack.EMPTY : new MachineEmiIngredient(aliases, 1);
     }
     private List<EmiStack> fluidAliases(FluidStack fluid) {
-//? if >=1.21.1 {
-        /*var key = new FluidKey(fluid.getFluid(), fluid.getComponentsPatch(), fluid.getAmount());
-*///?} else {
-        var key = new FluidKey(fluid.getFluid(), fluid.getTag() == null ? null : fluid.getTag().copy(), fluid.getAmount());
-//?}
+        var key = new FluidKey(fluid.getFluid(), gregtech.engine.fluid.FluidCompat.dataKey(fluid), fluid.getAmount());
         return fluidAliases.computeIfAbsent(key, ignored -> {
             var choices = new java.util.LinkedHashSet<EmiStack>();
-//? if >=1.21.1 {
-            /*choices.add(EmiStack.of(fluid.getFluid(), fluid.getComponentsPatch(), fluid.getAmount()));
-*///?} else {
-            choices.add(EmiStack.of(fluid.getFluid(), fluid.getTag(), fluid.getAmount()));
-//?}
+            choices.add(EmiBridge.fluidStack(fluid));
             for (var container : gregtech.engine.fluid.FluidContainerDisplayBinding.containers(fluid)) choices.add(EmiStack.of(container));
             return List.copyOf(choices);
         });
