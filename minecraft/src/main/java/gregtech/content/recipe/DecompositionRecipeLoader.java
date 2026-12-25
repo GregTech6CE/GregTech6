@@ -15,6 +15,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -30,11 +31,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.slf4j.Logger;
 
 /**
@@ -124,8 +120,8 @@ public final class DecompositionRecipeLoader implements InitializationStep {
             MaterialProcessRule<MaterialDecompositionRule> declaration,
             MaterialDecompositionRule.Route route) {
         var rule = declaration.value();
-        var result = MaterialDecompositionPlanner.plan(
-                material, rule, route, map.itemOutputSlots, map.fluidOutputTanks);
+        var result =
+                MaterialDecompositionPlanner.plan(material, rule, route, map.itemOutputSlots, map.fluidOutputTanks);
         if (!result.planned()) {
             LOGGER.warn(
                     "[gregtech] Decomposition {} for {}: {} ({})",
@@ -144,14 +140,14 @@ public final class DecompositionRecipeLoader implements InitializationStep {
                     plan.droppedItemOutputs(),
                     plan.droppedFluidOutputs());
         List<ItemStack> itemOutputs = nativeItemOutputs(plan);
-        List<FluidStack> fluidOutputs = nativeFluidOutputs(plan);
+        List<FluidAmount> fluidOutputs = nativeFluidOutputs(plan);
         if (itemOutputs.isEmpty() && fluidOutputs.isEmpty()) return false;
 
         boolean addedAny = false;
         boolean fluidInputAdded = false;
         if (map.fluidInputTanks > 0) {
             for (var input : plan.fluidInputs()) {
-                FluidStack fluid = DecompositionNativeAdapter.fluid(
+                FluidAmount fluid = DecompositionNativeAdapter.fluid(
                         input.fluid(), input.millibuckets(), input.declared(), material.getName());
                 if (fluid == null || fluid.isEmpty()) {
                     if (input.declared())
@@ -190,16 +186,17 @@ public final class DecompositionRecipeLoader implements InitializationStep {
     }
 
     private static boolean allowsFluid(
-            MaterialProcessRule<?> declaration, MaterialDecompositionPlanner.FluidInput input, FluidStack fluid) {
+            MaterialProcessRule<?> declaration, MaterialDecompositionPlanner.FluidInput input, FluidAmount fluid) {
         if (declaration.forms().isEmpty()) return true;
-        var entry = GTFluids.entryForFluid(fluid.getFluid());
+        var entry = GTFluids.entryForFluid(fluid.fluid());
         if (entry != null) {
             String form = entry.textureMode() == FluidCatalog.FluidTextureMode.GENERIC_MOLTEN
-                    ? "molten" : entry.gas() ? "gas" : "liquid";
+                    ? "molten"
+                    : entry.gas() ? "gas" : "liquid";
             return allows(declaration, form);
         }
-        return input.phase() != null && allows(declaration,
-                input.phase() == MaterialDecompositionRule.Phase.GAS ? "gas" : "liquid");
+        return input.phase() != null
+                && allows(declaration, input.phase() == MaterialDecompositionRule.Phase.GAS ? "gas" : "liquid");
     }
 
     private static List<ItemStack> nativeItemOutputs(MaterialDecompositionPlanner.Plan plan) {
@@ -231,10 +228,10 @@ public final class DecompositionRecipeLoader implements InitializationStep {
         return outputs;
     }
 
-    private static List<FluidStack> nativeFluidOutputs(MaterialDecompositionPlanner.Plan plan) {
-        List<FluidStack> outputs = new ArrayList<>();
+    private static List<FluidAmount> nativeFluidOutputs(MaterialDecompositionPlanner.Plan plan) {
+        List<FluidAmount> outputs = new ArrayList<>();
         for (var output : plan.fluidOutputs()) {
-            FluidStack fluid = DecompositionNativeAdapter.fluid(
+            FluidAmount fluid = DecompositionNativeAdapter.fluid(
                     output.fluid(),
                     output.millibuckets(),
                     output.declared(),
@@ -258,12 +255,12 @@ public final class DecompositionRecipeLoader implements InitializationStep {
     private boolean add(
             RecipeMap map,
             ItemStack itemInput,
-            FluidStack fluidInput,
+            FluidAmount fluidInput,
             List<ItemStack> itemOutputs,
-            List<FluidStack> fluidOutputs,
+            List<FluidAmount> fluidOutputs,
             MaterialDecompositionPlanner.Plan plan) {
         ItemStack[] items = itemInput == null ? RecipeMap.ZL_IS : new ItemStack[] {itemInput};
-        FluidStack[] fluids = fluidInput == null ? RecipeMap.ZL_FS : new FluidStack[] {fluidInput};
+        FluidAmount[] fluids = fluidInput == null ? RecipeMap.ZL_FS : new FluidAmount[] {fluidInput};
         Recipe recipe = RecipeBuilder.of(plan.eut(), plan.duration())
                 .optimize(true)
                 .itemInputs(items)
@@ -280,14 +277,14 @@ public final class DecompositionRecipeLoader implements InitializationStep {
             gated[0] = new ItemStack(selector);
             System.arraycopy(recipe.itemInputs, 0, gated, 1, recipe.itemInputs.length);
             recipe = new Recipe(
-                    gated,
-                    recipe.itemOutputs,
-                    recipe.outputChances,
-                    recipe.fluidInputs,
-                    recipe.fluidOutputs,
-                    recipe.durationTicks,
-                    recipe.energyPerTick,
-                    recipe.specialValue)
+                            gated,
+                            recipe.itemOutputs,
+                            recipe.outputChances,
+                            recipe.fluidInputs,
+                            recipe.fluidOutputs,
+                            recipe.durationTicks,
+                            recipe.energyPerTick,
+                            recipe.specialValue)
                     .withCatalystInputs(0);
         }
 

@@ -227,7 +227,7 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
                     var options = choices.stream()
                             .map(member -> EmiBridge.displayFluid(member).setAmount(1))
                             .toList();
-                    fluidWidgetIngredient = EmiIngredient.of(options, fluid.getAmount());
+                    fluidWidgetIngredient = EmiIngredient.of(options, fluid.amount());
                 }
             } else {
                 fluidWidgetIngredient = EmiBridge.displayFluid(fluid);

@@ -14,6 +14,7 @@ import gregtech.content.recipe.RecoveryRecipePublisherTests;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.RecipeInputs;
@@ -47,11 +48,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import com.mojang.serialization.JsonOps;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -355,7 +354,7 @@ public final class MaterialTagConvergenceTests {
         // External item tagged only with #c:long_rods/aluminum must cut into addon Aluminum sticks,
         // never cross-matching built-in Aluminium in the Cutter.
         ItemStack extAluminumLongRod = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_ALUMINUM_LONG_ROD);
-        var water = new FluidStack(Fluids.WATER, 1000);
+        var water = FluidAmount.of(Fluids.WATER, 1000);
         var cutterMatch = MachineRecipeMaps.Cutter.findRecipe(List.of(extAluminumLongRod), List.of(water), false, 1, 1);
         helper.assertTrue(cutterMatch != null, "Cutter matches #c:long_rods/aluminum for addon Aluminum");
         helper.assertTrue(
@@ -547,7 +546,7 @@ public final class MaterialTagConvergenceTests {
                 phase + ": the common dust must stay outside the Forge tag");
         helper.assertTrue(RecipeInputs.matches(bamboo, commonDust) == toggleExpected,
                 phase + ": the concrete input follows the common bamboo dust tag");
-        var water = new FluidStack(Fluids.WATER, 125);
+        var water = FluidAmount.of(Fluids.WATER, 125);
         var bath = MachineRecipeMaps.Bath;
         var paper = bath.findRecipe(List.of(bamboo), List.of(water), false, 9, 9);
         helper.assertTrue(paper != null && paper.hasItemAlternatives(0) && paper.itemOutputs[0].is(Items.PAPER),

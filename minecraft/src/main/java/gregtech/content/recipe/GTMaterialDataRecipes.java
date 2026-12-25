@@ -1,31 +1,24 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialInfoRegistry;
-import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.api.material.MaterialProperty;
-import gregtech.engine.recipe.Recipe;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialInfoRegistry;
+import gregtech.engine.material.MaterialProcessingFlag;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.stack.StackData;
 import gregtech.platform.Mc;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * GT6's <b>material data</b> chain: the Molecular Scanner writes a material onto a USB stick, and the
@@ -68,12 +61,14 @@ public final class GTMaterialDataRecipes {
 
     /** GT6 {@code OD_USB_STICKS[3]} — the tier the molecular scanner reads and writes. */
     public static final String USB_STICK = "usb3_stick";
+
     private static final int USB_TIER = gregtech.content.data.UsbDataRules.SCANNER_TIER;
 
     /** GT6's scanner power ({@code RecipeMapScannerMolecular}); the T3 machine accepts 256..1024. */
     private static final long SCANNER_EU = gregtech.content.data.MaterialDataRules.SCANNER_POWER;
     /** GT6's replicator duration per nucleon ({@code RecipeMapReplicator}). */
-    private static final long REPLICATOR_TICKS_PER_NUCLEON = gregtech.content.data.MaterialDataRules.REPLICATOR_TICKS_PER_NUCLEON;
+    private static final long REPLICATOR_TICKS_PER_NUCLEON =
+            gregtech.content.data.MaterialDataRules.REPLICATOR_TICKS_PER_NUCLEON;
 
     private static boolean registered;
 
@@ -107,12 +102,12 @@ public final class GTMaterialDataRecipes {
         for (GTMaterial raw : GTMaterialRegistry.allMaterials()) {
             GTMaterial material = raw.resolve();
             if (!material.isValid() || material.getId() <= 0 || !seen.add(material)) continue;
-            if (gregtech.engine.prefix.PrefixRegistry.all().stream().anyMatch(prefix ->
-                    prefix.isScannable()
+            if (gregtech.engine.prefix.PrefixRegistry.all().stream()
+                    .anyMatch(prefix -> prefix.isScannable()
                             && !GTItems.getStack(prefix, material, 1).isEmpty())) scannable++;
             if (replicationRecipe(material) != null) replicable++;
         }
-        return new long[]{scannable, 0, replicable};
+        return new long[] {scannable, 0, replicable};
     }
 
     // ── the USB stick ────────────────────────────────────────────────────
@@ -193,8 +188,7 @@ public final class GTMaterialDataRecipes {
     /** The tier a file carries when the port writes it — the same 3 the scanner's stick gets. */
     public static final int DRIVE_FILE_TIER = USB_TIER;
 
-    private static final java.util.regex.Pattern DRIVE_ID =
-            java.util.regex.Pattern.compile("usb([1-4])_hdd");
+    private static final java.util.regex.Pattern DRIVE_ID = java.util.regex.Pattern.compile("usb([1-4])_hdd");
 
     /** GT6 {@code NBT_USB_DATA+i}: the key of one slot's data compound. */
     public static String slotDataKey(int slot) {
@@ -256,7 +250,8 @@ public final class GTMaterialDataRecipes {
         if (data == null) return null;
         CompoundTag tag = StackData.read(drive);
         int fileTier = tag != null && tag.getCompound(NBT_USB_DRIVE).contains(slotTierKey(slot))
-                ? tag.getCompound(NBT_USB_DRIVE).getByte(slotTierKey(slot)) : 0;
+                ? tag.getCompound(NBT_USB_DRIVE).getByte(slotTierKey(slot))
+                : 0;
         if (fileTier > tier) return null;
         return materialOf(data);
     }
@@ -289,7 +284,8 @@ public final class GTMaterialDataRecipes {
         CompoundTag tag = StackData.readOrEmpty(drive);
         CompoundTag driveTag = tag.getCompound(NBT_USB_DRIVE);
         for (int slot = 0; slot < DRIVE_SLOTS; slot++) {
-            if (driveTag.contains(slotDataKey(slot)) && !driveTag.getCompound(slotDataKey(slot)).isEmpty()) {
+            if (driveTag.contains(slotDataKey(slot))
+                    && !driveTag.getCompound(slotDataKey(slot)).isEmpty()) {
                 continue;
             }
             CompoundTag data = new CompoundTag();
@@ -330,7 +326,7 @@ public final class GTMaterialDataRecipes {
      * that stick carrying the material's name.
      */
     @Nullable
-    public static Recipe scanner(List<ItemStack> items, List<FluidStack> fluids) {
+    public static Recipe scanner(List<ItemStack> items, List<FluidAmount> fluids) {
         ItemStack usb = null;
         ItemStack scanned = null;
         for (ItemStack stack : items) {
@@ -346,10 +342,14 @@ public final class GTMaterialDataRecipes {
         if (material == null) return null;
         long nucleons = (long) material.getProtons() + material.getNeutrons();
         Recipe recipe = new Recipe(
-                new ItemStack[]{scanned.copyWithCount(1), usb.copyWithCount(1)},
-                new ItemStack[]{withMaterialData(usb, material)},
-                null, null, null,
-                Math.max(1, nucleons * SCANNER_EU), SCANNER_EU, 0);
+                new ItemStack[] {scanned.copyWithCount(1), usb.copyWithCount(1)},
+                new ItemStack[] {withMaterialData(usb, material)},
+                null,
+                null,
+                null,
+                Math.max(1, nucleons * SCANNER_EU),
+                SCANNER_EU,
+                0);
         recipe.canBeBuffered = false;
         recipe.exactItemInputs = true;
         recipe.explicitCatalystsOnly = true;
@@ -379,7 +379,7 @@ public final class GTMaterialDataRecipes {
      * {@code neutralmatter} and its protons as {@code chargedmatter} rebuild the material.
      */
     @Nullable
-    public static Recipe replicator(List<ItemStack> items, List<FluidStack> fluids) {
+    public static Recipe replicator(List<ItemStack> items, List<FluidAmount> fluids) {
         ItemStack usb = null;
         for (ItemStack stack : items) {
             if (stack != null && !stack.isEmpty() && isScannerStick(stack)) {
@@ -412,9 +412,9 @@ public final class GTMaterialDataRecipes {
         if (!material.has(MaterialProperty.UUM) || material.has(MaterialProperty.ANTIMATTER)) return null;
         long nucleons = (long) material.getProtons() + material.getNeutrons();
         if (nucleons <= 0) return null;
-        FluidStack[] matter = matter(material);
+        FluidAmount[] matter = matter(material);
         if (matter == null) return null;
-        FluidStack fluid = FluidStack.EMPTY;
+        FluidAmount fluid = FluidAmount.EMPTY;
         var ambient = gregtech.content.data.MaterialDataRules.ambientPhase(material);
         if (ambient != gregtech.content.data.MaterialDataRules.AmbientPhase.SOLID)
             fluid = phaseFluid(material, ambient == gregtech.content.data.MaterialDataRules.AmbientPhase.GAS);
@@ -423,44 +423,46 @@ public final class GTMaterialDataRecipes {
             // Original fallback order: liquid, gas, plasma. Never invent an unregistered fluid.
             fluid = phaseFluid(material, false);
             if (fluid.isEmpty()) fluid = phaseFluid(material, true);
-            if (fluid.isEmpty()) fluid = nonempty(GTFluids.stack("GenPlasma_" + material.getName(), 1000));
+            if (fluid.isEmpty()) fluid = nonempty(GTFluids.amount("GenPlasma_" + material.getName(), 1000));
             if (fluid.isEmpty()) return null;
         }
         Recipe recipe = new Recipe(
-                usb == null ? null : new ItemStack[]{usb.copyWithCount(1)},
-                output.isEmpty() ? null : new ItemStack[]{output},
-                null, matter,
-                fluid.isEmpty() ? null : new FluidStack[]{fluid},
+                usb == null ? null : new ItemStack[] {usb.copyWithCount(1)},
+                output.isEmpty() ? null : new ItemStack[] {output},
+                null,
+                matter,
+                fluid.isEmpty() ? null : new FluidAmount[] {fluid},
                 nucleons * REPLICATOR_TICKS_PER_NUCLEON,
-                gregtech.content.data.MaterialDataRules.REPLICATOR_POWER, 0);
+                gregtech.content.data.MaterialDataRules.REPLICATOR_POWER,
+                0);
         recipe.canBeBuffered = false;
         recipe.exactItemInputs = true;
         recipe.explicitCatalystsOnly = true;
         return usb == null ? recipe : recipe.withCatalystInputs(0);
     }
 
-    private static FluidStack nonempty(@Nullable FluidStack fluid) {
-        return fluid == null ? FluidStack.EMPTY : fluid;
+    private static FluidAmount nonempty(@Nullable FluidAmount fluid) {
+        return fluid == null ? FluidAmount.EMPTY : fluid;
     }
 
     /** Native liquid/gas aliases preserve the shared material identity and 1U volume. */
-    private static FluidStack phaseFluid(GTMaterial material, boolean gas) {
-        FluidStack fluid = nonempty(GTFluids.stack((gas ? "GenGas_" : "GenLiquid_") + material.getName(), 1000));
+    private static FluidAmount phaseFluid(GTMaterial material, boolean gas) {
+        FluidAmount fluid = nonempty(GTFluids.amount((gas ? "GenGas_" : "GenLiquid_") + material.getName(), 1000));
         if (!fluid.isEmpty()) return fluid;
-        fluid = nonempty(GTFluids.stack(material.getName(), 1000));
+        fluid = nonempty(GTFluids.amount(material.getName(), 1000));
         if (!fluid.isEmpty() && gregtech.content.registry.GTFluids.isGas(fluid) == gas) return fluid;
-        return gas ? FluidStack.EMPTY : nonempty(GTFluids.stack("GenMolten_" + material.getName(), 144));
+        return gas ? FluidAmount.EMPTY : nonempty(GTFluids.amount("GenMolten_" + material.getName(), 144));
     }
 
     /** GT6's {@code MatterNeutral(neutrons)} + {@code MatterCharged(protons)}, one mB per nucleon. */
     @Nullable
-    private static FluidStack[] matter(GTMaterial material) {
-        List<FluidStack> out = new ArrayList<>(2);
-        FluidStack neutral = GTFluids.stack("MatterNeutral", (int) material.getNeutrons());
-        if (neutral != null && !neutral.isEmpty()) out.add(neutral);
-        FluidStack charged = GTFluids.stack("MatterCharged", (int) material.getProtons());
-        if (charged != null && !charged.isEmpty()) out.add(charged);
-        return out.isEmpty() ? null : out.toArray(FluidStack[]::new);
+    private static FluidAmount[] matter(GTMaterial material) {
+        List<FluidAmount> out = new ArrayList<>(2);
+        FluidAmount neutral = GTFluids.amount("MatterNeutral", material.getNeutrons());
+        if (!neutral.isEmpty()) out.add(neutral);
+        FluidAmount charged = GTFluids.amount("MatterCharged", material.getProtons());
+        if (!charged.isEmpty()) out.add(charged);
+        return out.isEmpty() ? null : out.toArray(FluidAmount[]::new);
     }
 
     /**
@@ -503,5 +505,4 @@ public final class GTMaterialDataRecipes {
     private static long unitCount(MaterialPrefix form) {
         return gregtech.content.data.MaterialDataRules.units(form);
     }
-
 }

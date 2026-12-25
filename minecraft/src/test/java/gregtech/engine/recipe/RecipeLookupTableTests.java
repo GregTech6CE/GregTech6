@@ -6,6 +6,8 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackData;
 import java.util.Arrays;
@@ -25,11 +27,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -43,7 +43,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class RecipeLookupTableTests {
     private static final String BATCH = "recipe_lookup_table";
     private static final ItemStack[] NO_ITEMS = new ItemStack[0];
-    private static final FluidStack[] NO_FLUIDS = new FluidStack[0];
+    private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
 
     private RecipeLookupTableTests() {}
 
@@ -54,8 +54,8 @@ public final class RecipeLookupTableTests {
         try {
             var singleItem = row(new ItemStack[] {stack(Items.IRON_INGOT, 1)}, NO_FLUIDS);
             var pairItem = row(new ItemStack[] {stack(Items.COPPER_INGOT, 1), stack(Items.COAL, 1)}, NO_FLUIDS);
-            var pureFluid = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.WATER, 100)});
-            var presenceFluid = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.LAVA, 1)}).withPresenceFluidInputs(0);
+            var pureFluid = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)});
+            var presenceFluid = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.LAVA, 1)}).withPresenceFluidInputs(0);
             var emptyOutput = row(new ItemStack[] {stack(Items.DIAMOND, 1)}, NO_FLUIDS);
             emptyOutput.needsEmptyOutput = true;
 
@@ -113,7 +113,7 @@ public final class RecipeLookupTableTests {
         try {
             var planksRow = row(new ItemStack[] {stack(Items.OAK_PLANKS, 1)}, NO_FLUIDS)
                     .withItemTagInput(0, ResourceLocation.withDefaultNamespace("planks"));
-            var waterTagRow = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.WATER, 50)})
+            var waterTagRow = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 50)})
                     .withFluidTagInput(0, ResourceLocation.withDefaultNamespace("water"));
 
             helper.assertTrue(map.addRecipe(planksRow) == planksRow, "tagged item row registered");
@@ -163,7 +163,7 @@ public final class RecipeLookupTableTests {
         try {
             var items = new AddonRecipes.InputChoices<>(Set.of(Items.FEATHER), Set.of(ItemTags.PLANKS));
             var fluids = RecipeInputGroups.privateFluids("MnWtr", "Water");
-            var recipe = row(new ItemStack[] {stack(Items.FEATHER, 2)}, new FluidStack[] {fluids.stack(100)})
+            var recipe = row(new ItemStack[] {stack(Items.FEATHER, 2)}, new FluidAmount[] {fluids.stack(100)})
                     .withItemChoices(0, items);
             fluids.apply(recipe, 0);
             helper.assertTrue(map.addRecipe(recipe) == recipe, "private inputs registered");
@@ -177,7 +177,7 @@ public final class RecipeLookupTableTests {
                     "non-representative fluid has a candidate and a tank size");
             helper.assertTrue(map.findRecipe(List.of(birch), List.of(water), false, 9, 9) == recipe,
                     "two non-representative inputs reach the same indexed row");
-            var line = AddonRecipes.map(name).find(List.of(birch), List.of(water), false, 9, 9);
+            var line = AddonRecipes.map(name).find(List.of(birch), List.of(FluidCompat.toNative(water)), false, 9, 9);
             helper.assertTrue(line != null && line.itemTags().isEmpty() && line.fluidTags().isEmpty()
                             && line.itemChoices().equals(recipe.itemChoices()) && line.fluidChoices().equals(recipe.fluidChoices()),
                     "addon lookup preserves private inputs without reporting synthetic tags");
@@ -186,7 +186,7 @@ public final class RecipeLookupTableTests {
             var splitTanks = List.of(fluid(Fluids.WATER, 50), fluid(Fluids.WATER, 50));
             var remaining = RecipeInputs.consume(recipe, splitItems, splitTanks, 1);
             helper.assertTrue(remaining != null && remaining.items().stream().allMatch(ItemStack::isEmpty)
-                            && remaining.fluids().stream().allMatch(FluidStack::isEmpty),
+                            && remaining.fluids().stream().allMatch(FluidAmount::isEmpty),
                     "the same identity may be consumed across stacks and tanks");
             helper.assertTrue(RecipeInputs.consume(recipe, List.of(birch.copyWithCount(1), stack(Items.FEATHER, 1)),
                             splitTanks, 1) == null, "two members cannot jointly supply one item slot");
@@ -194,7 +194,7 @@ public final class RecipeLookupTableTests {
                             List.of(fluids.stack(50), fluid(Fluids.WATER, 50)), 1) == null,
                     "two fluids cannot jointly supply one tank demand");
 
-            var covered = row(new ItemStack[] {birch}, new FluidStack[] {water});
+            var covered = row(new ItemStack[] {birch}, new FluidAmount[] {water});
             helper.assertTrue(map.findCollision(covered) == null, "a concrete input can mix stack data and outlive tag changes");
             helper.assertTrue(map.findCollision(covered.withItemChoices(0, items)) == recipe,
                     "the same item domain and a non-representative fluid are fully covered");
@@ -221,8 +221,8 @@ public final class RecipeLookupTableTests {
         String name = "gt.test.lookup.grouped_data";
         var map = map(helper, name);
         try {
-            var plainWater = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.WATER, 100)});
-            var allWater = row(NO_ITEMS, new FluidStack[] {fluid(Fluids.WATER, 100)})
+            var plainWater = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)});
+            var allWater = row(NO_ITEMS, new FluidAmount[] {fluid(Fluids.WATER, 100)})
                     .withFluidChoices(0, new AddonRecipes.InputChoices<>(Set.of(Fluids.WATER), Set.of()));
             helper.assertTrue(map.addRecipe(plainWater) == plainWater && map.addRecipe(allWater) == allWater,
                     "a concrete fluid must leave the other data variants available");
@@ -232,7 +232,7 @@ public final class RecipeLookupTableTests {
             var data = new CompoundTag();
             data.putBoolean("marked", true);
             tag.put("Tag", data);
-            var markedWater = NbtCompat.readFluid(tag, helper.getLevel().registryAccess());
+            var markedWater = NbtCompat.readFluidAmount(tag, helper.getLevel().registryAccess());
             helper.assertTrue(map.findRecipe(List.of(), List.of(markedWater), false, 9, 9) == allWater,
                     "only the group accepts water with custom data");
 
@@ -324,10 +324,10 @@ public final class RecipeLookupTableTests {
         var item = stack(Items.FEATHER, 1);
         var fluid = fluid(Fluids.WATER, 100);
         var itemRow = row(new ItemStack[] {item}, NO_FLUIDS);
-        var fluidRow = row(NO_ITEMS, new FluidStack[] {fluid});
+        var fluidRow = row(NO_ITEMS, new FluidAmount[] {fluid});
         var itemGroup = row(new ItemStack[] {item}, NO_FLUIDS).withItemChoices(0,
                 new AddonRecipes.InputChoices<>(Set.of(Items.FEATHER), Set.of(ItemTags.create(pending))));
-        var fluidGroup = row(NO_ITEMS, new FluidStack[] {fluid}).withFluidChoices(0,
+        var fluidGroup = row(NO_ITEMS, new FluidAmount[] {fluid}).withFluidChoices(0,
                 new AddonRecipes.InputChoices<>(Set.of(Fluids.WATER), Set.of(TagKey.create(Registries.FLUID, pending))));
         helper.assertFalse(RecipeTagInputs.covers(itemRow, itemGroup), "the unbound item tag can add members");
         helper.assertFalse(RecipeTagInputs.covers(fluidRow, fluidGroup), "the unbound fluid tag can add members");
@@ -391,7 +391,7 @@ public final class RecipeLookupTableTests {
                 .build());
     }
 
-    private static Recipe row(ItemStack[] inputs, FluidStack[] fluidInputs) {
+    private static Recipe row(ItemStack[] inputs, FluidAmount[] fluidInputs) {
         return new Recipe(inputs, new ItemStack[] {stack(Items.GOLD_INGOT, 1)}, null,
                 fluidInputs, NO_FLUIDS, 20, 16, 0);
     }
@@ -400,7 +400,7 @@ public final class RecipeLookupTableTests {
         return new ItemStack(item, count);
     }
 
-    private static FluidStack fluid(Fluid fluid, int amount) {
-        return new FluidStack(fluid, amount);
+    private static FluidAmount fluid(Fluid fluid, int amount) {
+        return FluidAmount.of(fluid, amount);
     }
 }

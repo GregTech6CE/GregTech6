@@ -326,7 +326,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
 
     private Recipe recipe(ItemStack input) {
         if (input.isEmpty()) return null;
-        Recipe recipe = map().findRecipe(List.of(input), List.<FluidStack>of(), false, 1, 12);
+        Recipe recipe = map().findRecipe(List.of(input), List.of(), false, 1, 12);
         return recipe != null && !recipe.fakeRecipe && recipe.energyPerTick >= -gregtech.engine.tool.ManualWorkRules.MAX_GU
                 && recipe.energyPerTick <= gregtech.engine.tool.ManualWorkRules.MAX_GU && recipe.itemInputs.length == 1 ? recipe : null;
     }

@@ -3,21 +3,16 @@ package gregtech.content.recipe;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.generated.ChemRecipeResolver;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.chem.ChemFluid.NativeFluid;
 import gregtech.engine.recipe.chem.ChemIngredient;
 import gregtech.platform.Mc;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The rows GT6 adds from its own main class — {@code GT6_Main} — which the transpilers do
@@ -86,31 +81,22 @@ public final class GTMainRecipes {
                     .fluidInputs(fluid("Dye_Chemical_Blue", 144))
                     .build(),
             display(SCANNER_VISUALS, "GT6_Main:339", 16, 64)
-                    .itemInputs(
-                            tech("blueprint", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            tech("usb1_stick", 1).labelled("Containing scanned Blueprint"),
-                            tech("blueprint", 1))
+                    .itemInputs(tech("blueprint", 1), tech("usb1_stick", 1))
+                    .itemOutputs(tech("usb1_stick", 1).labelled("Containing scanned Blueprint"), tech("blueprint", 1))
                     .build(),
             display(PRINTER, "GT6_Main:357", 16, 32)
                     .itemInputs(
-                            tech("empty_blueprint", 1),
-                            tech("usb1_stick", 1).kept())
+                            tech("empty_blueprint", 1), tech("usb1_stick", 1).kept())
                     .itemOutputs(tech("blueprint", 1))
                     .fluidInputs(fluid("Dye_Chemical_White", 16))
                     .build(),
             display(PRINTER, "GT6_Main:358", 16, 128)
-                    .itemInputs(
-                            vanilla("paper", 1),
-                            tech("usb1_stick", 1).kept())
+                    .itemInputs(vanilla("paper", 1), tech("usb1_stick", 1).kept())
                     .itemOutputs(tech("blueprint", 1))
                     .fluidInputs(fluid("Dye_Chemical_Blue", 144))
                     .build(),
             recipe(BOXINATOR, "GT6_Main:351", 16, 16)
-                    .itemInputs(
-                            vanilla("paper", 8),
-                            vanilla("compass", 1))
+                    .itemInputs(vanilla("paper", 8), vanilla("compass", 1))
                     .itemOutputs(vanilla("map", 1))
                     .build(),
 
@@ -150,29 +136,19 @@ public final class GTMainRecipes {
                     .fluidOutputs(fluid("GenMolten_Zinc", 144))
                     .build(),
             display(SCANNER_VISUALS, "GT6_Main:332", 16, 64)
-                    .itemInputs(
-                            vanilla("filled_map", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            vanilla("filled_map", 1),
-                            tech("usb1_stick", 1))
+                    .itemInputs(vanilla("filled_map", 1), tech("usb1_stick", 1))
+                    .itemOutputs(vanilla("filled_map", 1), tech("usb1_stick", 1))
                     .build(),
             display(SCANNER_VISUALS, "GT6_Main:331", 16, 64)
-                    .itemInputs(
-                            vanilla("crafting_table", 1),
-                            tech("usb1_stick", 1))
-                    .itemOutputs(
-                            vanilla("crafting_table", 1),
-                            tech("usb1_stick", 1))
+                    .itemInputs(vanilla("crafting_table", 1), tech("usb1_stick", 1))
+                    .itemOutputs(vanilla("crafting_table", 1), tech("usb1_stick", 1))
                     .build(),
 
             // ---- display rows: the printer reproduces what a scanned USB stick carries ----
             // GT6 prints a map of one dye unit per colour divided by nine (16 mB per colour) and one
             // unit of black for a scanned block (GT6_Main /).
             display(PRINTER, "GT6_Main:361", 16, 64)
-                    .itemInputs(
-                            vanilla("map", 1),
-                            tech("usb1_stick", 1).kept())
+                    .itemInputs(vanilla("map", 1), tech("usb1_stick", 1).kept())
                     .itemOutputs(vanilla("filled_map", 1))
                     .fluidInputs(
                             fluid("Dye_Chemical_Yellow", 16),
@@ -181,9 +157,7 @@ public final class GTMainRecipes {
                             fluid("Dye_Chemical_Black", 16))
                     .build(),
             display(PRINTER, "GT6_Main:355", 16, 64)
-                    .itemInputs(
-                            vanilla("crafting_table", 1),
-                            tech("usb1_stick", 1))
+                    .itemInputs(vanilla("crafting_table", 1), tech("usb1_stick", 1))
                     .itemOutputs(vanilla("crafting_table", 1))
                     .fluidInputs(
                             fluid("Dye_Chemical_Yellow", 16),
@@ -212,9 +186,7 @@ public final class GTMainRecipes {
                     .build(),
             display(UNBOXINATOR, "GT6_Main:392", 16, 16)
                     .itemInputs(tech("gem_pouch", 1))
-                    .itemOutputs(
-                            form("gemFlawless", "Diamond", 1),
-                            form("gem", "Emerald", 1))
+                    .itemOutputs(form("gemFlawless", "Diamond", 1), form("gem", "Emerald", 1))
                     .build(),
             display(UNBOXINATOR, "GT6_Main:390", 16, 16)
                     .itemInputs(tech("bagged_sapling", 1))
@@ -226,23 +198,16 @@ public final class GTMainRecipes {
                     .build(),
             display(UNBOXINATOR, "GT6_Main:391", 16, 16)
                     .itemInputs(tech("seed_pouch", 1))
-                    .itemOutputs(
-                            vanilla("wheat_seeds", 1),
-                            vanilla("pumpkin_seeds", 1),
-                            vanilla("melon_seeds", 1))
+                    .itemOutputs(vanilla("wheat_seeds", 1), vanilla("pumpkin_seeds", 1), vanilla("melon_seeds", 1))
                     .build(),
             display(UNBOXINATOR, "GT6_Main:393", 16, 16)
                     .itemInputs(tech("loot_pouch", 1))
-                    .itemOutputs(
-                            tech("dynamite", 1),
-                            tech("modeled_porcelain_cup", 1),
-                            form("dust", "Zeolite", 1))
+                    .itemOutputs(tech("dynamite", 1), tech("modeled_porcelain_cup", 1), form("dust", "Zeolite", 1))
                     .build(),
             display(UNBOXINATOR, "GT6_Main:386", 16, 16)
                     .itemInputs(registered("loot_crate", 1))
                     .itemOutputs(
-                            registered("loot_crate", 1).labelled("1 Vanilla Loot Table Stack"),
-                            registered("crate", 1))
+                            registered("loot_crate", 1).labelled("1 Vanilla Loot Table Stack"), registered("crate", 1))
                     .build());
 
     private static final List<String> ENTRIES = new ArrayList<>();
@@ -251,7 +216,9 @@ public final class GTMainRecipes {
 
     private GTMainRecipes() {}
 
-    public static List<String> entries() { return List.copyOf(ENTRIES); }
+    public static List<String> entries() {
+        return List.copyOf(ENTRIES);
+    }
 
     /** Registers the portable rows; idempotent. */
     public static int register() {
@@ -312,11 +279,11 @@ public final class GTMainRecipes {
         return stacks;
     }
 
-    private static FluidStack[] fluids(List<NativeFluid> specs, String side) {
-        var stacks = new FluidStack[specs.size()];
+    private static FluidAmount[] fluids(List<NativeFluid> specs, String side) {
+        var stacks = new FluidAmount[specs.size()];
         for (int index = 0; index < stacks.length; index++) {
             var spec = specs.get(index);
-            FluidStack stack = GeneratedRecipeResolver.namedFluid(spec.key(), spec.millibuckets());
+            FluidAmount stack = GeneratedRecipeResolver.namedFluid(spec.key(), spec.millibuckets());
             if (stack == null || stack.isEmpty()) throw new MissingContent(side + " " + spec.key());
             stacks[index] = stack;
         }
@@ -395,8 +362,16 @@ public final class GTMainRecipes {
         }
 
         private Row build() {
-            return new Row(target, source, energyPerTick, duration, displayOnly, itemInputs, itemOutputs,
-                    fluidInputs, fluidOutputs);
+            return new Row(
+                    target,
+                    source,
+                    energyPerTick,
+                    duration,
+                    displayOnly,
+                    itemInputs,
+                    itemOutputs,
+                    fluidInputs,
+                    fluidOutputs);
         }
     }
 

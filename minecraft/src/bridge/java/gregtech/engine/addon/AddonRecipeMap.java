@@ -3,6 +3,8 @@ package gregtech.engine.addon;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.addon.recipe.RecipeOutputChances;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.MachineRecipeAdapter;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeKeptInputs;
@@ -88,7 +90,7 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
         MachineRecipeAdapter.addDynamic(map,
                 MachineRecipeAdapter.ADDON_DYNAMIC_PRIORITY,
                 (items, fluids) -> {
-                    AddonRecipes.Line line = provider.find(itemSnapshot(items), fluidSnapshot(fluids));
+                    AddonRecipes.Line line = provider.find(itemSnapshot(items), toNativeFluids(fluids));
                     if (line == null) return null;
                     if (!line.materialInputs().isEmpty())
                         throw new IllegalArgumentException(
@@ -100,7 +102,7 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
     @Override
     public AddonRecipes.Line find(
             List<ItemStack> items, List<FluidStack> fluids, boolean needsOutputs, int inputSlots, int outputSlots) {
-        Recipe recipe = map.findRecipe(itemSnapshot(items), fluidSnapshot(fluids),
+        Recipe recipe = map.findRecipe(itemSnapshot(items), fromNativeFluids(fluids),
                 needsOutputs, inputSlots, outputSlots);
         return recipe == null ? null : line(recipe);
     }
@@ -112,11 +114,25 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
         return Collections.unmodifiableList(copy);
     }
 
-    private static List<FluidStack> fluidSnapshot(List<FluidStack> stacks) {
-        if (stacks == null || stacks.isEmpty()) return List.of();
-        List<FluidStack> copy = new ArrayList<>(stacks.size());
-        for (FluidStack stack : stacks) copy.add(stack == null ? null : stack.copy());
+    private static List<FluidStack> toNativeFluids(List<FluidAmount> amounts) {
+        if (amounts == null || amounts.isEmpty()) return List.of();
+        List<FluidStack> copy = new ArrayList<>(amounts.size());
+        for (FluidAmount amount : amounts) copy.add(FluidCompat.toNative(amount));
         return Collections.unmodifiableList(copy);
+    }
+
+    private static List<FluidAmount> fromNativeFluids(List<FluidStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) return List.of();
+        List<FluidAmount> copy = new ArrayList<>(stacks.size());
+        for (FluidStack stack : stacks) copy.add(FluidCompat.fromNative(stack));
+        return Collections.unmodifiableList(copy);
+    }
+
+    private static FluidStack[] toNativeArray(FluidAmount[] amounts) {
+        if (amounts == null || amounts.length == 0) return new FluidStack[0];
+        FluidStack[] nativeStacks = new FluidStack[amounts.length];
+        for (int i = 0; i < amounts.length; i++) nativeStacks[i] = FluidCompat.toNative(amounts[i]);
+        return nativeStacks;
     }
 
     private static Recipe recipe(AddonRecipes.Line line, ItemStack[] outputs) {
@@ -126,18 +142,25 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
             ItemStack stack = inputs[i];
             RecipeKeptInputs.requirePositiveCount(stack.isEmpty() ? 0 : stack.getCount(), i);
         }
-        FluidStack[] fluidInputs = line.fluidInputs();
-        for (int i = 0; i < fluidInputs.length; i++) {
-            FluidStack stack = fluidInputs[i];
+        FluidStack[] rawFluidInputs = line.fluidInputs();
+        FluidAmount[] fluidInputs = new FluidAmount[rawFluidInputs.length];
+        for (int i = 0; i < rawFluidInputs.length; i++) {
+            FluidStack stack = rawFluidInputs[i];
             if (stack.getFluid() == Fluids.EMPTY)
                 throw new IllegalArgumentException("Fluid input " + i + " is empty");
             RecipeKeptInputs.requirePositiveFluid(stack.getAmount(), i);
+            fluidInputs[i] = FluidCompat.fromNative(stack);
+        }
+        FluidStack[] rawFluidOutputs = line.fluidOutputs();
+        FluidAmount[] fluidOutputs = new FluidAmount[rawFluidOutputs.length];
+        for (int i = 0; i < rawFluidOutputs.length; i++) {
+            fluidOutputs[i] = FluidCompat.fromNative(rawFluidOutputs[i]);
         }
         int[] outputChances = line.outputChances();
         long[] chances = new long[outputChances.length];
         for (int i = 0; i < chances.length; i++) chances[i] = outputChances[i];
         var recipe = new Recipe(inputs, outputs, chances,
-                fluidInputs, line.fluidOutputs(), line.duration(), line.energyPerTick(), line.special())
+                fluidInputs, fluidOutputs, line.duration(), line.energyPerTick(), line.special())
                 .withCatalystInputs(line.keptInputs())
                 .withCatalystFluidInputs(line.keptFluidInputs())
                 .withPresenceFluidInputs(line.presenceFluidInputs());
@@ -152,7 +175,8 @@ final class AddonRecipeMap implements AddonRecipes.RecipeMap {
         for (int i = 0; i < outputs; i++)
             chances[i] = recipe.outputChances != null && i < recipe.outputChances.length
                     ? (int) recipe.outputChances[i] : RecipeOutputChances.CERTAIN;
-        var snapshot = AddonRecipes.Line.read(recipe.itemInputs, recipe.itemOutputs, recipe.fluidInputs, recipe.fluidOutputs,
+        var snapshot = AddonRecipes.Line.read(recipe.itemInputs, recipe.itemOutputs,
+                toNativeArray(recipe.fluidInputs), toNativeArray(recipe.fluidOutputs),
                 recipe.durationTicks, recipe.energyPerTick, recipe.specialValue, chances, recipe.explicitCatalystInputs(),
                 recipe.explicitCatalystFluidInputs(), recipe.explicitPresenceFluidInputs())
                 .withInputChoices(recipe.itemChoices(), recipe.fluidChoices());

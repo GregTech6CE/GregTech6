@@ -1,5 +1,7 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
@@ -181,8 +183,8 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         return result;
     }
 
-    private List<FluidStack> inputFluids() {
-        return Arrays.stream(inputs).map(t -> t.getFluidInTank(0)).toList();
+    private List<FluidAmount> inputFluids() {
+        return Arrays.stream(inputs).map(t -> FluidCompat.fromNative(t.getFluidInTank(0))).toList();
     }
 
     /** Output capacity is checked at worst-case yields before inputs or RNG are touched. */
@@ -199,7 +201,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
     private record Batch(Recipe recipe, RecipeInputs.Remaining remaining) {}
 
     @Nullable
-    private Batch planBatch(List<ItemStack> items, List<FluidStack> fluids) {
+    private Batch planBatch(List<ItemStack> items, List<FluidAmount> fluids) {
         Recipe recipe = recipes.findStaticRecipe(items, fluids,
                 row -> OpenVesselRules.recipePower(row.energyPerTick) && canOutput(row));
         if (recipe == null) return null;
@@ -214,13 +216,13 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
         var recipe = batch.recipe();
         var remaining = batch.remaining();
         for (int i = 0; i < remaining.items().size(); i++) items.setStackInSlot(i, remaining.items().get(i));
-        for (int i = 0; i < inputs.length; i++) inputs[i].setFluid(remaining.fluids().get(i));
+        for (int i = 0; i < inputs.length; i++) inputs[i].setFluid(FluidCompat.toNative(remaining.fluids().get(i)));
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             var out = recipe.itemOutputs[i];
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
             if (count > 0) mergeOutput(i, out.copyWithCount((int) count));
         }
-        for (int i = 0; i < recipe.fluidOutputs.length; i++) outputs[i].fill(recipe.fluidOutputs[i], IFluidHandler.FluidAction.EXECUTE);
+        for (int i = 0; i < recipe.fluidOutputs.length; i++) outputs[i].fill(FluidCompat.toNative(recipe.fluidOutputs[i]), IFluidHandler.FluidAction.EXECUTE);
         if (powered.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
             long total = Math.max(1, Math.abs(recipe.energyPerTick) * (long) recipe.durationTicks);
             electric.consumeInteractionEnergy(powered, Math.max(1, (total + 3) / 4), player);
@@ -249,8 +251,8 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
             var out = recipe.fluidOutputs[i];
             if (out == null || out.isEmpty()) continue;
             // GT6 Juicer.canOutput checks existing liquid, not capacity minus the next batch.
-            if (juicer && outputs[i].getFluidInTank(0).getAmount() >= Math.max(1000L, 1L + out.getAmount())) return false;
-            if (outputs[i].fill(out, IFluidHandler.FluidAction.SIMULATE) != out.getAmount()) return false;
+            if (juicer && outputs[i].getFluidInTank(0).getAmount() >= Math.max(1000L, 1L + out.amount())) return false;
+            if (outputs[i].fill(FluidCompat.toNative(out), IFluidHandler.FluidAction.SIMULATE) != out.amountInt()) return false;
         }
         return true;
     }
@@ -332,7 +334,7 @@ public final class ProcessingToolBlockEntity extends GTBlockEntity implements Bl
             }
         }
         for (int i = 0; i < recipe.fluidOutputs.length; i++)
-            if (recipe.fluidOutputs[i] != null) outputs[i].fill(recipe.fluidOutputs[i], IFluidHandler.FluidAction.EXECUTE);
+            if (recipe.fluidOutputs[i] != null) outputs[i].fill(FluidCompat.toNative(recipe.fluidOutputs[i]), IFluidHandler.FluidAction.EXECUTE);
         player.causeFoodExhaustion((float) Math.min(Float.MAX_VALUE, Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / 10000));
         level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.SLIME_SQUISH,
                 net.minecraft.sounds.SoundSource.BLOCKS, .5F, 1F);

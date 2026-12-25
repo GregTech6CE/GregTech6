@@ -3,15 +3,10 @@ package gregtech.content.data;
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.machine.BasicMachineCatalog;
 import gregtech.content.tool.OpenVesselRules;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.world.item.ItemStack;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Built-in machine recipe maps in registration order. */
 public final class MachineRecipeMaps {
@@ -19,110 +14,115 @@ public final class MachineRecipeMaps {
 
     // ── RecipeMap instances ──────────────────────────────────────────────
 
-    public static final RecipeMap
-    Furnace                   = new RecipeMap(MachineRecipeMapDefinitions.Furnace)
-    , Microwave                = new RecipeMap(MachineRecipeMapDefinitions.Microwave)
-    , Roasting                 = new RecipeMap(MachineRecipeMapDefinitions.Roasting)
-    , Distillery               = new RecipeMap(MachineRecipeMapDefinitions.Distillery)
-    , Extruder                 = new RecipeMap(MachineRecipeMapDefinitions.Extruder)
-    , Smelter                  = new RecipeMap(MachineRecipeMapDefinitions.Smelter)
-    , CrystallisationCrucible  = new RecipeMap(MachineRecipeMapDefinitions.CrystallisationCrucible)
-    , Drying                   = new RecipeMap(MachineRecipeMapDefinitions.Drying)
-    , Laminator                = new RecipeMap(MachineRecipeMapDefinitions.Laminator)
-    , CatalyticCracking        = new RecipeMap(MachineRecipeMapDefinitions.CatalyticCracking)
-    , SteamCracking            = new RecipeMap(MachineRecipeMapDefinitions.SteamCracking)
-    , DistillationTower        = new RecipeMap(MachineRecipeMapDefinitions.DistillationTower)
-    , CryoDistillationTower    = new RecipeMap(MachineRecipeMapDefinitions.CryoDistillationTower)
-    // RU / KU machines
-    , Shredder                 = new RecipeMap(MachineRecipeMapDefinitions.Shredder)
-    , Lathe                    = new RecipeMap(MachineRecipeMapDefinitions.Lathe)
-    , Cutter                   = new RecipeMap(MachineRecipeMapDefinitions.Cutter)
-    , Centrifuge               = new RecipeMap(MachineRecipeMapDefinitions.Centrifuge)
-    , RollingMill              = new RecipeMap(MachineRecipeMapDefinitions.RollingMill)
-    , RollBender               = new RecipeMap(MachineRecipeMapDefinitions.RollBender)
-    , RollFormer               = new RecipeMap(MachineRecipeMapDefinitions.RollFormer)
-    , ClusterMill              = new RecipeMap(MachineRecipeMapDefinitions.ClusterMill)
-    , Wiremill                 = new RecipeMap(MachineRecipeMapDefinitions.Wiremill)
-    , Mixer                    = new RecipeMap(MachineRecipeMapDefinitions.Mixer)
-    , Loom                     = new RecipeMap(MachineRecipeMapDefinitions.Loom)
-    , Sluice                   = new RecipeMap(MachineRecipeMapDefinitions.Sluice)
-    , Sharpening               = new RecipeMap(MachineRecipeMapDefinitions.Sharpening)
-    , BurnMixer                = new RecipeMap(MachineRecipeMapDefinitions.BurnMixer)
-    , PressureWasher           = new RecipeMap(MachineRecipeMapDefinitions.PressureWasher)
-    , Crusher                  = new RecipeMap(MachineRecipeMapDefinitions.Crusher)
-    , Sifting                  = new RecipeMap(MachineRecipeMapDefinitions.Sifting)
-    , Squeezer                 = new RecipeMap(MachineRecipeMapDefinitions.Squeezer)
-    , Compressor               = new RecipeMap(MachineRecipeMapDefinitions.Compressor)
-    , Press                    = new RecipeMap(MachineRecipeMapDefinitions.Press)
-    // Minimal-input validation relaxed vs GT6 (was: 1 item / 2 total): GT6 met those minimums
-    // with ST.tag selector pseudo-items, which this port does not have; fluid-only electrolysis
-    // (water) and single-dust decomposition are legitimate recipes here.
-    , Electrolyzer             = new RecipeMap(MachineRecipeMapDefinitions.Electrolyzer)
-    , Canner                   = new RecipeMap(MachineRecipeMapDefinitions.Canner)
-    , Injector                 = new RecipeMap(MachineRecipeMapDefinitions.Injector)
-    , Printer                  = new RecipeMap(MachineRecipeMapDefinitions.Printer)
-    , ScannerVisuals           = new RecipeMap(MachineRecipeMapDefinitions.ScannerVisuals)
-    , Autocrafter              = new RecipeMap(MachineRecipeMapDefinitions.Autocrafter).contextualRecipes(gregtech.content.recipe.AutocraftingRecipes::find)
-    , Slicer                   = new RecipeMap(MachineRecipeMapDefinitions.Slicer)
-    , Nanofab                  = new RecipeMap(MachineRecipeMapDefinitions.Nanofab)
-    , Plantalyzer              = new RecipeMap(MachineRecipeMapDefinitions.Plantalyzer)
-    , Bumblelyzer              = new RecipeMap(MachineRecipeMapDefinitions.Bumblelyzer)
-    , Boxinator                = new RecipeMap(MachineRecipeMapDefinitions.Boxinator)
-    , Unboxinator              = new RecipeMap(MachineRecipeMapDefinitions.Unboxinator)
-    , Polarizer                = new RecipeMap(MachineRecipeMapDefinitions.Polarizer)
-    , MagneticSeparator        = new RecipeMap(MachineRecipeMapDefinitions.MagneticSeparator)
-    , LaserEngraver            = new RecipeMap(MachineRecipeMapDefinitions.LaserEngraver)
-    , Welder                   = new RecipeMap(MachineRecipeMapDefinitions.Welder)
-    , ArcWelder                = new RecipeMap(MachineRecipeMapDefinitions.ArcWelder)
-    , Freezer                  = new RecipeMap(MachineRecipeMapDefinitions.Freezer)
-    , CryoMixer                = new RecipeMap(MachineRecipeMapDefinitions.CryoMixer)
-    , Massfab                  = new RecipeMap(MachineRecipeMapDefinitions.Massfab)
-    , ScannerMolecular         = new RecipeMap(MachineRecipeMapDefinitions.ScannerMolecular)
-    , Replicator               = new RecipeMap(MachineRecipeMapDefinitions.Replicator)
-    , Autoclave                = new RecipeMap(MachineRecipeMapDefinitions.Autoclave)
-    , Bath                     = new RecipeMap(MachineRecipeMapDefinitions.Bath)
-    , Generifier               = new RecipeMap(MachineRecipeMapDefinitions.Generifier)
-    , Coagulator               = new RecipeMap(MachineRecipeMapDefinitions.Coagulator)
-    , Fermenter                = new RecipeMap(MachineRecipeMapDefinitions.Fermenter)
-    , Melter                   = new RecipeMap(MachineRecipeMapDefinitions.Melter)
-    , CokeOven                 = new RecipeMap(MachineRecipeMapDefinitions.CokeOven)
-    , Lightning                = new RecipeMap(MachineRecipeMapDefinitions.Lightning)
-    , ImplosionCompressor      = new RecipeMap(MachineRecipeMapDefinitions.ImplosionCompressor)
-    , Fusion                   = new RecipeMap(MachineRecipeMapDefinitions.Fusion)
+    public static final RecipeMap Furnace = new RecipeMap(MachineRecipeMapDefinitions.Furnace),
+            Microwave = new RecipeMap(MachineRecipeMapDefinitions.Microwave),
+            Roasting = new RecipeMap(MachineRecipeMapDefinitions.Roasting),
+            Distillery = new RecipeMap(MachineRecipeMapDefinitions.Distillery),
+            Extruder = new RecipeMap(MachineRecipeMapDefinitions.Extruder),
+            Smelter = new RecipeMap(MachineRecipeMapDefinitions.Smelter),
+            CrystallisationCrucible = new RecipeMap(MachineRecipeMapDefinitions.CrystallisationCrucible),
+            Drying = new RecipeMap(MachineRecipeMapDefinitions.Drying),
+            Laminator = new RecipeMap(MachineRecipeMapDefinitions.Laminator),
+            CatalyticCracking = new RecipeMap(MachineRecipeMapDefinitions.CatalyticCracking),
+            SteamCracking = new RecipeMap(MachineRecipeMapDefinitions.SteamCracking),
+            DistillationTower = new RecipeMap(MachineRecipeMapDefinitions.DistillationTower),
+            CryoDistillationTower = new RecipeMap(MachineRecipeMapDefinitions.CryoDistillationTower)
+            // RU / KU machines
+            ,
+            Shredder = new RecipeMap(MachineRecipeMapDefinitions.Shredder),
+            Lathe = new RecipeMap(MachineRecipeMapDefinitions.Lathe),
+            Cutter = new RecipeMap(MachineRecipeMapDefinitions.Cutter),
+            Centrifuge = new RecipeMap(MachineRecipeMapDefinitions.Centrifuge),
+            RollingMill = new RecipeMap(MachineRecipeMapDefinitions.RollingMill),
+            RollBender = new RecipeMap(MachineRecipeMapDefinitions.RollBender),
+            RollFormer = new RecipeMap(MachineRecipeMapDefinitions.RollFormer),
+            ClusterMill = new RecipeMap(MachineRecipeMapDefinitions.ClusterMill),
+            Wiremill = new RecipeMap(MachineRecipeMapDefinitions.Wiremill),
+            Mixer = new RecipeMap(MachineRecipeMapDefinitions.Mixer),
+            Loom = new RecipeMap(MachineRecipeMapDefinitions.Loom),
+            Sluice = new RecipeMap(MachineRecipeMapDefinitions.Sluice),
+            Sharpening = new RecipeMap(MachineRecipeMapDefinitions.Sharpening),
+            BurnMixer = new RecipeMap(MachineRecipeMapDefinitions.BurnMixer),
+            PressureWasher = new RecipeMap(MachineRecipeMapDefinitions.PressureWasher),
+            Crusher = new RecipeMap(MachineRecipeMapDefinitions.Crusher),
+            Sifting = new RecipeMap(MachineRecipeMapDefinitions.Sifting),
+            Squeezer = new RecipeMap(MachineRecipeMapDefinitions.Squeezer),
+            Compressor = new RecipeMap(MachineRecipeMapDefinitions.Compressor),
+            Press = new RecipeMap(MachineRecipeMapDefinitions.Press)
+            // Minimal-input validation relaxed vs GT6 (was: 1 item / 2 total): GT6 met those minimums
+            // with ST.tag selector pseudo-items, which this port does not have; fluid-only electrolysis
+            // (water) and single-dust decomposition are legitimate recipes here.
+            ,
+            Electrolyzer = new RecipeMap(MachineRecipeMapDefinitions.Electrolyzer),
+            Canner = new RecipeMap(MachineRecipeMapDefinitions.Canner),
+            Injector = new RecipeMap(MachineRecipeMapDefinitions.Injector),
+            Printer = new RecipeMap(MachineRecipeMapDefinitions.Printer),
+            ScannerVisuals = new RecipeMap(MachineRecipeMapDefinitions.ScannerVisuals),
+            Autocrafter =
+                    new RecipeMap(MachineRecipeMapDefinitions.Autocrafter)
+                            .contextualRecipes(gregtech.content.recipe.AutocraftingRecipes::find),
+            Slicer = new RecipeMap(MachineRecipeMapDefinitions.Slicer),
+            Nanofab = new RecipeMap(MachineRecipeMapDefinitions.Nanofab),
+            Plantalyzer = new RecipeMap(MachineRecipeMapDefinitions.Plantalyzer),
+            Bumblelyzer = new RecipeMap(MachineRecipeMapDefinitions.Bumblelyzer),
+            Boxinator = new RecipeMap(MachineRecipeMapDefinitions.Boxinator),
+            Unboxinator = new RecipeMap(MachineRecipeMapDefinitions.Unboxinator),
+            Polarizer = new RecipeMap(MachineRecipeMapDefinitions.Polarizer),
+            MagneticSeparator = new RecipeMap(MachineRecipeMapDefinitions.MagneticSeparator),
+            LaserEngraver = new RecipeMap(MachineRecipeMapDefinitions.LaserEngraver),
+            Welder = new RecipeMap(MachineRecipeMapDefinitions.Welder),
+            ArcWelder = new RecipeMap(MachineRecipeMapDefinitions.ArcWelder),
+            Freezer = new RecipeMap(MachineRecipeMapDefinitions.Freezer),
+            CryoMixer = new RecipeMap(MachineRecipeMapDefinitions.CryoMixer),
+            Massfab = new RecipeMap(MachineRecipeMapDefinitions.Massfab),
+            ScannerMolecular = new RecipeMap(MachineRecipeMapDefinitions.ScannerMolecular),
+            Replicator = new RecipeMap(MachineRecipeMapDefinitions.Replicator),
+            Autoclave = new RecipeMap(MachineRecipeMapDefinitions.Autoclave),
+            Bath = new RecipeMap(MachineRecipeMapDefinitions.Bath),
+            Generifier = new RecipeMap(MachineRecipeMapDefinitions.Generifier),
+            Coagulator = new RecipeMap(MachineRecipeMapDefinitions.Coagulator),
+            Fermenter = new RecipeMap(MachineRecipeMapDefinitions.Fermenter),
+            Melter = new RecipeMap(MachineRecipeMapDefinitions.Melter),
+            CokeOven = new RecipeMap(MachineRecipeMapDefinitions.CokeOven),
+            Lightning = new RecipeMap(MachineRecipeMapDefinitions.Lightning),
+            ImplosionCompressor = new RecipeMap(MachineRecipeMapDefinitions.ImplosionCompressor),
+            Fusion = new RecipeMap(MachineRecipeMapDefinitions.Fusion),
+            Mortar = new RecipeMap(MachineRecipeMapDefinitions.Mortar)
 
-    , Mortar = new RecipeMap(MachineRecipeMapDefinitions.Mortar)
+            // ── Misc / special ────────────────────────────────────────────────────
+            ,
+            DidYouKnow = new RecipeMap(MachineRecipeMapDefinitions.DidYouKnow),
+            ToolHeads = new RecipeMap(MachineRecipeMapDefinitions.ToolHeads),
+            Cooking = new RecipeMap(MachineRecipeMapDefinitions.Cooking)
 
-    // ── Misc / special ────────────────────────────────────────────────────
-    , DidYouKnow               = new RecipeMap(MachineRecipeMapDefinitions.DidYouKnow)
-    , ToolHeads                = new RecipeMap(MachineRecipeMapDefinitions.ToolHeads)
-    , Cooking                  = new RecipeMap(MachineRecipeMapDefinitions.Cooking)
+            // ── Deprecated / reserved ──────────────────────────────────────────────
+            ,
+            BlastFurnace = new RecipeMap(MachineRecipeMapDefinitions.BlastFurnace),
+            VacuumFreezer = new RecipeMap(MachineRecipeMapDefinitions.VacuumFreezer),
+            Assembler = new RecipeMap(MachineRecipeMapDefinitions.Assembler),
+            CNC = new RecipeMap(MachineRecipeMapDefinitions.CNC)
 
-    // ── Deprecated / reserved ──────────────────────────────────────────────
-    , BlastFurnace             = new RecipeMap(MachineRecipeMapDefinitions.BlastFurnace)
-    , VacuumFreezer            = new RecipeMap(MachineRecipeMapDefinitions.VacuumFreezer)
-    , Assembler                = new RecipeMap(MachineRecipeMapDefinitions.Assembler)
-    , CNC                      = new RecipeMap(MachineRecipeMapDefinitions.CNC)
+            // ── GT6 smeltery / alloying maps ──────────────────────────────────────
+            // Both crucible maps carry GT6's NBT/NEI special value: the temperature in Kelvin
+            // (RM.java declares "Temperature: " / 1 / " K" for CrucibleAlloying and CrucibleSmelting).
+            // Both are instant: the crucible converts the moment the input reaches its melting point, so the
+            // recipe viewer omits duration for them.
+            ,
+            CrucibleAlloying = new RecipeMap(MachineRecipeMapDefinitions.CrucibleAlloying),
+            CrucibleSmelting = new RecipeMap(MachineRecipeMapDefinitions.CrucibleSmelting)
 
-    // ── GT6 smeltery / alloying maps ──────────────────────────────────────
-    // Both crucible maps carry GT6's NBT/NEI special value: the temperature in Kelvin
-    // (RM.java declares "Temperature: " / 1 / " K" for CrucibleAlloying and CrucibleSmelting).
-    // Both are instant: the crucible converts the moment the input reaches its melting point, so the
-    // recipe viewer omits duration for them.
-    , CrucibleAlloying         = new RecipeMap(MachineRecipeMapDefinitions.CrucibleAlloying)
-    , CrucibleSmelting         = new RecipeMap(MachineRecipeMapDefinitions.CrucibleSmelting)
-
-    // ── Extra / utility ───────────────────────────────────────────────────
-    , BedrockOreList           = new RecipeMap(MachineRecipeMapDefinitions.BedrockOreList)
-    , Hammer                   = new RecipeMap(MachineRecipeMapDefinitions.Hammer)
-    , Chisel                   = new RecipeMap(MachineRecipeMapDefinitions.Chisel)
-    , Calciner                 = new RecipeMap(MachineRecipeMapDefinitions.Calciner)
-    , Juicer                   = new RecipeMap(MachineRecipeMapDefinitions.Juicer)
-    , Anvil                    = new RecipeMap(MachineRecipeMapDefinitions.Anvil)
-    , AnvilBendSmall           = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendSmall)
-    , AnvilBendBig             = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendBig)
-    , BumbleQueens             = new RecipeMap(MachineRecipeMapDefinitions.BumbleQueens)
-    , Trees                    = new RecipeMap(MachineRecipeMapDefinitions.Trees)
-    ;
+            // ── Extra / utility ───────────────────────────────────────────────────
+            ,
+            BedrockOreList = new RecipeMap(MachineRecipeMapDefinitions.BedrockOreList),
+            Hammer = new RecipeMap(MachineRecipeMapDefinitions.Hammer),
+            Chisel = new RecipeMap(MachineRecipeMapDefinitions.Chisel),
+            Calciner = new RecipeMap(MachineRecipeMapDefinitions.Calciner),
+            Juicer = new RecipeMap(MachineRecipeMapDefinitions.Juicer),
+            Anvil = new RecipeMap(MachineRecipeMapDefinitions.Anvil),
+            AnvilBendSmall = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendSmall),
+            AnvilBendBig = new RecipeMap(MachineRecipeMapDefinitions.AnvilBendBig),
+            BumbleQueens = new RecipeMap(MachineRecipeMapDefinitions.BumbleQueens),
+            Trees = new RecipeMap(MachineRecipeMapDefinitions.Trees);
 
     // -- Dynamic (input-computed) providers -------------------------------
     // GT6 subclasses RecipeMap and overrides findRecipe() whenever a row depends on the identity of
@@ -135,10 +135,17 @@ public final class MachineRecipeMaps {
     // ── Machine name → RecipeMap lookup ───────────────────────────────────
 
     // Imported rows use original RM aliases; both platforms must resolve them to the same map.
-    public static final RecipeMap Oven = Furnace, Cooker = Furnace, HeatMixer = Mixer,
-            Debarker = PressureWasher, buzzsaw = Cutter, sander = Sharpening,
-            debarker_alias = PressureWasher, electricmixer = Mixer, electricloom = Loom,
-            electricsifter = Sifting, Other = DidYouKnow;
+    public static final RecipeMap Oven = Furnace,
+            Cooker = Furnace,
+            HeatMixer = Mixer,
+            Debarker = PressureWasher,
+            buzzsaw = Cutter,
+            sander = Sharpening,
+            debarker_alias = PressureWasher,
+            electricmixer = Mixer,
+            electricloom = Loom,
+            electricsifter = Sifting,
+            Other = DidYouKnow;
 
     /** Initializes built-in maps before dependent registries are populated. */
     public static void bootstrap() {}
@@ -203,9 +210,10 @@ public final class MachineRecipeMaps {
         if (invalid(input) || invalid(output)) return false;
         if (replacePlain) removePlainSmelting(input);
         return Furnace.register(RecipeBuilder.of(16, 16)
-                .itemInputs(input)
-                .itemOutputs(neverFurnaceOutput(output))
-                .optimize(true)) != null;
+                        .itemInputs(input)
+                        .itemOutputs(neverFurnaceOutput(output))
+                        .optimize(true))
+                != null;
     }
 
     /**
@@ -219,7 +227,11 @@ public final class MachineRecipeMaps {
         var plain = new java.util.ArrayList<gregtech.engine.recipe.Recipe>();
         for (var row : pool) {
             boolean fluid = false;
-            for (var stack : row.fluidInputs) if (stack != null && !stack.isEmpty()) { fluid = true; break; }
+            for (var stack : row.fluidInputs)
+                if (stack != null && !stack.isEmpty()) {
+                    fluid = true;
+                    break;
+                }
             if (!fluid) plain.add(row);
         }
         if (!plain.isEmpty()) Furnace.removeAll(plain);
@@ -239,14 +251,15 @@ public final class MachineRecipeMaps {
         }
         long amount = materialItem.getPrefix().getMaterialWeight() * aOutput.getCount();
         long scrapUnit = MaterialPrefix.scrapGt.getMaterialWeight();
-        ItemStack scrap = gregtech.content.registry.GTItems.getStack(MaterialPrefix.scrapGt, material,
-                (int) Math.max(1, Math.min(64, amount / Math.max(1, scrapUnit))));
+        ItemStack scrap = gregtech.content.registry.GTItems.getStack(MaterialPrefix.scrapGt, material, (int)
+                Math.max(1, Math.min(64, amount / Math.max(1, scrapUnit))));
         return scrap.isEmpty() ? aOutput : scrap;
     }
 
     /** Whether the stack's material may not be produced by furnace smelting (GT6 NEVER_FURNACE). */
     public static boolean isNeverFurnace(ItemStack aStack) {
-        return aStack != null && !aStack.isEmpty()
+        return aStack != null
+                && !aStack.isEmpty()
                 && aStack.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem
                 && materialItem.getMaterial().resolve() != null
                 && materialItem.getMaterial().resolve().has(MaterialProperty.NEVER_FURNACE);
@@ -258,8 +271,8 @@ public final class MachineRecipeMaps {
 
     public static boolean generify(ItemStack aStack1, ItemStack aStack2) {
         if (invalid(aStack1) || invalid(aStack2)) return false;
-        return Generifier.register(RecipeBuilder.of(0, 1).itemInputs(aStack1).itemOutputs(aStack2),
-                GENERIFICATION) != null;
+        return Generifier.register(RecipeBuilder.of(0, 1).itemInputs(aStack1).itemOutputs(aStack2), GENERIFICATION)
+                != null;
     }
 
     // ── Pressure washing ──────────────────────────────────────────────────
@@ -281,14 +294,29 @@ public final class MachineRecipeMaps {
     // ── Sawing (Cutter) ───────────────────────────────────────────────────
 
     /** GT6 water/lubricant variants; any water cools alike and food never uses industrial oil. */
-    public static boolean sawing(long aEUt, long aDuration, boolean aIsFoodItem, long aLubricantAmount, ItemStack aInput, ItemStack... aOutputs) {
+    public static boolean sawing(
+            long aEUt,
+            long aDuration,
+            boolean aIsFoodItem,
+            long aLubricantAmount,
+            ItemStack aInput,
+            ItemStack... aOutputs) {
         if (invalid(aInput) || aOutputs == null || aOutputs.length <= 0 || invalid(aOutputs[0])) return false;
         long amount = Math.max(1, aLubricantAmount);
         boolean registered = false;
         for (var variant : gregtech.content.recipe.RecipeInputGroups.coolants(aIsFoodItem)) {
-            var coolant = gregtech.content.recipe.DyeProcessingRecipes.fluid(variant.field(), Math.toIntExact(amount * variant.multiplier()));
-            var recipe = new gregtech.engine.recipe.Recipe(new ItemStack[]{aInput}, aOutputs,
-                    null, new FluidStack[]{coolant}, null, aDuration * variant.multiplier(), aEUt, 0).withEmptyContainerInputs();
+            var coolant = gregtech.content.recipe.DyeProcessingRecipes.fluid(
+                    variant.field(), Math.toIntExact(amount * variant.multiplier()));
+            var recipe = new gregtech.engine.recipe.Recipe(
+                            new ItemStack[] {aInput},
+                            aOutputs,
+                            null,
+                            new FluidAmount[] {coolant},
+                            null,
+                            aDuration * variant.multiplier(),
+                            aEUt,
+                            0)
+                    .withEmptyContainerInputs();
             registered |= Cutter.addRecipe(variant.apply(recipe)) != null;
         }
         return registered;

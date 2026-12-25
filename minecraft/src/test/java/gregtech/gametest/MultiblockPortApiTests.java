@@ -8,6 +8,7 @@ import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.MultiblockRegistration;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
@@ -52,7 +53,7 @@ public final class MultiblockPortApiTests {
                 .build());
         try {
             var recipe = new gregtech.engine.recipe.Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
-                    new ItemStack[0], null, new FluidStack[0], new FluidStack[] {new FluidStack(Fluids.WATER, 100)}, 20, 16, 0);
+                    new ItemStack[0], null, new FluidAmount[0], new FluidAmount[] {FluidAmount.of(Fluids.WATER, 100)}, 20, 16, 0);
             helper.assertTrue(map.addRecipe(recipe) != null, "Backpressure fixture recipe was rejected");
             var inventory = new gregtech.engine.machine.MachineInventory(map, 1, () -> {});
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));

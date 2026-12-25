@@ -3,12 +3,14 @@
  */
 package gregtech.content.recipe;
 
-import gregtech.engine.recipe.Recipe;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.tool.CraftingToolDefinitions;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.stack.StackCompat;
+import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -20,21 +22,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import java.util.*;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 public final class AutocraftingRecipes {
 
-    private AutocraftingRecipes() {
-    }
-    public static final TagKey<Item> BLUEPRINTS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce",
-            "autocrafter/blueprints"));
-    public static final TagKey<Item> INFINITE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce",
-            "autocrafter/infinite"));
+    private AutocraftingRecipes() {}
+
+    public static final TagKey<Item> BLUEPRINTS =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce", "autocrafter/blueprints"));
+    public static final TagKey<Item> INFINITE =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("gt6ce", "autocrafter/infinite"));
 
     private static String id(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
@@ -42,8 +38,11 @@ public final class AutocraftingRecipes {
     }
 
     public static boolean isProgram(ItemStack stack) {
-        return !stack.isEmpty() && (id(stack).equals("blueprint") || UsbDataMedia.stickTier(stack) >= 1
-                || UsbDataMedia.cableTier(stack) >= 1 || stack.is(BLUEPRINTS));
+        return !stack.isEmpty()
+                && (id(stack).equals("blueprint")
+                        || UsbDataMedia.stickTier(stack) >= 1
+                        || UsbDataMedia.cableTier(stack) >= 1
+                        || stack.is(BLUEPRINTS));
     }
 
     private static boolean infinite(ItemStack stack) {
@@ -55,10 +54,10 @@ public final class AutocraftingRecipes {
         var root = CraftingBlueprintData.itemData(program);
         if (id(program).equals("blueprint")
                 || root.contains(AutocraftingRules.BLUEPRINT_KEY, 10)
-                || root.contains(AutocraftingRules.LEGACY_KEY, 9))
-            return CraftingBlueprintData.read(level, root);
+                || root.contains(AutocraftingRules.LEGACY_KEY, 9)) return CraftingBlueprintData.read(level, root);
         if (UsbDataMedia.cableTier(program) >= 1) {
-            var data = UsbDataCable.readAdjacentMatching(machine, program, 1, file -> CraftingBlueprintData.read(level, file).length > 0);
+            var data = UsbDataCable.readAdjacentMatching(
+                    machine, program, 1, file -> CraftingBlueprintData.read(level, file).length > 0);
             return CraftingBlueprintData.read(level, data);
         }
         // USB 1.0 and its source higher-tier substitutes keep the grid in gt.usb.data.
@@ -67,19 +66,21 @@ public final class AutocraftingRecipes {
     }
 
     public static boolean containsInput(Level level, BlockEntity machine, ItemStack program, ItemStack stack) {
-        for (ItemStack cell : blueprint(level, machine, program))
-        if (StackCompat.sameItem(cell, stack)) return true;
+        for (ItemStack cell : blueprint(level, machine, program)) if (StackCompat.sameItem(cell, stack)) return true;
         return false;
     }
 
-    public static Recipe find(Level level, BlockEntity machine, ItemStack program,
-            List<ItemStack> available, List<FluidStack> fluids) {
+    public static Recipe find(
+            Level level, BlockEntity machine, ItemStack program, List<ItemStack> available, List<FluidAmount> fluids) {
         if (level == null || level.isClientSide || available.isEmpty()) return null;
         ItemStack[] pattern = blueprint(level, machine, program);
-        var grouped = AutocraftingRules.inputs(Arrays.asList(pattern), ItemStack::isEmpty,
+        var grouped = AutocraftingRules.inputs(
+                Arrays.asList(pattern),
+                ItemStack::isEmpty,
                 s -> s.getItem() instanceof gregtech.content.item.GTToolItem
-                || s.getItem() instanceof gregtech.content.item.ElectricToolItem,
-                StackCompat::sameItem, AutocraftingRecipes::infinite);
+                        || s.getItem() instanceof gregtech.content.item.ElectricToolItem,
+                StackCompat::sameItem,
+                AutocraftingRecipes::infinite);
         if (grouped == null || grouped.isEmpty()) return null;
         var owner = new AbstractContainerMenu(null, 0) {
 
@@ -115,9 +116,18 @@ public final class AutocraftingRecipes {
             if (input.count() == 0 || input.retained()) catalysts.add(inputs.size());
             inputs.add(input.sample().copyWithCount(Math.max(1, input.count())));
         }
-        ItemStack[] products = plan.outputs().stream().map(v -> v.sample().copyWithCount(v.count())).toArray(ItemStack[]::new);
-        Recipe result = new Recipe(inputs.toArray(ItemStack[]::new), products, null, null, null,
-                plan.duration(), AutocraftingRules.POWER, 0);
+        ItemStack[] products = plan.outputs().stream()
+                .map(v -> v.sample().copyWithCount(v.count()))
+                .toArray(ItemStack[]::new);
+        Recipe result = new Recipe(
+                inputs.toArray(ItemStack[]::new),
+                products,
+                null,
+                null,
+                null,
+                plan.duration(),
+                AutocraftingRules.POWER,
+                0);
         result.exactItemInputs = true;
         result.explicitCatalystsOnly = true;
         result.withCatalystInputs(catalysts.stream().mapToInt(Integer::intValue).toArray());

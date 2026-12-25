@@ -191,9 +191,8 @@ public class PartRecipeLoader implements InitializationStep {
                 : gregtech.content.registry.GTBlocks.getStack(rule.blockInput(), material);
         ItemStack output = mat(rule.output(), material, rule.outputCount());
         if (input.isEmpty() || output.isEmpty()) return;
-        var fluid = gregtech.content.registry.GTFluids.stack(coolant.field(), decision.fluidAmount());
-        // Forge uses null for an absent binding; Neo uses EMPTY. Never substitute another coolant.
-        if (fluid == null || fluid.isEmpty()) return;
+        var fluid = gregtech.content.registry.GTFluids.amount(coolant.field(), decision.fluidAmount());
+        if (fluid.isEmpty()) return;
         if (rule.blockInput() != null && !verifiedSolidBlock(input, material)) return;
         long inputUnits = rule.inputUnits();
         var recipe = RecipeBuilder.of(rule.eut(), decision.ticks())
@@ -203,7 +202,7 @@ public class PartRecipeLoader implements InitializationStep {
                 .itemOutputs(machiningOutputs(material, inputUnits, rule.output(), rule.outputCount(), output))
                 .build();
         if (recipe == null) return;
-        if (fluid.getFluid() == net.minecraft.world.level.material.Fluids.WATER)
+        if (fluid.fluid() == net.minecraft.world.level.material.Fluids.WATER)
             RecipeInputGroups.waters().apply(recipe, 0);
         if (rule.blockInput() != null) recipe.withItemInputGuard(0, offered -> verifiedSolidBlock(offered, material));
         MachineRecipeMaps.Cutter.addRecipe(recipe);

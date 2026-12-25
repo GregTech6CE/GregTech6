@@ -125,7 +125,7 @@ public final class RecipeGuiLayout {
         var fluids = input ? recipe.fluidInputs : recipe.fluidOutputs;
         int count = 0;
         for (var item : items) if (keepEmpty || item != null && !item.isEmpty()) count++;
-        for (var fluid : fluids) if (fluid != null && fluid.getFluid() != Fluids.EMPTY) count++;
+        for (var fluid : fluids) if (fluid != null && fluid.fluid() != Fluids.EMPTY) count++;
         return count;
     }
 
@@ -136,7 +136,7 @@ public final class RecipeGuiLayout {
         for (int i = 0; i < items.length; i++)
             if (keepEmpty || items[i] != null && !items[i].isEmpty()) result.add(new Slot(input, false, i, 0, 0));
         for (int i = 0; i < fluids.length; i++)
-            if (fluids[i] != null && fluids[i].getFluid() != Fluids.EMPTY) result.add(new Slot(input, true, i, 0, 0));
+            if (fluids[i] != null && fluids[i].fluid() != Fluids.EMPTY) result.add(new Slot(input, true, i, 0, 0));
         return result;
     }
 

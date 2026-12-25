@@ -4,6 +4,8 @@ import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.api.machine.*;
 import gregtech.engine.machine.*;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.GTItemHandler;
@@ -178,16 +180,16 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         if (fuelTank == null || fuelTank.isEmpty()) return false;
         FluidStack tankFluid = fuelTank.getFluid();
         if (tankFluid.isEmpty()) return false;
-        List<FluidStack> fluids = List.of(tankFluid);
+        List<FluidAmount> fluids = List.of(FluidCompat.fromNative(tankFluid));
         Recipe recipe = recipeMap.findRecipe(Collections.emptyList(), fluids, false, 0, 0);
         if (recipe == null) return false;
         long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
         if (heat <= 0 || energy > Long.MAX_VALUE - heat) return false;
         var remaining = RecipeInputs.consume(recipe, Collections.emptyList(), fluids, 1);
         // A kept-only or malformed extension row must not generate free heat or loop forever.
-        if (remaining == null || remaining.fluids().get(0).getAmount() >= tankFluid.getAmount()) return false;
+        if (remaining == null || remaining.fluids().get(0).amountInt() >= tankFluid.getAmount()) return false;
         // The recipe sees an int-sized view; debit the real long tank without replacing it.
-        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).getAmount())) return false;
+        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).amountInt())) return false;
         energy += heat;
         return true;
     }
@@ -200,7 +202,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         FluidStack tankFluid = fuelTank.getFluid();
         if (tankFluid.isEmpty()) return false;
         List<ItemStack> items = List.of(fuel);
-        List<FluidStack> fluids = List.of(tankFluid);
+        List<FluidAmount> fluids = List.of(FluidCompat.fromNative(tankFluid));
         Recipe recipe = recipeMap.findRecipe(items, fluids, false, 1, 1);
         if (recipe == null) return false;
         if (recipe.itemOutputs.length > 0 && !canStoreAsh(recipe.itemOutputs[0])) return false;
@@ -208,8 +210,8 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         if (heat <= 0 || energy > Long.MAX_VALUE - heat) return false;
         var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
         if (remaining == null || remaining.items().get(0).getCount() >= fuel.getCount()
-                && remaining.fluids().get(0).getAmount() >= tankFluid.getAmount()) return false;
-        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).getAmount())) return false;
+                && remaining.fluids().get(0).amountInt() >= tankFluid.getAmount()) return false;
+        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).amountInt())) return false;
         inventory.setStackInSlot(0, remaining.items().get(0));
         energy += heat;
         // Queue ash from first output

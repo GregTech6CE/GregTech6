@@ -8,17 +8,13 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.MaterialFluidUnits;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.UnitConversion;
 import java.util.*;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Shared purified Centrifuge producer resolved from live material registrations and ambient fluid bindings. */
 public final class SharedPurifiedCentrifugeRows {
@@ -63,20 +59,18 @@ public final class SharedPurifiedCentrifugeRows {
 
             List<GTMaterial> chosen = byproducts(
                     m, m.getByProducts().stream().map(GTMaterial::resolve).toList());
-            var baseFluids = new FluidStack[3];
+            var baseFluids = new FluidAmount[3];
             for (int index = 0; index < 3; index++) {
                 baseFluids[index] = ambientFluid(chosen.get(index), GTValues.U / 72);
             }
             for (int scale : new int[] {9, 1}) {
                 var outputs = new ItemStack[4];
                 outputs[0] = centrifugeItem(m, scale);
-                var fluids = new ArrayList<FluidStack>(3);
+                var fluids = new ArrayList<FluidAmount>(3);
                 for (int index = 0; index < 3; index++) {
-                    FluidStack base = baseFluids[index];
+                    FluidAmount base = baseFluids[index];
                     if (!base.isEmpty()) {
-                        FluidStack scaled = base.copy();
-                        scaled.setAmount(Math.multiplyExact(base.getAmount(), scale));
-                        fluids.add(scaled);
+                        fluids.add(base.withAmount(Math.multiplyExact(base.amount(), scale)));
                         outputs[index + 1] = ItemStack.EMPTY;
                     } else {
                         outputs[index + 1] = centrifugeItem(chosen.get(index), scale);
@@ -86,7 +80,7 @@ public final class SharedPurifiedCentrifugeRows {
                         .optimize(false)
                         .itemInputs((scale == 9 ? whole : tiny).copy())
                         .itemOutputs(outputs)
-                        .fluidOutputs(fluids.toArray(FluidStack[]::new))
+                        .fluidOutputs(fluids.toArray(FluidAmount[]::new))
                         .chances(chances));
             }
         }
@@ -102,23 +96,22 @@ public final class SharedPurifiedCentrifugeRows {
         }
     }
 
-    static FluidStack ambientFluid(GTMaterial material, long sourceAmount) {
-        if (material == null || !material.isValid()) return FluidStack.EMPTY;
+    static FluidAmount ambientFluid(GTMaterial material, long sourceAmount) {
+        if (material == null || !material.isValid()) return FluidAmount.EMPTY;
         GTMaterial resolved = material.resolve();
         if (resolved.getBoilingPoint() < resolved.getMeltingPoint() || resolved.getMeltingPoint() < 0) {
-            return FluidStack.EMPTY;
+            return FluidAmount.EMPTY;
         }
-        if (resolved.getMeltingPoint() > AMBIENT_K) return FluidStack.EMPTY;
+        if (resolved.getMeltingPoint() > AMBIENT_K) return FluidAmount.EMPTY;
         String phase = AMBIENT_K >= resolved.getBoilingPoint() ? "gas" : "liquid";
         var unit = MaterialFluidUnits.explicit(resolved, phase).orElse(null);
-        if (unit == null) return FluidStack.EMPTY;
+        if (unit == null) return FluidAmount.EMPTY;
         int mb = sourceAmount == GTValues.U / 72
                 ? tinyFluid(unit.referenceUnits(), unit.referenceMillibuckets())
-                : UnitConversion.fluidAmount(
-                        unit.referenceUnits(), unit.referenceMillibuckets(), sourceAmount, true);
-        if (mb <= 0) return FluidStack.EMPTY;
-        FluidStack stack = GTFluids.stack(unit.fluidField(), mb);
-        return stack == null || stack.isEmpty() ? FluidStack.EMPTY : stack;
+                : UnitConversion.fluidAmount(unit.referenceUnits(), unit.referenceMillibuckets(), sourceAmount, true);
+        if (mb <= 0) return FluidAmount.EMPTY;
+        FluidAmount stack = GTFluids.amount(unit.fluidField(), mb);
+        return stack == null || stack.isEmpty() ? FluidAmount.EMPTY : stack;
     }
 
     private static ItemStack centrifugeItem(GTMaterial material, int count) {

@@ -22,18 +22,13 @@ import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.util.OM;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Native item/fluid boundary for the original fluidized-bed fuel charges. */
 final class OriginalFluidBedRecipes {
     private OriginalFluidBedRecipes() {}
 
     static void register() {
-        var calcite = GTFluids.stack("GenMolten_Calcite", 1);
+        var calcite = GTFluids.amount("GenMolten_Calcite", 1);
         if (calcite == null || calcite.isEmpty()) {
             LogUtils.getLogger().warn("[gregtech] Fluidized-bed fuels unavailable: molten calcite is not registered");
             return;
@@ -44,7 +39,8 @@ final class OriginalFluidBedRecipes {
         for (String fuelName : OriginalFluidBedFuelRows.FUELS) {
             GTMaterial material = GTMaterialRegistry.get(fuelName);
             FuelRule fuelRule = material.isValid()
-                    ? MaterialInfoRegistry.processes(new MaterialKey(material.resolve().getName()))
+                    ? MaterialInfoRegistry.processes(
+                                    new MaterialKey(material.resolve().getName()))
                             .findSingle(MaterialProcessKeys.FUEL)
                             .map(MaterialProcessRule::value)
                             .orElse(null)
@@ -54,7 +50,9 @@ final class OriginalFluidBedRecipes {
                 continue;
             }
             var residue = fuelRule.residue().orElse(null);
-            GTMaterial ashMaterial = residue == null ? null : GTMaterialRegistry.get(residue.material().name());
+            GTMaterial ashMaterial = residue == null
+                    ? null
+                    : GTMaterialRegistry.get(residue.material().name());
             for (var form : OriginalFluidBedFuelRows.FORMS) {
                 ItemStack input = input(material, form.prefix());
                 if (input.isEmpty()) {
@@ -70,8 +68,7 @@ final class OriginalFluidBedRecipes {
                     skipped++;
                     continue;
                 }
-                var calciteInput = calcite.copy();
-                calciteInput.setAmount(form.calcite());
+                var calciteInput = calcite.withAmount(form.calcite());
                 var template = RecipeBuilder.of(-1, OriginalFluidBedFuelRows.heatUnits(fuelRule.burnTime(), form))
                         .optimize(true)
                         .itemInputs(input)
@@ -102,9 +99,7 @@ final class OriginalFluidBedRecipes {
         return switch (prefix) {
             case "blockDust" -> {
                 ItemStack stack = GTBlocks.getStack(BlockMaterialPrefix.blockDust, material);
-                yield stack.isEmpty()
-                        ? MaterialUnification.vanillaFormStack("blockDust", material)
-                        : stack;
+                yield stack.isEmpty() ? MaterialUnification.vanillaFormStack("blockDust", material) : stack;
             }
             case "dust" -> MaterialStackItemHelper.mat(MaterialPrefix.dust, material, 1);
             case "dustSmall" -> MaterialStackItemHelper.mat(MaterialPrefix.dustSmall, material, 1);

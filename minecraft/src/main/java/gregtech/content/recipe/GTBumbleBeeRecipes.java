@@ -1,27 +1,22 @@
 package gregtech.content.recipe;
 
+import gregtech.content.bumble.BumbleBeeType;
+import gregtech.content.bumble.GTBumbleSpecies;
+import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.data.RegisteredFluids;
+import gregtech.content.material.Materials;
+import gregtech.content.registry.GTFluids;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.stack.StackData;
-import gregtech.content.bumble.BumbleBeeType;
-import gregtech.content.bumble.GTBumbleSpecies;
-import gregtech.content.material.Materials;
-import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.data.MaterialPrefix;
-import gregtech.content.data.RegisteredFluids;
-import gregtech.content.registry.GTFluids;
-import gregtech.content.registry.GTItems;
-import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * GT6's <b>Bumblelyzer</b> - the port of {@code RecipeMapBumblelyzer.findRecipe}
@@ -96,8 +91,8 @@ public final class GTBumbleBeeRecipes {
      * GT6's three display-row bee types ({@code MultiItemBumbles}, {@code for (int i : {0, 1, 4})}:
      * drone, princess and the dead bee - a living bee's metas below 5).
      */
-    public static final BumbleBeeType[] DISPLAY_TYPES = {
-            BumbleBeeType.DRONE, BumbleBeeType.PRINCESS, BumbleBeeType.DEAD};
+    public static final BumbleBeeType[] DISPLAY_TYPES = {BumbleBeeType.DRONE, BumbleBeeType.PRINCESS, BumbleBeeType.DEAD
+    };
 
     /**
      * GT6's display-row fluids: every fluid declared with the {@code HONEY} flag
@@ -127,7 +122,9 @@ public final class GTBumbleBeeRecipes {
     }
 
     /** Whether the provider is installed. */
-    public static boolean isRegistered() { return registered; }
+    public static boolean isRegistered() {
+        return registered;
+    }
 
     /**
      * GT6's two recipe-viewer rows per bee ({@code MultiItemBumbles}, inside the per-species
@@ -145,9 +142,8 @@ public final class GTBumbleBeeRecipes {
         ItemStack plate = paperPlate();
         if (plate.isEmpty()) return 0;
         for (String name : DISPLAY_FLUIDS) {
-            FluidStack fluid = GTFluids.stack(name, HONEY_MB);
-            if (fluid == null || fluid.isEmpty()) continue;
-            fluid.setAmount(HONEY_MB);
+            FluidAmount fluid = GTFluids.amount(name, HONEY_MB);
+            if (fluid.isEmpty()) continue;
             DISPLAY_FLUID_NAMES.add(name);
             for (GTBumbleSpecies.Species species : GTBumbleSpecies.SPECIES) {
                 for (BumbleBeeType type : DISPLAY_TYPES) {
@@ -155,10 +151,11 @@ public final class GTBumbleBeeRecipes {
                     ItemStack scanned = BumbleBeeType.stack(species, type.scannedVariant(), null, 1);
                     if (bee.isEmpty() || scanned.isEmpty()) continue;
                     // GT6 passes F as the collision flag; the row is display only.
-                    Recipe row = MachineRecipeMaps.Bumblelyzer.register(RecipeBuilder.of(SCAN_EU, SCAN_TICKS)
-                            .itemInputs(bee, plate.copy())
-                            .fluidInputs(fluid.copy())
-                            .itemOutputs(scanned),
+                    Recipe row = MachineRecipeMaps.Bumblelyzer.register(
+                            RecipeBuilder.of(SCAN_EU, SCAN_TICKS)
+                                    .itemInputs(bee, plate.copy())
+                                    .fluidInputs(fluid)
+                                    .itemOutputs(scanned),
                             RecipeMap.Registration.DISPLAY);
                     if (row != null) DISPLAY_ROWS.add(row);
                 }
@@ -168,13 +165,19 @@ public final class GTBumbleBeeRecipes {
     }
 
     /** The display rows GT6 publishes per bee, for the recipe viewer and the tests. */
-    public static List<Recipe> displayRows() { return List.copyOf(DISPLAY_ROWS); }
+    public static List<Recipe> displayRows() {
+        return List.copyOf(DISPLAY_ROWS);
+    }
 
     /** How many display rows are registered. */
-    public static int displayRowCount() { return DISPLAY_ROWS.size(); }
+    public static int displayRowCount() {
+        return DISPLAY_ROWS.size();
+    }
 
     /** The fluids the display rows use, in GT6's order (the honey fluids that exist, then honeydew). */
-    public static List<String> displayFluidNames() { return List.copyOf(DISPLAY_FLUID_NAMES); }
+    public static List<String> displayFluidNames() {
+        return List.copyOf(DISPLAY_FLUID_NAMES);
+    }
 
     /** GT6's {@code OP.plateTiny.mat(MT.Paper, 1)} - the plate every scan consumes. */
     public static ItemStack paperPlate() {
@@ -192,10 +195,10 @@ public final class GTBumbleBeeRecipes {
      * provider has to be as strict as the machine would be.</p>
      */
     @Nullable
-    public static Recipe find(List<ItemStack> items, List<FluidStack> fluids) {
+    public static Recipe find(List<ItemStack> items, List<FluidAmount> fluids) {
         // GT6 only looks at the first tank (`aFluids[0]`); the Bumblelyzer has exactly one.
-        FluidStack tank = fluids.isEmpty() ? null : fluids.get(0);
-        if (!isHoney(tank) || tank.getAmount() < HONEY_MB) return null;
+        FluidAmount tank = fluids.isEmpty() ? null : fluids.get(0);
+        if (!isHoney(tank) || tank.amount() < HONEY_MB) return null;
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
             BumbleBeeType type = BumbleBeeType.of(stack);
@@ -220,22 +223,22 @@ public final class GTBumbleBeeRecipes {
      * {@code ST.copy} plus the meta offset).
      */
     @Nullable
-    private static Recipe scan(ItemStack bee, GTBumbleSpecies.Species species, BumbleBeeType type,
-                               FluidStack honey) {
+    private static Recipe scan(ItemStack bee, GTBumbleSpecies.Species species, BumbleBeeType type, FluidAmount honey) {
         ItemStack plate = paperPlate();
         if (plate.isEmpty()) return null;
         ItemStack output = BumbleBeeType.stack(species, type.scannedVariant(), null, 1);
         if (output.isEmpty()) return null;
         StackData.copyAll(bee, output);
-        FluidStack consumed = honey.copy();
-        consumed.setAmount(HONEY_MB);
+        FluidAmount consumed = honey.withAmount(HONEY_MB);
         return new Recipe(
-                new ItemStack[]{bee.copyWithCount(1), plate},
-                new ItemStack[]{output},
+                new ItemStack[] {bee.copyWithCount(1), plate},
+                new ItemStack[] {output},
                 null,
-                new FluidStack[]{consumed},
+                new FluidAmount[] {consumed},
                 null,
-                SCAN_TICKS, SCAN_EU, 0);
+                SCAN_TICKS,
+                SCAN_EU,
+                0);
     }
 
     /**
@@ -246,10 +249,14 @@ public final class GTBumbleBeeRecipes {
      */
     private static Recipe passThrough(ItemStack bee) {
         return new Recipe(
-                new ItemStack[]{bee.copyWithCount(1)},
-                new ItemStack[]{bee.copyWithCount(1)},
-                null, null, null,
-                PASS_TICKS, PASS_EU, 0);
+                new ItemStack[] {bee.copyWithCount(1)},
+                new ItemStack[] {bee.copyWithCount(1)},
+                null,
+                null,
+                null,
+                PASS_TICKS,
+                PASS_EU,
+                0);
     }
 
     /** The paper plate of the input list, or an empty stack when the machine has none. */
@@ -266,12 +273,12 @@ public final class GTBumbleBeeRecipes {
      * GT6's: a fluid declared with the {@code HONEY} flag ({@code FL}:
      * {@code for.honey}, {@code grc.honey} and BoP's {@code honey}) or honeydew.
      */
-    private static boolean isHoney(@Nullable FluidStack stack) {
+    private static boolean isHoney(@Nullable FluidAmount stack) {
         if (stack == null || stack.isEmpty()) return false;
         // entryForFluid, not the FluidType key, keeps the GT6 metadata for the registered fluid.
-        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(stack.getFluid());
+        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(stack.fluid());
         if (entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.HONEY)) return true;
-        FluidStack honeydew = GTFluids.stack("Honeydew", 1);
-        return honeydew != null && !honeydew.isEmpty() && honeydew.getFluid() == stack.getFluid();
+        FluidAmount honeydew = GTFluids.amount("Honeydew", 1);
+        return !honeydew.isEmpty() && honeydew.fluid() == stack.fluid();
     }
 }

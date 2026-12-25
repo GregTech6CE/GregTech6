@@ -86,7 +86,7 @@ final class RecipeTagInputs {
         var offered = b.fluidInputs[bi];
         if (required == null || required.isEmpty() || offered == null || offered.isEmpty())
             return (required == null || required.isEmpty()) && (offered == null || offered.isEmpty());
-        if (required.getAmount() > offered.getAmount()
+        if (required.amount() > offered.amount()
                 || a.isPresenceFluidInput(ai) != b.isPresenceFluidInput(bi)
                 || a.isCatalystFluidInput(ai) != b.isCatalystFluidInput(bi)) return false;
         var candidate = b.fluidChoices(bi);

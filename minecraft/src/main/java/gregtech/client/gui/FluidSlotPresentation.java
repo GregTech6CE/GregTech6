@@ -3,6 +3,8 @@ package gregtech.client.gui;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluidType;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidSlotAmountOverlay;
 import gregtech.engine.fluid.FluidUnits;
 import java.util.ArrayList;
@@ -22,6 +24,10 @@ public final class FluidSlotPresentation {
 
     static List<Component> tooltip(FluidStack fluid, long amount, long capacity) {
         return tooltip(fluid, amount, capacity, false);
+    }
+
+    public static List<Component> viewerTooltip(FluidAmount fluid, long amount) {
+        return viewerTooltip(FluidCompat.toNative(fluid), amount);
     }
 
     public static List<Component> viewerTooltip(FluidStack fluid, long amount) {

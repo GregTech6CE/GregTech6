@@ -170,12 +170,12 @@ public final class SingleItemSourceRecipes extends OriginalRecipeBatch {
     }
 
     private void biomass(String id, String field, int output, int ticks, Set<String> seen) {
-        var input = GTFluids.stack(field, 135);
-        if (input == null || input.isEmpty()) throw new IllegalStateException("Missing source biomass fluid " + field);
-        String key = BuiltInRegistries.FLUID.getKey(input.getFluid()).toString();
+        var input = GTFluids.amount(field, 135);
+        if (input.isEmpty()) throw new IllegalStateException("Missing source biomass fluid " + field);
+        String key = BuiltInRegistries.FLUID.getKey(input.fluid()).toString();
         if (!seen.add(key)) return;
-        var result = GTFluids.stack("Biomass", output);
-        if (result == null || result.isEmpty()) throw new IllegalStateException("Missing source biomass output");
+        var result = GTFluids.amount("Biomass", output);
+        if (result.isEmpty()) throw new IllegalStateException("Missing source biomass output");
         add(
                 id + "/biomass/" + field,
                 MachineRecipeMaps.Fermenter,

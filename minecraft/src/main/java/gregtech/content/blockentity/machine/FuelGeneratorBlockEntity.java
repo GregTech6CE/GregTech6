@@ -6,6 +6,8 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.FluidFuelBatch;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -56,7 +58,7 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         FuelGenerator declaration = declaration();
         recipes = RecipeMap.RECIPE_MAPS.get(declaration.fuelMap());
         int outputs = recipes == null ? 0 : recipes.fluidOutputTanks;
-        fuel = new FluidTank(declaration.tankCapacity(), stack -> recipes != null && recipes.containsInput(stack)) {
+        fuel = new FluidTank(declaration.tankCapacity(), stack -> recipes != null && recipes.containsInput(FluidCompat.fromNative(stack))) {
             @Override protected void onContentsChanged() { setChanged(); }
         };
         var tanks = new ArrayList<FluidTank>();
@@ -103,28 +105,28 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity implements IEnergyBl
         if (recipes == null || fuel.isEmpty()) return;
         long room = Math.multiplyExact(declaration().output().perTick(), 2) - stored;
         if (room <= 0) return;
-        var outputs = new ArrayList<FluidStack>();
+        var outputs = new ArrayList<FluidAmount>();
         int[] capacities = new int[exhaust.size()];
         for (int i = 0; i < exhaust.size(); i++) {
-            outputs.add(exhaust.get(i).getFluid().copy());
+            outputs.add(FluidCompat.fromNative(exhaust.get(i).getFluid()));
             capacities[i] = exhaust.get(i).getCapacity();
         }
         boolean matched = false;
-        FluidStack input = fuel.getFluid().copy();
+        FluidAmount input = FluidCompat.fromNative(fuel.getFluid());
         var candidates = recipes.fluidInputCandidates(input);
         Iterable<Recipe> rows = candidates != null ? candidates : recipes.recipeRows;
         int efficiency = declaration().efficiency();
         for (Recipe recipe : rows) {
             var plan = FluidFuelBatch.plan(recipe, input, outputs, capacities, room, efficiency);
             if (plan == null || plan.energy() <= 0 || plan.energy() > Long.MAX_VALUE - stored) continue;
-            fuel.setFluid(plan.input());
-            for (int i = 0; i < exhaust.size(); i++) exhaust.get(i).setFluid(plan.outputs().get(i));
+            fuel.setFluid(FluidCompat.toNative(plan.input()));
+            for (int i = 0; i < exhaust.size(); i++) exhaust.get(i).setFluid(FluidCompat.toNative(plan.outputs().get(i)));
             stored += plan.energy();
             matched = true;
             setChanged();
             break;
         }
-        if (!matched && !recipes.containsInput(fuel.getFluid())) {
+        if (!matched && !recipes.containsInput(FluidCompat.fromNative(fuel.getFluid()))) {
             fuel.setFluid(FluidStack.EMPTY);
             setChanged();
         }

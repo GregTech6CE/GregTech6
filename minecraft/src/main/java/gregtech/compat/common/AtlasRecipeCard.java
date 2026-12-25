@@ -80,7 +80,7 @@ public final class AtlasRecipeCard implements TooltipComponent, ClientTooltipCom
             String amount = "";
             if (pos.fluid()) {
                 var fluids = pos.input() ? r.fluidInputs : r.fluidOutputs;
-                amount = gregtech.engine.fluid.FluidUnits.compact(fluids[i].getAmount());
+                amount = gregtech.engine.fluid.FluidUnits.compact(fluids[i].amount());
             } else if (!pos.input() && r.getOutputChance(i) < 10000) amount = (r.getOutputChance(i) / 100.0) + "%";
             if (!amount.isEmpty()) {
                 g.pose().pushPose();

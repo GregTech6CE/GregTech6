@@ -1,31 +1,30 @@
 package gregtech.engine.recipe;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.StackCompat;
-
 import java.util.*;
 import net.minecraft.world.item.ItemStack;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Plans consumption on copies, including repeated ingredients and split stacks/tanks. */
 public final class RecipeInputs {
     private RecipeInputs() {}
-    public record Remaining(List<ItemStack> items, List<FluidStack> fluids) {}
-    public static Remaining consume(Recipe recipe, List<ItemStack> items, List<FluidStack> fluids, int parallel) {
+
+    public record Remaining(List<ItemStack> items, List<FluidAmount> fluids) {}
+
+    public static Remaining consume(Recipe recipe, List<ItemStack> items, List<FluidAmount> fluids, int parallel) {
         var matcher = new Matcher(items, fluids);
         if (!matcher.matches(recipe, parallel)) return null;
         var remainingItems = new ArrayList<ItemStack>(items.size());
         for (int slot = 0; slot < items.size(); slot++) {
             remainingItems.add(items.get(slot).copyWithCount(matcher.itemCounts[slot] + matcher.retainedItems[slot]));
         }
-        var remainingFluids = new ArrayList<FluidStack>(fluids.size());
+        var remainingFluids = new ArrayList<FluidAmount>(fluids.size());
         for (int tank = 0; tank < fluids.size(); tank++) {
-            var copy = fluids.get(tank).copy();
-            if (!copy.isEmpty()) copy.setAmount(matcher.fluidCounts[tank] + matcher.retainedFluids[tank]);
-            remainingFluids.add(copy);
+            var original = fluids.get(tank);
+            remainingFluids.add(
+                    original.isEmpty()
+                            ? FluidAmount.EMPTY
+                            : original.withAmount((long) matcher.fluidCounts[tank] + matcher.retainedFluids[tank]));
         }
         return new Remaining(remainingItems, remainingFluids);
     }
@@ -33,10 +32,10 @@ public final class RecipeInputs {
     /** Reusable count workspace: failed candidates never copy stacks or their NBT/components. */
     public static final class Matcher {
         private final List<ItemStack> items;
-        private final List<FluidStack> fluids;
+        private final List<FluidAmount> fluids;
         private final int[] itemCounts, fluidCounts, retainedItems, retainedFluids;
 
-        public Matcher(List<ItemStack> items, List<FluidStack> fluids) {
+        public Matcher(List<ItemStack> items, List<FluidAmount> fluids) {
             this.items = items;
             this.fluids = fluids;
             itemCounts = new int[items.size()];
@@ -49,7 +48,9 @@ public final class RecipeInputs {
             if (parallel < 1) return false;
             resetItems();
             resetFluids();
-            return (!recipe.itemChoices().isEmpty() ? matchGroupedItems(recipe, parallel) : matchItems(recipe, parallel))
+            return (!recipe.itemChoices().isEmpty()
+                            ? matchGroupedItems(recipe, parallel)
+                            : matchItems(recipe, parallel))
                     && (!recipe.fluidChoices().isEmpty()
                             ? matchGroupedFluids(recipe, parallel)
                             : matchFluids(recipe, parallel));
@@ -90,14 +91,17 @@ public final class RecipeInputs {
                 if (required.isEmpty()) return false;
                 boolean present = false;
                 for (var available : fluids)
-                    if (!available.isEmpty() && sameFluid(available, required)) { present = true; break; }
+                    if (!available.isEmpty() && sameFluid(available, required)) {
+                        present = true;
+                        break;
+                    }
                 if (!present) return false;
             }
             for (int input = 0; input < recipe.fluidInputs.length; input++) {
                 var required = recipe.fluidInputs[input];
                 if (required == null || required.isEmpty() || recipe.isPresenceFluidInput(input)) continue;
                 boolean catalyst = recipe.isCatalystFluidInput(input);
-                long needed = RecipeKeptInputs.fluidDemand(catalyst, required.getAmount(), parallel);
+                long needed = RecipeKeptInputs.fluidDemand(catalyst, required.amountInt(), parallel);
                 boolean anyAccepted = false;
                 for (int tank = 0; tank < fluids.size(); tank++) {
                     if (fluidCounts[tank] <= 0 || !sameFluid(fluids.get(tank), required)) continue;
@@ -161,7 +165,7 @@ public final class RecipeInputs {
                 var required = recipe.fluidInputs[input];
                 if (required == null || required.isEmpty() || recipe.isPresenceFluidInput(input)) continue;
                 demand[input] = RecipeKeptInputs.fluidDemand(
-                        recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
+                        recipe.isCatalystFluidInput(input), required.amountInt(), parallel);
                 for (int tank = 0; tank < fluids.size(); tank++)
                     accepts[input][tank] = recipe.matchesFluidInput(input, fluids.get(tank));
             }
@@ -177,22 +181,26 @@ public final class RecipeInputs {
 
         private boolean acceptsItem(Recipe recipe, int input, ItemStack required, ItemStack available) {
             if (!recipe.matchesItemInput(input, available)) return false;
-            if (recipe.itemChoices(input) == null && recipe.exactItemInputs && !sameItem(required, available)) return false;
+            if (recipe.itemChoices(input) == null && recipe.exactItemInputs && !sameItem(required, available))
+                return false;
             if (recipe.requiresEmptyContainerInputs) {
                 if (gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(available)) return false;
-                if (recipe.hasItemAlternatives(input) && available.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
+                if (recipe.hasItemAlternatives(input)
+                        && available.getItem() instanceof gregtech.engine.inventory.ContainerShapeLike
                         && !StackCompat.fluidContained(available).isEmpty()) return false;
             }
             return !recipe.materialRecovery || gregtech.engine.material.ItemMaterialRegistry.canRecover(available);
         }
 
         private void resetItems() {
-            for (int slot = 0; slot < itemCounts.length; slot++) itemCounts[slot] = items.get(slot).getCount();
+            for (int slot = 0; slot < itemCounts.length; slot++)
+                itemCounts[slot] = items.get(slot).getCount();
             Arrays.fill(retainedItems, 0);
         }
 
         private void resetFluids() {
-            for (int tank = 0; tank < fluidCounts.length; tank++) fluidCounts[tank] = fluids.get(tank).getAmount();
+            for (int tank = 0; tank < fluidCounts.length; tank++)
+                fluidCounts[tank] = fluids.get(tank).amountInt();
             Arrays.fill(retainedFluids, 0);
         }
 
@@ -212,16 +220,20 @@ public final class RecipeInputs {
             int[] itemIdentities = new int[items.size()];
             for (int slot = 0; slot < items.size(); slot++) {
                 itemIdentities[slot] = slot;
-                for (int previous = 0; previous < slot; previous++) if (sameItem(items.get(slot), items.get(previous))) {
-                    itemIdentities[slot] = itemIdentities[previous]; break;
-                }
+                for (int previous = 0; previous < slot; previous++)
+                    if (sameItem(items.get(slot), items.get(previous))) {
+                        itemIdentities[slot] = itemIdentities[previous];
+                        break;
+                    }
             }
-            int[][] itemPlan = IngredientAllocation.plan(itemCounts, itemDemand, itemAccepts, itemIdentities, homogeneousItems);
+            int[][] itemPlan =
+                    IngredientAllocation.plan(itemCounts, itemDemand, itemAccepts, itemIdentities, homogeneousItems);
             if (itemPlan == null) return false;
-            for (int input = 0; input < itemPlan.length; input++) for (int slot = 0; slot < items.size(); slot++) {
-                itemCounts[slot] -= itemPlan[input][slot];
-                if (recipe.isCatalystInput(input)) retainedItems[slot] += itemPlan[input][slot];
-            }
+            for (int input = 0; input < itemPlan.length; input++)
+                for (int slot = 0; slot < items.size(); slot++) {
+                    itemCounts[slot] -= itemPlan[input][slot];
+                    if (recipe.isCatalystInput(input)) retainedItems[slot] += itemPlan[input][slot];
+                }
             return true;
         }
 
@@ -236,7 +248,10 @@ public final class RecipeInputs {
                     if (required.isEmpty()) return false;
                     boolean present = false;
                     for (int tank = 0; tank < fluids.size(); tank++) {
-                        if (recipe.matchesFluidInput(input, fluids.get(tank))) { present = true; break; }
+                        if (recipe.matchesFluidInput(input, fluids.get(tank))) {
+                            present = true;
+                            break;
+                        }
                     }
                     if (!present) return false;
                     continue;
@@ -244,7 +259,7 @@ public final class RecipeInputs {
                 if (required.isEmpty()) continue;
                 homogeneousFluids[input] = recipe.fluidChoices(input) != null;
                 fluidDemand[input] = RecipeKeptInputs.fluidDemand(
-                        recipe.isCatalystFluidInput(input), required.getAmount(), parallel);
+                        recipe.isCatalystFluidInput(input), required.amountInt(), parallel);
                 for (int tank = 0; tank < fluids.size(); tank++) {
                     fluidAccepts[input][tank] = recipe.matchesFluidInput(input, fluids.get(tank));
                 }
@@ -252,16 +267,20 @@ public final class RecipeInputs {
             int[] fluidIdentities = new int[fluids.size()];
             for (int tank = 0; tank < fluids.size(); tank++) {
                 fluidIdentities[tank] = tank;
-                for (int previous = 0; previous < tank; previous++) if (sameFluid(fluids.get(tank), fluids.get(previous))) {
-                    fluidIdentities[tank] = fluidIdentities[previous]; break;
-                }
+                for (int previous = 0; previous < tank; previous++)
+                    if (sameFluid(fluids.get(tank), fluids.get(previous))) {
+                        fluidIdentities[tank] = fluidIdentities[previous];
+                        break;
+                    }
             }
-            int[][] fluidPlan = IngredientAllocation.plan(fluidCounts, fluidDemand, fluidAccepts, fluidIdentities, homogeneousFluids);
+            int[][] fluidPlan = IngredientAllocation.plan(
+                    fluidCounts, fluidDemand, fluidAccepts, fluidIdentities, homogeneousFluids);
             if (fluidPlan == null) return false;
-            for (int input = 0; input < fluidPlan.length; input++) for (int tank = 0; tank < fluids.size(); tank++) {
-                fluidCounts[tank] -= fluidPlan[input][tank];
-                if (recipe.isCatalystFluidInput(input)) retainedFluids[tank] += fluidPlan[input][tank];
-            }
+            for (int input = 0; input < fluidPlan.length; input++)
+                for (int tank = 0; tank < fluids.size(); tank++) {
+                    fluidCounts[tank] -= fluidPlan[input][tank];
+                    if (recipe.isCatalystFluidInput(input)) retainedFluids[tank] += fluidPlan[input][tank];
+                }
             return true;
         }
     }
@@ -269,7 +288,8 @@ public final class RecipeInputs {
     private static boolean sameItem(ItemStack a, ItemStack b) {
         return StackCompat.sameItem(a, b);
     }
-    public static boolean sameFluid(FluidStack available, FluidStack required) {
+
+    public static boolean sameFluid(FluidAmount available, FluidAmount required) {
         return StackCompat.sameFluid(available, required);
     }
 
@@ -295,7 +315,8 @@ public final class RecipeInputs {
     static void offerKeys(ItemStack available, Set<Object> out) {
         if (available == null || available.isEmpty()) return;
         out.add(available.getItem());
-        out.add(gregtech.engine.material.MaterialUnification.canonical(available).getItem());
+        out.add(gregtech.engine.material.MaterialUnification.canonical(available)
+                .getItem());
         var form = gregtech.engine.material.MaterialEquivalence.form(available);
         // The tag branch is only reached when the offered stack has no material form.
         if (form != null) out.add(form);
@@ -305,14 +326,15 @@ public final class RecipeInputs {
     }
 
     public static boolean matches(ItemStack required, ItemStack available) {
-        if (available.isEmpty())return false;
+        if (available.isEmpty()) return false;
         // Legacy palette items and their fixed-color replacements denote the same input.
         // Normalize the offered identity too; expanding only the requirement rejects its bare alias.
         var canonical = gregtech.content.block.misc.LegacyConstructionBlockItem.canonical(available);
         if (canonical != available) return matches(required, canonical);
         var colors = gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required);
         if (!colors.isEmpty()) return colors.stream().anyMatch(color -> matches(color, available));
-        if (!required.is(available.getItem())) return gregtech.engine.material.MaterialEquivalence.matches(required,available);
+        if (!required.is(available.getItem()))
+            return gregtech.engine.material.MaterialEquivalence.matches(required, available);
         if (!emptyContainerMatches(required, available)) return false;
         return !gregtech.engine.stack.StackData.hasAnyData(required) || StackCompat.sameItem(required, available);
     }
@@ -324,6 +346,7 @@ public final class RecipeInputs {
 
     /** Empty shells must stay empty even when a recipe supplies its own stack-data predicate. */
     static boolean emptyContainerMatches(ItemStack required, ItemStack available) {
-        return !requiresEmptyContainer(required) || StackCompat.fluidContained(available).isEmpty();
+        return !requiresEmptyContainer(required)
+                || StackCompat.fluidContained(available).isEmpty();
     }
 }

@@ -92,8 +92,8 @@ public final class RecipeInputTags {
         var cooking = new TreeSet<String>();
         RegisteredFluids.all().forEach((field, entry) -> {
             if (!entry.hasFlag(RegisteredFluids.FluidFlags.COOKING_OIL)) return;
-            var stack = GTFluids.stack(field, 1);
-            if (stack != null && !stack.isEmpty()) cooking.add(field);
+            var stack = GTFluids.amount(field, 1);
+            if (!stack.isEmpty()) cooking.add(field);
         });
         if (!cooking.isEmpty())
             groups.put("cooking_oils", RecipeInputGroups.privateFluids(cooking.toArray(String[]::new)));

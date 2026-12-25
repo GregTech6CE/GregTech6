@@ -1,5 +1,7 @@
 package gregtech.engine.machine;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.MachineWorkOutputs;
@@ -119,7 +121,7 @@ public final class RecipeProcessor {
     private MachineWorkOutputs pendingOutputs;
     private @Nullable RecipeDetails recipeDetails;
     /** Unscaled products of the last matched recipe; displaying a tank must not run a lookup. */
-    private FluidStack[] displayFluidOutputs = new FluidStack[0];
+    private FluidAmount[] displayFluidOutputs = new FluidAmount[0];
     private @Nullable Evaluation cached;
     private long cachedAt = Long.MIN_VALUE;
     private boolean dirty = true;
@@ -178,19 +180,20 @@ public final class RecipeProcessor {
         // Output tanks are unbounded like GT6's; report the original accumulation threshold instead
         // so the GUI and Jade keep a finite denominator.
         if (tank.isEmpty()) {
-            var output = tankIndex < displayFluidOutputs.length ? displayFluidOutputs[tankIndex] : FluidStack.EMPTY;
-            return Math.min(tank.capacity(), fluidOutputLimit(output, output == null ? 0 : output.getAmount()));
+            var output = tankIndex < displayFluidOutputs.length ? displayFluidOutputs[tankIndex] : FluidAmount.EMPTY;
+            return Math.min(tank.capacity(), fluidOutputLimit(output, output == null ? 0 : output.amountInt()));
         }
         long limit = Long.MAX_VALUE;
         boolean matched = false;
+        FluidAmount tankFluid = FluidCompat.fromNative(tank.getFluid());
         for (var output : displayFluidOutputs) {
-            if (output != null && !output.isEmpty() && StackCompat.sameFluid(tank.getFluid(), output)) {
-                limit = Math.min(limit, fluidOutputLimit(output, output.getAmount()));
+            if (output != null && !output.isEmpty() && StackCompat.sameFluid(tankFluid, output)) {
+                limit = Math.min(limit, fluidOutputLimit(output, output.amountInt()));
                 matched = true;
             }
         }
         // No selected recipe for this fluid yet: use the original minimum accumulation limit.
-        return Math.min(tank.capacity(), matched ? limit : fluidOutputLimit(tank.getFluid(), 0));
+        return Math.min(tank.capacity(), matched ? limit : fluidOutputLimit(tankFluid, 0));
     }
 
     /** Drops the cached evaluation; call whenever inputs or machine settings change. */
@@ -285,11 +288,13 @@ public final class RecipeProcessor {
         minimumEnergy = evaluation.cost().minimumPower();
         totalWork = evaluation.cost().totalWork();
 
-        var fluids = evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
+        var fluids = (evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids()).stream()
+                .map(FluidCompat::fromNative)
+                .toList();
         // Keep the snapshot each tank reported: a long tank above the int range reports a capped
         // amount, so the amount to remove is the snapshot delta, never "current minus remainder".
         var before = new int[fluids.size()];
-        for (int i = 0; i < before.length; i++) before[i] = fluids.get(i).getAmount();
+        for (int i = 0; i < before.length; i++) before[i] = fluids.get(i).amountInt();
         var remaining = RecipeInputs.consume(evaluation.recipe(), inventory.matchingInputItems(), fluids, evaluation.parallel());
         if (remaining == null || evaluation.parallel() < 1) {
             totalWork = 0;
@@ -306,7 +311,7 @@ public final class RecipeProcessor {
         // Only the consumed difference reaches a real tank. Tanks the recipe did not touch keep
         // their long contents instead of being overwritten by the truncated snapshot.
         for (int i = 0; i < drained.length && i < remaining.fluids().size(); i++) {
-            int consumed = before[i] - remaining.fluids().get(i).getAmount();
+            int consumed = before[i] - remaining.fluids().get(i).amountInt();
             if (consumed > 0) drained[i].remove(consumed);
         }
         io.markJobStarted();
@@ -421,9 +426,11 @@ public final class RecipeProcessor {
             totalWork = 0;
         }
         // Recover a running batch's display without looking up its already-consumed inputs.
-        displayFluidOutputs = pendingOutputs == null ? new FluidStack[0]
-                : pendingOutputs.inspectionFluids(Integer.MAX_VALUE).toArray(FluidStack[]::new);
-        for (var output : displayFluidOutputs) output.setAmount(output.getAmount() / parallel);
+        displayFluidOutputs = pendingOutputs == null ? new FluidAmount[0]
+                : pendingOutputs.inspectionFluids(Integer.MAX_VALUE).stream()
+                        .map(FluidCompat::fromNative)
+                        .map(output -> output.withAmount(output.amount() / parallel))
+                        .toArray(FluidAmount[]::new);
         invalidate();
     }
 
@@ -465,9 +472,10 @@ public final class RecipeProcessor {
         // power-scaled parallel batches at the nominal input.
         int high = ParallelFit.powerCap(config.parallelLimit(), config.nominalEnergyInput(), recipe.energyPerTick,
                 config.parallelScalesDuration(), config.usesTimeEnergy());
-        for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) high = ParallelFit.amountCap(high, fluid.getAmount());
+        for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) high = ParallelFit.amountCap(high, fluid.amountInt());
         var items = io.inventory().matchingInputItems();
-        var matcher = new RecipeInputs.Matcher(items, fluids);
+        var fluidAmounts = fluids.stream().map(FluidCompat::fromNative).toList();
+        var matcher = new RecipeInputs.Matcher(items, fluidAmounts);
         while (low < high) {
             int mid = low + (high - low + 1) / 2;
             if (matcher.matches(recipe, mid)) low = mid; else high = mid - 1;
@@ -518,10 +526,10 @@ public final class RecipeProcessor {
         // keeps accepting the same product and the original accumulation stop never takes effect.
         for (var output : recipe.fluidOutputs) {
             if (output == null || output.isEmpty()) continue;
-            long limit = fluidOutputLimit(output, output.getAmount());
+            long limit = fluidOutputLimit(output, output.amountInt());
             if (limit == Long.MAX_VALUE) continue;
             for (var tank : tanks) {
-                if (!tank.isEmpty() && StackCompat.sameFluid(tank.getFluid(), output)) {
+                if (!tank.isEmpty() && StackCompat.sameFluid(FluidCompat.fromNative(tank.getFluid()), output)) {
                     if (tank.getAmount() >= limit) return true;
                 }
             }
@@ -529,8 +537,8 @@ public final class RecipeProcessor {
         return false;
     }
 
-    private long fluidOutputLimit(@Nullable FluidStack output, int recipeOutputAmount) {
-        var entry = output == null || output.isEmpty() ? null : gregtech.content.registry.GTFluids.entryForFluid(output.getFluid());
+    private long fluidOutputLimit(@Nullable FluidAmount output, int recipeOutputAmount) {
+        var entry = output == null || output.isEmpty() ? null : gregtech.content.registry.GTFluids.entryForFluid(output.fluid());
         if (entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.VOID_OVERFLOW)) return Long.MAX_VALUE;
         return MachineFluidRules.outputBackpressure(recipeOutputAmount, config.parallelLimit());
     }
@@ -575,15 +583,15 @@ public final class RecipeProcessor {
     }
 
     /** Fixed fluid-output grouping; each probe reads the tanks again for its baseline capacity. */
-    private record FluidOutputs(java.util.List<FluidStack> outputs, int[] group, long[] amounts) {
-        static FluidOutputs of(FluidStack[] declared) {
-            var nonEmpty = new java.util.ArrayList<FluidStack>(declared.length);
+    private record FluidOutputs(java.util.List<FluidAmount> outputs, int[] group, long[] amounts) {
+        static FluidOutputs of(FluidAmount[] declared) {
+            var nonEmpty = new java.util.ArrayList<FluidAmount>(declared.length);
             for (var output : declared) if (output != null && !output.isEmpty()) nonEmpty.add(output);
             var outputs = java.util.List.copyOf(nonEmpty);
             int[] group = fluidGroups(outputs);
             long[] amounts = new long[groupCount(group)];
             for (int output = 0; output < outputs.size(); output++)
-                amounts[group[output]] += outputs.get(output).getAmount();
+                amounts[group[output]] += outputs.get(output).amount();
             return new FluidOutputs(outputs, group, amounts);
         }
 
@@ -597,7 +605,7 @@ public final class RecipeProcessor {
                         tankKeys[i] = ParallelFit.EMPTY;
                         continue;
                     }
-                    tankKeys[i] = groupOfFluid(outputs, group, tanks[i].getFluid());
+                    tankKeys[i] = groupOfFluid(outputs, group, FluidCompat.fromNative(tanks[i].getFluid()));
                 }
                 return ParallelFit.fluidsFit(tankKeys, free, amounts, parallel);
             });
@@ -623,7 +631,7 @@ public final class RecipeProcessor {
         return group;
     }
 
-    private static int[] fluidGroups(java.util.List<FluidStack> outputs) {
+    private static int[] fluidGroups(java.util.List<FluidAmount> outputs) {
         int[] group = new int[outputs.size()];
         int next = 0;
         for (int i = 0; i < outputs.size(); i++) {
@@ -650,7 +658,7 @@ public final class RecipeProcessor {
         return ParallelFit.NO_MATCH;
     }
 
-    private static int groupOfFluid(java.util.List<FluidStack> outputs, int[] group, FluidStack present) {
+    private static int groupOfFluid(java.util.List<FluidAmount> outputs, int[] group, FluidAmount present) {
         for (int output = 0; output < outputs.size(); output++)
             if (StackCompat.sameFluid(present, outputs.get(output))) return group[output];
         return ParallelFit.NO_MATCH;

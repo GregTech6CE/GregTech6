@@ -1,27 +1,35 @@
 package gregtech.content.recipe;
 
-import gregtech.content.material.CraftingItemCompositions;
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeMap;
+import com.mojang.logging.LogUtils;
+import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.api.addon.platform.MachineRecipeDocumentProvider;
 import gregtech.api.addon.recipe.FluidComponent;
 import gregtech.api.addon.recipe.ItemComponent;
 import gregtech.api.addon.recipe.ItemResult;
 import gregtech.api.addon.recipe.MachineRecipeDocument;
 import gregtech.api.addon.recipe.MachineRecipeDocumentTypes;
 import gregtech.api.addon.recipe.MachineRecipeRemovalDocument;
-import gregtech.api.addon.platform.AddonRecipes.InputChoices;
-import gregtech.api.addon.platform.MachineRecipeDocumentProvider;
-import gregtech.engine.recipe.data.MachineRecipeMatch;
-import gregtech.engine.recipe.data.MachineRecipeMatch.Input;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefixes;
+import gregtech.content.material.CraftingItemCompositions;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialPublication;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.recipe.data.MachineRecipeMatch;
+import gregtech.engine.recipe.data.MachineRecipeMatch.Input;
 import gregtech.platform.Mc;
-import com.mojang.logging.LogUtils;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,20 +42,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.slf4j.Logger;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Restores startup rows and rebuilds tag-owned rows before applying each map's removals and additions.
@@ -67,13 +62,23 @@ public final class MachineRecipeOverlay {
 
     private MachineRecipeOverlay() {}
 
-    public record Result(int removed, int added, int rejected, long restoreMillis, int baselineRows, boolean skipped,
-                         boolean failed) {
-        public static Result unchanged() { return new Result(0, 0, 0, 0, 0, true, false); }
+    public record Result(
+            int removed,
+            int added,
+            int rejected,
+            long restoreMillis,
+            int baselineRows,
+            boolean skipped,
+            boolean failed) {
+        public static Result unchanged() {
+            return new Result(0, 0, 0, 0, 0, true, false);
+        }
     }
 
     /** The generation of the last completed or failed overlay application. */
-    public static long generation() { return generation; }
+    public static long generation() {
+        return generation;
+    }
 
     public static int staticRows() {
         int rows = 0;
@@ -115,7 +120,8 @@ public final class MachineRecipeOverlay {
             // A half-applied overlay would leave some maps restored and others still carrying the
             // previous world's rows. Restore every map and drop the tag-owned producers instead of
             // publishing a partial generation.
-            LOGGER.error("[gregtech] Machine recipe overlay generation {} failed; restoring the baseline", current, failure);
+            LOGGER.error(
+                    "[gregtech] Machine recipe overlay generation {} failed; restoring the baseline", current, failure);
             recover(checkpoint);
             lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
             return lastResult;
@@ -145,19 +151,29 @@ public final class MachineRecipeOverlay {
         var tally = applyMarkers(production);
         CraftingItemCompositions.rebuild(manager, access);
         DynamicMachineRecipeProducers.rebuildRecovery();
-        long producersMillis = (System.nanoTime() - producersStarted) / 1_000_000L
-                - tally.removeMillis - tally.installMillis;
+        long producersMillis =
+                (System.nanoTime() - producersStarted) / 1_000_000L - tally.removeMillis - tally.installMillis;
         var furnaceBefore = furnaceRows();
         tally.merge(applyMarkers(remaining));
         furnaceOverlay = FurnaceChanges.since(furnaceBefore);
-        LOGGER.info("[gregtech] Machine recipe overlay baseline {} rows, restore {} ms, producers {} ms, moved {}, "
+        LOGGER.info(
+                "[gregtech] Machine recipe overlay baseline {} rows, restore {} ms, producers {} ms, moved {}, "
                         + "removed {} ({} ms), added {} ({} ms), prioritized {}, rejected {}",
-                baselineRows(), restoreMillis, producersMillis, moved, tally.removed, tally.removeMillis, tally.added,
-                tally.installMillis, tally.priority, tally.rejected);
+                baselineRows(),
+                restoreMillis,
+                producersMillis,
+                moved,
+                tally.removed,
+                tally.removeMillis,
+                tally.added,
+                tally.installMillis,
+                tally.priority,
+                tally.rejected);
         if (generation != current) return lastResult;
-        lastPublication = MaterialPublication.candidatePlatformGeneration(
-                ItemMaterialRegistry.compositionRevision(), current);
-        lastResult = new Result(tally.removed, tally.added, tally.rejected, restoreMillis, baselineRows(), false, false);
+        lastPublication =
+                MaterialPublication.candidatePlatformGeneration(ItemMaterialRegistry.compositionRevision(), current);
+        lastResult =
+                new Result(tally.removed, tally.added, tally.rejected, restoreMillis, baselineRows(), false, false);
         applications++;
         if (!overlayDumped) {
             overlayDumped = true;
@@ -187,9 +203,17 @@ public final class MachineRecipeOverlay {
         }
     }
 
-    public static int applications() { return applications; }
-    public static Result lastResult() { return lastResult; }
-    public static MaterialPublication.Stamp lastPublication() { return lastPublication; }
+    public static int applications() {
+        return applications;
+    }
+
+    public static Result lastResult() {
+        return lastResult;
+    }
+
+    public static MaterialPublication.Stamp lastPublication() {
+        return lastPublication;
+    }
 
     static void clear() {
         ++generation;
@@ -212,7 +236,9 @@ public final class MachineRecipeOverlay {
             if (lastResult.failed()) return;
             var beforeMarkers = furnaceRows();
             String furnace = MachineRecipeMaps.Furnace.internalName;
-            applyMarkers(markers(manager).stream().filter(marker -> furnace.equals(marker.mapName())).toList());
+            applyMarkers(markers(manager).stream()
+                    .filter(marker -> furnace.equals(marker.mapName()))
+                    .toList());
             furnaceOverlay = FurnaceChanges.since(beforeMarkers);
         } catch (RuntimeException failure) {
             FurnaceChanges.since(beforeMirror).restore();
@@ -332,14 +358,15 @@ public final class MachineRecipeOverlay {
         List<List<ItemStack>> slots;
         try {
             slots = itemSlots(spec.itemInputs());
-            if (spec.materialInput() != null) slots.add(0, List.of(gregtech.engine.recipe.MaterialUnitRecipes.display(spec.materialInput())));
+            if (spec.materialInput() != null)
+                slots.add(0, List.of(gregtech.engine.recipe.MaterialUnitRecipes.display(spec.materialInput())));
         } catch (IllegalArgumentException failure) {
             tally.rejected++;
             problem(id + " " + failure.getMessage());
             return;
         }
-        FluidStack[] fluidInputs;
-        FluidStack[] fluidOutputs;
+        FluidAmount[] fluidInputs;
+        FluidAmount[] fluidOutputs;
         ItemStack[] outputs;
         try {
             fluidInputs = fluids(spec.fluidInputs(), true);
@@ -351,7 +378,8 @@ public final class MachineRecipeOverlay {
             return;
         }
         var chances = new long[spec.itemOutputs().size()];
-        for (int i = 0; i < chances.length; i++) chances[i] = spec.itemOutputs().get(i).chance();
+        for (int i = 0; i < chances.length; i++)
+            chances[i] = spec.itemOutputs().get(i).chance();
         var items = new ItemStack[slots.size()];
         // A tag slot's first member is only the representative that carries the count; add() marks
         // the slot with the tag itself, so every member stays accepted instead of just this one.
@@ -359,12 +387,19 @@ public final class MachineRecipeOverlay {
         add(map, items, outputs, chances, fluidInputs, fluidOutputs, spec, tally, "datapack:" + id);
     }
 
-    private static void add(RecipeMap map, ItemStack[] items, ItemStack[] outputs, long[] chances,
-            FluidStack[] fluidInputs, FluidStack[] fluidOutputs, MachineRecipeDocument spec, Tally tally,
+    private static void add(
+            RecipeMap map,
+            ItemStack[] items,
+            ItemStack[] outputs,
+            long[] chances,
+            FluidAmount[] fluidInputs,
+            FluidAmount[] fluidOutputs,
+            MachineRecipeDocument spec,
+            Tally tally,
             String source) {
         if (gregtech.engine.addon.ExclusiveOutputMaps.enabled(map)
-                && !gregtech.engine.addon.ExclusiveOutputRules.isPair(outputs.length,
-                gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(outputs))) {
+                && !gregtech.engine.addon.ExclusiveOutputRules.isPair(
+                        outputs.length, gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(outputs))) {
             tally.rejected++;
             problem(spec.map() + " exclusive outputs need exactly 2 item outputs: "
                     + gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(outputs));
@@ -372,23 +407,33 @@ public final class MachineRecipeOverlay {
         }
         var copiedOutputs = new ItemStack[outputs.length];
         for (int i = 0; i < outputs.length; i++) copiedOutputs[i] = outputs[i].copy();
-        var copiedFluidInputs = new FluidStack[fluidInputs.length];
-        for (int i = 0; i < fluidInputs.length; i++) copiedFluidInputs[i] = fluidInputs[i].copy();
-        var copiedFluidOutputs = new FluidStack[fluidOutputs.length];
-        for (int i = 0; i < fluidOutputs.length; i++) copiedFluidOutputs[i] = fluidOutputs[i].copy();
-        var recipe = new Recipe(items, copiedOutputs, chances, copiedFluidInputs, copiedFluidOutputs,
-                spec.duration(), gregtech.content.data.FuelRecipeMaps.storedEu(map, spec.euPerTick()), spec.special())
+        var recipe = new Recipe(
+                        items,
+                        copiedOutputs,
+                        chances,
+                        fluidInputs.clone(),
+                        fluidOutputs.clone(),
+                        spec.duration(),
+                        gregtech.content.data.FuelRecipeMaps.storedEu(map, spec.euPerTick()),
+                        spec.special())
                 .withPriority(spec.priority());
         for (int i = 0; i < spec.itemInputs().size(); i++)
-            if (spec.itemInputs().get(i).tag() != null) recipe.withItemTagInput(i + (spec.materialInput() == null ? 0 : 1), ResourceLocation.parse(spec.itemInputs().get(i).tag()));
+            if (spec.itemInputs().get(i).tag() != null)
+                recipe.withItemTagInput(
+                        i + (spec.materialInput() == null ? 0 : 1),
+                        ResourceLocation.parse(spec.itemInputs().get(i).tag()));
         for (int i = 0; i < spec.fluidInputs().size(); i++)
-            if (spec.fluidInputs().get(i).tag() != null) recipe.withFluidTagInput(i, ResourceLocation.parse(spec.fluidInputs().get(i).tag()));
-        recipe.withPresenceFluidInputs(java.util.stream.IntStream.range(0, spec.fluidInputs().size())
-                .filter(i -> spec.fluidInputs().get(i).amount() == 0).toArray());
+            if (spec.fluidInputs().get(i).tag() != null)
+                recipe.withFluidTagInput(
+                        i, ResourceLocation.parse(spec.fluidInputs().get(i).tag()));
+        recipe.withPresenceFluidInputs(
+                java.util.stream.IntStream.range(0, spec.fluidInputs().size())
+                        .filter(i -> spec.fluidInputs().get(i).amount() == 0)
+                        .toArray());
         if (spec.materialInput() != null) {
             try {
-                Recipe added = gregtech.engine.recipe.MachineRecipeAdapter
-                        .addMaterial(map, recipe, 0, spec.materialInput(), source);
+                Recipe added = gregtech.engine.recipe.MachineRecipeAdapter.addMaterial(
+                        map, recipe, 0, spec.materialInput(), source);
                 if (added == null) {
                     tally.rejected++;
                     problem(spec.map() + " material rule was not registered");
@@ -402,8 +447,9 @@ public final class MachineRecipeOverlay {
             }
             return;
         }
-        if (gregtech.engine.recipe.MachineRecipeAdapter.addStatic(map, recipe, source,
-                RecipeMap.Registration.DEFAULT.withLogErrors(false)) == null) tally.rejected++;
+        if (gregtech.engine.recipe.MachineRecipeAdapter.addStatic(
+                        map, recipe, source, RecipeMap.Registration.DEFAULT.withLogErrors(false))
+                == null) tally.rejected++;
         else {
             tally.added++;
             if (spec.priority() != 0) tally.priority++;
@@ -430,8 +476,10 @@ public final class MachineRecipeOverlay {
         for (var entry : perMap.entrySet()) {
             var removals = entry.getValue();
             // Expand only the input groups queried by this map's removal rules, once per row.
-            boolean checkItems = removals.stream().anyMatch(rule -> !rule.itemInputs().isEmpty());
-            boolean checkFluids = removals.stream().anyMatch(rule -> !rule.fluidInputs().isEmpty());
+            boolean checkItems =
+                    removals.stream().anyMatch(rule -> !rule.itemInputs().isEmpty());
+            boolean checkFluids =
+                    removals.stream().anyMatch(rule -> !rule.fluidInputs().isEmpty());
             var drop = new ArrayList<Recipe>();
             for (var recipe : entry.getKey().recipeRows) {
                 var view = view(recipe, checkItems, checkFluids);
@@ -452,25 +500,35 @@ public final class MachineRecipeOverlay {
     }
 
     private static final MachineRecipeMatch.TagQuery TAG_QUERY = new MachineRecipeMatch.TagQuery() {
-        public boolean itemInTag(String item, String tag) { return MachineRecipeOverlay.itemInTag(item, tag); }
+        public boolean itemInTag(String item, String tag) {
+            return MachineRecipeOverlay.itemInTag(item, tag);
+        }
+
         public boolean fluidInTag(String fluid, String tag) {
-            return BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluid)).builtInRegistryHolder()
+            return BuiltInRegistries.FLUID
+                    .get(ResourceLocation.parse(fluid))
+                    .builtInRegistryHolder()
                     .is(TagKey.create(Registries.FLUID, ResourceLocation.parse(tag)));
         }
+
         public boolean itemTagsOverlap(String a, String b) {
             if (a.equals(b)) return true;
             var other = TagKey.create(Registries.ITEM, ResourceLocation.parse(b));
-            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, ResourceLocation.parse(a))))
+            for (var holder :
+                    BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, ResourceLocation.parse(a))))
                 if (holder.is(other)) return true;
             return false;
         }
+
         public boolean fluidTagsOverlap(String a, String b) {
             if (a.equals(b)) return true;
             var other = TagKey.create(Registries.FLUID, ResourceLocation.parse(b));
-            for (var holder : BuiltInRegistries.FLUID.getTagOrEmpty(TagKey.create(Registries.FLUID, ResourceLocation.parse(a))))
+            for (var holder :
+                    BuiltInRegistries.FLUID.getTagOrEmpty(TagKey.create(Registries.FLUID, ResourceLocation.parse(a))))
                 if (holder.is(other)) return true;
             return false;
         }
+
         public String materialItem(String material, String form) {
             try {
                 return materialItemId(material, form);
@@ -482,32 +540,39 @@ public final class MachineRecipeOverlay {
     };
 
     static boolean matchesRemoval(MachineRecipeRemovalDocument spec, Recipe recipe) {
-        var view = view(recipe, !spec.itemInputs().isEmpty(), !spec.fluidInputs().isEmpty());
+        var view =
+                view(recipe, !spec.itemInputs().isEmpty(), !spec.fluidInputs().isEmpty());
         return MachineRecipeMatch.matches(spec, view, TAG_QUERY);
     }
 
     private static <T> Input removalInput(Registry<T> registry, T representative, InputChoices<T> choices, int amount) {
-        if (choices == null) return new Input(List.of(registry.getKey(representative).toString()), null, amount);
+        if (choices == null)
+            return new Input(List.of(registry.getKey(representative).toString()), null, amount);
         var tag = choices.singleTag();
         if (tag != null) return new Input(List.of(), tag.location().toString(), amount);
-        var ids = choices.members(registry).stream().map(member -> registry.getKey(member).toString()).toList();
+        var ids = choices.members(registry).stream()
+                .map(member -> registry.getKey(member).toString())
+                .toList();
         return new Input(ids, null, amount);
     }
 
     private static MachineRecipeMatch.RecipeView view(Recipe recipe, boolean checkItems, boolean checkFluids) {
         var items = new ArrayList<Input>();
-        if (checkItems) for (int i = 0; i < recipe.itemInputs.length; i++) {
-            var stack = recipe.itemInputs[i];
-            if (stack == null || stack.isEmpty()) continue;
-            items.add(removalInput(BuiltInRegistries.ITEM, stack.getItem(), recipe.itemChoices(i), stack.getCount()));
-        }
+        if (checkItems)
+            for (int i = 0; i < recipe.itemInputs.length; i++) {
+                var stack = recipe.itemInputs[i];
+                if (stack == null || stack.isEmpty()) continue;
+                items.add(
+                        removalInput(BuiltInRegistries.ITEM, stack.getItem(), recipe.itemChoices(i), stack.getCount()));
+            }
         var fluids = new ArrayList<Input>();
-        if (checkFluids) for (int i = 0; i < recipe.fluidInputs.length; i++) {
-            var fluid = recipe.fluidInputs[i];
-            if (fluid == null || fluid.isEmpty()) continue;
-            int amount = recipe.isPresenceFluidInput(i) ? 0 : fluid.getAmount();
-            fluids.add(removalInput(BuiltInRegistries.FLUID, fluid.getFluid(), recipe.fluidChoices(i), amount));
-        }
+        if (checkFluids)
+            for (int i = 0; i < recipe.fluidInputs.length; i++) {
+                var fluid = recipe.fluidInputs[i];
+                if (fluid == null || fluid.isEmpty()) continue;
+                int amount = recipe.isPresenceFluidInput(i) ? 0 : fluid.amountInt();
+                fluids.add(removalInput(BuiltInRegistries.FLUID, fluid.fluid(), recipe.fluidChoices(i), amount));
+            }
         var outputs = new ArrayList<ItemStack>();
         var chances = new ArrayList<Integer>();
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
@@ -516,20 +581,54 @@ public final class MachineRecipeOverlay {
             outputs.add(stack);
             chances.add(recipe.getOutputChance(i));
         }
-        var fluidOutputs = new ArrayList<FluidStack>();
+        var fluidOutputs = new ArrayList<FluidAmount>();
         for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) fluidOutputs.add(fluid);
         return new MachineRecipeMatch.RecipeView() {
-            public int inputItems() { return items.size(); }
-            public Input inputItem(int index) { return items.get(index); }
-            public int inputFluids() { return fluids.size(); }
-            public Input inputFluid(int index) { return fluids.get(index); }
-            public int outputItems() { return outputs.size(); }
-            public String outputItem(int index) { return BuiltInRegistries.ITEM.getKey(outputs.get(index).getItem()).toString(); }
-            public int outputItemCount(int index) { return outputs.get(index).getCount(); }
-            public int outputItemChance(int index) { return chances.get(index); }
-            public int outputFluids() { return fluidOutputs.size(); }
-            public String outputFluid(int index) { return fluidKey(fluidOutputs.get(index)); }
-            public long outputFluidAmount(int index) { return fluidOutputs.get(index).getAmount(); }
+            public int inputItems() {
+                return items.size();
+            }
+
+            public Input inputItem(int index) {
+                return items.get(index);
+            }
+
+            public int inputFluids() {
+                return fluids.size();
+            }
+
+            public Input inputFluid(int index) {
+                return fluids.get(index);
+            }
+
+            public int outputItems() {
+                return outputs.size();
+            }
+
+            public String outputItem(int index) {
+                return BuiltInRegistries.ITEM
+                        .getKey(outputs.get(index).getItem())
+                        .toString();
+            }
+
+            public int outputItemCount(int index) {
+                return outputs.get(index).getCount();
+            }
+
+            public int outputItemChance(int index) {
+                return chances.get(index);
+            }
+
+            public int outputFluids() {
+                return fluidOutputs.size();
+            }
+
+            public String outputFluid(int index) {
+                return fluidKey(fluidOutputs.get(index));
+            }
+
+            public long outputFluidAmount(int index) {
+                return fluidOutputs.get(index).amount();
+            }
         };
     }
 
@@ -552,7 +651,8 @@ public final class MachineRecipeOverlay {
             for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tagId)))
                 choices.add(new ItemStack(holder.value(), input.count()));
             if (choices.isEmpty()) throw new IllegalArgumentException("empty tag " + input.tag());
-            choices.sort(Comparator.comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
+            choices.sort(Comparator.comparing(
+                    stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
             slots.add(choices);
         }
         return slots;
@@ -585,7 +685,8 @@ public final class MachineRecipeOverlay {
         for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, tagId)))
             choices.add(holder.value());
         if (choices.isEmpty()) throw new IllegalArgumentException("empty tag " + tag);
-        choices.sort(Comparator.comparing(value -> BuiltInRegistries.ITEM.getKey(value).toString()));
+        choices.sort(Comparator.comparing(
+                value -> BuiltInRegistries.ITEM.getKey(value).toString()));
         return choices.get(0);
     }
 
@@ -608,28 +709,47 @@ public final class MachineRecipeOverlay {
     }
 
     private static String materialItemId(String materialId, String formName) {
-        return BuiltInRegistries.ITEM.getKey(materialStack(materialId, formName, 1).getItem()).toString();
+        return BuiltInRegistries.ITEM
+                .getKey(materialStack(materialId, formName, 1).getItem())
+                .toString();
     }
 
-    private static FluidStack[] fluids(List<FluidComponent> components, boolean input) {
-        var stacks = new FluidStack[components.size()];
+    private static FluidAmount[] fluids(List<FluidComponent> components, boolean input) {
+        var stacks = new FluidAmount[components.size()];
         for (int i = 0; i < components.size(); i++) {
             if (components.get(i).tag() != null) {
-                var tag = TagKey.create(Registries.FLUID, ResourceLocation.parse(components.get(i).tag()));
+                var tag = TagKey.create(
+                        Registries.FLUID,
+                        ResourceLocation.parse(components.get(i).tag()));
                 Fluid representative = null;
                 for (var holder : BuiltInRegistries.FLUID.getTagOrEmpty(tag)) {
                     if (holder.value() == Fluids.EMPTY) continue;
-                    if (representative == null || BuiltInRegistries.FLUID.getKey(holder.value()).toString()
-                            .compareTo(BuiltInRegistries.FLUID.getKey(representative).toString()) < 0) representative = holder.value();
+                    if (representative == null
+                            || BuiltInRegistries.FLUID
+                                            .getKey(holder.value())
+                                            .toString()
+                                            .compareTo(BuiltInRegistries.FLUID
+                                                    .getKey(representative)
+                                                    .toString())
+                                    < 0) representative = holder.value();
                 }
-                if (representative == null) throw new IllegalArgumentException("empty fluid tag " + components.get(i).tag());
-                stacks[i] = new FluidStack(representative, (int) Math.max(1, components.get(i).amount()));
+                if (representative == null)
+                    throw new IllegalArgumentException(
+                            "empty fluid tag " + components.get(i).tag());
+                stacks[i] = FluidAmount.of(
+                        representative, Math.max(1L, components.get(i).amount()));
                 continue;
             }
             var parsed = ResourceLocation.tryParse(components.get(i).fluid());
             Fluid fluid = parsed == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(parsed);
-            if (fluid == null || fluid == Fluids.EMPTY) throw new IllegalArgumentException("unknown fluid " + components.get(i).fluid());
-            stacks[i] = new FluidStack(fluid, (int) (input ? Math.max(1, components.get(i).amount()) : components.get(i).amount()));
+            if (fluid == null || fluid == Fluids.EMPTY)
+                throw new IllegalArgumentException(
+                        "unknown fluid " + components.get(i).fluid());
+            stacks[i] = FluidAmount.of(
+                    fluid,
+                    input
+                            ? Math.max(1L, components.get(i).amount())
+                            : components.get(i).amount());
         }
         return stacks;
     }
@@ -641,8 +761,8 @@ public final class MachineRecipeOverlay {
         return item == null || item == Items.AIR ? null : item;
     }
 
-    private static String fluidKey(FluidStack fluid) {
-        return Mc.fluidId(fluid.getFluid()).toString();
+    private static String fluidKey(FluidAmount fluid) {
+        return Mc.fluidId(fluid.fluid()).toString();
     }
 
     private static void problem(String message) {

@@ -179,8 +179,8 @@ public final class GTFoodRecipes {
     }
 
     private static void wine(List<ChemRecipe> rows, long ticks, String juice, String wine) {
-        var stack = gregtech.content.registry.GTFluids.stack(juice, 1);
-        if (stack == null || stack.isEmpty()) return;
+        var stack = gregtech.content.registry.GTFluids.amount(juice, 1);
+        if (stack.isEmpty()) return;
         row(SOURCE + "640/" + juice, "Fermenter", 16, ticks)
                 .kept(selector(0))
                 .fluid(nativeFluid(juice, 50))

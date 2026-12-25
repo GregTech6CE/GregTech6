@@ -1797,7 +1797,7 @@ public final class FluidToolAccessTests {
                 new ItemStack[] {new ItemStack(net.minecraft.world.item.Items.BUCKET)},
                 new ItemStack[] {new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET)},
                 null,
-                new FluidStack[] {new FluidStack(Fluids.WATER, 1000)},
+                new gregtech.engine.fluid.FluidAmount[] {gregtech.engine.fluid.FluidAmount.of(Fluids.WATER, 1000)},
                 null,
                 20,
                 16,

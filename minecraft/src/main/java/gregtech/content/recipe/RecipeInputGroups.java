@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
@@ -11,38 +12,49 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Recipe-local slot alternatives. Referencing a tag here never publishes or changes it. */
 public final class RecipeInputGroups {
     private RecipeInputGroups() {}
 
     public record Items(InputChoices<Item> choices, ItemStack representative) {
-        public ItemStack stack(int count) { return representative.copyWithCount(count); }
-        public Recipe apply(Recipe recipe, int slot) { return recipe.withItemChoices(slot, choices); }
+        public ItemStack stack(int count) {
+            return representative.copyWithCount(count);
+        }
+
+        public Recipe apply(Recipe recipe, int slot) {
+            return recipe.withItemChoices(slot, choices);
+        }
+
         public ResourceLocation tag() {
             var tag = choices.singleTag();
             return tag == null ? null : tag.location();
         }
     }
 
-    public record Fluids(InputChoices<Fluid> choices, FluidStack representative) {
-        public FluidStack stack(int amount) { var copy = representative.copy(); copy.setAmount(amount); return copy; }
-        public Recipe apply(Recipe recipe, int slot) { return recipe.withFluidChoices(slot, choices); }
+    public record Fluids(InputChoices<Fluid> choices, FluidAmount representative) {
+        public FluidAmount stack(int amount) {
+            return representative.withAmount(amount);
+        }
+
+        public Recipe apply(Recipe recipe, int slot) {
+            return recipe.withFluidChoices(slot, choices);
+        }
+
         public ResourceLocation tag() {
             var tag = choices.singleTag();
             return tag == null ? null : tag.location();
         }
     }
 
-    public static Items privateItems(Collection<ItemStack> choices) { return collectItems(choices, true); }
+    public static Items privateItems(Collection<ItemStack> choices) {
+        return collectItems(choices, true);
+    }
 
     /** Exact identities for recipes where material equivalence would change the product. */
-    public static Items privateExactItems(Collection<ItemStack> choices) { return collectItems(choices, false); }
+    public static Items privateExactItems(Collection<ItemStack> choices) {
+        return collectItems(choices, false);
+    }
 
     private static Items collectItems(Collection<ItemStack> choices, boolean equivalents) {
         var items = new LinkedHashSet<Item>();
@@ -57,7 +69,8 @@ public final class RecipeInputGroups {
             items.add(MaterialUnification.canonical(stack).getItem());
             var form = equivalents ? MaterialEquivalence.form(stack) : null;
             if (form == null) continue;
-            tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce",
+            tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath(
+                    "gt6ce",
                     form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()))));
             MaterialEquivalence.addTagKeys(form, tags);
         }
@@ -66,24 +79,30 @@ public final class RecipeInputGroups {
 
     public static Fluids privateFluids(String... fields) {
         var fluids = new LinkedHashSet<Fluid>();
-        FluidStack representative = FluidStack.EMPTY;
+        FluidAmount representative = FluidAmount.EMPTY;
         for (String field : fields) {
-            var stack = gregtech.content.registry.GTFluids.stack(field, 1);
+            var stack = gregtech.content.registry.GTFluids.amount(field, 1);
             if (stack == null || stack.isEmpty()) throw new IllegalStateException("Missing input fluid " + field);
             if (representative.isEmpty()) representative = stack;
-            fluids.add(stack.getFluid());
+            fluids.add(stack.fluid());
         }
         return new Fluids(new InputChoices<>(fluids, Set.of()), representative);
     }
 
     /** Water, mineral water and distilled water: any of them serves a recipe that consumes water. */
-    public static Fluids waters() { return RecipeInputTags.fluids("any_water"); }
+    public static Fluids waters() {
+        return RecipeInputTags.fluids("any_water");
+    }
 
     /** Water and mineral water only, for rows that exclude distilled water. */
-    public static Fluids undistilledWaters() { return RecipeInputTags.fluids("undistilled_water"); }
+    public static Fluids undistilledWaters() {
+        return RecipeInputTags.fluids("undistilled_water");
+    }
 
     /** Argon or Helium inert shielding gas for reactive and high-alloy arc welding. */
-    public static Fluids inertShieldingGases() { return RecipeInputTags.fluids(ArcWeldingRules.INERT_GAS_TAG_PATH); }
+    public static Fluids inertShieldingGases() {
+        return RecipeInputTags.fluids(ArcWeldingRules.INERT_GAS_TAG_PATH);
+    }
 
     /** Named fluid groups that source tables may reference without depending on this class. */
     public static Fluids fluidGroup(String path) {
@@ -96,15 +115,18 @@ public final class RecipeInputGroups {
     }
 
     public record Coolant(String field, int multiplier, Fluids group) {
-        public Recipe apply(Recipe recipe) { return group.apply(recipe, 0); }
+        public Recipe apply(Recipe recipe) {
+            return group.apply(recipe, 0);
+        }
     }
 
     private static List<Coolant> coolants;
     /** Every water cools at the same rate; food is never cut with industrial lubricant. */
     public static synchronized List<Coolant> coolants(boolean food) {
-        if (coolants == null) coolants = List.of(
-                new Coolant("Water", 4, waters()),
-                new Coolant("Lubricant", 1, RecipeInputTags.fluids("lubricants")));
+        if (coolants == null)
+            coolants = List.of(
+                    new Coolant("Water", 4, waters()),
+                    new Coolant("Lubricant", 1, RecipeInputTags.fluids("lubricants")));
         return food ? coolants.subList(0, 1) : coolants;
     }
 }
