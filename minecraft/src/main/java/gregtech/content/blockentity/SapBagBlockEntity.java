@@ -1,8 +1,11 @@
 package gregtech.content.blockentity;
 
-import gregtech.engine.fluid.FluidTankGT;
 import gregtech.content.block.wood.TreeHoleBlock;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
@@ -12,13 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * the stored item first and then fills whatever container the player holds. Breaking the bag loses
  * the tank contents, exactly like GT6's {@code GarbageGT.trash(mTank)}.
  */
-public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
+public class SapBagBlockEntity extends GTBlockEntity implements GTFluidHandler {
 
     /** GT6 {@code new FluidTankGT(8000)} — 32 taps of 250 mB. */
     public static final long CAPACITY = gregtech.content.tool.UtilityToolRules.SAP_CAPACITY;
@@ -59,7 +55,8 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
 
     private void contentsChanged() {
         setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && !level.isClientSide)
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     /** GT6's {@code mFull} condition; the current block model does not consume this value. */
@@ -67,8 +64,8 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
         return tank.getAmount() > 0 || !stored.isEmpty();
     }
 
-    public static <T extends SapBagBlockEntity> void serverTick(net.minecraft.world.level.Level level,
-            BlockPos pos, BlockState state, T be) {
+    public static <T extends SapBagBlockEntity> void serverTick(
+            net.minecraft.world.level.Level level, BlockPos pos, BlockState state, T be) {
         be.collect();
     }
 
@@ -83,7 +80,8 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
         if (!level.hasChunkAt(neighbour)) return;
         if (!(level.getBlockState(neighbour).getBlock() instanceof TreeHoleBlock hole)) return;
         BlockState holeState = level.getBlockState(neighbour);
-        if (!holeState.getValue(TreeHoleBlock.RESIN) || holeState.getValue(TreeHoleBlock.FACING) != facing.getOpposite()) return;
+        if (!holeState.getValue(TreeHoleBlock.RESIN)
+                || holeState.getValue(TreeHoleBlock.FACING) != facing.getOpposite()) return;
         // GT6 extractResin(): empty the hole, then take its yield.
         level.setBlock(neighbour, holeState.setValue(TreeHoleBlock.RESIN, false), 3);
         if (hole.yieldsItem()) {
@@ -98,7 +96,7 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
                 }
             }
         } else {
-            tank.fill(hole.resinFluid(), FluidAction.EXECUTE);
+            tank.fill(FluidCompat.fromNative(hole.resinFluid()), FluidAction.EXECUTE);
             setChanged();
         }
     }
@@ -128,7 +126,8 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    // ── Port IFluidHandler extension (original public tank lookup does not expose the bag tank) ──────────────────────
+    // ── Port GTFluidHandler extension (original public tank lookup does not expose the bag tank)
+    // ──────────────────────
 
     @Override
     public int getTanks() {
@@ -136,7 +135,7 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
     }
 
     @Override
-    public @NotNull FluidStack getFluidInTank(int tank) {
+    public @NotNull FluidAmount getFluidInTank(int tank) {
         return this.tank.getFluid();
     }
 
@@ -146,27 +145,27 @@ public class SapBagBlockEntity extends GTBlockEntity implements IFluidHandler {
     }
 
     @Override
-    public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
+    public boolean isFluidValid(int tank, @NotNull FluidAmount stack) {
         return this.tank.isFluidValid(tank, stack);
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
+    public int fill(FluidAmount resource, FluidAction action) {
         return tank.fill(resource, action);
     }
 
     @Override
-    public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
+    public @NotNull FluidAmount drain(FluidAmount resource, FluidAction action) {
         return tank.drain(resource, action);
     }
 
     @Override
-    public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
+    public @NotNull FluidAmount drain(int maxDrain, FluidAction action) {
         return tank.drain(maxDrain, action);
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return this;
     }
 }

@@ -262,12 +262,10 @@ public final class CraftingItemCompositions {
                 if (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i) || recipe.fluidChoices(i) != null)
                     continue;
                 var fluid = recipe.fluidInputs[i];
-                var nativeFluid = gregtech.engine.fluid.FluidCompat.toNative(fluid);
-                var material = MoltenFluidHandler.material(nativeFluid);
+                var material = MoltenFluidHandler.material(fluid);
                 if (material != null && !material.has(MaterialProperty.LIQUID))
                     incorporated.add(MaterialComponent.of(
-                            material,
-                            MoltenFluidHandler.ratio(material, nativeFluid).toUnits(fluid.amountInt())));
+                            material, MoltenFluidHandler.ratio(material, fluid).toUnits(fluid.amountInt())));
             }
         }
         String source = recipe.source.isBlank()

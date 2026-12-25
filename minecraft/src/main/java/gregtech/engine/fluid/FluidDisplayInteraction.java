@@ -6,21 +6,14 @@ import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsCoverType;
+import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import gregtech.engine.capability.BlockCapabilities;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Original ItemFluidDisplay first-use: inexhaustible fluid source, server consumption even on no-op. */
 public final class FluidDisplayInteraction {
@@ -38,15 +31,14 @@ public final class FluidDisplayInteraction {
         var player = context.getPlayer();
         var pos = context.getClickedPos();
         if (player == null) return InteractionResult.PASS;
-        if (!level.hasChunkAt(pos) || !level.mayInteract(player, pos)
-                || !player.mayUseItemAt(pos, context.getClickedFace(), stack))
-            return InteractionResult.CONSUME;
+        if (!level.hasChunkAt(pos)
+                || !level.mayInteract(player, pos)
+                || !player.mayUseItemAt(pos, context.getClickedFace(), stack)) return InteractionResult.CONSUME;
         if (passesToFilterCover(level, pos, context.getClickedFace())) return InteractionResult.PASS;
         var fluid = FluidDisplayBinding.resolve(stack, level.registryAccess());
         if (fluid.isEmpty()) return InteractionResult.CONSUME;
         // Preserve the actual native identity and NBT/components, not merely the carrier's field.
-        var offered = fluid.copy();
-        offered.setAmount(Integer.MAX_VALUE);
+        var offered = FluidCompat.fromNative(fluid).withAmount(Integer.MAX_VALUE);
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof FluidAttachmentBlock attachment) {
             // The attachment access wrapper decides whether this shape fills or only drains.
@@ -57,7 +49,7 @@ public final class FluidDisplayInteraction {
             return InteractionResult.CONSUME;
         }
         for (var side : Direction.values()) {
-            IFluidHandler handler = BlockCapabilities.fluidHandler(level, pos, side);
+            GTFluidHandler handler = BlockCapabilities.fluidHandler(level, pos, side);
             // Native capability lookup retains sided cover/shutter/filter policy.
             if (handler != null && fillHandler(level.getBlockEntity(pos), handler, offered))
                 return InteractionResult.CONSUME;
@@ -66,18 +58,17 @@ public final class FluidDisplayInteraction {
     }
 
     /** A bounded series of native transfers fills large tanks without hanging on void sinks. */
-    private static boolean fillHandler(BlockEntity target, IFluidHandler handler, FluidStack offered) {
+    private static boolean fillHandler(BlockEntity target, GTFluidHandler handler, FluidAmount offered) {
         long capacity = FluidStorageInspection.read(target, handler).capacity();
         long remaining = Math.max(Integer.MAX_VALUE, capacity);
         boolean filled = false;
         for (int batch = 0; batch < 64 && remaining > 0; batch++) {
-            var portion = offered.copy();
-            portion.setAmount((int) Math.min(Integer.MAX_VALUE, remaining));
-            int accepted = handler.fill(portion, IFluidHandler.FluidAction.EXECUTE);
+            var portion = offered.withAmount(Math.min(Integer.MAX_VALUE, remaining));
+            int accepted = handler.fill(portion, GTFluidHandler.FluidAction.EXECUTE);
             if (accepted <= 0) break;
-            remaining -= Math.min(accepted, portion.getAmount());
+            remaining -= Math.min(accepted, portion.amount());
             filled = true;
-            if (accepted < portion.getAmount()) break;
+            if (accepted < portion.amount()) break;
         }
         return filled;
     }

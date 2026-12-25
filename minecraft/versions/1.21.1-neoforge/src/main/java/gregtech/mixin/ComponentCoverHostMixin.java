@@ -4,6 +4,8 @@ import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.FallbackCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
+import gregtech.engine.fluid.FluidAdapters;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.Direction;
@@ -12,7 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -53,22 +54,23 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
     }
 
     @Override
-    public IFluidHandler componentFluids(Direction side) {
+    public GTFluidHandler componentFluids(Direction side) {
         var owner = (BlockEntity) (Object) this;
         if (!ComponentCoverFallback.uses(owner)) {
-            if (owner instanceof IFluidHandler handler) return handler;
+            if (owner instanceof GTFluidHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return owner.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, owner.getBlockPos(), null);
+            return FluidAdapters.fromNative(
+                    owner.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, owner.getBlockPos(), null));
         }
         return owner.getLevel() == null
                 ? null
-                : owner.getLevel()
+                : FluidAdapters.fromNative(owner.getLevel()
                         .getCapability(
                                 Capabilities.FluidHandler.BLOCK,
                                 owner.getBlockPos(),
                                 owner.getBlockState(),
                                 owner,
-                                side);
+                                side));
     }
 
     @Override

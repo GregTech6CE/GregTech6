@@ -48,9 +48,9 @@ public final class TankTooltips {
         } else {
             tooltip.add(Component.literal(formatLargeNumber(tank.getAmount()) + " "
                             + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                    .append(fluid.getDisplayName())
+                    .append(fluid.displayName())
                     .append(Component.literal(
-                            " (" + (gregtech.engine.fluid.FluidHazards.isGas(fluid.getFluid()) ? "Gaseous" : "Liquid")
+                            " (" + (gregtech.engine.fluid.FluidHazards.isGas(fluid.fluid()) ? "Gaseous" : "Liquid")
                                     + "); Max: " + formatLargeNumber(tank.capacity()) + " "
                                     + gregtech.engine.fluid.FluidUnits.unit() + ")"))
                     .withStyle(ChatFormatting.AQUA));
@@ -267,7 +267,7 @@ public final class TankTooltips {
                                     "tooltip.gt6ce.ui.liters_of",
                                     formatLargeNumber(tank.getFluidTank().getAmount()))
                             .withStyle(ChatFormatting.WHITE))
-                    .append(fluid.getDisplayName())
+                    .append(fluid.displayName())
                     .append(gregtech.engine.fluid.FluidUnits.text(
                                     "tooltip.gt6ce.ui.max_fluid", formatLargeNumber(spec.capacity()))
                             .withStyle(ChatFormatting.AQUA)));

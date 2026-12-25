@@ -16,69 +16,117 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
  */
-
 package gregtech.content.blockentity.machine;
 
-import gregtech.content.multiblock.*;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
+import gregtech.content.multiblock.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
 
 /** Original GT6 17000: fire bricks, ignition, TU recipes and 16 parallel operations. */
-public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity implements ManualToolBehaviorAccess.Ignitable {
+public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
+        implements ManualToolBehaviorAccess.Ignitable {
     private int ignitionTicks;
-    public boolean ignitionReady() { return ignitionTicks > 0; }
+
+    public boolean ignitionReady() {
+        return ignitionTicks > 0;
+    }
+
     private gregtech.engine.multiblock.StructureOutput fluidOutputTarget;
-    public CokeOvenControllerBlockEntity(BlockPos pos,BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.COKE_OVEN.get(),pos,state);
+
+    public CokeOvenControllerBlockEntity(BlockPos pos, BlockState state) {
+        super(gregtech.content.registry.GTBlockEntities.COKE_OVEN.get(), pos, state);
         setSpec(gregtech.content.block.machine.CokeOvenControllerBlock.makeSpec());
     }
-    @Override public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
-        super.setSpec(spec);getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
+
+    @Override
+    public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
+        super.setSpec(spec);
+        getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
     }
-    @Override protected void beforeMachineTick() {ignitionTicks=OriginalCokeOvenRules.tickIgnition(ignitionTicks);}
-    @Override protected boolean recipeStartAllowed() {return ignitionTicks>0;}
-    @Override protected void onProcessFinished() {ignitionTicks=OriginalCokeOvenRules.IGNITION_TICKS;}
-    @Override public long onIgnite(Level level,BlockPos pos,Direction side,Player player,ItemStack igniter,
-            boolean sneaking,float hitX,float hitY,float hitZ) {
-        if (!level.isClientSide) {ignitionTicks=OriginalCokeOvenRules.IGNITION_TICKS;setChanged();}
+
+    @Override
+    protected void beforeMachineTick() {
+        ignitionTicks = OriginalCokeOvenRules.tickIgnition(ignitionTicks);
+    }
+
+    @Override
+    protected boolean recipeStartAllowed() {
+        return ignitionTicks > 0;
+    }
+
+    @Override
+    protected void onProcessFinished() {
+        ignitionTicks = OriginalCokeOvenRules.IGNITION_TICKS;
+    }
+
+    @Override
+    public long onIgnite(
+            Level level,
+            BlockPos pos,
+            Direction side,
+            Player player,
+            ItemStack igniter,
+            boolean sneaking,
+            float hitX,
+            float hitY,
+            float hitZ) {
+        if (!level.isClientSide) {
+            ignitionTicks = OriginalCokeOvenRules.IGNITION_TICKS;
+            setChanged();
+        }
         return 10000;
     }
-    @Override protected void autoOutputFluids(Level level,BlockPos pos,int side) {
-        var tank=getTanksOutput()[0];if (tank.isEmpty())return;
-        if (fluidOutputTarget!=null && gregtech.engine.multiblock.StructureOutputs.fluid(
-                this,fluidOutputTarget,getTanksInput().length,tank,Integer.MAX_VALUE)>0)return;
-        fluidOutputTarget=null;
-        for (var target:OriginalMultiblockOutputRules.COKE_FLUIDS) {
-            if (gregtech.engine.multiblock.StructureOutputs.fluid(this,target,getTanksInput().length,tank,Integer.MAX_VALUE)>0) {
-                fluidOutputTarget=target;return;
+
+    @Override
+    protected void autoOutputFluids(Level level, BlockPos pos, int side) {
+        var tank = getTanksOutput()[0];
+        if (tank.isEmpty()) return;
+        if (fluidOutputTarget != null
+                && gregtech.engine.multiblock.StructureOutputs.fluid(
+                                this, fluidOutputTarget, getTanksInput().length, tank, Integer.MAX_VALUE)
+                        > 0) return;
+        fluidOutputTarget = null;
+        for (var target : OriginalMultiblockOutputRules.COKE_FLUIDS) {
+            if (gregtech.engine.multiblock.StructureOutputs.fluid(
+                            this, target, getTanksInput().length, tank, Integer.MAX_VALUE)
+                    > 0) {
+                fluidOutputTarget = target;
+                return;
             }
         }
     }
-    @Override protected void autoOutputItems(Level level,BlockPos pos,int side) {} // GT6 has no automatic item outlet.
-    @Override protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);tag.putInt("gt.coke_ignition",ignitionTicks);
+
+    @Override
+    protected void autoOutputItems(Level level, BlockPos pos, int side) {} // GT6 has no automatic item outlet.
+
+    @Override
+    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.saveData(tag, lookup);
+        tag.putInt("gt.coke_ignition", ignitionTicks);
     }
-    @Override protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+
+    @Override
+    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         // Upgrade the old two-slot implementation without creating outputs or converting its HU buffer.
         if (!tag.contains("gt.inventory") && tag.contains("gt.items")) {
-            tag=tag.copy();var inventory=tag.getCompound("gt.items").copy();inventory.putInt("Size",10);
-            tag.put("gt.inventory",inventory);
-            if (tag.contains("gt.output"))tag.put("gt.tanks_output0",tag.getCompound("gt.output").copy());
-            tag.remove("gt.heat");tag.remove("gt.progress");
+            tag = tag.copy();
+            var inventory = tag.getCompound("gt.items").copy();
+            inventory.putInt("Size", 10);
+            tag.put("gt.inventory", inventory);
+            if (tag.contains("gt.output"))
+                tag.put("gt.tanks_output0", tag.getCompound("gt.output").copy());
+            tag.remove("gt.heat");
+            tag.remove("gt.progress");
         }
-        super.loadData(tag, lookup);getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
-        ignitionTicks=Math.max(0,Math.min(OriginalCokeOvenRules.IGNITION_TICKS,tag.getInt("gt.coke_ignition")));fluidOutputTarget=null;
+        super.loadData(tag, lookup);
+        getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
+        ignitionTicks = Math.max(0, Math.min(OriginalCokeOvenRules.IGNITION_TICKS, tag.getInt("gt.coke_ignition")));
+        fluidOutputTarget = null;
     }
 }

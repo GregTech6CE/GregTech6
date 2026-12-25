@@ -1,31 +1,35 @@
 package gregtech.content.blockentity.machine;
 
+import static gregtech.content.data.FuelRecipeMaps.*;
+
 import gregtech.api.energy.EnergyType;
-import gregtech.engine.energy.EnergyTransfer;
 import gregtech.api.machine.*;
-import gregtech.engine.machine.*;
+import gregtech.content.block.machine.BurningBoxBlock;
+import gregtech.content.data.GregTechTags;
+import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.ItemHandlerCompat;
-import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.recipe.RecipeInputs;
+import gregtech.engine.machine.*;
 import gregtech.engine.recipe.FluidFuelChargeMath;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeInputs;
+import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.content.block.machine.BurningBoxBlock;
-import gregtech.content.blockentity.machine.GTFacingMachineBlockEntity;
-import gregtech.content.data.GregTechTags;
-import gregtech.engine.stack.StackCompat;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -34,20 +38,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.content.data.FuelRecipeMaps.*;
 
 /**
  * Generic GT6 Burning Box (generator) for liquid, gas, and fluidized-bed fuel types.
@@ -57,7 +47,9 @@ import static gregtech.content.data.FuelRecipeMaps.*;
  * Fluidized Bed — slot fuel (dust) + fluid calcite, FM.FluidBed RecipeMap, ash output.
  * All emit HU upward. Dense versions multiply output rate by 4x.</p>
  */
-public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,gregtech.engine.tool.PoweredToolTarget {
+public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity
+        implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,
+                gregtech.engine.tool.PoweredToolTarget {
 
     protected final BurningBoxFuelType fuelType;
     protected final MachineSpec spec;
@@ -67,19 +59,54 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     protected int cooldown;
     protected GTItemStackHandler inventory;
     protected FluidTankGT fuelTank;
-    @Nullable protected ItemStack pendingAsh;
-    public long remainingFuelEnergy() { return energy; }
-    public FluidTankGT fuelTankForInspection() { return fuelTank; }
-    public ItemStack fuelForInspection() { return inventory.getSlots() > 0 ? inventory.getStackInSlot(0).copy() : ItemStack.EMPTY; }
-    public ItemStack ashForInspection() { return inventory.getSlots() > 1 ? inventory.getStackInSlot(1).copy() : ItemStack.EMPTY; }
-    public ItemStack pendingAshForInspection() { return pendingAsh == null ? ItemStack.EMPTY : pendingAsh.copy(); }
+
+    @Nullable
+    protected ItemStack pendingAsh;
+
+    public long remainingFuelEnergy() {
+        return energy;
+    }
+
+    public FluidTankGT fuelTankForInspection() {
+        return fuelTank;
+    }
+
+    public ItemStack fuelForInspection() {
+        return inventory.getSlots() > 0 ? inventory.getStackInSlot(0).copy() : ItemStack.EMPTY;
+    }
+
+    public ItemStack ashForInspection() {
+        return inventory.getSlots() > 1 ? inventory.getStackInSlot(1).copy() : ItemStack.EMPTY;
+    }
+
+    public ItemStack pendingAshForInspection() {
+        return pendingAsh == null ? ItemStack.EMPTY : pendingAsh.copy();
+    }
+
     private final GTItemHandler automation = new GTItemHandler() {
-        public int getSlots() { return inventory == null ? 0 : inventory.getSlots(); }
-        public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
-        public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
-        public boolean isItemValid(int slot, ItemStack stack) { return slot == 0 && recipeMap != null && recipeMap.containsInput(stack); }
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return isItemValid(slot, stack) ? inventory.insertItem(slot, stack, simulate) : stack; }
-        public ItemStack extractItem(int slot, int count, boolean simulate) { return slot == 1 ? inventory.extractItem(slot, count, simulate) : ItemStack.EMPTY; }
+        public int getSlots() {
+            return inventory == null ? 0 : inventory.getSlots();
+        }
+
+        public ItemStack getStackInSlot(int slot) {
+            return inventory.getStackInSlot(slot);
+        }
+
+        public int getSlotLimit(int slot) {
+            return inventory.getSlotLimit(slot);
+        }
+
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot == 0 && recipeMap != null && recipeMap.containsInput(stack);
+        }
+
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return isItemValid(slot, stack) ? inventory.insertItem(slot, stack, simulate) : stack;
+        }
+
+        public ItemStack extractItem(int slot, int count, boolean simulate) {
+            return slot == 1 ? inventory.extractItem(slot, count, simulate) : ItemStack.EMPTY;
+        }
     };
 
     public BurningBoxBlockEntity(BlockPos pos, BlockState state) {
@@ -107,7 +134,10 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         switch (fuelType) {
             case FLUIDIZED_BED -> {
                 inventory = new GTItemStackHandler(2) {
-                    @Override protected void onContentsChanged(int slot) { setChanged(); }
+                    @Override
+                    protected void onContentsChanged(int slot) {
+                        setChanged();
+                    }
                 };
                 inventory.setStackInSlot(0, ItemStack.EMPTY); // fuel dust
                 inventory.setStackInSlot(1, ItemStack.EMPTY); // ash
@@ -115,9 +145,13 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             case LIQUID, GAS -> inventory = new GTItemStackHandler(0);
             case SOLID -> inventory = new GTItemStackHandler(0);
         }
-        if (fuelType == BurningBoxFuelType.LIQUID || fuelType == BurningBoxFuelType.GAS || fuelType == BurningBoxFuelType.FLUIDIZED_BED) {
-            fuelTank = new FluidTankGT(fuelType == BurningBoxFuelType.FLUIDIZED_BED
-                    ? Math.max(spec.outputRate(), recipeMap.maxFluidInputSize) : spec.outputRate() * 10);
+        if (fuelType == BurningBoxFuelType.LIQUID
+                || fuelType == BurningBoxFuelType.GAS
+                || fuelType == BurningBoxFuelType.FLUIDIZED_BED) {
+            fuelTank = new FluidTankGT(
+                    fuelType == BurningBoxFuelType.FLUIDIZED_BED
+                            ? Math.max(spec.outputRate(), recipeMap.maxFluidInputSize)
+                            : spec.outputRate() * 10);
         }
     }
 
@@ -178,18 +212,18 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
     private boolean tryConsumeFluidFuel() {
         if (fuelTank == null || fuelTank.isEmpty()) return false;
-        FluidStack tankFluid = fuelTank.getFluid();
+        FluidAmount tankFluid = fuelTank.getFluid();
         if (tankFluid.isEmpty()) return false;
-        List<FluidAmount> fluids = List.of(FluidCompat.fromNative(tankFluid));
+        List<FluidAmount> fluids = List.of(tankFluid);
         Recipe recipe = recipeMap.findRecipe(Collections.emptyList(), fluids, false, 0, 0);
         if (recipe == null) return false;
         long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
         if (heat <= 0 || energy > Long.MAX_VALUE - heat) return false;
         var remaining = RecipeInputs.consume(recipe, Collections.emptyList(), fluids, 1);
         // A kept-only or malformed extension row must not generate free heat or loop forever.
-        if (remaining == null || remaining.fluids().get(0).amountInt() >= tankFluid.getAmount()) return false;
+        if (remaining == null || remaining.fluids().get(0).amount() >= tankFluid.amount()) return false;
         // The recipe sees an int-sized view; debit the real long tank without replacing it.
-        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).amountInt())) return false;
+        if (!fuelTank.drainAll(tankFluid.amount() - remaining.fluids().get(0).amount())) return false;
         energy += heat;
         return true;
     }
@@ -199,25 +233,25 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         if (pendingAsh != null && !pendingAsh.isEmpty()) return false;
         ItemStack fuel = inventory.getStackInSlot(0);
         if (fuel.isEmpty() || fuelTank == null || fuelTank.isEmpty()) return false;
-        FluidStack tankFluid = fuelTank.getFluid();
+        FluidAmount tankFluid = fuelTank.getFluid();
         if (tankFluid.isEmpty()) return false;
         List<ItemStack> items = List.of(fuel);
-        List<FluidAmount> fluids = List.of(FluidCompat.fromNative(tankFluid));
+        List<FluidAmount> fluids = List.of(tankFluid);
         Recipe recipe = recipeMap.findRecipe(items, fluids, false, 1, 1);
         if (recipe == null) return false;
         if (recipe.itemOutputs.length > 0 && !canStoreAsh(recipe.itemOutputs[0])) return false;
         long heat = FluidFuelChargeMath.energy(recipe.energyPerTick, recipe.durationTicks, spec.efficiency());
         if (heat <= 0 || energy > Long.MAX_VALUE - heat) return false;
         var remaining = RecipeInputs.consume(recipe, items, fluids, 1);
-        if (remaining == null || remaining.items().get(0).getCount() >= fuel.getCount()
-                && remaining.fluids().get(0).amountInt() >= tankFluid.getAmount()) return false;
-        if (!fuelTank.drainAll(tankFluid.getAmount() - remaining.fluids().get(0).amountInt())) return false;
+        if (remaining == null
+                || remaining.items().get(0).getCount() >= fuel.getCount()
+                        && remaining.fluids().get(0).amount() >= tankFluid.amount()) return false;
+        if (!fuelTank.drainAll(tankFluid.amount() - remaining.fluids().get(0).amount())) return false;
         inventory.setStackInSlot(0, remaining.items().get(0));
         energy += heat;
         // Queue ash from first output
         ItemStack[] outputs = recipe.itemOutputs;
-        if (outputs.length > 0 && outputs[0] != null && !outputs[0].isEmpty())
-            queueAsh(outputs[0].copy());
+        if (outputs.length > 0 && outputs[0] != null && !outputs[0].isEmpty()) queueAsh(outputs[0].copy());
         flushPendingAsh();
         return true;
     }
@@ -241,8 +275,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     private void queueAsh(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
         if (pendingAsh == null) pendingAsh = stack.copy();
-        else if (StackCompat.sameItem(pendingAsh, stack))
-            pendingAsh.grow(stack.getCount());
+        else if (StackCompat.sameItem(pendingAsh, stack)) pendingAsh.grow(stack.getCount());
         else flushPendingAsh();
     }
 
@@ -261,13 +294,15 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             for (int slot = 0; slot < inventory.getSlots(); slot++) {
                 ItemStack stack = inventory.getStackInSlot(slot);
                 if (!stack.isEmpty()) {
-                    gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+                    gregtech.util.GTItemDrops.dropItemStack(
+                            level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
                     inventory.setStackInSlot(slot, ItemStack.EMPTY);
                 }
             }
         }
         if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
+            gregtech.util.GTItemDrops.dropItemStack(
+                    level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
             pendingAsh = null;
         }
     }
@@ -282,9 +317,12 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             if (held.isEmpty() && hit.getDirection() == getFrontFacing()) return InteractionResult.SUCCESS;
             if (fuelTank != null && FluidContainerInteraction.canInteract(player, hand))
                 return InteractionResult.SUCCESS;
-            if (inventory != null && inventory.getSlots() > 0 && hit.getDirection() == getFrontFacing()
+            if (inventory != null
+                    && inventory.getSlots() > 0
+                    && hit.getDirection() == getFrontFacing()
                     && fuelType == BurningBoxFuelType.FLUIDIZED_BED
-                    && recipeMap != null && recipeMap.containsInput(held)) {
+                    && recipeMap != null
+                    && recipeMap.containsInput(held)) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -292,7 +330,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
         // Flint and steel: ignite
         if (held.is(Items.FLINT_AND_STEEL)) {
-            if (usePoweredIgniter(hit.getDirection(),Long.MAX_VALUE,0)) {
+            if (usePoweredIgniter(hit.getDirection(), Long.MAX_VALUE, 0)) {
                 cooldown = 100;
                 if (!player.isCreative()) gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
                 return InteractionResult.CONSUME;
@@ -327,9 +365,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
 
         // Insert item fuel for FluidizedBed
         if (inventory != null && inventory.getSlots() > 0 && hit.getDirection() == getFrontFacing()) {
-            if (fuelType == BurningBoxFuelType.FLUIDIZED_BED
-                    && recipeMap != null
-                    && recipeMap.containsInput(held)) {
+            if (fuelType == BurningBoxFuelType.FLUIDIZED_BED && recipeMap != null && recipeMap.containsInput(held)) {
                 return insertFuelItem(player, held);
             }
         }
@@ -372,8 +408,8 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
             if (fuelType == BurningBoxFuelType.FLUIDIZED_BED
                     && hit.getDirection() == getFrontFacing()
                     && (GTToolHelper.matchesTool(held, GTToolType.SHOVEL)
-                        || GTToolHelper.matchesTool(held, GTToolType.SPADE)
-                        || GTToolHelper.matchesTool(held, GTToolType.UNIVERSAL_SPADE))) {
+                            || GTToolHelper.matchesTool(held, GTToolType.SPADE)
+                            || GTToolHelper.matchesTool(held, GTToolType.UNIVERSAL_SPADE))) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -392,8 +428,8 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         if (fuelType == BurningBoxFuelType.FLUIDIZED_BED
                 && hit.getDirection() == getFrontFacing()
                 && (GTToolHelper.matchesTool(held, GTToolType.SHOVEL)
-                    || GTToolHelper.matchesTool(held, GTToolType.SPADE)
-                    || GTToolHelper.matchesTool(held, GTToolType.UNIVERSAL_SPADE))) {
+                        || GTToolHelper.matchesTool(held, GTToolType.SPADE)
+                        || GTToolHelper.matchesTool(held, GTToolType.UNIVERSAL_SPADE))) {
             if (inventory != null && inventory.getSlots() > 1) {
                 ItemStack ash = inventory.getStackInSlot(1);
                 if (!ash.isEmpty()) {
@@ -427,46 +463,67 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
     }
 
     @Override
-    protected @Nullable IFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         return fuelTank;
     }
 
     // ── Energy ───────────────────────────────────────────────────────────────
 
-    @Override public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
+    @Override
+    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
         return emitting && energyType == GregTechTags.Energy.HU;
     }
-    @Override public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
+
+    @Override
+    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return side == Direction.UP && super.isEnergyEmittingTo(energyType, side, theoretical);
     }
-    @Override public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
+
+    @Override
+    public long getEnergyOffered(EnergyType energyType, @Nullable Direction side, long size) {
         return Math.min(spec.outputRate(), energy);
     }
-    @Override public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
+
+    @Override
+    public long getEnergySizeOutputRecommended(EnergyType energyType, @Nullable Direction side) {
         return spec.outputRate();
     }
-    @Override public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
+
+    @Override
+    public long getEnergySizeOutputMin(EnergyType energyType, @Nullable Direction side) {
         return spec.outputRate();
     }
-    @Override public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
+
+    @Override
+    public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return spec.outputRate();
     }
-    @Override public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+
+    @Override
+    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return List.of(GregTechTags.Energy.HU);
     }
-    @Override public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
+
+    @Override
+    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
         return 0;
     }
-    @Override public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
+
+    @Override
+    public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
         return false;
     }
-    @Override public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
+
+    @Override
+    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return 0;
     }
 
     // ── State ────────────────────────────────────────────────────────────────
 
-    public boolean isBurning() { return burning; }
+    public boolean isBurning() {
+        return burning;
+    }
 
     // ── NBT ──────────────────────────────────────────────────────────────────
 
@@ -500,7 +557,8 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
         if (fuelType == BurningBoxFuelType.FLUIDIZED_BED && fuelTank != null) {
             // Old saves persist the undersized rate*10 capacity. Raise its floor without
             // shrinking an existing tank or discarding any saved fluid above that floor.
-            fuelTank.setCapacity(Math.max(Math.max(fuelTank.baseCapacity(), fuelTank.getAmount()),
+            fuelTank.setCapacity(Math.max(
+                    Math.max(fuelTank.baseCapacity(), fuelTank.getAmount()),
                     Math.max(spec.outputRate(), recipeMap.maxFluidInputSize)));
         }
         if (inventory != null && tag.contains("gt.inv"))
@@ -510,16 +568,31 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity implements
                 : null;
     }
 
-    public MachineSpec spec() { return spec; }
-
-    @Override public boolean usePoweredIgniter(net.minecraft.core.Direction side,long budget,int quality) {
-        if (level==null || level.isClientSide || budget<=0 || !(!burning && isFrontAir())) return false;
-        burning=true;
-        cooldown=100;
-        setChanged(); return true;
+    public MachineSpec spec() {
+        return spec;
     }
-    @Override public long onIgnite(Level world,BlockPos pos,Direction side,@Nullable Player player,ItemStack igniter,boolean sneaking,float hx,float hy,float hz){
-        if (side!=getFrontFacing())return 0;
-        return usePoweredIgniter(side,Long.MAX_VALUE,0)?10000L:0L;
+
+    @Override
+    public boolean usePoweredIgniter(net.minecraft.core.Direction side, long budget, int quality) {
+        if (level == null || level.isClientSide || budget <= 0 || !(!burning && isFrontAir())) return false;
+        burning = true;
+        cooldown = 100;
+        setChanged();
+        return true;
+    }
+
+    @Override
+    public long onIgnite(
+            Level world,
+            BlockPos pos,
+            Direction side,
+            @Nullable Player player,
+            ItemStack igniter,
+            boolean sneaking,
+            float hx,
+            float hy,
+            float hz) {
+        if (side != getFrontFacing()) return 0;
+        return usePoweredIgniter(side, Long.MAX_VALUE, 0) ? 10000L : 0L;
     }
 }

@@ -1,12 +1,14 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackCompat;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,14 +19,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 /**
  * Manual tool stations (GT6 mortar / grind stone / sifting table): one work
@@ -33,9 +27,12 @@ import java.util.List;
 public class ManualToolBlockEntity extends GTBlockEntity {
 
     public enum Kind {
-        MORTAR("Mortar"), GRINDSTONE("Sharpening"), SIFTING("Sifting");
+        MORTAR("Mortar"),
+        GRINDSTONE("Sharpening"),
+        SIFTING("Sifting");
 
         final String map;
+
         Kind(String map) {
             this.map = map;
         }
@@ -49,8 +46,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         }
     }
 
-    private final net.minecraft.core.NonNullList<ItemStack> outputs = net.minecraft.core.NonNullList.withSize(
-            gregtech.engine.tool.ManualWorkRules.OUTPUTS, ItemStack.EMPTY);
+    private final net.minecraft.core.NonNullList<ItemStack> outputs =
+            net.minecraft.core.NonNullList.withSize(gregtech.engine.tool.ManualWorkRules.OUTPUTS, ItemStack.EMPTY);
     private int stoneUses;
     private ItemStack lastHeld = ItemStack.EMPTY;
     private java.util.UUID siftingPlayer;
@@ -59,8 +56,14 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     private ItemStack work = ItemStack.EMPTY;
     private int progress;
     private final GTItemHandler automation = new AutomationHandler();
-    public int workProgress() { return progress; }
-    public java.util.List<ItemStack> outputSnapshot() { return outputs.stream().map(ItemStack::copy).toList(); }
+
+    public int workProgress() {
+        return progress;
+    }
+
+    public java.util.List<ItemStack> outputSnapshot() {
+        return outputs.stream().map(ItemStack::copy).toList();
+    }
 
     /**
      * GT6's sifting table inventory: slot 0 is the input, slots 1-12 hold one craft's outputs.
@@ -120,7 +123,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     public ManualToolBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.MANUAL_TOOL.get(), pos, state);
         this.kind = state.getBlock() instanceof gregtech.content.block.tool.ManualToolBlock tool
-                ? tool.kind() : Kind.MORTAR;
+                ? tool.kind()
+                : Kind.MORTAR;
     }
 
     public Kind kind() {
@@ -217,9 +221,12 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         if (kind == Kind.SIFTING) {
             boolean occupiedOutputs = hasOutputs();
             boolean occupiedWork = !work.isEmpty();
-            boolean siftable =
-                    !occupiedOutputs && !occupiedWork && side == net.minecraft.core.Direction.UP && recipe(held) != null;
-            switch (siftAction(occupiedOutputs, player.isShiftKeyDown(), held.isEmpty(), occupiedWork, side, siftable)) {
+            boolean siftable = !occupiedOutputs
+                    && !occupiedWork
+                    && side == net.minecraft.core.Direction.UP
+                    && recipe(held) != null;
+            switch (siftAction(
+                    occupiedOutputs, player.isShiftKeyDown(), held.isEmpty(), occupiedWork, side, siftable)) {
                 case COLLECT_OUTPUTS -> {
                     collectOutputs(player);
                     siftingPlayer = nextSiftingPlayerAfterCollect(
@@ -260,7 +267,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
                 progress = 0;
                 lastHeld = held.copyWithCount(1);
             }
-            if (!player.getAbilities().instabuild && ++progress < gregtech.engine.tool.ManualWorkRules.GRIND_CLICKS) return;
+            if (!player.getAbilities().instabuild && ++progress < gregtech.engine.tool.ManualWorkRules.GRIND_CLICKS)
+                return;
             int enchantmentXp = removableEnchantmentXp(held);
             if (enchantmentXp > 0) {
                 ItemStack result = held.copyWithCount(1);
@@ -269,7 +277,11 @@ public class ManualToolBlockEntity extends GTBlockEntity {
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 give(player, result);
                 if (xp > 0 && level instanceof net.minecraft.server.level.ServerLevel server)
-                    net.minecraft.world.entity.ExperienceOrb.award(server, net.minecraft.world.phys.Vec3.atCenterOf(worldPosition).add(0, .75, 0), xp);
+                    net.minecraft.world.entity.ExperienceOrb.award(
+                            server,
+                            net.minecraft.world.phys.Vec3.atCenterOf(worldPosition)
+                                    .add(0, .75, 0),
+                            xp);
                 player.causeFoodExhaustion(.5F);
                 progress = 0;
                 markUpdated();
@@ -289,13 +301,17 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return (sum + 1) / 2;
     }
 
-    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, ManualToolBlockEntity tool) {
-        if (tool.kind != Kind.SIFTING || tool.siftingPlayer == null
+    public static void serverTick(
+            net.minecraft.world.level.Level level, BlockPos pos, BlockState state, ManualToolBlockEntity tool) {
+        if (tool.kind != Kind.SIFTING
+                || tool.siftingPlayer == null
                 || !gregtech.engine.tool.ManualWorkRules.siftDue(level.getGameTime())) return;
         Player player = level.getPlayerByUUID(tool.siftingPlayer);
-        if (player == null || player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > 64
+        if (player == null
+                || player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > 64
                 || !(player.pick(5, 1, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
-                || !hit.getBlockPos().equals(pos) || hit.getDirection() != net.minecraft.core.Direction.UP) {
+                || !hit.getBlockPos().equals(pos)
+                || hit.getDirection() != net.minecraft.core.Direction.UP) {
             tool.siftingPlayer = null;
             return;
         }
@@ -318,8 +334,10 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     private static int abrasiveUses(ItemStack stack) {
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem item && item.getPrefix().getName().equals("stone")) {
-            return gregtech.engine.tool.ManualWorkRules.abrasiveUses(item.getMaterial().getName());
+        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem item
+                && item.getPrefix().getName().equals("stone")) {
+            return gregtech.engine.tool.ManualWorkRules.abrasiveUses(
+                    item.getMaterial().getName());
         }
         return stack.is(gregtech.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
     }
@@ -327,8 +345,13 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     private Recipe recipe(ItemStack input) {
         if (input.isEmpty()) return null;
         Recipe recipe = map().findRecipe(List.of(input), List.of(), false, 1, 12);
-        return recipe != null && !recipe.fakeRecipe && recipe.energyPerTick >= -gregtech.engine.tool.ManualWorkRules.MAX_GU
-                && recipe.energyPerTick <= gregtech.engine.tool.ManualWorkRules.MAX_GU && recipe.itemInputs.length == 1 ? recipe : null;
+        return recipe != null
+                        && !recipe.fakeRecipe
+                        && recipe.energyPerTick >= -gregtech.engine.tool.ManualWorkRules.MAX_GU
+                        && recipe.energyPerTick <= gregtech.engine.tool.ManualWorkRules.MAX_GU
+                        && recipe.itemInputs.length == 1
+                ? recipe
+                : null;
     }
 
     private void craft(Player player, ItemStack input, boolean retainOutputs) {
@@ -352,8 +375,13 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         if (kind == Kind.GRINDSTONE && !player.getAbilities().instabuild) stoneUses--;
         double divisor = gregtech.engine.tool.ManualWorkRules.exhaustionDivisor(kind.name());
         player.causeFoodExhaustion((float) (Math.abs((double) recipe.energyPerTick) * recipe.durationTicks / divisor));
-        level.playSound(null, worldPosition, kind == Kind.SIFTING ? SoundEvents.SAND_BREAK : SoundEvents.STONE_HIT,
-                SoundSource.BLOCKS, 1F, 1F);
+        level.playSound(
+                null,
+                worldPosition,
+                kind == Kind.SIFTING ? SoundEvents.SAND_BREAK : SoundEvents.STONE_HIT,
+                SoundSource.BLOCKS,
+                1F,
+                1F);
         markUpdated();
     }
 
@@ -367,21 +395,27 @@ public class ManualToolBlockEntity extends GTBlockEntity {
             if (kind == Kind.GRINDSTONE) {
                 var state = getBlockState();
                 var property = gregtech.content.block.tool.ManualToolBlock.STONE;
-                if (state.getValue(property) != (stoneUses > 0)) level.setBlockAndUpdate(worldPosition, state.setValue(property, stoneUses > 0));
+                if (state.getValue(property) != (stoneUses > 0))
+                    level.setBlockAndUpdate(worldPosition, state.setValue(property, stoneUses > 0));
             }
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
     public void dropContents() {
-        if (level != null) for (int i = 0; i < outputs.size(); i++) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + .5,
-                    worldPosition.getZ() + .5, outputs.get(i));
-            outputs.set(i, ItemStack.EMPTY);
-        }
+        if (level != null)
+            for (int i = 0; i < outputs.size(); i++) {
+                gregtech.util.GTItemDrops.dropItemStack(
+                        level,
+                        worldPosition.getX() + .5,
+                        worldPosition.getY() + .5,
+                        worldPosition.getZ() + .5,
+                        outputs.get(i));
+                outputs.set(i, ItemStack.EMPTY);
+            }
         if (level != null && !work.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(level, worldPosition.getX() + 0.5,
-                    worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, work);
+            gregtech.util.GTItemDrops.dropItemStack(
+                    level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, work);
             work = ItemStack.EMPTY;
         }
     }

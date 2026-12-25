@@ -9,6 +9,10 @@ import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.world.GarbageData;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.BlockPos;
@@ -50,8 +54,8 @@ public final class FluidToolAccessTests {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "mixer_bronze"));
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
-        var water = new FluidStack(Fluids.WATER, 50);
-        var simulate = IFluidHandler.FluidAction.SIMULATE;
+        var water = FluidAmount.of(Fluids.WATER, 50);
+        var simulate = GTFluidHandler.FluidAction.SIMULATE;
         for (Direction side : Direction.values()) {
             var open = fluidCapability(level, pos, side);
             if (open == null || open.fill(water, simulate) == 0) continue;
@@ -76,7 +80,7 @@ public final class FluidToolAccessTests {
                     "The shutter did not block both new and cached fluid handlers");
             machine.removeCover(side);
             var reopened = fluidCapability(level, pos, side);
-            helper.assertTrue(reopened != null && reopened.fill(water, simulate) == water.getAmount(),
+            helper.assertTrue(reopened != null && reopened.fill(water, simulate) == water.amount(),
                     "Cover removal did not reopen the input face");
             helper.succeed();
             return;
@@ -92,29 +96,29 @@ public final class FluidToolAccessTests {
                 .build());
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            inventory.tanksOutput()[0].setFluid(new FluidStack(Fluids.LAVA, 500));
-            inventory.tanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 500));
+            inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.LAVA, 500));
+            inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 500));
 
             var drain = inventory.toolDrainHandler();
             helper.assertTrue(drain.getTanks() == 2
-                            && drain.getFluidInTank(0).getFluid() == Fluids.LAVA
-                            && drain.getFluidInTank(1).getFluid() == Fluids.WATER,
+                            && drain.getFluidInTank(0).fluid() == Fluids.LAVA
+                            && drain.getFluidInTank(1).fluid() == Fluids.WATER,
                     "The tool view does not list output tanks before input tanks");
-            helper.assertTrue(drain.drain(100, IFluidHandler.FluidAction.SIMULATE).getFluid() == Fluids.LAVA,
+            helper.assertTrue(drain.drain(100, GTFluidHandler.FluidAction.SIMULATE).fluid() == Fluids.LAVA,
                     "A simulated tool drain did not prefer the output tank");
-            helper.assertTrue(drain.drain(600, IFluidHandler.FluidAction.EXECUTE).getAmount() == 500,
+            helper.assertTrue(drain.drain(600, GTFluidHandler.FluidAction.EXECUTE).amount() == 500,
                     "The tool drain did not empty the output tank first");
             helper.assertTrue(inventory.tanksOutput()[0].isEmpty()
-                            && drain.drain(100, IFluidHandler.FluidAction.EXECUTE).getFluid() == Fluids.WATER,
+                            && drain.drain(100, GTFluidHandler.FluidAction.EXECUTE).fluid() == Fluids.WATER,
                     "The tool drain did not fall back to the input tank");
 
-            helper.assertTrue(inventory.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+            helper.assertTrue(inventory.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                     "The facing capability drained an input tank");
 
             var fill = inventory.toolFillHandler();
-            helper.assertTrue(fill.getTanks() == 1 && fill.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+            helper.assertTrue(fill.getTanks() == 1 && fill.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                     "The fill view exposed output tanks or a drain path");
-            helper.assertTrue(fill.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 100,
+            helper.assertTrue(fill.fill(FluidAmount.of(Fluids.WATER, 100), GTFluidHandler.FluidAction.EXECUTE) == 100,
                     "The fill view could not fill the input tank");
         } finally {
             RecipeMap.unregister(map);
@@ -132,25 +136,25 @@ public final class FluidToolAccessTests {
         helper.assertTrue(machine != null && machine.getTanksInput().length > 0,
                 "The mixer fixture has no input tank");
 
-        machine.getTanksInput()[0].setFluid(new FluidStack(Fluids.WATER, 600));
+        machine.getTanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 600));
 
         var tap = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
         var tapAccess = tap.access(machine.fluidToolHandler(Direction.UP, false));
-        helper.assertTrue(tapAccess.drain(200, IFluidHandler.FluidAction.SIMULATE).getAmount() == 200,
+        helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.SIMULATE).amount() == 200,
                 "A tap did not drain a liquid from an input tank");
-        helper.assertTrue(tapAccess.drain(200, IFluidHandler.FluidAction.EXECUTE).getAmount() == 200,
+        helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.EXECUTE).amount() == 200,
                 "Executing the tap drain changed nothing");
-        helper.assertTrue(tapAccess.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE) == 0,
+        helper.assertTrue(tapAccess.fill(FluidAmount.of(Fluids.WATER, 100), GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "A tap filled a tank");
 
         boolean inputFace = false;
         for (var side : Direction.values()) {
             var facing = fluidCapability(level, pos, side);
             if (facing == null) continue;
-            if (facing.fill(new FluidStack(Fluids.WATER, 1), IFluidHandler.FluidAction.SIMULATE) > 0) {
+            if (facing.fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.SIMULATE) > 0) {
                 inputFace = true;
-                helper.assertTrue(facing.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                helper.assertTrue(facing.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                         "The facing capability drained a recipe input tank");
             }
         }
@@ -159,19 +163,19 @@ public final class FluidToolAccessTests {
         var funnel = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
         var funnelAccess = funnel.access(machine.fluidToolHandler(Direction.UP, true));
-        helper.assertTrue(funnelAccess.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(funnelAccess.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A funnel drained the machine");
 
-        var steam = GTFluids.stack("Steam", 400);
-        helper.assertTrue(steam != null, "Steam is not registered");
+        var steam = GTFluids.amount("Steam", 400);
+        helper.assertTrue(!steam.isEmpty(), "Steam is not registered");
         machine.getTanksInput()[0].setEmpty();
         machine.getTanksInput()[0].setFluid(steam);
-        helper.assertTrue(tapAccess.drain(300, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(tapAccess.drain(300, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A tap drained a gas");
         var nozzle = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "nozzle_steel"));
         var nozzleAccess = nozzle.access(machine.fluidToolHandler(Direction.UP, false));
-        helper.assertTrue(nozzleAccess.drain(300, IFluidHandler.FluidAction.EXECUTE).getFluid() == steam.getFluid(),
+        helper.assertTrue(nozzleAccess.drain(300, GTFluidHandler.FluidAction.EXECUTE).fluid() == steam.fluid(),
                 "A nozzle did not drain a gas from an input tank");
         helper.succeed();
     }
@@ -183,28 +187,28 @@ public final class FluidToolAccessTests {
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "reactor_core"));
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         var reactor = (ReactorCoreBlockEntity) level.getBlockEntity(pos);
-        var distilled = GTFluids.stack("DistW", 1000);
-        var steam = GTFluids.stack("Steam", 500);
-        helper.assertTrue(reactor != null && distilled != null && steam != null, "The reactor fixture is incomplete");
+        var distilled = GTFluids.amount("DistW", 1000);
+        var steam = GTFluids.amount("Steam", 500);
+        helper.assertTrue(reactor != null && !distilled.isEmpty() && !steam.isEmpty(), "The reactor fixture is incomplete");
         reactor.input.setFluid(distilled);
         reactor.output.setFluid(steam);
 
         var tap = reactor.fluidToolHandler(Direction.UP, false);
-        helper.assertTrue(tap != null && tap.drain(100, IFluidHandler.FluidAction.SIMULATE).getFluid() == steam.getFluid(),
+        helper.assertTrue(tap != null && tap.drain(100, GTFluidHandler.FluidAction.SIMULATE).fluid() == steam.fluid(),
                 "A tap did not prefer the reactor's output tank");
-        helper.assertTrue(tap.drain(600, IFluidHandler.FluidAction.EXECUTE).getAmount() == 500
+        helper.assertTrue(tap.drain(600, GTFluidHandler.FluidAction.EXECUTE).amount() == 500
                         && reactor.output.isEmpty(),
                 "The tool drain did not empty the reactor output tank first");
-        helper.assertTrue(tap.drain(100, IFluidHandler.FluidAction.EXECUTE).getFluid() == distilled.getFluid(),
+        helper.assertTrue(tap.drain(100, GTFluidHandler.FluidAction.EXECUTE).fluid() == distilled.fluid(),
                 "A tap did not recover leftover coolant from the input tank");
-        helper.assertTrue(reactor.fluids.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(reactor.fluids.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "The facing capability drained reactor coolant");
 
         var fill = reactor.fluidToolHandler(Direction.UP, true);
-        helper.assertTrue(fill != null && fill.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(fill != null && fill.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A funnel drained the reactor");
         helper.assertTrue(fill.isFluidValid(0, distilled)
-                        && !fill.isFluidValid(0, new FluidStack(Fluids.WATER, 100)),
+                        && !fill.isFluidValid(0, FluidAmount.of(Fluids.WATER, 100)),
                 "The reactor fill view did not restrict itself to coolant");
         helper.succeed();
     }
@@ -217,25 +221,25 @@ public final class FluidToolAccessTests {
                 ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "fuel_api_test"));
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         var generator = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
-        var diesel = GTFluids.stack("Diesel", 800);
-        helper.assertTrue(generator != null && diesel != null, "The fuel generator fixture is incomplete");
-        helper.assertTrue(generator.fill(diesel, IFluidHandler.FluidAction.EXECUTE) == 800,
+        var diesel = GTFluids.amount("Diesel", 800);
+        helper.assertTrue(generator != null && !diesel.isEmpty(), "The fuel generator fixture is incomplete");
+        helper.assertTrue(generator.fill(diesel, GTFluidHandler.FluidAction.EXECUTE) == 800,
                 "The fixture generator rejected its fuel");
 
-        helper.assertTrue(generator.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(generator.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "The facing capability drained the generator's fuel tank");
         var tap = generator.fluidToolHandler(Direction.UP, false);
         helper.assertTrue(tap != null
-                        && tap.drain(300, IFluidHandler.FluidAction.EXECUTE).getFluid() == diesel.getFluid(),
+                        && tap.drain(300, GTFluidHandler.FluidAction.EXECUTE).fluid() == diesel.fluid(),
                 "A tap did not drain the generator's fuel tank");
-        helper.assertTrue(tap.fill(diesel, IFluidHandler.FluidAction.EXECUTE) == 0,
+        helper.assertTrue(tap.fill(diesel, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "A tap filled the generator");
 
         var fill = generator.fluidToolHandler(Direction.UP, true);
-        helper.assertTrue(fill != null && fill.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(fill != null && fill.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A funnel drained the generator");
         helper.assertTrue(fill.isFluidValid(0, diesel)
-                        && fill.fill(diesel, IFluidHandler.FluidAction.SIMULATE) > 0,
+                        && fill.fill(diesel, GTFluidHandler.FluidAction.SIMULATE) > 0,
                 "The generator fill view did not reach the fuel tank");
         helper.succeed();
     }
@@ -247,8 +251,8 @@ public final class FluidToolAccessTests {
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         var drum = (TankBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(drum != null && drum.fill(new FluidStack(Fluids.WATER, 1000),
-                        IFluidHandler.FluidAction.EXECUTE) == 1000,
+        helper.assertTrue(drum != null && drum.fill(FluidAmount.of(Fluids.WATER, 1000),
+                        GTFluidHandler.FluidAction.EXECUTE) == 1000,
                 "The drum fixture rejected water");
 
         var shutter = new ItemStack(BuiltInRegistries.ITEM.get(
@@ -257,10 +261,10 @@ public final class FluidToolAccessTests {
         helper.assertTrue(drum.attachCover(Direction.UP, shutter) && drum.panels().shuttered(Direction.UP),
                 "The drum shutter fixture did not close");
         var covered = fluidCapability(level, pos, Direction.UP);
-        helper.assertTrue(covered != null && covered.drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+        helper.assertTrue(covered != null && covered.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "The closed cover did not block the facing capability");
         var tap = drum.fluidToolHandler(Direction.UP, false);
-        helper.assertTrue(tap != null && tap.drain(200, IFluidHandler.FluidAction.SIMULATE).getAmount() == 200,
+        helper.assertTrue(tap != null && tap.drain(200, GTFluidHandler.FluidAction.SIMULATE).amount() == 200,
                 "A tap did not bypass the closed cover");
 
         drum.removeCover(Direction.UP);
@@ -268,13 +272,13 @@ public final class FluidToolAccessTests {
         helper.assertTrue(fluidCapability(level, pos, Direction.DOWN) == null,
                 "The auto-output face still exposed a fluid handler");
         var autoTap = drum.fluidToolHandler(Direction.DOWN, false);
-        helper.assertTrue(autoTap != null && autoTap.drain(200, IFluidHandler.FluidAction.EXECUTE).getAmount() == 200,
+        helper.assertTrue(autoTap != null && autoTap.drain(200, GTFluidHandler.FluidAction.EXECUTE).amount() == 200,
                 "A tap on the auto-output face could not drain");
 
         drum.toggleSoftHammerState();
         helper.assertTrue(drum.getSoftHammerState(), "The drum fixture did not seal");
         helper.assertTrue(drum.fluidToolHandler(Direction.DOWN, false)
-                        .drain(100, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                        .drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A sealed drum drained through a tap");
         helper.succeed();
     }
@@ -287,19 +291,19 @@ public final class FluidToolAccessTests {
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "ender_garbage_dump"));
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         var dump = (EnderGarbageDumpBlockEntity) level.getBlockEntity(pos);
-        var water = new FluidStack(Fluids.WATER, 1000);
-        var steam = GTFluids.stack("Steam", 400);
-        helper.assertTrue(dump != null && steam != null, "The garbage dump fixture is incomplete");
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var steam = GTFluids.amount("Steam", 400);
+        helper.assertTrue(dump != null && !steam.isEmpty(), "The garbage dump fixture is incomplete");
         GarbageData.get(level).trash(water);
         GarbageData.get(level).trash(steam);
 
         var facing = fluidCapability(level, pos, Direction.UP);
-        helper.assertTrue(facing != null && facing.drain(water, IFluidHandler.FluidAction.SIMULATE).getAmount() > 0,
+        helper.assertTrue(facing != null && facing.drain(water, GTFluidHandler.FluidAction.SIMULATE).amount() > 0,
                 "The garbage dump exposed no fluid capability");
         var tap = dump.fluidToolHandler(Direction.UP, false);
-        helper.assertTrue(tap != null && tap.drain(water, IFluidHandler.FluidAction.EXECUTE).getAmount() == 1000,
+        helper.assertTrue(tap != null && tap.drain(water, GTFluidHandler.FluidAction.EXECUTE).amount() == 1000,
                 "A tap did not recover garbage water");
-        helper.assertTrue(tap.drain(steam, IFluidHandler.FluidAction.EXECUTE).getAmount() == 400,
+        helper.assertTrue(tap.drain(steam, GTFluidHandler.FluidAction.EXECUTE).amount() == 400,
                 "A tap did not recover garbage steam");
         helper.succeed();
     }
@@ -326,7 +330,7 @@ public final class FluidToolAccessTests {
         helper.assertTrue(
                 creative.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
                         && countItem(creative, net.minecraft.world.item.Items.WATER_BUCKET) == 0
-                        && tank.getFluidInTank(0).getAmount() == 1000,
+                        && tank.getFluidInTank(0).amount() == 1000,
                 "Creative fill did not swap to an empty bucket or fill 1000 mB");
 
         creative.setItemInHand(
@@ -352,7 +356,7 @@ public final class FluidToolAccessTests {
                 "Survival water bucket did not fill the tank");
         helper.assertTrue(
                 creative.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
-                        && tank.getFluidInTank(0).getAmount() == 1000,
+                        && tank.getFluidInTank(0).amount() == 1000,
                 "Survival fill did not swap to an empty bucket");
 
         helper.assertTrue(
@@ -381,8 +385,8 @@ public final class FluidToolAccessTests {
         var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipePos);
         helper.assertTrue(drum != null && pipe != null, "Drum or pipe fixture is missing");
         helper.assertTrue(
-                drum.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE) == 2000
-                        && pipe.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE) == 2000,
+                drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE) == 2000
+                        && pipe.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE) == 2000,
                 "Fixtures did not accept initial water");
 
         var player = GameTestPlayers.menuPlayer(helper);
@@ -399,7 +403,7 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
             helper.assertTrue(
                     drumRes.consumesAction()
-                            && drum.getFluidInTank(0).getAmount() == 1000
+                            && drum.getFluidInTank(0).amount() == 1000
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
                             && player.getMainHandItem().getCount() == 1
                             && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 2,
@@ -411,7 +415,7 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, pipeHit);
             helper.assertTrue(
                     pipeRes.consumesAction()
-                            && pipe.getFluidInTank(0).getAmount() == 1000
+                            && pipe.getFluidInTank(0).amount() == 1000
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
                             && countItem(player, net.minecraft.world.item.Items.BUCKET) == 0
                             && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 3,
@@ -437,8 +441,8 @@ public final class FluidToolAccessTests {
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
         var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipePos);
         helper.assertTrue(drum != null && pipe != null, "Drum or pipe fixture is missing");
-        drum.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        pipe.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        drum.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
+        pipe.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
 
         var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -480,8 +484,8 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)
                             && player.getMainHandItem().getCount() == 1
-                            && drum.getFluidInTank(0).getAmount() == 500
-                            && pipe.getFluidInTank(0).getAmount() == 750
+                            && drum.getFluidInTank(0).amount() == 500
+                            && pipe.getFluidInTank(0).amount() == 750
                             && countWaterBottles(player) == 3,
                     "Stacked creative glass bottles did not consume 3 bottles to count 1 and deliver 3 water bottles");
         } finally {
@@ -532,7 +536,7 @@ public final class FluidToolAccessTests {
         level.setBlockAndUpdate(drumPos, drumBlock.defaultBlockState());
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
         helper.assertTrue(drum != null, "The tank fixture did not create a TankBlockEntity");
-        drum.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        drum.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
 
         var sent = new java.util.ArrayList<net.minecraft.network.protocol.Packet<?>>();
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sync-test");
@@ -612,8 +616,8 @@ public final class FluidToolAccessTests {
                 nozzlePos, nozzleBlock.defaultBlockState().setValue(FluidAttachmentBlock.FACING, Direction.WEST));
 
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
-        var gas = GTFluids.stack("Nitrogen", 4000);
-        helper.assertTrue(drum != null && gas != null, "Tap/nozzle/drum fixture incomplete");
+        var gas = GTFluids.amount("Nitrogen", 4000);
+        helper.assertTrue(drum != null && !gas.isEmpty(), "Tap/nozzle/drum fixture incomplete");
 
         var measuringPot = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
@@ -639,14 +643,14 @@ public final class FluidToolAccessTests {
 
             // 2. Survival partial measuring pot clicking water tap tops up to 1000 mB.
             helper.assertTrue(
-                    drum.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE) == 2000,
+                    drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE) == 2000,
                     "Drum did not accept water");
             var survivalTapRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
             helper.assertTrue(
                     survivalTapRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
-                            && drum.getFluidInTank(0).getAmount() == 1400,
+                            && drum.getFluidInTank(0).amount() == 1400,
                     "Survival partial measuring pot did not top up via tap");
 
             // Full measuring pot cannot empty into tap and fallback fill is refused cleanly without placing.
@@ -655,7 +659,7 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     fullTapRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
-                            && drum.getFluidInTank(0).getAmount() == 1400
+                            && drum.getFluidInTank(0).amount() == 1400
                             && level.getBlockState(tapPos.north()).isAir(),
                     "Full measuring pot unexpectedly mutated tap or placed block");
 
@@ -670,20 +674,20 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     creativeTapRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
-                            && drum.getFluidInTank(0).getAmount() == 800
+                            && drum.getFluidInTank(0).amount() == 800
                             && countFilledContainerAmount(player, measuringPot, 1000) == 2,
                     "Creative partial measuring pot tap fallback did not swap hand container directly to 1000 mB");
 
             // 4. Survival partial gas cylinder on nozzle_steel (default rule=true).
-            drum.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-            helper.assertTrue(drum.fill(gas.copy(), IFluidHandler.FluidAction.EXECUTE) == 4000,
+            drum.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(drum.fill(gas, GTFluidHandler.FluidAction.EXECUTE) == 4000,
                     "Drum did not accept Nitrogen");
             var nozzleHit = new net.minecraft.world.phys.BlockHitResult(
                     nozzlePos.getCenter(), Direction.EAST, nozzlePos, false);
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.getInventory().selected = 0;
-            player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.getFluid(), 1000));
+            player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.fluid(), 1000));
             var survivalNozzleRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, nozzleHit);
             helper.assertTrue(
@@ -694,7 +698,7 @@ public final class FluidToolAccessTests {
                             + survivalNozzleRes.consumesAction()
                             + " res=" + survivalNozzleRes
                             + " hand=" + containedFluid(player.getMainHandItem()).getAmount()
-                            + " drum=" + drum.getFluidInTank(0).getAmount());
+                            + " drum=" + drum.getFluidInTank(0).amount());
 
             // 5. A full drum refuses the initial pour, so the partial cylinder should fill instead.
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -702,17 +706,17 @@ public final class FluidToolAccessTests {
             int capacity = drum.getTankCapacity(0);
             for (var mode : java.util.List.of(
                     net.minecraft.world.level.GameType.SURVIVAL, net.minecraft.world.level.GameType.CREATIVE)) {
-                drum.fill(GTFluids.stack("Nitrogen", capacity), IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(drum.getFluidInTank(0).getAmount() == capacity, "Drum did not fill with Nitrogen");
+                drum.fill(GTFluids.amount("Nitrogen", capacity), GTFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(drum.getFluidInTank(0).amount() == capacity, "Drum did not fill with Nitrogen");
                 player.setGameMode(mode);
                 player.getInventory().clearContent();
-                player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.getFluid(), 1000));
+                player.getInventory().setItem(0, containerWithFluid(new ItemStack(gasCylinder), gas.fluid(), 1000));
                 var result = player.gameMode.useItemOn(
                         player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
                 helper.assertTrue(
                         result.consumesAction()
                                 && containedFluid(player.getMainHandItem()).getAmount() == 8000
-                                && drum.getFluidInTank(0).getAmount() == capacity - 7000
+                                && drum.getFluidInTank(0).amount() == capacity - 7000
                                 && countItem(player, gasCylinder) == 1,
                         mode + " did not top up exactly one gas cylinder from the full drum");
             }
@@ -762,7 +766,7 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     funnelSurvRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).isEmpty()
-                            && drum.getFluidInTank(0).getAmount() == 400,
+                            && drum.getFluidInTank(0).amount() == 400,
                     "Survival partial pot did not pour into funnel");
 
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -772,13 +776,13 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     funnelCreatRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).isEmpty()
-                            && drum.getFluidInTank(0).getAmount() == 800,
+                            && drum.getFluidInTank(0).amount() == 800,
                     "Creative partial pot did not empty hand container into funnel");
 
             // 2. Full bidirectional drum (rule=false) & PortableTankHandler: partial container falls back to fill.
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
             int fullCap = drum.getTankCapacity(0);
-            drum.fill(new FluidStack(Fluids.WATER, fullCap), IFluidHandler.FluidAction.EXECUTE);
+            drum.fill(FluidAmount.of(Fluids.WATER, fullCap), GTFluidHandler.FluidAction.EXECUTE);
             var drumHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
 
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -789,11 +793,11 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     fullTankSurvRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
-                            && drum.getFluidInTank(0).getAmount() == fullCap - 600,
+                            && drum.getFluidInTank(0).amount() == fullCap - 600,
                     "Survival partial pot did not fall back to top up from full drum");
 
             // Refill drum and test PortableTankHandler (drum_bronze item) partial fallback in Creative.
-            drum.fill(new FluidStack(Fluids.WATER, fullCap), IFluidHandler.FluidAction.EXECUTE);
+            drum.fill(FluidAmount.of(Fluids.WATER, fullCap), GTFluidHandler.FluidAction.EXECUTE);
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             player.getInventory().clearContent();
             player.getInventory().setItem(0, containerWithFluid(new ItemStack(portableTankItem), Fluids.WATER, 500));
@@ -802,13 +806,13 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     portableTankCreatRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == fullCap
-                            && drum.getFluidInTank(0).getAmount() == 500
+                            && drum.getFluidInTank(0).amount() == 500
                             && countFilledContainerAmount(player, portableTankItem, fullCap) == 1,
                     "Creative partial PortableTankHandler did not swap hand container to full via full drum");
 
             // 3. Nearly-full drum (200 mB space left): filled-first pours 200 mB before any fallback.
-            drum.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
-            drum.fill(new FluidStack(Fluids.WATER, fullCap - 200), IFluidHandler.FluidAction.EXECUTE);
+            drum.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
+            drum.fill(FluidAmount.of(Fluids.WATER, fullCap - 200), GTFluidHandler.FluidAction.EXECUTE);
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().clearContent();
             player.getInventory().setItem(0, containerWithFluid(new ItemStack(measuringPot), Fluids.WATER, 500));
@@ -816,13 +820,13 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
             helper.assertTrue(
                     nearlyFullRes.consumesAction()
-                            && drum.getFluidInTank(0).getAmount() == fullCap
+                            && drum.getFluidInTank(0).amount() == fullCap
                             && containedFluid(player.getMainHandItem()).getAmount() == 300,
                     "Nearly-full bidirectional drum did not pour partial 200 mB first");
 
             // 4. Direct FluidPipeBlock click with PortableFluidContainerItem yields onItemUseFirst to FluidPipeBlock.
             int pipeCap = pipe.getTankCapacity(0);
-            pipe.fill(new FluidStack(Fluids.WATER, pipeCap), IFluidHandler.FluidAction.EXECUTE);
+            pipe.fill(FluidAmount.of(Fluids.WATER, pipeCap), GTFluidHandler.FluidAction.EXECUTE);
             var pipeHit = new net.minecraft.world.phys.BlockHitResult(pipePos.getCenter(), Direction.UP, pipePos, false);
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             player.getInventory().clearContent();
@@ -832,7 +836,7 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     pipeCreatRes.consumesAction()
                             && containedFluid(player.getMainHandItem()).getAmount() == 1000
-                            && pipe.getFluidInTank(0).getAmount() == pipeCap - 600
+                            && pipe.getFluidInTank(0).amount() == pipeCap - 600
                             && countFilledContainerAmount(player, measuringPot, 1000) == 1,
                     "Creative partial measuring pot on full FluidPipeBlock failed to swap hand item to 1000 mB");
         } finally {
@@ -862,7 +866,7 @@ public final class FluidToolAccessTests {
         var drum = (TankBlockEntity) level.getBlockEntity(drumPos);
         var mold = (gregtech.content.blockentity.machine.MoldBlockEntity) level.getBlockEntity(moldPos);
         helper.assertTrue(drum != null && mold != null, "Drum or mold fixture missing");
-        drum.fill(new FluidStack(Fluids.WATER, 2000), IFluidHandler.FluidAction.EXECUTE);
+        drum.fill(FluidAmount.of(Fluids.WATER, 2000), GTFluidHandler.FluidAction.EXECUTE);
 
         var band = gregtech.content.tool.WoodenBucketCatalog.BANDS.get(0);
         var emptyWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
@@ -886,7 +890,7 @@ public final class FluidToolAccessTests {
                     creativeTapRes.consumesAction()
                             && player.getMainHandItem().is(waterWoodItem)
                             && countItem(player, emptyWoodItem) == 0
-                            && drum.getFluidInTank(0).getAmount() == 1000,
+                            && drum.getFluidInTank(0).amount() == 1000,
                     "Creative wooden bucket tap extract did not swap directly to water wooden bucket");
 
             // Survival empty wooden bucket swaps to water wooden bucket.
@@ -944,8 +948,8 @@ public final class FluidToolAccessTests {
         var burningCap = fluidCapability(level, burningPos, Direction.UP);
         var potCap = fluidCapability(level, potPos, Direction.UP);
         helper.assertTrue(burningCap != null && potCap != null, "Missing burning box or pot capability");
-        burningCap.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        potCap.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
+        burningCap.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
+        potCap.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
 
         var measuringPot = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_measuring_pot"));
@@ -1168,7 +1172,7 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, funnelHit);
             helper.assertTrue(
                     funnelRes.consumesAction()
-                            && drum.getFluidInTank(0).getAmount() == drum.getTankCapacity(0)
+                            && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0)
                             && player.getMainHandItem().is(waterDisplay.getItem())
                             && gregtech.engine.fluid.FluidDisplayBinding
                                             .resolve(player.getMainHandItem(), lookup)
@@ -1188,8 +1192,8 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, capNozzleHit);
             helper.assertTrue(
                     capGasRes.consumesAction()
-                            && gasDrum.getFluidInTank(0).getAmount() == gasDrum.getTankCapacity(0)
-                            && gasDrum.getFluidInTank(0).getFluid() == nitrogen.getFluid()
+                            && gasDrum.getFluidInTank(0).amount() == gasDrum.getTankCapacity(0)
+                            && gasDrum.getFluidInTank(0).fluid() == nitrogen.getFluid()
                             && player.getMainHandItem().is(nitrogenDisplay.getItem())
                             && gregtech.engine.fluid.FluidDisplayBinding
                                             .resolve(player.getMainHandItem(), lookup)
@@ -1321,10 +1325,10 @@ public final class FluidToolAccessTests {
             }
             helper.assertTrue(
                     tapDrum.getFluidInTank(0).isEmpty()
-                            && drum.getFluidInTank(0).getFluid() == Fluids.WATER
-                            && drum.getFluidInTank(0).getAmount() == drum.getTankCapacity(0)
-                            && barePipe.getFluidInTank(0).getFluid() == Fluids.WATER
-                            && mixer.getTanksInput()[0].getFluid().getFluid() == Fluids.WATER
+                            && drum.getFluidInTank(0).fluid() == Fluids.WATER
+                            && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0)
+                            && barePipe.getFluidInTank(0).fluid() == Fluids.WATER
+                            && mixer.getTanksInput()[0].getFluid().fluid() == Fluids.WATER
                             && player.getMainHandItem().is(waterDisplay.getItem())
                             && gregtech.engine.fluid.FluidDisplayBinding
                                             .resolve(player.getMainHandItem(), lookup)
@@ -1333,13 +1337,13 @@ public final class FluidToolAccessTests {
                     "Survival display carrier failed to fill targets without consuming itself");
 
             // Drum direct click (not just funnel) also works in Survival even with TANKS_REQUIRE_FLUID_TOOLS=true.
-            drum.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
+            drum.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
             var drumHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, drumHit);
             helper.assertTrue(
-                    drum.getFluidInTank(0).getFluid() == Fluids.WATER
-                            && drum.getFluidInTank(0).getAmount() == drum.getTankCapacity(0),
+                    drum.getFluidInTank(0).fluid() == Fluids.WATER
+                            && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0),
                     "Survival display carrier failed to fill drum directly with TANKS_REQUIRE_FLUID_TOOLS=true");
 
             player.getInventory().setItem(0, lavaDisplay.copy());
@@ -1369,7 +1373,7 @@ public final class FluidToolAccessTests {
             player.getInventory().setItem(0, waterDisplay.copy());
             var sampled = gregtech.content.cover.UtilityCoverInteraction.sample(waterDisplay);
             helper.assertTrue(
-                    sampled.getFluid() == Fluids.WATER && sampled.getAmount() == 1000,
+                    sampled.fluid() == Fluids.WATER && sampled.amount() == 1000,
                     "UtilityCoverInteraction.sample did not normalize display carrier to 1000 mB");
             var coverHit = new net.minecraft.world.phys.BlockHitResult(
                     fluidFilteredPipePos.getCenter(), Direction.UP, fluidFilteredPipePos, false);
@@ -1379,8 +1383,8 @@ public final class FluidToolAccessTests {
                     fluidFilteredPipe.getCover(Direction.UP), lookup);
             helper.assertTrue(
                     coverRes.consumesAction()
-                            && storedFilter.getFluid() == Fluids.WATER
-                            && storedFilter.getAmount() == 1000
+                            && storedFilter.fluid() == Fluids.WATER
+                            && storedFilter.amount() == 1000
                             && fluidFilteredPipe.getFluidInTank(0).isEmpty(),
                     "Survival display click on fluid_filter cover failed to sample or leaked into pipe tank");
 
@@ -1393,8 +1397,8 @@ public final class FluidToolAccessTests {
                     creativeFilteredPipe.getCover(Direction.UP), lookup);
             helper.assertTrue(
                     creativeCoverRes.consumesAction()
-                            && creativeStoredFilter.getFluid() == Fluids.WATER
-                            && creativeStoredFilter.getAmount() == 1000
+                            && creativeStoredFilter.fluid() == Fluids.WATER
+                            && creativeStoredFilter.amount() == 1000
                             && creativeFilteredPipe.getFluidInTank(0).isEmpty(),
                     "Creative display click on fluid_filter cover failed to sample or leaked into pipe tank");
 
@@ -1506,12 +1510,12 @@ public final class FluidToolAccessTests {
         var potFluid = fluidCapability(level, potPos, Direction.UP);
         helper.assertTrue(barrel != null && pot != null && potFluid != null, "Wooden vessel fixtures failed to initialize");
 
-        var mercury = GTFluids.stack("Mercury", 144);
-        var water = new FluidStack(Fluids.WATER, 250);
-        var cfoam = GTFluids.stack("CFoam", 250);
-        var nitroFuel = GTFluids.stack("NitroFuel", 250);
-        var neutralMatter = GTFluids.stack("MatterNeutral", 250);
-        var rainbowSap = GTFluids.stack("Sap_Rainbow", 250);
+        var mercury = GTFluids.amount("Mercury", 144);
+        var water = FluidAmount.of(Fluids.WATER, 250);
+        var cfoam = GTFluids.amount("CFoam", 250);
+        var nitroFuel = GTFluids.amount("NitroFuel", 250);
+        var neutralMatter = GTFluids.amount("MatterNeutral", 250);
+        var rainbowSap = GTFluids.amount("Sap_Rainbow", 250);
         helper.assertTrue(
                 !mercury.isEmpty() && !cfoam.isEmpty() && !nitroFuel.isEmpty()
                         && !neutralMatter.isEmpty() && !rainbowSap.isEmpty(),
@@ -1525,9 +1529,9 @@ public final class FluidToolAccessTests {
         helper.assertFalse(barrel.isFluidValid(0, neutralMatter), "Wooden barrel must reject non-SIMPLE MatterNeutral");
         helper.assertFalse(barrel.isFluidValid(0, rainbowSap), "Ordinary wooden barrel must reject MAGIC Rainbow Sap");
         helper.assertTrue(
-                barrel.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && barrel.fill(cfoam, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && barrel.fill(mercury, IFluidHandler.FluidAction.EXECUTE) == 144,
+                barrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.fill(cfoam, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.fill(mercury, GTFluidHandler.FluidAction.EXECUTE) == 144,
                 "Wooden barrel fill must enforce simpleOnly and MAGIC");
 
         // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
@@ -1539,7 +1543,7 @@ public final class FluidToolAccessTests {
         helper.assertTrue(livingBarrel != null, "Livingwood barrel fixture failed");
         helper.assertTrue(
                 livingBarrel.isFluidValid(0, rainbowSap)
-                        && livingBarrel.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 250,
+                        && livingBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
                 "Livingwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
         helper.assertFalse(livingBarrel.isFluidValid(0, cfoam), "Livingwood barrel must still reject non-SIMPLE CFoam");
 
@@ -1548,22 +1552,26 @@ public final class FluidToolAccessTests {
         var bronzeDrumItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"));
         var adamantiumDrumItem =
                 BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_adamantium"));
-        var steam = GTFluids.stack("Steam", 250);
-        helper.assertTrue(steam != null && !steam.isEmpty(), "Steam must be registered");
+        var steam = GTFluids.amount("Steam", 250);
+        helper.assertTrue(!steam.isEmpty(), "Steam must be registered");
         var cheapWoodHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(cheapWoodItem));
         var bronzeDrumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(bronzeDrumItem));
         var adamantiumHandler = new gregtech.engine.fluid.PortableTankHandler(new ItemStack(adamantiumDrumItem));
+        var nativeRainbowSap = FluidCompat.toNative(rainbowSap);
+        var nativeCfoam = FluidCompat.toNative(cfoam);
+        var nativeWater = FluidCompat.toNative(water);
+        var nativeSteam = FluidCompat.toNative(steam);
         helper.assertTrue(
-                cheapWoodHandler.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && cheapWoodHandler.fill(cfoam, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && cheapWoodHandler.fill(water, IFluidHandler.FluidAction.EXECUTE) == 250,
+                cheapWoodHandler.fill(nativeRainbowSap, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(nativeCfoam, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && cheapWoodHandler.fill(nativeWater, IFluidHandler.FluidAction.EXECUTE) == 250,
                 "Handheld wooden barrel must reject MAGIC and non-SIMPLE fluids");
         helper.assertTrue(
-                bronzeDrumHandler.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && adamantiumHandler.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+                bronzeDrumHandler.fill(nativeSteam, IFluidHandler.FluidAction.EXECUTE) == 0
+                        && adamantiumHandler.fill(nativeSteam, IFluidHandler.FluidAction.EXECUTE) == 0,
                 "Handheld barrels/drums must reject POWER_CONDUCTING fluids such as Steam");
         helper.assertTrue(
-                adamantiumHandler.fill(rainbowSap, IFluidHandler.FluidAction.EXECUTE) == 250,
+                adamantiumHandler.fill(nativeRainbowSap, IFluidHandler.FluidAction.EXECUTE) == 250,
                 "Handheld adamantium drum must accept MAGIC Rainbow Sap");
 
         // Placed barrels/drums also reject POWER_CONDUCTING Steam.
@@ -1574,7 +1582,7 @@ public final class FluidToolAccessTests {
         helper.assertTrue(
                 bronzeDrum != null
                         && !bronzeDrum.isFluidValid(0, steam)
-                        && bronzeDrum.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+                        && bronzeDrum.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "Placed drum must reject POWER_CONDUCTING Steam");
 
         // Right-clicking an ordinary wooden barrel (or its funnel) with Rainbow Sap display or filled adamantium drum must not fill it.
@@ -1599,7 +1607,7 @@ public final class FluidToolAccessTests {
                     cheapBarrel.getFluidInTank(0).isEmpty(),
                     "Creative fluid display must not fill ordinary wooden barrel with MAGIC Rainbow Sap");
 
-            var filledAdamantium = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.getFluid(), 1000);
+            var filledAdamantium = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.fluid(), 1000);
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
             player.getInventory().setItem(0, filledAdamantium.copy());
             player.gameMode.useItemOn(
@@ -1658,10 +1666,10 @@ public final class FluidToolAccessTests {
         }
 
         // Wooden bathing pot accepts simple non-magic liquids (Water/Mercury) and rejects non-SIMPLE or MAGIC fluids.
-        helper.assertTrue(potFluid.fill(cfoam, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject CFoam");
-        helper.assertTrue(potFluid.fill(nitroFuel, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject NitroFuel");
-        helper.assertTrue(potFluid.fill(rainbowSap, IFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject MAGIC Rainbow Sap");
-        helper.assertTrue(potFluid.fill(mercury, IFluidHandler.FluidAction.EXECUTE) == 144, "Wooden pot must accept simple Mercury");
+        helper.assertTrue(potFluid.fill(cfoam, GTFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject CFoam");
+        helper.assertTrue(potFluid.fill(nitroFuel, GTFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject NitroFuel");
+        helper.assertTrue(potFluid.fill(rainbowSap, GTFluidHandler.FluidAction.SIMULATE) == 0, "Wooden pot must reject MAGIC Rainbow Sap");
+        helper.assertTrue(potFluid.fill(mercury, GTFluidHandler.FluidAction.EXECUTE) == 144, "Wooden pot must accept simple Mercury");
         helper.succeed();
     }
 
@@ -1676,8 +1684,8 @@ public final class FluidToolAccessTests {
         var tapBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
         var adamantiumDrumItem =
                 BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_adamantium"));
-        var rainbowSap = GTFluids.stack("Sap_Rainbow", 1000);
-        helper.assertTrue(rainbowSap != null && !rainbowSap.isEmpty(), "Rainbow Sap must be registered");
+        var rainbowSap = GTFluids.amount("Sap_Rainbow", 1000);
+        helper.assertTrue(!rainbowSap.isEmpty(), "Rainbow Sap must be registered");
 
         level.setBlockAndUpdate(barrelPos, barrelBlock.defaultBlockState());
         level.setBlockAndUpdate(
@@ -1694,7 +1702,7 @@ public final class FluidToolAccessTests {
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().selected = 0;
 
-            var filledDrum = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.getFluid(), 1000);
+            var filledDrum = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.fluid(), 1000);
 
             // 1. Refused pour into funnel must consume the click and never place the handheld drum.
             player.getInventory().setItem(0, filledDrum.copy());
@@ -1855,10 +1863,10 @@ public final class FluidToolAccessTests {
         var barrel = (TankBlockEntity) level.getBlockEntity(pos);
         helper.assertTrue(barrel != null, "Treated barrel fixture failed");
 
-        var water = new FluidStack(Fluids.WATER, 1000);
-        var cfoam = GTFluids.stack("CFoam", 250);
-        helper.assertTrue(cfoam != null && !cfoam.isEmpty(), "CFoam must be registered");
-        helper.assertTrue(barrel.fill(water, IFluidHandler.FluidAction.EXECUTE) == 1000, "Barrel must accept water");
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var cfoam = GTFluids.amount("CFoam", 250);
+        helper.assertTrue(!cfoam.isEmpty(), "CFoam must be registered");
+        helper.assertTrue(barrel.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 1000, "Barrel must accept water");
         barrel.toggleSoftHammerState();
         helper.assertTrue(barrel.getSoftHammerState(), "Barrel must seal");
 
@@ -1866,8 +1874,8 @@ public final class FluidToolAccessTests {
         helper.assertTrue(
                 barrel.isFluidValid(0, water)
                         && !barrel.isFluidValid(0, cfoam)
-                        && barrel.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && barrel.drain(250, IFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                        && barrel.fill(water, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && barrel.drain(250, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "Placed sealed barrel must keep isFluidValid true for water while blocking fill/drain");
 
         // Harvested sealed barrel item: PortableTankHandler must report the exact same contract.
@@ -1875,10 +1883,12 @@ public final class FluidToolAccessTests {
         gregtech.engine.stack.BlockEntityData.write(
                 harvested, barrel.saveItemData(level.registryAccess()), gregtech.content.registry.GTBlockEntities.TANK.get());
         var handheld = new gregtech.engine.fluid.PortableTankHandler(harvested);
+        var nativeWater = FluidCompat.toNative(water);
+        var nativeCfoam = FluidCompat.toNative(cfoam);
         helper.assertTrue(
-                handheld.isFluidValid(0, water)
-                        && !handheld.isFluidValid(0, cfoam)
-                        && handheld.fill(water, IFluidHandler.FluidAction.EXECUTE) == 0
+                handheld.isFluidValid(0, nativeWater)
+                        && !handheld.isFluidValid(0, nativeCfoam)
+                        && handheld.fill(nativeWater, IFluidHandler.FluidAction.EXECUTE) == 0
                         && handheld.drain(250, IFluidHandler.FluidAction.EXECUTE).isEmpty()
                         && handheld.getFluidInTank(0).getAmount() == 1000,
                 "Handheld sealed barrel must report isFluidValid true for water while blocking fill/drain");
@@ -2010,12 +2020,7 @@ public final class FluidToolAccessTests {
 //?}
     }
 
-    private static IFluidHandler fluidCapability(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-/*        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, side);
-*///?} else {
-        return level.getBlockEntity(pos)
-                .getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+    private static GTFluidHandler fluidCapability(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
+        return BlockCapabilities.fluidHandler(level, pos, side);
     }
 }

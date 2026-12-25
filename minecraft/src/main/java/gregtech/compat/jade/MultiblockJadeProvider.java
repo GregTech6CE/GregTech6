@@ -99,7 +99,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
                         row.putLong("amount", vessel.fluidAmountForInspection());
                         row.putLong("capacity", vessel.fluidCapacityForInspection());
                     } else {
-                        row.putLong("amount", fluid.getAmount());
+                        row.putLong("amount", fluid.amount());
                         row.putLong("capacity", handler.getTankCapacity(i));
                     }
                     fluids.add(row);

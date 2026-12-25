@@ -1,6 +1,8 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidTank;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.stack.NbtCompat;
@@ -16,13 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -73,13 +71,13 @@ public final class ConnectedCraftingInputsTests {
         level.setBlockAndUpdate(pos.east(), Mc.block(Mc.gregtechId("drum_steel")).defaultBlockState());
         var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
         var drum = (TankBlockEntity) level.getBlockEntity(pos.east());
-        drum.getFluidTank().setFluid(new FluidStack(Fluids.LAVA, 1000));
+        drum.getFluidTank().setFluid(FluidAmount.of(Fluids.LAVA, 1000));
 
         var lookup = level.registryAccess();
         var saved = new CompoundTag();
         table.saveData(saved, lookup);
         var credits = new ListTag();
-        credits.add(NbtCompat.saveFluid(new FluidStack(Fluids.WATER, 1), lookup));
+        credits.add(NbtCompat.saveFluid(FluidAmount.of(Fluids.WATER, 1), lookup));
         saved.put("gt.crafting.refunds", credits);
         table.loadData(saved, lookup);
 
@@ -91,37 +89,34 @@ public final class ConnectedCraftingInputsTests {
         var after = new CompoundTag();
         table.saveData(after, lookup);
         var retained = after.getList("gt.crafting.refunds", 10);
-        var water = NbtCompat.readFluid(retained.getCompound(0), lookup);
-        helper.assertTrue(retained.size() == 1 && water.getFluid() == Fluids.WATER && water.getAmount() == 1,
+        var water = NbtCompat.readFluidAmount(retained.getCompound(0), lookup);
+        helper.assertTrue(retained.size() == 1 && water.fluid() == Fluids.WATER && water.amount() == 1,
                 "saving the table after the lava refill must retain its one millibucket of water");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = BATCH)
     public static void shortFluidDrainRecoversActualTransfers(GameTestHelper helper) {
-        var tank = new FluidTank(1000) {
-            @Override public FluidStack drain(FluidStack request, FluidAction action) {
-                var offer = request.copy();
-                if (action.execute()) offer.setAmount(Math.min(360, offer.getAmount()));
+        var tank = new GTFluidTank(1000) {
+            @Override public FluidAmount drain(FluidAmount request, FluidAction action) {
+                var offer = action.execute() ? request.withAmount(Math.min(360, request.amountInt())) : request;
                 return super.drain(offer, action);
             }
-            @Override public int fill(FluidStack fluid, FluidAction action) {
-                var offer = fluid.copy();
-                offer.setAmount(Math.min(80, offer.getAmount()));
-                return super.fill(offer, action);
+            @Override public int fill(FluidAmount fluid, FluidAction action) {
+                return super.fill(fluid.withAmount(Math.min(80, fluid.amountInt())), action);
             }
         };
-        tank.setFluid(new FluidStack(Fluids.WATER, 1000));
+        tank.setFluid(FluidAmount.of(Fluids.WATER, 1000));
         var inventory = new GTItemStackHandler(1);
         inventory.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         var inputs = new ConnectedCraftingInputs(List.of(inventory), List.of(tank));
         inputs.take(new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(inputs.refill(new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.BUCKET)), "bucket refill previews successfully");
-        var refunds = new ArrayList<FluidStack>();
+        var refunds = new ArrayList<FluidAmount>();
         boolean crafted = inputs.commit(() -> true, item -> helper.fail("item should return to source"), refunds::add);
         helper.assertTrue(!crafted && inventory.getStackInSlot(0).getCount() == 1, "failed refill also returns earlier item debits");
-        helper.assertTrue(tank.getFluidAmount() == 720 && refunds.size() == 1 && refunds.get(0).getFluid() == Fluids.WATER
-                && refunds.get(0).getAmount() == 280, "refund exactly what the source did not take back");
+        helper.assertTrue(tank.getFluidAmount() == 720 && refunds.size() == 1 && refunds.get(0).fluid() == Fluids.WATER
+                && refunds.get(0).amount() == 280, "refund exactly what the source did not take back");
         helper.succeed();
     }
 }

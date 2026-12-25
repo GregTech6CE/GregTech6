@@ -1,7 +1,6 @@
 package gregtech.engine.machine;
 
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.MachineWorkOutputs;
@@ -14,11 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,17 +27,22 @@ import org.jetbrains.annotations.Nullable;
 public final class RecipeProcessor {
     /** Static machine settings the processor reads instead of the host's spec. */
     public interface Config {
-        @Nullable RecipeMap recipeMap();
+        @Nullable
+        RecipeMap recipeMap();
 
         boolean searchOutputTanks();
 
         boolean exclusiveOutputs();
 
-        default boolean requireEmptyOutputs() { return false; }
+        default boolean requireEmptyOutputs() {
+            return false;
+        }
 
         int parallelLimit();
 
-        default boolean limitFluidOutputAccumulation() { return false; }
+        default boolean limitFluidOutputAccumulation() {
+            return false;
+        }
 
         boolean parallelScalesDuration();
 
@@ -65,9 +64,11 @@ public final class RecipeProcessor {
 
     /** Inventory, world and job side effects. */
     public interface IO {
-        @Nullable MachineInventory inventory();
+        @Nullable
+        MachineInventory inventory();
 
-        @Nullable Level level();
+        @Nullable
+        Level level();
 
         ItemStack autocraftingProgram();
 
@@ -98,7 +99,11 @@ public final class RecipeProcessor {
      * the original early return after a refused cost calculation; a null evaluation means no recipe
      * matched at all, which abandons the current job.
      */
-    public record Evaluation(Recipe recipe, boolean outputTanks, int parallel, @Nullable MachineWorkCost.Cost cost) {}
+    public record Evaluation(
+            Recipe recipe,
+            boolean outputTanks,
+            int parallel,
+            @Nullable MachineWorkCost.Cost cost) {}
 
     /** Display-only source values of the consumed job; never used to advance or price it. */
     public record RecipeDetails(long power, long duration) {}
@@ -122,6 +127,7 @@ public final class RecipeProcessor {
     private @Nullable RecipeDetails recipeDetails;
     /** Unscaled products of the last matched recipe; displaying a tank must not run a lookup. */
     private FluidAmount[] displayFluidOutputs = new FluidAmount[0];
+
     private @Nullable Evaluation cached;
     private long cachedAt = Long.MIN_VALUE;
     private boolean dirty = true;
@@ -185,7 +191,7 @@ public final class RecipeProcessor {
         }
         long limit = Long.MAX_VALUE;
         boolean matched = false;
-        FluidAmount tankFluid = FluidCompat.fromNative(tank.getFluid());
+        FluidAmount tankFluid = tank.getFluid();
         for (var output : displayFluidOutputs) {
             if (output != null && !output.isEmpty() && StackCompat.sameFluid(tankFluid, output)) {
                 limit = Math.min(limit, fluidOutputLimit(output, output.amountInt()));
@@ -235,17 +241,24 @@ public final class RecipeProcessor {
             // while outputs are occupied: both must be re-evaluated at their usual cadence.
             boolean stable = version == stateVersion;
             boolean outputRefusal = map.requiresOutputs && map.hasEmptyOutputRows() && inventory.hasItemOutput();
-            lookupCache.record(map, now, version,
-                    stable && !outputRefusal && RecipeLookup.staticAnswerFinal(map), recheckSeed());
+            lookupCache.record(
+                    map, now, version, stable && !outputRefusal && RecipeLookup.staticAnswerFinal(map), recheckSeed());
             return null;
         }
         if (!exclusivePairOrPlain(match.recipe())) return null;
         displayFluidOutputs = match.recipe().fluidOutputs;
         var fluids = match.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
         int parallel = computeParallel(match.recipe(), fluids);
-        var cost = MachineWorkCost.calculate(match.recipe().energyPerTick, match.recipe().durationTicks, parallel,
-                config.parallelScalesDuration(), config.efficiency(), config.inputMinimum(), config.inputMaximum(),
-                config.cheapOverclocking(), config.usesTimeEnergy());
+        var cost = MachineWorkCost.calculate(
+                match.recipe().energyPerTick,
+                match.recipe().durationTicks,
+                parallel,
+                config.parallelScalesDuration(),
+                config.efficiency(),
+                config.inputMinimum(),
+                config.inputMaximum(),
+                config.cheapOverclocking(),
+                config.usesTimeEnergy());
         return new Evaluation(match.recipe(), match.outputTanks(), parallel, cost);
     }
 
@@ -255,7 +268,12 @@ public final class RecipeProcessor {
         return owner == null ? 0L : owner.getBlockPos().asLong();
     }
 
-    public enum StartResult { REFUSED, NO_RECIPE, NO_COST, STARTED }
+    public enum StartResult {
+        REFUSED,
+        NO_RECIPE,
+        NO_COST,
+        STARTED
+    }
 
     /**
      * The original {@code checkRecipe} sequence: gates first, then lookup, cost and consumption.
@@ -288,14 +306,13 @@ public final class RecipeProcessor {
         minimumEnergy = evaluation.cost().minimumPower();
         totalWork = evaluation.cost().totalWork();
 
-        var fluids = (evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids()).stream()
-                .map(FluidCompat::fromNative)
-                .toList();
+        var fluids = evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
         // Keep the snapshot each tank reported: a long tank above the int range reports a capped
         // amount, so the amount to remove is the snapshot delta, never "current minus remainder".
         var before = new int[fluids.size()];
         for (int i = 0; i < before.length; i++) before[i] = fluids.get(i).amountInt();
-        var remaining = RecipeInputs.consume(evaluation.recipe(), inventory.matchingInputItems(), fluids, evaluation.parallel());
+        var remaining = RecipeInputs.consume(
+                evaluation.recipe(), inventory.matchingInputItems(), fluids, evaluation.parallel());
         if (remaining == null || evaluation.parallel() < 1) {
             totalWork = 0;
             recipeDetails = null;
@@ -304,8 +321,8 @@ public final class RecipeProcessor {
             return false;
         }
         displayFluidOutputs = evaluation.recipe().fluidOutputs;
-        pendingOutputs = MachineWorkOutputs.roll(evaluation.recipe(), evaluation.parallel(),
-                io.level().random::nextInt, config.exclusiveOutputs());
+        pendingOutputs = MachineWorkOutputs.roll(
+                evaluation.recipe(), evaluation.parallel(), io.level().random::nextInt, config.exclusiveOutputs());
         inventory.applyRemainingItems(remaining.items());
         var drained = evaluation.outputTanks() ? inventory.tanksOutput() : inventory.tanksInput();
         // Only the consumed difference reaches a real tank. Tanks the recipe did not touch keep
@@ -416,19 +433,19 @@ public final class RecipeProcessor {
         if (tag.contains(NBT_RECIPE_DETAILS)) {
             var details = tag.getCompound(NBT_RECIPE_DETAILS);
             long power = details.getLong("power"), duration = details.getLong("duration");
-            if (power >= 0 && duration > 0)
-                recipeDetails = new RecipeDetails(power, duration);
+            if (power >= 0 && duration > 0) recipeDetails = new RecipeDetails(power, duration);
         }
-        if (tag.contains(NBT_PENDING_OUTPUTS)) pendingOutputs = MachineWorkOutputs.load(tag.getCompound(NBT_PENDING_OUTPUTS), lookup);
+        if (tag.contains(NBT_PENDING_OUTPUTS))
+            pendingOutputs = MachineWorkOutputs.load(tag.getCompound(NBT_PENDING_OUTPUTS), lookup);
         // Old saves never recorded their consumed job; do not invent outputs.
         if (totalWork > 0 && pendingOutputs == null) {
             progress = 0;
             totalWork = 0;
         }
         // Recover a running batch's display without looking up its already-consumed inputs.
-        displayFluidOutputs = pendingOutputs == null ? new FluidAmount[0]
+        displayFluidOutputs = pendingOutputs == null
+                ? new FluidAmount[0]
                 : pendingOutputs.inspectionFluids(Integer.MAX_VALUE).stream()
-                        .map(FluidCompat::fromNative)
                         .map(output -> output.withAmount(output.amount() / parallel))
                         .toArray(FluidAmount[]::new);
         invalidate();
@@ -450,9 +467,16 @@ public final class RecipeProcessor {
         totalWork = clamp(totalWork, 0, MAX_SAVED_WORK);
         progress = clamp(progress, 0, totalWork);
         if (recipeDetails != null) {
-            var cost = MachineWorkCost.calculate(recipeDetails.power(), recipeDetails.duration(), parallel,
-                    config.parallelScalesDuration(), config.efficiency(), config.inputMinimum(), config.inputMaximum(),
-                    config.cheapOverclocking(), config.usesTimeEnergy());
+            var cost = MachineWorkCost.calculate(
+                    recipeDetails.power(),
+                    recipeDetails.duration(),
+                    parallel,
+                    config.parallelScalesDuration(),
+                    config.efficiency(),
+                    config.inputMinimum(),
+                    config.inputMaximum(),
+                    config.cheapOverclocking(),
+                    config.usesTimeEnergy());
             if (cost == null || cost.totalWork() != totalWork || cost.minimumPower() != minimumEnergy)
                 recipeDetails = null;
         }
@@ -462,23 +486,28 @@ public final class RecipeProcessor {
     private boolean exclusivePairOrPlain(Recipe recipe) {
         if (!config.exclusiveOutputs()) return true;
         int declared = recipe.itemOutputs == null ? 0 : recipe.itemOutputs.length;
-        return gregtech.engine.addon.ExclusiveOutputRules.isPair(declared,
-                gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(recipe.itemOutputs));
+        return gregtech.engine.addon.ExclusiveOutputRules.isPair(
+                declared, gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(recipe.itemOutputs));
     }
 
-    private int computeParallel(Recipe recipe, java.util.List<FluidStack> fluids) {
+    private int computeParallel(Recipe recipe, java.util.List<FluidAmount> fluids) {
         int low = 0;
         // GT6's {@code MultiTileEntityBasicMachine} and {@code MultiTileEntityBasicMachine} cap
         // power-scaled parallel batches at the nominal input.
-        int high = ParallelFit.powerCap(config.parallelLimit(), config.nominalEnergyInput(), recipe.energyPerTick,
-                config.parallelScalesDuration(), config.usesTimeEnergy());
-        for (var fluid : recipe.fluidOutputs) if (fluid != null && !fluid.isEmpty()) high = ParallelFit.amountCap(high, fluid.amountInt());
+        int high = ParallelFit.powerCap(
+                config.parallelLimit(),
+                config.nominalEnergyInput(),
+                recipe.energyPerTick,
+                config.parallelScalesDuration(),
+                config.usesTimeEnergy());
+        for (var fluid : recipe.fluidOutputs)
+            if (fluid != null && !fluid.isEmpty()) high = ParallelFit.amountCap(high, fluid.amountInt());
         var items = io.inventory().matchingInputItems();
-        var fluidAmounts = fluids.stream().map(FluidCompat::fromNative).toList();
-        var matcher = new RecipeInputs.Matcher(items, fluidAmounts);
+        var matcher = new RecipeInputs.Matcher(items, fluids);
         while (low < high) {
             int mid = low + (high - low + 1) / 2;
-            if (matcher.matches(recipe, mid)) low = mid; else high = mid - 1;
+            if (matcher.matches(recipe, mid)) low = mid;
+            else high = mid - 1;
         }
         return Math.min(low, outputLimitedParallel(recipe, low));
     }
@@ -504,14 +533,15 @@ public final class RecipeProcessor {
             var present = new ItemStack[inventory.items().getSlots()];
             for (int i = firstOutput; i < inventory.items().getSlots(); i++)
                 present[i] = inventory.items().getStackInSlot(i).copy();
-            maxParallel = Math.min(maxParallel,
-                    ItemOutputs.of(recipe.itemOutputs).largestFitting(firstOutput, present, maxParallel));
+            maxParallel = Math.min(
+                    maxParallel, ItemOutputs.of(recipe.itemOutputs).largestFitting(firstOutput, present, maxParallel));
         }
 
         // Fluids: free capacity of the output tanks, filled the same way flush() does.
         if (recipe.fluidOutputs.length > 0) {
             if (config.limitFluidOutputAccumulation() && fluidOutputBackedUp(recipe)) return 0;
-            maxParallel = Math.min(maxParallel,
+            maxParallel = Math.min(
+                    maxParallel,
                     FluidOutputs.of(recipe.fluidOutputs).largestFitting(inventory.tanksOutput(), maxParallel));
         }
         return maxParallel;
@@ -529,7 +559,7 @@ public final class RecipeProcessor {
             long limit = fluidOutputLimit(output, output.amountInt());
             if (limit == Long.MAX_VALUE) continue;
             for (var tank : tanks) {
-                if (!tank.isEmpty() && StackCompat.sameFluid(FluidCompat.fromNative(tank.getFluid()), output)) {
+                if (!tank.isEmpty() && StackCompat.sameFluid(tank.getFluid(), output)) {
                     if (tank.getAmount() >= limit) return true;
                 }
             }
@@ -538,8 +568,11 @@ public final class RecipeProcessor {
     }
 
     private long fluidOutputLimit(@Nullable FluidAmount output, int recipeOutputAmount) {
-        var entry = output == null || output.isEmpty() ? null : gregtech.content.registry.GTFluids.entryForFluid(output.fluid());
-        if (entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.VOID_OVERFLOW)) return Long.MAX_VALUE;
+        var entry = output == null || output.isEmpty()
+                ? null
+                : gregtech.content.registry.GTFluids.entryForFluid(output.fluid());
+        if (entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.VOID_OVERFLOW))
+            return Long.MAX_VALUE;
         return MachineFluidRules.outputBackpressure(recipeOutputAmount, config.parallelLimit());
     }
 
@@ -605,7 +638,7 @@ public final class RecipeProcessor {
                         tankKeys[i] = ParallelFit.EMPTY;
                         continue;
                     }
-                    tankKeys[i] = groupOfFluid(outputs, group, FluidCompat.fromNative(tanks[i].getFluid()));
+                    tankKeys[i] = groupOfFluid(outputs, group, tanks[i].getFluid());
                 }
                 return ParallelFit.fluidsFit(tankKeys, free, amounts, parallel);
             });

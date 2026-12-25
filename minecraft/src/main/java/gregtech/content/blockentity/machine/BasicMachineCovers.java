@@ -10,6 +10,7 @@ import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverRuntime;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.RecipeProcessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,12 +18,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Cover lifecycle, controller inputs and redstone outputs of a basic machine. */
 final class BasicMachineCovers {
@@ -41,14 +36,33 @@ final class BasicMachineCovers {
         this.store = new CoverStore(machine);
     }
 
-    PanelCoverRuntime panels() { return store.panels(); }
-    ItemStack get(Direction side) { return store.get(side); }
-    boolean attach(Direction side, ItemStack stack) { return store.attach(side, stack); }
-    ItemStack remove(Direction side) { return store.remove(side); }
-    void drop() { store.drop(); }
+    PanelCoverRuntime panels() {
+        return store.panels();
+    }
 
-    void save(CompoundTag tag, HolderLookup.Provider lookup) { store.save(tag, lookup); }
-    void load(CompoundTag tag, HolderLookup.Provider lookup) { store.load(tag, lookup); }
+    ItemStack get(Direction side) {
+        return store.get(side);
+    }
+
+    boolean attach(Direction side, ItemStack stack) {
+        return store.attach(side, stack);
+    }
+
+    ItemStack remove(Direction side) {
+        return store.remove(side);
+    }
+
+    void drop() {
+        store.drop();
+    }
+
+    void save(CompoundTag tag, HolderLookup.Provider lookup) {
+        store.save(tag, lookup);
+    }
+
+    void load(CompoundTag tag, HolderLookup.Provider lookup) {
+        store.load(tag, lookup);
+    }
 
     void releaseControl(ItemStack removed) {
         var spec = MachineCoverSpec.of(removed);
@@ -58,7 +72,9 @@ final class BasicMachineCovers {
         }
     }
 
-    boolean stopped() { return controlStopped; }
+    boolean stopped() {
+        return controlStopped;
+    }
 
     boolean setStopped(boolean stopped) {
         boolean changed = controlStopped != stopped;
@@ -66,7 +82,9 @@ final class BasicMachineCovers {
         return changed;
     }
 
-    int externalSignal(Direction side) { return externalSignals[side.ordinal()] & 15; }
+    int externalSignal(Direction side) {
+        return externalSignals[side.ordinal()] & 15;
+    }
 
     void setExternalSignal(Direction side, int strength) {
         if (externalSignals[side.ordinal()] != (byte) strength) {
@@ -91,8 +109,13 @@ final class BasicMachineCovers {
         clearWorkState();
     }
 
-    boolean successful() { return successful; }
-    void setSuccessful(boolean completed) { successful = completed; }
+    boolean successful() {
+        return successful;
+    }
+
+    void setSuccessful(boolean completed) {
+        successful = completed;
+    }
 
     void clearWorkState() {
         successful = false;
@@ -107,7 +130,8 @@ final class BasicMachineCovers {
         boolean needed = false;
         for (ItemStack stack : store.faces()) {
             var spec = MachineCoverSpec.of(stack);
-            if (spec == MachineCoverSpec.POSSIBLE || spec == MachineCoverSpec.AUTOMATIC
+            if (spec == MachineCoverSpec.POSSIBLE
+                    || spec == MachineCoverSpec.AUTOMATIC
                     || PanelCover.of(stack) == PanelCover.STATUS) {
                 needed = true;
                 break;
@@ -138,7 +162,8 @@ final class BasicMachineCovers {
             if (spec == null || spec.detector()) continue;
             controlled = true;
             BlockPos neighbor = pos.relative(side);
-            int signal = Math.max(level.hasChunkAt(neighbor) ? level.getSignal(neighbor, side) : 0, externalSignal(side));
+            int signal =
+                    Math.max(level.hasChunkAt(neighbor) ? level.getSignal(neighbor, side) : 0, externalSignal(side));
             allowed = spec.allows(state, signal, MachineCoverSpec.inverted(stack), coverTicks);
         }
         if (controlled && controlStopped == allowed) {
@@ -161,12 +186,12 @@ final class BasicMachineCovers {
             if (id == null) continue;
             switch (id) {
                 case CoverItems.PUMP, CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
-                        ComponentCoverRuntime.tick(machine, side, level.getGameTime());
+                    ComponentCoverRuntime.tick(machine, side, level.getGameTime());
                 // The drain and vent use the persisted machine clock in place of the GT6 global clock.
                 case CoverAttachmentBehaviors.DRAIN ->
-                        CoverAttachmentBehaviors.tickDrain(level, pos, side, machine, coverTicks);
+                    CoverAttachmentBehaviors.tickDrain(level, pos, side, machine, coverTicks);
                 case CoverAttachmentBehaviors.AIR_VENT ->
-                        CoverAttachmentBehaviors.tickVent(level, pos, side, machine, coverTicks);
+                    CoverAttachmentBehaviors.tickVent(level, pos, side, machine, coverTicks);
             }
         }
     }
@@ -188,7 +213,8 @@ final class BasicMachineCovers {
     }
 
     int strongSignal(Direction side) {
-        if (PanelCover.of(machine.getCover(side)) != null) return machine.panels().strongSignal(side);
+        if (PanelCover.of(machine.getCover(side)) != null)
+            return machine.panels().strongSignal(side);
         return coverStrong[side.ordinal()] ? machine.getRedstoneSignal(side) : 0;
     }
 
@@ -256,7 +282,7 @@ final class BasicMachineCovers {
                 machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
 
-    boolean fluidFilterPermits(Direction side, FluidStack candidate, Level level) {
+    boolean fluidFilterPermits(Direction side, FluidAmount candidate, Level level) {
         return CoverUtilityBehaviors.fluidFilterPermits(
                 machine.getCover(side), machine.panels().stopped(), candidate, level.registryAccess());
     }
@@ -265,7 +291,7 @@ final class BasicMachineCovers {
         return CoverUtilityBehaviors.itemFilter(machine.getCover(side), level.registryAccess());
     }
 
-    FluidStack fluidFilter(Direction side, Level level) {
+    FluidAmount fluidFilter(Direction side, Level level) {
         return CoverUtilityBehaviors.fluidFilter(machine.getCover(side), level.registryAccess());
     }
 
@@ -279,14 +305,13 @@ final class BasicMachineCovers {
         if (level == null || id == null || held == null || held.isEmpty()) return false;
         ItemStack stack = machine.getCover(side);
         if (CoverUtilityBehaviors.FILTER_ITEM.equals(id)) {
-            if (level.isClientSide)
-                return CoverUtilityBehaviors.canSetItemFilter(stack, held, level.registryAccess());
+            if (level.isClientSide) return CoverUtilityBehaviors.canSetItemFilter(stack, held, level.registryAccess());
             if (!CoverUtilityBehaviors.setItemFilter(stack, held, level.registryAccess())) return false;
             syncCover(level, pos);
             return true;
         }
         if (CoverUtilityBehaviors.FILTER_FLUID.equals(id)) {
-            FluidStack fluid = gregtech.content.cover.UtilityCoverInteraction.sample(held);
+            FluidAmount fluid = gregtech.content.cover.UtilityCoverInteraction.sample(held);
             if (level.isClientSide)
                 return CoverUtilityBehaviors.canSetFluidFilter(stack, fluid, level.registryAccess());
             if (!CoverUtilityBehaviors.setFluidFilter(stack, fluid, level.registryAccess())) return false;
@@ -298,8 +323,8 @@ final class BasicMachineCovers {
 
     boolean configureFilter(Direction side, FilterAction action, Level level, BlockPos pos) {
         String id = coverId(side);
-        if (!CoverUtilityBehaviors.FILTER_ITEM.equals(id)
-                && !CoverUtilityBehaviors.FILTER_FLUID.equals(id)) return false;
+        if (!CoverUtilityBehaviors.FILTER_ITEM.equals(id) && !CoverUtilityBehaviors.FILTER_FLUID.equals(id))
+            return false;
         if (level != null && level.isClientSide) return true;
         action.apply(machine.getCover(side));
         syncCover(level, pos);

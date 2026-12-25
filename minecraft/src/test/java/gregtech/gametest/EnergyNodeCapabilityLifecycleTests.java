@@ -6,7 +6,10 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyNodeSpec;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.NativeItemInventories;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.platform.Mc;
@@ -21,17 +24,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+/*import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -150,13 +148,9 @@ public final class EnergyNodeCapabilityLifecycleTests {
     public static void turbineInletReflectsMissingTankAndRemoval(GameTestHelper helper) {
         var node = place(helper, "steam_turbine_bronze");
         var level = helper.getLevel();
-//? if >=1.21.1 {
-        /*var inlet = level.getCapability(Capabilities.FluidHandler.BLOCK, node.getBlockPos(), Direction.SOUTH);
-*///?} else {
-        var inlet = node.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.SOUTH).orElse(null);
-//?}
-        var steam = new FluidStack(GTFluids.still("Steam").get(), 9);
-        helper.assertTrue(inlet != null && inlet.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 9,
+        var inlet = BlockCapabilities.fluidHandler(level, node.getBlockPos(), Direction.SOUTH);
+        var steam = FluidAmount.of(GTFluids.still("Steam").get(), 9);
+        helper.assertTrue(inlet != null && inlet.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 9,
                 "steam enters the rear inlet");
         NbtCompat.loadBlockEntity(node, new CompoundTag(), level.registryAccess());
         helper.assertTrue(inlet.getFluidInTank(0).isEmpty() && node.turbineSteamAmount() == 0
@@ -164,7 +158,7 @@ public final class EnergyNodeCapabilityLifecycleTests {
                 "a snapshot without a tank clears the retained inlet and preserves its rated capacity");
         level.setBlockAndUpdate(node.getBlockPos(), Blocks.AIR.defaultBlockState());
         helper.assertTrue(inlet.getTanks() == 0 && inlet.getTankCapacity(0) == 0 && !inlet.isFluidValid(0, steam)
-                        && inlet.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+                        && inlet.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "a removed turbine exposes no tank through the old inlet");
         helper.succeed();
     }

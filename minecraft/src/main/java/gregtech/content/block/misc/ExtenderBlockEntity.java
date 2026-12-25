@@ -1,23 +1,18 @@
 package gregtech.content.block.misc;
 
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.stack.NbtCompat;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 /** Extender/bridge state for covers, routed capabilities, machine controls and signals. */
 public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRelayBlockEntity
         implements gregtech.api.platform.machine.MachineControl.Provider,
-        gregtech.engine.sensor.ProgressSources.Provider,
-        gregtech.content.cover.PanelCoverHost, gregtech.engine.inventory.BlockContents {
+                gregtech.engine.sensor.ProgressSources.Provider,
+                gregtech.content.cover.PanelCoverHost,
+                gregtech.engine.inventory.BlockContents {
     private static final gregtech.engine.logistics.RelayVisitSet<ExtenderBlockEntity> CONTROLS =
             new gregtech.engine.logistics.RelayVisitSet<>();
     private static final gregtech.engine.logistics.RelayVisitSet<ExtenderBlockEntity> SIGNALS =
@@ -25,8 +20,10 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     private final int[] previousSignals = new int[6];
     private int previousComparator;
     private final net.minecraft.world.item.ItemStack[] covers = {
-        net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY,
-        net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY
+        net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY,
+                net.minecraft.world.item.ItemStack.EMPTY,
+        net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY,
+                net.minecraft.world.item.ItemStack.EMPTY
     };
     private final gregtech.content.cover.PanelCoverRuntime panels = new gregtech.content.cover.PanelCoverRuntime(this);
 
@@ -42,8 +39,11 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
 
     @Override
     public boolean attachCover(Direction side, net.minecraft.world.item.ItemStack stack) {
-        if (stack.isEmpty() || !getCover(side).isEmpty() || !gregtech.content.cover.CoverItems.isCover(stack) || !panels.canAttach(side,
-                stack) || !gregtech.content.cover.CoverAdmission.allowCover(this, side, stack)) return false;
+        if (stack.isEmpty()
+                || !getCover(side).isEmpty()
+                || !gregtech.content.cover.CoverItems.isCover(stack)
+                || !panels.canAttach(side, stack)
+                || !gregtech.content.cover.CoverAdmission.allowCover(this, side, stack)) return false;
         covers[side.ordinal()] = stack.copyWithCount(1);
         panels.attached(side);
         panels.afterTick();
@@ -60,15 +60,15 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     @Override
     public void dropContents() {
         for (var side : Direction.values()) {
-            gregtech.engine.inventory.BlockContents.drop(this,
-                    getCover(side));
+            gregtech.engine.inventory.BlockContents.drop(this, getCover(side));
             covers[side.ordinal()] = net.minecraft.world.item.ItemStack.EMPTY;
         }
     }
 
     private void saveCovers(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         for (var side : Direction.values())
-            if (!getCover(side).isEmpty()) tag.put("gt_cover_" + side.ordinal(), NbtCompat.saveItem(getCover(side), lookup));
+            if (!getCover(side).isEmpty())
+                tag.put("gt_cover_" + side.ordinal(), NbtCompat.saveItem(getCover(side), lookup));
     }
 
     @Override
@@ -100,10 +100,12 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     protected boolean permitsItem(Direction side, net.minecraft.world.item.ItemStack stack) {
         return !panels.shuttered(side);
     }
+
     @Override
-    protected boolean permitsFluid(Direction side, FluidStack stack) {
+    protected boolean permitsFluid(Direction side, FluidAmount stack) {
         return !panels.shuttered(side);
     }
+
     public int coverStrongSignal(Direction query) {
         return panels.strongSignal(query.getOpposite());
     }
@@ -118,14 +120,19 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
             var state = getBlockState();
             var front = state.getValue(SourceExtenderBlock.FACING);
             if (source.spec().bridge && side == null) return null;
-            var exit = Direction.values()[gregtech.engine.logistics.RelayRoutingRules.exit(source.spec().bridge,
-                    side == null ? -1 : side.ordinal(), front.ordinal(), state.getValue(SourceExtenderBlock.SECONDARY).ordinal())];
+            var exit = Direction.values()[
+                    gregtech.engine.logistics.RelayRoutingRules.exit(
+                            source.spec().bridge,
+                            side == null ? -1 : side.ordinal(),
+                            front.ordinal(),
+                            state.getValue(SourceExtenderBlock.SECONDARY).ordinal())];
             return new Target(worldPosition.relative(exit), exit.getOpposite());
         }
         var front = getBlockState().getValue(ExtenderBlock.FACING);
         var second = getBlockState().getValue(ExtenderBlock.SECONDARY);
-        var exit = Direction.values()[gregtech.engine.logistics.RelayRoutingRules.exit(false, side == null ? -1 : side.ordinal(),
-                front.ordinal(), second.ordinal())];
+        var exit = Direction.values()[
+                gregtech.engine.logistics.RelayRoutingRules.exit(
+                        false, side == null ? -1 : side.ordinal(), front.ordinal(), second.ordinal())];
         return new Target(worldPosition.relative(exit), exit.getOpposite());
     }
 
@@ -140,7 +147,8 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     public boolean universal() {
-        return getBlockState().getBlock() instanceof SourceExtenderBlock source && source.spec().universal();
+        return getBlockState().getBlock() instanceof SourceExtenderBlock source
+                && source.spec().universal();
     }
 
     @Override
@@ -148,15 +156,18 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         return universal();
     }
 
-    private <T> T controlOperation(Direction side, T absent, java.util.function.Function<gregtech.api.platform.machine.MachineControl,
-            T> operation) {
+    private <T> T controlOperation(
+            Direction side,
+            T absent,
+            java.util.function.Function<gregtech.api.platform.machine.MachineControl, T> operation) {
         if (!universal() || level == null || isRemoved()) return absent;
         var visited = CONTROLS.get();
         if (!visited.add(this)) return absent;
         try {
             var destination = target(side);
             if (destination == null || !level.hasChunkAt(destination.position())) return absent;
-            var control = gregtech.api.platform.machine.MachineControl.find(level.getBlockEntity(destination.position()), destination.side());
+            var control = gregtech.api.platform.machine.MachineControl.find(
+                    level.getBlockEntity(destination.position()), destination.side());
             return control == null ? absent : operation.apply(control);
         } finally {
             visited.remove(this);
@@ -182,18 +193,27 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
 
     @Override
     public gregtech.engine.sensor.ProgressSources.Access progressSource(Direction side) {
-        if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null)) return null;
+        if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null))
+            return null;
         // Advertise the read-only face, not a cached endpoint or live machine-control feature.
         // Each observation retains progressOperation's cycle, removal and unloaded guards.
         return new gregtech.engine.sensor.ProgressSources.Access() {
-            @Override public long value() { return progressOperation(side, false); }
-            @Override public long maximum() { return progressOperation(side, true); }
+            @Override
+            public long value() {
+                return progressOperation(side, false);
+            }
+
+            @Override
+            public long maximum() {
+                return progressOperation(side, true);
+            }
         };
     }
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
-        if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null)) return null;
+        if (!universal() || (((SourceExtenderBlock) getBlockState().getBlock()).spec().bridge && side == null))
+            return null;
         return new gregtech.api.platform.machine.MachineControl() {
 
             // Resolve feature queries just like commands: targets can disappear, change or form a cycle.
@@ -252,8 +272,10 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         if (!level.hasChunkAt(pos)) return 0;
         var state = level.getBlockState(pos);
         if (comparator) {
-            if (level.getBlockEntity(pos) instanceof ExtenderBlockEntity relay && relay.universal()) return relay.comparator(direction.getOpposite());
-            if (level.getBlockEntity(pos) instanceof DungeonPortalBlockEntity portal) return portal.comparator(direction.getOpposite());
+            if (level.getBlockEntity(pos) instanceof ExtenderBlockEntity relay && relay.universal())
+                return relay.comparator(direction.getOpposite());
+            if (level.getBlockEntity(pos) instanceof DungeonPortalBlockEntity portal)
+                return portal.comparator(direction.getOpposite());
             if (state.hasAnalogOutputSignal()) return state.getAnalogOutputSignal(level, pos);
         }
         return level.getSignal(pos, direction);
@@ -265,8 +287,7 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         if (!visited.add(this)) return 0;
         try {
             return net.minecraft.util.Mth.clamp(read.getAsInt(), 0, 15);
-        }
-        finally {
+        } finally {
             visited.remove(this);
             if (visited.isEmpty()) SIGNALS.remove();
         }
@@ -274,15 +295,15 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
 
     /** Vanilla passes the opposite of the actual output face, just as GT6 did. */
     public int signal(Direction query) {
-        if (gregtech.content.cover.PanelCover.of(getCover(query.getOpposite())) != null) return panels.signal(query.getOpposite());
+        if (gregtech.content.cover.PanelCover.of(getCover(query.getOpposite())) != null)
+            return panels.signal(query.getOpposite());
         return guardedSignal(() -> {
             var source = (SourceExtenderBlock) getBlockState().getBlock();
             if (source.spec().bridge) return incoming(query.getOpposite(), false);
             var front = getBlockState().getValue(SourceExtenderBlock.FACING);
             if (query.getOpposite() != front) return incoming(front, false);
             int maximum = 0;
-            for (var side : Direction.values())
-                if (side != front) maximum = Math.max(maximum, incoming(side, false));
+            for (var side : Direction.values()) if (side != front) maximum = Math.max(maximum, incoming(side, false));
             return maximum;
         });
     }
@@ -294,8 +315,7 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
             if (!source.spec().bridge) return incoming(getBlockState().getValue(SourceExtenderBlock.FACING), true);
             if (output != null) return incoming(output.getOpposite(), true);
             int maximum = 0;
-            for (var side : Direction.values())
-                maximum = Math.max(maximum, incoming(side, true));
+            for (var side : Direction.values()) maximum = Math.max(maximum, incoming(side, true));
             return maximum;
         });
     }

@@ -221,7 +221,7 @@ public enum EngineJadeProvider implements IBlockComponentProvider, IServerDataPr
         if (tank == null) return;
         var fallback = gregtech.content.registry.GTFluids.still(fluidName);
         var fluid = tank.getFluid();
-        var type = fluid.isEmpty() && fallback != null ? fallback.get() : fluid.getFluid();
+        var type = fluid.isEmpty() && fallback != null ? fallback.get() : fluid.fluid();
         data.put(
                 "gt_eng_tank_" + key,
                 FluidView.writeDefault(JadeFluidObject.of(type, tank.getAmount()), tank.capacity()));

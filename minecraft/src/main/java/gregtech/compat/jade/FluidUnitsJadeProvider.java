@@ -38,7 +38,7 @@ public enum FluidUnitsJadeProvider implements IClientExtensionProvider<CompoundT
         var tanks = new ArrayList<CompoundTag>();
         for (int i = 0; i < handler.getTanks(); i++) {
             var fluid = handler.getFluidInTank(i);
-            long amount = fluid.getAmount(), capacity = handler.getTankCapacity(i);
+            long amount = fluid.amount(), capacity = handler.getTankCapacityLong(i);
             if (handler instanceof gregtech.engine.fluid.FluidTankGT tank) {
                 amount = tank.getAmount();
                 capacity = tank.capacity();
@@ -47,7 +47,7 @@ public enum FluidUnitsJadeProvider implements IClientExtensionProvider<CompoundT
                 amount = storage.amount();
                 capacity = storage.capacity();
             }
-            if (capacity > 0) tanks.add(FluidView.writeDefault(JadeFluidObject.of(fluid.getFluid(), amount), capacity));
+            if (capacity > 0) tanks.add(FluidView.writeDefault(JadeFluidObject.of(fluid.fluid(), amount), capacity));
         }
         return tanks.isEmpty() ? List.of() : List.of(new ViewGroup<>(tanks));
     }

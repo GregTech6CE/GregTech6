@@ -1,10 +1,14 @@
 package gregtech.content.block.misc;
 
 import gregtech.content.blockentity.CapabilityRelayBlockEntity;
-import gregtech.engine.fluid.FluidDisplayBinding;
-import gregtech.engine.stack.NbtCompat;
 import gregtech.content.logistics.LogisticsItemFilter;
 import gregtech.content.logistics.LogisticsSemiFilteredItem;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.stack.NbtCompat;
+import gregtech.engine.stack.StackCompat;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -13,13 +17,6 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.*;
-*///?} else {
-import net.minecraftforge.fluids.*;
-//?}
-
-import javax.annotation.Nullable;
 
 /** Ghost templates select cargo; front-side capability operations bypass template selection. */
 public class FilterBlockEntity extends CapabilityRelayBlockEntity implements MenuProvider, LogisticsSemiFilteredItem {
@@ -51,8 +48,8 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     public void setTemplate(int slot, ItemStack stack) {
-        if (slot >= 0 && slot < gregtech.content.logistics.FilterPolicy.TEMPLATES) templates.setItem(slot,
-                prefixMode() && slot != 0 ? ItemStack.EMPTY : stack.copyWithCount(1));
+        if (slot >= 0 && slot < gregtech.content.logistics.FilterPolicy.TEMPLATES)
+            templates.setItem(slot, prefixMode() && slot != 0 ? ItemStack.EMPTY : stack.copyWithCount(1));
     }
 
     public boolean prefixMode() {
@@ -77,8 +74,8 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
             return prefix.isEmpty() ? null : LogisticsItemFilter.prefix(prefix);
         }
         var selected = new java.util.ArrayList<ItemStack>(gregtech.content.logistics.FilterPolicy.TEMPLATES);
-        for (int templateSlot = 0; templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES; templateSlot++) selected.add(
-                templates.getItem(templateSlot));
+        for (int templateSlot = 0; templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES; templateSlot++)
+            selected.add(templates.getItem(templateSlot));
         return LogisticsItemFilter.items(selected);
     }
 
@@ -109,7 +106,7 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     @Override
-    protected boolean permitsFluid(Direction side, FluidStack stack) {
+    protected boolean permitsFluid(Direction side, FluidAmount stack) {
         return side == getBlockState().getValue(FilterBlock.FACING) || permitsFluid(stack);
     }
 
@@ -118,24 +115,31 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
         if (stack.isEmpty()) return false;
         if (prefixMode()) {
             var selected = selectedPrefix();
-            return !selected.isEmpty() && (blacklist != selected.equals(gregtech.content.logistics.FilterRules.prefix(stack)));
+            return !selected.isEmpty()
+                    && (blacklist != selected.equals(gregtech.content.logistics.FilterRules.prefix(stack)));
         }
         boolean found = false;
-        for (int templateSlot = 0; templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES && !found; templateSlot++)
+        for (int templateSlot = 0;
+                templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES && !found;
+                templateSlot++)
             found = gregtech.content.logistics.FilterRules.itemMatches(templates.getItem(templateSlot), stack);
         return gregtech.content.logistics.FilterPolicy.allows(blacklist, found);
     }
 
     @Override
-    public boolean permitsFluid(FluidStack stack) {
+    public boolean permitsFluid(FluidAmount stack) {
         if (stack.isEmpty()) return false;
         if (prefixMode()) return true;
         boolean found = false;
-        for (int templateSlot = 0; templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES && !found; templateSlot++) {
+        for (int templateSlot = 0;
+                templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES && !found;
+                templateSlot++) {
             var template = templates.getItem(templateSlot);
-            var fluid = level == null ? FluidStack.EMPTY : FluidDisplayBinding.resolve(template, level.registryAccess());
-            if (fluid.isEmpty()) fluid = FluidUtil.getFluidContained(template).orElse(FluidStack.EMPTY);
-            found = !fluid.isEmpty() && fluid.getFluid() == stack.getFluid();
+            var fluid = level == null
+                    ? FluidAmount.EMPTY
+                    : FluidCompat.fromNative(FluidDisplayBinding.resolve(template, level.registryAccess()));
+            if (fluid.isEmpty()) fluid = StackCompat.fluidAmountContained(template);
+            found = !fluid.isEmpty() && fluid.fluid() == stack.fluid();
         }
         return gregtech.content.logistics.FilterPolicy.allows(blacklist, found);
     }
@@ -173,8 +177,9 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
             var entryData = (CompoundTag) entry;
             var templateStack = NbtCompat.readItem(entryData, lookup);
             if (prefixMode()) {
-                if (selectedPrefix().isEmpty() && !gregtech.content.logistics.FilterRules.prefix(templateStack).isEmpty()) setTemplate(0,
-                        templateStack);
+                if (selectedPrefix().isEmpty()
+                        && !gregtech.content.logistics.FilterRules.prefix(templateStack)
+                                .isEmpty()) setTemplate(0, templateStack);
             } else setTemplate(entryData.getInt("Slot"), templateStack);
         }
     }

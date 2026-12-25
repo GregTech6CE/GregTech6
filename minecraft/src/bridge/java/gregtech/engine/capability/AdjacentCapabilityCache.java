@@ -1,5 +1,7 @@
 package gregtech.engine.capability;
 
+import gregtech.engine.fluid.FluidAdapters;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.ItemHandlerAdapters;
 import java.util.function.Function;
@@ -11,12 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 //?}
 
 /** Six live neighbour views; state/identity changes and loader capability invalidation both expire them. */
@@ -33,9 +33,9 @@ public final class AdjacentCapabilityCache<T> {
                 new Source<>(owner, Capabilities.ItemHandler.BLOCK, ItemHandlerAdapters::fromNative));
     }
 
-    public static AdjacentCapabilityCache<IFluidHandler> fluids(BlockEntity owner) {
+    public static AdjacentCapabilityCache<GTFluidHandler> fluids(BlockEntity owner) {
         return new AdjacentCapabilityCache<>(
-                new Source<>(owner, Capabilities.FluidHandler.BLOCK, Function.<IFluidHandler>identity()));
+                new Source<>(owner, Capabilities.FluidHandler.BLOCK, FluidAdapters::fromNative));
     }
 *///?} else {
     public static AdjacentCapabilityCache<GTItemHandler> items(BlockEntity owner) {
@@ -43,9 +43,9 @@ public final class AdjacentCapabilityCache<T> {
                 new Source<>(owner, ForgeCapabilities.ITEM_HANDLER, ItemHandlerAdapters::fromNative));
     }
 
-    public static AdjacentCapabilityCache<IFluidHandler> fluids(BlockEntity owner) {
+    public static AdjacentCapabilityCache<GTFluidHandler> fluids(BlockEntity owner) {
         return new AdjacentCapabilityCache<>(
-                new Source<>(owner, ForgeCapabilities.FLUID_HANDLER, Function.<IFluidHandler>identity()));
+                new Source<>(owner, ForgeCapabilities.FLUID_HANDLER, FluidAdapters::fromNative));
     }
 //?}
 

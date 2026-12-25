@@ -9,6 +9,8 @@ import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
 import gregtech.content.registry.GTTanks;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
@@ -40,16 +42,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.minecraft.world.item.crafting.CraftingInput;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.TransientCraftingContainer;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -323,11 +321,11 @@ public final class FilterCoverTests {
         for (var face : faces)
             level.setBlockAndUpdate(pos.relative(face), GTTanks.DRUM_BRONZE.get().defaultBlockState());
         var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
-        var water = new FluidStack(Fluids.WATER, 250);
+        var water = FluidAmount.of(Fluids.WATER, 250);
         helper.assertTrue(source.fill(water, FluidAction.EXECUTE) == 250, "prime source");
         helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("compact_electric_pump_lv"))), "pump");
         tickCanner(machine);
-        helper.assertTrue(source.getFluidInTank(0).getAmount() == 250 && machine.getTanksInput()[0].isEmpty(),
+        helper.assertTrue(source.getFluidInTank(0).amount() == 250 && machine.getTanksInput()[0].isEmpty(),
                 "outward pump blocks automatic intake");
         machine.removeCover(Direction.UP);
 
@@ -367,18 +365,18 @@ public final class FilterCoverTests {
         var pos = machine.getBlockPos();
         var input = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
         var output = BlockCapabilities.fluidHandler(level, pos, Direction.DOWN);
-        var water = new FluidStack(Fluids.WATER, 250);
+        var water = FluidAmount.of(Fluids.WATER, 250);
         helper.assertTrue(input.fill(water, FluidAction.SIMULATE) == passive
-                && output.drain(water, FluidAction.SIMULATE).getAmount() == passive, mode + " sided access");
+                && output.drain(water, FluidAction.SIMULATE).amount() == passive, mode + " sided access");
         helper.assertTrue(machine.fill(water, FluidAction.SIMULATE) == 250
-                && machine.drain(water, FluidAction.SIMULATE).getAmount() == 250, mode + " internal access");
+                && machine.drain(water, FluidAction.SIMULATE).amount() == 250, mode + " internal access");
         tickCanner(machine);
         var source = BlockCapabilities.fluidHandler(level, pos.above(), Direction.DOWN);
         var sink = BlockCapabilities.fluidHandler(level, pos.below(), Direction.UP);
-        helper.assertTrue(source.getFluidInTank(0).getAmount() == 250 - moved
+        helper.assertTrue(source.getFluidInTank(0).amount() == 250 - moved
                 && machine.getTanksInput()[0].getAmount() == moved, mode + " auto input");
         helper.assertTrue(machine.getTanksOutput()[0].getAmount() == 250 - moved
-                && sink.getFluidInTank(0).getAmount() == moved, mode + " auto output");
+                && sink.getFluidInTank(0).amount() == moved, mode + " auto output");
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
@@ -502,7 +500,7 @@ public final class FilterCoverTests {
         var pos = place(helper, 1, 2, "pipe_medium_steel");
         var pipe = (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
         var replica = new FluidPipeBlockEntity(pos, pipe.getBlockState());
-        helper.assertTrue(pipe.fill(new FluidStack(Fluids.WATER, 80), FluidAction.EXECUTE) == 80
+        helper.assertTrue(pipe.fill(FluidAmount.of(Fluids.WATER, 80), FluidAction.EXECUTE) == 80
                         && pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
                 "the fluid-pipe fixture contains water and a cover");
         var snapshot = NbtCompat.getUpdateTag(pipe, lookup);
@@ -511,7 +509,7 @@ public final class FilterCoverTests {
 *///?} else {
         replica.handleUpdateTag(snapshot);
 //?}
-        helper.assertTrue(replica.getFluidInTank(0).getAmount() == 80 && !replica.getCover(Direction.UP).isEmpty(),
+        helper.assertTrue(replica.getFluidInTank(0).amount() == 80 && !replica.getCover(Direction.UP).isEmpty(),
                 "the chunk snapshot applies both the tank and cover");
 
         pipe.drain(80, FluidAction.EXECUTE);
@@ -641,7 +639,7 @@ public final class FilterCoverTests {
     public static void craftingGridResetClearsCoverData(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var iron = new ItemStack(Items.IRON_INGOT);
-        var water = new FluidStack(Fluids.WATER, 1000);
+        var water = FluidAmount.of(Fluids.WATER, 1000);
 
         for (String path : List.of("item_filter", "fluid_filter", "item_retriever_cover")) {
             var cover = new ItemStack(item(path));
@@ -746,7 +744,7 @@ public final class FilterCoverTests {
                 "the pipe fluid filter cover did not attach");
         helper.assertTrue(
                 CoverUtilityBehaviors.setFluidFilter(
-                        pipe.getCover(Direction.UP), new FluidStack(Fluids.LAVA, 1000), lookup),
+                        pipe.getCover(Direction.UP), FluidAmount.of(Fluids.LAVA, 1000), lookup),
                 "the pipe fluid filter cover did not store its sample");
         CoverStackData.putBoolean(pipe.getCover(Direction.UP), INVERTED_KEY, true);
         var pipeCover = pipe.getCover(Direction.UP).copy();
@@ -928,12 +926,12 @@ public final class FilterCoverTests {
                 "ender_garbage_dump did not bind its GTBlockEntity fallback cover host");
         var dumpHost = (gregtech.content.cover.PanelCoverHost) dump;
         var garbage = gregtech.content.world.GarbageData.get(level);
-        var water = new FluidStack(Fluids.WATER, 1000);
-        garbage.trash(water.copy());
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        garbage.trash(water);
         try {
             var openDump = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.UP);
             helper.assertTrue(
-                    openDump != null && openDump.drain(water, FluidAction.SIMULATE).getAmount() == 1000,
+                    openDump != null && openDump.drain(water, FluidAction.SIMULATE).amount() == 1000,
                     "ender_garbage_dump did not expose drainable water capability on UP");
             helper.assertFalse(
                     dumpHost.attachCover(Direction.UP, new ItemStack(item("shutter_cover"))),
@@ -1043,7 +1041,7 @@ public final class FilterCoverTests {
     }
 
     /** The fluid stored under {@code gt.filter.fluid} on a cover stack. */
-    private static FluidStack storedFluid(ItemStack cover, HolderLookup.Provider lookup) {
+    private static FluidAmount storedFluid(ItemStack cover, HolderLookup.Provider lookup) {
         return CoverUtilityBehaviors.fluidFilter(cover, lookup);
     }
 
@@ -1054,18 +1052,18 @@ public final class FilterCoverTests {
     }
 
     /** The fluid filter of a filtered logistics bus. */
-    private static FluidStack logisticsFluid(LogisticsWireBlockEntity wire, Direction face,
+    private static FluidAmount logisticsFluid(LogisticsWireBlockEntity wire, Direction face,
             HolderLookup.Provider lookup) {
         return LogisticsCoverInteraction.fluidFilter(wire.logisticsCovers().get(face), lookup);
     }
 
     /** A creative fluid display carrier holding 1000 mB of {@code fluid}. */
     private static ItemStack display(HolderLookup.Provider lookup, net.minecraft.world.level.material.Fluid fluid) {
-        return gregtech.engine.fluid.FluidDisplayBinding.display(new FluidStack(fluid, 1000), lookup);
+        return gregtech.engine.fluid.FluidDisplayBinding.display(FluidAmount.of(fluid, 1000), lookup);
     }
 
-    private static boolean isFluid(FluidStack stack, net.minecraft.world.level.material.Fluid fluid) {
-        return stack.getFluid() == fluid && stack.getAmount() == 1000;
+    private static boolean isFluid(FluidAmount stack, net.minecraft.world.level.material.Fluid fluid) {
+        return stack.fluid() == fluid && stack.amount() == 1000;
     }
 
     private static boolean wildcard(ItemStack cover) {

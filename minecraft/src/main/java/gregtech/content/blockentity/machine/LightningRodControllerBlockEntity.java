@@ -4,27 +4,24 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.*;
-import net.minecraft.core.*;
-
+import gregtech.engine.fluid.GTFluidHandler;
+import java.util.*;
 import javax.annotation.Nullable;
+import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
-import java.util.*;
 
 /** Original five solid layers plus rod pillar; a strike stores 18000 packets of 32768 EU. */
-public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity implements gregtech.engine.multiblock.StructureController,
-        gregtech.engine.multiblock.MultiblockPortOwner, gregtech.engine.multiblock.tracking.TrackedMultiblock {
+public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity
+        implements gregtech.engine.multiblock.StructureController,
+                gregtech.engine.multiblock.MultiblockPortOwner,
+                gregtech.engine.multiblock.tracking.TrackedMultiblock {
     public static final long PACKET = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_PACKET,
             ENERGY_CAPACITY = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_CAPACITY;
     private static final Set<LightningRodControllerBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
-    private final gregtech.engine.multiblock.PartBindings<BlockPos,
-            gregtech.engine.multiblock.MultiblockLayout.Role> bindings = new gregtech.engine.multiblock.PartBindings<>();
+    private final gregtech.engine.multiblock.PartBindings<BlockPos, gregtech.engine.multiblock.MultiblockLayout.Role>
+            bindings = new gregtech.engine.multiblock.PartBindings<>();
     private long energy;
     private int rodLength;
 
@@ -59,41 +56,64 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
         return gregtech.content.multiblock.SpecialStructures.lightning(this);
     }
-    @Override public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+
+    @Override
+    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         rodLength = match.counts().getOrDefault("rod", 0);
         claimStructure(match);
         return true;
     }
     /** Wall and rod cells stay bound while the rod is incomplete so a wand click on a part keeps building. */
-    @Override public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
+    @Override
+    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         claimStructure(match);
     }
-    @Override public void releaseStructureClaims() {
+
+    @Override
+    public void releaseStructureClaims() {
         rodLength = 0;
         bindings.clear(this::releasePart);
         gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
     }
+
     private void claimStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
         if (level == null || isRemoved()) return;
         gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, true, this::releasePart);
     }
+
     private void releasePart(BlockPos pos) {
-        if (level != null && level.hasChunkAt(pos)
+        if (level != null
+                && level.hasChunkAt(pos)
                 && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
     }
     /** The shell carries no fluid; stored EU leaves through the controller's bottom face. */
-    @Override public IFluidHandler portFluids(gregtech.engine.multiblock.MultiblockLayout.Role role) { return null; }
-    @Override public boolean isStructureOk() {
+    @Override
+    public GTFluidHandler portFluids(gregtech.engine.multiblock.MultiblockLayout.Role role) {
+        return null;
+    }
+
+    @Override
+    public boolean isStructureOk() {
         return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
     }
+
     private boolean structureFormed;
-    @Override public void structureFormedChanged(boolean formed) { structureFormed = formed; }
+
+    @Override
+    public void structureFormedChanged(boolean formed) {
+        structureFormed = formed;
+    }
+
     private boolean structureOk() {
         return structureFormed;
     }
     /** Called by the weather roll; also a deterministic seam for structure/energy regression tests. */
     public boolean captureStrike() {
-        if (level == null || level.isClientSide || energy >= PACKET || !structureOk() || rodLength == 0
+        if (level == null
+                || level.isClientSide
+                || energy >= PACKET
+                || !structureOk()
+                || rodLength == 0
                 || worldPosition.getY() + rodLength < 100) return false;
         var tip = worldPosition.above(4 + rodLength);
         if (!level.canSeeSky(tip.above())) return false;
@@ -108,7 +128,8 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
         return true;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, LightningRodControllerBlockEntity machine) {
+    public static void serverTick(
+            Level level, BlockPos pos, BlockState state, LightningRodControllerBlockEntity machine) {
         if (!machine.structureOk()) {
             if (machine.energy != 0) {
                 machine.energy = 0;
@@ -117,21 +138,27 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
             return;
         }
         if (machine.energy >= PACKET) {
-            long sent = gregtech.engine.multiblock.StructureOutputs.energy(machine,
+            long sent = gregtech.engine.multiblock.StructureOutputs.energy(
+                    machine,
                     gregtech.content.multiblock.OriginalMultiblockOutputRules.LIGHTNING_ENERGY,
-                    GregTechTags.Energy.EU, PACKET, Math.min(16, machine.energy / PACKET));
+                    GregTechTags.Energy.EU,
+                    PACKET,
+                    Math.min(16, machine.energy / PACKET));
             machine.energy -= gregtech.engine.multiblock.AdvancedControllerRules.lightningDrain(machine.energy, sent);
             machine.setChanged();
             return;
         }
-        if (machine.rodLength > 0 && level.random.nextInt(1000000)<Math.min(100, machine.rodLength)
+        if (machine.rodLength > 0
+                && level.random.nextInt(1000000) < Math.min(100, machine.rodLength)
                 && (level.isThundering() || level.isRaining() && level.random.nextInt(10) == 0)) {
             int neighbors = 1;
             for (var rod : LOADED)
-                if (rod != machine && !rod.isRemoved() && rod.level == level && rod.rodLength > 0
+                if (rod != machine
+                        && !rod.isRemoved()
+                        && rod.level == level
+                        && rod.rodLength > 0
                         && Math.abs(rod.worldPosition.getX() - pos.getX()) < 256
-                        && Math.abs(rod.worldPosition.getZ() - pos.getZ()) < 256)
-                    neighbors++;
+                        && Math.abs(rod.worldPosition.getZ() - pos.getZ()) < 256) neighbors++;
             if (level.random.nextInt(neighbors) == 0) machine.captureStrike();
         }
     }
@@ -153,7 +180,9 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
-        return type == GregTechTags.Energy.EU && (side == null || side == Direction.DOWN) && (theoretical || isStructureOk());
+        return type == GregTechTags.Energy.EU
+                && (side == null || side == Direction.DOWN)
+                && (theoretical || isStructureOk());
     }
 
     @Override
@@ -195,6 +224,7 @@ public class LightningRodControllerBlockEntity extends GTEnergyBlockEntity imple
     public long getEnergyCapacity(EnergyType type, Direction side) {
         return type == GregTechTags.Energy.EU ? ENERGY_CAPACITY : 0;
     }
+
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);

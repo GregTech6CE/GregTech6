@@ -20,21 +20,16 @@
 /* Adapted from Gregorius Techneticies' component covers, LGPL-3.0-or-later. */
 package gregtech.content.cover;
 
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Native storage/capability boundary for the shared original component-cover rules. */
 public final class ComponentCoverRuntime {
     public static final String VISUAL = "gt.cover.visual", SLOT = "gt.cover.slot";
+
     private ComponentCoverRuntime() {}
 
     public static ComponentCoverRules.Kind kind(ItemStack stack) {
@@ -58,8 +53,11 @@ public final class ComponentCoverRuntime {
         if (kind == null) return true;
         var fluid = host.componentFluids(side);
         var items = host.componentItems(side);
-        return ComponentCoverRules.canAttach(kind, host.componentTicks(),
-                fluid != null && fluid.getTanks() > 0, items != null && items.getSlots() > 0);
+        return ComponentCoverRules.canAttach(
+                kind,
+                host.componentTicks(),
+                fluid != null && fluid.getTanks() > 0,
+                items != null && items.getSlots() > 0);
     }
 
     public static void attached(PanelCoverHost host, Direction side) {
@@ -75,18 +73,27 @@ public final class ComponentCoverRuntime {
     public static boolean allowsItem(ItemStack stack, boolean insert) {
         var kind = kind(stack);
         return kind != ComponentCoverRules.Kind.CONVEYOR && kind != ComponentCoverRules.Kind.ROBOT_ARM
-                || (insert ? ComponentCoverRules.allowsInsert(visual(stack)) : ComponentCoverRules.allowsExtract(visual(stack)));
+                || (insert
+                        ? ComponentCoverRules.allowsInsert(visual(stack))
+                        : ComponentCoverRules.allowsExtract(visual(stack)));
     }
 
     public static boolean allowsFluid(ItemStack stack, boolean fill) {
         return kind(stack) != ComponentCoverRules.Kind.PUMP
-                || (fill ? ComponentCoverRules.allowsInsert(visual(stack)) : ComponentCoverRules.allowsExtract(visual(stack)));
+                || (fill
+                        ? ComponentCoverRules.allowsInsert(visual(stack))
+                        : ComponentCoverRules.allowsExtract(visual(stack)));
     }
 
     public static void tick(PanelCoverHost host, Direction side, long serverTime) {
         var stack = host.getCover(side);
         var kind = kind(stack);
-        if (kind == null || !ComponentCoverRules.due(kind, CoverItems.tierIndex(stack), serverTime, host.panels().stopped())) return;
+        if (kind == null
+                || !ComponentCoverRules.due(
+                        kind,
+                        CoverItems.tierIndex(stack),
+                        serverTime,
+                        host.panels().stopped())) return;
         var owner = host.coverOwner();
         var level = owner.getLevel();
         var next = owner.getBlockPos().relative(side);
@@ -104,14 +111,16 @@ public final class ComponentCoverRuntime {
             var own = host.componentItems(side);
             var adjacent = items(neighbor, side.getOpposite());
             if (own != null && adjacent != null) {
-                int source = kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.sourceSlot(slot(stack)) : -1;
-                int target = kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.targetSlot(slot(stack)) : -1;
+                int source =
+                        kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.sourceSlot(slot(stack)) : -1;
+                int target =
+                        kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.targetSlot(slot(stack)) : -1;
                 moveItem(owner, input ? adjacent : own, input ? own : adjacent, source, target);
             }
         }
     }
 
-    private static IFluidHandler fluid(BlockEntity entity, Direction side) {
+    private static GTFluidHandler fluid(BlockEntity entity, Direction side) {
         return gregtech.engine.capability.BlockCapabilities.fluidHandler(entity, side);
     }
 
@@ -119,24 +128,22 @@ public final class ComponentCoverRuntime {
         return gregtech.engine.capability.BlockCapabilities.itemHandler(entity, side);
     }
 
-    private static void moveFluid(IFluidHandler from, IFluidHandler to, int budget) {
+    private static void moveFluid(GTFluidHandler from, GTFluidHandler to, int budget) {
         // Current pass visits each source tank once, sharing one throughput budget.
         // GT6 repeated FL.move while progress remained, including within a single tank.
         for (int tank = 0; tank < from.getTanks() && budget > 0; tank++) {
             var stored = from.getFluidInTank(tank);
             if (stored.isEmpty()) continue;
-            var offer = stored.copy();
-            offer.setAmount(Math.min(budget, stored.getAmount()));
-            var available = from.drain(offer, IFluidHandler.FluidAction.SIMULATE);
-            int accepted = to.fill(available, IFluidHandler.FluidAction.SIMULATE);
+            var offer = stored.withAmount(Math.min(budget, stored.amountInt()));
+            var available = from.drain(offer, GTFluidHandler.FluidAction.SIMULATE);
+            int accepted = to.fill(available, GTFluidHandler.FluidAction.SIMULATE);
             if (accepted <= 0) continue;
-            available.setAmount(Math.min(accepted, available.getAmount()));
-            var moved = from.drain(available, IFluidHandler.FluidAction.EXECUTE);
-            int filled = to.fill(moved, IFluidHandler.FluidAction.EXECUTE);
-            if (filled < moved.getAmount()) {
-                var rest = moved.copy();
-                rest.setAmount(moved.getAmount() - filled);
-                from.fill(rest, IFluidHandler.FluidAction.EXECUTE);
+            var moved = from.drain(
+                    available.withAmount(Math.min(accepted, available.amountInt())),
+                    GTFluidHandler.FluidAction.EXECUTE);
+            int filled = to.fill(moved, GTFluidHandler.FluidAction.EXECUTE);
+            if (filled < moved.amountInt()) {
+                from.fill(moved.minus(filled), GTFluidHandler.FluidAction.EXECUTE);
             }
             budget -= filled;
         }

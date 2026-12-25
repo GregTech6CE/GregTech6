@@ -16,29 +16,25 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with GregTech. If not, see <http://www.gnu.org/licenses/>.
  */
-
 package gregtech.content.block.misc;
+
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
+import java.util.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
-import java.util.*;
-
-import javax.annotation.Nullable;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 
 /** Resolves a cached remote item/fluid endpoint; the base class forwards its sided capabilities. */
-public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.CapabilityRelayBlockEntity implements gregtech.api.platform.machine.MachineControl.Provider {
+public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.CapabilityRelayBlockEntity
+        implements gregtech.api.platform.machine.MachineControl.Provider {
     private long temperature;
 
     public LongDistEndpointBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.LONG_DIST_ENDPOINT.get(), pos, state);
-        link = new gregtech.content.logistics.LongDistanceLink<>(pos, this,
-                () -> !isRemoved() && (level == null || level.hasChunkAt(worldPosition)));
+        link = new gregtech.content.logistics.LongDistanceLink<>(
+                pos, this, () -> !isRemoved() && (level == null || level.hasChunkAt(worldPosition)));
     }
 
     private Direction front() {
@@ -48,8 +44,9 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     private final LongDistanceRouteWatch routeWatch = new LongDistanceRouteWatch();
     private boolean stopped;
     private final gregtech.content.logistics.LongDistanceLink<BlockPos, LongDistEndpointBlockEntity> link;
-    private final gregtech.api.platform.machine.MachineControl control = gregtech.engine.machine.MachineControls.switchable(this,
-            () -> !stopped, value -> setStopped(!value), () -> false, () -> false);
+    private final gregtech.api.platform.machine.MachineControl control =
+            gregtech.engine.machine.MachineControls.switchable(
+                    this, () -> !stopped, value -> setStopped(!value), () -> false, () -> false);
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
@@ -81,11 +78,15 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     private LongDistEndpointBlockEntity receiver() {
         if (level == null || level.isClientSide || stopped) return null;
         if ((link.known() && !routeWatch.validated()) || changed()) invalidateRoute();
-        if (fluid() && link.known() && !worldPosition.equals(link.targetPosition()) && temperature <= 0) invalidateRoute();
+        if (fluid() && link.known() && !worldPosition.equals(link.targetPosition()) && temperature <= 0)
+            invalidateRoute();
         if (!link.known()) scan();
         var receiver = link.targetOwner();
         var position = link.targetPosition();
-        if (receiver == null && position != null && !position.equals(worldPosition) && LongDistanceRouteWatch.ready(level, position)) {
+        if (receiver == null
+                && position != null
+                && !position.equals(worldPosition)
+                && LongDistanceRouteWatch.ready(level, position)) {
             var entity = LongDistanceRouteWatch.entity(level, position);
             if (entity instanceof LongDistEndpointBlockEntity peer && peer.fluid() == fluid()) {
                 link.bind(peer.link);
@@ -112,27 +113,39 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
         observe(worldPosition);
         var start = worldPosition.relative(front().getOpposite());
         if (!(observe(start).getBlock() instanceof LongDistPipeBlock line) || !line.acceptsPipeline(fluid())) return;
-        var result = gregtech.engine.logistics.LongDistanceNetwork.scan(worldPosition, start, line.networkIdentity(),
+        var result = gregtech.engine.logistics.LongDistanceNetwork.scan(
+                worldPosition,
+                start,
+                line.networkIdentity(),
                 new gregtech.engine.logistics.LongDistanceNetwork.World<BlockPos, LongDistEndpointBlockEntity>() {
 
-            public String identity(BlockPos pos) {
-                if (level.isOutsideBuildHeight(pos)) return null;
-                return observe(pos).getBlock() instanceof LongDistPipeBlock candidate && candidate.acceptsPipeline(fluid())
-                        ? candidate.networkIdentity() : null;
-            }
+                    public String identity(BlockPos pos) {
+                        if (level.isOutsideBuildHeight(pos)) return null;
+                        return observe(pos).getBlock() instanceof LongDistPipeBlock candidate
+                                        && candidate.acceptsPipeline(fluid())
+                                ? candidate.networkIdentity()
+                                : null;
+                    }
 
-            public Iterable<BlockPos> neighbors(BlockPos pos) {
-                return Arrays.stream(Direction.values()).map(pos::relative).toList();
-            }
+                    public Iterable<BlockPos> neighbors(BlockPos pos) {
+                        return Arrays.stream(Direction.values())
+                                .map(pos::relative)
+                                .toList();
+                    }
 
-            public LongDistEndpointBlockEntity endpoint(BlockPos pos) {
-                return routeWatch.loaded(level, pos) && LongDistanceRouteWatch.entity(level, pos) instanceof LongDistEndpointBlockEntity peer && peer.fluid() == fluid() ? peer : null;
-            }
+                    public LongDistEndpointBlockEntity endpoint(BlockPos pos) {
+                        return routeWatch.loaded(level, pos)
+                                        && LongDistanceRouteWatch.entity(level, pos)
+                                                instanceof LongDistEndpointBlockEntity peer
+                                        && peer.fluid() == fluid()
+                                ? peer
+                                : null;
+                    }
 
-            public BlockPos front(LongDistEndpointBlockEntity peer) {
-                return peer.worldPosition.relative(peer.front());
-            }
-        });
+                    public BlockPos front(LongDistEndpointBlockEntity peer) {
+                        return peer.worldPosition.relative(peer.front());
+                    }
+                });
         if (result != null) {
             link.bind(result.receiver().link);
             routeWatch.resolved();
@@ -144,19 +157,24 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     public void describe(net.minecraft.world.entity.player.Player player) {
         var sender = link.senderOwner();
         if (sender != null) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.gt6ce.long_distance.receiver"), false);
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("message.gt6ce.long_distance.receiver"), false);
             coordinates(player, "sender", sender.worldPosition);
         } else {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.gt6ce.long_distance." + (receiver() != null
-                    ? "target" : "no_target")), false);
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable(
+                            "message.gt6ce.long_distance." + (receiver() != null ? "target" : "no_target")),
+                    false);
             var target = link.targetPosition();
             if (target != null && !target.equals(worldPosition)) coordinates(player, "target_position", target);
         }
     }
 
     private void coordinates(net.minecraft.world.entity.player.Player player, String name, BlockPos pos) {
-        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.gt6ce.long_distance." + name, pos.getX(), pos.getY(),
-                pos.getZ()), false);
+        player.displayClientMessage(
+                net.minecraft.network.chat.Component.translatable(
+                        "message.gt6ce.long_distance." + name, pos.getX(), pos.getY(), pos.getZ()),
+                false);
     }
 
     private boolean fluid() {
@@ -177,17 +195,20 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     protected boolean supportsFluidExtraction() {
         return false;
     }
+
     @Override
-    protected boolean permitsFluid(Direction side, FluidStack stack) {
+    protected boolean permitsFluid(Direction side, FluidAmount stack) {
         if (stack.isEmpty()) return false;
-        var entry = gregtech.content.registry.GTFluids.entryForFluid(stack.getFluid());
-        return (entry == null ? stack.getFluid().getFluidType().getTemperature(stack) : entry.temperature()) <= temperature;
+        var entry = gregtech.content.registry.GTFluids.entryForFluid(stack.fluid());
+        return (entry == null ? FluidCompat.temperature(stack) : entry.temperature()) <= temperature;
     }
 
     @Override
     protected Target target(Direction side) {
         var peer = receiver();
-        return peer == null ? null : new Target(peer.worldPosition.relative(peer.front().getOpposite()), peer.front());
+        return peer == null
+                ? null
+                : new Target(peer.worldPosition.relative(peer.front().getOpposite()), peer.front());
     }
 
     @Override

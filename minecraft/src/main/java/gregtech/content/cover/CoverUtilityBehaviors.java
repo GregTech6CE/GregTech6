@@ -1,9 +1,14 @@
 package gregtech.content.cover;
 
+import gregtech.content.registry.GTFluids;
+import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.StackData;
-import gregtech.content.registry.GTFluids;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,16 +27,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
-import gregtech.engine.capability.BlockCapabilities;
-import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.world.phys.Vec3;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 
 /** Native interactions and utility cover behavior derived from GT6's cover classes.
  * Item filters compare item identity and damage, ignoring tags/components; repeated matching clicks
@@ -121,11 +117,15 @@ public final class CoverUtilityBehaviors {
     public static boolean clickCraftingCover(Entity player, ServerLevel level, BlockPos pos) {
         if (player instanceof ServerPlayer server && level != null && pos != null) {
             server.openMenu(new SimpleMenuProvider(
-                    (id, inventory, p) -> new CraftingMenu(id, inventory,
-                            ContainerLevelAccess.create(level, pos)) {
-                        private final net.minecraft.world.level.block.entity.BlockEntity host = level.getBlockEntity(pos);
-                        @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) {
-                            return host != null && !host.isRemoved() && level.getBlockEntity(pos) == host
+                    (id, inventory, p) -> new CraftingMenu(id, inventory, ContainerLevelAccess.create(level, pos)) {
+                        private final net.minecraft.world.level.block.entity.BlockEntity host =
+                                level.getBlockEntity(pos);
+
+                        @Override
+                        public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+                            return host != null
+                                    && !host.isRemoved()
+                                    && level.getBlockEntity(pos) == host
                                     && player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
                         }
                     },
@@ -171,9 +171,15 @@ public final class CoverUtilityBehaviors {
      * @param pending requests an attempt outside the periodic phase; callers clear it on success
      * @return whether any item moved, not whether an attempt was made
      */
-    public static boolean tickRetriever(Level level, BlockPos machinePos, Direction side,
-                                        GTItemHandler target, ItemStack filter, boolean blacklist,
-                                        long tickCounter, boolean pending) {
+    public static boolean tickRetriever(
+            Level level,
+            BlockPos machinePos,
+            Direction side,
+            GTItemHandler target,
+            ItemStack filter,
+            boolean blacklist,
+            long tickCounter,
+            boolean pending) {
         if (target == null || level == null) return false;
         if (!retrieverDue(tickCounter, pending)) return false;
         BlockPos front = machinePos.relative(side);
@@ -194,21 +200,22 @@ public final class CoverUtilityBehaviors {
             if (present) {
                 boolean matches = filter.getItem() == stack.getItem()
                         && (filter.getDamageValue() == Short.MAX_VALUE
-                        || filter.getDamageValue() == stack.getDamageValue());
+                                || filter.getDamageValue() == stack.getDamageValue());
                 if (matches == blacklist) continue;
             }
             ItemStack simulated = source.extractItem(slot, Math.min(budget, stack.getCount()), true);
             if (simulated.isEmpty()) continue;
-            int accepted = simulated.getCount() - insert(target, simulated.copy(), true).getCount();
+            int accepted = simulated.getCount()
+                    - insert(target, simulated.copy(), true).getCount();
             if (accepted <= 0) continue;
             ItemStack reallyTaken = source.extractItem(slot, accepted, false);
             if (reallyTaken.isEmpty()) continue;
-            var delivered = gregtech.content.transport.ItemPipeTransferAdapter.transfer(
-                    reallyTaken.copy(), () -> target);
+            var delivered =
+                    gregtech.content.transport.ItemPipeTransferAdapter.transfer(reallyTaken.copy(), () -> target);
             ItemStack leftover = reallyTaken.copyWithCount(reallyTaken.getCount() - delivered.accepted());
             if (!leftover.isEmpty()) {
-                var returned = gregtech.content.transport.ItemPipeTransferAdapter.transfer(
-                        leftover.copy(), () -> source);
+                var returned =
+                        gregtech.content.transport.ItemPipeTransferAdapter.transfer(leftover.copy(), () -> source);
                 leftover.shrink(returned.accepted());
                 if (!leftover.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, machinePos, leftover);
             }
@@ -239,8 +246,8 @@ public final class CoverUtilityBehaviors {
      * {@code ItemPipeBlockEntity#coverBlocksItemTraffic}), so a pump or a blank cover must not
      * start refusing pipe traffic by accident.</p>
      */
-    public static boolean itemFilterPermits(ItemStack cover, boolean stopped, ItemStack candidate,
-            net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean itemFilterPermits(
+            ItemStack cover, boolean stopped, ItemStack candidate, net.minecraft.core.HolderLookup.Provider lookup) {
         String id = CoverItems.behavior(cover);
         if (!FILTER_ITEM.equals(id)) return true;
         if (stopped) return false;
@@ -259,18 +266,17 @@ public final class CoverUtilityBehaviors {
      * fluid with NBT ignored. Compare fluid identities here; stack-level equality
      * may also compare tags or components and impose a stricter condition.
      */
-    public static boolean fluidFilterPermits(ItemStack cover, boolean stopped, FluidStack candidate,
-            net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean fluidFilterPermits(
+            ItemStack cover, boolean stopped, FluidAmount candidate, net.minecraft.core.HolderLookup.Provider lookup) {
         // A face without a fluid filter admits everything (see itemFilterPermits): GT6 asks this only
         // from the CoverFilterFluid that is attached to that face.
         if (!FILTER_FLUID.equals(CoverItems.behavior(cover))) return true;
         if (stopped) return false;
-        FluidStack filter = fluidFilter(cover, lookup);
+        FluidAmount filter = fluidFilter(cover, lookup);
         if (filter.isEmpty()) return MachineCoverSpec.inverted(cover);
         if (candidate == null || candidate.isEmpty()) return false;
-        // UT with aIgnoreNBT = T: same fluid, tags ignored — not FluidStack#isFluidEqual,
-        // which would also compare the tag and therefore be stricter than the original.
-        boolean matches = filter.getFluid() == candidate.getFluid();
+        // UT with aIgnoreNBT = T: same fluid, metadata ignored.
+        boolean matches = filter.fluid() == candidate.fluid();
         return matches != MachineCoverSpec.inverted(cover);
     }
 
@@ -285,11 +291,11 @@ public final class CoverUtilityBehaviors {
      * The fluid stored under {@link #FILTER_FLUID_KEY}, or empty
      * ({@code CoverFilterFluid}; GT6 writes it with {@code FL.save(null, ...)}).
      */
-    public static FluidStack fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
+    public static FluidAmount fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
-        if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidStack.EMPTY;
-        FluidStack stored = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
-        return stored == null ? FluidStack.EMPTY : stored;
+        if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidAmount.EMPTY;
+        FluidAmount stored = gregtech.engine.stack.NbtCompat.readFluidAmount(tag.getCompound(FILTER_FLUID_KEY), lookup);
+        return stored == null ? FluidAmount.EMPTY : stored;
     }
 
     /**
@@ -309,11 +315,13 @@ public final class CoverUtilityBehaviors {
         TOGGLE_WILDCARD
     }
 
-    private static ItemFilterChange itemFilterChange(ItemStack cover, ItemStack held,
-            net.minecraft.core.HolderLookup.Provider lookup) {
-        if (cover == null || cover.isEmpty() || held == null || held.isEmpty()
-                || held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike)
-            return ItemFilterChange.NONE;
+    private static ItemFilterChange itemFilterChange(
+            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
+        if (cover == null
+                || cover.isEmpty()
+                || held == null
+                || held.isEmpty()
+                || held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return ItemFilterChange.NONE;
         ItemStack previous = itemFilter(cover, lookup);
         if (previous.isEmpty()) return ItemFilterChange.STORE;
         boolean previousWildcard = StackData.getBoolean(cover, "gt.filter.wildcard", false);
@@ -321,9 +329,9 @@ public final class CoverUtilityBehaviors {
         boolean sameDamage = previous.getDamageValue() == held.getDamageValue();
         if (FILTER_ITEM.equals(CoverItems.behavior(cover)))
             return sameItem && (previousWildcard || sameDamage)
-                    ? ItemFilterChange.TOGGLE_WILDCARD : ItemFilterChange.STORE;
-        return sameItem && sameDamage && !previousWildcard
-                ? ItemFilterChange.NONE : ItemFilterChange.STORE;
+                    ? ItemFilterChange.TOGGLE_WILDCARD
+                    : ItemFilterChange.STORE;
+        return sameItem && sameDamage && !previousWildcard ? ItemFilterChange.NONE : ItemFilterChange.STORE;
     }
 
     /**
@@ -333,14 +341,15 @@ public final class CoverUtilityBehaviors {
      *
      * @return whether the stored filter changed
      */
-    public static boolean setItemFilter(ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean setItemFilter(
+            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
         ItemFilterChange change = itemFilterChange(cover, held, lookup);
         if (change == ItemFilterChange.NONE) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
         boolean wildcard = change == ItemFilterChange.TOGGLE_WILDCARD && !tag.getBoolean("gt.filter.wildcard");
         tag.putBoolean("gt.filter.wildcard", wildcard);
         tag.put(FILTER_ITEM_KEY, gregtech.engine.stack.NbtCompat.saveItem(specimen(held), lookup));
-        StackData.write(cover,tag);
+        StackData.write(cover, tag);
         return true;
     }
 
@@ -348,8 +357,8 @@ public final class CoverUtilityBehaviors {
      * Whether {@link #setItemFilter} would change the cover. Client-side clicks use this so that
      * the client never writes cover data of its own.
      */
-    public static boolean canSetItemFilter(ItemStack cover, ItemStack held,
-            net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean canSetItemFilter(
+            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
         return itemFilterChange(cover, held, lookup) != ItemFilterChange.NONE;
     }
 
@@ -367,20 +376,21 @@ public final class CoverUtilityBehaviors {
      * GT6 {@code CoverFilterFluid}: right-clicking stores the fluid's identity; the same fluid
      * again is a no-op, a different one replaces the sample.
      */
-    public static boolean setFluidFilter(ItemStack cover, FluidStack held, net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean setFluidFilter(
+            ItemStack cover, FluidAmount held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (!canSetFluidFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        tag.put(FILTER_FLUID_KEY, gregtech.engine.stack.NbtCompat.saveFluid(held.copy(), lookup));
-        StackData.write(cover,tag);
+        tag.put(FILTER_FLUID_KEY, gregtech.engine.stack.NbtCompat.saveFluid(held, lookup));
+        StackData.write(cover, tag);
         return true;
     }
 
     /** Whether {@link #setFluidFilter} would change the cover; see {@link #canSetItemFilter}. */
-    public static boolean canSetFluidFilter(ItemStack cover, FluidStack held,
-            net.minecraft.core.HolderLookup.Provider lookup) {
+    public static boolean canSetFluidFilter(
+            ItemStack cover, FluidAmount held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (cover == null || cover.isEmpty() || held == null || held.isEmpty()) return false;
-        FluidStack previous = fluidFilter(cover, lookup);
-        return previous.isEmpty() || previous.getFluid() != held.getFluid();
+        FluidAmount previous = fluidFilter(cover, lookup);
+        return previous.isEmpty() || previous.fluid() != held.fluid();
     }
 
     /** Whether {@code stack} is one of the standalone filter/retriever covers that carry whitelist/blacklist state. */
@@ -428,7 +438,7 @@ public final class CoverUtilityBehaviors {
         tag.remove("gt.filter.wildcard");
         tag.remove(FILTER_ITEM_KEY);
         tag.remove(FILTER_FLUID_KEY);
-        StackData.write(cover,tag);
+        StackData.write(cover, tag);
     }
 
     // ── CoverPressureValve ─────────────────────────────────────────────────────────
@@ -459,38 +469,37 @@ public final class CoverUtilityBehaviors {
      * @param tickCounter the owner's cover tick counter, standing in for GT6's {@code aTimer}
      * @return whether the valve acted
      */
-    public static boolean tickPressureValve(Level level, BlockPos machinePos, Direction side,
-                                            FluidTankGT tank, long tickCounter) {
+    public static boolean tickPressureValve(
+            Level level, BlockPos machinePos, Direction side, FluidTankGT tank, long tickCounter) {
         if (level == null || tank == null || tank.isEmpty()) return false;
-        if (tickCounter <= VALVE_MIN_TICKS) return false;                 // `aTimer > 2`
+        if (tickCounter <= VALVE_MIN_TICKS) return false; // `aTimer > 2`
         if (tank.getAmount() < tank.capacity()) return false;
-        FluidStack content = tank.getFluid();
+        FluidAmount content = tank.getFluid();
         if (content.isEmpty()) return false;
         BlockPos front = machinePos.relative(side);
         if (!level.hasChunkAt(front)) return false;
 
         BlockEntity be = level.getBlockEntity(front);
-        IFluidHandler frontTank = BlockCapabilities.fluidHandler(be, side.getOpposite());
+        GTFluidHandler frontTank = BlockCapabilities.fluidHandler(be, side.getOpposite());
         if (frontTank != null) return moveInto(frontTank, tank);
         // A full pipe can vent gas into open air. Liquid requires a receiving tank.
-        return FluidHazards.isGas(content.getFluid())
+        return FluidHazards.isGas(content.fluid())
                 && level.getBlockState(front).getCollisionShape(level, front).isEmpty()
                 && vent(level, machinePos, tank, content);
     }
 
     /** GT6 {@code CoverPressureValve} {@code FL.move(tTank, tDelegator)}: as much as fits. */
-    private static boolean moveInto(IFluidHandler frontTank, FluidTankGT tank) {
-        FluidStack offered = tank.drain(intClamp(tank.getAmount()), IFluidHandler.FluidAction.SIMULATE);
+    private static boolean moveInto(GTFluidHandler frontTank, FluidTankGT tank) {
+        FluidAmount offered = tank.drain(intClamp(tank.getAmount()), GTFluidHandler.FluidAction.SIMULATE);
         if (offered.isEmpty()) return false;
-        int accepted = frontTank.fill(offered, IFluidHandler.FluidAction.SIMULATE);
+        int accepted = frontTank.fill(offered, GTFluidHandler.FluidAction.SIMULATE);
         if (accepted <= 0) return false;
-        offered.setAmount(Math.min(accepted, offered.getAmount()));
-        int delivered = frontTank.fill(offered.copy(), IFluidHandler.FluidAction.EXECUTE);
-        if (delivered < 0 || delivered > offered.getAmount())
+        FluidAmount toDeliver = offered.withAmount(Math.min(accepted, offered.amountInt()));
+        int delivered = frontTank.fill(toDeliver, GTFluidHandler.FluidAction.EXECUTE);
+        if (delivered < 0 || delivered > toDeliver.amountInt())
             throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + delivered);
         if (delivered <= 0) return false;
-        offered.setAmount(delivered);
-        tank.drain(offered, IFluidHandler.FluidAction.EXECUTE);
+        tank.drain(toDeliver.withAmount(delivered), GTFluidHandler.FluidAction.EXECUTE);
         return true;
     }
 
@@ -506,15 +515,14 @@ public final class CoverUtilityBehaviors {
      * {@link #fluidTemperature}. The fizz is vanilla's {@code FIRE_EXTINGUISH}, the same substitution
      * {@code FluidPipeBlockEntity} makes for the same GT6 sound.</p>
      */
-    private static boolean vent(Level level, BlockPos machinePos, FluidTankGT tank, FluidStack content) {
+    private static boolean vent(Level level, BlockPos machinePos, FluidTankGT tank, FluidAmount content) {
         level.playSound(null, machinePos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
-        long temperature = fluidTemperature(content.getFluid());
-        for (Entity entity : level.getEntitiesOfClass(Entity.class,
-                new AABB(machinePos).inflate(VALVE_VENT_INFLATE))) {
-            GTEntityHelper.applyTemperatureDamage(entity, temperature,
-                    FluidHazards.PIPE_TEMPERATURE_MULTIPLIER, FluidHazards.PIPE_TEMPERATURE_CAP);
+        long temperature = fluidTemperature(content.fluid());
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(machinePos).inflate(VALVE_VENT_INFLATE))) {
+            GTEntityHelper.applyTemperatureDamage(
+                    entity, temperature, FluidHazards.PIPE_TEMPERATURE_MULTIPLIER, FluidHazards.PIPE_TEMPERATURE_CAP);
         }
-        tank.setEmpty();                                                  // GarbageGT.trash(tTank)
+        tank.setEmpty(); // GarbageGT.trash(tTank)
         return true;
     }
 
@@ -524,13 +532,13 @@ public final class CoverUtilityBehaviors {
      *
      * <p>The port carries it in the fluid's registry metadata ({@code RegisteredFluids.FluidEntry}),
      * reached through {@code GTFluids.entryForFluid} — the same route {@code FluidHazards.isGas}
-     * takes. A fluid GT6 never declared falls back to Forge's own {@code FluidType} temperature.</p>
+     * takes. A fluid GT6 never declared falls back to the platform fluid type temperature.</p>
      */
     public static long fluidTemperature(Fluid fluid) {
         if (fluid == null) return 0L;
         var entry = GTFluids.entryForFluid(fluid);
         if (entry != null) return entry.temperature();
-        return fluid.getFluidType().getTemperature();
+        return FluidCompat.temperature(fluid);
     }
 
     private static int intClamp(long amount) {
@@ -555,8 +563,7 @@ public final class CoverUtilityBehaviors {
      * entity, a swimming one and a crouching one all come out at {@code 1.0} and are therefore
      * distinguishable from the boosted case in a test.</p>
      */
-    public static double asphaltFactor(double motionX, double motionZ, boolean inWater,
-                                       boolean sneaking) {
+    public static double asphaltFactor(double motionX, double motionZ, boolean inWater, boolean sneaking) {
         if (motionX == 0 && motionZ == 0) return 1.0D;
         if (inWater || sneaking) return 1.0D;
         return ASPHALT_BOOST;
@@ -716,7 +723,7 @@ public final class CoverUtilityBehaviors {
     public static int cycleDesign(ItemStack cover, int count) {
         if (cover == null || cover.isEmpty() || count <= 1) return design(cover);
         int next = nextDesign(design(cover), count);
-        StackData.putInt(cover,VISUAL_KEY, next);
+        StackData.putInt(cover, VISUAL_KEY, next);
         return next;
     }
 

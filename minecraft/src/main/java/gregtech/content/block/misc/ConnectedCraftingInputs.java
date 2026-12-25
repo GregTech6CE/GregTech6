@@ -1,43 +1,38 @@
 package gregtech.content.block.misc;
 
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.stack.StackCompat;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-//?}
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /** A single craft's reservations; previewing never consumes a neighbouring inventory or tank. */
 final class ConnectedCraftingInputs {
     private record Items(GTItemHandler handler, int slot, ItemStack stack) {}
-    private record Fluid(IFluidHandler handler, FluidStack stack) {}
+
+    private record Fluid(GTFluidHandler handler, FluidAmount stack) {}
+
     private final List<GTItemHandler> inventories = new ArrayList<>();
-    private final List<IFluidHandler> tanks = new ArrayList<>();
+    private final List<GTFluidHandler> tanks = new ArrayList<>();
     private static final int MAX_REFUND_TYPES = 9; // One fluid identity per crafting-grid cell.
-    private final List<FluidStack> refundTypes = new ArrayList<>();
+    private final List<FluidAmount> refundTypes = new ArrayList<>();
     private final List<Items> items = new ArrayList<>();
     private final List<Fluid> fluids = new ArrayList<>();
 
-    ConnectedCraftingInputs(List<? extends GTItemHandler> inventories, List<? extends IFluidHandler> tanks) {
+    ConnectedCraftingInputs(List<? extends GTItemHandler> inventories, List<? extends GTFluidHandler> tanks) {
         this.inventories.addAll(inventories);
         this.tanks.addAll(tanks);
     }
 
-    ConnectedCraftingInputs(Level level, BlockPos pos, List<? extends IFluidHandler> recovered) {
+    ConnectedCraftingInputs(Level level, BlockPos pos, List<? extends GTFluidHandler> recovered) {
         this(List.of(), recovered);
         for (var tank : recovered) {
             var stored = tank.getFluidInTank(0);
@@ -54,49 +49,58 @@ final class ConnectedCraftingInputs {
     }
 
     ItemStack take(ItemStack wanted) {
-        for (var handler : inventories) for (int slot = 0; slot < handler.getSlots(); slot++) {
-            int index = -1;
-            for (int i = 0; i < items.size(); i++)
-                if (items.get(i).handler == handler && items.get(i).slot == slot) { index = i; break; }
-            int count = index < 0 ? 1 : items.get(index).stack.getCount() + 1;
-            var available = handler.extractItem(slot, count, true);
-            if (available.getCount() != count || !AdvancedCraftingTableBlockEntity.same(available, wanted)) continue;
-            var reservation = new Items(handler, slot, available.copy());
-            if (index < 0) items.add(reservation); else items.set(index, reservation);
-            return available.copyWithCount(1);
-        }
+        for (var handler : inventories)
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                int index = -1;
+                for (int i = 0; i < items.size(); i++)
+                    if (items.get(i).handler == handler && items.get(i).slot == slot) {
+                        index = i;
+                        break;
+                    }
+                int count = index < 0 ? 1 : items.get(index).stack.getCount() + 1;
+                var available = handler.extractItem(slot, count, true);
+                if (available.getCount() != count || !AdvancedCraftingTableBlockEntity.same(available, wanted))
+                    continue;
+                var reservation = new Items(handler, slot, available.copy());
+                if (index < 0) items.add(reservation);
+                else items.set(index, reservation);
+                return available.copyWithCount(1);
+            }
         return ItemStack.EMPTY;
     }
 
     /** Refill the returned vessel, as MultiTileEntityAdvancedCraftingTable.consumeSlot does. */
     boolean refill(ItemStack used, ItemStack remainder) {
         if (remainder.getCount() != 1) return false;
-        var contained = FluidUtil.getFluidContained(used).orElse(FluidStack.EMPTY);
+        var contained = StackCompat.fluidAmountContained(used);
         if (contained.isEmpty()) return false;
         // An executed reservation can become a refund. Include both the stored credits and
         // this craft's planned types when checking if a new identity would exceed the limit.
         boolean known = knownRefundType(contained);
         if (!known && refundTypes.size() >= MAX_REFUND_TYPES) return false;
-        var vessel = FluidUtil.getFluidHandler(remainder.copy()).orElse(null);
-        if (vessel == null || vessel.fill(contained.copy(), IFluidHandler.FluidAction.EXECUTE) != contained.getAmount()
+        var vessel = StackCompat.gtFluidHandler(remainder.copy());
+        if (vessel == null
+                || vessel.fill(contained, GTFluidHandler.FluidAction.EXECUTE) != contained.amountInt()
                 || !AdvancedCraftingTableBlockEntity.same(vessel.getContainer(), used)) return false;
         // A previous partial return may hold less than one vessel. Combine it with neighbouring
         // sources; publish the new reservations only when the whole vessel can be refilled.
         var proposed = new ArrayList<>(fluids);
-        int missing = contained.getAmount();
+        int missing = contained.amountInt();
         for (var handler : tanks) {
             int index = -1;
             for (int i = 0; i < proposed.size(); i++)
-                if (proposed.get(i).handler == handler && sameFluid(proposed.get(i).stack, contained)) { index = i; break; }
-            int reserved = index < 0 ? 0 : proposed.get(index).stack.getAmount();
-            var request = contained.copy();
-            request.setAmount(reserved + Math.min(missing, Integer.MAX_VALUE - reserved));
-            var available = handler.drain(request, IFluidHandler.FluidAction.SIMULATE);
-            if (!sameFluid(available, contained) || available.getAmount() <= reserved) continue;
-            int take = Math.min(missing, available.getAmount() - reserved);
-            request.setAmount(reserved + take);
-            var reservation = new Fluid(handler, request);
-            if (index < 0) proposed.add(reservation); else proposed.set(index, reservation);
+                if (proposed.get(i).handler == handler && sameFluid(proposed.get(i).stack, contained)) {
+                    index = i;
+                    break;
+                }
+            int reserved = index < 0 ? 0 : proposed.get(index).stack.amountInt();
+            var request = contained.withAmount(reserved + Math.min(missing, Integer.MAX_VALUE - reserved));
+            var available = handler.drain(request, GTFluidHandler.FluidAction.SIMULATE);
+            if (!sameFluid(available, contained) || available.amountInt() <= reserved) continue;
+            int take = Math.min(missing, available.amountInt() - reserved);
+            var reservation = new Fluid(handler, contained.withAmount(reserved + take));
+            if (index < 0) proposed.add(reservation);
+            else proposed.set(index, reservation);
             missing -= take;
             if (missing == 0) {
                 if (!known) refundTypes.add(contained);
@@ -108,11 +112,12 @@ final class ConnectedCraftingInputs {
         return false;
     }
 
-    private boolean knownRefundType(FluidStack candidate) {
+    private boolean knownRefundType(FluidAmount candidate) {
         return refundTypes.stream().anyMatch(stored -> sameFluid(stored, candidate));
     }
 
-    boolean commit(BooleanSupplier tableUnchanged, Consumer<ItemStack> recoverItem, Consumer<FluidStack> recoverFluid) {
+    boolean commit(
+            BooleanSupplier tableUnchanged, Consumer<ItemStack> recoverItem, Consumer<FluidAmount> recoverFluid) {
         var takenItems = new ArrayList<Items>();
         var takenFluids = new ArrayList<Fluid>();
         boolean complete = false;
@@ -135,8 +140,8 @@ final class ConnectedCraftingInputs {
                 if (missing != 0) return false;
             }
             for (var input : fluids) {
-                var taken = input.handler.drain(input.stack.copy(), IFluidHandler.FluidAction.EXECUTE);
-                if (!taken.isEmpty()) takenFluids.add(new Fluid(input.handler, taken.copy()));
+                var taken = input.handler.drain(input.stack, GTFluidHandler.FluidAction.EXECUTE);
+                if (!taken.isEmpty()) takenFluids.add(new Fluid(input.handler, taken));
                 if (!equalFluid(taken, input.stack)) return false;
             }
             // A relay may even point back into this table. Applying its old local snapshot
@@ -151,19 +156,22 @@ final class ConnectedCraftingInputs {
                 for (var input : takenFluids) {
                     int restored = 0;
                     try {
-                        restored = input.handler.fill(input.stack.copy(), IFluidHandler.FluidAction.EXECUTE);
+                        restored = input.handler.fill(input.stack, GTFluidHandler.FluidAction.EXECUTE);
                     } catch (RuntimeException failure) {
-                        com.mojang.logging.LogUtils.getLogger().warn("Connected crafting tank refused a refund", failure);
+                        com.mojang.logging.LogUtils.getLogger()
+                                .warn("Connected crafting tank refused a refund", failure);
                     }
-                    input.stack.shrink(Math.max(0, restored));
-                    if (!input.stack.isEmpty()) recoverFluid.accept(input.stack);
+                    var remainingFluid = input.stack.minus(Math.max(0, restored));
+                    if (!remainingFluid.isEmpty()) recoverFluid.accept(remainingFluid);
                 }
                 for (var input : takenItems) {
                     var rest = input.stack;
                     try {
-                        if (input.slot < input.handler.getSlots()) rest = input.handler.insertItem(input.slot, rest.copy(), false);
+                        if (input.slot < input.handler.getSlots())
+                            rest = input.handler.insertItem(input.slot, rest.copy(), false);
                     } catch (RuntimeException failure) {
-                        com.mojang.logging.LogUtils.getLogger().warn("Connected crafting inventory refused a refund", failure);
+                        com.mojang.logging.LogUtils.getLogger()
+                                .warn("Connected crafting inventory refused a refund", failure);
                     }
                     if (!rest.isEmpty()) recoverItem.accept(rest);
                 }
@@ -179,10 +187,11 @@ final class ConnectedCraftingInputs {
         return taken.getCount() <= missing && StackCompat.sameItem(taken, wanted) ? missing - taken.getCount() : -1;
     }
 
-    private static boolean equalFluid(FluidStack a, FluidStack b) {
-        return a.getAmount() == b.getAmount() && sameFluid(a, b);
+    private static boolean equalFluid(FluidAmount a, FluidAmount b) {
+        return a.amount() == b.amount() && sameFluid(a, b);
     }
-    private static boolean sameFluid(FluidStack a, FluidStack b) {
+
+    private static boolean sameFluid(FluidAmount a, FluidAmount b) {
         return StackCompat.sameFluid(a, b);
     }
 }

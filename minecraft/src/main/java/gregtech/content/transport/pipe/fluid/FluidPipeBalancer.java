@@ -4,19 +4,13 @@ import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPipeBalance;
 import gregtech.engine.fluid.FluidTankGT;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
-
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 
 /** Levels each fluid across connected pipe channels in balanced distribution mode. */
 final class FluidPipeBalancer {
@@ -28,10 +22,10 @@ final class FluidPipeBalancer {
         long nextBalance = level.getGameTime() + BALANCE_PERIOD;
         FluidPipeTopology topology = FluidPipeTopology.scan(level, start);
         for (int i = 0; i < topology.size(); i++) topology.pipe(i).deferBalanceUntil(nextBalance);
-        for (FluidStack fluid : FluidPipeContents.variants(topology)) balanceFluid(level, topology, fluid);
+        for (FluidAmount fluid : FluidPipeContents.variants(topology)) balanceFluid(level, topology, fluid);
     }
 
-    private static void balanceFluid(Level level, FluidPipeTopology topology, FluidStack fluid) {
+    private static void balanceFluid(Level level, FluidPipeTopology topology, FluidAmount fluid) {
         int size = topology.size();
         FluidTankGT[] channels = new FluidTankGT[size];
         long[] capacity = new long[size];
@@ -59,7 +53,9 @@ final class FluidPipeBalancer {
             }
         }
 
-        FluidPipeBalance.distribute(adjacency, capacity,
+        FluidPipeBalance.distribute(
+                adjacency,
+                capacity,
                 node -> channels[node].isEmpty() ? 0 : channels[node].getAmount(),
                 (from, to, requested) -> {
                     FluidTankGT source = channels[from];
@@ -69,8 +65,8 @@ final class FluidPipeBalancer {
     }
 
     /** A balancing edge must pass in both directions, including both ends' filters for this fluid. */
-    private static boolean balanceEdgeOpen(FluidPipeBlockEntity from, Direction side,
-                                           FluidPipeBlockEntity to, FluidStack fluid) {
+    private static boolean balanceEdgeOpen(
+            FluidPipeBlockEntity from, Direction side, FluidPipeBlockEntity to, FluidAmount fluid) {
         Direction back = side.getOpposite();
         var fromCover = from.getCover(side);
         var toCover = to.getCover(back);

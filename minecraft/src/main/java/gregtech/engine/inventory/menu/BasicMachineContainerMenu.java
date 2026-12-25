@@ -231,7 +231,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu implements 
             if (!(slot instanceof SlotFluid sf)) continue;
             var tank = getTank(sf);
             if (tank == null) continue;
-            var current = tank.getFluid();
+            var current = gregtech.engine.fluid.FluidCompat.toNative(tank.getFluid());
             long capacity = sf.isInput() ? tank.capacity() : blockEntity.fluidOutputDisplayCapacity(sf.tankIndex());
             boolean totalsChanged = sf.amount() != tank.getAmount() || sf.capacity() != capacity;
 

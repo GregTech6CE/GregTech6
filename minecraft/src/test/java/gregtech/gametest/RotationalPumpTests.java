@@ -63,8 +63,8 @@ public final class RotationalPumpTests {
             level.setBlockAndUpdate(sourcePos, source.defaultBlockState());
             for (int tick = 0; tick < 3; tick++) PumpBlockEntity.serverTick(level, pos, state, pump);
             var stored = pump.tankForInspection().getFluidInTank(0);
-            helper.assertTrue(level.getBlockState(sourcePos).isAir() && stored.getAmount() == 1000
-                            && stored.getFluid() == source.defaultBlockState().getFluidState().getType(),
+            helper.assertTrue(level.getBlockState(sourcePos).isAir() && stored.amount() == 1000
+                            && stored.fluid() == source.defaultBlockState().getFluidState().getType(),
                     "The pump must remove one source block and store one bucket of the same fluid");
             helper.assertTrue(pump.storedPumpEnergy() == PumpWorkRules.START_ENERGY - PumpWorkRules.DRAIN_ENERGY,
                     "A successful drain must spend exactly one operation's RU");

@@ -31,8 +31,7 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
             data.put(
                     "fluid",
                     FluidView.writeDefault(
-                            JadeFluidObject.of(stored.getFluidLong().getFluid(), stored.getAmount()),
-                            stored.capacity()));
+                            JadeFluidObject.of(stored.getFluidLong().fluid(), stored.getAmount()), stored.capacity()));
             data.putBoolean("auto", tank.isAutoOutput());
             data.putBoolean("sealed", tank.getSoftHammerState());
         } else if (accessor.getBlockEntity() instanceof FluidPipeBlockEntity pipe) {
@@ -41,7 +40,7 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
             for (int i = 0; i < Math.min(4, pipe.getTanks()); i++) {
                 var fluid = pipe.getFluidInTank(i);
                 contents.add(FluidView.writeDefault(
-                        JadeFluidObject.of(fluid.getFluid(), fluid.getAmount()), pipe.getTankCapacity(i)));
+                        JadeFluidObject.of(fluid.fluid(), fluid.amount()), pipe.getTankCapacity(i)));
             }
             data.put("contents", contents);
         } else return;

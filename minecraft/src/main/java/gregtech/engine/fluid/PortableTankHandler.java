@@ -61,20 +61,25 @@ public final class PortableTankHandler implements IFluidHandlerItem {
 
     @Override public ItemStack getContainer() { return container; }
     @Override public int getTanks() { return 1; }
-    @Override public FluidStack getFluidInTank(int slot) { return tank.getFluidInTank(slot); }
+    @Override public FluidStack getFluidInTank(int slot) { return FluidCompat.toNative(tank.getFluidInTank(slot)); }
     @Override public int getTankCapacity(int slot) { return tank.getTankCapacity(slot); }
     @Override public boolean isFluidValid(int slot, FluidStack fluid) {
-        if (fluid.isEmpty()) return tank.isFluidValid(slot, fluid);
-        return acceptsFluid(fluid) && tank.isFluidValid(slot, fluid);
+        FluidAmount amount = FluidCompat.fromNative(fluid);
+        if (fluid.isEmpty()) return tank.isFluidValid(slot, amount);
+        return acceptsFluid(fluid) && tank.isFluidValid(slot, amount);
     }
     @Override public int fill(FluidStack fluid, FluidAction action) {
         if (container.getCount() != 1 || sealed || !acceptsFluid(fluid)) return 0;
-        return tank.fill(fluid, action);
+        return tank.fill(FluidCompat.fromNative(fluid), FluidAdapters.fromNativeAction(action));
     }
     @Override public FluidStack drain(FluidStack fluid, FluidAction action) {
-        return container.getCount() == 1 && !sealed ? tank.drain(fluid, action) : FluidStack.EMPTY;
+        return container.getCount() == 1 && !sealed
+                ? FluidCompat.toNative(tank.drain(FluidCompat.fromNative(fluid), FluidAdapters.fromNativeAction(action)))
+                : FluidStack.EMPTY;
     }
     @Override public FluidStack drain(int amount, FluidAction action) {
-        return container.getCount() == 1 && !sealed ? tank.drain(amount, action) : FluidStack.EMPTY;
+        return container.getCount() == 1 && !sealed
+                ? FluidCompat.toNative(tank.drain(amount, FluidAdapters.fromNativeAction(action)))
+                : FluidStack.EMPTY;
     }
 }

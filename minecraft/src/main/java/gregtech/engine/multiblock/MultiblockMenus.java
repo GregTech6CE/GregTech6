@@ -8,6 +8,7 @@ import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.engine.inventory.MultiblockMenuAccess;
 import gregtech.engine.multiblock.tracking.StructureWatchIndex;
+import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,11 +18,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidUtil;
-*///?} else {
-import net.minecraftforge.fluids.FluidUtil;
-//?}
 
 /** Opens the controller's existing menu; no synthetic use action or inventory is created on a part. */
 public final class MultiblockMenus {
@@ -38,8 +34,10 @@ public final class MultiblockMenus {
         if (level.isClientSide) {
             // Ports already synchronize their owner; ordinary structural blocks are resolved by the server.
             return level.getBlockEntity(part) instanceof MultiblockPortBlockEntity port
-                    && port.hasFormedController() && hasMenu(port.sensorTarget())
-                    ? InteractionResult.SUCCESS : InteractionResult.PASS;
+                            && port.hasFormedController()
+                            && hasMenu(port.sensorTarget())
+                    ? InteractionResult.SUCCESS
+                    : InteractionResult.PASS;
         }
         if (!(player instanceof ServerPlayer server) || !(level instanceof ServerLevel world))
             return InteractionResult.PASS;
@@ -47,8 +45,8 @@ public final class MultiblockMenus {
         if (!(controller instanceof BasicMachineBlockEntity machine)
                 || !(controller.getBlockState().getBlock() instanceof BasicMachineBlock block)
                 || controller.getBlockPos().equals(part)
-                || !level.mayInteract(player, part) || !level.mayInteract(player, controller.getBlockPos()))
-            return InteractionResult.PASS;
+                || !level.mayInteract(player, part)
+                || !level.mayInteract(player, controller.getBlockPos())) return InteractionResult.PASS;
         var access = new MultiblockMenuAccess(controller);
         if (!access.fromPart(part) || !access.stillValid(player)) return InteractionResult.PASS;
         var previousMenu = server.containerMenu;
@@ -63,7 +61,8 @@ public final class MultiblockMenus {
     }
 
     private static boolean hasMenu(BlockEntity entity) {
-        return entity instanceof BasicMachineBlockEntity && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
+        return entity instanceof BasicMachineBlockEntity
+                && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
     }
 
     private static boolean reservedItem(ItemStack held) {
@@ -72,6 +71,6 @@ public final class MultiblockMenus {
                 || GTToolHelper.isInteractionTool(held)
                 || CoverItems.isCover(held)) return true;
         for (AddonTool tool : AddonTool.values()) if (AddonTools.matches(held, tool)) return true;
-        return FluidUtil.getFluidHandler(held).isPresent();
+        return StackCompat.gtFluidHandler(held) != null;
     }
 }

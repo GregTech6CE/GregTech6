@@ -34,10 +34,10 @@ public class DistillationTowerControllerBlockEntity extends LargeRecipeMachineBl
             var tank = tanks[index];
             var offer = tank.getFluid();
             if (offer.isEmpty()) continue;
-            var entry = gregtech.content.registry.GTFluids.entryForFluid(offer.getFluid());
+            var entry = gregtech.content.registry.GTFluids.entryForFluid(offer.fluid());
             String name = entry == null
                     ? net.minecraft.core.registries.BuiltInRegistries.FLUID
-                            .getKey(offer.getFluid())
+                            .getKey(offer.fluid())
                             .getPath()
                     : entry.registryName();
             StructureOutputs.fluid(

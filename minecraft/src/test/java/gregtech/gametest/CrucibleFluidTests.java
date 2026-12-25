@@ -5,8 +5,10 @@ import gregtech.content.food.GTFoodItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTanks;
 import gregtech.engine.capability.BlockCapabilities;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.PotionBottleHandler;
 import gregtech.engine.stack.StackCompat;
@@ -88,7 +90,7 @@ public final class CrucibleFluidTests {
             player.setItemInHand(hand, bottle.copy());
             helper.assertTrue(FluidContainerInteraction.use(player, hand, tank) == allowed
                     && StackCompat.sameItem(player.getItemInHand(hand), expected)
-                    && tank.getFluidInTank(0).getAmount() == (allowed ? 250 : 0), "hand pour: " + bottle);
+                    && tank.getFluidInTank(0).amount() == (allowed ? 250 : 0), "hand pour: " + bottle);
         }
         helper.succeed();
     }
@@ -99,22 +101,23 @@ public final class CrucibleFluidTests {
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("smelting_crucible_ceramic")).defaultBlockState());
         var tank = BlockCapabilities.fluidHandler(level, pos, Direction.UP);
-        var simulate = IFluidHandler.FluidAction.SIMULATE;
-        var execute = IFluidHandler.FluidAction.EXECUTE;
-        helper.assertTrue(tank.fill(new FluidStack(Fluids.WATER, 1000), execute) == 1000, "one unit of water");
-        var water = new FluidStack(Fluids.WATER, 250);
-        var tagged = water.copy();
+        var simulate = GTFluidHandler.FluidAction.SIMULATE;
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(tank.fill(FluidAmount.of(Fluids.WATER, 1000), execute) == 1000, "one unit of water");
+        var water = FluidAmount.of(Fluids.WATER, 250);
+        var taggedNative = FluidCompat.toNative(water);
 //? if >=1.21.1 {
-        /*tagged.set(DataComponents.CUSTOM_NAME, Component.literal("X"));
+        /*taggedNative.set(DataComponents.CUSTOM_NAME, Component.literal("X"));
 *///?} else {
-        tagged.getOrCreateTag().putString("sample", "X");
+        taggedNative.getOrCreateTag().putString("sample", "X");
 //?}
+        var tagged = FluidCompat.fromNative(taggedNative);
         helper.assertTrue(tank.drain(tagged, simulate).isEmpty() && tank.drain(tagged, execute).isEmpty(),
                 "a material cannot supply the requested data");
         helper.assertTrue(FluidCompat.matches(tank.drain(250, simulate), water)
                 && FluidCompat.matches(tank.drain(water, simulate), water)
-                && tank.getFluidInTank(0).getAmount() == 1000, "rejection and simulation leave the crucible intact");
-        var flowing = new FluidStack(Fluids.FLOWING_WATER, 250);
+                && tank.getFluidInTank(0).amount() == 1000, "rejection and simulation leave the crucible intact");
+        var flowing = FluidAmount.of(Fluids.FLOWING_WATER, 250);
         helper.assertTrue(FluidCompat.matches(tank.drain(water, execute), water)
                 && FluidCompat.matches(tank.drain(flowing, execute), flowing)
                 && FluidCompat.matches(tank.drain(250, execute), water)
@@ -143,7 +146,7 @@ public final class CrucibleFluidTests {
         var handler = new PotionBottleHandler(new ItemStack(bottle));
         FluidStack contents = handler.drain(MERCURY, IFluidHandler.FluidAction.SIMULATE);
         helper.assertTrue(contents.getAmount() == MERCURY, "the bottle holds one material unit");
-        helper.assertTrue(MoltenFluidHandler.material(contents) != null, "the crucible accepts the bottle contents");
+        helper.assertTrue(MoltenFluidHandler.material(FluidCompat.fromNative(contents)) != null, "the crucible accepts the bottle contents");
         helper.succeed();
     }
 }

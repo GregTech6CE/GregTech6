@@ -10,7 +10,10 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyNodeSpec;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.NativeItemInventories;
 import gregtech.engine.stack.NbtCompat;
@@ -33,15 +36,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -63,12 +60,8 @@ public final class EnergyDeviceBehaviorTests {
     }
 
     @Nullable
-    private static IFluidHandler fluidPort(EnergyNodeBlockEntity node, @Nullable Direction side) {
-//? if >=1.21.1 {
-        /*return node.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, node.getBlockPos(), side);
-*///?} else {
-        return node.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
-//?}
+    private static GTFluidHandler fluidPort(EnergyNodeBlockEntity node, @Nullable Direction side) {
+        return BlockCapabilities.fluidHandler(node, side);
     }
 
     @GameTest(template = "test_empty")
@@ -160,16 +153,16 @@ public final class EnergyDeviceBehaviorTests {
         tag.put("gt.rotor", NbtCompat.saveItem(legacyRotor, lookup));
         NbtCompat.loadBlockEntity(node, tag, lookup);
         helper.assertTrue(node.hasRotor(), "the turbine restores its old rotor slot");
-        var steam = new FluidStack(GTFluids.still("Steam").get(), 1);
-        helper.assertTrue(rear != null && rear.fill(steam, IFluidHandler.FluidAction.SIMULATE) == 1
-                        && unsided != null && unsided.fill(steam, IFluidHandler.FluidAction.SIMULATE) == 1,
+        var steam = FluidAmount.of(GTFluids.still("Steam").get(), 1);
+        helper.assertTrue(rear != null && rear.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1
+                        && unsided != null && unsided.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1,
                 "both turbine inlets accept steam before rebinding");
         node.setSpec(energyBlock("steam_turbine_steel").spec());
         var current = fluidPort(node, Direction.SOUTH);
-        helper.assertTrue(current != null && current.fill(steam, IFluidHandler.FluidAction.SIMULATE) == 1,
+        helper.assertTrue(current != null && current.fill(steam, GTFluidHandler.FluidAction.SIMULATE) == 1,
                 "the replacement turbine exposes its own inlet");
-        helper.assertTrue(rear.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0
-                        && unsided.fill(steam, IFluidHandler.FluidAction.EXECUTE) == 0,
+        helper.assertTrue(rear.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && unsided.fill(steam, GTFluidHandler.FluidAction.EXECUTE) == 0,
                 "retained inlets cannot fill the retired turbine");
         helper.assertTrue(countDrops(node, legacyRotor) == 1, "rebinding releases the old rotor");
         helper.succeed();

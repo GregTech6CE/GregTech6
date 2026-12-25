@@ -40,8 +40,8 @@ public final class MultiblockTankTooltips {
         } else {
             lines.add(Component.literal(OriginalTankTooltipData.formatNumber(tank.getAmount()) + " "
                             + gregtech.engine.fluid.FluidUnits.unit() + " of ")
-                    .append(fluid.getDisplayName())
-                    .append(" (" + (FluidHazards.isGas(fluid.getFluid()) ? "Gaseous" : "Liquid") + "); Max: "
+                    .append(fluid.displayName())
+                    .append(" (" + (FluidHazards.isGas(fluid.fluid()) ? "Gaseous" : "Liquid") + "); Max: "
                             + OriginalTankTooltipData.formatNumber(tank.capacity()) + " "
                             + gregtech.engine.fluid.FluidUnits.unit() + ")")
                     .withStyle(ChatFormatting.AQUA));

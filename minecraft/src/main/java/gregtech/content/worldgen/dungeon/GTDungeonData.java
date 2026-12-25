@@ -697,12 +697,12 @@ public final class GTDungeonData {
         BlockPos pos = new BlockPos(x + ax, y + ay, z + az);
         BlockEntity entity = level.getBlockEntity(pos);
         if (entity instanceof TankBlockEntity tank) {
-            tank.getFluidTank().setFluid(fluid.copy());
+            tank.getFluidTank().setFluid(gregtech.engine.fluid.FluidCompat.fromNative(fluid));
             return true;
         }
         if (entity != null) {
-            IFluidHandler handler = BlockCapabilities.fluidHandler(
-                    level.getLevel(), pos, level.getBlockState(pos), entity, null);
+            IFluidHandler handler = gregtech.engine.fluid.FluidAdapters.toNative(BlockCapabilities.fluidHandler(
+                    level.getLevel(), pos, level.getBlockState(pos), entity, null));
             if (handler != null) handler.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
         }
         return true;
