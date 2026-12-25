@@ -2,7 +2,14 @@
   "AnyAmber": [],
   "AnyAmethyst": ["Amethyst"],
   "AnyAshes": ["Ashes", "DarkAshes"],
-  "AnyAventurine": [],
+  "AnyAventurine": [
+    "BlackAventurine",
+    "BlueAventurine",
+    "BrownAventurine",
+    "GreenAventurine",
+    "RedAventurine",
+    "YellowAventurine"
+  ],
   "AnyBlackSteel": ["BlackSteel"],
   "AnyBlaze": [],
   "AnyBlueSteel": ["BlueSteel"],
@@ -69,7 +76,14 @@
   "AnyIron": ["CastIron", "Iron", "WroughtIron"],
   "AnyIronOrSteel": ["CastIron", "Iron", "Knightmetal", "Steel", "WroughtIron"],
   "AnyIronSteel": {"displayName": "AnyIron-Steel", "members": ["Knightmetal", "Steel"]},
-  "AnyJasper": [],
+  "AnyJasper": [
+    "BlueJasper",
+    "GreenJasper",
+    "OceanJasper",
+    "RainforestJasper",
+    "RedJasper",
+    "YellowJasper"
+  ],
   "AnyMagicalWood": ["Dreamwood", "Greatwood", "Livingwood", "Rainbowood", "Silverwood"],
   "AnyMagicIron": ["FierySteel", "Manasteel", "Thaumium"],
   "AnyMetal": [],
@@ -147,7 +161,14 @@
     "Blackstone"
   ],
   "AnyThaumicCrystal": [],
-  "AnyTigerEye": [],
+  "AnyTigerEye": [
+    "BlackEye",
+    "CatsEye",
+    "DragonEye",
+    "HawksEye",
+    "TigerEye",
+    "TigerIron"
+  ],
   "AnyTreatedWood": ["WoodPolished", "WoodTreated"],
   "AnyTungsten": ["Tungsten", "TungstenSintered"],
   "AnyUntreatedWood": [
@@ -189,5 +210,17 @@
     "members": ["PetrifiedWood"]
   },
   "Hexorium": [],
-  "Quartz": ["Quartzite"]
+  "Quartz": [
+    "BlazeQuartz",
+    "CertusQuartz",
+    "ChargedCertusQuartz",
+    "ElvenQuartz",
+    "Fluix",
+    "MilkyQuartz",
+    "NetherQuartz",
+    "Quartzite",
+    "RedQuartz",
+    "SmokeyQuartz",
+    "SunnyQuartz"
+  ]
 }

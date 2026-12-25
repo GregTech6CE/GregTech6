@@ -431,11 +431,11 @@ public final class ManualToolRecipeCatalog {
                                 tools('k', ToolDefinition.KNIFE),
                                 true,
                                 false)));
-        // Loader_Tools — "T "/" F": a striking material above a piece of flint. The T key
-        // accepts the material's gem, rock or nugget form; GTFlintAndTinderRecipe lists them.
+        // Loader_Tools — "T "/" F": a whitelisted striking material above a piece of flint.
+        // Allowed per-material prefixes come from OriginalToolMaterials.flintAndTinderPrefixes.
         SHAPED.put(
                 ToolDefinition.FLINT_AND_TINDER,
-                List.of(pattern(new String[] {"T ", " F"}, forms('T', MaterialPrefix.gem), Map.of(), true, false)));
+                List.of(pattern(new String[] {"T ", " F"}, forms('T', MaterialPrefix.nugget), Map.of(), true, false)));
 
         // Loader_Tools — the hand-written early tools, one row per family, with the rock or
         // the flint itself as the material: flint (MT.Flint), bone (MT.Bone), obsidian, petrified

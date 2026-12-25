@@ -87,12 +87,12 @@ public final class AtlasPanel {
                 height += 19;
             }
         }
-        if (!e.tools.isEmpty()) {
+        if (showsHandleMaterial(e)) {
             var handle = gregtech.content.tool.OriginalToolMaterials.requiredHandleMaterial(e.material);
             section(MaterialAtlas.label("handle_material", MaterialAtlas.name(handle)));
-            enchantments(e, true);
-            enchantments(e, false);
         }
+        if (showsEnchantments(e, true)) enchantments(e, true);
+        if (showsEnchantments(e, false)) enchantments(e, false);
         if (!e.forms.isEmpty()) {
             section(MaterialAtlas.label("forms", e.forms.size()));
             grid(e.forms.stream().map(Form::stack).toList(), List.of());
@@ -105,6 +105,47 @@ public final class AtlasPanel {
             section(MaterialAtlas.label("products", e.products.size()));
             grid(e.products, List.of());
         }
+    }
+
+    static boolean showsToolStats(Page page) {
+        return page.kind() == Kind.MATERIAL && page.entry().material.hasToolStats();
+    }
+
+    static boolean showsHandleMaterial(Entry entry) {
+        return entry.tools.stream().anyMatch(AtlasPanel::usesHandle);
+    }
+
+    static boolean showsEnchantments(Entry entry, boolean mining) {
+        return entry.tools.stream().anyMatch(tool -> mining ? isMiningTool(tool) : isWeaponTool(tool));
+    }
+
+    private static boolean usesHandle(Assembly assembly) {
+        var tool = assembly.tool();
+        if (tool == null) return false;
+        return tool.headAssembly()
+                || (tool.pattern() != null
+                        && tool.pattern().normalHandle()
+                        && tool.pattern().letters().contains('H'));
+    }
+
+    private static boolean isMiningTool(Assembly assembly) {
+        if (assembly.tool() != null) return assembly.tool().type().definition().isMiningTool();
+        if (assembly.output().getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            return gregtech.content.tool.OriginalToolFlags.of(
+                            electric.definition().original())
+                    .mining();
+        }
+        return false;
+    }
+
+    private static boolean isWeaponTool(Assembly assembly) {
+        if (assembly.tool() != null) return assembly.tool().type().definition().isWeapon();
+        if (assembly.output().getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
+            return gregtech.content.tool.OriginalToolFlags.of(
+                            electric.definition().original())
+                    .weapon();
+        }
+        return false;
     }
 
     private void enchantments(Entry entry, boolean mining) {
@@ -363,7 +404,7 @@ public final class AtlasPanel {
         g.renderItem(e.icon(), 2, 3);
         if (hit(mouseX, mouseY) == header) g.fill(2, 3, 18, 19, 0x66ffffff);
         text(g, MaterialAtlas.name(e.material), 23, 1, WIDTH - 24);
-        var detail = page.kind() == Kind.MATERIAL && e.material.getToolDurability() > 0
+        var detail = showsToolStats(page)
                 ? MaterialAtlas.label(
                         "tool_stats",
                         e.material.getToolQuality(),

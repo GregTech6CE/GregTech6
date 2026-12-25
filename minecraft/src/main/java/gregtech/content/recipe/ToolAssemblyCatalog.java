@@ -209,21 +209,23 @@ public final class ToolAssemblyCatalog {
         handles.add(0, sample);
     }
 
-    /** Keep the first available striking form per material, in GT6 registration order. */
+    /** List all available striking forms per whitelisted material, in GT6 registration order. */
     private static void flintAndTinder(List<ToolAssemblyInfo> out) {
         var type = GTToolType.FLINT_AND_TINDER;
         var pattern = GTToolRecipes.shaped(type).get(0);
+        var flint = GTMaterialRegistry.get("Flint");
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()) continue;
-            for (MaterialPrefix prefix : List.of(
-                    MaterialPrefix.gem, MaterialPrefix.gemChipped, MaterialPrefix.rockGt, MaterialPrefix.nugget)) {
+            var prefixes = OriginalToolMaterials.flintAndTinderPrefixes(material);
+            if (prefixes.isEmpty()) continue;
+            var striking = new ArrayList<ItemStack>(prefixes.size());
+            for (MaterialPrefix prefix : prefixes) {
                 ItemStack stack = matchingForm(prefix, material);
-                if (stack.isEmpty()) continue;
-                var output = GTToolItem.create(type, material, GTMaterialRegistry.get("Flint"));
-                out.add(new ToolAssemblyInfo(
-                        type, List.of(List.of(stack), List.of(new ItemStack(Items.FLINT))), output, false, pattern));
-                break;
+                if (!stack.isEmpty()) striking.add(stack);
             }
+            if (striking.isEmpty()) continue;
+            var output = GTToolItem.create(type, material, flint);
+            out.add(new ToolAssemblyInfo(
+                    type, List.of(List.copyOf(striking), List.of(new ItemStack(Items.FLINT))), output, false, pattern));
         }
     }
 
