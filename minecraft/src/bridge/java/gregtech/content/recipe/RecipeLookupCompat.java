@@ -651,4 +651,13 @@ public final class RecipeLookupCompat {
         }
     }
 //?}
+
+    /** Extracts the recipe ID from a raw {@code RecipeHolder<?>} (1.21.1) or {@code Recipe<?>} (1.20.1). */
+    public static ResourceLocation rawEntryId(Object entry) {
+//? if >=1.21.1 {
+        /*return ((RecipeHolder<?>) entry).id();
+*///?} else {
+        return ((Recipe<?>) entry).getId();
+//?}
+    }
 }

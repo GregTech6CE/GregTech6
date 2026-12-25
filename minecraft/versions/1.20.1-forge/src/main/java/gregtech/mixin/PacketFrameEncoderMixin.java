@@ -13,6 +13,6 @@ public abstract class PacketFrameEncoderMixin {
                     "encode(Lio/netty/channel/ChannelHandlerContext;Lio/netty/buffer/ByteBuf;Lio/netty/buffer/ByteBuf;)V",
             constant = @Constant(intValue = 3))
     private int widerLength(int maxBytes) {
-        return 5;
+        return Math.max(maxBytes, 5);
     }
 }
