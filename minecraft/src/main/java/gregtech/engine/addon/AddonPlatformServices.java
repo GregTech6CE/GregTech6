@@ -1,5 +1,6 @@
 package gregtech.engine.addon;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.platform.AddonTool;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 /** Installs the shared platform addon entry. */
-public final class AddonPlatformServices extends AddonPlatformAdapter {
+public final class AddonPlatformServices extends AddonPlatform {
     private AddonPlatformServices() {}
 
     public static void bind() {
@@ -189,7 +190,12 @@ public final class AddonPlatformServices extends AddonPlatformAdapter {
     }
 
     @Override
-    protected FluidAmount resolveFluid(String name, AddonFluids.Kind kind, int millibuckets) {
+    public AddonFluidStack fluid(String name, AddonFluids.Kind kind, int millibuckets) {
+        FluidAmount resolved = resolveFluid(name, kind, millibuckets);
+        return resolved.isEmpty() ? AddonFluidStack.EMPTY : AddonFluidStack.of(resolved.fluid(), resolved.amountInt());
+    }
+
+    private static FluidAmount resolveFluid(String name, AddonFluids.Kind kind, int millibuckets) {
         if (name == null || kind == null || millibuckets <= 0) return FluidAmount.EMPTY;
         if (kind == AddonFluids.Kind.STILL) {
             return GTFluids.amount(name, millibuckets);

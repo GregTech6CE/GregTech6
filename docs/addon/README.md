@@ -11,7 +11,7 @@
 公共 API 与游戏侧 API 作为独立 Gradle 子项目直接随本仓库维护：
 
 - `api/common`（Gradle 项目 `:api`）：Java 17，运行时仅依赖 JDK，不含 Minecraft 或 Stonecutter 依赖。
-- `api/minecraft`（Gradle 项目 `:api-platform:<node>`）：含 Minecraft / 加载器类型，由 Stonecutter 分别面向 Forge 1.20.1（Java 17）与 NeoForge 1.21.1（Java 21）编译，不依赖 `core` 或主模组实现。
+- `api/minecraft`（Gradle 项目 `:api-platform:<node>`）：含 Minecraft 公共类型（无加载器导入与 `//?`），不经 Stonecutter 预处理，直接分别面向 Forge 1.20.1（Java 17）与 NeoForge 1.21.1（Java 21）编译，不依赖 `core` 或主模组实现。
 
 在仓库根目录按目标平台构建（Windows 使用 `.\gradlew.bat`）：
 

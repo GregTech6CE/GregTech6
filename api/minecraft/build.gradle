@@ -1,122 +1,117 @@
-// Compile-only game API. The host mod owns runtime services, remapping and packaging.
-apply plugin: 'java-library'
-apply plugin: 'maven-publish'
-def forge = project.name.endsWith('forge') && !project.name.endsWith('neoforge')
-apply plugin: forge ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
+// Compile-only game API compiled directly for each target platform without Stonecutter preprocessing.
+// The host mod owns runtime services, remapping and packaging.
 evaluationDependsOn(':api')
 def commonApi = project(':api')
-def loader = forge ? 'forge' : 'neoforge'
-def minecraftVersion = forge ? '1.20.1' : '1.21.1'
+def sharedRoot = projectDir
 
-apply from: rootProject.file('gradle/distribution-license.gradle')
+subprojects { sub ->
+    sub.apply plugin: 'java-library'
+    sub.apply plugin: 'maven-publish'
+    def forge = sub.name.endsWith('forge') && !sub.name.endsWith('neoforge')
+    sub.apply plugin: forge ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
+    def loader = forge ? 'forge' : 'neoforge'
+    def minecraftVersion = forge ? '1.20.1' : '1.21.1'
 
-group = commonApi.group
-version = commonApi.version
-base { archivesName = "gt6ce-addon-sdk-${minecraftVersion}-${loader}" }
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(forge ? 17 : 21)
-    withSourcesJar()
-    withJavadocJar()
-}
+    sub.apply from: rootProject.file('gradle/distribution-license.gradle')
 
-// maven.neoforged.net is unavailable in some regions; replace default plugin repos with mirrors first.
-repositories.clear()
-repositories {
-    maven { url = 'https://libraries.minecraft.net/' }
-    maven { url = 'https://neoforged.forgecdn.net/releases' }
-    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    sub.group = commonApi.group
+    sub.version = commonApi.version
+    sub.base { archivesName = "gt6ce-addon-sdk-${minecraftVersion}-${loader}" }
+    sub.java {
+        toolchain.languageVersion = JavaLanguageVersion.of(forge ? 17 : 21)
+        withSourcesJar()
+        withJavadocJar()
+    }
+
+    // maven.neoforged.net is unavailable in some regions; replace default plugin repos with mirrors first.
+    sub.repositories.clear()
+    sub.repositories {
+        maven { url = 'https://libraries.minecraft.net/' }
+        maven { url = 'https://neoforged.forgecdn.net/releases' }
+        maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+        if (forge) {
+            maven {
+                name = 'MinecraftForge'
+                url = 'https://maven.minecraftforge.net/'
+            }
+        }
+        // Official fallback; reached only when the mirrors do not provide an artifact.
+        maven { url = 'https://maven.neoforged.net/releases/' }
+        mavenCentral()
+    }
+
+    sub.dependencies {
+        api project(':api')
+        compileOnly 'org.jspecify:jspecify:1.0.0'
+        compileOnly 'org.jetbrains:annotations:26.1.0'
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        if (forge) {
+            // LegacyForge 2.0.142 omits Forge 1.20.1's timestamped mcp_config zip and its joined-jar
+            // libraries from the NFRT artifact manifest, causing NFRT to download directly from
+            // maven.neoforged.net. Resolving them through Gradle's mirror repositories populates the manifest.
+            neoFormRuntimeExternalTools 'de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip'
+            neoFormRuntimeExternalTools('net.minecraftforge:mergetool:1.1.7:api') { transitive = false }
+            neoFormRuntimeExternalTools('org.jetbrains:annotations:24.0.1') { transitive = false }
+        }
+    }
+
+    sub.tasks.named('test') {
+        useJUnitPlatform()
+    }
     if (forge) {
-        maven {
-            name = 'MinecraftForge'
-            url = 'https://maven.minecraftforge.net/'
+        sub.legacyForge {
+            // Keep addon-sdk jars un-obfuscated (Mojmap) in build/libs/. Setting legacyForge.version
+            // defaults obfuscateJar = true, which moves jar to build/devlibs/ and publishes SRG reobfJar.
+            enable {
+                forgeVersion = '1.20.1-47.4.20'
+                obfuscateJar = false
+                // Match minecraft/1.20.1-forge so CI compiles against recompiled SRG-named parameters.
+                disableRecompilation = false
+            }
+            addModdingDependenciesTo sub.sourceSets.test
+        }
+    } else {
+        sub.neoForge {
+            version = '21.1.243'
+            addModdingDependenciesTo sub.sourceSets.test
         }
     }
-    // Official fallback; reached only when the mirrors do not provide an artifact.
-    maven { url = 'https://maven.neoforged.net/releases/' }
-    mavenCentral()
-}
 
-dependencies {
-    api project(':api')
-    compileOnly 'org.jspecify:jspecify:1.0.0'
-    compileOnly 'org.jetbrains:annotations:26.1.0'
-    testImplementation platform('org.junit:junit-bom:5.11.4')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    if (forge) {
-        // LegacyForge 2.0.142 omits Forge 1.20.1's timestamped mcp_config zip and its joined-jar
-        // libraries from the NFRT artifact manifest, causing NFRT to download directly from
-        // maven.neoforged.net. Resolving them through Gradle's mirror repositories populates the manifest.
-        neoFormRuntimeExternalTools 'de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip'
-        neoFormRuntimeExternalTools('net.minecraftforge:mergetool:1.1.7:api') { transitive = false }
-        neoFormRuntimeExternalTools('org.jetbrains:annotations:24.0.1') { transitive = false }
+    sub.sourceSets.configureEach { sources ->
+        sources.java.setSrcDirs([new File(sharedRoot, "src/${sources.name}/java")])
+        sources.resources.setSrcDirs([new File(sharedRoot, "src/${sources.name}/resources")])
     }
-}
-
-tasks.named('test') {
-    useJUnitPlatform()
-}
-if (forge) {
-    legacyForge {
-        // Keep addon-sdk jars un-obfuscated (Mojmap) in build/libs/. Setting legacyForge.version
-        // defaults obfuscateJar = true, which moves jar to build/devlibs/ and publishes SRG reobfJar.
-        enable {
-            forgeVersion = '1.20.1-47.4.20'
-            obfuscateJar = false
-            // Match minecraft/1.20.1-forge so CI compiles against recompiled SRG-named parameters.
-            disableRecompilation = false
-        }
-        addModdingDependenciesTo sourceSets.test
+    sub.tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = forge ? 17 : 21
     }
-} else {
-    neoForge {
-        version = '21.1.243'
-        addModdingDependenciesTo sourceSets.test
+    sub.tasks.withType(Jar).configureEach {
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        includeEmptyDirs = false
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        sub.addDistributionLicense(it)
     }
-}
+    sub.tasks.named('javadoc', Javadoc).configure {
+        exclude 'gregtech/api/addon/platform/internal/**'
+        options.encoding = 'UTF-8'
+        options.docEncoding = 'UTF-8'
+        options.charSet = 'UTF-8'
+        options.noTimestamp = true
+        options.addBooleanOption('Xdoclint:all,-missing', true)
+    }
 
-sourceSets.configureEach { sources ->
-    def suffix = sources.name == 'main' ? '' : sources.name.capitalize()
-    def generate = tasks.named('stonecutterGenerate' + suffix)
-    tasks.named(sources.compileJavaTaskName).configure { dependsOn generate }
-    tasks.named(sources.processResourcesTaskName).configure { dependsOn generate }
-    sources.java.setSrcDirs(files(
-            layout.buildDirectory.dir("generated/stonecutter/${sources.name}/java"),
-            layout.projectDirectory.dir("src/${sources.name}/java")).builtBy(generate))
-    sources.resources.setSrcDirs(files(
-            layout.buildDirectory.dir("generated/stonecutter/${sources.name}/resources"),
-            layout.projectDirectory.dir("src/${sources.name}/resources")).builtBy(generate))
-}
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.release = forge ? 17 : 21
-}
-tasks.withType(Jar).configureEach {
-    duplicatesStrategy = DuplicatesStrategy.FAIL
-    includeEmptyDirs = false
-    preserveFileTimestamps = false
-    reproducibleFileOrder = true
-    addDistributionLicense(it)
-}
-tasks.named('sourcesJar').configure { dependsOn 'stonecutterGenerate' }
-tasks.named('javadoc', Javadoc).configure {
-    exclude 'gregtech/api/addon/platform/internal/**'
-    dependsOn 'stonecutterGenerate'
-    options.encoding = 'UTF-8'
-    options.docEncoding = 'UTF-8'
-    options.charSet = 'UTF-8'
-    options.noTimestamp = true
-    options.addBooleanOption('Xdoclint:all,-missing', true)
-}
-
-// Do not reobfuscate these compilation artifacts. The host's Forge jar embeds
-// the API classes before its own reobfuscation; the common Java API stays untouched.
-publishing {
-    publications {
-        addonApi(MavenPublication) {
-            from components.java
-            artifactId = base.archivesName.get()
+    // Do not reobfuscate these compilation artifacts. The host's Forge jar embeds
+    // the API classes before its own reobfuscation; the common Java API stays untouched.
+    sub.publishing {
+        publications {
+            addonApi(MavenPublication) {
+                from sub.components.java
+                artifactId = sub.base.archivesName.get()
+            }
         }
     }
+    sub.tasks.named('check').configure { dependsOn ':api:check' }
 }
-tasks.named('check').configure { dependsOn ':api:check' }

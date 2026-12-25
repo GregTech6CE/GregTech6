@@ -12,6 +12,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import gregtech.api.addon.platform.AddonFluidStack;
+import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.engine.stack.NbtCompat;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.SharedConstants;
@@ -520,6 +522,59 @@ class GTFluidCoreTest {
         assertEquals(0, FluidCompat.viscosity(FluidAmount.EMPTY));
         assertEquals(Component.empty(), FluidCompat.displayName(FluidAmount.EMPTY));
         assertEquals(Component.empty(), FluidCompat.displayName((Fluid) null));
+    }
+
+    @Test
+    void addonFluidStackAndRecipeLineValueContracts() {
+        assertSame(Fluids.EMPTY, AddonFluidStack.EMPTY.fluid());
+        assertSame(AddonFluidStack.EMPTY, AddonFluidStack.of(Fluids.EMPTY, 1000));
+        assertSame(AddonFluidStack.EMPTY, AddonFluidStack.of(Fluids.WATER, 0));
+        assertSame(AddonFluidStack.EMPTY, AddonFluidStack.of(Fluids.WATER, -25));
+
+        AddonFluidStack water = AddonFluidStack.of(Fluids.WATER, 250);
+        assertFalse(water.isEmpty());
+        assertSame(Fluids.WATER, water.fluid());
+        assertEquals(250, water.amount());
+        assertSame(water, water.withAmount(250));
+        assertSame(AddonFluidStack.EMPTY, water.withAmount(0));
+        assertSame(AddonFluidStack.EMPTY, water.withAmount(-1));
+
+        AddonFluidStack resized = water.withAmount(500);
+        assertEquals(250, water.amount());
+        assertEquals(500, resized.amount());
+        assertSame(Fluids.WATER, resized.fluid());
+
+        AddonFluidStack equal = AddonFluidStack.of(Fluids.WATER, 250);
+        assertEquals(water, equal);
+        assertEquals(water.hashCode(), equal.hashCode());
+        assertNotEquals(water, resized);
+        assertNotEquals(water, AddonFluidStack.of(Fluids.LAVA, 250));
+        assertNotEquals(water, AddonFluidStack.EMPTY);
+
+        var line1 = AddonRecipes.Line.builder()
+                .fluidInputs(water)
+                .fluidOutputs(AddonFluidStack.of(Fluids.LAVA, 100))
+                .duration(20)
+                .energyPerTick(16)
+                .build();
+        var line2 = AddonRecipes.Line.builder()
+                .fluidInputs(AddonFluidStack.of(Fluids.WATER, 250))
+                .fluidOutputs(AddonFluidStack.of(Fluids.LAVA, 100))
+                .duration(20)
+                .energyPerTick(16)
+                .build();
+        assertEquals(line1, line2);
+        assertEquals(line1.hashCode(), line2.hashCode());
+
+        AddonFluidStack[] copy = line1.fluidInputs();
+        copy[0] = AddonFluidStack.EMPTY;
+        assertEquals(water, line1.fluidInputs()[0]);
+
+        var presence = AddonRecipes.Line.builder()
+                .fluidInputs(AddonFluidStack.of(Fluids.WATER, 500))
+                .presenceFluidInputs(0)
+                .build();
+        assertEquals(AddonFluidStack.of(Fluids.WATER, 1), presence.fluidInputs()[0]);
     }
 
     private static Tag saveNativeFluid(FluidStack stack, HolderLookup.Provider lookup) {

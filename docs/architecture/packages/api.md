@@ -32,11 +32,11 @@
 
 ## Minecraft 层的 API
 
-入口为 [api/minecraft/src/main/java/gregtech/api](../../../api/minecraft/src/main/java/gregtech/api)。共享源码由 `:api-platform:<node>` 经 Stonecutter 分别编译为 Forge / NeoForge API；编译路径不包含 core 或模组 main 输出。
+入口为 [api/minecraft/src/main/java/gregtech/api](../../../api/minecraft/src/main/java/gregtech/api)。共享源码保持 `0 //?` 且无加载器导入，不经 Stonecutter 预处理，由 `:api-platform:<node>` 直接分别编译为 Forge / NeoForge API；编译路径不包含 core 或模组 main 输出。
 
 | 包 | 应当承担 | 边界 |
 | --- | --- | --- |
-| `api.addon.platform` | 附属使用的物品、流体、工具、能源、配方和结构接口 | 允许使用游戏类型。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
+| `api.addon.platform` | 附属使用的物品、流体（含版本中立 `AddonFluidStack`）、工具、能源、配方和结构接口 | 允许使用 Minecraft 公共类型，禁止加载器导入。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
 | `api.addon.platform.internal` | 宿主与平台查询入口之间的内部桥接 | 宿主在材料初始化前绑定一次 `AddonPlatform`。附属通过 `api.addon.platform` 的公开接口访问服务 |
 | `api.platform.machine` | 游戏中的机器控制接口 | 当前有 `MachineControl` |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |

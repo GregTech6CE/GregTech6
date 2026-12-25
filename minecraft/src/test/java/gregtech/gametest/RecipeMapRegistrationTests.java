@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
@@ -34,11 +35,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -53,7 +52,7 @@ public final class RecipeMapRegistrationTests {
     private static final String BATCH = "recipe_map_registration";
     private static final ItemStack[] NO_ITEMS = new ItemStack[0];
     private static final FluidAmount[] NO_FLUIDS = new FluidAmount[0];
-    private static final FluidStack[] NO_NATIVE_FLUIDS = new FluidStack[0];
+    private static final AddonFluidStack[] NO_ADDON_FLUIDS = new AddonFluidStack[0];
 
     private RecipeMapRegistrationTests() {}
 
@@ -61,8 +60,8 @@ public final class RecipeMapRegistrationTests {
     public static void addonFluidLookupsUseThePlatformBinding(GameTestHelper helper) {
         var water = AddonFluids.still("Water", 250);
         var flowing = AddonFluids.fluid("Water", AddonFluids.Kind.FLOWING, 125);
-        helper.assertTrue(water.getFluid() == Fluids.WATER && water.getAmount() == 250, "still water");
-        helper.assertTrue(flowing.getFluid() == Fluids.FLOWING_WATER && flowing.getAmount() == 125, "flowing water");
+        helper.assertTrue(water.fluid() == Fluids.WATER && water.amount() == 250, "still water");
+        helper.assertTrue(flowing.fluid() == Fluids.FLOWING_WATER && flowing.amount() == 125, "flowing water");
         helper.assertTrue(AddonFluids.still("Water", 0).isEmpty()
                 && AddonFluids.fluid("Water", null, 1).isEmpty()
                 && AddonFluids.still("NoSuchAddonFluid", 1).isEmpty(), "invalid requests return an empty stack");
@@ -80,21 +79,21 @@ public final class RecipeMapRegistrationTests {
             var builder = AddonRecipes.Line.builder().itemInputs(input).fluidInputs(water)
                     .itemOutputs(stack(Items.GOLD_INGOT, 1)).presenceFluidInputs(0);
             input.setCount(4);
-            water.setAmount(200);
+            var largerWater = water.withAmount(200);
             var presence = builder.build();
             var consumed = builder.presenceFluidInputs().build();
             presence.itemInputs()[0].setCount(7);
-            consumed.fluidInputs()[0].setAmount(3);
-            helper.assertTrue(presence.itemInputs()[0].getCount() == 2 && presence.fluidInputs()[0].getAmount() == 1
-                    && consumed.fluidInputs()[0].getAmount() == 100, "builder reuse and getters preserve snapshots");
+            consumed.fluidInputs()[0] = fluid(Fluids.LAVA, 3);
+            helper.assertTrue(presence.itemInputs()[0].getCount() == 2 && presence.fluidInputs()[0].amount() == 1
+                    && consumed.fluidInputs()[0].amount() == 100, "builder reuse and getters preserve snapshots");
             var added = api.add(consumed);
             helper.assertTrue(added != null, "addon row registered");
             added.itemOutputs()[0].setCount(9);
-            var found = api.find(List.of(input), List.of(water), false, 9, 9);
+            var found = api.find(List.of(input), List.of(largerWater), false, 9, 9);
             helper.assertTrue(found != null && found.itemOutputs()[0].getCount() == 1, "stored outputs are isolated");
 
             var stored = AddonRecipes.Line.read(new ItemStack[] {ItemStack.EMPTY}, consumed.itemOutputs(),
-                    NO_NATIVE_FLUIDS, NO_NATIVE_FLUIDS, 1, 0, 0, null, null);
+                    NO_ADDON_FLUIDS, NO_ADDON_FLUIDS, 1, 0, 0, null, null);
             try {
                 api.add(stored);
                 helper.fail("empty slots can be read but cannot be resubmitted");
@@ -103,7 +102,7 @@ public final class RecipeMapRegistrationTests {
             }
 
             var emptyFluid = AddonRecipes.Line.read(consumed.itemInputs(), consumed.itemOutputs(),
-                    new FluidStack[] {FluidStack.EMPTY}, NO_NATIVE_FLUIDS, 1, 0, 0, null, null);
+                    new AddonFluidStack[] {AddonFluidStack.EMPTY}, NO_ADDON_FLUIDS, 1, 0, 0, null, null);
             helper.assertTrue(emptyFluid.fluidInputs()[0].isEmpty(), "reading preserves an empty fluid slot");
             try {
                 api.add(emptyFluid);
@@ -114,15 +113,14 @@ public final class RecipeMapRegistrationTests {
 
             api.addDynamic((items, fluids) -> {
                 items.get(0).setCount(5);
-                fluids.get(0).setAmount(4);
                 return null;
             });
             api.addDynamic((items, fluids) -> AddonRecipes.Line.builder().itemInputs(items.get(0))
                     .fluidInputs(fluids.get(0)).itemOutputs(stack(Items.GOLD_INGOT, 1)).build());
             var offered = stack(Items.DIAMOND, 1);
-            var dynamic = host.findRecipe(List.of(offered), List.of(FluidCompat.fromNative(water)), false, 9, 9);
+            var dynamic = host.findRecipe(List.of(offered), List.of(fluidAmount(Fluids.WATER, 200)), false, 9, 9);
             helper.assertTrue(dynamic != null && dynamic.itemInputs[0].getCount() == 1 && offered.getCount() == 1
-                    && dynamic.fluidInputs[0].amount() == 200 && water.getAmount() == 200,
+                    && dynamic.fluidInputs[0].amount() == 200 && largerWater.amount() == 200,
                     "dynamic providers receive independent machine inputs");
         } finally {
             RecipeMap.unregister(name);
@@ -168,7 +166,7 @@ public final class RecipeMapRegistrationTests {
             var input = stack(Items.IRON_INGOT, 1);
             var output = stack(Items.GOLD_INGOT, 1);
             var line = new AddonRecipes.Line(new ItemStack[] {input}, new ItemStack[] {output},
-                    NO_NATIVE_FLUIDS, NO_NATIVE_FLUIDS, 20, 16, 0);
+                    NO_ADDON_FLUIDS, NO_ADDON_FLUIDS, 20, 16, 0);
             output.setCount(2);
             var display = api.addDisplay(line);
             helper.assertTrue(display != null && display.itemOutputs()[0].getCount() == 1
@@ -872,8 +870,8 @@ public final class RecipeMapRegistrationTests {
         return FluidAmount.of(fluid, amount);
     }
 
-    private static FluidStack fluid(net.minecraft.world.level.material.Fluid fluid, int amount) {
-        return new FluidStack(fluid, amount);
+    private static AddonFluidStack fluid(net.minecraft.world.level.material.Fluid fluid, int amount) {
+        return AddonFluidStack.of(fluid, amount);
     }
 
     private static String waterKey() {

@@ -1766,18 +1766,20 @@ public final class FluidToolAccessTests {
         helper.assertFalse(
                 gregtech.api.addon.platform.AddonFluids.simple((net.minecraft.world.level.material.Fluid) null)
                         || gregtech.api.addon.platform.AddonFluids.simple(Fluids.EMPTY)
-                        || gregtech.api.addon.platform.AddonFluids.simple((FluidStack) null)
-                        || gregtech.api.addon.platform.AddonFluids.simple(FluidStack.EMPTY),
+                        || gregtech.api.addon.platform.AddonFluids.simple((gregtech.api.addon.platform.AddonFluidStack) null)
+                        || gregtech.api.addon.platform.AddonFluids.simple(gregtech.api.addon.platform.AddonFluidStack.EMPTY),
                 "Null and empty fluids must not be simple");
         helper.assertTrue(
                 gregtech.api.addon.platform.AddonFluids.simple(Fluids.WATER)
                         && gregtech.api.addon.platform.AddonFluids.simple(Fluids.LAVA)
                         && gregtech.api.addon.platform.AddonFluids.simple(mercury)
-                        && gregtech.api.addon.platform.AddonFluids.simple(new FluidStack(mercury, 1000)),
+                        && gregtech.api.addon.platform.AddonFluids.simple(
+                                gregtech.api.addon.platform.AddonFluidStack.of(mercury, 1000)),
                 "Vanilla water/lava and GT SIMPLE fluids must report simple=true");
         helper.assertFalse(
                 gregtech.api.addon.platform.AddonFluids.simple(cfoam)
-                        || gregtech.api.addon.platform.AddonFluids.simple(new FluidStack(cfoam, 1000)),
+                        || gregtech.api.addon.platform.AddonFluids.simple(
+                                gregtech.api.addon.platform.AddonFluidStack.of(cfoam, 1000)),
                 "Built-in non-SIMPLE fluid must report simple=false");
         helper.succeed();
     }

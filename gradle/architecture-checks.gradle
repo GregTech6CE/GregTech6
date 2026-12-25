@@ -73,8 +73,12 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     def bridgeResourcesTree = fileTree(file('minecraft/src/bridge/resources'))
     def sharedMainJavaDir = file('minecraft/src/main/java')
     def sharedMainJavaTree = fileTree(sharedMainJavaDir) { include '**/*.java' }
-    def apiMinecraftJavaDir = file('api/minecraft/src/main/java')
-    def apiMinecraftJavaTree = fileTree(apiMinecraftJavaDir) { include '**/*.java' }
+    def apiMinecraftJavaTrees = [
+            file('api/minecraft/src/main/java'),
+            file('api/minecraft/src/test/java')
+    ].collect { File dir ->
+        fileTree(dir) { include '**/*.java' }
+    }
     def stampFile = layout.buildDirectory.file('reports/architecture/bridge-boundaries.txt')
 
     inputs.files(sharedMainJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -82,7 +86,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     inputs.files(versionBridgeTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(bridgeResourcesTree).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(apiMinecraftJavaTree).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(apiMinecraftJavaTrees).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property('bridgeDuplicatePaths', providers.provider {
         def dupes = []
         if (bridgeJavaDir.isDirectory()) {
@@ -137,6 +141,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
         ]
         def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
         def forbiddenPlatformRef = ~/\bgregtech\.platform\.(?:forge|neoforge)\b/
+        def forbiddenApiLoaderImport = ~/^\s*import\s+(?:static\s+)?(?:net\.minecraftforge|net\.neoforged)\./
         def violations = []
         int sharedMainJavaCount = 0
         int versionJavaCount = 0
@@ -236,14 +241,21 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
             }
         }
 
-        // B8: Shared Minecraft-side API must not reference loader-specific platform packages.
-        if (apiMinecraftJavaDir.isDirectory()) {
-            apiMinecraftJavaTree.files.toSorted { a, b -> a.path <=> b.path }.each { File apiFile ->
+        // B8: Shared Minecraft-side API (main and test) is compiled directly without Stonecutter
+        // and must not reference loader-specific packages or imports.
+        apiMinecraftJavaTrees.each { tree ->
+            tree.files.toSorted { a, b -> a.path <=> b.path }.each { File apiFile ->
                 apiMinecraftJavaCount++
                 String repoRel = normalizeRel(rootProject.projectDir, apiFile)
                 int lineNo = 0
                 apiFile.eachLine('UTF-8') { String line ->
                     lineNo++
+                    if (line.contains('//?')) {
+                        violations << "${repoRel}:${lineNo} [API_MINECRAFT_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                    if (forbiddenApiLoaderImport.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [API_MINECRAFT_FORBIDDEN_LOADER_IMPORT] ${line.trim()}"
+                    }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
                     }

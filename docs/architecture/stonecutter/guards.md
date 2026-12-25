@@ -2,7 +2,7 @@
 
 ## 预处理拓扑与构建入口
 
-- `minecraft/src/main/java` 不经 Stonecutter 预处理：[minecraft/build.gradle](../../../minecraft/build.gradle) 将 `parent/src/main/java` 直接挂入 `sourceSets.main.java`，`compileJava` 仅依赖 `stonecutterGenerateBridge`。
+- `minecraft/src/main/java` 与 `api/minecraft/src/{main,test}/java` 均不经 Stonecutter 预处理：[minecraft/build.gradle](../../../minecraft/build.gradle) 将 `parent/src/main/java` 直接挂入 `sourceSets.main.java`，`compileJava` 仅依赖 `stonecutterGenerateBridge`；[api/minecraft/build.gradle](../../../api/minecraft/build.gradle) 由 `:api-platform:<node>` 直接编译 `api/minecraft/src/{main,test}`。
 - `stonecutterGenerate` 仅处理 `minecraft/src/main/resources`（`**/*.json` / `**/*.mcmeta`，自动替换 `forge:composite` ↔ `neoforge:composite`）；`stonecutterGenerateBridge` 处理 `minecraft/src/bridge/java` 并并入 `sourceSets.main.java`；`stonecutterGenerateTest` 处理 `minecraft/src/test`。生成任务由 [incremental-stonecutter.gradle](../../../gradle/incremental-stonecutter.gradle) 增量同步，修改须始终落在源输入而非生成副本。
 - 双平台统一使用 `net.neoforged.moddev`（1.20.1 使用 `legacyforge` 插件）。1.20.1 打包须保持 `MANIFEST.MF` 声明 `MixinConfigs`、两阶段 ZIP64 `distributionJar` 不混淆 `:core`/`:api`，并通过 `:minecraft:1.20.1-forge:verifyPackagedMixins` 校验 refmap/SRG 完整性。
 - 快捷任务（[stonecutter-native.gradle](../../../gradle/stonecutter-native.gradle)）：`./gradlew compileBothPlatforms`、`./gradlew assembleBothPlatforms`。GameTest 模板维护于 `minecraft/src/test/templates/*.nbt`，由 `processTestResources` 按节点映射为 `structures/` 或 `structure/`。
@@ -17,4 +17,4 @@
   - `minecraft/src/main/java`：禁止 `//?`（`[MAIN_STONECUTTER_MARKER]`）、禁止与节点重名路径（`[MAIN_DUPLICATE_NODE_PATH]`）、禁止引用 `gregtech.platform.{forge,neoforge}`（`[SHARED_PLATFORM_REF]`）。
   - `minecraft/versions/*/src/{main,test}/java`：禁止 `//?`（`[VERSION_NODE_STONECUTTER_MARKER]`）、禁止定义 `src/bridge/`（`[VERSION_NODE_BRIDGE_OVERRIDE]`）。
   - `minecraft/src/bridge/java`：禁止资源目录（`[BRIDGE_FORBIDDEN_RESOURCES]`）、禁止与 `src/main` 或节点重名（`[BRIDGE_DUPLICATE_PATH]`）、禁止测试类（`[BRIDGE_FORBIDDEN_TEST]`）、禁止落入或导入业务包与 `gregtech/compat/`（`[BRIDGE_FORBIDDEN_PACKAGE]`、`[BRIDGE_FORBIDDEN_IMPORT]`）、禁止引用 `gregtech.platform.{forge,neoforge}`（`[SHARED_PLATFORM_REF]`）。
-  - `api/minecraft/src/main/java`：禁止引用 `gregtech.platform.{forge,neoforge}`（`[SHARED_PLATFORM_REF]`）。
+  - `api/minecraft/src/{main,test}/java`：禁止 `//?`（`[API_MINECRAFT_STONECUTTER_MARKER]`）、禁止 `net.minecraftforge.*` / `net.neoforged.*` 导入（`[API_MINECRAFT_FORBIDDEN_LOADER_IMPORT]`）、禁止引用 `gregtech.platform.{forge,neoforge}`（`[SHARED_PLATFORM_REF]`）。

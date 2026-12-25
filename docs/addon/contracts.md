@@ -61,7 +61,8 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
   2. 附属自有配方类实现 `MachineRecipeDocumentProvider`，宿主会在配方重载时按与内置类型相同的应用顺序、优先级与校验规则合并进机器配方表。字段语义见 [机器配方数据包](../modpack/machine-recipes.md)。
 - **运行期查询与诊断**：
   - `AddonItems`、`AddonFluids`、`AddonTools`、`AddonRecipes` 与 `GregTechMaterials.catalog()` 均要求宿主对应服务已就绪。
-  - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离快照；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
+  - `AddonFluids` 与 `AddonRecipes` 统一使用版本中立不可变值对象 `AddonFluidStack`（不暴露加载器原生 `FluidStack`）；`null`、`Fluids.EMPTY` 或非正数量均归一化为 `AddonFluidStack.EMPTY`。
+  - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离物品快照与不可变流体列表；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
   - 在逻辑服务端主线程按需调用 `AddonStructures.diagnose` 和 `AddonStructures.notifyChanged`。两者都不会强制加载区块。诊断会重新扫描结构，避免每 tick 调用。
   - `diagnose` 返回空列表表示本次扫描未发现问题。目标或主控所在区块未加载时返回 `StructureProblem.Unloaded`。找不到可诊断的主控或在客户端调用时返回 `StructureProblem.Unavailable`。
 

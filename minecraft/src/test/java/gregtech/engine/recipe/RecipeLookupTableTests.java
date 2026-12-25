@@ -1,5 +1,6 @@
 package gregtech.engine.recipe;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
@@ -7,7 +8,6 @@ import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.stack.NbtCompat;
 import gregtech.engine.stack.StackData;
 import java.util.Arrays;
@@ -177,7 +177,8 @@ public final class RecipeLookupTableTests {
                     "non-representative fluid has a candidate and a tank size");
             helper.assertTrue(map.findRecipe(List.of(birch), List.of(water), false, 9, 9) == recipe,
                     "two non-representative inputs reach the same indexed row");
-            var line = AddonRecipes.map(name).find(List.of(birch), List.of(FluidCompat.toNative(water)), false, 9, 9);
+            var line = AddonRecipes.map(name).find(
+                    List.of(birch), List.of(AddonFluidStack.of(water.fluid(), water.amountInt())), false, 9, 9);
             helper.assertTrue(line != null && line.itemTags().isEmpty() && line.fluidTags().isEmpty()
                             && line.itemChoices().equals(recipe.itemChoices()) && line.fluidChoices().equals(recipe.fluidChoices()),
                     "addon lookup preserves private inputs without reporting synthetic tags");

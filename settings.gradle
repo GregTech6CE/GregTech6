@@ -21,17 +21,15 @@ project(':buildtools').projectDir = file('tools/buildtools')
 include 'worldgen-tools'
 project(':worldgen-tools').projectDir = file('tools/worldgen')
 project(':api').projectDir = file('api/common')
-include 'api-platform'
+include 'api-platform', 'api-platform:1.20.1-forge', 'api-platform:1.21.1-neoforge'
 project(':api-platform').projectDir = file('api/minecraft')
+['1.20.1-forge', '1.21.1-neoforge'].each { node ->
+    project(":api-platform:${node}").projectDir = file("api/minecraft/versions/${node}")
+}
 
-// All native Java source sets are managed by Stonecutter version nodes.
+// Runtime Minecraft version nodes are managed by Stonecutter.
 include 'minecraft'
 stonecutter {
-    create(project(':api-platform')) {
-        version('1.20.1-forge', '1.20.1')
-        version('1.21.1-neoforge', '1.21.1')
-        vcsVersion = '1.20.1-forge'
-    }
     create(project(':minecraft')) {
         version('1.20.1-forge', '1.20.1')
         version('1.21.1-neoforge', '1.21.1')

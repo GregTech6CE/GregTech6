@@ -8,7 +8,8 @@
 
 | API 版本 | 主要变更 |
 | --- | --- |
-| **1.19.0**（当前） | GT 机器和线缆通过 `EnergyBlock` 支持附属主动供能。移除行为机、功能部件、部件主动供能和压缩气罐。依赖已移除入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
+| **1.20.0**（当前） | 平台 SDK 新增版本中立不可变流体值对象 `AddonFluidStack`，替换 `AddonFluids` 与 `AddonRecipes` 中的加载器原生 `FluidStack`。`api/minecraft` 彻底移除加载器类型导入并脱离 Stonecutter 预处理。依赖旧签名的附属须同时升级公共 API 与对应平台 SDK 并重新编译，见[平台流体值对象迁移](#1200-平台流体值对象迁移) |
+| **1.19.0** | GT 机器和线缆通过 `EnergyBlock` 支持附属主动供能。移除行为机、功能部件、部件主动供能和压缩气罐。依赖已移除入口的附属须自行迁移并重新编译，升级存档前请检查[受影响的注册项](#1190-机器扩展迁移) |
 | **1.18.0** | 平台 SDK 新增 `AddonRecipes.InputChoices<T>`。读取、复制或修改配方输入的附属应检查局部候选槽 |
 | **1.17.0** | 统一只读材料对象和目录，移除 `material.view` 与独立的材料加工查询入口。依赖旧签名的附属须更新 API 和对应平台 SDK 并重新编译 |
 | **1.16.0** | 合并平台服务绑定，保留现有附属查询入口。配方机和行为机接受任意正整数层级。材料前缀的显示文本取消 64 字符和单行限制。附属 ID 与机器配方文档类型的命名空间均不得使用 `gt6ce`、`gregtech6` 或 `minecraft`。分离材料读写契约、坩埚和世界生成服务，统一声明键，移除历史签名。附属须迁移并重新编译 |
@@ -23,6 +24,18 @@
 | **1.7.0** | 公开 `gregtech.api.addon.recipe` 机器配方文档模型与 `MachineRecipeDocumentTypes`（移出内部 `engine.recipe.data`）；材料目录新增 `forms()` 与 `formBindings()` 视图 |
 | **1.6.0** | 确立 `MaterialCatalogView`、`MaterialMetadata`、`MaterialTagDeclaration`、`MaterialGroupDeclaration` 与 `GregTechMaterials.resolve(...)` |
 | **1.3.0** | 新增显式多方块绑定 `withStructure(layout)`、`StructureConstraint`、`StructurePorts`、`StructureAccess.cells()`、结构边沿回调与 `AddonStructures.diagnose` |
+
+## 1.20.0 平台流体值对象迁移
+
+本次变更不兼容旧源码和二进制签名，不影响存档与网络格式。请同时更新公共 API（`1.20.0`）与目标平台 SDK，将 `AddonFluids` 和 `AddonRecipes` 调用中的加载器原生 `FluidStack` 替换为 `gregtech.api.addon.platform.AddonFluidStack`，再重新编译。
+
+| 原用法 | 迁移方式 |
+| --- | --- |
+| `new FluidStack(fluid, amount)` / `FluidStack.EMPTY` | 改用 `AddonFluidStack.of(fluid, amount)` 与 `AddonFluidStack.EMPTY`。`null` 流体、`Fluids.EMPTY` 或非正数量均归一化为 `AddonFluidStack.EMPTY` |
+| `stack.getFluid()` / `stack.getAmount()` | 改用 `stack.fluid()` 与 `stack.amount()` |
+| 原地修改 `stack.setAmount(n)` | `AddonFluidStack` 不可变；改用 `stack.withAmount(n)` 返回新实例（`<= 0` 或空栈返回 `EMPTY`） |
+| `AddonFluids.fluid(...)` / `still(...)` 及 `gas`/`acid`/`plasma`/`magic`/`simple(FluidStack)` | 改为接收和返回 `AddonFluidStack`；与加载器自有 `FluidStack` 互转时通过 `AddonFluidStack.of(nativeStack.getFluid(), nativeStack.getAmount())` 与 `new FluidStack(addonStack.fluid(), addonStack.amount())` 转换 |
+| `AddonRecipes.Line`、`Line.Builder`、`RecipeMap#find`、`Dynamic#find` 的流体栈参数与返回值 | 全部改为 `AddonFluidStack` / `AddonFluidStack[]` / `List<AddonFluidStack>`；`Line#equals` 与 `hashCode` 直接基于 `AddonFluidStack` 值语义 |
 
 ## 1.19.0 机器扩展迁移
 
@@ -93,6 +106,7 @@ var updated = line.withInputChoices(items, line.fluidChoices());
 
 | 旧入口 | 状态 | 新替代方案 |
 | --- | --- | --- |
+| `AddonFluids`、`AddonRecipes` 中的加载器原生 `FluidStack` 签名 | 1.20.0 替换 | 改用版本中立不可变值对象 `AddonFluidStack`，见[平台流体值对象迁移](#1200-平台流体值对象迁移) |
 | `gregtech.api.addon.platform.AddonLoader` | 1.16.0 移除宿主桥接类 | 流体查询使用 `AddonFluids`，配方表操作使用 `AddonRecipes` |
 | `gregtech.api.addon.platform.AddonPlatform` | 1.16.0 移入 `platform.internal` | 通过 `AddonItems`、`AddonTools`、`AddonEnergy` 和 `AddonStructures` 使用对应功能。服务由宿主绑定 |
 | `AddonLimits.MAX_TIER` | 1.16.0 弃用，仍为旧版附属保留值 `255` | 从机器声明读取实际层级，避免用旧常量校验层级或为所有层级分配数组 |

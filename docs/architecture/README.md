@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `api/common` | Java 17 公共协议、模型、声明与宿主服务接口 | 运行时仅依赖 JDK；主库接为 `:api` |
 | `core` | Java 17 纯 Java 内容定义、规则、状态与共享资源 | 依赖 api，与 Minecraft 及加载器解耦 |
-| `api/minecraft` | 含 Minecraft/加载器类型的公开协议 | `:api-platform:<node>` 依赖公共 API 及平台类型，与 core、模组 main 解耦 |
+| `api/minecraft` | 含 Minecraft 公共类型的公开协议（`0 //?`，无加载器导入） | `:api-platform:<node>` 依赖公共 API 及 Minecraft 平台类型，不经 Stonecutter 预处理，与 core、模组 main 解耦 |
 | `minecraft/src` | 游戏对象、共享运行时与跨版本 Stonecutter 输入 | 可调用 core；版本差异由 Stonecutter/适配承接 |
 | `minecraft/versions/1.20.1-forge/src` | Forge 1.20.1 原生入口与版本差异（Java 17） | 组合共享输入及 core，保持与 NeoForge 节点隔离 |
 | `minecraft/versions/1.21.1-neoforge/src` | NeoForge 1.21.1 原生入口与版本差异（Java 21） | 组合共享输入及 core，保持与 Forge 节点隔离 |

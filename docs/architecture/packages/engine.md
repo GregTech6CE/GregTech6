@@ -39,7 +39,7 @@
 | 包 | 应当承担 |
 | --- | --- |
 | `engine` | 当前的 `GTWaterloggable` 等游戏侧协议；新增内容优先归入具体子领域 |
-| `engine.addon` | `AddonPlatformServices` 绑定附属平台服务并派发能源请求，`AddonMachineRuntime` 将声明转换为配方表与机器规格；`src/bridge` 包含 `AddonPlatformAdapter` 与 `AddonRecipeMap`（在公开 SDK 边界转换 `FluidStack` ↔ `FluidAmount`）。同包还负责机器索引与互斥输出审计 |
+| `engine.addon` | `AddonPlatformServices` 直接继承 `AddonPlatform` 绑定附属平台服务并派发能源/流体请求，`AddonRecipeMap` 提供 `AddonRecipes.RecipeMap` 实时视图（两者均位于 `src/main`，`0 //?`，在公开 SDK 边界转换 `AddonFluidStack` ↔ `FluidAmount`），`AddonMachineRuntime` 将声明转换为配方表与机器规格。同包还负责机器索引与互斥输出审计 |
 | `engine.block` | 世界与显示所需的面坐标、方向变换 |
 | `engine.capability` | 位于 `src/bridge` 的跨版本能力门面：`BlockCapabilities`（方块/实体能力查询，返回版本中立 `GTItemHandler`/`GTFluidHandler`/`GTEnergyStorage`）与 `AdjacentCapabilityCache`（六向邻接能力失效缓存） |
 | `engine.data` | 游戏内数据端口，如 `UsbDataPort` |

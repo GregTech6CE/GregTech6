@@ -1,5 +1,6 @@
 package gregtech.api.addon.platform.internal;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonFluids;
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.api.addon.platform.AddonTool;
@@ -20,11 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -56,16 +52,14 @@ public abstract class AddonPlatform {
     public abstract long inject(EnergyBlock block, EnergyType energy, @Nullable Direction side, long size, long amount, boolean execute);
     public abstract long extract(EnergyBlock block, EnergyType energy, @Nullable Direction side, long size, long amount, boolean execute);
 
-    public abstract FluidStack fluid(@Nullable String name, AddonFluids.@Nullable Kind kind, int millibuckets);
+    public abstract AddonFluidStack fluid(@Nullable String name, AddonFluids.@Nullable Kind kind, int millibuckets);
     public abstract boolean gas(Fluid fluid);
     public abstract boolean acid(Fluid fluid);
     public abstract boolean plasma(Fluid fluid);
     public abstract boolean magic(Fluid fluid);
     public abstract boolean simple(Fluid fluid);
 
-    public abstract boolean fluidMatches(FluidStack left, FluidStack right);
     public abstract int hashItemStack(ItemStack stack);
-    public abstract int hashFluidStack(FluidStack stack);
 
     public abstract AddonRecipes.@Nullable RecipeMap map(String name);
 }

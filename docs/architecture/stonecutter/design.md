@@ -20,7 +20,7 @@
 | `minecraft/src/main/java` | 否 | 禁 | 允许 | 玩法、机器、渲染、事件编排、第三方业务数据与通用 Mixin |
 | `minecraft/src/bridge/java` | 是 | 允许 | 禁 | 版本中立门面、适配器、纯签名薄基类与受限根类桥接 Mixin；禁入业务包与 `gregtech/compat/` |
 | `minecraft/versions/<node>/src/main/java` | 否 | 禁 | 禁 | 加载器入口、异构同名同接口实现（如 `FluidKey`）、版本分离 Mixin、`compat/` 协议桥与单节点旧存档迁移 |
-| `api/minecraft/src/main/` | 是 | 仅顶层导入 | 禁 | 外部附属公开平台 SDK，保持公开签名稳定 |
+| `api/minecraft/src/{main,test}/java` | 否 | 禁 | 禁 | 外部附属公开平台 SDK 与测试，零加载器导入，由 `:api-platform:<node>` 直接编译 |
 | `minecraft/src/main/resources/` | 是 | 仅 JSON 替换 | — | 仅处理 `**/*.json` / `**/*.mcmeta`，自动替换 `forge:composite` ↔ `neoforge:composite` |
 | `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含门面契约测试）；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
 
@@ -59,7 +59,7 @@
 
 ## 共享薄基类与根类能力桥接
 
-`minecraft/src/bridge/java` 中的薄基类与根类桥接 Mixin 仅提供稳定钩子与无状态分发，覆盖根类能力接口（`TooltipItem`、`TooltipBlock` 保持方块行先于方块物品行、`InteractableBlock`）以及方块、方块实体与存档、物品与实体、配方与流体、客户端与资源、附属适配薄基类族（完整类目见白名单）。
+`minecraft/src/bridge/java` 中的薄基类与根类桥接 Mixin 仅提供稳定钩子与无状态分发，覆盖根类能力接口（`TooltipItem`、`TooltipBlock` 保持方块行先于方块物品行、`InteractableBlock`）以及方块、方块实体与存档、物品与实体、配方与流体、客户端与资源薄基类族（完整类目见白名单）。
 
 ## 方块实体声明式能力托管
 

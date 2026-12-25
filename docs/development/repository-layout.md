@@ -14,7 +14,7 @@
 | `minecraft/src/bridge/java/` | 经 Stonecutter 处理的共享门面与共享薄基类（并入 `:minecraft` `sourceSets.main`，无独立 `bridgeTest`） | 通用业务逻辑、节点专属实现、资源文件 |
 | `minecraft/src/test/` | 共享 JUnit 5 + Mockito 单元测试（`*Test.java`）与共享 GameTest（`*Tests.java`、案例 TSV、结构模板） | 生产实现、任务报告 |
 | `minecraft/versions/*/src/test/` | 仅 loader API 必需的版本专属测试 | 可共享场景、复制的模板 |
-| `api/minecraft/src/main/` | 经 Stonecutter 编译的游戏侧公开 API | core 或模组 main 实现依赖 |
+| `api/minecraft/src/main/` | 不经 Stonecutter 预处理、由 `:api-platform:<node>` 直接编译的游戏侧公开 API（`0 //?`，无加载器导入） | core、模组 main 实现或加载器原生类型依赖 |
 | `minecraft/versions/*/src/main/` | 版本专属实现、加载器元数据及资源 | 测试实例、原始证据 |
 | `gradle/`、各 `*.gradle*` | 构建定义、Wrapper 与平台任务配置 | 个人安装路径、凭据 |
 | `docs/` | 经整理的长期指南、验证结论和记录 | 完整日志、随手计划、下载 |

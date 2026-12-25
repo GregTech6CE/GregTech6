@@ -11,11 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-*///?} else {
-import net.minecraftforge.fluids.FluidStack;
-//?}
 import gregtech.api.addon.recipe.RecipeOutputChances;
 import java.util.Arrays;
 import java.util.Collections;
@@ -42,11 +37,11 @@ public final class AddonRecipes {
     public interface Dynamic {
         /**
          * The matching row, or null when this provider does not handle the input.
-         * Each call receives unmodifiable lists containing detached stack copies. A provider may
-         * inspect or locally modify a stack, but cannot alter the machine or another provider's input.
-         * Retaining these snapshots does not give access to later inventory changes.
+         * Each call receives unmodifiable lists containing detached item stack copies and immutable fluid stacks.
+         * A provider may inspect or locally modify an item stack, but cannot alter the machine or another
+         * provider's input. Retaining these snapshots does not give access to later inventory changes.
          */
-        @Nullable Line find(List<ItemStack> items, List<FluidStack> fluids);
+        @Nullable Line find(List<ItemStack> items, List<AddonFluidStack> fluids);
     }
 
     /** One machine recipe map. Named {@code RecipeMap} so it does not read as {@link java.util.Map}. */
@@ -75,7 +70,7 @@ public final class AddonRecipes {
          * The first matching row, including dynamic providers. Null when nothing matches.
          * This query does not consume or modify the supplied stacks or lists.
          */
-        @Nullable Line find(List<ItemStack> items, List<FluidStack> fluids, boolean needsOutputs,
+        @Nullable Line find(List<ItemStack> items, List<AddonFluidStack> fluids, boolean needsOutputs,
                             int inputSlots, int outputSlots);
     }
 
@@ -137,7 +132,7 @@ public final class AddonRecipes {
      * {@code keptInputs} lists item-input indexes the machine checks for and does not consume.
      * {@code keptFluidInputs} does the same for fluid-input indexes: the declared amount is checked and not drained.
      * {@code presenceFluidInputs} checks only that the original tanks contain that fluid, without reserving any amount.
-     * Use positive native representatives for presence gates; native zero-sized stacks lose their fluid identity.
+     * Use positive fluid stacks for presence gates; non-positive stacks normalize to {@link AddonFluidStack#EMPTY}.
      * Null marks nothing. Kept and presence indexes must not overlap.
      * <p>
      * Every constructor checks that each input amount is positive. {@link #read} is the only path that keeps an
@@ -152,8 +147,8 @@ public final class AddonRecipes {
     public static final class Line {
         private final ItemStack[] itemInputs;
         private final ItemStack[] itemOutputs;
-        private final FluidStack[] fluidInputs;
-        private final FluidStack[] fluidOutputs;
+        private final AddonFluidStack[] fluidInputs;
+        private final AddonFluidStack[] fluidOutputs;
         private final long duration;
         private final long energyPerTick;
         private final long special;
@@ -242,11 +237,11 @@ public final class AddonRecipes {
         /** Detached copies, including each stack's native item data. */
         public ItemStack[] itemOutputs() { return copyItems(itemOutputs); }
 
-        /** Detached copies, including each stack's native fluid data. */
-        public FluidStack[] fluidInputs() { return copyFluids(fluidInputs); }
+        /** Array copy of immutable fluid inputs. */
+        public AddonFluidStack[] fluidInputs() { return fluidInputs.clone(); }
 
-        /** Detached copies, including each stack's native fluid data. */
-        public FluidStack[] fluidOutputs() { return copyFluids(fluidOutputs); }
+        /** Array copy of immutable fluid outputs. */
+        public AddonFluidStack[] fluidOutputs() { return fluidOutputs.clone(); }
 
         public long duration() { return duration; }
         public long energyPerTick() { return energyPerTick; }
@@ -261,55 +256,55 @@ public final class AddonRecipes {
          * A stored row, including an empty slot a built-in recipe already kept.
          * Adding that row again still rejects an input whose amount is not positive.
          */
-        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
-                                FluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
+        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs,
+                                AddonFluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
                                 int[] outputChances, int[] keptInputs) {
             return read(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, null);
         }
 
-        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
-                                FluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
+        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs,
+                                AddonFluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
                                 int[] outputChances, int[] keptInputs, int[] keptFluidInputs) {
             return read(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, keptFluidInputs, null);
         }
 
-        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
-                                FluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
+        public static Line read(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs,
+                                AddonFluidStack[] fluidOutputs, long duration, long energyPerTick, long special,
                                 int[] outputChances, int[] keptInputs, int[] keptFluidInputs, int[] presenceFluidInputs) {
             return new Line(true, copyItems(itemInputs), copyItems(itemOutputs), copyFluids(fluidInputs), copyFluids(fluidOutputs),
                     duration, energyPerTick, special, outputChances, keptInputs, keptFluidInputs, presenceFluidInputs);
         }
 
         /** Every item output is certain. No input is marked kept. */
-        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
+        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs, AddonFluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special) {
             this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, null, null, null, null);
         }
 
         /** No input is marked kept. */
-        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
+        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs, AddonFluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances) {
             this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special, outputChances, null, null, null);
         }
 
         /** No fluid input is marked kept. */
-        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
+        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs, AddonFluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs) {
             this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, null, null);
         }
 
         /** Compatibility overload: positive kept amounts, no presence-only gates. */
-        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
+        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs, AddonFluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs, int[] keptFluidInputs) {
             this(itemInputs, itemOutputs, fluidInputs, fluidOutputs, duration, energyPerTick, special,
                     outputChances, keptInputs, keptFluidInputs, null);
         }
 
         /** Positive input amounts, including presence-only gates. */
-        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs, FluidStack[] fluidOutputs,
+        public Line(ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs, AddonFluidStack[] fluidOutputs,
                     long duration, long energyPerTick, long special, int[] outputChances, int[] keptInputs,
                     int[] keptFluidInputs, int[] presenceFluidInputs) {
             this(false, copyItems(itemInputs), copyItems(itemOutputs), copyFluids(fluidInputs), copyFluids(fluidOutputs),
@@ -317,8 +312,8 @@ public final class AddonRecipes {
         }
 
         // Stacks are already detached. Builder setters replace whole arrays, so only presence gates need a private copy.
-        private Line(boolean reading, ItemStack[] itemInputs, ItemStack[] itemOutputs, FluidStack[] fluidInputs,
-                     FluidStack[] fluidOutputs, long duration, long energyPerTick, long special, int[] outputChances,
+        private Line(boolean reading, ItemStack[] itemInputs, ItemStack[] itemOutputs, AddonFluidStack[] fluidInputs,
+                     AddonFluidStack[] fluidOutputs, long duration, long energyPerTick, long special, int[] outputChances,
                      int[] keptInputs, int[] keptFluidInputs, int[] presenceFluidInputs) {
             itemChoices = Map.of(); fluidChoices = Map.of();
             if (!reading) {
@@ -342,8 +337,7 @@ public final class AddonRecipes {
                 if (this.fluidInputs[index].isEmpty()) throw new IllegalArgumentException("Presence fluid input " + index + " is empty");
                 for (int kept : this.keptFluidInputs) if (kept == index)
                     throw new IllegalArgumentException("Fluid input " + index + " cannot be both kept and presence-only");
-                this.fluidInputs[index] = fluidInputs[index].copy();
-                this.fluidInputs[index].setAmount(1);
+                this.fluidInputs[index] = fluidInputs[index].withAmount(1);
             }
         }
 
@@ -356,8 +350,8 @@ public final class AddonRecipes {
         public static final class Builder {
             private ItemStack[] itemInputs = new ItemStack[0];
             private ItemStack[] itemOutputs = new ItemStack[0];
-            private FluidStack[] fluidInputs = new FluidStack[0];
-            private FluidStack[] fluidOutputs = new FluidStack[0];
+            private AddonFluidStack[] fluidInputs = new AddonFluidStack[0];
+            private AddonFluidStack[] fluidOutputs = new AddonFluidStack[0];
             private long duration = 1;
             private long energyPerTick;
             private long special;
@@ -380,12 +374,12 @@ public final class AddonRecipes {
             }
 
             /** Fluid requirements in tank order. Each declared input must have a positive amount. */
-            public Builder fluidInputs(FluidStack... stacks) {
+            public Builder fluidInputs(AddonFluidStack... stacks) {
                 fluidInputs = copyFluids(stacks);
                 return this;
             }
 
-            public Builder fluidOutputs(FluidStack... stacks) {
+            public Builder fluidOutputs(AddonFluidStack... stacks) {
                 fluidOutputs = copyFluids(stacks);
                 return this;
             }
@@ -488,12 +482,8 @@ public final class AddonRecipes {
             return true;
         }
 
-        private static boolean sameFluids(FluidStack[] left, FluidStack[] right) {
-            if (left.length != right.length) return false;
-            for (int i = 0; i < left.length; i++) {
-                if (!AddonPlatform.get().fluidMatches(left[i], right[i])) return false;
-            }
-            return true;
+        private static boolean sameFluids(AddonFluidStack[] left, AddonFluidStack[] right) {
+            return Arrays.equals(left, right);
         }
 
         private static int hashItems(ItemStack[] stacks) {
@@ -508,16 +498,12 @@ public final class AddonRecipes {
             return AddonPlatform.get().hashItemStack(stack);
         }
 
-        private static int hashFluids(FluidStack[] stacks) {
+        private static int hashFluids(AddonFluidStack[] stacks) {
             int hash = 1;
-            for (FluidStack stack : stacks) {
-                hash = 31 * hash + (stack == null || stack.isEmpty() ? 0 : fluidHash(stack));
+            for (AddonFluidStack stack : stacks) {
+                hash = 31 * hash + (stack == null || stack.isEmpty() ? 0 : stack.hashCode());
             }
             return hash;
-        }
-
-        private static int fluidHash(FluidStack stack) {
-            return AddonPlatform.get().hashFluidStack(stack);
         }
 
         @Override public String toString() {
@@ -539,9 +525,11 @@ public final class AddonRecipes {
             return Arrays.stream(stacks).map(stack -> stack == null ? ItemStack.EMPTY : stack.copy()).toArray(ItemStack[]::new);
         }
 
-        private static FluidStack[] copyFluids(FluidStack[] stacks) {
-            if (stacks == null) return new FluidStack[0];
-            return Arrays.stream(stacks).map(stack -> stack == null || stack.isEmpty() ? FluidStack.EMPTY : stack.copy()).toArray(FluidStack[]::new);
+        private static AddonFluidStack[] copyFluids(AddonFluidStack[] stacks) {
+            if (stacks == null) return new AddonFluidStack[0];
+            return Arrays.stream(stacks)
+                    .map(stack -> stack == null || stack.isEmpty() ? AddonFluidStack.EMPTY : stack)
+                    .toArray(AddonFluidStack[]::new);
         }
 
         /** Null and an empty list mark nothing. Out of range and duplicates fail. Order is kept. */

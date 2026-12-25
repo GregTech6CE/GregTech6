@@ -20,6 +20,6 @@
 | 配置 | 位置 | 当前值 | 含义 |
 | --- | --- | --- | --- |
 | `vcsVersion` | [settings.gradle](../../../settings.gradle) | `1.20.1-forge` | 版本控制中保留的分支形态 |
-| `stonecutter.active` | [minecraft/stonecutter.gradle](../../../minecraft/stonecutter.gradle)、[api/minecraft/stonecutter.gradle](../../../api/minecraft/stonecutter.gradle) | `1.20.1-forge` | 当前编译与生成的活动节点 |
+| `stonecutter.active` | [minecraft/stonecutter.gradle](../../../minecraft/stonecutter.gradle) | `1.20.1-forge` | 当前编译与生成的活动节点 |
 
 日常开发保持两者均为 `1.20.1-forge`；确需临时切换活动节点时，提交前必须恢复为 `1.20.1-forge` 并核对无意外改写。

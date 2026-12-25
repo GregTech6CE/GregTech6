@@ -45,7 +45,7 @@
 | **方块** | `GTBlock`、`GTDirectionalBlock`、`GTHorizontalDirectionalBlock`、`GTBaseRailBlock`、`GTBushBlock`、`GTFallingBlock`、`GTLiquidBlock`、`GTSaplingBlock`、`GTTransparentBlock` | `onGetCloneItemStack`、`onGetExpDrop`、`PlantSustain`、`onPlayerWillDestroy`、`onIsPathfindable` 与统一构造签名 |
 | **物品与实体** | `GTItem`、`GTBlockItem`、`GTArmorItem`、`GTArrowItem`、`GTTieredItem`、`GTAbstractArrow` | `onGetUseDuration`、`createFluidHandler`、`mainhandCombatStats`、`allowsEnchanting`、`onCanBeDepleted`、`customItemRenderer`、`onVerifyComponentsAfterLoad` 与统一构造签名 |
 | **配方与流体** | `GTCustomCraftingRecipe`、`GTShapedCraftingRecipe`、`GTShapelessCraftingRecipe`、`GTCustomIngredient`、`GTFlowingFluid`、`GTFluidHandlerItemStack` | 合成网格匹配/装配/剩余物品、自定义成分、流动流体与物品栈流体容器 |
-| **客户端、资源与附属** | `GTContainerScreen`、`GTBakedModel`、`GTBakedModelWrapper`、`BuiltInPackResources`、`AddonPlatformAdapter` | `renderBackground`、`onMouseScrolled`、基于 `ModelValues` 的动态烘焙模型、虚拟内置资源包与附属平台 SPI 适配（边界转换见 E 节） |
+| **客户端与资源** | `GTContainerScreen`、`GTBakedModel`、`GTBakedModelWrapper`、`BuiltInPackResources` | `renderBackground`、`onMouseScrolled`、基于 `ModelValues` 的动态烘焙模型与虚拟内置资源包 |
 
 ### D. 平台门面与装配 SPI
 
@@ -60,7 +60,7 @@
 
 ### E. 外部附属公共 SDK（`api/minecraft`）
 
-面向外部 Java 附属模组的公开协议由独立版本治理（详见 [附属指南](../../addon/README.md)）：`gregtech.api.addon.platform.*`、`gregtech.api.platform.machine.MachineControl`、`gregtech.api.transport.{FluidPipeConnectable,ItemPipeConnectable}`。公开 `FluidStack` 参数保持加载器原生类型以维持附属兼容，边界转换收口于 `AddonPlatformAdapter` 与 `AddonRecipeMap`。
+面向外部 Java 附属模组的公开协议由独立版本治理（详见 [附属指南](../../addon/README.md)）：`gregtech.api.addon.platform.*`、`gregtech.api.platform.machine.MachineControl`、`gregtech.api.transport.{FluidPipeConnectable,ItemPipeConnectable}`。该层保持 `0 //?`、不含加载器导入、不经 Stonecutter 预处理，由 `:api-platform:<node>` 直接编译；流体查询与配方契约统一使用版本中立不可变值对象 `AddonFluidStack`，宿主边界转换位于 `src/main` 的 `AddonPlatformServices` 与 `AddonRecipeMap`。
 
 ## 三、维护规则
 
