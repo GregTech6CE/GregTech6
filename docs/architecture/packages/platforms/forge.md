@@ -15,7 +15,7 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 | `platform.forge.transport` | Forge 原生物品流体能力接入（`PortableTankCapabilities`、`PotionBottleCapabilities`） | `platform.neoforge.fluid`（`FluidCapabilities`） |
 | `bootstrap` | Forge 生命周期与注册入口：`FluidBootstrap`（复用 `GTFlowingFluid` / `FluidTypeBridge`）与 `ToolBootstrap`（经 `GTCustomIngredient.registerAllForge` 注册自定义成分及配方序列化器） | `platform.neoforge.fluid.FluidRegistries`、`content.recipe.NeoRecipeSerializers` |
 | `content` | 内容物化与节点补充，含 1.20.1 单节点旧存档迁移 `content.blockentity.OreBlockEntity`（由 `ForgeContent.remainingBlocks` 经 `OreBlockEntity.register` 注册）、`content.recipe.CraftingDatapackTarget`（1.20.1 占位实现，拒绝数据包 JSON 写出）与 `ForgePotionBrewing` | NeoForge 节点 `content`（`NeoRecipeSerializers`、`CraftingDatapackTarget`） |
-| `engine` | 执行机制的节点补充 | NeoForge 节点 `engine` |
+| `engine` | 执行机制的节点补充：双节点 0-`//?` 同构 ABI 的 `engine.fluid.FluidKey`（1.20.1 封装 Forge NBT 标签，供共享 `FluidAmount` 复用）与 `engine.machine.crucible.CrucibleContentsNbt` | NeoForge 节点 `engine`（`engine.fluid.FluidKey`） |
 | `client` | 客户端渲染、模型、事件（`ForgeClientBootstrap` 接入 `ClientPackFacade` 等） | NeoForge 节点 `client`（`NeoForgeClientBootstrap`） |
 | `network` | `GTPackets` 注册 Forge `SimpleChannel`（`main` 与 `ore_generation`）并通过 `PacketTransport.bind(...)` 绑定共享同步包传输实现 | NeoForge 节点 `network`（`MachinePayloads`） |
 | `event` | Forge 事件接入与单节点旧存档映射迁移（如 `MissingStoneMappings`） | `platform.neoforge.registry` 中的旧别名迁移与共享 `EventBusBridge` |
