@@ -3,9 +3,16 @@ package gregtech.gametest;
 import gregtech.api.addon.GregTechAddon;
 import gregtech.api.addon.GregTechAddons;
 import gregtech.api.addon.platform.AddonRecipes;
+import gregtech.content.data.MachineRecipeMaps;
+import gregtech.content.recipe.CrucibleDisplayItems;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.machine.crucible.CrucibleReactions;
+import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -103,6 +110,85 @@ public final class RecipeBootstrapTests implements GregTechAddon {
         } finally {
             RecipeMap.unregister(scratch);
         }
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void crucibleAlloyingDisplayUsesRequiredTemperature(GameTestHelper helper) {
+        List<Recipe> displayRows = new ArrayList<>();
+        for (Recipe row : MachineRecipeMaps.CrucibleAlloying.allRecipes()) {
+            displayRows.add(row);
+        }
+        int checked = 0;
+        for (CrucibleReactions.Reaction reaction : CrucibleReactions.allRecipes()) {
+            if (reaction.yield() <= 0 || reaction.yield() > 64) continue;
+            List<ItemStack> expectedInputs = new ArrayList<>();
+            boolean complete = true;
+            for (CrucibleReactions.Part part : reaction.parts()) {
+                if (part.ratio() > 64) {
+                    complete = false;
+                    break;
+                }
+                ItemStack stack = CrucibleDisplayItems.units(part.material(), (int) part.ratio());
+                if (stack.isEmpty()) {
+                    complete = false;
+                    break;
+                }
+                expectedInputs.add(stack);
+            }
+            if (!complete || expectedInputs.isEmpty()) continue;
+            ItemStack expectedOutput = CrucibleDisplayItems.units(reaction.output(), (int) reaction.yield());
+            if (expectedOutput.isEmpty()) continue;
+            int expectedTemp = reaction.requiredTemperature();
+            boolean matched = displayRows.stream().anyMatch(row -> matchesDisplayRow(row, expectedInputs, expectedOutput, expectedTemp));
+            helper.assertTrue(
+                    matched,
+                    "Missing CrucibleAlloying display row for " + reaction.output().getName() + " at " + expectedTemp
+                            + " K");
+            checked++;
+        }
+        helper.assertTrue(checked > 0, "Expected registered crucible alloying display rows");
+
+        // Representative regression cases including multi-recipe Constantan (Cu 1542 K vs Annealed Copper 1728 K).
+        helper.assertTrue(
+                Set.of(1542L, 1728L).equals(displayTemperaturesFor(displayRows, "Constantan")),
+                "Constantan display temperatures mismatch");
+        helper.assertTrue(
+                Set.of(1838L).equals(displayTemperaturesFor(displayRows, "RedSteel")),
+                "RedSteel display temperature mismatch");
+        helper.assertTrue(
+                Set.of(2180L).equals(displayTemperaturesFor(displayRows, "Ultimet")),
+                "Ultimet display temperature mismatch");
+        helper.assertTrue(
+                Set.of(3695L).equals(displayTemperaturesFor(displayRows, "TungstenCarbide")),
+                "TungstenCarbide display temperature mismatch");
+        helper.succeed();
+    }
+
+    private static boolean matchesDisplayRow(
+            Recipe row, List<ItemStack> expectedInputs, ItemStack expectedOutput, int expectedTemp) {
+        if (row.specialValue != expectedTemp
+                || row.itemInputs.length != expectedInputs.size()
+                || row.itemOutputs.length != 1
+                || !sameItemAndCount(row.itemOutputs[0], expectedOutput)) {
+            return false;
+        }
+        for (int i = 0; i < expectedInputs.size(); i++) {
+            if (!sameItemAndCount(row.itemInputs[i], expectedInputs.get(i))) return false;
+        }
+        return true;
+    }
+
+    private static Set<Long> displayTemperaturesFor(List<Recipe> displayRows, String materialName) {
+        var material = gregtech.engine.material.GTMaterialRegistry.get(materialName).resolve();
+        ItemStack probe = CrucibleDisplayItems.units(material, 1);
+        return displayRows.stream()
+                .filter(row -> row.itemOutputs.length == 1 && row.itemOutputs[0].getItem() == probe.getItem())
+                .map(row -> row.specialValue)
+                .collect(Collectors.toSet());
+    }
+
+    private static boolean sameItemAndCount(ItemStack a, ItemStack b) {
+        return a.getItem() == b.getItem() && a.getCount() == b.getCount();
     }
 
     private static List<Item> inputs() {
