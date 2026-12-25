@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 
 /** Opens the {@code gt6ce:guide} GuideME guidebook, optionally targeting a specific manual page. */
-public final class GuideBookItem extends GTItem {
+public final class GuideBookItem extends Item implements TooltipItem {
 
     public static final String PAGE_KEY = "gt.guide.page";
     private static final String PAGE_PREFIX = GregTechIdentity.REGISTRY_NAMESPACE + ":";
@@ -69,7 +70,7 @@ public final class GuideBookItem extends GTItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         String page = pageOf(stack);
         if (page != null && GuideBookCatalog.byPagePath(localPagePath(page)).isPresent()) {
             tooltip.add(Component.translatable("item.gt6ce.guide_book").withStyle(ChatFormatting.GRAY));

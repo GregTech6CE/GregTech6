@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 sandwich items are edible in the hand, and place only while sneaking. */
-public final class SandwichBlockItem extends GTBlockItem {
+public final class SandwichBlockItem extends GTBlockItem implements TooltipItem {
     public SandwichBlockItem(Block block, Properties properties) {
         super(block, properties.stacksTo(16));
     }
@@ -77,7 +77,7 @@ public final class SandwichBlockItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @Nullable Level level,
             @Nullable net.minecraft.core.HolderLookup.Provider registries,

@@ -1,15 +1,16 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.item.GTBlockItem;
+import gregtech.content.item.TooltipItem;
 import gregtech.engine.machine.MachineSpec;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /** Original burning-box item ratings and front/air/ash/tool guidance. */
-public final class BurningBoxBlockItem extends GTBlockItem {
+public final class BurningBoxBlockItem extends BlockItem implements TooltipItem {
     private final MachineSpec spec;
 
     public BurningBoxBlockItem(net.minecraft.world.level.block.Block block, Properties properties, MachineSpec spec) {
@@ -18,8 +19,7 @@ public final class BurningBoxBlockItem extends GTBlockItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
+    public void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         appendTooltips(tooltip);
     }
 

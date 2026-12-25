@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /** Finite, persistent fluid storage. Both machine interaction and automation use the same handler. */
-public final class PortableFluidContainerItem extends GTBlockItem implements gregtech.engine.inventory.ContainerShapeLike {
+public final class PortableFluidContainerItem extends GTBlockItem implements gregtech.engine.inventory.ContainerShapeLike, TooltipItem {
     private final PortableFluidContainerSpec spec;
 
     public PortableFluidContainerItem(net.minecraft.world.level.block.Block block, PortableFluidContainerSpec spec, Properties properties) {
@@ -154,7 +154,7 @@ public final class PortableFluidContainerItem extends GTBlockItem implements gre
         return PortableFluidItemUse.onItemUseFirst(context);
     }
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         var fluid = FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
         tooltip.add(gregtech.client.TooltipHelper.stat("tooltip.gt6ce.portable_fluid.contents", net.minecraft.ChatFormatting.AQUA,
                 fluid.isEmpty() ? Component.translatable("tooltip.gt6ce.portable_fluid.empty") : fluid.getDisplayName(),

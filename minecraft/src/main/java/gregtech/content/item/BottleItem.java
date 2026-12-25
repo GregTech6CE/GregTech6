@@ -31,7 +31,7 @@ import net.minecraftforge.fluids.FluidStack;
  * <p>Drinking gives back GT6's own empty bottle ({@code bottle_empty}, the {@code bottle} material
  * prefix's "Empty") and only falls back to a vanilla glass bottle when that item is missing.
  */
-public class BottleItem extends GTItem {
+public class BottleItem extends GTItem implements TooltipItem {
     /** GT6's drink bottle size: every {@code MultiItemBottles} drink row is {@code .make(250)}. */
     public static final int BOTTLE_AMOUNT = 250;
     /** GT6 {@code OP.bottle.dat(MT.Empty)} — the empty bottle a drink hands back. */
@@ -63,10 +63,9 @@ public class BottleItem extends GTItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @org.jetbrains.annotations.Nullable Level level,
+    public void appendTooltip(ItemStack stack, @org.jetbrains.annotations.Nullable Level level,
             java.util.List<net.minecraft.network.chat.Component> tooltip,
             net.minecraft.world.item.TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
         // Original MultiItemBottles inherits MultiItem's per-item description.
         String key = getDescriptionId() + ".tooltip";
         if (net.minecraft.locale.Language.getInstance().has(key)) {

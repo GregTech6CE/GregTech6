@@ -123,7 +123,7 @@ public final class CannedFoodItem extends TechItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendTooltip(stack, level, tooltip, flag);
         var food = spec.food().food();
         if (food.level() > 0 || food.saturation() > 0)

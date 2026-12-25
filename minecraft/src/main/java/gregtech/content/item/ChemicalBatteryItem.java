@@ -15,7 +15,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 
 /** A passive placed battery and the very same charged inventory item (TileEntityBase08Battery). */
-public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
+public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy, TooltipItem {
     public static final String CHARGE = "gt.charge";
 
     public ChemicalBatteryItem(ChemicalBatteryBlock block) {
@@ -128,9 +128,8 @@ public class ChemicalBatteryItem extends GTBlockItem implements IItemEnergy {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack, @javax.annotation.Nullable Level level, List<Component> tip, TooltipFlag flags) {
-        super.appendTooltip(stack, level, tip, flags);
         gregtech.client.TooltipHelper.appendPortableBattery(
                 stored(stack),
                 spec().capacity(),

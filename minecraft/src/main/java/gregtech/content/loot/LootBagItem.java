@@ -1,6 +1,6 @@
 package gregtech.content.loot;
 
-import gregtech.content.item.GTItem;
+import gregtech.content.item.TooltipItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ import net.minecraft.world.level.Level;
  * <p>The port registers the four bags in {@code GTMultiItems} (their ids come from the GT6 display
  * names: Bagged Sapling, Seed Pouch, Gem Pouch, Loot Pouch) and the Dusty Guide Book here.</p>
  */
-public class LootBagItem extends GTItem {
+public class LootBagItem extends Item implements TooltipItem {
 
     /** GT6's {@code Behavior_Drop_Loot} tables, rolled in this order. */
     private final String[] tables;
@@ -68,8 +68,7 @@ public class LootBagItem extends GTItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendTooltip(stack, level, tooltip, flag);
+    public void appendTooltip(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         // GT6: Behavior_Drop_Loot.getAdditionalToolTips -> "Rightclick this on a Block to loot"
         tooltip.add(Component.translatable("gt6ce.tooltip.loot_bag").withStyle(ChatFormatting.GRAY));
     }

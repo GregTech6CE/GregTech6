@@ -5,16 +5,16 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.BlockItem;
 
-public final class HeatExchangerItem extends GTBlockItem {
+public final class HeatExchangerItem extends BlockItem implements TooltipItem {
     public HeatExchangerItem(HeatExchangerBlock block) {
         super(block, new Properties().stacksTo(16));
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
-        super.appendTooltip(stack, context, lines, flag);
         var spec = ((HeatExchangerBlock) getBlock()).spec();
         lines.add(Component.translatable("gt.lang.energy.output")
                 .append(": " + spec.rate() + " HU/t (")

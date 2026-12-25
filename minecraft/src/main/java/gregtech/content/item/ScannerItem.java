@@ -171,7 +171,7 @@ public final class ScannerItem extends TechItem implements IItemEnergy {
     }
 
     @Override
-    protected void appendTooltip(
+    public void appendTooltip(
             ItemStack stack,
             @org.jetbrains.annotations.Nullable Level level,
             List<Component> tooltip,

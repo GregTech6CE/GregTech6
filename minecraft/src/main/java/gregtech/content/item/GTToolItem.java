@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** One registered item per {@link GTToolType} (GT6 {@code gt.metatool.01} split by tool kind). */
-public class GTToolItem extends GTItem {
+public class GTToolItem extends GTItem implements TooltipItem {
 
     public static final ResourceLocation ATTACK_DAMAGE_MODIFIER_ID = Mc.gregtechId("tool_attack_damage");
     private static final ResourceLocation ATTACK_SPEED_MODIFIER_ID = Mc.gregtechId("tool_attack_speed");
@@ -303,7 +303,7 @@ public class GTToolItem extends GTItem {
     }
 
     @Override
-    protected void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendTooltip(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
 
         if (GTToolHelper.isTool(stack)) {
             GTToolTooltips.append(stack, tooltip, flag);
