@@ -1,6 +1,6 @@
 # Stonecutter 跨版本维护
 
-GT6CE 在同一仓库维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台节点。业务源码（`minecraft/src/main/java`）不经 Stonecutter 预处理并保持 `0 //?`，跨版本差异收口在 `minecraft/src/bridge/java` 与 `minecraft/versions/<node>/src/`。
+GT6CE 在同一仓库维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台节点。业务源码（`minecraft/src/main/java`）不经 Stonecutter 预处理并保持 `0 //?`，跨版本差异收口在 `minecraft/src/bridge/java`（统一包树 `gregtech.bridge.*`）与 `minecraft/versions/<node>/src/`。
 
 | 文档 | 内容 |
 | --- | --- |

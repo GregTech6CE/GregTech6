@@ -38,7 +38,7 @@
 
 | 子系统领域 | 落位源根 | 代表目标类与注入形态 | 脆弱度与维护要点 |
 | --- | --- | --- | --- |
-| **根类能力桥接** | `src/bridge` | `Item`、`BlockItem`、`Block`、`BlockBehaviour`（`@Inject`） | **高**：吸收 `appendHoverText`（1.21.5）与 `useItemOn`（1.21.2）签名变化，不扩充新的根类桥接 Mixin |
+| **根类能力桥接** | `src/bridge`（`gregtech.bridge.mixin` / `gregtech-bridge.mixins.json`） | `Item`、`BlockItem`、`Block`、`BlockBehaviour`（`@Inject`） | **高**：吸收 `appendHoverText`（1.21.5）与 `useItemOn`（1.21.2）签名变化，不扩充新的根类桥接 Mixin |
 | **客户端渲染、搜索与旁观** | `src/main` + `1.20.1` | `ItemBlockRenderTypes`、`LiquidBlockRenderer`、`TerrainParticle`、`GameRenderer`、`Gui`、`ClientLanguage`、`SuffixArray`、`CreativeModeInventoryScreen` | **高**：受 1.21.4–26.1 渲染与搜索管线重构冲击最大 |
 | **覆盖板宿主、能力与掉落** | `src/main` + 双节点 | `BlockEntity`、`GTBlockEntity`、`BlockCapability`、`BlockStateBase`、`Block`、`CommonHooks`、`LevelChunk`、`ServerPlayerGameMode` | **高**：`ComponentCoverHostMixin` 受 `ValueInput`/`ValueOutput` 影响；`CoverDropMixin`/`AutoCollectDropMixin` 含 `@Redirect`，高版本优先改事件或 `@WrapOperation`；碰撞/红石/踩踏为**中** |
 | **配方、成分与形态转换** | `src/main` + 双节点 | `RecipeManager`、`Ingredient`、`RecipeBookComponent`、`ServerPlaceRecipe`、`CraftingInput`、`RecipeCache`、`FullTextSearchTree`、`ServerPlayerGameMode` | **高**：受 1.21.2+ 配方册、`RecipeMap`、`Ingredient` 与 `CraftingInput` 大改影响 |

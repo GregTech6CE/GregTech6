@@ -34,26 +34,24 @@
 
 ## Minecraft 中的执行适配
 
-入口为 [minecraft/gregtech/engine](../../../minecraft/src/main/java/gregtech/engine)（跨版本门面与薄基类位于 `minecraft/src/bridge/java/gregtech/engine`）。这些同名领域包允许游戏类型，但应尽量复用上表的纯规则。
+入口为 [minecraft/gregtech/engine](../../../minecraft/src/main/java/gregtech/engine)（对应跨版本门面、能力/栈适配器与薄基类统一位于 `minecraft/src/bridge/java/gregtech/bridge/`，详见[共享门面](platforms/facade.md)）。这些同名领域包允许游戏类型，但应尽量复用上表的纯规则。
 
 | 包 | 应当承担 |
 | --- | --- |
 | `engine` | 当前的 `GTWaterloggable` 等游戏侧协议；新增内容优先归入具体子领域 |
 | `engine.addon` | `AddonPlatformServices` 直接继承 `AddonPlatform` 绑定附属平台服务并派发能源/流体请求，`AddonRecipeMap` 提供 `AddonRecipes.RecipeMap` 实时视图（两者均位于 `src/main`，`0 //?`，在公开 SDK 边界转换 `AddonFluidStack` ↔ `FluidAmount`），`AddonMachineRuntime` 将声明转换为配方表与机器规格。同包还负责机器索引与互斥输出审计 |
 | `engine.block` | 世界与显示所需的面坐标、方向变换 |
-| `engine.capability` | 位于 `src/bridge` 的跨版本能力门面：`BlockCapabilities`（方块/实体能力查询，返回版本中立 `GTItemHandler`/`GTFluidHandler`/`GTEnergyStorage`）与 `AdjacentCapabilityCache`（六向邻接能力失效缓存） |
 | `engine.data` | 游戏内数据端口，如 `UsbDataPort` |
-| `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；`src/bridge` 包含 `EnergyAdapters` |
-| `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；`src/bridge` 包含 `FluidAdapters`、`FluidCompat` 与 `GTFluidHandlerItemStack`；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
-| `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；`src/bridge` 包含 `ItemHandlerAdapters` 与 `ItemHandlerCompat` |
+| `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
+| `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
+| `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
 | `engine.machine`、`engine.machine.crucible` | 机器基类、配方状态机（`RecipeProcessor`、`RecipeLookup`）、控制和坩埚物品输入 |
-| `engine.stack` | 位于 `src/bridge` 的物品/流体栈与 NBT 序列化、数据组件与同一性门面（`StackCompat`、`StackData`、`NbtCompat`、`HandlerNbt`、`GTSavedData` 等） |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
 | `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查 |
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |
 | `engine.sensor` | 将游戏物品质量、机器进度等转为传感器源 |
-| `engine.tool` | 游戏工具类型、附魔、交互目标与实际操作适配；`src/bridge` 包含 `ToolDamage`、`ToolAttributeCompat` 与 `ShearableCompat` |
+| `engine.tool` | 游戏工具类型、附魔、交互目标与实际操作适配；跨版本适配门面位于 `bridge.tool`（`ToolDamage`、`ToolAttributeCompat`、`ShearableCompat`） |
 | `engine.transport` | 管道与连接件的共享连接判定和放置点击面上下文（`PipeConnections`、`PlacementClickContext`） |
 
 版本节点仅保留加载器相关的少量同包补充；检查[平台指南](platforms.md)及两个节点的实际类，不把共享包直接搬进 core。
