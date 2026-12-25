@@ -4,6 +4,8 @@ import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidCompat;
 import java.util.List;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,8 +23,16 @@ final class EmiBridge {
         return EmiStack.of(stack.getFluid(), stack.getComponentsPatch(), stack.getAmount());
     }
 
+    static EmiStack fluidStack(FluidAmount stack) {
+        return fluidStack(FluidCompat.toNative(stack));
+    }
+
     static EmiStack displayFluid(FluidStack stack) {
         return Client.displayFluid(stack);
+    }
+
+    static EmiStack displayFluid(FluidAmount stack) {
+        return Client.displayFluid(FluidCompat.toNative(stack));
     }
 
     private static final class Client {
@@ -41,6 +51,10 @@ final class EmiBridge {
 
     static FluidStack toFluidStack(Fluid fluid, int amount, EmiStack source) {
         return new FluidStack(BuiltInRegistries.FLUID.wrapAsHolder(fluid), amount, source.getComponentChanges());
+    }
+
+    static FluidAmount toFluidAmount(Fluid fluid, int amount, EmiStack source) {
+        return FluidCompat.fromNative(toFluidStack(fluid, amount, source));
     }
 
     abstract static class WrappedFluidEmiStack extends EmiStack {
