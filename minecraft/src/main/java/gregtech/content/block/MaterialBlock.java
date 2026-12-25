@@ -51,7 +51,10 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
 
     @Override
     public MutableComponent getName() {
-        return Component.translatable(getDescriptionId(), MaterialPresentation.name(material));
+        return MaterialPresentation.formName(
+                prefix.getName(),
+                material,
+                Component.translatable(getDescriptionId(), MaterialPresentation.name(material)));
     }
 
     @Override
@@ -160,7 +163,10 @@ public class MaterialBlock extends Block implements MaterialBlockLike {
 
         @Override
         public MutableComponent getName() {
-            return Component.translatable(getDescriptionId(), MaterialPresentation.name(material));
+            return MaterialPresentation.formName(
+                    prefix.getName(),
+                    material,
+                    Component.translatable(getDescriptionId(), MaterialPresentation.name(material)));
         }
 
         @Override

@@ -4,6 +4,7 @@ import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.api.material.GTMaterial;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.content.fluid.OriginalFluidDisplayRules;
 import gregtech.content.fluid.OriginalFluidDisplayRules.*;
@@ -12,7 +13,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.fluids.FluidStack;
@@ -29,14 +29,19 @@ public final class GTFluidType {
 
     public static Component describe(RegisteredFluids.FluidEntry entry, String langPath) {
         String key = "fluid_type.gt6ce." + langPath;
-        if (Language.getInstance().has(key)) return Component.translatable(key);
         String originalKey = "fluid." + entry.registryName();
-        if (Language.getInstance().has(originalKey)) return Component.translatable(originalKey);
         GTMaterial material = FluidVisualPolicy.material(entry);
-        if (!material.isValid()) return Component.translatableWithFallback(key, entry.registryName());
-        Component name = Component.translatableWithFallback(material.getTranslationKey(), material.getDisplayNameFallback());
-        return entry.registryName().startsWith("molten.")
-                ? Component.translatable("fluid_type.gt6ce.molten_material", name) : name;
+        Component fallback;
+        if (!material.isValid()) {
+            fallback = Component.translatableWithFallback(originalKey, entry.registryName());
+        } else {
+            Component materialName = MaterialPresentation.name(material);
+            Component composed = entry.registryName().startsWith("molten.")
+                    ? Component.translatable("fluid_type.gt6ce.molten_material", materialName)
+                    : materialName;
+            fallback = Component.translatableWithFallback(originalKey, "%s", composed);
+        }
+        return Component.translatableWithFallback(key, "%s", fallback);
     }
 
     /** Amount is zero for an unbound creative icon; bound recipe/tank stacks retain their amount. */

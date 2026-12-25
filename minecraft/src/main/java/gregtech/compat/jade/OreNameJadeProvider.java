@@ -34,17 +34,25 @@ public enum OreNameJadeProvider implements IBlockComponentProvider {
     @Nullable
     public static Component displayName(@Nullable BlockState state, boolean pyriteDisguiseEnabled) {
         if (state == null || !(state.getBlock() instanceof OreBlock ore)) return null;
-        if (pyriteDisguiseEnabled && PyriteOreJadeProvider.displayName(state) != null) return null;
+        boolean pyriteDisguiseApplies = PyriteOreJadeProvider.displayName(state) != null;
+        if (pyriteDisguiseApplies) {
+            return pyriteDisguiseEnabled
+                    ? null
+                    : OreDisplayNames.undisguisedOreName(ore.material(), ore.isSmall(), OreBlock.stoneOf(state));
+        }
         return OreDisplayNames.blockName(ore, state);
     }
 
     @Nullable
     static Component titleFor(
             GTMaterial material, boolean small, OreHostStone host, boolean gtOwned, boolean pyriteDisguiseEnabled) {
+        boolean pyriteDisguiseApplies = PyriteOreJadeProvider.disguiseName(material, small, host, gtOwned) != null;
         return titleFor(
-                PyriteOreJadeProvider.disguiseName(material, small, host, gtOwned) != null,
+                pyriteDisguiseApplies,
                 pyriteDisguiseEnabled,
-                () -> OreDisplayNames.oreName(material, small, host));
+                () -> pyriteDisguiseApplies
+                        ? OreDisplayNames.undisguisedOreName(material, small, host)
+                        : OreDisplayNames.oreName(material, small, host));
     }
 
     @Nullable

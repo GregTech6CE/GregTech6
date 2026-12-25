@@ -77,6 +77,10 @@ public final class MaterialArrowItem extends GTArrowItem implements MaterialForm
 
     @Override
     public Component getName(ItemStack stack) {
+        if ("Empty".equals(material.getName()) && prefix.hasEmptyAmmunitionForm()) {
+            return MaterialPresentation.formName(
+                    prefix.getName(), material, Component.translatable(getDescriptionId() + "_empty"));
+        }
         return MaterialPresentation.formName(
                 prefix.getName(),
                 material,

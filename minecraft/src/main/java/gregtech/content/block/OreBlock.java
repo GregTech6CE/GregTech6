@@ -3,7 +3,6 @@ package gregtech.content.block;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.stack.StackData;
@@ -12,7 +11,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -133,7 +131,7 @@ public class OreBlock extends GTBlock implements MaterialBlockLike {
 
     @Override
     public MutableComponent getName() {
-        return Component.translatable(getDescriptionId(), MaterialPresentation.name(material));
+        return OreDisplayNames.oreName(material, isSmall(), OreHostStone.STONE);
     }
 
     /** True for the {@code oreSmall} prefix variant. */
