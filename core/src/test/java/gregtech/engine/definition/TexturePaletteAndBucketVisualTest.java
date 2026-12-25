@@ -193,7 +193,7 @@ final class TexturePaletteAndBucketVisualTest {
                 (path, bytes) -> checkContainerAndFluidTextures(
                         table, assets, "virtual:" + path, new String(bytes, StandardCharsets.UTF_8)));
 
-        for (String stem : List.of("functional_medicines", "functional_chemical_bottles")) {
+        for (String stem : List.of("functional_medicines", "functional_chemical_bottles", "functional_oil_bottles")) {
             StackGroupCatalog.Entry entry = StackGroupCatalog.entry(stem);
             assertNotNull(entry, "Missing stack group entry: " + stem);
             Map<String, Object> root = JsonMaps.object(StackGroupCatalog.renderJson(entry));
