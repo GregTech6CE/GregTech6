@@ -1,8 +1,10 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.GTArmorItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.hazard.HazmatSuitCatalog;
 import gregtech.content.registry.GTRadiationProtection;
-import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;

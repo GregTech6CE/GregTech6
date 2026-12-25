@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.cover.CoverAdmission;
 import gregtech.content.cover.CoverItems;
@@ -9,7 +10,6 @@ import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.machine.MachineControls;
-import gregtech.engine.stack.NbtCompat;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;

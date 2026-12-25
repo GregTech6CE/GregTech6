@@ -1,7 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.material.Materials;
 import gregtech.engine.GTWaterloggable;
@@ -10,7 +11,6 @@ import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractionTarget;
 import gregtech.engine.tool.ToolInteractions;
-import gregtech.platform.Mc;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

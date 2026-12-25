@@ -1,7 +1,7 @@
 package gregtech.content.worldgen;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.registry.GTBlocks;
-import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 

@@ -17,12 +17,12 @@ public final class ZpmEnergy {
     public static long stored(ItemStack stack) {
         if (!isModule(stack)) return 0;
         return ZpmWorkRules.charge(
-                gregtech.engine.stack.BlockEntityData.readOrEmpty(stack).getLong(KEY));
+                gregtech.bridge.stack.BlockEntityData.readOrEmpty(stack).getLong(KEY));
     }
 
     public static void set(ItemStack stack, long charge) {
         if (!isModule(stack)) throw new IllegalArgumentException("Not a ZPM");
-        gregtech.engine.stack.BlockEntityData.update(
+        gregtech.bridge.stack.BlockEntityData.update(
                 stack, "gt6ce:zpm_module", data -> data.putLong(KEY, ZpmWorkRules.charge(charge)));
     }
 

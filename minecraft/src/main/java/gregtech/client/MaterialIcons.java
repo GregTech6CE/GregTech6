@@ -2,9 +2,9 @@ package gregtech.client;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.MaterialIconDefinitions;
-import gregtech.platform.Mc;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;

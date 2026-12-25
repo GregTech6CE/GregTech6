@@ -1,10 +1,10 @@
 package gregtech.content.logistics;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.MassStorageMaterialForms;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;

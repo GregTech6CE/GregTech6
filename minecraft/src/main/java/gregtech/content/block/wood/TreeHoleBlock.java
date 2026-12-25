@@ -1,11 +1,11 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.TreeHoleBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

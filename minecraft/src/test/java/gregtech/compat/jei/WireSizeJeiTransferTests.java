@@ -4,7 +4,7 @@ import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
-import gregtech.platform.LoaderHooks;
+import gregtech.bridge.platform.LoaderHooks;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;

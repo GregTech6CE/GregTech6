@@ -1,6 +1,6 @@
 package gregtech.content.bumble;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;

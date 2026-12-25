@@ -1,6 +1,8 @@
 package gregtech.client;
 
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.ClientPackFacade;
+import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.book.BookShelfVariants;
@@ -15,7 +17,6 @@ import gregtech.engine.machine.OrthogonalMachineModels;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.resource.BuiltInPackResources;
 import gregtech.engine.resource.VirtualAssetPackResources;
 import gregtech.engine.resource.VirtualBlockstateCatalog;
 import gregtech.engine.resource.VirtualModelCatalog;

@@ -18,12 +18,12 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.platform.ConfigSpecBridge;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalChecks.DamageAction;
 import gregtech.engine.energy.MachineEnvironmentalChecks.WorldView;
 import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
-import gregtech.platform.ConfigSpecBridge;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;

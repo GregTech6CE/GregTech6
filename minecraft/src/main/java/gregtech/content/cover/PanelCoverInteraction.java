@@ -1,6 +1,6 @@
 package gregtech.content.cover;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;

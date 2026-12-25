@@ -1,8 +1,8 @@
 package gregtech.compat.jade;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.inventory.DrawerQuadBlock;
 import gregtech.content.blockentity.inventory.DrawerQuadBlockEntity;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;

@@ -1,12 +1,13 @@
 package gregtech.content.blockentity;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.wood.TreeHoleBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;

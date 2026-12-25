@@ -2,7 +2,7 @@ package gregtech.content.recipe;
 
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;

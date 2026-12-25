@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;

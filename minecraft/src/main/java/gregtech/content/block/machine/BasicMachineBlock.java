@@ -285,7 +285,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
     /** Shared menu payload for normal interaction and spectator previews. */
     public void openMenu(ServerPlayer sp, BasicMachineBlockEntity basicBe) {
-        gregtech.platform.Mc.openMenu(sp, basicBe, buf -> {
+        gregtech.bridge.platform.Mc.openMenu(sp, basicBe, buf -> {
             buf.writeUtf(basicSpec.machineName());
 
             // Write fluid tank contents for initial client sync
@@ -298,7 +298,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
                 FluidAmount fs = basicBe.getFluidInTank(i);
 
-                gregtech.engine.fluid.FluidCompat.writeFluid(buf, fs);
+                gregtech.bridge.fluid.FluidCompat.writeFluid(buf, fs);
                 var inputs = basicBe.getTanksInput();
                 var tank = i < inputs.length ? inputs[i] : basicBe.getTanksOutput()[i - inputs.length];
                 buf.writeVarLong(tank.getAmount());

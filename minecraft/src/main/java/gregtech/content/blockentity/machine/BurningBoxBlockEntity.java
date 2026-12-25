@@ -4,6 +4,8 @@ import static gregtech.content.data.FuelRecipeMaps.*;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.*;
+import gregtech.bridge.inventory.ItemHandlerCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.BurningBoxBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
@@ -13,13 +15,11 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.inventory.ItemHandlerCompat;
 import gregtech.engine.machine.*;
 import gregtech.engine.recipe.FluidFuelChargeMath;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.Collection;
@@ -332,7 +332,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity
         if (held.is(Items.FLINT_AND_STEEL)) {
             if (usePoweredIgniter(hit.getDirection(), Long.MAX_VALUE, 0)) {
                 cooldown = 100;
-                if (!player.isCreative()) gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
+                if (!player.isCreative()) gregtech.bridge.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
                 return InteractionResult.CONSUME;
             }
             return InteractionResult.SUCCESS;
@@ -535,14 +535,14 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity
         tag.putInt("gt.cooldown", cooldown);
         if (fuelTank != null) {
             CompoundTag t = new CompoundTag();
-            gregtech.engine.stack.NbtCompat.writeTank(fuelTank, t, lookup);
+            gregtech.bridge.stack.NbtCompat.writeTank(fuelTank, t, lookup);
             tag.put("gt.tank", t);
         }
         if (inventory != null) {
-            tag.put("gt.inv", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+            tag.put("gt.inv", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         }
         if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            tag.put("gt.pending_ash", gregtech.engine.stack.NbtCompat.saveItem(pendingAsh, lookup));
+            tag.put("gt.pending_ash", gregtech.bridge.stack.NbtCompat.saveItem(pendingAsh, lookup));
         }
     }
 
@@ -553,7 +553,7 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity
         burning = tag.getBoolean("gt.active");
         cooldown = tag.getInt("gt.cooldown");
         if (fuelTank != null && tag.contains("gt.tank"))
-            gregtech.engine.stack.NbtCompat.readTank(fuelTank, tag.getCompound("gt.tank"), lookup);
+            gregtech.bridge.stack.NbtCompat.readTank(fuelTank, tag.getCompound("gt.tank"), lookup);
         if (fuelType == BurningBoxFuelType.FLUIDIZED_BED && fuelTank != null) {
             // Old saves persist the undersized rate*10 capacity. Raise its floor without
             // shrinking an existing tank or discarding any saved fluid above that floor.
@@ -562,9 +562,9 @@ public class BurningBoxBlockEntity extends GTFacingMachineBlockEntity
                     Math.max(spec.outputRate(), recipeMap.maxFluidInputSize)));
         }
         if (inventory != null && tag.contains("gt.inv"))
-            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("gt.inv"), lookup);
+            gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound("gt.inv"), lookup);
         pendingAsh = tag.contains("gt.pending_ash")
-                ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound("gt.pending_ash"), lookup)
+                ? gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound("gt.pending_ash"), lookup)
                 : null;
     }
 

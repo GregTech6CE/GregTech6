@@ -1,10 +1,11 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;

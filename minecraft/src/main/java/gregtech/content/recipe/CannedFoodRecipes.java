@@ -74,7 +74,7 @@ public final class CannedFoodRecipes {
                 var input = new ItemStack(gregtech.content.food.GTFoodItems.item(id));
                 var food = gregtech.content.food.GTFoodItems.entryFor(id);
                 int nutrition = food == null
-                        ? gregtech.platform.Mc.foodNutrition(input.getFoodProperties(null))
+                        ? gregtech.bridge.platform.Mc.foodNutrition(input.getFoodProperties(null))
                         : food.food().level();
                 int size = Math.max(0, nutrition / 2 - 1);
                 if (size >= sizes.length) throw new IllegalStateException("Unsupported meat can size: " + id);
@@ -86,7 +86,7 @@ public final class CannedFoodRecipes {
 
     private static int pack(ItemStack input, String id, String name) {
         var output = can(id, 1);
-        gregtech.platform.Mc.setCustomName(
+        gregtech.bridge.platform.Mc.setCustomName(
                 output,
                 Component.translatable(
                         "item.gt6ce." + name.toLowerCase(java.util.Locale.ROOT).replace(" ", "_")));

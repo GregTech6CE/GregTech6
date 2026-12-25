@@ -115,7 +115,7 @@ public final class LogisticsCovers {
     public void save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
         for (int faceIndex = 0; faceIndex < faces.length; faceIndex++)
             if (!faces[faceIndex].isEmpty()) {
-                tag.put(NBT_PREFIX + faceIndex, gregtech.engine.stack.NbtCompat.saveItem(faces[faceIndex], lookup));
+                tag.put(NBT_PREFIX + faceIndex, gregtech.bridge.stack.NbtCompat.saveItem(faces[faceIndex], lookup));
                 if (LogisticsCoverType.of(faces[faceIndex]) != null
                         && LogisticsCoverType.of(faces[faceIndex]).role() == LogisticsCoverType.Role.DISPLAY) {
                     tag.putByte(NBT_PREFIX + faceIndex + ".signal", displaySignals[faceIndex]);
@@ -127,7 +127,7 @@ public final class LogisticsCovers {
     public void load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
         for (int faceIndex = 0; faceIndex < faces.length; faceIndex++)
             faces[faceIndex] = tag.contains(NBT_PREFIX + faceIndex)
-                    ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(NBT_PREFIX + faceIndex), lookup)
+                    ? gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(NBT_PREFIX + faceIndex), lookup)
                     : ItemStack.EMPTY;
         for (int faceIndex = 0; faceIndex < faces.length; faceIndex++) {
             var type = LogisticsCoverType.of(faces[faceIndex]);

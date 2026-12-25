@@ -1,5 +1,6 @@
 package gregtech.content.bumble;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.IconSetPlantBlock;
 import gregtech.content.block.misc.DiggableBlock;
 import gregtech.content.block.plant.BedrockFlowerBlock;
@@ -7,7 +8,6 @@ import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.StoneVariantFlags;
 import gregtech.content.block.wood.TreeHoleBlock;
 import gregtech.content.block.wood.WoodSpecies;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;

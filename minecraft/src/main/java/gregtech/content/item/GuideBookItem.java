@@ -1,10 +1,11 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.content.block.BookShelfBlock;
 import gregtech.content.book.GuideBookCatalog;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;

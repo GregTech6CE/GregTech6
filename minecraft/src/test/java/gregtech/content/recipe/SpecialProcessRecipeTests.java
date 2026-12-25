@@ -20,7 +20,7 @@ import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.material.MaterialViews;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;

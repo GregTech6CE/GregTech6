@@ -1,10 +1,10 @@
 package gregtech.engine.recipe;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.stack.StackData;
 import java.util.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

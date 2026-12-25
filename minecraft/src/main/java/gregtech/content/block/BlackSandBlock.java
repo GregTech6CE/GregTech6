@@ -1,6 +1,7 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.GTFallingBlock;
 import gregtech.engine.material.GTMaterialRegistry;
 import java.util.List;
 import java.util.Map;

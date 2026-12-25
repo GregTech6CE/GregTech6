@@ -2,6 +2,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.content.cover.*;
 import gregtech.content.item.CanvasItem;
 import net.minecraft.client.Minecraft;

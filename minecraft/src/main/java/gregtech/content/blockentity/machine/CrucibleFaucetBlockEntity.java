@@ -2,8 +2,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
@@ -214,7 +214,7 @@ public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEnt
     }
 
     private GTFluidHandler fluidHandlerBelow(BlockPos pos) {
-        return gregtech.engine.capability.BlockCapabilities.fluidHandler(level, pos, Direction.UP);
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, pos, Direction.UP);
     }
 
     @Override

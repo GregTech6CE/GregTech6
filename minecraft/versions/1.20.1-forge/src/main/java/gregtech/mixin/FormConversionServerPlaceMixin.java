@@ -1,6 +1,6 @@
 package gregtech.mixin;
 
-import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.FormConversionRecipeBook;
 import java.util.Iterator;
 import net.minecraft.recipebook.ServerPlaceRecipe;

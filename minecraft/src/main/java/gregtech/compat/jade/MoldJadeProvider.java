@@ -1,12 +1,12 @@
 package gregtech.compat.jade;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.client.SmelteryCompanionTooltips;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.MoldShapes;
-import gregtech.engine.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

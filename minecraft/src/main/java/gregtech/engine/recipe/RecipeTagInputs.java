@@ -1,10 +1,10 @@
 package gregtech.engine.recipe;
 
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.registry.GTConstructionVariants;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;

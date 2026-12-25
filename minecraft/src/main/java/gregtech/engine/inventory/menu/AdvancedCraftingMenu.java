@@ -1,9 +1,9 @@
 package gregtech.engine.inventory.menu;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.StackCompat;
 import javax.annotation.Nullable;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.*;

@@ -1,6 +1,7 @@
 package gregtech.content.data;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.BasicMachineCraftingRecipes.*;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.ElectricalCraftingRules;
@@ -11,7 +12,6 @@ import gregtech.engine.machine.PipeSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;

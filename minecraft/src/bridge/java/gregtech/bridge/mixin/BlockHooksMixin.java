@@ -1,6 +1,6 @@
 package gregtech.bridge.mixin;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;

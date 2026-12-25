@@ -1,10 +1,10 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.*;
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
-import gregtech.engine.stack.BlockEntityData;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;

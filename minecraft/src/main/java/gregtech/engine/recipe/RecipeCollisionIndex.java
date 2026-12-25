@@ -3,8 +3,8 @@ package gregtech.engine.recipe;
 import static gregtech.engine.recipe.RecipeMap.empty;
 import static gregtech.engine.recipe.RecipeMap.fluidKey;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;

@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.*;
+import gregtech.bridge.client.VertexCompat;
 import net.minecraft.client.renderer.texture.*;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;

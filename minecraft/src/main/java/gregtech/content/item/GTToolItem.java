@@ -1,6 +1,10 @@
 package gregtech.content.item;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.item.GTItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.client.GTToolTooltips;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.registry.GTToolItems;
@@ -8,8 +12,6 @@ import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.engine.tool.ToolAttributeCompat;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

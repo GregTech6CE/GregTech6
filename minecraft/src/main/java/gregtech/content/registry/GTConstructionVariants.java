@@ -2,9 +2,9 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.misc.FixedConstructionBlocks;
 import gregtech.content.block.misc.FixedConstructionColor;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;

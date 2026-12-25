@@ -1,9 +1,9 @@
 package gregtech.content.item.behavior;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.tool.DynamiteBlock;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.DynamiteSubstrates;
-import gregtech.platform.Mc;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +32,7 @@ public final class BehaviorPlaceDynamite {
                 continue;
             // Use a copy: neither failed placement nor the temporary SUNK tag can alter inventory NBT.
             var placed = inventoryStack.copy();
-            gregtech.engine.stack.BlockStateData.with(placed, "sunk", "true");
+            gregtech.bridge.stack.BlockStateData.with(placed, "sunk", "true");
             var hit = new BlockHitResult(
                     context.getClickLocation(), context.getClickedFace(), support, context.isInside());
             var placement = new UseOnContext(level, player, context.getHand(), placed, hit);

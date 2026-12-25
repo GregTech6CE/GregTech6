@@ -7,6 +7,7 @@ import static gregtech.engine.fluid.FluidHazard.PLASMA;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
 import java.util.Set;

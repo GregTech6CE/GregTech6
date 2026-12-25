@@ -1,7 +1,7 @@
 package gregtech.content.worldgen;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.OreBlock;
-import gregtech.platform.Mc;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;

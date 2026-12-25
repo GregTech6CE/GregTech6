@@ -1,6 +1,7 @@
 package gregtech.content.worldgen;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
@@ -10,7 +11,6 @@ import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.registry.GTBlocks;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.platform.Mc;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

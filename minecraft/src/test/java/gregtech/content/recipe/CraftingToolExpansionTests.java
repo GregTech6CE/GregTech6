@@ -5,7 +5,7 @@ import gregtech.content.registry.GTToolItems;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolType;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;

@@ -1,13 +1,13 @@
 package gregtech.mixin;
 
+import gregtech.bridge.fluid.FluidAdapters;
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.FallbackCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
-import gregtech.engine.fluid.FluidAdapters;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;

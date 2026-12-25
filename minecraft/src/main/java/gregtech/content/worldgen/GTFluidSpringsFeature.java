@@ -3,11 +3,11 @@ package gregtech.content.worldgen;
 import static gregtech.content.worldgen.FluidSprings.ALL;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.GTGrassBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.registry.GTFluidSprings;
 import gregtech.content.worldgen.FluidSprings.Spring;
-import gregtech.platform.Mc;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;

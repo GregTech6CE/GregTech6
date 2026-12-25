@@ -127,7 +127,7 @@ public final class StructureOutputs {
 
     private static GTFluidHandler fluids(TrackedMultiblock machine, Outlet outlet) {
         var level = machine.trackedEntity().getLevel();
-        return gregtech.engine.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
     /** The supplied tank is the controller's physical tank; the index is in its port's index space. */
@@ -185,7 +185,7 @@ public final class StructureOutputs {
             }
             var result = ItemPipeTransferAdapter.transfer(offer, () -> {
                 if (resolve(machine, output) == null) return null;
-                return gregtech.engine.capability.BlockCapabilities.itemHandler(
+                return gregtech.bridge.capability.BlockCapabilities.itemHandler(
                         level, outlet.target(), outlet.receiver());
             });
             if (result.accepted() > 0) {

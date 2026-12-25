@@ -1,8 +1,8 @@
 package gregtech.content.block.inventory;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.UsbSwitchBlockEntity;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.data.UsbDataMedia;

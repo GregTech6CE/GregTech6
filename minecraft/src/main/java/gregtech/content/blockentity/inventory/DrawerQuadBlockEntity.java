@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.inventory.DrawerQuadBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
@@ -157,10 +157,10 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("Inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putBoolean("SidedAccess", sidedAccess);
         ListTag extras = new ListTag();
-        for (ItemStack stack : overflow) extras.add(gregtech.engine.stack.NbtCompat.saveItem(stack, lookup));
+        for (ItemStack stack : overflow) extras.add(gregtech.bridge.stack.NbtCompat.saveItem(stack, lookup));
         tag.put("LegacyOverflow", extras);
     }
 
@@ -175,11 +175,11 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
             if (tag.contains("Inventory", 10)) {
                 CompoundTag data = tag.getCompound("Inventory").copy();
                 data.putInt("Size", SLOT_COUNT);
-                gregtech.engine.stack.HandlerNbt.load(inventory, data, lookup);
+                gregtech.bridge.stack.HandlerNbt.load(inventory, data, lookup);
             } else {
                 ListTag old = tag.getList("gt.compartments", 10);
                 for (int page = 0; page < Math.min(4, old.size()); page++) {
-                    ItemStack item = gregtech.engine.stack.NbtCompat.readItem(
+                    ItemStack item = gregtech.bridge.stack.NbtCompat.readItem(
                             old.getCompound(page).getCompound("item"), lookup);
                     long count =
                             Math.max(0, Math.min(4096, old.getCompound(page).getLong("count")));
@@ -195,7 +195,7 @@ public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContent
                 }
             }
             for (var element : tag.getList("LegacyOverflow", 10)) {
-                ItemStack stack = gregtech.engine.stack.NbtCompat.readItem((CompoundTag) element, lookup);
+                ItemStack stack = gregtech.bridge.stack.NbtCompat.readItem((CompoundTag) element, lookup);
                 if (!stack.isEmpty()) overflow.add(stack);
             }
         } finally {

@@ -1,8 +1,10 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

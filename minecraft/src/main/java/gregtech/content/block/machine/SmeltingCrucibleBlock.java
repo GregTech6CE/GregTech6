@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;

@@ -1,5 +1,6 @@
 package gregtech.content.worldgen;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.misc.BumbleHiveBlock;
 import gregtech.content.blockentity.machine.SmelteryBlockEntityHelper;
 import gregtech.content.blockentity.misc.BumbleHiveBlockEntity;
@@ -7,7 +8,6 @@ import gregtech.content.bumble.BumbleBeeGenes;
 import gregtech.content.bumble.BumbleBeeType;
 import gregtech.content.bumble.GTBumbleSpecies;
 import gregtech.content.registry.GTBumbleBlocks;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

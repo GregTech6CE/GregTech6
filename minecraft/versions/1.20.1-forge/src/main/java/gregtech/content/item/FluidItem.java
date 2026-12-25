@@ -120,7 +120,7 @@ public class FluidItem extends Item implements FluidDisplayItemLike {
 
         private FluidStack contents(int amount) {
             var fluid = gregtech.engine.fluid.FluidDisplayBinding.resolve(container, null);
-            return gregtech.engine.fluid.FluidCompat.toNative(fluid.withAmount(amount));
+            return gregtech.bridge.fluid.FluidCompat.toNative(fluid.withAmount(amount));
         }
 
         @Override
@@ -163,7 +163,7 @@ public class FluidItem extends Item implements FluidDisplayItemLike {
             Fluid resolvedFluid = resolveFluid();
             if (resolvedFluid == null
                     || !gregtech.engine.fluid.FluidDisplayBinding.resolve(container, null)
-                            .sameFluid(gregtech.engine.fluid.FluidCompat.fromNative(resource))) return FluidStack.EMPTY;
+                            .sameFluid(gregtech.bridge.fluid.FluidCompat.fromNative(resource))) return FluidStack.EMPTY;
             return drain(resource.getAmount(), action);
         }
 

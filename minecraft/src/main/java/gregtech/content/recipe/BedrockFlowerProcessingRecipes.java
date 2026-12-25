@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.plant.BedrockFlowers;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;

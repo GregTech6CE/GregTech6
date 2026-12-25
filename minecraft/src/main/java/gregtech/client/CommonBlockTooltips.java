@@ -2,11 +2,11 @@
  * Adapted from MultiTileEntityItemInternal.addInformation, ItemBlockBase and LH.getToolTipHarvest. */
 package gregtech.client;
 
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.BookShelfBlock;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.engine.block.OriginalBlockTooltipRules;
-import gregtech.engine.stack.NbtCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -189,7 +189,7 @@ public final class CommonBlockTooltips {
     }
 
     static CompoundTag blockData(ItemStack stack) {
-        return gregtech.engine.stack.BlockEntityData.read(stack);
+        return gregtech.bridge.stack.BlockEntityData.read(stack);
     }
 
     public static boolean containsKey(List<Component> lines, String key) {

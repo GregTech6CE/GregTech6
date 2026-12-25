@@ -1,6 +1,6 @@
 package gregtech.engine.inventory;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.world.Container;

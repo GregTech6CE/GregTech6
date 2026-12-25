@@ -1,6 +1,6 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -24,15 +24,15 @@ public final class PlantPotBlock extends ShapedToolBlock implements TooltipBlock
     }
 
     @Override
-    protected gregtech.content.block.PlantSustain.Result onCanSustainPlant(
+    protected gregtech.bridge.block.PlantSustain.Result onCanSustainPlant(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
             Direction facing,
-            gregtech.content.block.PlantSustain.Query plant) {
+            gregtech.bridge.block.PlantSustain.Query plant) {
         return facing == Direction.UP
-                ? gregtech.content.block.PlantSustain.Result.ALLOW
-                : gregtech.content.block.PlantSustain.Result.DENY;
+                ? gregtech.bridge.block.PlantSustain.Result.ALLOW
+                : gregtech.bridge.block.PlantSustain.Result.DENY;
     }
 
     /** GT6's pot has no inventory: breaking it returns the pot itself. */

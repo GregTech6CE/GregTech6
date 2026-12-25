@@ -3,6 +3,7 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.block.stone.GTStoneSlabBlockItem;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;

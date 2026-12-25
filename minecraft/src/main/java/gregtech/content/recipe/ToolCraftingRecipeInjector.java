@@ -1,9 +1,9 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.content.tool.ManualToolRecipeCatalog;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;

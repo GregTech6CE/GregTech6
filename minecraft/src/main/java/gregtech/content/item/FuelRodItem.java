@@ -1,7 +1,8 @@
 package gregtech.content.item;
 
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;

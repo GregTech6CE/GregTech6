@@ -1,11 +1,12 @@
 package gregtech.client;
 
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.CreativeTabIconItem;
 import gregtech.content.registry.GTCreativeTabIcons;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.platform.Mc;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;

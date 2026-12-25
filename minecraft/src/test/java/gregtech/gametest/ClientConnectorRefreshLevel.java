@@ -1,6 +1,6 @@
 package gregtech.gametest;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

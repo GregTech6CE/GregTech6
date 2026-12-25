@@ -1,12 +1,12 @@
 package gregtech.content.recipe;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.transport.TrackRecipeCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

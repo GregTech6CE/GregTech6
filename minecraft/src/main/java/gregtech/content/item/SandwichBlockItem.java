@@ -1,5 +1,7 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.GTBlockItem;
+import gregtech.bridge.item.TooltipItem;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import java.util.List;
 import net.minecraft.ChatFormatting;

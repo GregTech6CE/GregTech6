@@ -1,6 +1,9 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.HandlerNbt;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.energy.ZpmDischargerBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -9,9 +12,6 @@ import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.BlockEntityData;
-import gregtech.engine.stack.HandlerNbt;
-import gregtech.engine.stack.RegistryContext;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;

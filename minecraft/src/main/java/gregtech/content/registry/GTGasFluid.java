@@ -1,5 +1,6 @@
 package gregtech.content.registry;
 
+import gregtech.bridge.registry.GTFlowingFluid;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;

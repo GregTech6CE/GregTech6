@@ -1,5 +1,7 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.platform.LoaderHooks;
+import gregtech.bridge.platform.Mc;
 import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
@@ -24,8 +26,6 @@ import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
-import gregtech.platform.LoaderHooks;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

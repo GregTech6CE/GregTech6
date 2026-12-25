@@ -377,8 +377,8 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
         super.saveData(tag, lookup);
         tag.putLong("gt.drill_energy", energy);
         tag.putInt("gt.stone_type", stoneType);
-        tag.put("gt.output", gregtech.engine.stack.HandlerNbt.save(output, lookup));
-        tag.put("gt.lubricant", gregtech.engine.stack.NbtCompat.writeTank(lubricant, new CompoundTag(), lookup));
+        tag.put("gt.output", gregtech.bridge.stack.HandlerNbt.save(output, lookup));
+        tag.put("gt.lubricant", gregtech.bridge.stack.NbtCompat.writeTank(lubricant, new CompoundTag(), lookup));
     }
 
     @Override
@@ -386,8 +386,8 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
         super.loadData(tag, lookup);
         energy = Math.max(0, tag.getLong("gt.drill_energy"));
         stoneType = Math.floorMod(tag.getInt("gt.stone_type"), StoneType.values().length + 2);
-        gregtech.engine.stack.HandlerNbt.load(output, tag.getCompound("gt.output"), lookup);
-        gregtech.engine.stack.NbtCompat.readTank(lubricant, tag.getCompound("gt.lubricant"), lookup);
+        gregtech.bridge.stack.HandlerNbt.load(output, tag.getCompound("gt.output"), lookup);
+        gregtech.bridge.stack.NbtCompat.readTank(lubricant, tag.getCompound("gt.lubricant"), lookup);
     }
 
     public void restorePersistentState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.energy.GTEnergyStorage;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;

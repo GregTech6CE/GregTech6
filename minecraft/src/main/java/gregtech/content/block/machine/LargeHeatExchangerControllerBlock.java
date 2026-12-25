@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeHeatExchangerControllerBlockEntity;
 import gregtech.engine.tool.MachineRotationType;
 import javax.annotation.Nullable;
@@ -99,7 +99,7 @@ public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
                 instanceof LargeHeatExchangerControllerBlockEntity machine) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     machine,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             machine, builder.getLevel().registryAccess()));
             data.remove("gt.energy");
             data.remove("gt.active");
@@ -107,7 +107,7 @@ public class LargeHeatExchangerControllerBlock extends GTDirectionalBlock
             data.remove("gt.state.str");
             data.remove("gt.hot");
             data.remove("gt.cold");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return java.util.List.of(stack);
     }

@@ -1,6 +1,7 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.worldgen.SurfaceTwigRules;
@@ -68,7 +69,7 @@ public class TwigBlock extends Block implements InteractableBlock {
         if (placed) return Collections.singletonList(new ItemStack(Items.STICK));
         ItemStack tool =
                 builder.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL);
-        int fortune = tool == null ? 0 : gregtech.engine.stack.EnchantmentCompat.fortune(tool, builder.getLevel());
+        int fortune = tool == null ? 0 : gregtech.bridge.stack.EnchantmentCompat.fortune(tool, builder.getLevel());
         var origin = builder.getParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
         return Collections.singletonList(contents(
                 builder.getLevel(),

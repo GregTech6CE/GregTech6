@@ -71,7 +71,7 @@ public final class MobDropEvents {
         if (type.equals("entitytflichminion") || type.equals("entityskeletonboss")) return;
         var random = dead.getRandom();
         var kind = kind(dead);
-        double jump = dead instanceof AbstractHorse horse ? gregtech.platform.Mc.horseJumpStrength(horse) : 0;
+        double jump = dead instanceof AbstractHorse horse ? gregtech.bridge.platform.Mc.horseJumpStrength(horse) : 0;
         var context = new MobDropRules.Context(
                 kind,
                 looting,
@@ -126,14 +126,14 @@ public final class MobDropEvents {
         for (int i = 0; i < scraps; i++) drops.add(entity(dead, GTLootTables.stackOf("tech:scrap_meat:1")));
         if (dead instanceof Mob mob && mob.isPersistenceRequired() && mob.hasCustomName()) {
             var tag = new ItemStack(Items.NAME_TAG);
-            gregtech.platform.Mc.setCustomName(tag, mob.getCustomName());
+            gregtech.bridge.platform.Mc.setCustomName(tag, mob.getCustomName());
             drops.add(entity(dead, tag));
         }
     }
     // ST.set(..., checkNBT=false) keeps source stack metadata during item replacement.
     private static ItemStack preservingMetadata(ItemStack source, ItemStack target, int count) {
         var result = target.copyWithCount(count);
-        gregtech.engine.stack.StackData.copyAll(source, result);
+        gregtech.bridge.stack.StackData.copyAll(source, result);
         return result;
     }
 
@@ -141,7 +141,8 @@ public final class MobDropEvents {
         var stack = GTLootTables.stackOf(drop.spec()).copy();
         if (!stack.isEmpty()) {
             stack.setCount(drop.count());
-            if (!drop.name().isEmpty()) gregtech.platform.Mc.setCustomName(stack, Component.literal(drop.name()));
+            if (!drop.name().isEmpty())
+                gregtech.bridge.platform.Mc.setCustomName(stack, Component.literal(drop.name()));
         }
         return stack;
     }

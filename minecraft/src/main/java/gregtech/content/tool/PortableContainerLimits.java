@@ -1,7 +1,7 @@
 package gregtech.content.tool;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
-import gregtech.engine.stack.StackData;
 import net.minecraft.world.item.ItemStack;
 
 /** Original measuring-pot / barometer-cylinder hit bands and persistent gt.mode capacity. */

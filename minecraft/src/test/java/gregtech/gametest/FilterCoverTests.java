@@ -8,11 +8,11 @@ import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
 import gregtech.content.registry.GTTanks;
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
@@ -794,7 +794,7 @@ public final class FilterCoverTests {
         // Renamed covers carry custom name data without gt.cover.inverted custom data; reading state must not throw.
         for (String path : List.of("item_filter", "fluid_filter", "item_retriever_cover")) {
             var renamed = new ItemStack(item(path));
-            gregtech.platform.Mc.setCustomName(renamed, net.minecraft.network.chat.Component.literal("Renamed"));
+            gregtech.bridge.platform.Mc.setCustomName(renamed, net.minecraft.network.chat.Component.literal("Renamed"));
             helper.assertFalse(
                     gregtech.content.cover.MachineCoverSpec.inverted(renamed),
                     path + " with only custom name resolved as inverted");
@@ -921,7 +921,7 @@ public final class FilterCoverTests {
         var dump = level.getBlockEntity(dumpPos);
         helper.assertTrue(
                 dump instanceof gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity
-                        && dump instanceof gregtech.content.blockentity.GTBlockEntity
+                        && dump instanceof gregtech.bridge.blockentity.GTBlockEntity
                         && dump instanceof gregtech.content.cover.PanelCoverHost,
                 "ender_garbage_dump did not bind its GTBlockEntity fallback cover host");
         var dumpHost = (gregtech.content.cover.PanelCoverHost) dump;
@@ -929,7 +929,7 @@ public final class FilterCoverTests {
         var water = FluidAmount.of(Fluids.WATER, 1000);
         garbage.trash(water);
         try {
-            var openDump = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.UP);
+            var openDump = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.UP);
             helper.assertTrue(
                     openDump != null && openDump.drain(water, FluidAction.SIMULATE).amount() == 1000,
                     "ender_garbage_dump did not expose drainable water capability on UP");
@@ -937,7 +937,7 @@ public final class FilterCoverTests {
                     dumpHost.attachCover(Direction.UP, new ItemStack(item("shutter_cover"))),
                     "ender_garbage_dump unexpectedly bypassed CoverAdmission for shutter_cover");
         } finally {
-            var cleanup = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.DOWN);
+            var cleanup = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, dumpPos, Direction.DOWN);
             if (cleanup != null) cleanup.drain(water, FluidAction.EXECUTE);
         }
 
@@ -950,7 +950,7 @@ public final class FilterCoverTests {
                         && boiler instanceof gregtech.content.cover.PanelCoverHost,
                 "steam_boiler_bronze did not bind its GTBlockEntity fallback cover host");
         var boilerHost = (gregtech.content.cover.PanelCoverHost) boiler;
-        var openBoiler = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        var openBoiler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
         helper.assertTrue(
                 openBoiler != null && openBoiler.fill(water, FluidAction.SIMULATE) == 1000,
                 "steam_boiler_bronze did not accept water on NORTH before shutter");
@@ -959,18 +959,18 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 boilerHost.attachCover(Direction.NORTH, shutter) && boilerHost.panels().shuttered(Direction.NORTH),
                 "shutter_cover did not close on steam_boiler_bronze NORTH");
-        var shuttered = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        var shuttered = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
         helper.assertTrue(
                 shuttered != null
                         && shuttered.fill(water, FluidAction.SIMULATE) == 0
                         && openBoiler.fill(water, FluidAction.SIMULATE) == 0,
                 "shutter_cover on NORTH did not block fluid fill on steam_boiler_bronze");
-        var otherSide = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.SOUTH);
+        var otherSide = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.SOUTH);
         helper.assertTrue(
                 otherSide != null && otherSide.fill(water, FluidAction.SIMULATE) == 1000,
                 "shutter_cover on NORTH unexpectedly blocked fluid fill on SOUTH");
         boilerHost.removeCover(Direction.NORTH);
-        var reopened = gregtech.engine.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
+        var reopened = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, boilerPos, Direction.NORTH);
         helper.assertTrue(
                 reopened != null && reopened.fill(water, FluidAction.SIMULATE) == 1000,
                 "removing shutter_cover did not restore fluid fill on NORTH");

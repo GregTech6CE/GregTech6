@@ -1,6 +1,7 @@
 package gregtech.client;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.util.BoundedCache;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;

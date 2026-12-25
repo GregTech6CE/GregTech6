@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;

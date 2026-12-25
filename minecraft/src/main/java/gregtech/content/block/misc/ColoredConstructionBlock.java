@@ -1,6 +1,6 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
+import gregtech.bridge.block.GTBlock;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -40,7 +40,7 @@ public class ColoredConstructionBlock extends GTBlock {
                         && item.getBlock().defaultBlockState().hasProperty(COLOR)
                 ? item.getBlock().defaultBlockState().getValue(COLOR)
                 : DyeColor.WHITE;
-        return DyeColor.byName(gregtech.engine.stack.BlockStateData.getProperty(stack, "color"), fallback);
+        return DyeColor.byName(gregtech.bridge.stack.BlockStateData.getProperty(stack, "color"), fallback);
     }
 
     @Override

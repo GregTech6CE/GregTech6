@@ -1,5 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTShapedCraftingRecipe;
+import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;

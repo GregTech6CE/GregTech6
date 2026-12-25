@@ -9,7 +9,7 @@ import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.LockerBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;

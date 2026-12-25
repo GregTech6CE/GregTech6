@@ -1,11 +1,11 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.stack.BlockEntityData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;

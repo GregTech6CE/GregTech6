@@ -1,10 +1,10 @@
 package gregtech.mixin;
 
+import gregtech.bridge.fluid.FluidAdapters;
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.PanelCoverHost;
-import gregtech.engine.fluid.FluidAdapters;
-import gregtech.engine.inventory.ItemHandlerAdapters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;

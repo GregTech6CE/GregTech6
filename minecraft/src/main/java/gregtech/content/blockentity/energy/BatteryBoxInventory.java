@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.energy.BatteryBoxEnergy;
 import gregtech.content.registry.GTMenuTypes;
@@ -10,7 +11,6 @@ import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
-import gregtech.engine.stack.NbtCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;

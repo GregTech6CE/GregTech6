@@ -1,5 +1,6 @@
 package gregtech.content.item;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.block.energy.ReactorCoreBlock;
 import gregtech.content.block.inventory.EnderGarbageBlock;
 import gregtech.content.block.inventory.EnderGarbageDumpBlock;
@@ -21,7 +22,6 @@ import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
 import net.minecraft.world.InteractionResult;

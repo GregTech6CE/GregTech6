@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
 import java.util.function.Function;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;

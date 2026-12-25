@@ -1,9 +1,11 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.*;
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.client.VertexCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.content.item.PortableFluidContainerItem;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.blockentity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;

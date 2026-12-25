@@ -1,6 +1,6 @@
 package gregtech.platform.forge.transport;
 
-import gregtech.engine.fluid.FluidAdapters;
+import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.engine.fluid.PotionBottleHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;

@@ -52,11 +52,11 @@ public final class LaserConverterBlock extends AutoToolBlock {
                 instanceof LaserConverterBlockEntity laser) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     laser,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             laser, builder.getLevel().registryAccess()));
             data.remove("gt.laser.energy");
             data.remove("gt.stopped");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return java.util.List.of(stack);
     }

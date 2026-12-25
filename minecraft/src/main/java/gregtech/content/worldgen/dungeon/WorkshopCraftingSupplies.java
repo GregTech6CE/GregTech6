@@ -1,10 +1,10 @@
 package gregtech.content.worldgen.dungeon;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.misc.*;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.*;
-import gregtech.platform.Mc;
 import net.minecraft.core.*;
 import net.minecraft.world.item.ItemStack;
 

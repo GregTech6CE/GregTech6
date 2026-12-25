@@ -1,8 +1,8 @@
 package gregtech.content.block.energy;
 
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.client.WireTooltips;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.WireSpec;

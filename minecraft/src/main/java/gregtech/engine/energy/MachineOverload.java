@@ -36,7 +36,7 @@ public final class MachineOverload {
         }
         // GT6 maps kinetic interruption to random.break, even with both damage options disabled.
         boolean kinetic = type != null && GregTechTags.Energy.ALL_KINETIC.contains(type);
-        var sound = kinetic ? SoundEvents.ITEM_BREAK : gregtech.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE);
+        var sound = kinetic ? SoundEvents.ITEM_BREAK : gregtech.bridge.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE);
         level.playSound(null, pos, sound, SoundSource.BLOCKS, 1, 1);
         LOGGER.warn("Machine overcharged at {} with {} {}", pos, size, type == null ? "unknown energy" : type.name());
     }
@@ -64,7 +64,12 @@ public final class MachineOverload {
                     Level.ExplosionInteraction.BLOCK);
         } else {
             level.playSound(
-                    null, pos, gregtech.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE), SoundSource.BLOCKS, 1, 1);
+                    null,
+                    pos,
+                    gregtech.bridge.platform.Mc.sound(SoundEvents.GENERIC_EXPLODE),
+                    SoundSource.BLOCKS,
+                    1,
+                    1);
         }
     }
 }

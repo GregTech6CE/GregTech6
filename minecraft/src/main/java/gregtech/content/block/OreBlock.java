@@ -1,11 +1,12 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.worldgen.OreHarvest;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.engine.stack.StackData;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -158,7 +159,7 @@ public class OreBlock extends GTBlock implements MaterialBlockLike {
     public static ItemStack withStone(ItemStack stack, @Nullable BlockState state) {
         OreHostStone stone = stoneOf(state);
         if (stone == OreHostStone.STONE) return stack;
-        gregtech.engine.stack.BlockStateData.with(stack, STONE.getName(), stone.id());
+        gregtech.bridge.stack.BlockStateData.with(stack, STONE.getName(), stone.id());
         return stack;
     }
 
@@ -181,7 +182,7 @@ public class OreBlock extends GTBlock implements MaterialBlockLike {
 
     /** The host rock an ore item carries: {@code BlockStateTag} first, then the legacy {@code BlockEntityTag}. */
     public static OreHostStone stoneOfStack(ItemStack stack) {
-        String stone = gregtech.engine.stack.BlockStateData.getProperty(stack, STONE.getName());
+        String stone = gregtech.bridge.stack.BlockStateData.getProperty(stack, STONE.getName());
         if (stone != null) return OreHostStone.byId(stone);
         CompoundTag data = StackData.read(stack);
         if (data != null) {

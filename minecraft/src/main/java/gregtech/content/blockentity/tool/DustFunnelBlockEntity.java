@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.tool;
 
 import gregtech.api.material.*;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.tool.DustFunnelBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.inventory.GTItemHandler;
@@ -271,14 +271,14 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("Buffer", gregtech.engine.stack.HandlerNbt.save(buffer, lookup));
+        tag.put("Buffer", gregtech.bridge.stack.HandlerNbt.save(buffer, lookup));
         saveProcess(tag);
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        if (tag.contains("Buffer")) gregtech.engine.stack.HandlerNbt.load(buffer, tag.getCompound("Buffer"), lookup);
+        if (tag.contains("Buffer")) gregtech.bridge.stack.HandlerNbt.load(buffer, tag.getCompound("Buffer"), lookup);
         loadProcess(tag);
     }
 

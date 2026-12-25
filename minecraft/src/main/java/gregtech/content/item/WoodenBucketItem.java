@@ -2,16 +2,16 @@
 package gregtech.content.item;
 
 import gregtech.api.material.*;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.tool.WoodenBucketCatalog;
 import gregtech.content.tool.WoodenBucketCatalog.Band;
 import gregtech.content.tool.WoodenBucketCatalog.Content;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandlerItem;
 import gregtech.engine.material.*;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -72,7 +72,7 @@ public final class WoodenBucketItem extends TechItem {
     private ItemStack variant(ItemStack stack, Content next) {
         Item item = BuiltInRegistries.ITEM.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", WoodenBucketCatalog.itemId(band, next)));
-        ItemStack result = gregtech.engine.stack.StackCompat.transmuteCopy(stack, item, 1);
+        ItemStack result = gregtech.bridge.stack.StackCompat.transmuteCopy(stack, item, 1);
         writeFluidKey(result, "");
         return result;
     }

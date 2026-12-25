@@ -1,13 +1,13 @@
 package gregtech.content.nuclear;
 
 import gregtech.api.material.*;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.*;
-import gregtech.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -57,11 +57,11 @@ public final class RadiationMedicineRecipes {
                     || existing.fluidInputs.length != 0
                     || existing.fluidOutputs.length != 0) continue;
             if (existing.itemOutputs[0].getCount() != output.getCount()
-                    || !gregtech.engine.stack.StackCompat.sameItem(existing.itemOutputs[0], output)) continue;
+                    || !gregtech.bridge.stack.StackCompat.sameItem(existing.itemOutputs[0], output)) continue;
             boolean identical = true;
             for (int i = 0; i < inputs.length; i++)
                 if (existing.itemInputs[i].getCount() != inputs[i].getCount()
-                        || !gregtech.engine.stack.StackCompat.sameItem(existing.itemInputs[i], inputs[i])) {
+                        || !gregtech.bridge.stack.StackCompat.sameItem(existing.itemInputs[i], inputs[i])) {
                     identical = false;
                     break;
                 }

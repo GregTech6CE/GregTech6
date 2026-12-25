@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.misc;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import net.minecraft.core.BlockPos;
@@ -79,20 +79,20 @@ public class BumbleHiveBlockEntity extends GTBlockEntity {
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         if (tag.contains("inventory"))
-            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
+            gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound("inventory"), lookup);
     }
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
-        tag.put("inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
     }
 
     /** Kept for the tests: the raw handler without the capability gate. */

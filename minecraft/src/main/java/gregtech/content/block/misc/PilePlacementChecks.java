@@ -13,7 +13,7 @@ final class PilePlacementChecks {
                 || state.is(Blocks.SNOW)
                 || state.is(Blocks.FIRE)
                 || state.is(Blocks.SOUL_FIRE)
-                || state.is(gregtech.platform.Mc.shortGrassBlock())
+                || state.is(gregtech.bridge.platform.Mc.shortGrassBlock())
                 || state.is(Blocks.TALL_GRASS)
                 || state.is(Blocks.FERN)
                 || state.is(Blocks.LARGE_FERN)

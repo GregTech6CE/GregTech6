@@ -1,6 +1,6 @@
 package gregtech.content.block.energy;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ZpmModuleBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.GTWaterloggable;

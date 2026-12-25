@@ -90,7 +90,7 @@ public final class ComponentCoverStorage {
         if (covers == null) return;
         for (var side : Direction.values())
             if (!get(side).isEmpty())
-                tag.put("gt_cover_" + side.ordinal(), gregtech.engine.stack.NbtCompat.saveItem(get(side), lookup));
+                tag.put("gt_cover_" + side.ordinal(), gregtech.bridge.stack.NbtCompat.saveItem(get(side), lookup));
     }
 
     public void load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
@@ -101,7 +101,7 @@ public final class ComponentCoverStorage {
                     covers = new ItemStack[6];
                     java.util.Arrays.fill(covers, ItemStack.EMPTY);
                 }
-                covers[side.ordinal()] = gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(key), lookup);
+                covers[side.ordinal()] = gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(key), lookup);
             } else if (covers != null) covers[side.ordinal()] = ItemStack.EMPTY;
         }
         panels.loaded();

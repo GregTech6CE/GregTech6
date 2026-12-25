@@ -1,5 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;

@@ -1,11 +1,11 @@
 package gregtech.compat.jade;
 
 import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.multiblock.StructureController;
-import gregtech.engine.stack.NbtCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;

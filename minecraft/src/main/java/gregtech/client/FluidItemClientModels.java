@@ -1,9 +1,11 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluidItems;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.block.model.BakedQuad;

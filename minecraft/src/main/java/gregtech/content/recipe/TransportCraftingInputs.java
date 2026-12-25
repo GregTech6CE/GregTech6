@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import com.google.gson.*;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.data.GeneratedRecipeJson;
 import gregtech.content.registry.GTItems;
 import gregtech.content.transport.TransportCraftingCatalog;

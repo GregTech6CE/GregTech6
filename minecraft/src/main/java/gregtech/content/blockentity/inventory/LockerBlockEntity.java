@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -43,7 +43,7 @@ public class LockerBlockEntity extends GTBlockEntity {
             level.playSound(
                     null,
                     worldPosition,
-                    gregtech.platform.Mc.sound(SoundEvents.ARMOR_EQUIP_IRON),
+                    gregtech.bridge.platform.Mc.sound(SoundEvents.ARMOR_EQUIP_IRON),
                     SoundSource.BLOCKS,
                     1.0F,
                     1.0F);

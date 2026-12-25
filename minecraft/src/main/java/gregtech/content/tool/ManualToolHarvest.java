@@ -1,12 +1,12 @@
 package gregtech.content.tool;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.BarsBlock;
 import gregtech.content.block.misc.BumbleHiveBlock;
 import gregtech.content.block.plant.GTPlantSign;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;

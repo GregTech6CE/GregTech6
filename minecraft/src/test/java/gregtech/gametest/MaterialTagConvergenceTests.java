@@ -20,7 +20,7 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

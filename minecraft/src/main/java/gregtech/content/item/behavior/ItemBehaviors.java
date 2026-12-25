@@ -1,7 +1,7 @@
 package gregtech.content.item.behavior;
 
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -505,7 +505,7 @@ public final class ItemBehaviors {
          */
         public ItemStack prepared(ItemStack stack) {
             if (!isFull(stack)) return stack;
-            ItemStack next = gregtech.engine.stack.StackCompat.transmuteCopy(stack, used.getItem());
+            ItemStack next = gregtech.bridge.stack.StackCompat.transmuteCopy(stack, used.getItem());
             CompoundTag tag = StackData.readOrEmpty(stack);
             tag.putLong(key, uses);
             StackData.write(next, tag);
@@ -544,7 +544,7 @@ public final class ItemBehaviors {
                 next.shrink(1);
                 return next;
             }
-            ItemStack next = gregtech.engine.stack.StackCompat.transmuteCopy(stack, empty.getItem());
+            ItemStack next = gregtech.bridge.stack.StackCompat.transmuteCopy(stack, empty.getItem());
             StackData.write(next, tag);
             return next;
         }

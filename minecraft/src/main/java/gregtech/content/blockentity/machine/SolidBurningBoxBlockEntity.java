@@ -1,6 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.block.machine.SolidBurningBoxBlock;
 import gregtech.content.data.GregTechConstants;
@@ -11,8 +13,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.FurnaceFuelHelper;
 import gregtech.engine.machine.MachineSpec;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.util.GTEntityHelper;
@@ -321,7 +321,7 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
         if (held.is(Items.FLINT_AND_STEEL)) {
             if (usePoweredIgniter(hit.getDirection(), Long.MAX_VALUE, 0)) {
                 if (!player.isCreative()) {
-                    gregtech.engine.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
+                    gregtech.bridge.tool.ToolDamage.hurtAndBreak(held, 1, player, hand);
                 }
                 return InteractionResult.CONSUME;
             }

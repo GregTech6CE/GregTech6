@@ -1,5 +1,6 @@
 package gregtech.client.gui;
 
+import gregtech.bridge.client.GTContainerScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

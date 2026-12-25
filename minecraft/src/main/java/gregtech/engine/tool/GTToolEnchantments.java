@@ -1,9 +1,9 @@
 package gregtech.engine.tool;
 
+import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.bridge.stack.RegistryContext;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.tool.MaterialToolEnchantments;
-import gregtech.engine.stack.EnchantmentCompat;
-import gregtech.engine.stack.RegistryContext;
-import gregtech.engine.stack.StackData;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.tool.AdvancedButtonBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

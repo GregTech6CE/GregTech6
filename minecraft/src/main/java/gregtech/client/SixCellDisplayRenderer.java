@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.VertexCompat;
 import gregtech.engine.sensor.SixCellDisplay;
 import java.util.HashMap;
 import java.util.Map;

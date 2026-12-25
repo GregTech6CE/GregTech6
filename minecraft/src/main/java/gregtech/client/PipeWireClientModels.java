@@ -2,6 +2,8 @@ package gregtech.client;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.energy.AxleBlock;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.registry.AddonPipeRegistration;
@@ -16,7 +18,6 @@ import gregtech.engine.energy.WireSpec;
 import gregtech.engine.machine.ItemPipeSpec;
 import gregtech.engine.machine.PipeSpec;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.Locale;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;

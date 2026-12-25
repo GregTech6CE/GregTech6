@@ -40,7 +40,7 @@ public final class PanelCoverRenderer {
                 return List.of("retrieveritem/" + (MachineCoverSpec.inverted(stack) ? "inverted" : "normal"));
             if (CoverItems.TAG_SELECTOR.equals(id)) {
                 int tag = CoverItems.selectorTag(stack);
-                if (tag < 0) tag = gregtech.engine.stack.StackData.getInt(stack, "gt.circuit", 0);
+                if (tag < 0) tag = gregtech.bridge.stack.StackData.getInt(stack, "gt.circuit", 0);
                 return List.of("selectortag/underlay", "selectortag/" + Math.floorMod(tag, 16));
             }
             int count = CoverUtilityBehaviors.designCount(id);

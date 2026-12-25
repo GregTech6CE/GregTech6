@@ -1,8 +1,10 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.GTItem;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.food.GTDrinks;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.platform.Mc;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;

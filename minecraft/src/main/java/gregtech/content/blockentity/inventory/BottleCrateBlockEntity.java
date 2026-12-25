@@ -1,11 +1,11 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.BlockEntityData;
-import gregtech.engine.stack.HandlerNbt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -125,14 +125,14 @@ public class BottleCrateBlockEntity extends GTBlockEntity {
     /** Preserve a snapshot for vanilla playerDestroy, which requests loot after onRemove. */
     public void detachInventory() {
         if (removedInventory != null) return;
-        removedInventory = gregtech.engine.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess());
+        removedInventory = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess());
         for (int slot = 0; slot < SLOTS; slot++) items.setStackInSlot(slot, ItemStack.EMPTY);
     }
 
     public ItemStack packedStack() {
         ItemStack result = new ItemStack(getBlockState().getBlock());
         CompoundTag data = removedInventory == null
-                ? gregtech.engine.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess())
+                ? gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(this, level.registryAccess())
                 : removedInventory.copy();
         if (!data.getCompound(BOTTLES_KEY).getList("Items", 10).isEmpty()) {
             data.putString("id", "gt6ce:bottle_crate");

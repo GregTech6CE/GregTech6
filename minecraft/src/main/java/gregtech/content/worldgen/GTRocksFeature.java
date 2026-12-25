@@ -1,10 +1,10 @@
 package gregtech.content.worldgen;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialStackItemHelper;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;

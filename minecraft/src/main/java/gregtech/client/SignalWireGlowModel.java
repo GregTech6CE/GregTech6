@@ -1,5 +1,6 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
 import gregtech.content.block.energy.SignalWireBlock;
 import java.util.ArrayList;
 import java.util.List;

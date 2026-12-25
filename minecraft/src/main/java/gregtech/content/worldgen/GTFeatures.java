@@ -1,6 +1,6 @@
 package gregtech.content.worldgen;
 
-import gregtech.content.registry.DeferredRegistry;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.function.Supplier;
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;

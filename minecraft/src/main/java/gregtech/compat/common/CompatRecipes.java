@@ -1,6 +1,7 @@
 package gregtech.compat.common;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.registry.GTItems;
@@ -11,7 +12,6 @@ import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.platform.LoaderHooks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -209,7 +209,7 @@ public final class CompatRecipes {
 
     private static List<ItemStack> resolve(CompatSpecs.Stack stack, String source) {
         if (stack instanceof CompatSpecs.Stack.Item item) {
-            var value = gregtech.platform.Mc.item(ResourceLocation.parse(item.id()));
+            var value = gregtech.bridge.platform.Mc.item(ResourceLocation.parse(item.id()));
             if (value == null || value == Items.AIR) {
                 problem(source, "missing item " + item.id());
                 return List.of();

@@ -2,7 +2,7 @@ package gregtech.compat.emi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import org.junit.jupiter.api.Test;
 
 final class VesselCraftingEmiRecipeTest {

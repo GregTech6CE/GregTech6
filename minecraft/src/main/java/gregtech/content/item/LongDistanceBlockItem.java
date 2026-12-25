@@ -1,5 +1,6 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.TooltipItem;
 import gregtech.content.logistics.LongDistanceCatalog;
 import java.util.List;
 import net.minecraft.ChatFormatting;

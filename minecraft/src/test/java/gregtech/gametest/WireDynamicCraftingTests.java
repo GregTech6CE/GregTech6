@@ -15,7 +15,7 @@ import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

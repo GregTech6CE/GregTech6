@@ -1,14 +1,14 @@
 package gregtech.content.blockentity.misc;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.food.SandwichIngredients;
 import gregtech.content.food.SandwichNutrition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSandwich;
-import gregtech.engine.stack.BlockEntityData;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -191,7 +191,7 @@ public final class SandwichBlockEntity extends GTBlockEntity {
     public static ItemStack[] readItemIngredients(ItemStack stack, @Nullable HolderLookup.Provider lookup) {
         ItemStack[] result = new ItemStack[SLOTS];
         Arrays.fill(result, ItemStack.EMPTY);
-        CompoundTag be = gregtech.engine.stack.BlockEntityData.read(stack);
+        CompoundTag be = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (be != null && be.contains("Ingredients", Tag.TAG_LIST)) readIngredients(be, result, lookup);
         else {
             result[0] = gt("toast");
@@ -247,8 +247,8 @@ public final class SandwichBlockEntity extends GTBlockEntity {
         writeFields(
                 tag,
                 true,
-                gregtech.engine.stack.RegistryContext.orCurrent(level == null ? null : level.registryAccess()));
-        gregtech.engine.stack.BlockEntityData.write(result, tag, "gt6ce:sandwich_block");
+                gregtech.bridge.stack.RegistryContext.orCurrent(level == null ? null : level.registryAccess()));
+        gregtech.bridge.stack.BlockEntityData.write(result, tag, "gt6ce:sandwich_block");
         return result;
     }
 

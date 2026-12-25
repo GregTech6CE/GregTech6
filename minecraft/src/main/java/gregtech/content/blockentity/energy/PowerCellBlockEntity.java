@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.PowerCellBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.energy.PowerCellSpec;
 import gregtech.content.item.PowerCellItem;
 import gregtech.content.registry.GTBlockEntities;

@@ -2,6 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.BoilerTankBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -13,7 +14,6 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -43,8 +43,8 @@ import net.minecraft.world.phys.BlockHitResult;
 public class BoilerTankBlockEntity extends GTEnergyBlockEntity
         implements gregtech.api.sensor.CompressionSensorSource, gregtech.api.machine.HeatHandler {
 
-    private final gregtech.engine.capability.AdjacentCapabilityCache<GTFluidHandler> steamOutput =
-            gregtech.engine.capability.AdjacentCapabilityCache.fluids(this);
+    private final gregtech.bridge.capability.AdjacentCapabilityCache<GTFluidHandler> steamOutput =
+            gregtech.bridge.capability.AdjacentCapabilityCache.fluids(this);
 
     private BoilerSpec spec;
     private long heat;

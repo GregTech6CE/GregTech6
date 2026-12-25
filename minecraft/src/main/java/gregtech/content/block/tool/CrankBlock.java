@@ -1,9 +1,9 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.addon.platform.EnergyBlock;
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.EnergyTransfer;
@@ -177,10 +177,10 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
     private static void offerEnergy(BlockState state, ServerLevel level, BlockPos pos, Player player) {
         Direction handle = state.getValue(FACING);
         long size = gregtech.content.tool.UtilityToolRules.crankSize(
-                gregtech.engine.effect.MobEffectCompat.effectLevel(
-                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("strength")),
-                gregtech.engine.effect.MobEffectCompat.effectLevel(
-                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("weakness")));
+                gregtech.bridge.effect.MobEffectCompat.effectLevel(
+                        player, gregtech.bridge.effect.MobEffectCompat.vanillaId("strength")),
+                gregtech.bridge.effect.MobEffectCompat.effectLevel(
+                        player, gregtech.bridge.effect.MobEffectCompat.vanillaId("weakness")));
         BlockPos mount = pos.relative(handle.getOpposite());
         if (!level.hasChunkAt(mount)) return;
         var target = level.getBlockEntity(mount);
@@ -191,14 +191,14 @@ public class CrankBlock extends GTDirectionalBlock implements SimpleWaterloggedB
                         handle,
                         size,
                         1
-                                + gregtech.engine.effect.MobEffectCompat.effectLevel(
-                                        player, gregtech.engine.effect.MobEffectCompat.vanillaId("haste")),
+                                + gregtech.bridge.effect.MobEffectCompat.effectLevel(
+                                        player, gregtech.bridge.effect.MobEffectCompat.vanillaId("haste")),
                         target);
         if (accepted > 0)
             player.causeFoodExhaustion(0.025F
                     * (1
-                            + gregtech.engine.effect.MobEffectCompat.effectLevel(
-                                    player, gregtech.engine.effect.MobEffectCompat.vanillaId("mining_fatigue"))));
+                            + gregtech.bridge.effect.MobEffectCompat.effectLevel(
+                                    player, gregtech.bridge.effect.MobEffectCompat.vanillaId("mining_fatigue"))));
     }
 
     /** Like a vanilla lever, notify both the attachment and the block conducting its strong signal. */

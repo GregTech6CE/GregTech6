@@ -1,6 +1,6 @@
 package gregtech.content.cover;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.world.item.ItemStack;
 
 /** Interactive GT6 attachments. Controller/detector conditions remain in MachineCoverSpec. */

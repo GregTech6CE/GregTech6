@@ -1,5 +1,6 @@
 package gregtech.content.worldgen.dungeon;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.block.stone.StoneVariant;
@@ -18,7 +19,6 @@ import gregtech.content.registry.GTTanks;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;

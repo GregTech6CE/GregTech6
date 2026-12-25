@@ -118,7 +118,7 @@ public final class CannedFoodItem extends TechItem {
         if (target.equals(spec.id())) return stack;
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", target));
         var result = new ItemStack(item, stack.getCount());
-        gregtech.engine.stack.StackData.copyAll(stack, result);
+        gregtech.bridge.stack.StackData.copyAll(stack, result);
         return result;
     }
 

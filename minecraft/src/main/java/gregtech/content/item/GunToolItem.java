@@ -19,11 +19,11 @@
 package gregtech.content.item;
 
 import gregtech.api.material.*;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.*;
 import gregtech.engine.material.*;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -55,14 +55,14 @@ public final class GunToolItem extends GTToolItem {
     public ItemStack ammunition(ItemStack gun, Level level) {
         var tag = StackData.read(gun);
         if (tag == null || !tag.contains("gt.ammo", net.minecraft.nbt.Tag.TAG_COMPOUND)) return ItemStack.EMPTY;
-        var lookup = gregtech.engine.stack.RegistryContext.orCurrent(level != null ? level.registryAccess() : null);
-        return gregtech.engine.stack.NbtCompat.readItem(tag.getCompound("gt.ammo"), lookup);
+        var lookup = gregtech.bridge.stack.RegistryContext.orCurrent(level != null ? level.registryAccess() : null);
+        return gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound("gt.ammo"), lookup);
     }
 
     private void magazine(ItemStack gun, ItemStack ammo, Level level) {
         StackData.update(gun, t -> {
             if (ammo.isEmpty()) t.remove("gt.ammo");
-            else t.put("gt.ammo", gregtech.engine.stack.NbtCompat.saveItem(ammo, level.registryAccess()));
+            else t.put("gt.ammo", gregtech.bridge.stack.NbtCompat.saveItem(ammo, level.registryAccess()));
         });
     }
 
@@ -158,7 +158,7 @@ public final class GunToolItem extends GTToolItem {
     }
 
     private static int enchantment(ItemStack stack, String name, Level level) {
-        return gregtech.engine.stack.EnchantmentCompat.level(stack, name, level);
+        return gregtech.bridge.stack.EnchantmentCompat.level(stack, name, level);
     }
 
     private static ItemStack enchantedAmmo(ItemStack ammo, Level level) {
@@ -301,7 +301,7 @@ public final class GunToolItem extends GTToolItem {
                 enchantment(ammo, "looting", level),
                 MaterialToolEnchantments.ammunition(bullet).getOrDefault("looting", 0));
         if (looting > 0 && level instanceof ServerLevel server && !(target instanceof Player)) {
-            var fake = gregtech.platform.Mc.fakePlayer(
+            var fake = gregtech.bridge.platform.Mc.fakePlayer(
                     server,
                     new com.mojang.authlib.GameProfile(
                             new java.util.UUID(0, 0), shooter.getGameProfile().getName()));
@@ -317,8 +317,8 @@ public final class GunToolItem extends GTToolItem {
                 shooter,
                 attacker,
                 ammo);
-        if (fire > 0) gregtech.platform.Mc.igniteForSeconds(target, 4 * fire);
-        float magic = gregtech.engine.stack.EnchantmentCompat.damageBonus(ammo, target, source);
+        if (fire > 0) gregtech.bridge.platform.Mc.igniteForSeconds(target, 4 * fire);
+        float magic = gregtech.bridge.stack.EnchantmentCompat.damageBonus(ammo, target, source);
         damage += magic * (target instanceof Player ? .5F : definition().magic());
         boolean struck = target.hurt(source, damage);
         if (struck) {

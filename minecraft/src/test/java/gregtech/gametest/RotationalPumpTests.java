@@ -4,7 +4,7 @@ import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.energy.PumpBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.PumpWorkRules;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

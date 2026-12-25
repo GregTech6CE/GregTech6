@@ -1,6 +1,6 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.GTSaplingBlock;
+import gregtech.bridge.block.GTSaplingBlock;
 import gregtech.content.worldgen.GTTreeGrower;
 import gregtech.content.worldgen.TreeSpeciesRules;
 import net.minecraft.core.BlockPos;

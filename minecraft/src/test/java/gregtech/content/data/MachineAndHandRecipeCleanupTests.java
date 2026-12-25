@@ -1,11 +1,11 @@
 package gregtech.content.data;
 
 import gregtech.content.material.Materials;
-import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
 import gregtech.content.recipe.HandMaterialCraftingRecipes;
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTBlocks;

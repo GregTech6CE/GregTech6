@@ -1,7 +1,8 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;

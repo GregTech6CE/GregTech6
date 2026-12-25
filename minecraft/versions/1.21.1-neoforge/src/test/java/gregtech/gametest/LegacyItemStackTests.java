@@ -1,11 +1,11 @@
 package gregtech.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import gregtech.bridge.stack.HandlerNbt;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.registry.GTSafes;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.engine.stack.HandlerNbt;
-import gregtech.engine.stack.NbtCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;

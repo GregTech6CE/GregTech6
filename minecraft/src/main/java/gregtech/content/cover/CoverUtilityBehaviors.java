@@ -1,14 +1,14 @@
 package gregtech.content.cover;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.stack.StackData;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -284,7 +284,7 @@ public final class CoverUtilityBehaviors {
     public static ItemStack itemFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null || !tag.contains(FILTER_ITEM_KEY)) return ItemStack.EMPTY;
-        return gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
+        return gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
     }
 
     /**
@@ -294,7 +294,7 @@ public final class CoverUtilityBehaviors {
     public static FluidAmount fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidAmount.EMPTY;
-        FluidAmount stored = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
+        FluidAmount stored = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
         return stored == null ? FluidAmount.EMPTY : stored;
     }
 
@@ -348,7 +348,7 @@ public final class CoverUtilityBehaviors {
         CompoundTag tag = StackData.readOrEmpty(cover);
         boolean wildcard = change == ItemFilterChange.TOGGLE_WILDCARD && !tag.getBoolean("gt.filter.wildcard");
         tag.putBoolean("gt.filter.wildcard", wildcard);
-        tag.put(FILTER_ITEM_KEY, gregtech.engine.stack.NbtCompat.saveItem(specimen(held), lookup));
+        tag.put(FILTER_ITEM_KEY, gregtech.bridge.stack.NbtCompat.saveItem(specimen(held), lookup));
         StackData.write(cover, tag);
         return true;
     }
@@ -380,7 +380,7 @@ public final class CoverUtilityBehaviors {
             ItemStack cover, FluidAmount held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (!canSetFluidFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        tag.put(FILTER_FLUID_KEY, gregtech.engine.stack.NbtCompat.saveFluid(held, lookup));
+        tag.put(FILTER_FLUID_KEY, gregtech.bridge.stack.NbtCompat.saveFluid(held, lookup));
         StackData.write(cover, tag);
         return true;
     }

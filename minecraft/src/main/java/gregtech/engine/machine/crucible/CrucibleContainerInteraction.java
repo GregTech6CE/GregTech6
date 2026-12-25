@@ -1,16 +1,16 @@
 package gregtech.engine.machine.crucible;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.material.Materials;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.MoltenMaterialUnits;
-import gregtech.engine.stack.StackCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;

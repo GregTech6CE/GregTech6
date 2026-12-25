@@ -1,8 +1,8 @@
 package gregtech.content.worldgen.dungeon;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.wood.WoodSpecies;
 import gregtech.content.registry.GTWoods;
-import gregtech.platform.Mc;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;

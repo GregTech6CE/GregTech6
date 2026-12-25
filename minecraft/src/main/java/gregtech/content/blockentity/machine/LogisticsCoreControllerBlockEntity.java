@@ -429,12 +429,12 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         tag.putLong("gt.energy", energy);
-        tag.put("gt.items", gregtech.engine.stack.HandlerNbt.save(items, lookup));
+        tag.put("gt.items", gregtech.bridge.stack.HandlerNbt.save(items, lookup));
         covers.save(tag, lookup);
         for (int i = 0; i < tanks.length; i++) {
             if (tanks[i].isEmpty()) continue;
             var saved = new CompoundTag();
-            gregtech.engine.stack.NbtCompat.writeTank(tanks[i], saved, lookup);
+            gregtech.bridge.stack.NbtCompat.writeTank(tanks[i], saved, lookup);
             tag.put("gt.tank." + i, saved);
         }
         if (processors != null) {
@@ -460,10 +460,10 @@ public final class LogisticsCoreControllerBlockEntity extends GTEnergyBlockEntit
                 Math.max(0, tag.getInt("gt.cpu.conversion.used")));
         covers.load(tag, lookup);
         if (tag.contains("gt.items") && tag.getCompound("gt.items").getInt("Size") == BUFFER_SLOTS)
-            gregtech.engine.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
+            gregtech.bridge.stack.HandlerNbt.load(items, tag.getCompound("gt.items"), lookup);
         for (int i = 0; i < tanks.length; i++) {
             String key = "gt.tank." + i;
-            if (tag.contains(key)) gregtech.engine.stack.NbtCompat.readTank(tanks[i], tag.getCompound(key), lookup);
+            if (tag.contains(key)) gregtech.bridge.stack.NbtCompat.readTank(tanks[i], tag.getCompound(key), lookup);
             else tanks[i].setEmpty();
             tanks[i].setCapacity(TANK_CAPACITY);
         }

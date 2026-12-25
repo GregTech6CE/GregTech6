@@ -1,7 +1,7 @@
 package gregtech.content.nuclear;
 
-import gregtech.engine.effect.MobEffectCompat;
-import gregtech.platform.Mc;
+import gregtech.bridge.effect.MobEffectCompat;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;

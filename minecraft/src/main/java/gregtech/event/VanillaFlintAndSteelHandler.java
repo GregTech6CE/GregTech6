@@ -1,8 +1,8 @@
 package gregtech.event;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.content.item.behavior.BehaviorFlintAndTinder;
-import gregtech.engine.tool.ToolDamage;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Items;

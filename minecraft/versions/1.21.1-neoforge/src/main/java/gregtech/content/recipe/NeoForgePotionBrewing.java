@@ -1,7 +1,7 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.mixin.PotionBrewingAccessor;
 import gregtech.mixin.PotionBrewingMixAccessor;
 import java.util.ArrayList;

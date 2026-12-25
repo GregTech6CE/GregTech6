@@ -1,11 +1,12 @@
 package gregtech.engine.resource;
 
+import gregtech.bridge.platform.LoaderHooks;
+import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.content.data.EmiTagExclusions;
 import gregtech.content.registry.GTHoppers;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.content.registry.RegisteredBlock;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.LoaderHooks;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

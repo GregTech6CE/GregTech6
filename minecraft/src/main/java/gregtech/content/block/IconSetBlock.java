@@ -1,5 +1,6 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.GTBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;

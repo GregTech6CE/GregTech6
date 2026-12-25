@@ -1,6 +1,6 @@
 package gregtech.bootstrap;
 
-import gregtech.platform.ModBus;
+import gregtech.bridge.platform.ModBus;
 
 /** Loader-specific operations in the order owned by {@link GregTechBootstrap}. */
 public interface PlatformBootstrap extends ContentRegistration.PlatformContent {

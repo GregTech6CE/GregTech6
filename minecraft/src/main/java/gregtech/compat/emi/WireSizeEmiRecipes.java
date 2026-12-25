@@ -11,11 +11,11 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.GeneratedSlotWidget;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireRecipePatterns;
 import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -108,7 +108,7 @@ final class WireSizeEmiRecipes {
 
     static boolean isActiveRecipe(RecipeManager manager, ResourceLocation id, Class<? extends CraftingRecipe> type) {
         if (manager == null) return false;
-        return type.isInstance(gregtech.content.recipe.RecipeLookupCompat.byKey(manager, id));
+        return type.isInstance(gregtech.bridge.recipe.RecipeLookupCompat.byKey(manager, id));
     }
 
     private static final class SplitToOneRecipe extends EmiPatternCraftingRecipe {

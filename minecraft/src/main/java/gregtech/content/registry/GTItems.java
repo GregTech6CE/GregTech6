@@ -2,6 +2,7 @@ package gregtech.content.registry;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.EnergyCrystalItem;
 import gregtech.content.item.MaterialArrowItem;

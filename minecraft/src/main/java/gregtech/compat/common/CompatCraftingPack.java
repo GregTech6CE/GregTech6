@@ -1,12 +1,12 @@
 package gregtech.compat.common;
 
 import com.google.gson.Gson;
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.platform.LoaderHooks;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.compat.CompatSpecs;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
-import gregtech.platform.LoaderHooks;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;

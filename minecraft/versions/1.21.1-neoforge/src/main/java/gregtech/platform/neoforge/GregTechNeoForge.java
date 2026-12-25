@@ -1,9 +1,9 @@
 package gregtech.platform.neoforge;
 
 import gregtech.bootstrap.GregTechBootstrap;
+import gregtech.bridge.platform.ModBus;
 import gregtech.compat.guideme.GuideMeBridge;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.ModBus;
 import gregtech.platform.neoforge.registry.NeoContent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;

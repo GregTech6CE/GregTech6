@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.item.TooltipItem;
+import gregtech.bridge.item.TooltipItem;
 import gregtech.engine.machine.MachineSpec;
 import java.util.List;
 import net.minecraft.network.chat.Component;

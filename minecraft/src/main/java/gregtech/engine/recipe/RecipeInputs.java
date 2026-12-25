@@ -1,7 +1,7 @@
 package gregtech.engine.recipe;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
 import java.util.*;
 import net.minecraft.world.item.ItemStack;
 
@@ -336,7 +336,7 @@ public final class RecipeInputs {
         if (!required.is(available.getItem()))
             return gregtech.engine.material.MaterialEquivalence.matches(required, available);
         if (!emptyContainerMatches(required, available)) return false;
-        return !gregtech.engine.stack.StackData.hasAnyData(required) || StackCompat.sameItem(required, available);
+        return !gregtech.bridge.stack.StackData.hasAnyData(required) || StackCompat.sameItem(required, available);
     }
 
     static boolean requiresEmptyContainer(ItemStack required) {

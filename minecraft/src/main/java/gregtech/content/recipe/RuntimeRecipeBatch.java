@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.Objects;
 import java.util.function.BiPredicate;
 import net.minecraft.core.RegistryAccess;

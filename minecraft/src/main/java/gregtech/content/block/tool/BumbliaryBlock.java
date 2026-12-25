@@ -1,9 +1,9 @@
 package gregtech.content.block.tool;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
 import gregtech.engine.tool.GTToolHelper;
-import gregtech.platform.Mc;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

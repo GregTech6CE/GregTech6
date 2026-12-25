@@ -1,7 +1,7 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.FormConversionRules;
-import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;

@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.AxialGeneratorBlockEntity;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -107,14 +107,14 @@ public abstract class AxialGeneratorBlock extends GTDirectionalBlock
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AxialGeneratorBlockEntity machine) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     machine,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             machine, builder.getLevel().registryAccess()));
             data.remove("gt.axial.energy");
             data.remove("gt.stopped");
             data.remove("gt.overloaded");
             data.remove("gt.rotor_formed");
             data.remove("gt.rotor_active");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return List.of(stack);
     }

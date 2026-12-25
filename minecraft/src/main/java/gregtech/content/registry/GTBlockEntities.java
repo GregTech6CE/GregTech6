@@ -2,6 +2,7 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.block.machine.LogisticsTankBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;

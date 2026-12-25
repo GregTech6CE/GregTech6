@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.MetalChestMenu;
@@ -182,7 +182,7 @@ public class MetalChestBlockEntity extends GTBlockEntity
     public int generateLootIfNeeded() {
         if (lootGenerated || level == null || level.isClientSide) return 0;
         if (dungeonLoot != null && level instanceof net.minecraft.server.level.ServerLevel server) {
-            var table = gregtech.engine.stack.LootCompat.getLootTable(server.getServer(), dungeonLoot);
+            var table = gregtech.bridge.stack.LootCompat.getLootTable(server.getServer(), dungeonLoot);
             if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY) return 0;
             var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server)
                     .withParameter(
@@ -294,7 +294,7 @@ public class MetalChestBlockEntity extends GTBlockEntity
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         componentCovers.save(tag, lookup);
-        tag.put("Inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putBoolean("GTLootGenerated", lootGenerated);
         if (dungeonLoot != null) tag.putString("gt.dungeonloot", dungeonLoot.toString());
         tag.putLong("GTDungeonLootSeed", dungeonLootSeed);
@@ -306,7 +306,7 @@ public class MetalChestBlockEntity extends GTBlockEntity
         componentCovers.load(tag, lookup);
         CompoundTag storedInventory = tag.getCompound("Inventory").copy();
         storedInventory.putInt("Size", 54);
-        gregtech.engine.stack.HandlerNbt.load(inventory, storedInventory, lookup);
+        gregtech.bridge.stack.HandlerNbt.load(inventory, storedInventory, lookup);
         lootGenerated = tag.getBoolean("GTLootGenerated");
         dungeonLoot = tag.contains("gt.dungeonloot")
                 ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("gt.dungeonloot"))

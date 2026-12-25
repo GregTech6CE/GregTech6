@@ -1,10 +1,10 @@
 package gregtech.engine.machine;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.platform.LoaderHooks;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;

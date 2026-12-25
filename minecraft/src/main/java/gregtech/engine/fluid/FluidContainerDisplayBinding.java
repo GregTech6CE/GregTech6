@@ -1,5 +1,6 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.item.WoodenBucketItem;
 import gregtech.content.tool.WoodenBucketCatalog;
 import java.util.ArrayList;

@@ -1,7 +1,7 @@
 package gregtech.content.tool;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.ElectricToolWearRules;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.world.item.ItemStack;

@@ -83,7 +83,7 @@ final class NativeFluidEmiStack extends EmiBridge.WrappedFluidEmiStack {
                 || key == Fluids.EMPTY) return ItemStack.EMPTY;
         var stack = EmiBridge.toFluidAmount(key, 1000, fluid);
         return gregtech.engine.fluid.FluidDisplayBinding.display(
-                stack, gregtech.engine.stack.RegistryContext.current());
+                stack, gregtech.bridge.stack.RegistryContext.current());
     }
 
     @Override

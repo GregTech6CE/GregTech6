@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.*;
 import gregtech.content.recipe.GrapheneNanofabricationRecipeRows.Entry;
 import gregtech.content.recipe.GrapheneNanofabricationRecipeRows.PipeEntry;
@@ -7,7 +8,6 @@ import gregtech.content.registry.*;
 import gregtech.engine.machine.PipeSpec;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.*;
-import gregtech.platform.Mc;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;

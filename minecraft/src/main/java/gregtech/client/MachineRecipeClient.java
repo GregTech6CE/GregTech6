@@ -1,9 +1,9 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.platform.LoaderHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.crafting.RecipeManager;
 

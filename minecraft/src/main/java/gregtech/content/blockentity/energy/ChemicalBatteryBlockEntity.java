@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.ChemicalBatteryBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.registry.GTChemicalBatteries;

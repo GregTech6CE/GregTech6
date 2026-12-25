@@ -1,5 +1,6 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.engine.material.MaterialPublication;
 import java.util.Collections;
 import java.util.IdentityHashMap;

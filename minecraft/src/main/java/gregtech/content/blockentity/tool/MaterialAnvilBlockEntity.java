@@ -1,16 +1,16 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.MaterialAnvilBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.recipe.*;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.*;
 import java.util.EnumMap;
 import java.util.List;

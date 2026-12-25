@@ -1,7 +1,7 @@
 package gregtech.content.data;
 
-import gregtech.engine.resource.BuiltInPackResources;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.resource.BuiltInPackResources;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;

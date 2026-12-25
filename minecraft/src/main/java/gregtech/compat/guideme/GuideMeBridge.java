@@ -1,6 +1,6 @@
 package gregtech.compat.guideme;
 
-import gregtech.platform.LoaderHooks;
+import gregtech.bridge.platform.LoaderHooks;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
 

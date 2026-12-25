@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
+import gregtech.bridge.item.TooltipItem;
 import gregtech.client.TankTooltips;
-import gregtech.content.item.TooltipItem;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
 import gregtech.engine.transport.PlacementClickContext;
@@ -35,7 +35,7 @@ public class GTMachineBlockItem extends BlockItem implements TooltipItem {
 
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        var tag = gregtech.engine.stack.BlockEntityData.read(stack);
+        var tag = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (getBlock() instanceof TankBlock
                 && tag != null
                 && tag.getCompound("gt.tank").getLong("Amount") > 0) return 1;

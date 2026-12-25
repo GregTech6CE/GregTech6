@@ -1,6 +1,8 @@
 package gregtech.content.item;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.item.GTArrowItem;
+import gregtech.bridge.item.TooltipItem;
 import gregtech.client.MaterialTooltips;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.entity.MaterialArrowEntity;

@@ -90,7 +90,7 @@ public final class GTMultiItems {
             case "radaway" -> new gregtech.content.item.RadawayItem();
             case "empty_wax_pill" ->
                 new MultiBehaviorItem(
-                        name, new Item.Properties().food(gregtech.platform.Mc.foodProperties(0, 0, true)));
+                        name, new Item.Properties().food(gregtech.bridge.platform.Mc.foodProperties(0, 0, true)));
             // The four GT6 loot bags: right-click a block to open them and get GT's own loot
             // tables (MultiItemRandomTools, Behavior_Drop_Loot).
             case "bagged_sapling" -> new gregtech.content.loot.LootBagItem(props, "gt.saplings");

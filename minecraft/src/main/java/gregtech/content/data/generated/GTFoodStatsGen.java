@@ -1,7 +1,7 @@
 package gregtech.content.data.generated;
 
 import gregtech.content.food.*;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;

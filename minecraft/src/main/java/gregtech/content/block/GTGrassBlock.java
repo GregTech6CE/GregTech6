@@ -1,5 +1,6 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.PlantSustain;
 import gregtech.content.worldgen.OreHarvest;
 import java.util.List;
 import net.minecraft.core.BlockPos;

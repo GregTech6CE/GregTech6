@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.GTBakedModel;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;

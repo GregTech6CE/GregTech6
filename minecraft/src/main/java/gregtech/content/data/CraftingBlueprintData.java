@@ -24,20 +24,20 @@ public final class CraftingBlueprintData {
             CompoundTag cells = data.getCompound(AutocraftingRules.BLUEPRINT_KEY);
             for (int i = 0; i < pattern.length; i++)
                 if (cells.contains(Integer.toString(i), 10))
-                    pattern[i] = gregtech.engine.stack.NbtCompat.readItem(
+                    pattern[i] = gregtech.bridge.stack.NbtCompat.readItem(
                                     cells.getCompound(Integer.toString(i)), level.registryAccess())
                             .copyWithCount(1);
         } else {
             var cells = data.getList(AutocraftingRules.LEGACY_KEY, 10);
             for (int i = 0; i < Math.min(pattern.length, cells.size()); i++)
-                pattern[i] = gregtech.engine.stack.NbtCompat.readItem(cells.getCompound(i), level.registryAccess())
+                pattern[i] = gregtech.bridge.stack.NbtCompat.readItem(cells.getCompound(i), level.registryAccess())
                         .copyWithCount(1);
         }
         return pattern;
     }
 
     public static CompoundTag itemData(ItemStack stack) {
-        return gregtech.engine.stack.StackData.readOrEmpty(stack);
+        return gregtech.bridge.stack.StackData.readOrEmpty(stack);
     }
 
     public static ItemStack[] readItem(Level level, ItemStack stack) {
@@ -51,14 +51,14 @@ public final class CraftingBlueprintData {
             if (!pattern[i].isEmpty())
                 cells.put(
                         Integer.toString(i),
-                        gregtech.engine.stack.NbtCompat.saveItem(pattern[i].copyWithCount(1), level.registryAccess()));
+                        gregtech.bridge.stack.NbtCompat.saveItem(pattern[i].copyWithCount(1), level.registryAccess()));
         if (!cells.isEmpty()) data.put(AutocraftingRules.BLUEPRINT_KEY, cells);
         return data;
     }
 
     public static void writeItem(Level level, ItemStack stack, ItemStack[] pattern) {
         CompoundTag data = write(level, pattern);
-        gregtech.engine.stack.StackData.update(stack, tag -> {
+        gregtech.bridge.stack.StackData.update(stack, tag -> {
             tag.remove(AutocraftingRules.LEGACY_KEY);
             tag.remove(AutocraftingRules.BLUEPRINT_KEY);
             tag.merge(data);

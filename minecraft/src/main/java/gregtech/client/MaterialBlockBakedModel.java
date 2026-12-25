@@ -1,6 +1,8 @@
 package gregtech.client;
 
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.util.BoundedCache;
 import java.util.ArrayList;
 import java.util.List;

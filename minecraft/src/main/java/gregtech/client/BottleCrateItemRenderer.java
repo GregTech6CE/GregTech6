@@ -1,9 +1,11 @@
 package gregtech.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.inventory.BottleCrateBlockEntity;
 import gregtech.content.registry.GTStorageContainers;
-import gregtech.engine.stack.BlockEntityData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;

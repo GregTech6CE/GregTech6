@@ -1,6 +1,6 @@
 package gregtech.content.cover;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +59,6 @@ public final class CoverStackData {
     /** Original cover/filter items always store one specimen; legacy custom tags remain opaque. */
     public static ItemStack readItem(
             CompoundTag tag, @org.jetbrains.annotations.Nullable HolderLookup.Provider lookup) {
-        return gregtech.engine.stack.NbtCompat.readItem(tag, lookup);
+        return gregtech.bridge.stack.NbtCompat.readItem(tag, lookup);
     }
 }

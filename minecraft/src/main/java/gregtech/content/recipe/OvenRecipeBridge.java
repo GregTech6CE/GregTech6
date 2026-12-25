@@ -1,10 +1,11 @@
 package gregtech.content.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
@@ -351,7 +352,7 @@ public final class OvenRecipeBridge {
     private static String sortKey(ItemStack stack, RegistryAccess access) {
         return stack.isEmpty()
                 ? ""
-                : gregtech.engine.stack.NbtCompat.saveItem(stack, access).toString();
+                : gregtech.bridge.stack.NbtCompat.saveItem(stack, access).toString();
     }
 
     private static ItemStack firstStack(ItemStack[] stacks) {

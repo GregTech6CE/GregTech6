@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LightningRodControllerBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
@@ -56,10 +56,10 @@ public final class OriginalLightningRodControllerBlock extends GTBlock
                 instanceof LightningRodControllerBlockEntity rod) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     rod,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             rod, context.getLevel().registryAccess()));
             data.remove("gt.energy");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return List.of(stack);
     }
@@ -71,10 +71,10 @@ public final class OriginalLightningRodControllerBlock extends GTBlock
         if (level.getBlockEntity(pos) instanceof LightningRodControllerBlockEntity rod) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     rod,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             rod, rod.getLevel().registryAccess()));
             data.remove("gt.energy");
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return stack;
     }
@@ -82,7 +82,7 @@ public final class OriginalLightningRodControllerBlock extends GTBlock
     @Override
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        var saved = gregtech.engine.stack.BlockEntityData.read(stack);
+        var saved = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (saved != null && level.getBlockEntity(pos) instanceof LightningRodControllerBlockEntity rod)
             rod.restorePersistentState(saved, level.registryAccess());
     }

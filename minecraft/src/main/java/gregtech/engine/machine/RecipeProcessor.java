@@ -1,5 +1,6 @@
 package gregtech.engine.machine;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.recipe.MachineWorkCost;
@@ -8,7 +9,6 @@ import gregtech.engine.recipe.ParallelFit;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;

@@ -1,9 +1,9 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
@@ -217,7 +217,7 @@ public class MetalChestBlock extends GTHorizontalDirectionalBlock
             var data = chest.lootItemData();
             if (data.isEmpty()) return java.util.List.of(result);
             data.putString("id", "gt6ce:metal_chest");
-            gregtech.engine.stack.BlockEntityData.write(result, data);
+            gregtech.bridge.stack.BlockEntityData.write(result, data);
         }
         return java.util.List.of(result);
     }

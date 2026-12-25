@@ -433,9 +433,9 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
         tag.putBoolean("gt.stopped", stopped);
         tag.putBoolean("gt.rotor_formed", rotorFormed);
         tag.putBoolean("gt.rotor_active", rotorActive);
-        tag.put("gt.tank", gregtech.engine.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
+        tag.put("gt.tank", gregtech.bridge.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
         for (int i = 0; i < 3; i++)
-            tag.put("gt.exhaust" + i, gregtech.engine.stack.NbtCompat.writeTank(exhaust[i], new CompoundTag(), lookup));
+            tag.put("gt.exhaust" + i, gregtech.bridge.stack.NbtCompat.writeTank(exhaust[i], new CompoundTag(), lookup));
     }
 
     @Override
@@ -446,8 +446,8 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
         stopped = tag.getBoolean("gt.stopped");
         rotorFormed = tag.getBoolean("gt.rotor_formed");
         rotorActive = rotorFormed && tag.getBoolean("gt.rotor_active");
-        gregtech.engine.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.tank"), lookup);
+        gregtech.bridge.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.tank"), lookup);
         for (int i = 0; i < 3; i++)
-            gregtech.engine.stack.NbtCompat.readTank(exhaust[i], tag.getCompound("gt.exhaust" + i), lookup);
+            gregtech.bridge.stack.NbtCompat.readTank(exhaust[i], tag.getCompound("gt.exhaust" + i), lookup);
     }
 }

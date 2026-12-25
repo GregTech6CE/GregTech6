@@ -1,8 +1,8 @@
 package gregtech.content.bumble;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.damage.GTDamageTypes;
 import gregtech.content.damage.GTHazmat;
-import gregtech.platform.Mc;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;

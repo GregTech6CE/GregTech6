@@ -179,33 +179,33 @@ public final class GTDrinks {
     /** External-mod effects remain in the source table but are unavailable without their owning mod. */
     private static net.minecraft.resources.ResourceLocation effectId(String source) {
         return switch (source) {
-            case "Potion.blindness.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("blindness");
-            case "Potion.confusion.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("nausea");
-            case "Potion.damageBoost.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("strength");
-            case "Potion.digSlowdown.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("mining_fatigue");
-            case "Potion.digSpeed.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("haste");
-            case "Potion.field_76444_x.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("absorption");
-            case "Potion.fireResistance.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("fire_resistance");
-            case "Potion.harm.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("instant_damage");
-            case "Potion.heal.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("instant_health");
-            case "Potion.hunger.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("hunger");
-            case "Potion.invisibility.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("invisibility");
-            case "Potion.jump.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("jump_boost");
-            case "Potion.moveSlowdown.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("slowness");
-            case "Potion.moveSpeed.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("speed");
-            case "Potion.nightVision.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("night_vision");
-            case "Potion.poison.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("poison");
-            case "Potion.regeneration.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("regeneration");
-            case "Potion.resistance.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("resistance");
-            case "Potion.waterBreathing.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("water_breathing");
-            case "Potion.weakness.id" -> gregtech.engine.effect.MobEffectCompat.vanillaId("weakness");
+            case "Potion.blindness.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("blindness");
+            case "Potion.confusion.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("nausea");
+            case "Potion.damageBoost.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("strength");
+            case "Potion.digSlowdown.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("mining_fatigue");
+            case "Potion.digSpeed.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("haste");
+            case "Potion.field_76444_x.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("absorption");
+            case "Potion.fireResistance.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("fire_resistance");
+            case "Potion.harm.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("instant_damage");
+            case "Potion.heal.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("instant_health");
+            case "Potion.hunger.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("hunger");
+            case "Potion.invisibility.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("invisibility");
+            case "Potion.jump.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("jump_boost");
+            case "Potion.moveSlowdown.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("slowness");
+            case "Potion.moveSpeed.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("speed");
+            case "Potion.nightVision.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("night_vision");
+            case "Potion.poison.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("poison");
+            case "Potion.regeneration.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("regeneration");
+            case "Potion.resistance.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("resistance");
+            case "Potion.waterBreathing.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("water_breathing");
+            case "Potion.weakness.id" -> gregtech.bridge.effect.MobEffectCompat.vanillaId("weakness");
             default -> null;
         };
     }
 
     private static void potionEffects(Player player, net.minecraft.world.item.ItemStack potion) {
-        for (var effect : gregtech.engine.effect.MobEffectCompat.potionEffects(potion)) {
-            gregtech.engine.effect.MobEffectCompat.applyInstance(player, effect);
+        for (var effect : gregtech.bridge.effect.MobEffectCompat.potionEffects(potion)) {
+            gregtech.bridge.effect.MobEffectCompat.applyInstance(player, effect);
         }
     }
 
@@ -223,12 +223,12 @@ public final class GTDrinks {
         if (row != null) {
             if (row.extinguish()) player.clearFire();
             if (row.milk()) {
-                gregtech.engine.effect.MobEffectCompat.cureWithMilk(player);
+                gregtech.bridge.effect.MobEffectCompat.cureWithMilk(player);
             }
             for (var effect : row.effects()) {
                 var id = effectId(effect.sourceId());
                 if (id != null && player.getRandom().nextInt(100) < effect.chance()) {
-                    gregtech.engine.effect.MobEffectCompat.applyOrTrigger(
+                    gregtech.bridge.effect.MobEffectCompat.applyOrTrigger(
                             player, id, effect.duration(), effect.amplifier(), false, !row.invisibleParticles());
                 }
             }

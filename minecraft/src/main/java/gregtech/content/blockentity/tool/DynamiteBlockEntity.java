@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.tool;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.tool.DynamiteBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.content.item.behavior.Extinguishable;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.registry.GTBlockEntities;

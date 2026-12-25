@@ -1,11 +1,11 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.recipe.WireMergeCraftingRecipe;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
-import gregtech.platform.LoaderHooks;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;

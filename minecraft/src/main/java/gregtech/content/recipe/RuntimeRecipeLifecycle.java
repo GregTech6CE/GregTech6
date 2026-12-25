@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.OriginalHandCraftingRows;
 import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;

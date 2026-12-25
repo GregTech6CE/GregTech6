@@ -1,13 +1,13 @@
 package gregtech.content.block.wood;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTWoods;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -55,7 +55,7 @@ public class WoodLogBlock extends RotatedPillarBlock implements InteractableBloc
             if (!level.setBlock(pos, stripped, 3)) return InteractionResult.FAIL;
             level.playSound(null, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
             if (plainAxe) {
-                gregtech.engine.tool.ToolDamage.hurtAndBreak(stack, 1, player, slot);
+                gregtech.bridge.tool.ToolDamage.hurtAndBreak(stack, 1, player, slot);
             } else {
                 ItemStack output = toolProduct();
                 if (!output.isEmpty()) gregtech.engine.fluid.HandContainerTransfer.give(player, output);

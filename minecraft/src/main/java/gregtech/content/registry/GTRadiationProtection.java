@@ -2,9 +2,10 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.registry.ArmorMaterialBridge;
 import gregtech.content.item.RadiationSuitItem;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.sounds.SoundEvents;

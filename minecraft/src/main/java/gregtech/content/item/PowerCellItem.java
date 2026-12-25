@@ -3,12 +3,13 @@
 package gregtech.content.item;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.item.TooltipItem;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.energy.PowerCellBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.energy.ItemBatteryRules;
 import gregtech.content.energy.PowerCellSpec;
 import gregtech.engine.energy.item.IItemEnergy;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;

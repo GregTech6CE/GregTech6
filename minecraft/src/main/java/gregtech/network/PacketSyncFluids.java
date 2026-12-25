@@ -1,7 +1,7 @@
 package gregtech.network;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;
 import net.minecraft.network.FriendlyByteBuf;

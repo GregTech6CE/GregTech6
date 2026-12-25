@@ -1,9 +1,9 @@
 /* GregTech-6 Team / Gregorius Techneticies; LGPL-3.0-or-later. */
 package gregtech.engine.fluid;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.multiblock.HeatExchangerRules;
 import gregtech.engine.recipe.*;
-import gregtech.engine.stack.StackCompat;
 
 /** One native fluid/recipe boundary for both sizes of original heat exchanger. */
 public final class HotFluidFuelCycle {

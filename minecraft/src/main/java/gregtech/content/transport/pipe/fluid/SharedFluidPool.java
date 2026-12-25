@@ -1,11 +1,11 @@
 package gregtech.content.transport.pipe.fluid;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,7 +1,7 @@
 package gregtech.engine.inventory;
 
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;

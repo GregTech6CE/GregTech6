@@ -4,6 +4,8 @@
  */
 package gregtech.content.recipe;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.data.CraftingBlueprintData;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.UsbDataCable;
@@ -11,7 +13,6 @@ import gregtech.content.data.UsbDataMedia;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
-import gregtech.engine.stack.StackData;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
@@ -100,7 +101,7 @@ public final class BlueprintRecipes {
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gt6ce", "blueprint")));
         CraftingBlueprintData.writeItem(level, output, pattern);
         ItemStack crafted = preview(level, pattern);
-        if (!crafted.isEmpty()) gregtech.platform.Mc.setCustomName(output, crafted.getHoverName());
+        if (!crafted.isEmpty()) gregtech.bridge.platform.Mc.setCustomName(output, crafted.getHoverName());
         return exact(new Recipe(
                         new ItemStack[] {paper.copyWithCount(1), medium.copyWithCount(1)},
                         new ItemStack[] {output},

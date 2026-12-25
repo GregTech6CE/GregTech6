@@ -1,6 +1,7 @@
 package gregtech.content.worldgen;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.stone.StoneType;
 import gregtech.content.registry.GTDungeonKeys;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
@@ -23,7 +24,6 @@ import gregtech.content.worldgen.dungeon.GTDungeonChunkRoomWorkshop;
 import gregtech.content.worldgen.dungeon.GTDungeonData;
 import gregtech.content.worldgen.dungeon.GTDungeonLayout;
 import gregtech.content.worldgen.dungeon.GTDungeonSharedState;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;

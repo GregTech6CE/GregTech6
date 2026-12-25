@@ -3,14 +3,14 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.*;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.data.*;
 import gregtech.content.material.CraftingItemCompositions;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.*;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.Mc;
 import java.util.*;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;

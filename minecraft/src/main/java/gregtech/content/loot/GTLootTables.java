@@ -1,10 +1,10 @@
 package gregtech.content.loot;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.book.GTBooks;
 import gregtech.content.recipe.generated.GTLootGen;
 import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.engine.inventory.GTItemStackHandler;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

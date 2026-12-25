@@ -135,15 +135,15 @@ public final class CoverDrops {
                         && !(owner instanceof gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity);
         for (var stack : drops) {
             if (!stack.is(state.getBlock().asItem())) continue;
-            var tag = gregtech.engine.stack.BlockEntityData.read(stack);
+            var tag = gregtech.bridge.stack.BlockEntityData.read(stack);
             if (tag == null) continue;
             // Preserve intentional contents of portable tanks, but never duplicate their covers.
             withoutCovers(tag);
             // Retain only the data that the corresponding machine restores on placement.
             if (machine) keepMachineItemData(owner, tag);
             boolean empty = tag.isEmpty() || tag.size() == 1 && tag.contains("id");
-            if (empty) gregtech.engine.stack.BlockEntityData.remove(stack);
-            else gregtech.engine.stack.BlockEntityData.write(stack, tag);
+            if (empty) gregtech.bridge.stack.BlockEntityData.remove(stack);
+            else gregtech.bridge.stack.BlockEntityData.write(stack, tag);
             // Engraving is part of the mold item; heat, contents and attached covers are not.
             if (owner instanceof gregtech.content.blockentity.machine.MoldBlockEntity mold)
                 gregtech.content.block.machine.MoldItemData.withShape(stack, mold.getMoldShape());

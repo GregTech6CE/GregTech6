@@ -2,6 +2,8 @@ package gregtech.client;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.CrucibleCrossingBlock;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
 import gregtech.content.block.machine.MoldBasinBlock;
@@ -9,7 +11,6 @@ import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.registry.GTSmeltery;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Consumer;

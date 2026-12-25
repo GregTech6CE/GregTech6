@@ -151,7 +151,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             boolean catalyst = input && (presence || recipe.isCatalystFluidInput(i));
             var fluidRole = catalyst ? RecipeIngredientRole.CATALYST : role;
             var fluidSlot = slot(builder, layout, fluidRole, input, true, i);
-            var lookup = gregtech.engine.stack.RegistryContext.current();
+            var lookup = gregtech.bridge.stack.RegistryContext.current();
             for (var shown : input ? recipe.viewerFluidInputAlternatives(i) : java.util.List.of(fluid)) {
                 var display = FluidDisplayBinding.display(shown, lookup);
                 if (input) {

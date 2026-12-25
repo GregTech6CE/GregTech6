@@ -1,6 +1,6 @@
 package gregtech.compat.jei;
 
-import gregtech.content.recipe.RecipeLookupCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.List;
 import mezz.jei.api.ingredients.ITypedIngredient;
 

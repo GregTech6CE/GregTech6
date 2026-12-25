@@ -1,6 +1,6 @@
 package gregtech.engine.inventory.menu;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.List;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;

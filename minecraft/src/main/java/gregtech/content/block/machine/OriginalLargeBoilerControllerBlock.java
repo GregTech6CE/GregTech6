@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTHorizontalDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters.Variant;
 import gregtech.content.registry.GTBlockEntities;
@@ -112,7 +112,7 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip, TooltipFlag flag) {
-        var data = gregtech.engine.stack.BlockEntityData.read(stack);
+        var data = gregtech.bridge.stack.BlockEntityData.read(stack);
         int efficiency = data != null && data.contains("gt.efficiency") ? data.getInt("gt.efficiency") : 10000;
         gregtech.client.FunctionalBlockTooltips.appendLargeBoiler(
                 variant.originalId(), efficiency, getExplosionResistance(), tooltip);
@@ -125,7 +125,7 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
             return List.of();
         ItemStack drop = new ItemStack(this);
         if (entity instanceof OriginalLargeBoilerControllerBlockEntity boiler)
-            gregtech.engine.stack.BlockEntityData.write(drop, boiler.saveItemConfig());
+            gregtech.bridge.stack.BlockEntityData.write(drop, boiler.saveItemConfig());
         return List.of(drop);
     }
 
@@ -134,14 +134,14 @@ public final class OriginalLargeBoilerControllerBlock extends GTHorizontalDirect
             BlockState state, @Nullable HitResult target, BlockGetter level, BlockPos pos, @Nullable Player player) {
         ItemStack stack = new ItemStack(this);
         if (level.getBlockEntity(pos) instanceof OriginalLargeBoilerControllerBlockEntity boiler)
-            gregtech.engine.stack.BlockEntityData.write(stack, boiler.saveItemConfig());
+            gregtech.bridge.stack.BlockEntityData.write(stack, boiler.saveItemConfig());
         return stack;
     }
 
     @Override
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        var saved = gregtech.engine.stack.BlockEntityData.read(stack);
+        var saved = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (saved != null && level.getBlockEntity(pos) instanceof OriginalLargeBoilerControllerBlockEntity boiler)
             boiler.loadItemConfig(saved);
     }

@@ -1,6 +1,9 @@
 package gregtech.content.recipe;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.item.GTToolItem;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.HolderLookup;
@@ -62,7 +65,7 @@ public final class GTToolRepairRecipe extends GTCustomCraftingRecipe {
         result.setDamageValue((int) Math.max(0, max - remaining));
         // Vanilla grid repair removes acquired enchantments, but retains curses. Material bonuses stay.
         gregtech.engine.tool.GTToolEnchantments.apply(result, lookup);
-        for (var tool : tools) gregtech.engine.stack.EnchantmentCompat.copyCurses(tool, result);
+        for (var tool : tools) gregtech.bridge.stack.EnchantmentCompat.copyCurses(tool, result);
         return result;
     }
 

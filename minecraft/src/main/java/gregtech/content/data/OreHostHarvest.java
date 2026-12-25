@@ -1,8 +1,8 @@
 package gregtech.content.data;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
-import gregtech.engine.stack.StackCompat;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;

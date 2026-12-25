@@ -33,14 +33,14 @@ public interface PanelCoverHost {
         var owner = coverOwner();
         if (owner instanceof GTItemHandler handler) return handler;
         if (owner.getLevel() == null) return null;
-        return gregtech.engine.capability.BlockCapabilities.itemHandler(owner, null);
+        return gregtech.bridge.capability.BlockCapabilities.itemHandler(owner, null);
     }
 
     default GTFluidHandler componentFluids(Direction side) {
         var owner = coverOwner();
         if (owner instanceof GTFluidHandler handler) return handler;
         if (owner.getLevel() == null) return null;
-        return gregtech.engine.capability.BlockCapabilities.fluidHandler(owner, null);
+        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(owner, null);
     }
 
     default BlockEntity coverOwner() {

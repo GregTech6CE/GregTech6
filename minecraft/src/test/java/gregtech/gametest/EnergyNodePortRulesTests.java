@@ -5,7 +5,7 @@ import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.material.Materials;
 import gregtech.engine.energy.EnergyNodeSpec;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

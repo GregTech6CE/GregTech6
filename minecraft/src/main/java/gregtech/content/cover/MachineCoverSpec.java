@@ -1,7 +1,7 @@
 package gregtech.content.cover;
 
-import gregtech.engine.stack.StackData;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
 import net.minecraft.world.item.ItemStack;
 
 /** Source controller/detector conditions; independent of a particular machine implementation. */

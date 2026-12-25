@@ -1,6 +1,6 @@
 package gregtech.engine.material;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;

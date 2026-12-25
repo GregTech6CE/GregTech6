@@ -1,13 +1,16 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomIngredient;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.engine.stack.StackCompat;
 import java.util.stream.Stream;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;

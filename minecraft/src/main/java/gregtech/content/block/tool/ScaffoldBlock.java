@@ -1,7 +1,7 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.*;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.tool.UtilityToolRules;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;

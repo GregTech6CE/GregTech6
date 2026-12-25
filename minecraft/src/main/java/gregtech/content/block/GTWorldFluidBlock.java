@@ -1,5 +1,6 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.GTLiquidBlock;
 import gregtech.content.hazard.WorldFluidEffects;
 import java.util.Optional;
 import java.util.function.Supplier;

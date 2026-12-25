@@ -18,8 +18,8 @@
  */
 package gregtech.content.block.misc;
 
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;

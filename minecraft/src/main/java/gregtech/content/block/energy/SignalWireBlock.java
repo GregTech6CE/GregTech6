@@ -1,8 +1,8 @@
 package gregtech.content.block.energy;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.SignalWireBlockEntity;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.GTWaterloggable;

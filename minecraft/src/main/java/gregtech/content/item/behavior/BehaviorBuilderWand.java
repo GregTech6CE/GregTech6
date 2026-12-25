@@ -1,6 +1,6 @@
 package gregtech.content.item.behavior;
 
-import gregtech.engine.stack.StackCompat;
+import gregtech.bridge.stack.StackCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

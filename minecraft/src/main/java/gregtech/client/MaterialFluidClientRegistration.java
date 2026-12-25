@@ -1,5 +1,8 @@
 package gregtech.client;
 
+import gregtech.bridge.client.ClientFluidVisuals;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.MaterialBlockItem;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.blockentity.misc.PileBlockEntity;
@@ -12,8 +15,6 @@ import gregtech.content.registry.GTMaterialPiles;
 import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.material.MaterialFormItem;
-import gregtech.engine.stack.RegistryContext;
-import gregtech.platform.Mc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;

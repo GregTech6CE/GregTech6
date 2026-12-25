@@ -1,10 +1,10 @@
 package gregtech.event;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
-import gregtech.engine.stack.StackCompat;
 import gregtech.platform.BlockRightClickContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;

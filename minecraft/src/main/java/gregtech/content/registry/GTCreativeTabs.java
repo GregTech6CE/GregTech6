@@ -3,6 +3,7 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.bootstrap.registration.OriginCreativeContents;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;

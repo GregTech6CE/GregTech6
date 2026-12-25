@@ -1,6 +1,8 @@
 package gregtech.content.worldgen.dungeon;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.misc.PileBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
 import gregtech.content.block.stone.StoneType;
@@ -19,12 +21,10 @@ import gregtech.content.registry.GTSafes;
 import gregtech.content.registry.GTTanks;
 import gregtech.content.registry.SharedDecorBlocks;
 import gregtech.content.worldgen.GTSurfaceFlora;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

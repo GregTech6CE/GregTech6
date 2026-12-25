@@ -2,7 +2,7 @@ package gregtech.compat.jei;
 
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
-import gregtech.content.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;

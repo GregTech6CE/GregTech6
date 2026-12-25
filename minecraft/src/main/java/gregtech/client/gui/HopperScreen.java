@@ -1,7 +1,7 @@
 package gregtech.client.gui;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
-import gregtech.platform.Mc;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;

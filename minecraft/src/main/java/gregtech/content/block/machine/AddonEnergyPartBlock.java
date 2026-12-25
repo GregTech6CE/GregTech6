@@ -2,7 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.energy.EnergyInput;
-import gregtech.content.block.GTHorizontalDirectionalBlock;
+import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;

@@ -1,5 +1,6 @@
 package gregtech.content.entity;
 
+import gregtech.bridge.entity.GTAbstractArrow;
 import gregtech.content.recipe.MaterialArrowRules;
 import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.material.MaterialFormItem;
@@ -57,7 +58,7 @@ public final class MaterialArrowEntity extends GTAbstractArrow {
         if (looting > 0
                 && level() instanceof net.minecraft.server.level.ServerLevel server
                 && !(target instanceof net.minecraft.world.entity.player.Player)) {
-            lootOwner = gregtech.platform.Mc.fakePlayer(server, LOOT_OWNER);
+            lootOwner = gregtech.bridge.platform.Mc.fakePlayer(server, LOOT_OWNER);
             saved = lootOwner.getMainHandItem();
             lootOwner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ammunition);
         }
@@ -93,7 +94,7 @@ public final class MaterialArrowEntity extends GTAbstractArrow {
             java.util.UUID.fromString("f838047e-69fa-4c9a-b365-895a0ce05d48"), "[GT6 Arrow]");
 
     private static void ignite(net.minecraft.world.entity.Entity target, int seconds) {
-        gregtech.platform.Mc.igniteForSeconds(target, seconds);
+        gregtech.bridge.platform.Mc.igniteForSeconds(target, seconds);
     }
 
     @Override

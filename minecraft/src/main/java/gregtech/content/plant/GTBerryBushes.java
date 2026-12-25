@@ -1,6 +1,6 @@
 package gregtech.content.plant;
 
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;

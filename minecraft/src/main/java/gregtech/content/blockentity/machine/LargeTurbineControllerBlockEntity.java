@@ -157,8 +157,8 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         super.saveData(tag, lookup);
         tag.putLong("gt.pending", pending);
         tag.putInt("gt.steam_counter", steamCounter);
-        tag.put("gt.steam", gregtech.engine.stack.NbtCompat.writeTank(steam, new CompoundTag(), lookup));
-        tag.put("gt.water", gregtech.engine.stack.NbtCompat.writeTank(water, new CompoundTag(), lookup));
+        tag.put("gt.steam", gregtech.bridge.stack.NbtCompat.writeTank(steam, new CompoundTag(), lookup));
+        tag.put("gt.water", gregtech.bridge.stack.NbtCompat.writeTank(water, new CompoundTag(), lookup));
     }
 
     @Override
@@ -168,8 +168,8 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         steamCounter = Math.floorMod(
                 tag.getInt("gt.steam_counter"),
                 gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO);
-        gregtech.engine.stack.NbtCompat.readTank(steam, tag.getCompound("gt.steam"), lookup);
+        gregtech.bridge.stack.NbtCompat.readTank(steam, tag.getCompound("gt.steam"), lookup);
         if (!steam.isEmpty() && !isSteam(steam.getFluid())) steam.setFluid(FluidAmount.EMPTY);
-        gregtech.engine.stack.NbtCompat.readTank(water, tag.getCompound("gt.water"), lookup);
+        gregtech.bridge.stack.NbtCompat.readTank(water, tag.getCompound("gt.water"), lookup);
     }
 }

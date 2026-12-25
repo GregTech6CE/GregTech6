@@ -1,5 +1,7 @@
 package gregtech.content.block;
 
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.loot.MaterialCrateLoot;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;

@@ -1,7 +1,7 @@
 package gregtech.client;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.entity.MaterialArrowEntity;
-import gregtech.platform.Mc;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;

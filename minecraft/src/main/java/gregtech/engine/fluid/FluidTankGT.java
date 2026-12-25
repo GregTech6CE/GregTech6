@@ -297,14 +297,14 @@ public class FluidTankGT implements GTFluidHandler {
         tag.putLong("Amount", getAmount());
         tag.putLong("Capacity", baseCapacity());
         if (!fluid.isEmpty())
-            tag.put("Fluid", gregtech.engine.stack.NbtCompat.saveFluid(FluidAmount.of(fluid, 1L), lookup));
+            tag.put("Fluid", gregtech.bridge.stack.NbtCompat.saveFluid(FluidAmount.of(fluid, 1L), lookup));
     }
 
     public void readFromNBT(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         storage.restore(tag.getLong("Amount"), tag.contains("Capacity") ? tag.getLong("Capacity") : null);
         if (tag.contains("Fluid")) {
-            fluid = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound("Fluid"), lookup)
+            fluid = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound("Fluid"), lookup)
                     .key();
         } else {
             fluid = FluidKey.EMPTY;

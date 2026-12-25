@@ -1,8 +1,9 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.registry.GTToolItems;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import java.util.function.Consumer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;

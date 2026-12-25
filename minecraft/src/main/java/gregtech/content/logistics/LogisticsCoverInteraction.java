@@ -1,7 +1,7 @@
 package gregtech.content.logistics;
 
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.Direction;
@@ -31,7 +31,7 @@ public final class LogisticsCoverInteraction {
     public static ItemStack itemFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         var tag = StackData.read(cover);
         return tag != null && tag.contains(ITEM_FILTER)
-                ? gregtech.engine.stack.NbtCompat.readItem(tag.getCompound(ITEM_FILTER), lookup)
+                ? gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(ITEM_FILTER), lookup)
                 : ItemStack.EMPTY;
     }
 
@@ -40,7 +40,7 @@ public final class LogisticsCoverInteraction {
         if (cover == null) return FluidAmount.EMPTY;
         var tag = StackData.read(cover);
         if (tag == null || !tag.contains(FLUID_FILTER)) return FluidAmount.EMPTY;
-        FluidAmount filter = gregtech.engine.stack.NbtCompat.readFluid(tag.getCompound(FLUID_FILTER), lookup);
+        FluidAmount filter = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound(FLUID_FILTER), lookup);
         return filter == null ? FluidAmount.EMPTY : filter;
     }
 
@@ -70,7 +70,7 @@ public final class LogisticsCoverInteraction {
                 cover,
                 tag -> tag.put(
                         ITEM_FILTER,
-                        gregtech.engine.stack.NbtCompat.saveItem(template.copyWithCount(1), lookup(covers))));
+                        gregtech.bridge.stack.NbtCompat.saveItem(template.copyWithCount(1), lookup(covers))));
         covers.changed();
         return true;
     }
@@ -96,7 +96,7 @@ public final class LogisticsCoverInteraction {
         FluidAmount previous = fluidFilter(cover, lookup(covers));
         if (!previous.isEmpty() && previous.fluid() == sample.fluid()) return false;
         StackData.update(
-                cover, tag -> tag.put(FLUID_FILTER, gregtech.engine.stack.NbtCompat.saveFluid(sample, lookup(covers))));
+                cover, tag -> tag.put(FLUID_FILTER, gregtech.bridge.stack.NbtCompat.saveFluid(sample, lookup(covers))));
         covers.changed();
         return true;
     }

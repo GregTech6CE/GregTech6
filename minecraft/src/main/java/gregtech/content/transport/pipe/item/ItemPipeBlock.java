@@ -1,6 +1,6 @@
 package gregtech.content.transport.pipe.item;
 
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.ItemPipeSpec;

@@ -1,6 +1,8 @@
 package gregtech.content.tool;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
@@ -10,7 +12,6 @@ import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
 import gregtech.content.recipe.ElectricToolModularRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
-import gregtech.content.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
@@ -22,7 +23,6 @@ import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

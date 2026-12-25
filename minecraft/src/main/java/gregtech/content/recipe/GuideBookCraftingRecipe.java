@@ -1,10 +1,13 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.book.GTBooks;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.MaterialEquivalence;
-import gregtech.platform.Mc;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.HolderLookup;

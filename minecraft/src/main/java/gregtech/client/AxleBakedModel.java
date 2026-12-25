@@ -1,9 +1,11 @@
 package gregtech.client;
 
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.AxleBlock;
 import gregtech.content.blockentity.energy.AxleBlockEntity;
-import gregtech.platform.Mc;
-import gregtech.platform.ModelValues;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.RenderType;

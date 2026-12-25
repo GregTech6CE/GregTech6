@@ -2,9 +2,9 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.misc.DungeonPortalBlock;
 import gregtech.content.plant.BedrockFlowers;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;

@@ -1,13 +1,13 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.GTFallingBlock;
-import gregtech.content.block.PlantSustain;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTFallingBlock;
+import gregtech.bridge.block.PlantSustain;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
-import gregtech.platform.Mc;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;

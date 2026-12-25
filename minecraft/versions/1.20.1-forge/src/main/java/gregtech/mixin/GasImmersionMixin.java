@@ -1,6 +1,6 @@
 package gregtech.mixin;
 
-import gregtech.content.registry.FluidTypeBridge;
+import gregtech.bridge.registry.FluidTypeBridge;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.fluids.FluidType;
 import org.spongepowered.asm.mixin.Mixin;

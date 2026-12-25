@@ -1,5 +1,6 @@
 package gregtech.engine.inventory;
 
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -14,9 +15,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gregtech.engine.inventory.menu.GTItemSlot;
-import gregtech.engine.stack.HandlerNbt;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.HandlerNbt;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;

@@ -85,6 +85,6 @@ public final class MachineTunings {
     }
 
     private static Path configDirectory() {
-        return gregtech.platform.LoaderHooks.configDirectory();
+        return gregtech.bridge.platform.LoaderHooks.configDirectory();
     }
 }

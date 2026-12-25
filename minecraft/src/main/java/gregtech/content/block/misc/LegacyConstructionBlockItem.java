@@ -1,6 +1,6 @@
 package gregtech.content.block.misc;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -71,10 +71,10 @@ public abstract class LegacyConstructionBlockItem extends BlockItem {
         if (block == null) return stack;
         ItemStack result = new ItemStack(block, stack.getCount());
         StackData.copyAll(stack, result);
-        if (gregtech.engine.stack.BlockStateData.has(result)) {
-            var properties = new java.util.HashMap<>(gregtech.engine.stack.BlockStateData.readProperties(result));
+        if (gregtech.bridge.stack.BlockStateData.has(result)) {
+            var properties = new java.util.HashMap<>(gregtech.bridge.stack.BlockStateData.readProperties(result));
             properties.remove("color");
-            gregtech.engine.stack.BlockStateData.writeProperties(result, properties);
+            gregtech.bridge.stack.BlockStateData.writeProperties(result, properties);
         }
         return result;
     }

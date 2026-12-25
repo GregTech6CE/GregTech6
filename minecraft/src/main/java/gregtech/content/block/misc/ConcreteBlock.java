@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTConstructionBlocks;
 import gregtech.engine.material.MaterialEquivalence;
@@ -72,14 +72,14 @@ public class ConcreteBlock extends GTBlock implements InteractableBlock {
         Block variant = gregtech.content.registry.GTConstructionVariants.coloredBlock(block, color);
         if (variant != null) return new ItemStack(variant);
         ItemStack stack = new ItemStack(block);
-        gregtech.engine.stack.BlockStateData.writeProperties(stack, java.util.Map.of("color", color.getName()));
+        gregtech.bridge.stack.BlockStateData.writeProperties(stack, java.util.Map.of("color", color.getName()));
         return stack;
     }
 
     public static DyeColor itemColor(ItemStack stack) {
         if (stack.getItem() instanceof net.minecraft.world.item.BlockItem item
                 && item.getBlock() instanceof FixedConstructionColor fixed) return fixed.color();
-        String color = gregtech.engine.stack.BlockStateData.getProperty(stack, "color");
+        String color = gregtech.bridge.stack.BlockStateData.getProperty(stack, "color");
         return DyeColor.byName(color == null ? "light_gray" : color, DyeColor.LIGHT_GRAY);
     }
 

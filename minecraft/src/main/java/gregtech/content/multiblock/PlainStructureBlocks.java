@@ -1,8 +1,8 @@
 package gregtech.content.multiblock;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.OreBlock;
 import gregtech.engine.addon.AddonMachines;
-import gregtech.platform.Mc;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;

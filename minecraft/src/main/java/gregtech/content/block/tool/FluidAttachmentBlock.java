@@ -1,13 +1,13 @@
 package gregtech.content.block.tool;
 
 import gregtech.api.material.*;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.tool.FluidAttachmentSpec;
-import gregtech.engine.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.material.*;
 import net.minecraft.core.*;

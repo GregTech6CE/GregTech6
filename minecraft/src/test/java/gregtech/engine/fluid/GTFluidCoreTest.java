@@ -1,5 +1,7 @@
 package gregtech.engine.fluid;
 
+import gregtech.bridge.fluid.FluidAdapters;
+import gregtech.bridge.fluid.FluidCompat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -14,7 +16,7 @@ import static org.mockito.Mockito.when;
 
 import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.addon.platform.AddonRecipes;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;

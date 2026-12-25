@@ -2,7 +2,7 @@
  * Original 17111 CU controller, using the native basic-machine tools, menu and recipe engine. */
 package gregtech.content.block.machine;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;

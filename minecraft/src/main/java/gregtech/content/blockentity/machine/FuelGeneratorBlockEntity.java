@@ -4,8 +4,8 @@ import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.FuelGeneratorBlock;
-import gregtech.content.blockentity.GTBlockEntity;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
@@ -474,21 +474,21 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity
         tag.putLong("gt.energy", stored);
         tag.putBoolean("gt.stopped", stopped);
         tag.putBoolean("gt.formed", formed);
-        tag.put("gt.fuel", gregtech.engine.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
+        tag.put("gt.fuel", gregtech.bridge.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
         for (int i = 0; i < exhaust.size(); i++)
             tag.put(
                     "gt.exhaust" + i,
-                    gregtech.engine.stack.NbtCompat.writeTank(exhaust.get(i), new CompoundTag(), lookup));
+                    gregtech.bridge.stack.NbtCompat.writeTank(exhaust.get(i), new CompoundTag(), lookup));
     }
 
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         stored = Math.max(0, tag.getLong("gt.energy"));
         stopped = tag.getBoolean("gt.stopped");
         formed = !tag.contains("gt.formed") || tag.getBoolean("gt.formed");
-        if (tag.contains("gt.fuel")) gregtech.engine.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.fuel"), lookup);
+        if (tag.contains("gt.fuel")) gregtech.bridge.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.fuel"), lookup);
         for (int i = 0; i < exhaust.size(); i++) {
             if (tag.contains("gt.exhaust" + i))
-                gregtech.engine.stack.NbtCompat.readTank(exhaust.get(i), tag.getCompound("gt.exhaust" + i), lookup);
+                gregtech.bridge.stack.NbtCompat.readTank(exhaust.get(i), tag.getCompound("gt.exhaust" + i), lookup);
         }
     }
 }

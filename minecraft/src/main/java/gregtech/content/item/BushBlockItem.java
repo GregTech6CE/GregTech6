@@ -1,5 +1,6 @@
 package gregtech.content.item;
 
+import gregtech.bridge.item.TooltipItem;
 import gregtech.content.block.plant.BushBlock;
 import gregtech.content.plant.GTBerryBushes;
 import net.minecraft.network.chat.Component;

@@ -9,9 +9,9 @@ import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.world.GarbageData;
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
@@ -1432,7 +1432,7 @@ public final class FluidToolAccessTests {
     }
 
     private static ItemStack containerWithFluid(ItemStack stack, FluidAmount fluid) {
-        var handler = gregtech.engine.stack.StackCompat.fluidHandlerOrThrow(stack.copyWithCount(1));
+        var handler = gregtech.bridge.stack.StackCompat.fluidHandlerOrThrow(stack.copyWithCount(1));
         int filled = handler.fill(fluid, GTFluidHandler.FluidAction.EXECUTE);
         if (filled != fluid.amountInt()) {
             throw new IllegalStateException("Container " + stack + " only accepted " + filled + " of " + fluid.amount());
@@ -1441,7 +1441,7 @@ public final class FluidToolAccessTests {
     }
 
     private static FluidAmount containedFluid(ItemStack stack) {
-        return gregtech.engine.stack.StackCompat.fluidContained(stack);
+        return gregtech.bridge.stack.StackCompat.fluidContained(stack);
     }
 
     private static int countFilledContainerAmount(
@@ -1874,7 +1874,7 @@ public final class FluidToolAccessTests {
 
         // Harvested sealed barrel item: PortableTankHandler must report the exact same contract.
         var harvested = new ItemStack(barrelBlock.asItem());
-        gregtech.engine.stack.BlockEntityData.write(
+        gregtech.bridge.stack.BlockEntityData.write(
                 harvested, barrel.saveItemData(level.registryAccess()), gregtech.content.registry.GTBlockEntities.TANK.get());
         var handheld = new gregtech.engine.fluid.PortableTankHandler(harvested);
         helper.assertTrue(

@@ -1,10 +1,10 @@
 package gregtech.content.recipe;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.tool.WoodenBucketCatalog;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
-import gregtech.engine.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;

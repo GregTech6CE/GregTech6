@@ -1,5 +1,6 @@
 package gregtech.content.blockentity;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.misc.CFoamBlock;
 import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;

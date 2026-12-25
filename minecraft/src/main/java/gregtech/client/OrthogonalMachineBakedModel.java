@@ -1,7 +1,9 @@
 package gregtech.client;
 
+import gregtech.bridge.client.BakedQuadCompat;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.platform.ModelValues;
 import gregtech.engine.machine.OrthogonalMachineModels;
-import gregtech.platform.ModelValues;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;

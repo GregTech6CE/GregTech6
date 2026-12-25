@@ -1,5 +1,6 @@
 package gregtech.engine.inventory;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.inventory.DrawerQuadBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.misc.AdvancedCraftingTableBlock;
@@ -10,7 +11,6 @@ import gregtech.content.blockentity.inventory.DrawerQuadBlockEntity;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
-import gregtech.platform.Mc;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;

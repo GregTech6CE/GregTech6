@@ -1,8 +1,8 @@
 package gregtech.content.food;
 
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.BottleItem;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;

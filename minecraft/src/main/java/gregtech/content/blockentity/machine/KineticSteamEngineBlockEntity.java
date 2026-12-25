@@ -1,6 +1,9 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.energy.EnergyTransfer;
@@ -9,9 +12,6 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.SteamEngineData;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
-import gregtech.platform.Mc;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -405,7 +405,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
             BlockEntity adjBe = level.getBlockEntity(be.worldPosition.relative(side));
             if (adjBe == null) continue;
             GTFluidHandler target =
-                    gregtech.engine.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite());
+                    gregtech.bridge.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite());
             if (target == null) continue;
             FluidAmount drained = be.distilledWaterTank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
             if (drained.isEmpty()) continue;

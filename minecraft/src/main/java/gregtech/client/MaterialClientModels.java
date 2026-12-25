@@ -2,10 +2,11 @@ package gregtech.client;
 
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;

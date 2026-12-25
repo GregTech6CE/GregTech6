@@ -3,13 +3,15 @@ package gregtech.content.registry;
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.registry.DeferredRegistry;
+import gregtech.bridge.registry.FluidTypeBridge;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.engine.addon.AddonMaterials;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
-import gregtech.platform.Mc;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;

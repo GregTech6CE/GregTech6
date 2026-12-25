@@ -1,6 +1,7 @@
 package gregtech.client;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.client.BakedModelMap;
 import gregtech.content.block.energy.GearboxBlock;
 import gregtech.content.registry.GTGearboxes;
 import gregtech.engine.mod.GregTechIdentity;

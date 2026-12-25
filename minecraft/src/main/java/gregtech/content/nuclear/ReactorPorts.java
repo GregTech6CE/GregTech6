@@ -22,9 +22,9 @@ public final class ReactorPorts {
     }
 
     public static void saveItemState(ItemStack stack, BlockState state) {
-        gregtech.engine.stack.BlockStateData.with(
+        gregtech.bridge.stack.BlockStateData.with(
                 stack, HOT.getName(), state.getValue(HOT).getSerializedName());
-        gregtech.engine.stack.BlockStateData.with(
+        gregtech.bridge.stack.BlockStateData.with(
                 stack, COLD.getName(), state.getValue(COLD).getSerializedName());
     }
 }

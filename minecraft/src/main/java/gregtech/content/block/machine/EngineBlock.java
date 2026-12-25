@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticElectricEngineBlockEntity;

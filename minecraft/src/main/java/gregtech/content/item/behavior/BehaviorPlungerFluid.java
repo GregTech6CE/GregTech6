@@ -1,6 +1,6 @@
 package gregtech.content.item.behavior;
 
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.tool.GTToolHelper;

@@ -2,6 +2,7 @@ package gregtech.compat.common;
 
 import gregtech.api.addon.worldgen.OreVeinDeclaration;
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.BlackSandDefinitions;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
@@ -26,7 +27,6 @@ import gregtech.content.worldgen.SpecialOreDeposits;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.prefix.BlockMaterialPrefix;
-import gregtech.platform.Mc;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;

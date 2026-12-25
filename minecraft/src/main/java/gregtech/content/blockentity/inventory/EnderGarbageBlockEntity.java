@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
@@ -181,14 +181,14 @@ public class EnderGarbageBlockEntity extends GTBlockEntity
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.put("Inventory", gregtech.engine.stack.HandlerNbt.save(inventory, lookup));
+        tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         if (tag.contains("Inventory"))
-            gregtech.engine.stack.HandlerNbt.load(inventory, tag.getCompound("Inventory"), lookup);
+            gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound("Inventory"), lookup);
     }
 
     @Override

@@ -1,8 +1,8 @@
 package gregtech.client.gui;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.engine.inventory.menu.DataSwitchMenu;
-import gregtech.platform.Mc;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

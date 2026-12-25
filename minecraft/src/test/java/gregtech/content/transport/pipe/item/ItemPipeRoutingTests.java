@@ -9,7 +9,7 @@ import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.tool.GTToolType;
 import gregtech.gametest.GameTestPlayers;
 import net.minecraft.core.BlockPos;

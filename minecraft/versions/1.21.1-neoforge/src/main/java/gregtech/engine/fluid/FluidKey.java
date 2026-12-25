@@ -85,12 +85,12 @@ public final class FluidKey {
                 : "FluidKey[" + prototype.getFluid() + ", components=" + patch + "]";
     }
 
-    static FluidKey fromNative(@Nullable FluidStack stack) {
+    public static FluidKey fromNative(@Nullable FluidStack stack) {
         if (stack == null || stack.isEmpty()) return EMPTY;
         return new FluidKey(stack.copyWithAmount(1));
     }
 
-    FluidStack toNative(int amount) {
+    public FluidStack toNative(int amount) {
         if (isEmpty() || amount <= 0) return FluidStack.EMPTY;
         return prototype.copyWithAmount(amount);
     }

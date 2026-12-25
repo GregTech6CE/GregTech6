@@ -1,7 +1,10 @@
 package gregtech.client;
 
 import gregtech.GregTechConfig.Rule;
-import gregtech.platform.ModelValues;
+import gregtech.bridge.client.BakedModelMap;
+import gregtech.bridge.client.GTBakedModel;
+import gregtech.bridge.client.GTBakedModelWrapper;
+import gregtech.bridge.platform.ModelValues;
 import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;

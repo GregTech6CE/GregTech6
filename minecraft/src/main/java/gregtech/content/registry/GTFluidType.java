@@ -1,13 +1,13 @@
 package gregtech.content.registry;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.OriginalFluidDisplayRules;
 import gregtech.content.fluid.OriginalFluidDisplayRules.*;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidVisualPolicy;
 import gregtech.engine.material.GTMaterialRegistry;

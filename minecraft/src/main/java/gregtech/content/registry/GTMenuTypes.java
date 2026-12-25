@@ -2,6 +2,8 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.registry.DeferredRegistry;
 import gregtech.content.block.inventory.UsbSwitchBlock;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
@@ -12,7 +14,6 @@ import gregtech.engine.inventory.menu.GarbageDumpContainerMenu;
 import gregtech.engine.inventory.menu.HopperContainerMenu;
 import gregtech.engine.inventory.menu.MetalChestMenu;
 import gregtech.engine.inventory.menu.StorageContainerMenu;
-import gregtech.platform.Mc;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;

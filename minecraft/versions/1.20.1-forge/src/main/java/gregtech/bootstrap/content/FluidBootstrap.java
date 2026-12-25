@@ -1,14 +1,14 @@
 package gregtech.bootstrap.content;
 
 import gregtech.GregTech;
+import gregtech.bridge.registry.DeferredRegistry;
+import gregtech.bridge.registry.FluidTypeBridge;
+import gregtech.bridge.registry.GTFlowingFluid;
 import gregtech.content.block.GTWorldFluidBlock;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
 import gregtech.content.item.FluidItem;
 import gregtech.content.registry.ContentRegistrar;
-import gregtech.content.registry.DeferredRegistry;
-import gregtech.content.registry.FluidTypeBridge;
-import gregtech.content.registry.GTFlowingFluid;
 import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTGasFluid;

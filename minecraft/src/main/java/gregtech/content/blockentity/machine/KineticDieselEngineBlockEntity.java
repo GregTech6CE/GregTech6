@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.FaceConfig;
@@ -8,7 +9,6 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.DieselEngineSpec;
-import gregtech.engine.stack.NbtCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -259,7 +259,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         BlockPos targetPos = worldPosition.relative(rear);
         if (!level.hasChunkAt(targetPos)) return;
         GTFluidHandler target =
-                gregtech.engine.capability.BlockCapabilities.fluidHandler(level, targetPos, rear.getOpposite());
+                gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, targetPos, rear.getOpposite());
         if (target != null) {
             FluidAmount offered = exhaustTank.getFluid();
             // Only remove the amount actually accepted, not a prior simulation result.

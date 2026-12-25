@@ -1,9 +1,9 @@
 package gregtech.engine.recipe;
 
 import com.mojang.logging.LogUtils;
+import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.stack.StackCompat;
-import gregtech.engine.stack.StackData;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;

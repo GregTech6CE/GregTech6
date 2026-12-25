@@ -1,12 +1,12 @@
 package gregtech;
 
+import gregtech.bridge.platform.ConfigSpecBridge;
 import gregtech.content.worldgen.GTBedrockOres;
 import gregtech.content.worldgen.OreVeinSettings;
 import gregtech.content.worldgen.SurfaceIndicatorSettings;
 import gregtech.content.worldgen.WorldgenDatapackConfig;
 import gregtech.content.worldgen.dungeon.DungeonLayoutRules;
 import gregtech.engine.energy.MachineEnvironmentalRules;
-import gregtech.platform.ConfigSpecBridge;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;

@@ -18,7 +18,7 @@ import gregtech.content.registry.GTWoods;
 import gregtech.content.tool.DynamiteSubstrates;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.content.block.GTDirectionalBlock;
-import gregtech.content.block.InteractableBlock;
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.GTDirectionalBlock;
+import gregtech.bridge.block.InteractableBlock;
+import gregtech.bridge.block.TooltipBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -69,7 +69,7 @@ public class FilterBlock extends GTDirectionalBlock
         if (!level.isClientSide
                 && player instanceof net.minecraft.server.level.ServerPlayer server
                 && level.getBlockEntity(pos) instanceof FilterBlockEntity filter)
-            gregtech.platform.Mc.openMenu(server, filter, buffer -> buffer.writeBoolean(filter.prefixMode()));
+            gregtech.bridge.platform.Mc.openMenu(server, filter, buffer -> buffer.writeBoolean(filter.prefixMode()));
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -135,9 +135,9 @@ public class FilterBlock extends GTDirectionalBlock
         if (entity instanceof FilterBlockEntity) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(
                     entity,
-                    gregtech.engine.stack.NbtCompat.saveForBlockItem(
+                    gregtech.bridge.stack.NbtCompat.saveForBlockItem(
                             entity, builder.getLevel().registryAccess()));
-            gregtech.engine.stack.BlockEntityData.write(stack, data);
+            gregtech.bridge.stack.BlockEntityData.write(stack, data);
         }
         return java.util.List.of(stack);
     }

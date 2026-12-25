@@ -1,13 +1,13 @@
 package gregtech.compat.common;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.MaterialAtlas.MachineRow;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.fluid.FluidCompat;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.stack.StackData;
 import java.util.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

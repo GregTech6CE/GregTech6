@@ -1,10 +1,10 @@
 package gregtech.content.block;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.bridge.item.TooltipItem;
 import gregtech.client.MaterialTooltips;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.block.stone.GTStoneSlabBlock;
-import gregtech.content.item.TooltipItem;
 import gregtech.engine.material.MaterialPresentation;
 import java.util.List;
 import net.minecraft.network.chat.Component;

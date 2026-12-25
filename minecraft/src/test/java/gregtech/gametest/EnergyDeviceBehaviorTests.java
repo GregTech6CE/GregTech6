@@ -10,16 +10,16 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.capability.BlockCapabilities;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.NativeItemInventories;
-import gregtech.engine.stack.NbtCompat;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.platform.Mc;
+import gregtech.bridge.platform.Mc;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -351,8 +351,8 @@ public final class EnergyDeviceBehaviorTests {
         CompoundTag packedData = new CompoundTag();
         packedData.put(
                 gregtech.content.blockentity.energy.ZpmDischargerBlockEntity.INVENTORY_KEY,
-                gregtech.engine.stack.HandlerNbt.save(packedInventory, level.registryAccess()));
-        gregtech.engine.stack.BlockEntityData.write(
+                gregtech.bridge.stack.HandlerNbt.save(packedInventory, level.registryAccess()));
+        gregtech.bridge.stack.BlockEntityData.write(
                 packedStack, packedData, gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get());
 
         player.setItemInHand(InteractionHand.MAIN_HAND, packedStack);

@@ -3,6 +3,7 @@ package gregtech.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import gregtech.bridge.client.VertexCompat;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;

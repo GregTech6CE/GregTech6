@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.block.TooltipBlock;
+import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.multiblock.RecipeControllerFamily;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;

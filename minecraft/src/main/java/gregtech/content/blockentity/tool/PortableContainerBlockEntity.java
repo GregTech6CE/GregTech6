@@ -1,13 +1,13 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.content.blockentity.GTBlockEntity;
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandlerItem;
-import gregtech.engine.stack.NbtCompat;
-import gregtech.engine.stack.StackCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +33,7 @@ public final class PortableContainerBlockEntity extends GTBlockEntity {
                 stack.isEmpty() || stack.getItem() != getBlockState().getBlock().asItem()
                         ? new ItemStack(getBlockState().getBlock())
                         : stack.copyWithCount(1);
-        gregtech.engine.stack.BlockEntityData.remove(vessel);
+        gregtech.bridge.stack.BlockEntityData.remove(vessel);
         invalidateBlockCapabilities();
         setChanged();
     }

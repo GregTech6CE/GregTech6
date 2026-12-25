@@ -1,6 +1,6 @@
 package gregtech.engine.material;
 
-import gregtech.engine.stack.StackData;
+import gregtech.bridge.stack.StackData;
 import java.util.Objects;
 import net.minecraft.world.item.ItemStack;
 
