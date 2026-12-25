@@ -8,7 +8,7 @@
 | [执行机制](engine.md) | `engine.*` | 状态、计算、查询、解析与运行时适配 |
 | [具体内容](content.md) | `content.*` | 材料、配方、设备、世界与注册目录 |
 | [游戏运行时](runtime.md) | `bootstrap`、`client`、`compat`、`event`、`network`、`mixin`、`util`、顶层配置 | 生命周期、游戏对象与横向接入 |
-| [平台边界](platforms.md) | `platform`、`platform.forge.*`、`platform.neoforge.*`；共享门面另见 `engine.tool`、`content.cover`；注册适配见 `content.registry.ContentRegistrar` | 共享门面、NeoForge 参考实现、Forge 对齐 |
+| [平台边界](platforms.md) | `bridge.*`、`platform`、`platform.forge.*`、`platform.neoforge.*`；注册与传输中立契约另见 `content.registry.ContentRegistrar`、`engine.{energy,fluid,inventory,tool}` | 共享门面、NeoForge 参考实现、Forge 对齐 |
 | [构建期资源转换](../../../tools/buildtools/README.md) | `buildtools`（`tools/buildtools/`，不在模组源码层） | 1.21.1 原生配方与标签生成、排除表与验收 |
 | [世界生成工具](../../../tools/worldgen/README.md) | `tools.worldgen`（`:worldgen-tools`） | 离线采样、只读存档扫描和分布对照 |
 

@@ -7,22 +7,22 @@
     ▲
 共享业务层（minecraft/src/main/java；Java 17，0 //?，不经 Stonecutter 预处理）
     ▼
-共享门面与薄基类（minecraft/src/bridge/java；经 Stonecutter 处理，唯一业务侧 //? 根）
+共享门面与薄基类（minecraft/src/bridge/java，统一位于 gregtech.bridge.*；经 Stonecutter 处理，唯一生产侧 //? 根）
     ▼
 节点实现（minecraft/versions/<node>/src/main/java；单加载器原生编译，0 //?）
 ```
 
-在 `:minecraft` 的同一个 `sourceSets.main` 编译单元内按源码根目录隔离代码，沿用原有 `gregtech.<领域>` 包体系，不另建平行包树。调用方向为 `共享业务层 → 共享门面/薄基类 → 节点实现`；两节点之间严格隔离。
+在 `:minecraft` 的同一个 `sourceSets.main` 编译单元内按源码根目录与包命名空间双层隔离：共享业务代码位于 `minecraft/src/main/java` 的 `gregtech.<领域>`，共享门面、薄基类与受限根类桥接 Mixin 统一收口于 `minecraft/src/bridge/java` 的独立包树 `gregtech.bridge.<子域>`（对应独立 Mixin 配置 `gregtech-bridge.mixins.json`），两节点专属实现位于 `minecraft/versions/<node>/src/main/java`。调用方向为 `共享业务层 → 共享门面/薄基类 → 节点实现`；两节点之间严格隔离。
 
 | 源码根目录 | Stonecutter | `//?` | 业务逻辑 | 职责与边界 |
 | --- | :---: | :---: | :---: | --- |
 | `api/common/src/main/java`<br>`core/src/main/java` | 否 | 禁 | 允许 | 纯 Java 17 领域内核，零 Minecraft/加载器导入 |
-| `minecraft/src/main/java` | 否 | 禁 | 允许 | 玩法、机器、渲染、事件编排、第三方业务数据与通用 Mixin |
-| `minecraft/src/bridge/java` | 是 | 允许 | 禁 | 版本中立门面、适配器、纯签名薄基类与受限根类桥接 Mixin；禁入业务包与 `gregtech/compat/` |
-| `minecraft/versions/<node>/src/main/java` | 否 | 禁 | 禁 | 加载器入口、异构同名同接口实现（如 `FluidKey`）、版本分离 Mixin、`compat/` 协议桥与单节点旧存档迁移 |
-| `api/minecraft/src/{main,test}/java` | 否 | 禁 | 禁 | 外部附属公开平台 SDK 与测试，零加载器导入，由 `:api-platform:<node>` 直接编译 |
+| `minecraft/src/main/java` | 否 | 禁 | 允许 | 玩法、机器、渲染、事件编排、第三方业务数据与通用 Mixin；禁止声明 `gregtech.bridge.*` |
+| `minecraft/src/bridge/java` | 是 | 允许 | 禁 | 统一归入 `gregtech.bridge.*` 的版本中立门面、适配器、纯签名薄基类与受限根类桥接 Mixin（`gregtech.bridge.mixin` + `gregtech-bridge.mixins.json`）；禁止放置非 `gregtech.bridge.*` 类或导入具体业务/`compat` 包 |
+| `minecraft/versions/<node>/src/main/java` | 否 | 禁 | 禁 | 加载器入口、异构同名同接口实现（如 `FluidKey`）、版本分离 Mixin、`compat/` 协议桥与单节点旧存档迁移；禁止声明 `gregtech.bridge.*` |
+| `api/minecraft/src/{main,test}/java` | 否 | 禁 | 禁 | 外部附属公开平台 SDK 与测试，零加载器导入与全限定引用，由 `:api-platform:<node>` 直接编译 |
 | `minecraft/src/main/resources/` | 否 | 禁 | — | 共享资源直接进入 `processResources`；复合模型以 `forge:composite` 维护，NeoForge 构建期自动改写为 `neoforge:composite` |
-| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含门面契约测试）；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
+| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含 `gregtech.bridge.*` 白盒/契约测试）；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
 
 ## 判断准则
 
@@ -44,7 +44,7 @@
    - 不跨 Java 单继承树造万能基类（避免破坏 `ArrowItem` / `ArmorItem` / `BlockItem` 等原版子类层次）。
    - 构造器差异、父类切换、加载器扩展方法（`canSustainPlant`、`getCloneItemStack`、`getExpDrop`）与生命周期钩子留在薄基类，以保留编译期 `@Override` 校验。
 3. **无状态根类桥接 Mixin（严格受限）**：仅用于“高频横跨多条原版继承树、跨大版本签名持续演进、且加载器事件无法无损替代”的原版根类钩子。
-   - 限定为 3 个能力接口与 4 个单一职责 Mixin：`TooltipItem`（`ItemHooksMixin`、`BlockItemHooksMixin`）、`TooltipBlock`（`BlockHooksMixin`）、`InteractableBlock`（`BlockBehaviourHooksMixin`）。
+   - 限定为 `gregtech.bridge.{item,block}` 中的 3 个能力接口与 `gregtech.bridge.mixin` 中的 4 个单一职责 Mixin（独立注册于 `gregtech-bridge.mixins.json`）：`TooltipItem`（`ItemHooksMixin`、`BlockItemHooksMixin`）、`TooltipBlock`（`BlockHooksMixin`）、`InteractableBlock`（`BlockBehaviourHooksMixin`）。
    - 不以 `ItemTooltipEvent` 替代 `TooltipItem`/`TooltipBlock`：事件追加行位于附魔、属性与 `F3+H` 调试信息之后且绕开 `HideFlags`/`TooltipDisplay` 过滤，不符合 GT6 主体 tooltip 排版。
    - 禁止向低频或单继承树钩子扩张根类 Mixin（`onGetUseDuration`、`onPlayerWillDestroy`、`onIsPathfindable` 等留在薄基类）；原版中间子类若覆写方法且不调 `super`（如 `BlockItem#appendHoverText`、`LiquidBlock#isPathfindable`），根类 Mixin 会引发漏调或顺序错乱。
 
@@ -59,7 +59,7 @@
 
 ## 共享薄基类与根类能力桥接
 
-`minecraft/src/bridge/java` 中的薄基类与根类桥接 Mixin 仅提供稳定钩子与无状态分发，覆盖根类能力接口（`TooltipItem`、`TooltipBlock` 保持方块行先于方块物品行、`InteractableBlock`）以及方块、方块实体与存档、物品与实体、配方与流体、客户端与资源薄基类族（完整类目见白名单）。
+`minecraft/src/bridge/java`（`gregtech.bridge.*`）中的薄基类与根类桥接 Mixin 仅提供稳定钩子与无状态分发，覆盖根类能力接口（`TooltipItem`、`TooltipBlock` 保持方块行先于方块物品行、`InteractableBlock`）以及方块、方块实体与存档、物品与实体、配方与流体、客户端与资源薄基类族（完整类目见白名单）。
 
 ## 方块实体声明式能力托管
 

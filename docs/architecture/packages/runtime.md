@@ -17,7 +17,7 @@
 | `client.gui` | Screen、控件，以及既有 Menu、Slot 和转移逻辑 | 直接批准客户端请求的业务控制器 |
 | `network` | 共享同步包定义、编解码与 `PacketTransport` SPI；节点侧由 `GTPackets` / `MachinePayloads` 负责通道注册与发送 | 绕过服务端权限的命令入口 |
 | `event` | 原生事件订阅、筛选和转发（由 `EventRegistrar` 经 `EventBusBridge` 统一注册） | 与事件无关的大段领域算法 |
-| `mixin` | 必要的原版/外部行为注入与访问器 | 有原生 API 时仍优先采用的替代方案 |
+| `mixin` | 必要的原版/外部行为注入与访问器（共享根类桥接 Mixin 独立位于 `bridge.mixin` 与 `gregtech-bridge.mixins.json`） | 有原生 API 时仍优先采用的替代方案 |
 | `compat.common` | 可选集成共用的展示/接入辅助 | 令所有第三方类在基础启动时加载的集中入口 |
 | `compat.jei`、`compat.emi` | 两类配方查看器的分类、展示、材料图鉴、矿脉图鉴与可用配方 | 决定服务端真实配方是否存在的来源 |
 | `compat.guideme` | 可选 GuideME 引导手册注册（`GuideMeBridge` 零第三方 import 隔离）、`<gt6ce:MultiblockScene>` 3D 交互场景、本地化文本 `<gt6ce:AlloyList>` 及行内图标/名称/悬停提示 `<gt6ce:ItemLabel>` 标签 | 强制依赖 GuideME 或引入 Mixin / 内部反射 |

@@ -54,17 +54,20 @@ def checkCorePurity = tasks.register('checkCorePurity') {
 
 def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     group = 'verification'
-    description = 'Verifies minecraft/src/main (Java and resources) and version-node sources contain no Stonecutter markers and minecraft/src/bridge/java obeys package boundaries.'
+    description = 'Verifies minecraft/src/main (Java and resources), version-node sources, and api/minecraft contain no Stonecutter markers, minecraft/src/bridge/java is restricted to gregtech.bridge.*, and non-bridge sources do not declare gregtech.bridge.*.'
     def versionsRoot = file('minecraft/versions')
     def nodeDirs = (versionsRoot.isDirectory() ? versionsRoot.listFiles() : new File[0])
             .findAll { it.isDirectory() }
             .sort { it.name }
-    def versionJavaTrees = nodeDirs.collectMany { File nodeDir ->
+    def versionJavaEntries = nodeDirs.collectMany { File nodeDir ->
         [
-                fileTree(new File(nodeDir, 'src/main/java')) { include '**/*.java' },
-                fileTree(new File(nodeDir, 'src/test/java')) { include '**/*.java' }
-        ]
+                new File(nodeDir, 'src/main/java'),
+                new File(nodeDir, 'src/test/java')
+        ].collect { File dir ->
+            [dir: dir, tree: fileTree(dir) { include '**/*.java' }]
+        }
     }
+    def versionJavaTrees = versionJavaEntries.collect { it.tree }
     def versionBridgeTrees = nodeDirs.collect { File nodeDir ->
         fileTree(new File(nodeDir, 'src/bridge'))
     }
@@ -124,41 +127,11 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     outputs.file(stampFile)
 
     doLast {
-        def forbiddenBridgePrefixes = [
-                'gregtech/content/blockentity/machine/',
-                'gregtech/content/blockentity/sensor/',
-                'gregtech/content/blockentity/misc/',
-                'gregtech/content/blockentity/inventory/',
-                'gregtech/content/blockentity/energy/',
-                'gregtech/content/blockentity/tool/',
-                'gregtech/content/nuclear/',
-                'gregtech/content/bumble/',
-                'gregtech/content/plant/',
-                'gregtech/content/food/',
-                'gregtech/content/hazard/',
-                'gregtech/content/damage/',
-                'gregtech/content/material/',
-                'gregtech/content/multiblock/',
-                'gregtech/content/machine/',
-                'gregtech/content/cover/',
-                'gregtech/content/transport/',
-                'gregtech/content/storage/',
-                'gregtech/content/energy/',
-                'gregtech/content/fluid/',
-                'gregtech/content/world/',
-                'gregtech/content/worldgen/',
-                'gregtech/content/loot/',
-                'gregtech/content/book/',
-                'gregtech/content/logistics/',
-                'gregtech/content/creative/',
-                'gregtech/event/',
-                'gregtech/compat/',
-                'gregtech/bootstrap/',
-                'gregtech/engine/machine/'
-        ]
+        def packageDecl = ~/^\s*package\s+([A-Za-z0-9_.]+)\s*;/
+        def bridgePackageDecl = ~/^\s*package\s+gregtech\.bridge(?:\.[A-Za-z_][A-Za-z0-9_]*)*\s*;/
         def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
         def forbiddenPlatformRef = ~/\bgregtech\.platform\.(?:forge|neoforge)\b/
-        def forbiddenApiLoaderImport = ~/^\s*import\s+(?:static\s+)?(?:net\.minecraftforge|net\.neoforged)\./
+        def forbiddenApiLoaderRef = ~/\b(?:net\.minecraftforge|net\.neoforged)\./
         def violations = []
         int sharedMainJavaCount = 0
         int sharedMainResourcesCount = 0
@@ -182,11 +155,17 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                         violations << "${repoRel} [MAIN_DUPLICATE_NODE_PATH] Duplicates minecraft/versions/${nodeDir.name}/src/main/java/${relFromMain}"
                     }
                 }
+                if (relFromMain.startsWith('gregtech/bridge/')) {
+                    violations << "${repoRel} [FORBIDDEN_BRIDGE_PACKAGE_OUTSIDE_BRIDGE] Package 'gregtech.bridge.*' is reserved for minecraft/src/bridge/java"
+                }
                 int lineNo = 0
                 sourceFile.eachLine('UTF-8') { String line ->
                     lineNo++
                     if (line.contains('//?')) {
                         violations << "${repoRel}:${lineNo} [MAIN_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                    if (bridgePackageDecl.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [FORBIDDEN_BRIDGE_PACKAGE_OUTSIDE_BRIDGE] ${line.trim()}"
                     }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
@@ -225,16 +204,24 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
             }
         }
 
-        // B1: Version-node Java sources are not preprocessed by Stonecutter.
-        versionJavaTrees.each { tree ->
-            tree.files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
+        // B1: Version-node Java sources are not preprocessed by Stonecutter
+        // and must not declare or place files under gregtech.bridge.*.
+        versionJavaEntries.each { entry ->
+            entry.tree.files.toSorted { a, b -> a.path <=> b.path }.each { File sourceFile ->
                 versionJavaCount++
+                String relFromRoot = normalizeRel(entry.dir, sourceFile)
                 String rel = normalizeRel(rootProject.projectDir, sourceFile)
+                if (relFromRoot.startsWith('gregtech/bridge/')) {
+                    violations << "${rel} [FORBIDDEN_BRIDGE_PACKAGE_OUTSIDE_BRIDGE] Package 'gregtech.bridge.*' is reserved for minecraft/src/bridge/java"
+                }
                 int lineNo = 0
                 sourceFile.eachLine('UTF-8') { String line ->
                     lineNo++
                     if (line.contains('//?')) {
                         violations << "${rel}:${lineNo} [VERSION_NODE_STONECUTTER_MARKER] ${line.trim()}"
+                    }
+                    if (bridgePackageDecl.matcher(line).find()) {
+                        violations << "${rel}:${lineNo} [FORBIDDEN_BRIDGE_PACKAGE_OUTSIDE_BRIDGE] ${line.trim()}"
                     }
                 }
             }
@@ -276,20 +263,30 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                     violations << "${repoRel} [BRIDGE_FORBIDDEN_TEST] Test classes belong in minecraft/src/test/java"
                 }
 
-                String forbiddenPrefix = forbiddenBridgePrefixes.find { rel.startsWith(it) }
-                if (forbiddenPrefix != null) {
-                    violations << "${repoRel} [BRIDGE_FORBIDDEN_PACKAGE] Concrete content package '${forbiddenPrefix}' belongs in minecraft/src/main/java"
+                if (!rel.startsWith('gregtech/bridge/')) {
+                    violations << "${repoRel} [BRIDGE_NON_BRIDGE_PACKAGE] Bridge Java sources must reside under gregtech/bridge/"
                 }
 
+                String declaredPackage = null
                 int lineNo = 0
                 bridgeFile.eachLine('UTF-8') { String line ->
                     lineNo++
+                    if (declaredPackage == null) {
+                        def pkgMatcher = packageDecl.matcher(line)
+                        if (pkgMatcher.find()) {
+                            declaredPackage = pkgMatcher.group(1)
+                        }
+                    }
                     if (forbiddenBridgeImport.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [BRIDGE_FORBIDDEN_IMPORT] ${line.trim()}"
                     }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
                     }
+                }
+                if (declaredPackage == null
+                        || !(declaredPackage == 'gregtech.bridge' || declaredPackage.startsWith('gregtech.bridge.'))) {
+                    violations << "${repoRel} [BRIDGE_NON_BRIDGE_PACKAGE] Bridge Java sources must declare 'package gregtech.bridge...;' (found: ${declaredPackage ?: '<default>'})"
                 }
             }
         }
@@ -306,8 +303,8 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                     if (line.contains('//?')) {
                         violations << "${repoRel}:${lineNo} [API_MINECRAFT_STONECUTTER_MARKER] ${line.trim()}"
                     }
-                    if (forbiddenApiLoaderImport.matcher(line).find()) {
-                        violations << "${repoRel}:${lineNo} [API_MINECRAFT_FORBIDDEN_LOADER_IMPORT] ${line.trim()}"
+                    if (forbiddenApiLoaderRef.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [API_MINECRAFT_FORBIDDEN_LOADER_REF] ${line.trim()}"
                     }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"

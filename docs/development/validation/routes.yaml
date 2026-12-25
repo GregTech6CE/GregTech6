@@ -66,14 +66,24 @@ routes:
   # minecraft 共享输入
   - paths:
       - "minecraft/src/main/java/gregtech/content/**"
-      - "minecraft/src/bridge/java/gregtech/content/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/block/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/blockentity/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/entity/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/item/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/recipe/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/registry/**"
     packages: [content]
     checks: [compile, junit, format]
   - paths:
       - "minecraft/src/main/java/gregtech/engine/**"
       - "minecraft/src/main/java/gregtech/util/**"
-      - "minecraft/src/bridge/java/gregtech/engine/**"
-      - "minecraft/src/bridge/java/gregtech/util/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/capability/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/effect/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/energy/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/fluid/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/inventory/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/stack/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/tool/**"
     packages: [engine]
     checks: [compile, junit, format]
   - paths:
@@ -90,12 +100,9 @@ routes:
       - "minecraft/src/main/java/gregtech/network/**"
       - "minecraft/src/main/java/gregtech/GregTechConfig.java"
       - "minecraft/src/main/java/gregtech/ConfigFileFormatting.java"
-      - "minecraft/src/bridge/java/gregtech/bootstrap/**"
-      - "minecraft/src/bridge/java/gregtech/client/**"
-      - "minecraft/src/bridge/java/gregtech/compat/**"
-      - "minecraft/src/bridge/java/gregtech/event/**"
-      - "minecraft/src/bridge/java/gregtech/mixin/**"
-      - "minecraft/src/bridge/java/gregtech/network/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/client/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/mixin/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/resource/**"
     packages: [runtime]
     checks: [compile, junit, format]
   - paths: ["minecraft/src/main/resources/**"]
@@ -135,8 +142,7 @@ routes:
       - "core/src/main/resources/data/gt6ce/recipes/**"
       - "minecraft/src/main/java/gregtech/content/recipe/**"
       - "minecraft/src/main/java/gregtech/engine/recipe/**"
-      - "minecraft/src/bridge/java/gregtech/content/recipe/**"
-      - "minecraft/src/bridge/java/gregtech/engine/recipe/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/recipe/**"
       - "minecraft/versions/*/src/main/java/gregtech/content/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipes/**"
@@ -149,10 +155,9 @@ routes:
       - "minecraft/src/main/java/gregtech/compat/**"
       - "minecraft/src/main/java/gregtech/mixin/**"
       - "minecraft/src/main/java/gregtech/network/**"
-      - "minecraft/src/bridge/java/gregtech/client/**"
-      - "minecraft/src/bridge/java/gregtech/compat/**"
-      - "minecraft/src/bridge/java/gregtech/mixin/**"
-      - "minecraft/src/bridge/java/gregtech/network/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/client/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/mixin/**"
+      - "minecraft/src/bridge/java/gregtech/bridge/resource/**"
       - "minecraft/versions/*/src/main/java/gregtech/client/**"
       - "minecraft/versions/*/src/main/java/gregtech/compat/**"
       - "minecraft/versions/*/src/main/java/gregtech/mixin/**"
