@@ -9,7 +9,29 @@ import java.util.*;
 public final class CrucibleReactions {
     public record Part(GTMaterial material, long ratio) {}
 
-    public record Reaction(GTMaterial output, long yield, List<Part> parts) {}
+    public record Reaction(GTMaterial output, long yield, List<Part> parts) {
+        /**
+         * Minimum crucible temperature in Kelvin required for this reaction: at least the output
+         * melting point, and for multi-input reactions at least the second-highest input melting
+         * point so at most one ingredient remains solid (GT6 {@code GT6_Main.java:478}).
+         */
+        public int requiredTemperature() {
+            int required = output.resolve().getMeltingPoint();
+            if (parts.size() < 2) return required;
+            int highest = Integer.MIN_VALUE;
+            int secondHighest = Integer.MIN_VALUE;
+            for (Part part : parts) {
+                int melting = part.material().resolve().getMeltingPoint();
+                if (melting >= highest) {
+                    secondHighest = highest;
+                    highest = melting;
+                } else if (melting > secondHighest) {
+                    secondHighest = melting;
+                }
+            }
+            return Math.max(required, secondHighest);
+        }
+    }
 
     private static final List<Reaction> RECIPES = new ArrayList<>();
 
@@ -285,16 +307,14 @@ public final class CrucibleReactions {
         Reaction best = null;
         long bestCount = 0, bestOutput = 0;
         for (Reaction r : allRecipes()) {
-            if (temperature < r.output().getMeltingPoint()) continue;
+            if (temperature < r.requiredTemperature()) continue;
             long count = Long.MAX_VALUE;
-            int solid = 0;
             for (Part p : r.parts()) {
-                if (temperature < p.material().getMeltingPoint()) solid++;
                 long available = 0;
                 for (var stack : content) if (stack.material == p.material().resolve()) available += stack.amount;
                 count = Math.min(count, available / p.ratio());
             }
-            if (solid > 1 || count <= 0 || count == Long.MAX_VALUE) continue;
+            if (count <= 0 || count == Long.MAX_VALUE) continue;
             long output = Math.multiplyExact(count, r.yield());
             if (output > bestOutput) {
                 best = r;

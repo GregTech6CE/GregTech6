@@ -57,7 +57,7 @@ public class AlloyRecipeLoader implements InitializationStep {
             MachineRecipeMaps.CrucibleAlloying.register(RecipeBuilder.of(0, 0)
                     .itemInputs(inputs.toArray(RecipeMap.ZL_IS))
                     .itemOutputs(output)
-                    .specialValue(reaction.output().getMeltingPoint()),
+                    .specialValue(reaction.requiredTemperature()),
                     RecipeMap.Registration.DISPLAY);
             shown++;
         }
