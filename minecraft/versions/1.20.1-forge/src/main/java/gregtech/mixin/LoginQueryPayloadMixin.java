@@ -12,6 +12,6 @@ public abstract class LoginQueryPayloadMixin {
             method = "<init>(Lnet/minecraft/network/FriendlyByteBuf;)V",
             constant = @Constant(intValue = 1048576))
     private int fitRegistrySync(int limit) {
-        return 8_388_608;
+        return Math.max(limit, 8_388_608);
     }
 }

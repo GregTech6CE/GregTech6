@@ -20,7 +20,7 @@ public abstract class PacketFrameDecoderMixin {
 
     @ModifyConstant(method = "decode", constant = @Constant(intValue = 3))
     private int widerLength(int maxBytes) {
-        return 5;
+        return Math.max(maxBytes, 5);
     }
 
     @Redirect(

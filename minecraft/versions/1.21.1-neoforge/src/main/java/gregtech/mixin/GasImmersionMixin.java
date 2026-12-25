@@ -2,11 +2,7 @@ package gregtech.mixin;
 
 import gregtech.content.registry.GTFluids;
 import net.minecraft.world.entity.Entity;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidType;
-*///?} else {
-import net.minecraftforge.fluids.FluidType;
-//?}
+import net.neoforged.neoforge.fluids.FluidType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
