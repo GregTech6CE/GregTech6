@@ -121,18 +121,25 @@ routes:
     checks: [compile, junit, assemble, format]
   - paths:
       - "minecraft/versions/*/src/main/java/gregtech/content/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/enchantment/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/fluid/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/recipe/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/registry/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/tool/**"
       - "minecraft/versions/*/src/main/resources/**"
     packages: [content]
-  - paths: ["minecraft/versions/*/src/main/java/gregtech/engine/**"]
+  - paths:
+      - "minecraft/versions/*/src/main/java/gregtech/engine/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/cover/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/transport/**"
     packages: [engine]
   - paths:
-      - "minecraft/versions/*/src/main/java/gregtech/bootstrap/**"
-      - "minecraft/versions/*/src/main/java/gregtech/client/**"
       - "minecraft/versions/*/src/main/java/gregtech/compat/**"
-      - "minecraft/versions/*/src/main/java/gregtech/event/**"
       - "minecraft/versions/*/src/main/java/gregtech/mixin/**"
-      - "minecraft/versions/*/src/main/java/gregtech/network/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/client/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/network/**"
       - "minecraft/versions/*/src/main/java/gregtech/GregTech.java"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/GregTechNeoForge.java"
     packages: [runtime]
 
   # 配方改动追加 GameTest
@@ -144,6 +151,7 @@ routes:
       - "minecraft/src/main/java/gregtech/engine/recipe/**"
       - "minecraft/src/bridge/java/gregtech/bridge/recipe/**"
       - "minecraft/versions/*/src/main/java/gregtech/content/recipe/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipe/**"
       - "minecraft/versions/*/src/main/resources/data/gt6ce/recipes/**"
     packages: [content]
@@ -158,9 +166,9 @@ routes:
       - "minecraft/src/bridge/java/gregtech/bridge/client/**"
       - "minecraft/src/bridge/java/gregtech/bridge/mixin/**"
       - "minecraft/src/bridge/java/gregtech/bridge/resource/**"
-      - "minecraft/versions/*/src/main/java/gregtech/client/**"
       - "minecraft/versions/*/src/main/java/gregtech/compat/**"
       - "minecraft/versions/*/src/main/java/gregtech/mixin/**"
-      - "minecraft/versions/*/src/main/java/gregtech/network/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/client/**"
+      - "minecraft/versions/*/src/main/java/gregtech/platform/*/network/**"
     packages: [runtime]
     checks: [manual-ingame]

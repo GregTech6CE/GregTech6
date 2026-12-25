@@ -1,6 +1,6 @@
 package gregtech.content.recipe;
 
-import gregtech.content.data.OriginalCraftingJson;
+import gregtech.platform.neoforge.recipe.OriginalCraftingJson;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;

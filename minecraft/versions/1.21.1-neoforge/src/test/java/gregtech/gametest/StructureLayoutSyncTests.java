@@ -2,10 +2,10 @@ package gregtech.gametest;
 
 import com.mojang.authlib.GameProfile;
 import gregtech.content.recipe.StructureLayoutLifecycle;
-import gregtech.network.MachinePayloads;
 import gregtech.network.PacketSyncComponentCovers;
 import gregtech.network.PacketSyncFluids;
 import gregtech.network.PacketSyncStructureLayouts;
+import gregtech.platform.neoforge.network.MachinePayloads;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Optional;
