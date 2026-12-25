@@ -94,17 +94,32 @@ class OreNameJadeProviderTest {
     }
 
     @Test
-    void pyriteDisguiseNameDelegatesToGoldOreNameWithHostAndSize() {
+    void pyriteDisguiseNameDelegatesToUnifiedPyriteOreNameWithHostAndSize() {
         GTMaterial pyrite = mock(GTMaterial.class);
         @SuppressWarnings("unchecked")
-        BiFunction<Boolean, OreHostStone, Component> goldName = mock(BiFunction.class);
-        Component expected = Component.literal("玄武岩原生金矿石");
-        when(goldName.apply(false, OreHostStone.BASALT)).thenReturn(expected);
+        BiFunction<Boolean, OreHostStone, Component> disguisedOreName = mock(BiFunction.class);
+        Component expected = Component.literal("玄武岩金矿石");
+        when(disguisedOreName.apply(false, OreHostStone.BASALT)).thenReturn(expected);
 
         assertSame(
                 expected,
-                PyriteOreJadeProvider.disguiseName(pyrite, pyrite, false, OreHostStone.BASALT, true, goldName));
-        verify(goldName).apply(false, OreHostStone.BASALT);
+                PyriteOreJadeProvider.disguiseName(pyrite, pyrite, false, OreHostStone.BASALT, true, disguisedOreName));
+        verify(disguisedOreName).apply(false, OreHostStone.BASALT);
+    }
+
+    @Test
+    void undisguisedOreNameBypassesOredictDisguiseAndStaysWireSafe() {
+        GTMaterial pyrite = mock(GTMaterial.class);
+        when(pyrite.getTranslationKey()).thenReturn("material.gt6ce.pyrite");
+        when(pyrite.getDisplayNameFallback()).thenReturn("Pyrite");
+
+        Component undisguised =
+                gregtech.content.block.OreDisplayNames.undisguisedOreName(pyrite, false, OreHostStone.BASALT);
+        var contents = (net.minecraft.network.chat.contents.TranslatableContents) undisguised.getContents();
+        assertEquals("block.gt6ce.ore_hosted.basalt", contents.getKey());
+        var base = (net.minecraft.network.chat.contents.TranslatableContents)
+                ((Component) contents.getArgs()[1]).getContents();
+        assertEquals("block.gt6ce.ore", base.getKey());
     }
 
     @Test
