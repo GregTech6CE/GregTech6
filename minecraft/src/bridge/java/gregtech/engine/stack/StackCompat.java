@@ -53,6 +53,15 @@ public final class StackCompat {
 //?}
     }
 
+    /** Default per-slot item limit matching the active node's {@code ItemStackHandler} default. */
+    public static int defaultSlotLimit() {
+//? if >=1.21.1 {
+        /*return net.minecraft.world.item.Item.ABSOLUTE_MAX_STACK_SIZE;
+*///?} else {
+        return 64;
+//?}
+    }
+
     /** Same fluid and same data: the pair two tanks may share. */
     public static boolean sameFluid(FluidStack first, FluidStack second) {
 //? if >=1.21.1 {

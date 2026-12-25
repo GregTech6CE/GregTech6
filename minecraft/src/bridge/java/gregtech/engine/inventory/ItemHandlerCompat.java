@@ -27,4 +27,8 @@ public final class ItemHandlerCompat {
     public static ItemStack insertPlayerMainInventory(Player player, ItemStack stack, boolean simulate) {
         return ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), stack, simulate);
     }
+
+    public static void giveItemToPlayer(Player player, ItemStack stack) {
+        ItemHandlerHelper.giveItemToPlayer(player, stack);
+    }
 }
