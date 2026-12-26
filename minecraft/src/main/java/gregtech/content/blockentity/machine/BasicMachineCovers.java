@@ -305,10 +305,7 @@ final class BasicMachineCovers {
         if (level == null || id == null || held == null || held.isEmpty()) return false;
         ItemStack stack = machine.getCover(side);
         if (CoverUtilityBehaviors.FILTER_ITEM.equals(id)) {
-            if (level.isClientSide) return CoverUtilityBehaviors.canSetItemFilter(stack, held, level.registryAccess());
-            if (!CoverUtilityBehaviors.setItemFilter(stack, held, level.registryAccess())) return false;
-            syncCover(level, pos);
-            return true;
+            return CoverUtilityBehaviors.clickItemFilter(stack, held, level, () -> syncCover(level, pos));
         }
         if (CoverUtilityBehaviors.FILTER_FLUID.equals(id)) {
             FluidAmount fluid = gregtech.content.cover.UtilityCoverInteraction.sample(held);

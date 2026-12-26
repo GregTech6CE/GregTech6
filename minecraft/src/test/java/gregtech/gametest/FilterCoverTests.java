@@ -4,6 +4,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
+import gregtech.content.cover.CoverDisplayInfo;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
@@ -25,6 +26,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +37,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -53,11 +56,11 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
 /**
- * Filter cover overwrite, wildcard, tool-guard, reset and drop regressions.
+ * Filter cover overwrite, item type matching, tool-guard, reset and drop regressions.
  *
  * <p>GT6 {@code CoverFilterItem}, {@code CoverFilterFluid}, {@code CoverRetrieverItem} and the filtered
  * logistics buses take a template from a right-click: a second, different template replaces the stored
- * filter, the wildcard toggle belongs to the item filter alone, a tool click never becomes the filter,
+ * filter, tools consumed by the host or cover never become samples,
  * the 1×1 self-loop recipes return a clean cover, and a broken host drops the same detached stack a
  * crowbar returns.</p>
  */
@@ -90,7 +93,7 @@ public final class FilterCoverTests {
     // ── Item filter ─────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
-    public static void itemFilterOverwritesAndTogglesWildcardOnMachinesAndPipes(GameTestHelper helper) {
+    public static void itemFilterOverwritesAndConsumesRepeatClicksOnMachinesAndPipes(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
         var machinePos = place(helper, 1, 2, "mixer_bronze");
@@ -103,63 +106,46 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "item_filter did not attach to the machine and the item pipe");
 
-        var iron = new ItemStack(Items.IRON_INGOT);
+        var water = new ItemStack(Items.WATER_BUCKET);
         var gold = new ItemStack(Items.GOLD_INGOT);
 
         helper.assertTrue(
-                click(player, machinePos, Direction.UP, iron),
+                click(player, machinePos, Direction.UP, water),
                 "the machine rejected the first item filter click");
+        var configured = machine.getCover(Direction.UP).copy();
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "the machine did not store the iron filter in exact mode");
+                storedItem(configured, lookup).is(Items.WATER_BUCKET)
+                        && !StackData.readOrEmpty(configured).contains(WILDCARD_KEY)
+                        && click(player, machinePos, Direction.UP, water)
+                        && sameItem(configured, machine.getCover(Direction.UP))
+                        && machine.getTanksInput()[0].isEmpty()
+                        && player.getMainHandItem().is(Items.WATER_BUCKET),
+                "a repeated sample changed the filter or poured the bucket into the machine");
 
-        click(player, machinePos, Direction.UP, iron);
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && wildcard(machine.getCover(Direction.UP)),
-                "a repeated identical machine click did not turn the wildcard on");
+                click(player, machinePos, Direction.UP, gold)
+                        && storedItem(machine.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT),
+                "a different item did not overwrite the machine filter");
 
-        click(player, machinePos, Direction.UP, iron);
-        helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a third identical machine click did not turn the wildcard back off");
-
-        click(player, machinePos, Direction.UP, iron);
-        helper.assertTrue(
-                wildcard(machine.getCover(Direction.UP)),
-                "a fourth identical machine click did not turn the wildcard back on");
-
-        click(player, machinePos, Direction.UP, gold);
-        helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a different item did not overwrite the machine filter and reset the wildcard");
-
+        var iron = new ItemStack(Items.IRON_INGOT);
         helper.assertTrue(
                 click(player, pipePos, Direction.UP, iron),
                 "the item pipe rejected the first item filter click");
+        var pipeCover = pipe.getCover(Direction.UP).copy();
         helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "the item pipe did not store the iron filter in exact mode");
-
-        click(player, pipePos, Direction.UP, iron);
+                storedItem(pipeCover, lookup).is(Items.IRON_INGOT)
+                        && click(player, pipePos, Direction.UP, iron)
+                        && sameItem(pipeCover, pipe.getCover(Direction.UP)),
+                "a repeated sample passed through or changed the pipe filter");
         helper.assertTrue(
-                wildcard(pipe.getCover(Direction.UP)),
-                "a repeated identical pipe click did not turn the wildcard on");
-
-        click(player, pipePos, Direction.UP, gold);
-        helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a different item did not overwrite the pipe filter and reset the wildcard");
+                click(player, pipePos, Direction.UP, gold)
+                        && storedItem(pipe.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT),
+                "a different item did not overwrite the pipe filter");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
-    public static void itemFilterOverwritesDamageVariantsAndRejectsDisplayAndTools(GameTestHelper helper) {
+    public static void itemFilterIgnoresWearAndDataAndRejectsDisplaysAndConsumedTools(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
         var machinePos = place(helper, 1, 2, "mixer_bronze");
@@ -172,31 +158,30 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "item_filter did not attach to the machine and the item pipe");
 
-        var pristine = new ItemStack(Items.IRON_PICKAXE);
-        pristine.setDamageValue(3);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(3);
+        StackData.putInt(sample, "test", 1);
         var worn = new ItemStack(Items.IRON_PICKAXE);
         worn.setDamageValue(7);
+        StackData.putInt(worn, "test", 2);
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        var other = new ItemStack(Items.STONE_PICKAXE);
 
-        click(player, machinePos, Direction.UP, pristine);
+        click(player, machinePos, Direction.UP, sample);
+        click(player, pipePos, Direction.UP, sample);
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).getDamageValue() == 3,
-                "the machine did not store the damaged pickaxe");
-        click(player, machinePos, Direction.UP, worn);
-        var machineFilter = storedItem(machine.getCover(Direction.UP), lookup);
+                machine.coverFilterPermits(Direction.UP, worn)
+                        && pipe.coverPermitsItemTraffic(Direction.UP, worn)
+                        && !machine.coverFilterPermits(Direction.UP, other)
+                        && !pipe.coverPermitsItemTraffic(Direction.UP, other),
+                "machine and pipe filters must compare item types, not wear or data");
         helper.assertTrue(
-                machineFilter.is(Items.IRON_PICKAXE)
-                        && machineFilter.getDamageValue() == 7
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a different damage value did not overwrite the machine filter in exact mode");
-
-        click(player, pipePos, Direction.UP, pristine);
-        click(player, pipePos, Direction.UP, worn);
-        var pipeFilter = storedItem(pipe.getCover(Direction.UP), lookup);
-        helper.assertTrue(
-                pipeFilter.is(Items.IRON_PICKAXE)
-                        && pipeFilter.getDamageValue() == 7
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a different damage value did not overwrite the pipe filter in exact mode");
+                !CoverUtilityBehaviors.canSetItemFilter(machine.getCover(Direction.UP), worn, lookup)
+                        && click(player, machinePos, Direction.UP, worn)
+                        && click(player, pipePos, Direction.UP, worn)
+                        && sameItem(storedItem(machine.getCover(Direction.UP), lookup), plain)
+                        && sameItem(storedItem(pipe.getCover(Direction.UP), lookup), plain),
+                "a different wear or data value must not change the stored item type");
 
         var waterDisplay = display(lookup, Fluids.WATER);
         // The machine still takes the carrier as fluid, but an item filter must never store it.
@@ -252,6 +237,58 @@ public final class FilterCoverTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void legacyItemFiltersIgnoreWearAndRetainBlacklist(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+        var player = mockPlayer(helper);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(9);
+        var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
+        var faces = List.of(Direction.UP, Direction.DOWN);
+        for (var face : faces) {
+            var legacy = new ItemStack(item("item_filter"));
+            StackData.update(legacy, tag -> {
+                tag.put(CoverUtilityBehaviors.FILTER_ITEM_KEY, NbtCompat.saveItem(sample, lookup));
+                tag.putBoolean(WILDCARD_KEY, face == Direction.UP);
+                tag.putBoolean(INVERTED_KEY, true);
+            });
+            saved.put(coverKey(face), NbtCompat.saveItem(legacy, lookup));
+        }
+        NbtCompat.loadBlockEntity(pipe, saved, lookup);
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        var other = new ItemStack(Items.STONE_PICKAXE);
+        for (var face : faces) {
+            var cover = pipe.getCover(face);
+            helper.assertTrue(
+                    !pipe.coverPermitsItemTraffic(face, plain) && pipe.coverPermitsItemTraffic(face, other),
+                    "legacy blacklist used wear or ignored its sample on " + face);
+            var lines = CoverDisplayInfo.describe(cover, level);
+            helper.assertTrue(
+                    lines.stream().anyMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_target")
+                                    && line.arguments()[0] instanceof ItemStack target
+                                    && sameItem(target, plain))
+                            && lines.stream().anyMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_item_type"))
+                            && lines.stream().noneMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_wildcard")),
+                    "the tooltip described an obsolete matching mode on " + face);
+            helper.assertTrue(
+                    click(player, pos, face, other)
+                            && !StackData.readOrEmpty(cover).contains(WILDCARD_KEY)
+                            && !pipe.coverPermitsItemTraffic(face, other)
+                            && pipe.coverPermitsItemTraffic(face, plain),
+                    "a new sample kept the old flag or lost blacklist mode on " + face);
+            helper.assertTrue(
+                    click(player, pos, face, GTToolHelper.displayTool(GTToolType.SOFT_HAMMER))
+                            && inverted(cover)
+                            && storedItem(cover, lookup).isEmpty()
+                            && pipe.coverPermitsItemTraffic(face, other),
+                    "a soft hammer should clear the sample but retain blacklist mode on " + face);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void itemRetrieverCoverOverwritesWithoutWildcard(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
@@ -263,17 +300,12 @@ public final class FilterCoverTests {
                 "item_retriever_cover did not attach to the item pipe");
 
         var iron = new ItemStack(Items.IRON_INGOT);
-        click(player, pipePos, Direction.UP, iron);
         helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "the retriever did not store the iron filter in exact mode");
-
-        click(player, pipePos, Direction.UP, iron);
-        helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a repeated identical retriever click toggled a wildcard it does not have");
+                click(player, pipePos, Direction.UP, iron)
+                        && click(player, pipePos, Direction.UP, iron)
+                        && storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
+                        && !StackData.readOrEmpty(pipe.getCover(Direction.UP)).contains(WILDCARD_KEY),
+                "the retriever should handle repeated samples without a wildcard");
 
         click(player, pipePos, Direction.UP, new ItemStack(Items.DIAMOND));
         helper.assertTrue(
@@ -308,6 +340,36 @@ public final class FilterCoverTests {
                     allowedTool + " was blocked from becoming the retriever filter");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void retrieverMatchesItemTypeAndPreservesTheExtractedStack(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(8);
+        StackData.putInt(sample, "test", 1);
+        helper.assertTrue(
+                pipe.attachCover(Direction.UP, new ItemStack(item("item_retriever_cover")))
+                        && click(mockPlayer(helper), pos, Direction.UP, sample)
+                        && sameItem(storedItem(pipe.getCover(Direction.UP), level.registryAccess()),
+                                new ItemStack(Items.IRON_PICKAXE)),
+                "the retriever did not store just the item type");
+
+        level.setBlockAndUpdate(pos.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (Container) level.getBlockEntity(pos.above());
+        var worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(27);
+        StackData.putInt(worn, "test", 2);
+        chest.setItem(0, new ItemStack(Items.STONE_PICKAXE));
+        chest.setItem(1, worn.copy());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(chest.getItem(0).is(Items.STONE_PICKAXE) && chest.getItem(1).isEmpty(),
+                    "the retriever should pull only the selected item type");
+            helper.assertTrue(sameItem(pipe.getStackInSlot(0), worn),
+                    "the retrieved item lost its original wear or data");
+        });
     }
 
     // ── Fluid filter ────────────────────────────────────────────────────────────
@@ -1064,10 +1126,6 @@ public final class FilterCoverTests {
 
     private static boolean isFluid(FluidAmount stack, net.minecraft.world.level.material.Fluid fluid) {
         return stack.fluid() == fluid && stack.amount() == 1000;
-    }
-
-    private static boolean wildcard(ItemStack cover) {
-        return StackData.getBoolean(cover, WILDCARD_KEY, false);
     }
 
     private static boolean inverted(ItemStack cover) {
