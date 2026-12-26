@@ -69,5 +69,6 @@
 ## 维护与校验
 
 - **日常更新**：向 `master` 合入面向用户的变更后，同步更新对应系列顶部的 `未发布`（`Unreleased`）小节；发布新 tag 时将其转为正式版本标题、补齐日期与 Release 链接，并推进对比基线。
+- **术语一致**：中文版中涉及的机器、方块、物品、覆盖板、工具与材料名称，须以仓库内 `core/src/main/resources/assets/gt6ce/lang/zh_cn.json`（必要时对照 `en_us.json` 反查注册键）为准，不凭英文原名自行另译。
 - **外链边界**：仓库根 `README.md` / `README.zh-CN.md` 仅链接更新日志正文，不向外暴露规范文档。
 - **文档检查**：增删文档或调整链接后，在仓库根目录运行 `python tools/validation/route.py check` 确认相对链接与文档路由全部通过。

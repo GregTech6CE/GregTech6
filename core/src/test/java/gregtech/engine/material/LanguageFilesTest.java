@@ -155,6 +155,20 @@ class LanguageFilesTest {
     }
 
     @Test
+    void shippedNonEnglishLocalesHaveNonBlankValuesForNonBlankEnUs() {
+        List<String> blanks = new ArrayList<>();
+        for (String file : COMPLETE_MASK_LOCALES) {
+            Map<String, String> entries = allLocales.get(file);
+            assertNotNull(entries, "Missing shipped locale: " + file);
+            blanks.addAll(validateNonBlankTranslations(file, entries, enUs));
+        }
+        assertTrue(
+                blanks.isEmpty(),
+                "Blank translations for non-blank en_us keys (" + blanks.size() + "):\n"
+                        + String.join("\n", blanks.subList(0, Math.min(20, blanks.size()))));
+    }
+
+    @Test
     void shippedNonEnglishLocalesMaskAllEnUsOverridesAndHostedTemplates() {
         List<String> leaks = new ArrayList<>();
         for (String file : COMPLETE_MASK_LOCALES) {
@@ -205,6 +219,23 @@ class LanguageFilesTest {
                 "oredict.stickWoodTreated", "防腐木材の棒");
         assertTrue(validateNonEnglishLocaleHygiene("ja_jp.json", maskedLocale, enUs, registeredMaterialIds)
                 .isEmpty());
+
+        // Blank translation for a non-blank en_us value is caught; blank-for-blank is allowed.
+        List<String> blankViolations = validateNonBlankTranslations(
+                "incomplete.json",
+                Map.of("item.gt6ce.a", "", "item.gt6ce.b", "   ", "item.gt6ce.c", "", "item.gt6ce.d", "正常"),
+                Map.of(
+                        "item.gt6ce.a",
+                        "NonEmpty",
+                        "item.gt6ce.b",
+                        "AlsoNonEmpty",
+                        "item.gt6ce.c",
+                        "",
+                        "item.gt6ce.d",
+                        "Ok"));
+        assertEquals(2, blankViolations.size());
+        assertTrue(blankViolations.stream().anyMatch(e -> e.contains("item.gt6ce.a")));
+        assertTrue(blankViolations.stream().anyMatch(e -> e.contains("item.gt6ce.b")));
 
         // Missing en_us override mask is caught by validateEnUsOverlayMasking.
         List<String> maskLeaks = validateEnUsOverlayMasking(
@@ -266,6 +297,18 @@ class LanguageFilesTest {
             }
         });
         return mismatches;
+    }
+
+    static List<String> validateNonBlankTranslations(
+            String file, Map<String, String> entries, Map<String, String> baseline) {
+        List<String> blanks = new ArrayList<>();
+        entries.forEach((key, value) -> {
+            String english = baseline.get(key);
+            if (english != null && !english.isBlank() && value.isBlank()) {
+                blanks.add(file + " has blank value for non-blank en_us key: " + key + " (= \"" + english + "\")");
+            }
+        });
+        return blanks;
     }
 
     static List<String> validateEnUsOverlayMasking(
