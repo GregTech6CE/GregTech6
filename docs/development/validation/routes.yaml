@@ -130,7 +130,6 @@ routes:
     packages: [content]
   - paths:
       - "minecraft/versions/*/src/main/java/gregtech/engine/**"
-      - "minecraft/versions/*/src/main/java/gregtech/platform/*/cover/**"
       - "minecraft/versions/*/src/main/java/gregtech/platform/*/transport/**"
     packages: [engine]
   - paths:
