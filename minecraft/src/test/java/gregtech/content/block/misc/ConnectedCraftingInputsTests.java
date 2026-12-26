@@ -12,7 +12,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,20 +73,18 @@ public final class ConnectedCraftingInputsTests {
         drum.getFluidTank().setFluid(FluidAmount.of(Fluids.LAVA, 1000));
 
         var lookup = level.registryAccess();
-        var saved = new CompoundTag();
-        table.saveData(saved, lookup);
+        var saved = NbtCompat.saveWithoutMetadata(table, lookup);
         var credits = new ListTag();
         credits.add(NbtCompat.saveFluid(FluidAmount.of(Fluids.WATER, 1), lookup));
         saved.put("gt.crafting.refunds", credits);
-        table.loadData(saved, lookup);
+        NbtCompat.loadBlockEntity(table, saved, lookup);
 
         var inputs = table.connectedInputs();
         helper.assertTrue(inputs.refill(new ItemStack(Items.LAVA_BUCKET), new ItemStack(Items.BUCKET)),
                 "a saved water credit must allow a bucket to refill from the adjacent lava drum");
         helper.assertTrue(inputs.commit(() -> true, item -> helper.fail("unexpected item"), fluid -> helper.fail("unexpected refund"))
                 && drum.getFluidTank().isEmpty(), "the confirmed refill must debit exactly one bucket from the drum");
-        var after = new CompoundTag();
-        table.saveData(after, lookup);
+        var after = NbtCompat.saveWithoutMetadata(table, lookup);
         var retained = after.getList("gt.crafting.refunds", 10);
         var water = NbtCompat.readFluid(retained.getCompound(0), lookup);
         helper.assertTrue(retained.size() == 1 && water.fluid() == Fluids.WATER && water.amount() == 1,

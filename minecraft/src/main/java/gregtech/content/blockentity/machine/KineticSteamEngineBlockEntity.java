@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.platform.Mc;
-import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTFluids;
@@ -11,6 +11,7 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.machine.MachineControls;
 import gregtech.engine.machine.SteamEngineData;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -18,55 +19,39 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Steam -> KU engine. Implements GT6 steam engine physics: energy storage (mEN),
  *  variable output based on fill level, preheating, and soft shutdown (no explosion). */
-public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider,
-                gregtech.engine.machine.AdjacentEnergyControl.Provider {
+public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
 
-    SteamEngineData spec;
-    FluidTankGT steamTank;
-    FluidTankGT distilledWaterTank;
-
-    @Nullable
-    private GTFluidHandler steamInputHandler;
-
-    @Nullable
-    private GTFluidHandler waterOutputHandler;
-
+    private final SteamEngineData spec;
+    private final ProcessTanks tanks;
+    private final FluidTankGT steamTank, distilledWaterTank;
+    private final GTFluidHandler steamInputHandler, waterOutputHandler;
+    private long kuEnergy;
     boolean enabled = true;
     boolean shutdown;
     private boolean emitted, working;
-    private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this,
+    private final MachineControl control = parts.add(
+            CONTROL,
+            c -> MachineControls.switchable(
+                    c,
                     this::isEnabled,
                     value -> {
                         this.enabled = value;
                         setChanged();
                     },
                     () -> working,
-                    () -> emitted);
+                    () -> emitted));
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    public MachineControl machineControl(Direction side) {
+        connect();
         return control;
-    }
-
-    @Override
-    public gregtech.engine.machine.AdjacentEnergyControl adjacentEnergyControl() {
-        return value -> {
-            if (!isRemoved() && (level == null || !level.isClientSide) && enabled != value) {
-                enabled = value;
-                setChanged();
-            }
-            return enabled;
-        };
     }
 
     private int engineState, piston;
@@ -79,40 +64,32 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
         return enabled && !shutdown && !working && ticksWithoutSteam >= 200;
     }
 
-    long clientOutputRate;
-
-    /** Pre-resolved distilled water Fluid, cached at setSpec() time. */
     private net.minecraft.world.level.material.Fluid cachedDistilledWaterFluid;
 
     public int pressureState() {
         return engineState;
     }
 
-    public KineticSteamEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-    }
-
-    public void setSpec(SteamEngineData spec) {
+    public KineticSteamEngineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, SteamEngineData spec) {
+        super(type, pos, state, spec.outputRate(), FACES);
         this.spec = spec;
-        this.clientOutputRate = spec.outputRate();
-        this.steamTank = new FluidTankGT(spec.steamCapacity()).setOnChanged(this::setChanged);
-        this.distilledWaterTank = new FluidTankGT(spec.steamCapacity()).setOnChanged(this::setChanged);
-        this.steamInputHandler = null;
-        this.waterOutputHandler = null;
-        this.faceConfig = defaultFaceConfig();
-        invalidateBlockCapabilities();
+        tanks = parts.add(ProcessTanks.KEY, c -> new ProcessTanks(c, spec.steamCapacity(), spec.steamCapacity()));
+        steamTank = tanks.input;
+        distilledWaterTank = tanks.output;
+        steamInputHandler = steamInput();
+        waterOutputHandler = tanks.outputPort();
+        exposeFluids(this::fluidPort);
     }
 
     public SteamEngineData spec() {
         return spec;
     }
 
-    @Nullable
     public FluidTankGT steamTank() {
         return steamTank;
     }
 
-    @Nullable
     public FluidTankGT distilledWaterTank() {
         return distilledWaterTank;
     }
@@ -139,14 +116,18 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
         setChanged();
     }
 
-    @Override
-    protected long outputRate() {
-        return spec != null ? spec.outputRate() : clientOutputRate;
+    public long getKuEnergy() {
+        return kuEnergy;
     }
 
     @Override
-    protected long inputRate() {
-        return 0;
+    public long getEnergyStored(EnergyType type, @Nullable Direction side) {
+        return type == GregTechTags.Energy.KU ? kuEnergy : 0;
+    }
+
+    @Override
+    public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
+        return type == GregTechTags.Energy.STEAM ? 1 : 0;
     }
 
     @Override
@@ -158,48 +139,21 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
         return outputRate() * 2000;
     }
 
-    @Override
-    public FaceConfig defaultFaceConfig() {
-        return FaceConfig.builder()
-                .fluidIn(FaceConfig.BACK)
-                .fluidOut(FaceConfig.LEFT, FaceConfig.RIGHT, FaceConfig.TOP, FaceConfig.BOTTOM)
-                .energyOut(FaceConfig.FRONT)
-                .build();
-    }
+    private static final FaceConfig FACES = FaceConfig.builder()
+            .fluidIn(FaceConfig.BACK)
+            .fluidOut(FaceConfig.LEFT, FaceConfig.RIGHT, FaceConfig.TOP, FaceConfig.BOTTOM)
+            .energyOut(FaceConfig.FRONT)
+            .build();
 
     // ---- KU output gating --------------------------------------------------
 
     /** Original activity condition uses the sampled pressure state and available stroke energy. */
-    @Override
-    protected boolean isReadyToOutput() {
+    private boolean isReadyToOutput() {
         if (shutdown || !enabled) return false;
         long cap = energyCapacity();
         if (cap <= 0) return false;
         long output = computeOutput();
         return kuEnergy > output && output * 2 > outputRate();
-    }
-
-    /** Limit per-tick output to {@code computeOutput()} — GT6 variable-output
-     *  range (0.5×–2× rated), never the full buffer.  Prevents external
-     *  pullers from instantly draining the thermal mass. */
-    @Override
-    protected long maxKuOutputPerTick() {
-        return computeOutput();
-    }
-
-    @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
-        return type == GregTechTags.Energy.KU ? outputRate() : 0;
-    }
-    // The original steam engine actively pushes one piston stroke and spends it even if rejected.
-    @Override
-    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doExtract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
-        return 0;
     }
 
     @Override
@@ -235,7 +189,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
     }
 
     long computeOutput() {
-        return spec == null ? outputRate() * (engineState + 1) / 16 : spec.outputAtPressure(engineState);
+        return spec.outputAtPressure(engineState);
     }
 
     private static boolean isSteam(FluidAmount fluid) {
@@ -282,39 +236,18 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
 
     // ---- Capabilities -------------------------------------------------------
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        FaceConfig fc = resolvedFaceConfig();
-        if (steamTank != null && (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side)))) {
-            if (steamInputHandler == null) {
-                steamInputHandler = steamInput();
-            }
-            return steamInputHandler;
-        }
-        if (distilledWaterTank != null && (side == null || FaceConfig.has(fc.fluidOutputs(), relativeDir(side)))) {
-            if (waterOutputHandler == null) {
-                waterOutputHandler = new gregtech.engine.fluid.FluidPort(distilledWaterTank, false, true);
-            }
-            return waterOutputHandler;
-        }
-        return null;
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
+        FaceConfig fc = getFaceConfig();
+        if (side == null || FaceConfig.has(fc.fluidInputs(), relativeDir(side))) return steamInputHandler;
+        return FaceConfig.has(fc.fluidOutputs(), relativeDir(side)) ? waterOutputHandler : null;
     }
-    // ---- NBT ----------------------------------------------------------------
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        if (steamTank != null) {
-            CompoundTag t = new CompoundTag();
-            NbtCompat.writeTank(steamTank, t, lookup);
-            tag.put("steamTank", t);
-        }
-        if (distilledWaterTank != null) {
-            CompoundTag t = new CompoundTag();
-            NbtCompat.writeTank(distilledWaterTank, t, lookup);
-            tag.put("waterTank", t);
-        }
-        tag.putLong("outputRate", clientOutputRate);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        tanks.write(tag, "steamTank", "waterTank", lookup);
+        tag.putLong("kuEnergy", kuEnergy);
+        tag.putLong("outputRate", outputRate());
         tag.putBoolean("enabled", enabled);
         tag.putBoolean("shutdown", shutdown);
         tag.putInt("gt.engine_state", engineState);
@@ -322,103 +255,90 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        if (tag.contains("steamTank") && steamTank != null) {
-            NbtCompat.readTank(steamTank, tag.getCompound("steamTank"), lookup);
-        }
-        if (tag.contains("waterTank") && distilledWaterTank != null) {
-            NbtCompat.readTank(distilledWaterTank, tag.getCompound("waterTank"), lookup);
-        }
-        clientOutputRate = tag.getLong("outputRate");
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        tanks.read(tag, "steamTank", "waterTank", lookup);
+        kuEnergy = Math.max(0, Math.min(energyCapacity(), tag.getLong("kuEnergy")));
         enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
         shutdown = tag.getBoolean("shutdown");
         engineState = Math.max(0, Math.min(31, tag.getInt("gt.engine_state")));
         piston = tag.getInt("gt.piston") & 3;
-        kuEnergy = Math.max(0, Math.min(energyCapacity(), kuEnergy));
-        if (spec != null) steamTank.setCapacity(spec.steamCapacity());
     }
 
     // ---- Tick ---------------------------------------------------------------
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, KineticSteamEngineBlockEntity be) {
-        if (level.isClientSide || be.spec == null || be.steamTank == null) return;
-        long cap = be.energyCapacity();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        long cap = energyCapacity();
         // Also recognize direct tank edits, which bypass the external input port.
-        if (be.steamTank.getAmount() > be.previousSteamAmount) be.ticksWithoutSteam = 0;
-        else if (be.ticksWithoutSteam < 200) be.ticksWithoutSteam++;
-        if (be.enabled && !be.shutdown && isSteam(be.steamTank.getFluid())) {
-            long ops = be.steamTank.getAmount() / be.spec.steamPerOp();
+        if (steamTank.getAmount() > previousSteamAmount) ticksWithoutSteam = 0;
+        else if (ticksWithoutSteam < 200) ticksWithoutSteam++;
+        if (enabled && !shutdown && isSteam(steamTank.getFluid())) {
+            long ops = steamTank.getAmount() / spec.steamPerOp();
             if (ops > 0) {
-                be.steamTank.remove(ops * be.spec.steamPerOp());
-                be.kuEnergy += ops * be.spec.efficiency() / 100;
-                be.addDistilledWater((int) ops);
+                steamTank.remove(ops * spec.steamPerOp());
+                kuEnergy += ops * spec.efficiency() / 100;
+                addDistilledWater((int) ops);
             }
         }
-        if (be.engineTicks++ % 20 == 0) be.engineState = (int) Math.min(31, be.kuEnergy * 32 / cap);
-        be.working = be.isReadyToOutput();
-        be.emitted = false;
-        if (be.working) {
-            long output = be.computeOutput();
-            if (be.engineTicks % (32 - be.engineState) == 0) be.piston = (be.piston + 1) & 3;
-            be.emitted =
-                    EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.KU, be.piston > 1 ? -output : output, 1, be)
-                            > 0;
-            if (be.emitted) be.conversionMeter.output(level.getGameTime(), output, 1);
-            be.kuEnergy -= output;
+        if (engineTicks++ % 20 == 0) engineState = (int) Math.min(31, kuEnergy * 32 / cap);
+        working = isReadyToOutput();
+        emitted = false;
+        if (working) {
+            long output = computeOutput();
+            if (engineTicks % (32 - engineState) == 0) piston = (piston + 1) & 3;
+            emitted = EnergyTransfer.emitEnergyToNetwork(GregTechTags.Energy.KU, piston > 1 ? -output : output, 1, this)
+                    > 0;
+            if (emitted) conversionMeter.output(level.getGameTime(), output, 1);
+            kuEnergy -= output;
+            if (!canMutate()) return;
         }
-        if (be.kuEnergy >= cap) {
-            be.kuEnergy = cap - 1;
-            if (be.engineState > 30) {
-                be.shutdown = true;
-                be.enabled = false;
-                be.steamTank.setEmpty();
+        if (kuEnergy >= cap) {
+            kuEnergy = cap - 1;
+            if (engineState > 30) {
+                shutdown = true;
+                enabled = false;
+                steamTank.setEmpty();
                 level.playSound(
                         null,
-                        pos,
+                        worldPosition,
                         net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,
                         net.minecraft.sounds.SoundSource.BLOCKS,
                         1,
                         1);
-            } else be.engineState = 31;
+            } else engineState = 31;
         }
-        if (!be.enabled || be.shutdown) {
-            be.kuEnergy = Math.max(0, be.kuEnergy - Math.max(1, cap / 64));
-            if (be.kuEnergy == 0) be.shutdown = false;
+        if (!enabled || shutdown) {
+            kuEnergy = Math.max(0, kuEnergy - Math.max(1, cap / 64));
+            if (kuEnergy == 0) shutdown = false;
         }
-        be.previousSteamAmount = be.steamTank.getAmount();
-        autoOutputDistilledWater(level, be);
+        previousSteamAmount = steamTank.getAmount();
+        autoOutputDistilledWater();
         // GT6 emits recoverable exhaust to adjacent tanks, then discards unrecovered condensate.
-        be.distilledWaterTank.setEmpty();
-        // syncToClient also marks the final state dirty; do not notify neighbours twice.
-        be.syncToClient();
+        distilledWaterTank.setEmpty();
+        // syncMachineToClient also marks the final state dirty; do not notify neighbours twice.
+        syncMachineToClient();
     }
 
-    private static void autoOutputDistilledWater(Level level, KineticSteamEngineBlockEntity be) {
-        if (level.isClientSide || be.distilledWaterTank == null || be.distilledWaterTank.isEmpty()) return;
-        int fluidOuts = be.resolvedFaceConfig().fluidOutputs();
+    private void autoOutputDistilledWater() {
+        if (distilledWaterTank.isEmpty()) return;
+        int fluidOuts = getFaceConfig().fluidOutputs();
         if (fluidOuts == 0) return;
         for (int relDir = 0; relDir < 6; relDir++) {
+            if (!canMutate()) return;
             if (!FaceConfig.has(fluidOuts, relDir)) continue;
-            Direction side = be.relativeToAbsolute(relDir);
-            if (!level.hasChunkAt(be.worldPosition.relative(side))) continue;
-            BlockEntity adjBe = level.getBlockEntity(be.worldPosition.relative(side));
+            Direction side = relativeToAbsolute(relDir);
+            if (!level.hasChunkAt(worldPosition.relative(side))) continue;
+            BlockEntity adjBe = level.getBlockEntity(worldPosition.relative(side));
             if (adjBe == null) continue;
             GTFluidHandler target =
                     gregtech.bridge.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite());
-            if (target == null) continue;
-            FluidAmount drained = be.distilledWaterTank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
-            if (drained.isEmpty()) continue;
-            int filled = target.fill(drained, GTFluidHandler.FluidAction.SIMULATE);
-            if (filled <= 0) continue;
-            FluidAmount toSend = drained.withAmount(Math.min(drained.amountInt(), filled));
-            int accepted = target.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
-            be.distilledWaterTank.remove(Math.max(0, Math.min(accepted, toSend.amountInt())));
+            if (target != null) tanks.pushUpTo(target, 1000);
         }
     }
 
     void addDistilledWater(int amount) {
-        if (amount <= 0 || distilledWaterTank == null) return;
+        if (amount <= 0) return;
         resolveDistilledWaterFluid();
         if (cachedDistilledWaterFluid == null) return;
         FluidAmount existing = distilledWaterTank.getFluidLong();

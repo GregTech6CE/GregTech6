@@ -6,32 +6,37 @@ import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
 import gregtech.content.block.stone.*;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
 import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.*;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Current bedrock drilling cycle: 32768 RU and 100 mB lubricant per produced item. */
-public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner, BlockContents, gregtech.engine.multiblock.tracking.TrackedMultiblock {
+public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy, CoverDrops.Machine, MultiblockPortOwner, BlockContents, TrackedMultiblock {
     public static final long ENERGY_CAPACITY = gregtech.engine.multiblock.AdvancedControllerRules.DRILL_CAPACITY,
             WORK_ENERGY = gregtech.engine.multiblock.AdvancedControllerRules.DRILL_WORK;
     private long energy;
     private int stoneType = java.util.concurrent.ThreadLocalRandom.current().nextInt(StoneType.values().length + 2);
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private final StructureLink structure = installStructure(this);
     private final GTItemStackHandler output = new GTItemStackHandler(1) {
 
         @Override
@@ -58,7 +63,9 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     private final GTFluidHandler lubricantInput = new gregtech.engine.fluid.FluidPort(lubricant, true, false);
 
     public BedrockDrillControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.BEDROCK_DRILL.get(), pos, state);
+        super(GTBlockEntities.BEDROCK_DRILL.get(), pos, state, StateFormat.FLAT);
+        exposeFluids(side -> lubricant);
+        exposeItems(side -> output);
     }
 
     public static MultiblockLayout.Role role(int x, int y, int z) {
@@ -86,74 +93,32 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var cell : match.fixedCells())
-            if (!cell.cell().plainBlock())
-                candidates.put(cell.pos(), cell.cell().role());
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        candidates,
-                        pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (pos, partRole) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, partRole),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, ClaimPolicy.ATOMIC);
     }
-    /** Placed shell parts stay bound while the shaft is incomplete so a wand click keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
-
-    private boolean structureFormed;
 
     @Override
-    public void structureFormedChanged(boolean formed) {
-        structureFormed = formed;
-    }
-
-    private boolean structureOk() {
-        return structureFormed;
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, BedrockDrillControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
-        if (level == null
-                || level.isClientSide
-                || isRemoved()
-                || !level.hasChunkAt(worldPosition)
-                || level.getBlockEntity(worldPosition) != this) return;
-        // Keep discovering/rebinding new shells even before they receive their first energy packet.
-        boolean formed = structureOk();
+    protected void tickServer(ServerLevel level) {
         // GT6 exports already-mined stock before checking the shell for another drilling cycle.
         gregtech.engine.multiblock.StructureOutputs.items(
                 this, gregtech.content.multiblock.OriginalMultiblockOutputRules.DRILL_ITEMS, output, 0);
-        if (!formed
+        if (!canMutate()
+                || !isStructureOk()
                 || energy < WORK_ENERGY
                 || !output.getStackInSlot(0).isEmpty()
                 || lubricant.getFluidAmount() < gregtech.engine.multiblock.AdvancedControllerRules.DRILL_LUBRICANT)
@@ -230,35 +195,6 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return output;
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return lubricant;
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
-    @Override
     public void dropContents() {
         BlockContents.drop(this, output);
     }
@@ -331,16 +267,6 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
     public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (type != GregTechTags.Energy.RU || size == Long.MIN_VALUE) return 0;
         long magnitude = Math.abs(size);
@@ -373,8 +299,8 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.drill_energy", energy);
         tag.putInt("gt.stone_type", stoneType);
         tag.put("gt.output", gregtech.bridge.stack.HandlerNbt.save(output, lookup));
@@ -382,11 +308,13 @@ public class BedrockDrillControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         energy = Math.max(0, tag.getLong("gt.drill_energy"));
         stoneType = Math.floorMod(tag.getInt("gt.stone_type"), StoneType.values().length + 2);
-        gregtech.bridge.stack.HandlerNbt.load(output, tag.getCompound("gt.output"), lookup);
+        if (tag.contains("gt.output", CompoundTag.TAG_COMPOUND))
+            gregtech.bridge.stack.HandlerNbt.load(tag, "gt.output", output, lookup);
+        else output.setSize(1);
         gregtech.bridge.stack.NbtCompat.readTank(lubricant, tag.getCompound("gt.lubricant"), lookup);
     }
 

@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,6 +16,6 @@ public class AutoIgniterBlock extends AutoToolBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AutoIgniterBlockEntity(pos, state);
+        return GTBlockEntities.AUTO_IGNITER.get().create(pos, state);
     }
 }

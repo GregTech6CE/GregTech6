@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 implosion: 25 dense tungstensteel walls, one air cell, timed explosive recipes. */
 public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockEntity
         implements MultiblockPortOwner, gregtech.engine.multiblock.tracking.TrackedMultiblock {
-    private final StructureLink structure = new StructureLink(this);
+    private final StructureLink structure = installStructure(this);
     private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     public static final MultiblockLayout LAYOUT =
@@ -82,24 +82,6 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     @Override
     public boolean isStructureOk() {
         return structure.formed();
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        structure.attach();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        structure.unload();
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        structure.remove();
-        super.setRemoved();
     }
 
     @Override

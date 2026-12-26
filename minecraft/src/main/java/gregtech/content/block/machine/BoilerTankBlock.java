@@ -4,6 +4,7 @@ import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.tool.MachineRotationType;
@@ -136,16 +137,14 @@ public class BoilerTankBlock extends GTBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BoilerTankBlockEntity(pos, state);
+        return GTBlockEntities.STEAM_BOILER.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.STEAM_BOILER.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<BoilerTankBlockEntity>) BoilerTankBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.STEAM_BOILER.get());
     }
 
     @Override

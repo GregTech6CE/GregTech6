@@ -261,6 +261,7 @@ final class MachineEnvironmentalConfigAndChecksTest {
     @Test
     void machineEnergyAppliesOneGateUnderTheEndpointLock() {
         var endpoint = mock(WithMachineEnergy.class, CALLS_REAL_METHODS);
+        when(endpoint.permitsTransfer(true)).thenReturn(true);
         var eu = GregTechTags.Energy.EU;
         var side = Direction.NORTH;
         when(endpoint.isEnergyType(eu, side, false)).thenReturn(true);

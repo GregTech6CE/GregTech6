@@ -1,5 +1,7 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MultiblockPortBlock;
 import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
 import gregtech.content.blockentity.machine.SmelteryFireHelper;
@@ -44,6 +46,39 @@ public final class LargeCrucibleCavityTests {
     private static final int WALL_ID = 18002;
 
     private LargeCrucibleCavityTests() {}
+
+    @GameTest(template = "test_empty", timeoutTicks = 60)
+    public static void openShellCoolsButDoesNotProcessOrAcceptItems(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = GTMultiblocks.findPart(CONTROLLER_ID).get();
+        level.setBlockAndUpdate(origin, block.defaultBlockState());
+        var machine = (LargeCrucibleControllerBlockEntity) level.getBlockEntity(origin);
+        var lookup = level.registryAccess();
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putLong("gt.temperature", 900);
+        old.putLong("gt.energy.buffer", 123);
+        NbtCompat.loadBlockEntity(machine, old, lookup);
+        var input = BlockCapabilities.itemHandler(machine, Direction.UP);
+        helper.assertTrue(input != null && !machine.isStructureOk()
+                        && input.insertItem(0, new ItemStack(Items.IRON_INGOT), false).getCount() == 1,
+                "An incomplete vessel must not receive a charge");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.getTemperature() < 900, "Suspended smelting must still cool"))
+                .thenExecute(() -> {
+                    var saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+                    helper.assertTrue(machine.getCacheStack().isEmpty() && machine.getEnergyBuffer() == 123
+                                    && saved.getLong("gt.energy.buffer") == 123 && saved.getLong("gt.temperature") == 899
+                                    && saved.contains("gt.cache") && !saved.contains("gt.machine"),
+                            "Cooling must not consume stored heat or replace the old save layout");
+                    var replica = (LargeCrucibleControllerBlockEntity) machine.getType().create(origin, machine.getBlockState());
+                    NbtCompat.loadBlockEntity(replica, saved, lookup);
+                    replica.tick();
+                    helper.assertTrue(replica.getTemperature() == 899 && replica.getEnergyBuffer() == 123,
+                            "A detached controller must round-trip without stepping");
+                })
+                .thenSucceed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 240)
     public static void formedHollowRejectsFireAndPlacement(GameTestHelper helper) {

@@ -24,7 +24,9 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `MachineRecipeExecutionTests.cachedRecipePortsFollowTheWorldFaceNotTheMachine` 在离心机上缓存物品、流体和控制视图，转向、触发卸载与恢复回调、原位换机后重用旧句柄，检查访问权和实际扣量。回调不代替真实跨区块卸载。同组用例检查焦炉续火和停机读档灭灯、聚变欠费与部分交付；直接驱动成型位不替代真实结构验收。
 
-`RecipeProcessorJobStateTests` 还覆盖旧焦炉双槽、低温塔旧罐、药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。`FluidToolAccessTests` 检查燃料机缺失罐的重读。`MachineRuntimeTests` 检查 SDK 组件区改名。`RecipeDisplayTests` 对照真实菜单槽、检查副本和长量流体差量；`MultiblockDeclarationTests` 对照注册、放置、读档和无世界预览的结构与端口。
+`RecipeProcessorJobStateTests` 还覆盖旧焦炉双槽、低温塔旧罐、药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。`FluidToolAccessTests` 检查燃料机缺失罐的重读。`MachineRuntimeTests` 检查 SDK 组件区改名、储罐缓存端口、蒸汽机在线重读面配置和工作台覆盖板边界。`RecipeDisplayTests` 对照真实菜单槽、检查副本和长量流体差量；`MultiblockDeclarationTests` 对照注册、放置、读档和无世界预览的结构与端口。
+
+`AnvilAutomationTests` 对照不同活塞引擎和锅炉，`EnergyNodeCapabilityLifecycleTests` 检查转换器的 GT 与 FE 入口及失效。`MultiblockDeclarationTests` 比较后轴受阻时的结算，`LargeCrucibleCavityTests` 检查未成型大坩埚散热与拒绝进料。`MoldDropTests` 和 `MoldMultiCavityTests` 通过实际能力检查模具的浇铸、取件及 Jade 空罐隐藏。
 
 `CrucibleFluidTests` 对照水瓶的物品能力、手持倒罐和罐装机选方。坩埚只保存材料量，指定抽取时不能从请求复制附加数据；用普通水、流动水和按量抽取核对实际扣量。`ToolRotationTests` 通过附属配方接口注册双工件配方，比较通用扣料、手锤和动力锤在镜像摆放时保留的工件。
 

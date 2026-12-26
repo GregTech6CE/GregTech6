@@ -39,6 +39,17 @@ public final class MachineControls {
         return switchable(owner, null, enabled, setEnabled, running, active, mode, setMode);
     }
 
+    public static MachineControl switchable(
+            PartContext context,
+            BooleanSupplier enabled,
+            Consumer<Boolean> setEnabled,
+            BooleanSupplier running,
+            BooleanSupplier active,
+            IntSupplier mode,
+            IntConsumer setMode) {
+        return switchable(context.owner(), context, enabled, setEnabled, running, active, mode, setMode);
+    }
+
     private static MachineControl switchable(
             BlockEntity owner,
             @Nullable PartContext context,

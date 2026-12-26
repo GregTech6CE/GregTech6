@@ -4,6 +4,7 @@ import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LogisticsCoreControllerBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.MachineRotationType;
@@ -93,16 +94,14 @@ public final class LogisticsCoreControllerBlock extends GTDirectionalBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LogisticsCoreControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LogisticsCoreControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.LOGISTICS_CORE.get()) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> LogisticsCoreControllerBlockEntity.serverTick(
-                tickLevel, tickPos, tickState, (LogisticsCoreControllerBlockEntity) blockEntity);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LOGISTICS_CORE.get());
     }
 
     @Override

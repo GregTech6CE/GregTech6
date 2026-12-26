@@ -40,7 +40,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
 
     @Override
     void inversionChanged() {
-        host.bufferedInput = 0;
+        host.device.bufferedInput = 0;
     }
 
     @Override
@@ -151,7 +151,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
             if (!isCurrent()) return;
             var spec = host.spec();
             long offeredPackets = inverted() ? 1 : spec.inputRate() / spec.outputRate();
-            long packetSize = inverted() ? host.bufferedInput : host.bufferedInput / offeredPackets;
+            long packetSize = inverted() ? host.device.bufferedInput : host.device.bufferedInput / offeredPackets;
             long maxPacketSize = host.getEnergySizeOutputMax(spec.outType(), null);
             if (electricControl.mode() > 0) {
                 packetSize = Math.min(packetSize, electricControl.limit(maxPacketSize));
@@ -162,21 +162,22 @@ abstract class TransformerNode extends BufferedEnergyNode {
             boolean emitted = false;
             if (canEmit) {
                 if (packetSize > maxPacketSize) {
-                    host.handleInputOverload(packetSize);
+                    host.device.handleInputOverload(packetSize);
                 } else {
                     long receivedPackets =
                             EnergyTransfer.emitEnergyToNetwork(host.spec().outType(), packetSize, offeredPackets, host);
                     long acceptedPackets = Math.min(offeredPackets, receivedPackets);
                     host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, acceptedPackets);
                     if (receivedPackets > 0) {
-                        host.bufferedInput -= acceptedPackets * packetSize;
+                        host.device.bufferedInput -= acceptedPackets * packetSize;
                         emitted = true;
                     }
                 }
             }
 
+            if (!isCurrent()) return;
             electricControl.tick(canEmit, emitted);
-            host.coolDownOverload(canEmit);
+            host.device.coolDownOverload(canEmit);
             var activity = ElectricTransformerBlock.ACTIVITY;
             if (host.getBlockState().hasProperty(activity)
                     && host.getBlockState().getValue(activity) != electricControl.visual()) {
@@ -191,7 +192,7 @@ abstract class TransformerNode extends BufferedEnergyNode {
 
         @Override
         void checkEnvironment(boolean hadOutput) {
-            if (!host.converterStopped && electricControl.running()) MachineEnvironmentalChecks.tick(host);
+            if (!host.device.stopped && electricControl.running()) MachineEnvironmentalChecks.tick(host);
         }
     }
 
@@ -244,8 +245,9 @@ abstract class TransformerNode extends BufferedEnergyNode {
         @Override
         void emitOutput() {
             var spec = host.spec();
-            long packetSize =
-                    inverted() ? host.bufferedInput : host.bufferedInput * spec.outputRate() / spec.inputRate();
+            long packetSize = inverted()
+                    ? host.device.bufferedInput
+                    : host.device.bufferedInput * spec.outputRate() / spec.inputRate();
             long minPacketSize = host.getEnergySizeOutputMin(spec.outType(), outputFace());
             long maxPacketSize = host.getEnergySizeOutputMax(host.spec().outType(), outputFace());
             if (packetSize >= minPacketSize && packetSize <= maxPacketSize) {
@@ -258,9 +260,9 @@ abstract class TransformerNode extends BufferedEnergyNode {
                 host.conversionMeter().output(host.getLevel().getGameTime(), packetSize, acceptedPackets);
             }
             // The rotation transformer wastes up to one input maximum even with no receiver.
-            if (host.bufferedInput > 0) {
-                host.bufferedInput =
-                        Math.max(0, host.bufferedInput - maxInput(host.spec().inType(), null));
+            if (host.device.bufferedInput > 0) {
+                host.device.bufferedInput = Math.max(
+                        0, host.device.bufferedInput - maxInput(host.spec().inType(), null));
                 host.setChanged();
             }
         }

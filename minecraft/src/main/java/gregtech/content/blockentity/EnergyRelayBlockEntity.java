@@ -21,12 +21,12 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     protected EnergyRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        exposeEnergy(this::energyPort);
     }
 
     protected abstract boolean supportsEnergy();
 
-    @Override
-    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    private @Nullable GTEnergyStorage energyPort(@Nullable Direction side) {
         if (isRemoved() || !supportsEnergy() || side == null) return null;
         return flux.computeIfAbsent(side, EnergyRelay::new);
     }
@@ -130,7 +130,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     @Override
     public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        if (!GregTechTags.Energy.isKnown(type)) return 0;
+        if (!permitsTransfer(execute) || !GregTechTags.Energy.isKnown(type)) return 0;
         return forwardEnergy(
                 side,
                 0L,
@@ -139,7 +139,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
 
     @Override
     public long doEnergyExtraction(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        if (!GregTechTags.Energy.isKnown(type)) return 0;
+        if (!permitsTransfer(execute) || !GregTechTags.Energy.isKnown(type)) return 0;
         return forwardEnergy(
                 side,
                 0L,

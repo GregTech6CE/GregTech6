@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ScrewdriverUseTarget;
 import gregtech.engine.tool.ToolInteractions;
@@ -28,7 +29,7 @@ public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarg
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AutoHammerBlockEntity(pos, state);
+        return GTBlockEntities.AUTO_HAMMER.get().create(pos, state);
     }
 
     @Override

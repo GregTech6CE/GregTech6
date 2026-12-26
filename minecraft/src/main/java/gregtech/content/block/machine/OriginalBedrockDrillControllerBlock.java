@@ -5,6 +5,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -63,17 +64,14 @@ public final class OriginalBedrockDrillControllerBlock extends GTBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BedrockDrillControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new BedrockDrillControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.BEDROCK_DRILL.get()) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> BedrockDrillControllerBlockEntity.serverTick(
-                tickLevel, tickPos, tickState, (BedrockDrillControllerBlockEntity) blockEntity);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BEDROCK_DRILL.get());
     }
 
     @Override

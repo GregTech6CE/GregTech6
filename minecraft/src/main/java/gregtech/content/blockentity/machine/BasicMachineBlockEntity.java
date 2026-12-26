@@ -142,7 +142,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     protected BasicMachineBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec, Workflow workflow) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT_LOCAL);
         this.spec = spec;
         recipeMap = spec.recipeMap();
         faceConfig = spec.faceConfig();

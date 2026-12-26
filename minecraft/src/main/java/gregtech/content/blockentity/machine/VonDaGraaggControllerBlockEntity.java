@@ -2,7 +2,11 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.api.platform.machine.DetachReason;
+import gregtech.api.platform.machine.LinkedPart;
+import gregtech.api.platform.machine.PartKey;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.VonDaGraaggRules;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
@@ -10,9 +14,11 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
-import gregtech.engine.multiblock.PartBindings;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -20,24 +26,51 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 17996: 41 galvanized base walls, 5 copper coils and the dense-steel top. */
-public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner,
+public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                MultiblockPortOwner,
                 gregtech.api.sensor.ProgressSensorSource,
                 gregtech.api.sensor.CompressionSensorSource,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
+                TrackedMultiblock {
     public static final long CAPACITY = VonDaGraaggRules.CAPACITY;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private static final PartKey<SpawnField> FIELD = new PartKey<>("gt6ce:spawn_field", SpawnField.class);
+    private final StructureLink structure = installStructure(this);
+    private final SpawnField field = parts.add(FIELD, context -> new SpawnField());
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private long energy;
     private int range;
 
     public VonDaGraaggControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.VON_DA_GRAAGG.get(), pos, state);
+        super(GTBlockEntities.VON_DA_GRAAGG.get(), pos, state, StateFormat.FLAT);
+    }
+
+    /** The saved display range must never register a field before a server tick validates the shell. */
+    private final class SpawnField implements LinkedPart {
+        private ServerLevel server;
+        private boolean active;
+
+        @Override
+        public void attach() {
+            if (level instanceof ServerLevel world) server = world;
+        }
+
+        void update(boolean enabled) {
+            if (server == null || enabled == active) return;
+            if (enabled) VonDaGraaggSpawnInhibitor.register(server, worldPosition);
+            else VonDaGraaggSpawnInhibitor.unregister(server, worldPosition);
+            active = enabled;
+        }
+
+        @Override
+        public void detach(DetachReason reason) {
+            update(false);
+            server = null;
+        }
     }
 
     public long storedEnergy() {
@@ -86,91 +119,35 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) parts.put(fixed.pos(), cell.role());
-        }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, ClaimPolicy.ATOMIC);
     }
-    /** Placed tower walls stay bound while the machine is incomplete so a wand click keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
-    }
-
-    private boolean structureFormed;
-
-    @Override
-    public void structureFormedChanged(boolean formed) {
-        structureFormed = formed;
-    }
-
-    private boolean structureOk() {
-        return structureFormed;
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port) port.release(worldPosition);
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, VonDaGraaggControllerBlockEntity machine) {
-        if (!(level instanceof ServerLevel server)) return;
-        boolean formed = machine.structureOk();
-        int nextRange = VonDaGraaggRules.range(machine.energy, formed);
-        long nextEnergy = VonDaGraaggRules.afterDrain(machine.energy);
-        boolean changed = nextRange != machine.range || nextEnergy != machine.energy;
-        machine.range = nextRange;
-        machine.energy = nextEnergy;
-        if (machine.range > 0) VonDaGraaggSpawnInhibitor.register(server, pos);
-        else VonDaGraaggSpawnInhibitor.unregister(server, pos);
-        if (changed) machine.syncToClient();
+        return structure.formed();
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        if (level instanceof ServerLevel server) VonDaGraaggSpawnInhibitor.unregister(server, worldPosition);
-        super.setRemoved();
+    protected void tickServer(ServerLevel level) {
+        boolean formed = isStructureOk();
+        int nextRange = VonDaGraaggRules.range(energy, formed);
+        long nextEnergy = VonDaGraaggRules.afterDrain(energy);
+        boolean changed = nextRange != range || nextEnergy != energy;
+        range = nextRange;
+        energy = nextEnergy;
+        field.update(range > 0);
+        if (changed) syncMachineToClient();
     }
 
     /** Current port: EU enters the controller bottom or the base walls. */
@@ -202,16 +179,6 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity
     @Override
     public long getEnergySizeInputMax(EnergyType type, @Nullable Direction side) {
         return 4096;
-    }
-
-    @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
-        return 0;
     }
 
     @Override
@@ -289,15 +256,15 @@ public final class VonDaGraaggControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.energy", energy);
         tag.putInt("gt.range", range);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         energy = Math.max(0, tag.getLong("gt.energy"));
         range = Math.max(0, Math.min(255, tag.getInt("gt.range")));
     }

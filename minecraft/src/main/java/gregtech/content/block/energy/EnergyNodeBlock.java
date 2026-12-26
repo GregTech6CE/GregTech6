@@ -7,6 +7,7 @@ import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.energy.EnergyNodeSpecProvider;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTEnergyNodes;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
@@ -137,16 +138,14 @@ public class EnergyNodeBlock extends GTDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new EnergyNodeBlockEntity(pos, state);
+        return GTEnergyNodes.ENERGY_NODE.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTEnergyNodes.ENERGY_NODE.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<EnergyNodeBlockEntity>) EnergyNodeBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTEnergyNodes.ENERGY_NODE.get());
     }
 
     @Override

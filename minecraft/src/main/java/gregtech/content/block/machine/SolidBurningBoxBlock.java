@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.SolidBurningBoxBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.util.GTEntityHelper;
@@ -62,19 +63,14 @@ public class SolidBurningBoxBlock extends GTFacingMachineBlock implements Entity
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new SolidBurningBoxBlockEntity(pos, state);
+        return GTBlockEntities.SOLID_BURNING_BOX.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.SOLID_BURNING_BOX.get()) {
-            return null;
-        }
-        BlockEntityTicker<SolidBurningBoxBlockEntity> ticker = SolidBurningBoxBlockEntity::serverTick;
-        return (BlockEntityTicker<T>) ticker;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.SOLID_BURNING_BOX.get());
     }
 
     @Override

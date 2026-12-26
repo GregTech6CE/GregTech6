@@ -53,12 +53,12 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
 
     public void setStrikeMode(StrikeMode mode) {
         strikeMode = mode == null ? StrikeMode.CONTACT_FACE : mode;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void setReadinessMode(ReadinessMode mode) {
         readinessMode = mode == null ? ReadinessMode.NON_EMPTY : mode;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void cycleStrikeMode(boolean reverse) {
@@ -233,7 +233,7 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    public void tick() {
+    protected void operateTool() {
         if (level == null || level.isClientSide || stopped || !pullingBack || energy <= 0) return;
         var target = worldPosition.relative(facing());
         if (!level.hasChunkAt(target)) return;
@@ -305,8 +305,8 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putBoolean("gt.pulling_back", pullingBack);
         tag.putBoolean("gt.last_strike_success", lastStrikeSucceeded);
         tag.putLong("gt.last_strike_tick", lastStrikeTick);
@@ -315,8 +315,8 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         energy = AutomaticToolRules.hammerSaved(energy);
         pullingBack = tag.getBoolean("gt.pulling_back");
         lastStrikeSucceeded = tag.getBoolean("gt.last_strike_success");

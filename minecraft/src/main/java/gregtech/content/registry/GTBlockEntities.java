@@ -83,6 +83,7 @@ import gregtech.content.blockentity.tool.ManualToolBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.blockentity.tool.PortableContainerBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -106,7 +107,9 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<AddonEnergyPartBlockEntity>> ADDON_ENERGY_PART =
             BLOCK_ENTITIES.register(
                     "addon_energy_part",
-                    () -> BlockEntityType.Builder.of(AddonEnergyPartBlockEntity::new, GTMultiblocks.energyPartBlocks())
+                    () -> BlockEntityType.Builder.of(
+                                    MachineDefinition.fixed(AddonEnergyPartBlockEntity::new),
+                                    GTMultiblocks.energyPartBlocks())
                             .build(null));
 
     public static final Supplier<BlockEntityType<AdvancedButtonBlockEntity>> ADVANCED_BUTTON = BLOCK_ENTITIES.register(
@@ -118,7 +121,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "advanced_crafting_table",
                     () -> BlockEntityType.Builder.of(
-                                    AdvancedCraftingTableBlockEntity::new,
+                                    MachineDefinition.fixed(AdvancedCraftingTableBlockEntity::new),
                                     GTCraftingTables.ADVANCED.stream()
                                             .map(RegisteredBlock::get)
                                             .toArray(Block[]::new))
@@ -127,7 +130,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<AutoHammerBlockEntity>> AUTO_HAMMER = BLOCK_ENTITIES.register(
             "auto_hammer",
             () -> BlockEntityType.Builder.of(
-                            AutoHammerBlockEntity::new,
+                            MachineDefinition.fixed(AutoHammerBlockEntity::new),
                             GTRelaysFilters.HAMMERS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -136,7 +139,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<AutoIgniterBlockEntity>> AUTO_IGNITER = BLOCK_ENTITIES.register(
             "auto_igniter",
             () -> BlockEntityType.Builder.of(
-                            AutoIgniterBlockEntity::new,
+                            MachineDefinition.fixed(AutoIgniterBlockEntity::new),
                             GTRelaysFilters.IGNITERS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -172,7 +175,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<BumbliaryBlockEntity>> BUMBLIARY = BLOCK_ENTITIES.register(
             "bumbliary",
             () -> BlockEntityType.Builder.of(
-                            BumbliaryBlockEntity::new,
+                            MachineDefinition.fixed(BumbliaryBlockEntity::new),
                             GTBumbleBlocks.BUMBLIARY.get(),
                             GTBumbleBlocks.ADVANCED_BUMBLIARY.get())
                     .build(null));
@@ -180,7 +183,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<BurningBoxBlockEntity>> BURNING_BOX = BLOCK_ENTITIES.register(
             "burning_box",
             () -> BlockEntityType.Builder.of(
-                            BurningBoxBlockEntity::new,
+                            MachineDefinition.fixed(BurningBoxBlockEntity::new),
                             GTBurningBoxes.fuelBoxes().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -200,7 +203,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "charging_crafting_table",
                     () -> BlockEntityType.Builder.of(
-                                    ChargingCraftingTableBlockEntity::new,
+                                    MachineDefinition.fixed(ChargingCraftingTableBlockEntity::new),
                                     GTCraftingTables.CHARGING.stream()
                                             .map(RegisteredBlock::get)
                                             .toArray(Block[]::new))
@@ -213,7 +216,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "crucible_crossing",
                     () -> BlockEntityType.Builder.of(
-                                    CrucibleCrossingBlockEntity::new,
+                                    MachineDefinition.fixed(CrucibleCrossingBlockEntity::new),
                                     GTSmeltery.crossings().stream()
                                             .map(RegisteredBlock::get)
                                             .toArray(Block[]::new))
@@ -222,7 +225,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<CrucibleFaucetBlockEntity>> CRUCIBLE_FAUCET = BLOCK_ENTITIES.register(
             "crucible_faucet",
             () -> BlockEntityType.Builder.of(
-                            CrucibleFaucetBlockEntity::new,
+                            MachineDefinition.fixed(CrucibleFaucetBlockEntity::new),
                             GTSmeltery.faucets().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -248,14 +251,15 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<DungeonPortalBlockEntity>> DUNGEON_PORTAL = BLOCK_ENTITIES.register(
             "dungeon_portal",
             () -> BlockEntityType.Builder.of(
-                            DungeonPortalBlockEntity::new,
+                            MachineDefinition.fixed(DungeonPortalBlockEntity::new),
                             GTDungeonBlocks.PORTAL_NETHER.get(),
                             GTDungeonBlocks.PORTAL_END.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<DustFunnelBlockEntity>> DUST_FUNNEL = BLOCK_ENTITIES.register(
             "dust_funnel",
-            () -> BlockEntityType.Builder.of(DustFunnelBlockEntity::new, GTManualStations.DUST_FUNNEL.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(DustFunnelBlockEntity::new), GTManualStations.DUST_FUNNEL.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<DynamiteBlockEntity>> DYNAMITE = BLOCK_ENTITIES.register(
@@ -282,7 +286,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<ExtenderBlockEntity>> EXTENDER = BLOCK_ENTITIES.register(
             "extender",
             () -> BlockEntityType.Builder.of(
-                            ExtenderBlockEntity::new,
+                            MachineDefinition.fixed(ExtenderBlockEntity::new),
                             GTRelaysFilters.EXTENDERS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -291,7 +295,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<FilterBlockEntity>> FILTER = BLOCK_ENTITIES.register(
             "filter",
             () -> BlockEntityType.Builder.of(
-                            FilterBlockEntity::new,
+                            MachineDefinition.fixed(FilterBlockEntity::new),
                             GTRelaysFilters.FILTERS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -313,7 +317,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<HeatExchangerBlockEntity>> HEAT_EXCHANGER = BLOCK_ENTITIES.register(
             "heat_exchanger",
             () -> BlockEntityType.Builder.of(
-                            HeatExchangerBlockEntity::new,
+                            MachineDefinition.fixed(HeatExchangerBlockEntity::new),
                             GTHeatExchangers.all().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -322,7 +326,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<HopperBlockEntity>> HOPPER = BLOCK_ENTITIES.register(
             "hopper",
             () -> BlockEntityType.Builder.of(
-                            HopperBlockEntity::new,
+                            MachineDefinition.fixed(HopperBlockEntity::new),
                             GTHoppers.hoppers().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -354,7 +358,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<LaserConverterBlockEntity>> LASER_CONVERTER = BLOCK_ENTITIES.register(
             "laser_converter",
             () -> BlockEntityType.Builder.of(
-                            LaserConverterBlockEntity::new,
+                            MachineDefinition.fixed(LaserConverterBlockEntity::new),
                             GTLasers.all().stream()
                                     .map(Supplier::get)
                                     .filter(b -> b instanceof LaserConverterBlock)
@@ -363,7 +367,8 @@ public final class GTBlockEntities {
 
     public static final Supplier<BlockEntityType<LaserFiberBlockEntity>> LASER_FIBER = BLOCK_ENTITIES.register(
             "laser_fiber",
-            () -> BlockEntityType.Builder.of(LaserFiberBlockEntity::new, GTLasers.LASER_FIBER_WIRE.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(LaserFiberBlockEntity::new), GTLasers.LASER_FIBER_WIRE.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<LightningRodControllerBlockEntity>> LIGHTNING_ROD =
@@ -394,20 +399,22 @@ public final class GTBlockEntities {
 
     public static final Supplier<BlockEntityType<LogisticsTankBlockEntity>> LOGISTICS_TANK = BLOCK_ENTITIES.register(
             "logistics_tank",
-            () -> BlockEntityType.Builder.of(LogisticsTankBlockEntity::new, GTTanks.LOGISTICS_TANK.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(LogisticsTankBlockEntity::new), GTTanks.LOGISTICS_TANK.get())
                     .build(null));
 
     /** GT6 24901: six-way cuttable logistics connector. */
     public static final Supplier<BlockEntityType<LogisticsWireBlockEntity>> LOGISTICS_WIRE = BLOCK_ENTITIES.register(
             "logistics_wire",
-            () -> BlockEntityType.Builder.of(LogisticsWireBlockEntity::new, GTLogisticsWire.WIRE.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(LogisticsWireBlockEntity::new), GTLogisticsWire.WIRE.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<LongDistEndpointBlockEntity>> LONG_DIST_ENDPOINT =
             BLOCK_ENTITIES.register(
                     "long_dist_endpoint",
                     () -> BlockEntityType.Builder.of(
-                                    LongDistEndpointBlockEntity::new,
+                                    MachineDefinition.fixed(LongDistEndpointBlockEntity::new),
                                     GTLongDistance.block("long_dist_endpoint_item"),
                                     GTLongDistance.block("long_dist_endpoint_fluid"))
                             .build(null));
@@ -416,13 +423,14 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "long_dist_transformer",
                     () -> BlockEntityType.Builder.of(
-                                    LongDistanceTransformerBlockEntity::new, GTLongDistance.transformers())
+                                    MachineDefinition.fixed(LongDistanceTransformerBlockEntity::new),
+                                    GTLongDistance.transformers())
                             .build(null));
 
     public static final Supplier<BlockEntityType<ManualToolBlockEntity>> MANUAL_TOOL = BLOCK_ENTITIES.register(
             "manual_tool",
             () -> BlockEntityType.Builder.of(
-                            ManualToolBlockEntity::new,
+                            MachineDefinition.fixed(ManualToolBlockEntity::new),
                             GTManualStations.MANUAL.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -440,7 +448,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<MaterialAnvilBlockEntity>> MATERIAL_ANVIL = BLOCK_ENTITIES.register(
             "material_anvil",
             () -> BlockEntityType.Builder.of(
-                            MaterialAnvilBlockEntity::new,
+                            MachineDefinition.fixed(MaterialAnvilBlockEntity::new),
                             GTManualStations.ANVILS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -458,7 +466,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<MoldBlockEntity>> MOLD = BLOCK_ENTITIES.register(
             "mold",
             () -> BlockEntityType.Builder.of(
-                            MoldBlockEntity::new,
+                            MachineDefinition.fixed(MoldBlockEntity::new),
                             GTSmeltery.molds().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -467,7 +475,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<MoldBasinBlockEntity>> MOLD_BASIN = BLOCK_ENTITIES.register(
             "mold_basin",
             () -> BlockEntityType.Builder.of(
-                            MoldBasinBlockEntity::new,
+                            MachineDefinition.fixed(MoldBasinBlockEntity::new),
                             GTSmeltery.basins().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -475,7 +483,8 @@ public final class GTBlockEntities {
 
     public static final Supplier<BlockEntityType<MultiblockPortBlockEntity>> MULTIBLOCK_PORT = BLOCK_ENTITIES.register(
             "multiblock_port",
-            () -> BlockEntityType.Builder.of(MultiblockPortBlockEntity::new, GTMultiblocks.portBlocks())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(MultiblockPortBlockEntity::new), GTMultiblocks.portBlocks())
                     .build(null));
 
     public static final Supplier<BlockEntityType<MultiblockTankControllerBlockEntity>> MULTIBLOCK_TANK =
@@ -516,7 +525,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<ProcessingToolBlockEntity>> PROCESSING_TOOL = BLOCK_ENTITIES.register(
             "processing_tool",
             () -> BlockEntityType.Builder.of(
-                            ProcessingToolBlockEntity::new,
+                            MachineDefinition.fixed(ProcessingToolBlockEntity::new),
                             GTManualStations.VESSELS.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -525,14 +534,14 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<PumpBlockEntity>> PUMP = BLOCK_ENTITIES.register(
             "pump",
             () -> BlockEntityType.Builder.of(
-                            PumpBlockEntity::new,
+                            MachineDefinition.fixed(PumpBlockEntity::new),
                             GTPumps.all().stream().map(RegisteredBlock::get).toArray(Block[]::new))
                     .build(null));
 
     public static final Supplier<BlockEntityType<QueueHopperBlockEntity>> QUEUE_HOPPER = BLOCK_ENTITIES.register(
             "queue_hopper",
             () -> BlockEntityType.Builder.of(
-                            QueueHopperBlockEntity::new,
+                            MachineDefinition.fixed(QueueHopperBlockEntity::new),
                             GTHoppers.queues().stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))
@@ -540,12 +549,16 @@ public final class GTBlockEntities {
 
     public static final Supplier<BlockEntityType<ReactorCoreBlockEntity>> REACTOR_CORE = BLOCK_ENTITIES.register(
             "reactor_core",
-            () -> BlockEntityType.Builder.of(ReactorCoreBlockEntity::new, GTEnergyNodes.REACTOR_CORE_BLOCK.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(ReactorCoreBlockEntity::new),
+                            GTEnergyNodes.REACTOR_CORE_BLOCK.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<ReactorCore2x2BlockEntity>> REACTOR_CORE_2X2 = BLOCK_ENTITIES.register(
             "reactor_core_2x2",
-            () -> BlockEntityType.Builder.of(ReactorCore2x2BlockEntity::new, GTEnergyNodes.REACTOR_CORE_2X2.get())
+            () -> BlockEntityType.Builder.of(
+                            MachineDefinition.fixed(ReactorCore2x2BlockEntity::new),
+                            GTEnergyNodes.REACTOR_CORE_2X2.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<RockBlockEntity>> ROCK = BLOCK_ENTITIES.register(
@@ -584,7 +597,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "smelting_crucible",
                     () -> BlockEntityType.Builder.of(
-                                    SmeltingCrucibleBlockEntity::new,
+                                    MachineDefinition.fixed(SmeltingCrucibleBlockEntity::new),
                                     GTSmeltery.crucibles().stream()
                                             .map(RegisteredBlock::get)
                                             .toArray(Block[]::new))
@@ -594,7 +607,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "solid_burning_box",
                     () -> BlockEntityType.Builder.of(
-                                    SolidBurningBoxBlockEntity::new,
+                                    MachineDefinition.fixed(SolidBurningBoxBlockEntity::new),
                                     GTBurningBoxes.solidBoxes().stream()
                                             .map(RegisteredBlock::get)
                                             .toArray(Block[]::new))
@@ -603,7 +616,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<BoilerTankBlockEntity>> STEAM_BOILER = BLOCK_ENTITIES.register(
             "steam_boiler",
             () -> BlockEntityType.Builder.of(
-                            BoilerTankBlockEntity::new,
+                            MachineDefinition.fixed(BoilerTankBlockEntity::new),
                             GTBoilers.all().stream().map(RegisteredBlock::get).toArray(Block[]::new))
                     .build(null));
 
@@ -612,7 +625,8 @@ public final class GTBlockEntities {
                 .map(RegisteredBlock::get)
                 .filter(block -> !(block instanceof LogisticsTankBlock))
                 .toArray(Block[]::new);
-        return BlockEntityType.Builder.of(TankBlockEntity::new, blocks).build(null);
+        return BlockEntityType.Builder.of(MachineDefinition.fixed(TankBlockEntity::new), blocks)
+                .build(null);
     });
 
     public static final Supplier<BlockEntityType<TreeHoleBlockEntity>> TREE_HOLE = BLOCK_ENTITIES.register(
@@ -640,7 +654,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<ZpmDischargerBlockEntity>> ZPM_DISCHARGER = BLOCK_ENTITIES.register(
             "zpm_discharger",
             () -> BlockEntityType.Builder.of(
-                            ZpmDischargerBlockEntity::new,
+                            MachineDefinition.fixed(ZpmDischargerBlockEntity::new),
                             GTLasers.ZPM_DISCHARGER_BASIC.get(),
                             GTLasers.ZPM_DISCHARGER_ADVANCED.get(),
                             GTLasers.ZPM_DISCHARGER_ELITE.get())
@@ -698,7 +712,7 @@ public final class GTBlockEntities {
             BLOCK_ENTITIES.register(
                     "magic_field_absorber",
                     () -> BlockEntityType.Builder.of(
-                                    MagicFieldAbsorberBlockEntity::new,
+                                    MachineDefinition.fixed(MagicFieldAbsorberBlockEntity::new),
                                     GTLegacyEnergyDevices.MAGIC_FIELD_ABSORBER.get())
                             .build(null));
 

@@ -3,8 +3,11 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.HandlerNbt;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -30,6 +33,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -38,7 +42,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -49,8 +52,10 @@ import net.minecraft.world.phys.BlockHitResult;
  * <p>
  * 16 material units of internal storage, one top cache slot, HU input on the bottom face.
  */
-public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GTEnergyBlockEntity
-        implements gregtech.engine.machine.ITileEntityCrucible,
+public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                gregtech.engine.machine.ITileEntityCrucible,
                 gregtech.engine.fluid.MoltenMaterialStorage,
                 gregtech.api.machine.HeatHandler,
                 gregtech.api.sensor.WeightSensorSource,
@@ -77,12 +82,13 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     private int displayedMaterialId = -1;
     private boolean displayedMolten;
-    private final GTItemStackHandler cache = new GTItemStackHandler(1) {
-        @Override
-        protected void onContentsChanged(int slot) {
-            setChanged();
-        }
-    };
+    private final GTItemStackHandler cache =
+            parts.add(new PartKey<>("gt6ce:inventory", GTItemStackHandler.class), context -> new GTItemStackHandler(1) {
+                @Override
+                protected void onContentsChanged(int slot) {
+                    setChanged();
+                }
+            });
     private final GTItemHandler itemInput = new CrucibleAutomationInput(cache);
     private final GTFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
 
@@ -105,7 +111,9 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
 
     protected SmeltingCrucibleBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, gregtech.engine.machine.CrucibleSpec spec) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidPort);
+        exposeItems(this::itemPort);
         this.spec = spec;
     }
 
@@ -151,7 +159,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     protected void sync() {
         updateDisplayState();
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     protected void meltdown() {
@@ -468,13 +476,8 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         return true;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, SmeltingCrucibleBlockEntity be) {
-        if (!level.isClientSide) {
-            be.tickServer();
-        }
-    }
-
-    protected void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         int before = content.hashCode();
         if (getBlockState().getBlock() instanceof gregtech.content.block.machine.SmeltingCrucibleBlock) {
             long rain = gregtech.content.blockentity.machine.SmallCrucibleRain.amount(level, worldPosition);
@@ -830,8 +833,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         long temperature =
                 tag.contains("gt.temperature") ? tag.getLong("gt.temperature") : GregTechConstants.DEF_ENV_TEMP;
         thermal = new ThermalState(
@@ -848,12 +850,12 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
             if (material.isValid() && amount > 0) content.add(CrucibleMaterialStack.of(material, amount));
         }
         if (tag.contains("gt.cache")) HandlerNbt.load(cache, tag.getCompound("gt.cache"), lookup);
+        else cache.setStackInSlot(0, ItemStack.EMPTY);
         updateDisplayState();
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt("Meta", spec.gt6MetaId());
         tag.putLong("gt.temperature", thermal.temperatureK());
         tag.putLong("gt.temperature.old", thermal.previousTemperatureK());
@@ -956,13 +958,11 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         return amount;
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return side == Direction.UP ? itemInput : null;
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return side == Direction.DOWN ? null : moltenFluidHandler;
     }
 

@@ -5,6 +5,7 @@ import gregtech.engine.fluid.FluidAmount;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Extender/bridge state for covers, routed capabilities, machine controls and signals. */
@@ -72,14 +73,14 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         saveCovers(tag, lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         for (var side : Direction.values())
             covers[side.ordinal()] = NbtCompat.readItem(tag.getCompound("gt_cover_" + side.ordinal()), lookup);
         panels.loaded();
@@ -89,6 +90,11 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         saveCovers(tag, lookup);
+    }
+
+    @Override
+    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        readMachine(tag, lookup);
     }
 
     @Override
@@ -320,7 +326,8 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
         });
     }
 
-    public void tickSignals() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         panels.beforeTick();
         panels.afterTick();
         boolean changed = false;

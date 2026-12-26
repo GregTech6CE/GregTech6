@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.MaterialAnvilBlock;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
@@ -18,6 +18,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Two workpieces, a 2-slot automated output buffer, 6-face directional I/O, and persisted GT6
  * durability units. Failed or backpressured strikes never consume inputs or durability.
  */
-public final class MaterialAnvilBlockEntity extends GTBlockEntity
+public final class MaterialAnvilBlockEntity extends MachineBlockEntity
         implements gregtech.engine.inventory.BlockContents, PoweredToolTarget {
     private final ItemStack[] work = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] output = {ItemStack.EMPTY, ItemStack.EMPTY};
@@ -239,8 +240,7 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         }
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         if (side == null) return unsidedHandler;
         Direction facing = getBlockState().getValue(MaterialAnvilBlock.FACING);
         return handlerForRole(AnvilRules.ioRole(facing, side));
@@ -261,18 +261,20 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
     }
 
     public MaterialAnvilBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.MATERIAL_ANVIL.get(), pos, state, StateFormat.FLAT);
+        exposeItems(this::itemPort);
         durability = ((MaterialAnvilBlock) state.getBlock()).durability();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, MaterialAnvilBlockEntity anvil) {
-        if (anvil.output[0].isEmpty() && anvil.output[1].isEmpty()) {
-            anvil.outputDirty = false;
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (output[0].isEmpty() && output[1].isEmpty()) {
+            outputDirty = false;
             return;
         }
-        if (!anvil.outputDirty && level.getGameTime() % 4 != 0) return;
-        anvil.outputDirty = false;
-        anvil.pushOutputDown(level, pos);
+        if (!outputDirty && level.getGameTime() % 4 != 0) return;
+        outputDirty = false;
+        pushOutputDown(level, worldPosition);
     }
 
     private void pushOutputDown(Level level, BlockPos pos) {
@@ -577,11 +579,6 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
         writeWithoutMetadata(tag, lookup);
     }
 
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
-    }
-
     private ItemStack[] consume(Recipe recipe) {
         return gregtech.content.tool.AnvilWorkInputs.consume(work, recipe);
     }
@@ -592,16 +589,14 @@ public final class MaterialAnvilBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putLong("gt.durability", durability);
         for (int i = 0; i < 2; i++) tag.put("gt.work" + i, NbtCompat.saveItem(work[i], lookup));
         for (int i = 0; i < 2; i++) tag.put("gt.out" + i, NbtCompat.saveItem(output[i], lookup));
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains("gt.durability"))
             durability = Math.max(
                     0,

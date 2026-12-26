@@ -15,7 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A condition part pays its own per-tick energy cost, independently of the controller's buffer. */
@@ -28,16 +28,18 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity implem
         super(gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get(), pos, state);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, AddonEnergyPartBlockEntity part) {
-        var drained = PartEnergyRules.drain(part.inputStored, part.block().conditionPerTick());
-        boolean changed = drained.stored() != part.inputStored || drained.satisfied() != part.satisfied;
-        part.inputStored = drained.stored();
-        part.satisfied = drained.satisfied();
-        if (!changed && part.satisfiedStateSynced) return;
-        part.satisfiedStateSynced = true;
-        if (state.getValue(AddonEnergyPartBlock.SATISFIED) != part.satisfied)
-            level.setBlock(pos, state.setValue(AddonEnergyPartBlock.SATISFIED, part.satisfied), 3);
-        if (changed) part.setChanged();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        BlockState state = getBlockState();
+        var drained = PartEnergyRules.drain(inputStored, block().conditionPerTick());
+        boolean changed = drained.stored() != inputStored || drained.satisfied() != satisfied;
+        inputStored = drained.stored();
+        satisfied = drained.satisfied();
+        if (!changed && satisfiedStateSynced) return;
+        satisfiedStateSynced = true;
+        if (state.getValue(AddonEnergyPartBlock.SATISFIED) != satisfied)
+            level.setBlock(worldPosition, state.setValue(AddonEnergyPartBlock.SATISFIED, satisfied), 3);
+        if (changed) setChanged();
     }
 
     @Override
@@ -137,16 +139,17 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity implem
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.part_input", inputStored);
         tag.putBoolean("gt.part_satisfied", satisfied);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         inputStored = Math.max(0, Math.min(input().capacity(), tag.getLong("gt.part_input")));
         satisfied = tag.contains("gt.part_input") && tag.getBoolean("gt.part_satisfied");
+        satisfiedStateSynced = false;
     }
 }

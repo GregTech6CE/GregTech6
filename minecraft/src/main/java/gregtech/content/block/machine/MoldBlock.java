@@ -2,6 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.GTBlock;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
@@ -108,18 +109,14 @@ public class MoldBlock extends GTBlock implements EntityBlock, GTMachineBlock, S
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MoldBlockEntity(pos, state);
+        return GTBlockEntities.MOLD.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return type == GTBlockEntities.MOLD.get()
-                ? (lvl, pos, st, be) -> MoldBlockEntity.serverTick(lvl, pos, st, (MoldBlockEntity) be)
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MOLD.get());
     }
 
     @Override

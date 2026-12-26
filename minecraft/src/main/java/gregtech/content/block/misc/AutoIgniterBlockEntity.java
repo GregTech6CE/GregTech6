@@ -45,7 +45,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
     }
 
     @Override
-    public void tick() {
+    protected void operateTool() {
         if (level == null
                 || level.isClientSide
                 || !gregtech.content.tool.AutomaticToolRules.igniterDue(level.getGameTime())) return;
@@ -55,6 +55,7 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
         }
         if (stopped || energy == 0) return;
         var target = worldPosition.relative(facing());
+        if (!level.hasChunkAt(target)) return;
         long budget = gregtech.content.tool.AutomaticToolRules.igniterBudget(energy);
         boolean success = level.getBlockEntity(target) instanceof PoweredToolTarget tool
                 && tool.usePoweredIgniter(facing().getOpposite(), budget, quality());
@@ -120,15 +121,15 @@ public class AutoIgniterBlockEntity extends AutoToolBlockEntity implements Progr
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putInt("gt.cooldown", cooldown);
         tag.putBoolean("gt.last_ignition_success", lastIgnitionSucceeded);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         cooldown = Math.max(
                 0, Math.min(gregtech.content.tool.AutomaticToolRules.RECHARGE_STEPS, tag.getInt("gt.cooldown")));
         lastIgnitionSucceeded = tag.getBoolean("gt.last_ignition_success");

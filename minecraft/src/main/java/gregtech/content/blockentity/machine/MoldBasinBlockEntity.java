@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBasinBlock;
 import gregtech.content.data.GregTechConstants;
@@ -18,13 +17,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -37,25 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * Produces solid metal blocks when filled and cooled. Only accepts input from the top face.
  * Supports auto-input from adjacent crucibles and item pickup with pincers.
  */
-public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomation.Access {
-
-    private final MoldAutomation[] automation = new MoldAutomation[7];
-
-    public MoldAutomation automation(@Nullable Direction side) {
-        int index = side == null ? 6 : side.ordinal();
-        if (automation[index] == null) automation[index] = new MoldAutomation(this, side);
-        return automation[index];
-    }
-
-    @Override
-    protected MoldAutomation getItemCapability(@Nullable Direction side) {
-        return automation(side);
-    }
-
-    @Override
-    protected MoldAutomation getFluidCapability(@Nullable Direction side) {
-        return automation(side);
-    }
+public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAutomation.Access {
 
     /** Current temperature (environment temperature when empty). */
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
@@ -86,7 +65,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     private final CrucibleSpec spec;
 
     public MoldBasinBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        MoldAutomation.install(this);
         this.spec = getSpecFromState(state);
     }
 
@@ -102,13 +82,8 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         throw new IllegalStateException("MoldBasinBlockEntity placed on non-basin block: " + block);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, MoldBasinBlockEntity be) {
-        if (!level.isClientSide) {
-            be.tickServer();
-        }
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         // Clear empty content
         if (contentAmount <= 0) {
             contentMaterial = null;
@@ -141,7 +116,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             contentAmount = 0;
             SmelteryBlockEntityHelper.vaporize(level, worldPosition);
             setChanged();
-            syncToClient();
+            syncMachineToClient();
             return;
         }
 
@@ -154,7 +129,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
             if (solidMaterial != contentMaterial) {
                 contentMaterial = solidMaterial;
-                syncToClient();
+                syncMachineToClient();
             }
         }
         // Check for solidification (only if no mold is above — mold handles shaped output)
@@ -198,7 +173,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         } else {
             spawnOutputItem(stack);
         }
-        syncToClient();
+        syncMachineToClient();
     }
 
     /** Get the stored solid output (for hopper/automation extraction). */
@@ -231,7 +206,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             }
             solidOutput.shrink(extracted.getCount());
             setChanged();
-            syncToClient();
+            syncMachineToClient();
         }
         return extracted;
     }
@@ -245,7 +220,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         ItemStack result = solidOutput;
         solidOutput = ItemStack.EMPTY;
         solidOutputTint = 0xFFFFFFFF;
-        syncToClient();
+        syncMachineToClient();
         return result;
     }
 
@@ -295,7 +270,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             if (!player.getInventory().add(output)) {
                 spawnOutputItem(output);
             }
-            syncToClient();
+            syncMachineToClient();
             return true;
         }
 
@@ -315,7 +290,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         if (!player.getInventory().add(output)) {
             spawnOutputItem(output);
         }
-        syncToClient();
+        syncMachineToClient();
         return true;
     }
 
@@ -373,7 +348,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be instanceof ITileEntityCrucible crucible) {
                 if (crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side))) {
-                    syncToClient();
+                    syncMachineToClient();
                     return InteractionResult.CONSUME;
                 }
             }
@@ -390,7 +365,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
             contentMaterial = null;
             temperature = environmentTemperature();
         }
-        syncToClient();
+        syncMachineToClient();
         return consumed;
     }
 
@@ -399,7 +374,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         contentMaterial = null;
         contentAmount = 0;
         temperature = environmentTemperature();
-        syncToClient();
+        syncMachineToClient();
     }
 
     // === ITileEntityMold implementation ===
@@ -441,7 +416,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         contentMaterial = material;
         contentAmount = accepted;
         this.temperature = temp;
-        syncToClient();
+        syncMachineToClient();
         return accepted;
     }
 
@@ -466,8 +441,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     // === NBT ===
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : GregTechConstants.DEF_ENV_TEMP;
         autoPullDirections = tag.contains(NBT_AUTO_PULL) ? tag.getByte(NBT_AUTO_PULL) : 0;
         if (tag.contains("gt.basin.has_content")) {
@@ -497,8 +471,7 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putByte(NBT_AUTO_PULL, autoPullDirections);
         if (contentMaterial != null) {
@@ -513,7 +486,6 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putByte(NBT_AUTO_PULL, autoPullDirections);
         tag.putBoolean("gt.basin.has_content", contentMaterial != null);
@@ -531,7 +503,6 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_TEMPERATURE)) temperature = tag.getLong(NBT_TEMPERATURE);
         if (tag.contains(NBT_AUTO_PULL)) autoPullDirections = tag.getByte(NBT_AUTO_PULL);
         if (tag.getBoolean("gt.basin.has_content")) {
@@ -552,10 +523,6 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
         solidOutputTint = tag.contains(NBT_SOLID_OUTPUT_TINT) ? tag.getInt(NBT_SOLID_OUTPUT_TINT) : 0xFFFFFFFF;
     }
 
-    private void syncToClient() {
-        SmelteryBlockEntityHelper.syncToClient(this);
-    }
-
     // Accessors
     public long getTemperature() {
         return temperature;
@@ -567,16 +534,5 @@ public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomatio
 
     public byte getAutoPullDirections() {
         return autoPullDirections;
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 }

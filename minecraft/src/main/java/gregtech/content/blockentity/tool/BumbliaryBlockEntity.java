@@ -1,8 +1,9 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.BumbliaryBlock;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmelteryBlockEntityHelper;
 import gregtech.content.bumble.BumbleBeeGenes;
 import gregtech.content.bumble.BumbleBeeType;
@@ -20,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -113,7 +115,7 @@ import org.jetbrains.annotations.Nullable;
  *       "outside" machine; the port keeps that behaviour on purpose.</li>
  * </ul>
  */
-public class BumbliaryBlockEntity extends GTBlockEntity
+public class BumbliaryBlockEntity extends MachineBlockEntity
         implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
     // ── GT6's NBT keys (CS) ───────────────────────────────────────────────────────────
@@ -209,25 +211,28 @@ public class BumbliaryBlockEntity extends GTBlockEntity
     private boolean environmentKnown;
 
     public BumbliaryBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(), pos, state, StateFormat.FLAT_LOCAL);
+        exposeItems(this::itemPort);
         this.layout = state.getBlock() instanceof BumbliaryBlock block && block.advanced() ? ADVANCED_LAYOUT : LAYOUT;
-        this.inventory = new GTItemStackHandler(layout.slots()) {
-            @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return BumbliaryBlockEntity.this.isItemValidForSlot(slot, stack);
-            }
+        this.inventory = parts.add(
+                new PartKey<>("gt6ce:inventory", GTItemStackHandler.class),
+                context -> new GTItemStackHandler(layout.slots()) {
+                    @Override
+                    public boolean isItemValid(int slot, ItemStack stack) {
+                        return BumbliaryBlockEntity.this.isItemValidForSlot(slot, stack);
+                    }
 
-            @Override
-            public int getSlotLimit(int slot) {
-                // GT6's getInventoryStackLimitGUI: the royal slot holds one bee.
-                return slot == layout.royal() ? 1 : 64;
-            }
+                    @Override
+                    public int getSlotLimit(int slot) {
+                        // GT6's getInventoryStackLimitGUI: the royal slot holds one bee.
+                        return slot == layout.royal() ? 1 : 64;
+                    }
 
-            @Override
-            protected void onContentsChanged(int slot) {
-                setChanged();
-            }
-        };
+                    @Override
+                    protected void onContentsChanged(int slot) {
+                        setChanged();
+                    }
+                });
         this.automation = new AutomationHandler();
     }
 
@@ -277,7 +282,8 @@ public class BumbliaryBlockEntity extends GTBlockEntity
      * <p>This is the entry point for the block ticker; the game tests drive {@link #tickLogic()}
      * directly so they do not have to wait for game ticks.</p>
      */
-    public void serverTick() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         if (level == null || level.isClientSide) return;
         if (!environmentKnown) {
             refreshEnvironment();
@@ -676,8 +682,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity
     // ── NBT (GT6 readFromNBT2) ────────────────────────────────────────────────────────────
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         brood = NO_BROOD;
         if (tag.contains(NBT_INVENTORY))
             gregtech.bridge.stack.HandlerNbt.load(inventory, tag.getCompound(NBT_INVENTORY), lookup);
@@ -695,8 +700,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.put(NBT_INVENTORY, gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putLong(NBT_PROGRESS, life);
         tag.putLong(NBT_COOLDOWN, countdown);
@@ -765,8 +769,7 @@ public class BumbliaryBlockEntity extends GTBlockEntity
         setChanged();
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return automation;
     }
 }

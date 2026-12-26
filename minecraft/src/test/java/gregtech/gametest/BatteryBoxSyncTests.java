@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.item.PowerCellItem;
 import gregtech.content.registry.GTChemicalBatteries;
@@ -30,7 +31,9 @@ public final class BatteryBoxSyncTests {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         var state = BuiltInRegistries.BLOCK.get(Mc.gregtechId("battery_box_lv")).defaultBlockState();
-        var box = new CountingBox(pos, state);
+        var box = MachineDefinition.finish(new CountingBox(pos, state));
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockEntity(box);
         var control = box.machineControl(null);
         int before = box.changes;
         EnergyNodeBlockEntity.serverTick(level, pos, state, box);
@@ -91,8 +94,8 @@ public final class BatteryBoxSyncTests {
         }
 
         @Override
-        public void setChanged() {
-            super.setChanged();
+        protected void onInventoryChanged() {
+            super.onInventoryChanged();
             changes++;
         }
     }

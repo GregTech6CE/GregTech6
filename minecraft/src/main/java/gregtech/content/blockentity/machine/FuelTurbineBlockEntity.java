@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Multiblock fuel generator. The structure is an existing large-machine layout of GregTech parts. */
 public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
         implements MultiblockPortOwner, gregtech.engine.multiblock.tracking.TrackedMultiblock {
-    private final StructureLink structure = new StructureLink(this);
+    private final StructureLink structure = installStructure(this);
     private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.LayoutStructures.definition(
                     this,
@@ -92,24 +92,6 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
     @Override
     public void structureFormedChanged(boolean now) {
         formed = now;
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        structure.attach();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        structure.unload();
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        structure.remove();
-        super.setRemoved();
     }
 
     @Override

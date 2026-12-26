@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.HopperSpec;
@@ -199,20 +200,14 @@ public class HopperBlock extends GTDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new HopperBlockEntity(pos, state);
+        return GTBlockEntities.HOPPER.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        var expected = GTBlockEntities.HOPPER;
-        if (expected != null && type == expected.get()) {
-            return (BlockEntityTicker<T>) (BlockEntityTicker<HopperBlockEntity>) HopperBlockEntity::serverTick;
-        }
-        return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.HOPPER.get());
     }
 
     @Override

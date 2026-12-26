@@ -1,6 +1,10 @@
 package gregtech.gametest;
 
+import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.ImplosionCompressorControllerBlockEntity;
+import gregtech.content.blockentity.machine.LargeDynamoControllerBlockEntity;
+import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
@@ -10,6 +14,9 @@ import gregtech.content.multiblock.OriginalMultiblockPortRules;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.MultiblockRegistration;
+import gregtech.engine.energy.BoilerRules;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.tracking.*;
 import java.util.Set;
@@ -18,6 +25,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -188,11 +197,86 @@ public final class MultiblockDeclarationTests {
             level.setBlockAndUpdate(origin.offset(cell.offset()), cell.specification().block().defaultBlockState());
         }
         var cavity = origin.west().above();
+        var water = FluidAmount.of(Fluids.WATER, 1);
+        var input = boiler.resolveGTFluidCapability(Direction.EAST);
+        helper.assertTrue(input != null, "Missing boiler controller fluid view");
+        var lookup = level.registryAccess();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(boiler.isStructureOk(), "Large boiler did not form"))
-                .thenExecute(() -> level.setBlockAndUpdate(cavity, Blocks.DIRT.defaultBlockState()))
+                .thenExecute(() -> {
+                    helper.assertTrue(input.fill(water, FluidAction.SIMULATE) == 1 && boiler.waterAmount() == 0
+                                    && boiler.insertHeat(BoilerRules.HU_PER_WATER, true) == BoilerRules.HU_PER_WATER
+                                    && boiler.storedHeat() == 0, "Boiler simulation changed stored resources");
+                    input.fill(water, FluidAction.EXECUTE);
+                    boiler.insertHeat(BoilerRules.HU_PER_WATER, false);
+                    var saved = NbtCompat.saveWithoutMetadata(boiler, lookup);
+                    helper.assertTrue(!saved.contains("gt.machine") && saved.getCompound("gt.water").getLong("Amount") == 1
+                                    && saved.getLong("gt.heat") == BoilerRules.HU_PER_WATER, "Flat boiler save changed");
+                    NbtCompat.loadBlockEntity(boiler, new CompoundTag(), lookup);
+                    helper.assertTrue(boiler.storedHeat() == 0 && boiler.waterAmount() == 0, "Reload retained missing fields");
+                    level.setBlockAndUpdate(cavity, Blocks.DIRT.defaultBlockState());
+                    NbtCompat.loadBlockEntity(boiler, saved, lookup);
+                })
                 .thenWaitUntil(() -> helper.assertFalse(boiler.isStructureOk(), "Boiler formed without a hollow center"))
+                .thenExecute(() -> helper.assertTrue(input.fill(water, FluidAction.EXECUTE) == 0
+                                && boiler.insertHeat(1, false) == 0, "A saved formed bit reopened an incomplete boiler"))
+                .thenWaitUntil(() -> helper.assertTrue(boiler.steamAmount() == BoilerRules.STEAM_PER_WATER
+                                && boiler.storedHeat() == 0 && boiler.waterAmount() == 0,
+                        "The unformed boiler did not process the retained heat and water exactly once"))
+                .thenExecute(() -> level.setBlockAndUpdate(cavity, Blocks.AIR.defaultBlockState()))
+                .thenWaitUntil(() -> helper.assertTrue(boiler.isStructureOk(), "Repaired boiler did not reform"))
+                .thenExecute(() -> {
+                    helper.assertTrue(input.fill(water, FluidAction.EXECUTE) == 1, "Retained view did not reopen");
+                    level.removeBlock(origin, false);
+                    helper.assertTrue(input.getTanks() == 0 && input.fill(water, FluidAction.EXECUTE) == 0,
+                            "Retained boiler view survived replacement");
+                })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void blockedRearShaftKeepsEachConvertersAccounting(GameTestHelper helper) {
+        var dynamo = (LargeDynamoControllerBlockEntity) buildShaftHousing(helper, 17221, 1);
+        var turbine = (LargeGasTurbineControllerBlockEntity) buildShaftHousing(helper, 17231, 4);
+        var lookup = helper.getLevel().registryAccess();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(dynamo.isStructureOk() && turbine.isStructureOk(),
+                        "Dynamo and gas turbine did not form"))
+                .thenExecute(() -> {
+                    long packet = dynamo.grade().input();
+                    helper.assertTrue(dynamo.doEnergyInjection(EnergyType.RU, Direction.NORTH, -packet, 1, false) == 1
+                                    && dynamo.getEnergyStored(EnergyType.RU, null) == 0,
+                            "Dynamo simulation spent a packet");
+                    helper.assertTrue(dynamo.doEnergyInjection(EnergyType.RU, Direction.NORTH, -packet, 1, true) == 1
+                                    && dynamo.getEnergyStored(EnergyType.RU, null) == packet,
+                            "Dynamo did not store its front input");
+                    var legacy = new CompoundTag();
+                    legacy.putLong("gt.ru", turbine.grade().output());
+                    legacy.putLong("gt.fuel", turbine.grade().input());
+                    NbtCompat.loadBlockEntity(turbine, legacy, lookup);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(dynamo.getEnergyStored(EnergyType.RU, null) == 0
+                                && turbine.isRotorFormed(), "Unconnected shafts did not tick"))
+                .thenExecute(() -> {
+                    var saved = NbtCompat.saveWithoutMetadata(turbine, lookup);
+                    helper.assertTrue(saved.getLong("gt.ru") == turbine.grade().output()
+                                    && saved.getLong("gt.fuel") == turbine.grade().input()
+                                    && !saved.getBoolean("gt.rotor_active") && !saved.contains("gt.machine"),
+                            "Blocked gas turbine discarded RU or consumed its next fuel batch");
+                })
+                .thenSucceed();
+    }
+
+    private static TrackedMultiblock buildShaftHousing(GameTestHelper helper, int id, int x) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(x, 2, 0));
+        var controller = GTMultiblocks.findPart(id).get();
+        level.setBlockAndUpdate(pos, controller.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
+        var machine = (TrackedMultiblock) level.getBlockEntity(pos);
+        for (var cell : StructurePlan.minimum(StructurePlan.compile(machine))) {
+            level.setBlockAndUpdate(pos.offset(cell.offset()), cell.specification().block().defaultBlockState());
+        }
+        return machine;
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)

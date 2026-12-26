@@ -153,8 +153,8 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putBoolean("gt.blacklist", blacklist);
         var list = new ListTag();
         for (int templateSlot = 0; templateSlot < gregtech.content.logistics.FilterPolicy.TEMPLATES; templateSlot++)
@@ -167,8 +167,8 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         blacklist = tag.getBoolean("gt.blacklist");
         templates.clearContent();
         for (var entry : tag.getList("gt.filter_templates", 10)) {

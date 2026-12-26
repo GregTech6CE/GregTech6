@@ -1,8 +1,11 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.platform.ModelValues;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
+import gregtech.content.logistics.LogisticsCovers;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.*;
@@ -14,15 +17,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Transient binding is rebuilt after chunk load; no duplicated inventory or heat is stored here. */
-public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
-        implements gregtech.content.logistics.LogisticsCoverHost,
+public class MultiblockPortBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                gregtech.content.logistics.LogisticsCoverHost,
                 gregtech.engine.machine.ITileEntityCrucible,
                 gregtech.engine.multiblock.BoundMachinePort,
                 gregtech.engine.fluid.FluidToolTarget,
                 MultiblockToolTarget,
                 gregtech.api.platform.machine.MachineControl.Provider {
-    private final gregtech.content.logistics.LogisticsCovers covers =
-            new gregtech.content.logistics.LogisticsCovers(this, this);
+    private final gregtech.content.logistics.LogisticsCovers covers = parts.add(
+            new PartKey<>("gt6ce:logistics", LogisticsCovers.class), context -> new LogisticsCovers(this, this));
     private BlockPos controller;
     private MultiblockLayout.Role role;
     private boolean chunkUnloading;
@@ -39,7 +44,9 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
 
     protected MultiblockPortBlockEntity(
             net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidView);
+        exposeItems(this::itemView);
     }
 
     protected BlockPos controllerPos() {
@@ -280,15 +287,13 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.save(tag, lookup);
         saveDesign(tag);
     }
 
     @Override
-    protected void loadData(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.load(tag, lookup);
         loadDesign(tag);
     }
@@ -370,16 +375,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
         int index = sideIndex(side);
         if (fluidViews[index] == null) fluidViews[index] = StructurePortHandlers.fluids(() -> portView(side));
         return fluidViews[index];
-    }
-
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return itemView(side);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return fluidView(side);
     }
 
     @Override
@@ -490,14 +485,6 @@ public class MultiblockPortBlockEntity extends GTEnergyBlockEntity
     protected void writeUpdateTag(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
         writeClientBinding(tag);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            net.minecraft.network.Connection net,
-            net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
-            @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) loadFromTag(packet.getTag(), lookup);
     }
 
     private void writeClientBinding(net.minecraft.nbt.CompoundTag tag) {

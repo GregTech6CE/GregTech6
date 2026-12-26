@@ -2,19 +2,21 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.RotationEngineDispatch;
+import gregtech.engine.machine.MachineControls;
 import gregtech.engine.machine.RotationEngineSpec;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,14 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * drains each tick regardless of downstream acceptance; fuel savings belong to sensor + redstone
  * source control.
  */
-public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider,
-                gregtech.engine.machine.AdjacentEnergyControl.Provider {
+public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     private static final String RU_BUFFER_KEY = "rotationRuBuffer";
     private static final String NEGATIVE_INPUT_KEY = "rotationNegativeInput";
     private static final String STOPPED_KEY = "stopped";
 
-    RotationEngineSpec spec;
+    private final RotationEngineSpec spec;
     boolean active;
     private boolean emitted;
     private boolean stopped;
@@ -45,32 +45,21 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
     private int overvoltagePrevention;
     private int overvoltageTicks;
 
-    private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this, () -> !isStopped(), value -> setStopped(!value), this::isActive, this::isEmitting);
+    private final MachineControl control = parts.add(
+            CONTROL,
+            c -> MachineControls.switchable(
+                    c, () -> !isStopped(), value -> setStopped(!value), this::isActive, this::isEmitting));
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    public MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
-    @Override
-    public gregtech.engine.machine.AdjacentEnergyControl adjacentEnergyControl() {
-        return enabled -> {
-            if (!isRemoved() && (level == null || !level.isClientSide) && isStopped() == enabled) {
-                setStopped(!enabled);
-            }
-            return !isStopped();
-        };
-    }
-
-    public KineticRotationEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-    }
-
-    public void setSpec(RotationEngineSpec spec) {
+    public KineticRotationEngineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, RotationEngineSpec spec) {
+        super(type, pos, state, spec.outputRate(), FACES);
         this.spec = spec;
-        this.faceConfig = defaultFaceConfig();
     }
 
     /** GT6's bipolar shaft has no user-editable face mask. */
@@ -81,8 +70,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
 
     @Override
     public void setFaceConfig(FaceConfig unused) {
-        this.faceConfig = defaultFaceConfig();
-        setChanged();
+        super.setFaceConfig(defaultFaceConfig());
     }
 
     public RotationEngineSpec spec() {
@@ -120,14 +108,13 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
         return overvoltagePrevention;
     }
 
-    @Override
-    protected long outputRate() {
-        return spec != null ? spec.outputRate() : 0;
+    private long inputRate() {
+        return spec.inputRate();
     }
 
     @Override
-    protected long inputRate() {
-        return spec != null ? spec.inputRate() : 0;
+    public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
+        return type == inputEnergyType() ? inputRate() : 0;
     }
 
     @Override
@@ -151,13 +138,10 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
         return type == GregTechTags.Energy.KU ? outputRate() : 0;
     }
 
-    @Override
-    public FaceConfig defaultFaceConfig() {
-        return FaceConfig.builder()
-                .energyIn(FaceConfig.TOP, FaceConfig.BOTTOM, FaceConfig.LEFT, FaceConfig.RIGHT)
-                .energyOut(FaceConfig.FRONT, FaceConfig.BACK)
-                .build();
-    }
+    private static final FaceConfig FACES = FaceConfig.builder()
+            .energyIn(FaceConfig.TOP, FaceConfig.BOTTOM, FaceConfig.LEFT, FaceConfig.RIGHT)
+            .energyOut(FaceConfig.FRONT, FaceConfig.BACK)
+            .build();
 
     /** The physical shaft axis, including vertical placement, determines the faces. */
     @Override
@@ -213,17 +197,6 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
         return accepted;
     }
 
-    /** This converter pushes KU in its own tick; it has no pullable KU buffer. */
-    @Override
-    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doExtract(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
-        return 0;
-    }
-
     @Override
     public long getEnergyStored(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.RU ? ruBuffer : 0;
@@ -235,19 +208,20 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        tag.putLong("kuEnergy", 0);
         tag.putLong(RU_BUFFER_KEY, ruBuffer);
         tag.putBoolean(NEGATIVE_INPUT_KEY, negativeInput);
         tag.putBoolean(STOPPED_KEY, stopped);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         // Older port saves could contain a generic one-output screwdriver mask.
         // The physical four-input/two-output axis is always authoritative.
-        faceConfig = defaultFaceConfig();
+        restoreDefaultFaces();
         ruBuffer = Math.min(inputRate() * 2, Math.max(0, tag.getLong(RU_BUFFER_KEY)));
         negativeInput = tag.getBoolean(NEGATIVE_INPUT_KEY);
         stopped = tag.getBoolean(STOPPED_KEY);
@@ -273,6 +247,7 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
             if (offered <= 0) continue;
             long extracted = source.doEnergyExtraction(
                     GregTechTags.Energy.RU, sourceSide, inputRate(), Math.min(offered, demand), true);
+            if (!canMutate()) return;
             if (extracted > 0) doInject(GregTechTags.Energy.RU, side, inputRate(), extracted, true);
         }
     }
@@ -291,56 +266,55 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity
         return fe != null && fe.canReceive();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, KineticRotationEngineBlockEntity be) {
-        if (be.spec == null) return;
-        be.pollRuFromNeighbors();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        pollRuFromNeighbors();
+        if (!canMutate()) return;
 
-        Direction positive = positiveOutputSide(be.facing(), be.conversionTicks);
+        Direction positive = positiveOutputSide(facing(), conversionTicks);
         Direction negative = positive.getOpposite();
-        boolean canRun = RotationEngineDispatch.canRun(be.ruBuffer, be.inputRate(), be.outputRate());
+        boolean canRun = RotationEngineDispatch.canRun(ruBuffer, inputRate(), outputRate());
         var plan = RotationEngineDispatch.plan(
-                be.ruBuffer,
-                be.inputRate(),
-                be.outputRate(),
-                be.isKuLoadConnected(positive),
-                be.isKuLoadConnected(negative));
+                ruBuffer, inputRate(), outputRate(), isKuLoadConnected(positive), isKuLoadConnected(negative));
 
         boolean emittedNow = false;
         if (plan.hasEmission()) {
             long front = plan.positivePackets() > 0
                     ? EnergyTransfer.emitEnergyToSide(
-                            GregTechTags.Energy.KU, positive, plan.size(), plan.positivePackets(), be)
+                            GregTechTags.Energy.KU, positive, plan.size(), plan.positivePackets(), this)
                     : 0;
+            if (!canMutate()) return;
             long back = plan.negativePackets() > 0
                     ? EnergyTransfer.emitEnergyToSide(
-                            GregTechTags.Energy.KU, negative, -plan.size(), plan.negativePackets(), be)
+                            GregTechTags.Energy.KU, negative, -plan.size(), plan.negativePackets(), this)
                     : 0;
-            long emitted = front + back;
-            if (emitted > 0) {
+            if (!canMutate()) return;
+            long packets = front + back;
+            if (packets > 0) {
                 emittedNow = true;
-                be.conversionMeter.output(level.getGameTime(), plan.size(), emitted);
+                conversionMeter.output(level.getGameTime(), plan.size(), packets);
             }
         }
-        be.emitted = emittedNow;
+        emitted = emittedNow;
 
         // NBT_WASTE_ENERGY=T: even disconnected or undersupplied engines drain their
         // input buffer each tick so upstream sources keep operating until gated by redstone.
-        if (be.ruBuffer != 0) {
-            be.ruBuffer = Math.max(0, be.ruBuffer - be.inputRate() * 2);
-            be.setChanged();
+        if (ruBuffer != 0) {
+            ruBuffer = Math.max(0, ruBuffer - inputRate() * 2);
+            setChanged();
         }
-        be.conversionTicks = (be.conversionTicks + 1) & 31;
+        conversionTicks = (conversionTicks + 1) & 31;
 
         // GT6 reduces one startup-protection incident every 600 idle ticks.
         // The counter is per placed tile and intentionally resets on reload.
-        be.overvoltageTicks = (be.overvoltageTicks + 1) % 600;
-        if (be.overvoltageTicks == 5 && !canRun && be.overvoltagePrevention > 0) {
-            be.overvoltagePrevention--;
+        overvoltageTicks = (overvoltageTicks + 1) % 600;
+        if (overvoltageTicks == 5 && !canRun && overvoltagePrevention > 0) {
+            overvoltagePrevention--;
         }
 
-        if (be.active != canRun) {
-            be.active = canRun;
-            level.setBlock(pos, be.getBlockState().setValue(EngineBlock.LIT, canRun), 3);
+        if (active != canRun) {
+            active = canRun;
+            level.setBlock(worldPosition, getBlockState().setValue(EngineBlock.LIT, canRun), 3);
         }
     }
 }

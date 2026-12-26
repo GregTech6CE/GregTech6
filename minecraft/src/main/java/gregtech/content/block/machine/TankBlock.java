@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.client.TankTooltips;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSounds;
 import gregtech.engine.machine.TankSpec;
@@ -82,17 +83,14 @@ public class TankBlock extends Block implements EntityBlock, InteractableBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new TankBlockEntity(pos, state);
+        return GTBlockEntities.TANK.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        if (type != GTBlockEntities.TANK.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<TankBlockEntity>) TankBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.TANK.get());
     }
 
     @Override

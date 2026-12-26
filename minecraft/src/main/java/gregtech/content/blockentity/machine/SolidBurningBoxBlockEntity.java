@@ -1,29 +1,23 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.bridge.stack.NbtCompat;
+import gregtech.api.platform.machine.Change;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.GTFacingMachineBlock;
-import gregtech.content.block.machine.SolidBurningBoxBlock;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.energy.EnergyTransfer;
-import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.FurnaceFuelHelper;
-import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.util.GTEntityHelper;
 import gregtech.util.GTPlacementCode;
-import java.util.Collection;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -39,102 +33,30 @@ import org.jetbrains.annotations.Nullable;
  * Solid-fuel burning box (GT6 {@code MultiTileEntityGeneratorSolid}).
  * Emits HU from the top face; fuel and ashes use front-face click inventory (no GUI).
  */
-public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
+public class SolidBurningBoxBlockEntity extends BurningBoxBaseBlockEntity
         implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,
                 gregtech.engine.tool.PoweredToolTarget {
     public static final int SLOT_LIMIT = 64;
     private static final int FUEL_SLOT = 0;
     private static final int ASH_SLOT = 1;
 
-    private final GTItemHandler automation = new GTItemHandler() {
-        @Override
-        public int getSlots() {
-            return 2;
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return inventory.getStackInSlot(slot);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return inventory.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == FUEL_SLOT && gregtech.engine.machine.FurnaceFuelValue.getBurnValue(stack) > 0;
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return isItemValid(slot, stack) ? inventory.insertItem(slot, stack, simulate) : stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == ASH_SLOT ? inventory.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
-        }
-    };
-
-    @Override
-    public void setBlockState(BlockState state) {
-        Direction oldFacing = getFrontFacing();
-        super.setBlockState(state);
-        if (getFrontFacing() != oldFacing) {
-            invalidateBlockCapabilities();
-        }
-    }
-
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return side != getFrontFacing() ? automation : null;
-    }
-
-    private long energy;
-    private boolean burning;
-
-    @Nullable
-    private ItemStack pendingAsh;
-
     public SolidBurningBoxBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.SOLID_BURNING_BOX.get(), pos, state, specFrom(state));
+        super(GTBlockEntities.SOLID_BURNING_BOX.get(), pos, state, 2);
     }
 
     @Override
-    protected int getInventorySlotLimit(int slot) {
-        return SLOT_LIMIT;
+    protected boolean acceptsFuel(ItemStack stack) {
+        return gregtech.engine.machine.FurnaceFuelValue.getBurnValue(stack) > 0;
     }
 
-    private static MachineSpec specFrom(BlockState state) {
-        if (state.getBlock() instanceof SolidBurningBoxBlock box) {
-            return box.spec();
-        }
-        throw new IllegalStateException("SolidBurningBoxBlockEntity on wrong block: " + state.getBlock());
-    }
-
-    public static void serverTick(Level level, BlockPos pos, BlockState state, SolidBurningBoxBlockEntity be) {
-        if (level.isClientSide) {
-            return;
-        }
-        be.beginMachineChanges();
-        try {
-            be.tickServer();
-        } finally {
-            be.endMachineChanges();
-        }
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         long oldEnergy = energy;
         boolean wasBurning = burning;
         long rate = spec.outputRate();
         if (burning) {
-            if (energy >= rate) {
-                EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.HU, Direction.UP, 1, Math.min(rate, energy), this);
-                energy -= rate;
-            }
+            emitHeat(rate);
+            if (!canMutate()) return;
             flushPendingAsh();
             if (energy < rate * 2) {
                 tryConsumeFuel();
@@ -149,7 +71,7 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
             energy = 0;
         }
         setMachineLit(burning);
-        if (oldEnergy != energy || wasBurning != burning) markMachineDataChanged();
+        if (oldEnergy != energy || wasBurning != burning) changed(Change.SAVE);
     }
 
     private boolean isFrontIgnited() {
@@ -210,15 +132,6 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
         }
     }
 
-    private void flushPendingAsh() {
-        if (pendingAsh == null || pendingAsh.isEmpty()) {
-            pendingAsh = null;
-            return;
-        }
-        ItemStack leftover = inventory.insertItem(ASH_SLOT, pendingAsh, false);
-        pendingAsh = leftover.isEmpty() ? null : leftover;
-    }
-
     private boolean canStoreAsh(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return true;
@@ -231,26 +144,6 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
             return false;
         }
         return ash.getCount() + stack.getCount() <= SLOT_LIMIT;
-    }
-
-    /** Drops fuel, ash, and pending ash when the block is removed (GT6 inventory spill). */
-    public void dropContents() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        for (int slot = 0; slot < inventory.getSlots(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            if (!stack.isEmpty()) {
-                gregtech.util.GTItemDrops.dropItemStack(
-                        level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
-                inventory.setStackInSlot(slot, ItemStack.EMPTY);
-            }
-        }
-        if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            gregtech.util.GTItemDrops.dropItemStack(
-                    level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), pendingAsh);
-            pendingAsh = null;
-        }
     }
 
     public InteractionResult handleToolUse(Player player, InteractionHand hand, BlockHitResult hit) {
@@ -377,35 +270,14 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        energy = tag.getLong(GregTechConstants.NBT_ENERGY);
-        burning = tag.getBoolean(GregTechConstants.NBT_ACTIVE);
-        if (tag.contains("gt.pending_ash", Tag.TAG_COMPOUND)) {
-            pendingAsh = NbtCompat.readItem(tag.getCompound("gt.pending_ash"), lookup);
-        } else {
-            pendingAsh = null;
-        }
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putLong(GregTechConstants.NBT_ENERGY, energy);
-        tag.putBoolean(GregTechConstants.NBT_ACTIVE, burning);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong(GregTechConstants.NBT_OUTPUT, spec.outputRate());
         tag.putInt(GregTechConstants.NBT_EFFICIENCY, spec.efficiency());
-        if (pendingAsh != null && !pendingAsh.isEmpty()) {
-            tag.put("gt.pending_ash", NbtCompat.saveItem(pendingAsh, lookup));
-        }
     }
 
     public long getStoredHeat() {
         return energy;
-    }
-
-    public boolean isBurning() {
-        return burning;
     }
 
     public ItemStack getFuelStack() {
@@ -419,21 +291,6 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
     /** GT6 {@code onEntityCollidedWithBlock} heat when burning. */
     public float getHeatContactDamage() {
         return Math.min(10.0F, spec.outputRate() / 10.0F);
-    }
-
-    @Override
-    public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
-        return emitting && energyType == GregTechTags.Energy.HU;
-    }
-
-    @Override
-    public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
-        return List.of(EnergyType.HU);
-    }
-
-    @Override
-    public boolean isEnergyEmittingTo(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
-        return side == Direction.UP && super.isEnergyEmittingTo(energyType, side, theoretical);
     }
 
     @Override
@@ -457,16 +314,6 @@ public class SolidBurningBoxBlockEntity extends GTFacingMachineBlockEntity
     @Override
     public long getEnergySizeOutputMax(EnergyType energyType, @Nullable Direction side) {
         return getEnergySizeOutputRecommended(energyType, side);
-    }
-
-    @Override
-    public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
-        return 0;
     }
 
     @Override

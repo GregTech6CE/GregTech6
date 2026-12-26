@@ -2,6 +2,8 @@ package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
@@ -42,19 +44,14 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ProcessingToolBlockEntity(pos, state);
+        return GTBlockEntities.PROCESSING_TOOL.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        if (level.isClientSide
-                || type != gregtech.content.registry.GTBlockEntities.PROCESSING_TOOL.get()
-                || toolId().equals("juicer")) return null;
-        return (world, pos, blockState, entity) -> {
-            if (gregtech.content.tool.OpenVesselRules.rainDue(world.getGameTime()))
-                ((ProcessingToolBlockEntity) entity).collectRain();
-        };
+        if (toolId().equals("juicer")) return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.PROCESSING_TOOL.get());
     }
 
     @Override

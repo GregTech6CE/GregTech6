@@ -1,8 +1,9 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.nuclear.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -13,35 +14,39 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original one/four-rod cores. Heat is converted into hot coolant, never emitted as free HU. */
-public class ReactorCoreBlockEntity extends GTBlockEntity
+public class ReactorCoreBlockEntity extends MachineBlockEntity
         implements BlockContents,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.api.platform.machine.MachineControl.Provider {
+    private static final PartKey<FluidTankGT> INPUT = new PartKey<>("gt6ce:coolant", FluidTankGT.class);
+    private static final PartKey<FluidTankGT> OUTPUT = new PartKey<>("gt6ce:hot_coolant", FluidTankGT.class);
     public final ItemStack[] rods;
     public final int[] neutrons;
     private final List<ItemStack> legacyOverflow = new ArrayList<>();
-    public final FluidTankGT input = new FluidTankGT(64000).setOnChanged(this::coolantChanged);
-    public final FluidTankGT output = new FluidTankGT(64000) {
+    public final FluidTankGT input = parts.add(INPUT, c -> new FluidTankGT(64000).setOnChanged(this::coolantChanged));
+    public final FluidTankGT output = parts.add(
+            OUTPUT,
+            c -> new FluidTankGT(64000) {
 
-        @Override
-        public long capacity() {
-            return capacity(getFluid());
-        }
+                @Override
+                public long capacity() {
+                    return capacity(getFluid());
+                }
 
-        @Override
-        public long capacity(FluidAmount stack) {
-            var steam = gregtech.content.registry.GTFluids.still("Steam");
-            return !stack.isEmpty() && steam != null && stack.fluid() == steam.get()
-                    ? Math.max(getAmount(), 10240000L)
-                    : super.capacity(stack);
-        }
-    }.setOnChanged(this::setChanged);
+                @Override
+                public long capacity(FluidAmount stack) {
+                    var steam = gregtech.content.registry.GTFluids.still("Steam");
+                    return !stack.isEmpty() && steam != null && stack.fluid() == steam.get()
+                            ? Math.max(getAmount(), 10240000L)
+                            : super.capacity(stack);
+                }
+            }.setOnChanged(this::setChanged));
     public long storedHeat, lastHeat;
     public boolean stopped = true, failed;
     private FluidAmount displayedCoolant = FluidAmount.EMPTY;
@@ -66,10 +71,12 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
     }
 
     protected ReactorCoreBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int count) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
         rods = new ItemStack[count];
         Arrays.fill(rods, ItemStack.EMPTY);
         neutrons = new int[count];
+        exposeItems(side -> items);
+        exposeFluids(side -> fluids);
     }
 
     public static boolean isFuelRod(ItemStack stack) {
@@ -174,13 +181,15 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
         changed();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, ReactorCoreBlockEntity be) {
+    @Override
+    protected void tickServer(ServerLevel level) {
         // Source ordinary tick exports old contents before the world-end reaction/cooling phases.
-        be.pushFluids();
-        ReactorNetwork.enqueue(be);
+        pushFluids();
+        if (canMutate()) ReactorNetwork.enqueue(this);
     }
 
     public void react() {
+        if (!canMutate()) return;
         var coolant = coolant();
         lastHeat = 0;
         for (int i = 0; i < rods.length; i++)
@@ -258,10 +267,11 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
     }
 
     public void pushFluids() {
-        if (level == null || level.isClientSide) return;
+        connect();
+        if (!canMutate()) return;
         if (coldOutputSide() != outputSide())
             pushTank(input, coldOutputSide(), Math.max(0, input.getAmount() - input.capacity() / 2));
-        pushTank(output, outputSide(), output.getAmount());
+        if (canMutate()) pushTank(output, outputSide(), output.getAmount());
     }
 
     private void pushTank(FluidTankGT tank, Direction side, long limit) {
@@ -273,7 +283,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
         var available = tank.drain((int) Math.min(Integer.MAX_VALUE, limit), GTFluidHandler.FluidAction.SIMULATE);
         int amount = Math.min(
                 available.amountInt(), Math.max(0, handler.fill(available, GTFluidHandler.FluidAction.SIMULATE)));
-        if (amount > 0) {
+        if (amount > 0 && canMutate()) {
             int accepted = handler.fill(available.withAmount(amount), GTFluidHandler.FluidAction.EXECUTE);
             tank.remove(Math.min(amount, Math.max(0, accepted)));
         }
@@ -379,29 +389,17 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
         return isRemoved() ? null : filling ? new gregtech.engine.fluid.FluidPort(fluids, true, false) : handFluids;
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return items;
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return fluids;
-    }
-
     public void restorePersistentState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         loadData(tag, lookup);
     }
 
     private void changed() {
         setChanged();
-        if (level != null && !level.isClientSide)
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (canMutate()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt("gt.disabled_slots", disabledSlots);
         tag.putInt("gt.reactor_version", 1);
         tag.putBoolean("gt.stopped", stopped);
@@ -424,8 +422,7 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         Arrays.fill(rods, ItemStack.EMPTY);
         Arrays.fill(neutrons, 0);
         legacyOverflow.clear();
@@ -462,11 +459,6 @@ public class ReactorCoreBlockEntity extends GTBlockEntity
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeWithoutMetadata(tag, lookup);
-    }
-
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

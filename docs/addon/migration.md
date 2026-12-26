@@ -11,7 +11,8 @@
 - 相对基础试作，新增只读视图有效性检查、嵌套批处理、在线重读通知、分区迁移、物品与流体身份读写、无附加数据的罐和按面端口。公开接口扩展使用默认方法，原有单参数读写入口保留。已挂接的服务端状态读写和卸载须在服务端线程，读写不允许重入。只有 `gt.tracking` 而没有 `gt.machine` 的更新误传给 `load` 时抛出 `IllegalArgumentException`，应改接 `readTracking`。使用新 API 时一起更新主模组与 SDK。
 - 默认 `seal()` 仍写第 1 版根分区。新增 `MachineRuntime.seal(List<MachineMigration>)` 默认方法，不要求既有实现新增抽象方法。仅在显式传入非空迁移历史时提高本机根版本；改名时保留从第 1 版起的全部步骤，见[接线示例](contracts.md#自有机器运行时试验)。不支持迁移的运行时默认拒绝非空列表。组件内容和宿主字段仍分别通过提高 `storageVersion()` 写新版组件或 `bodyVersion`。机器根与组件外层只接受约定字段，扩展字段写进自己的 `body` / `data`。旧版宿主不一定能读新存档，升级前备份，回退时恢复原备份。
 - 声明式配方机和燃料机沿用原有注册 ID、扁平 `gt.*` 存档和菜单协议，无需转换。缓存端口在卸载时暂停，恢复后按当前朝向重验，不会接管同位置的新机器。
-- **非 SDK 内部类不兼容**：两类机器改用 `MachineDefinition` 在构造时注入规格并冻结。配方机不再继承 `GTEnergyBlockEntity`，移除 `setSpec` 二次装配、旧构造器及 `FuelGeneratorBlockEntity.create`。附属应使用 `RecipeMachine` / `FuelGenerator` 声明；完全自有的 BE 可嵌入 `Machines.open`，不要依赖主库父类和工厂。
+- 主库的能源转换器、引擎、热机、专用主控和被动机器也沿用原注册标识和存档，不需要转换存档。重读面配置后应重新查询能力，已缓存的处理器不能改指另一份库存。
+- **非 SDK 内部类不兼容**：构造工厂改由 `MachineDefinition` 冻结，不再使用 `GTEnergyBlockEntity`、`GTFacingMachineBlockEntity`、原配方机和燃料机的旧构造器、`setSpec` 或 `FuelGeneratorBlockEntity.create`。电动和磁通引擎合并为 `PistonEngineBlockEntity`；大型储罐尺寸由阀体规格决定，不再提供 `setSize`。转换器内部的 `retuneDevice` 不是重装组件或持久化改规格的入口。附属应使用 `RecipeMachine` / `FuelGenerator` 声明；完全自有的 BE 可嵌入 `Machines.open`，不要依赖主库父类和工厂。
 
 ## 版本演进摘要
 

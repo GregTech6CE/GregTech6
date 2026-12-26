@@ -21,6 +21,7 @@ package gregtech.content.block.misc;
 import gregtech.api.material.*;
 import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.*;
@@ -95,7 +96,7 @@ public class LongDistEndpointBlock extends GTDirectionalBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LongDistEndpointBlockEntity(pos, state);
+        return GTBlockEntities.LONG_DIST_ENDPOINT.get().create(pos, state);
     }
 
     @Override

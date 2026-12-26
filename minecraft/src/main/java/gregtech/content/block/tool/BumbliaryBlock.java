@@ -3,6 +3,8 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -78,17 +80,13 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new BumbliaryBlockEntity(pos, state);
+        return GTBlockEntities.BUMBLIARY.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
-                ? null
-                : (l, p, s, be) -> {
-                    if (be instanceof BumbliaryBlockEntity machine) machine.serverTick();
-                };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.BUMBLIARY.get());
     }
 
     @Override

@@ -3,6 +3,7 @@ package gregtech.content.block.tool;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.AnvilRules;
 import gregtech.engine.GTWaterloggable;
@@ -58,20 +59,14 @@ public final class MaterialAnvilBlock extends ShapedToolBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MaterialAnvilBlockEntity(pos, state);
+        return GTBlockEntities.MATERIAL_ANVIL.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        if (type == GTBlockEntities.MATERIAL_ANVIL.get()) {
-            return (BlockEntityTicker<T>)
-                    (BlockEntityTicker<MaterialAnvilBlockEntity>) MaterialAnvilBlockEntity::serverTick;
-        }
-        return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MATERIAL_ANVIL.get());
     }
 
     @Override

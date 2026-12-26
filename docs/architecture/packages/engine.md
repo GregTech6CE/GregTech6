@@ -45,7 +45,7 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：库存与罐（`MachineItemStore`、`MachineTanks`、`MachineInventory`）、受限端口与自动输送（`MachinePorts`、`MachineAutoIO`）、配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：库存与罐（`MachineItemStore`、`MachineTanks`、`MachineInventory`）、按面端口与自动输送（`NativeMachinePorts` 保护已有原生处理器，配方机使用 `MachinePorts`、`MachineAutoIO`）、配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、热量交换（`HeatBuffer`）、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
 | `engine.machine.runtime` | `AddonPlatformServices` 为主库和 SDK 创建 `DefaultMachineRuntime`；`PartTable` 管理私有装配与端口，`PartState` 先按根版本处理组件改名，再处理分区迁移、回滚与跟踪，`DefaultPlainFluidTank` 复用长罐提供无附加数据的 SDK 存储。无全局实例表，不替宿主选择工作顺序或注册 ticker |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |

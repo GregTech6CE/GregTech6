@@ -2,6 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
@@ -144,21 +145,14 @@ public class SmeltingCrucibleBlock extends Block implements EntityBlock, GTMachi
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new SmeltingCrucibleBlockEntity(pos, state, spec);
+        return GTBlockEntities.SMELTING_CRUCIBLE.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) {
-            return null;
-        }
-        return type == GTBlockEntities.SMELTING_CRUCIBLE.get()
-                ? (lvl, pos, st, be) ->
-                        SmeltingCrucibleBlockEntity.serverTick(lvl, pos, st, (SmeltingCrucibleBlockEntity) be)
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.SMELTING_CRUCIBLE.get());
     }
 
     @Override

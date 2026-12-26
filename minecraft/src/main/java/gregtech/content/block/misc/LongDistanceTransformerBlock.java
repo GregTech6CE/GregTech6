@@ -21,6 +21,8 @@ package gregtech.content.block.misc;
 import gregtech.api.material.*;
 import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.*;
@@ -100,15 +102,13 @@ public class LongDistanceTransformerBlock extends GTDirectionalBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LongDistanceTransformerBlockEntity(pos, state);
+        return GTBlockEntities.LONG_DIST_TRANSFORMER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             net.minecraft.world.level.Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == gregtech.content.registry.GTBlockEntities.LONG_DIST_TRANSFORMER.get()
-                ? (world, pos, current, entity) -> ((LongDistanceTransformerBlockEntity) entity).tickActivity()
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LONG_DIST_TRANSFORMER.get());
     }
 
     @Override

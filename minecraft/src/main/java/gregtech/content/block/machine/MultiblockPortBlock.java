@@ -2,6 +2,7 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.Block;
@@ -129,7 +130,7 @@ public final class MultiblockPortBlock extends Block implements EntityBlock, Too
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new gregtech.content.blockentity.machine.MultiblockPortBlockEntity(pos, state);
+        return GTBlockEntities.MULTIBLOCK_PORT.get().create(pos, state);
     }
 
     @Override

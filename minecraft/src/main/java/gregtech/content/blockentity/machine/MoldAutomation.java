@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -9,6 +10,7 @@ import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.ITileEntityMold;
 import gregtech.engine.machine.crucible.MoldCastingRules;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -34,10 +36,33 @@ public final class MoldAutomation implements GTFluidHandler, GTItemHandler {
         }
     }
 
+    private static final PartKey<Faces> CASTING = new PartKey<>("gt6ce:casting", Faces.class);
+
+    static <M extends MachineBlockEntity & Access> void install(M mold) {
+        var faces = mold.parts.add(CASTING, context -> new Faces(mold));
+        mold.exposeFluids(faces::view);
+        mold.exposeItems(faces::view);
+    }
+
+    private static final class Faces {
+        private final Access mold;
+        private final MoldAutomation[] views = new MoldAutomation[7];
+
+        private Faces(Access mold) {
+            this.mold = mold;
+        }
+
+        private MoldAutomation view(@Nullable Direction side) {
+            int slot = side == null ? 6 : side.ordinal();
+            if (views[slot] == null) views[slot] = new MoldAutomation(mold, side);
+            return views[slot];
+        }
+    }
+
     private final Access mold;
     private final int side;
 
-    public MoldAutomation(Access mold, Direction side) {
+    private MoldAutomation(Access mold, @Nullable Direction side) {
         this.mold = mold;
         this.side = (side == null ? Direction.UP : side).ordinal();
     }

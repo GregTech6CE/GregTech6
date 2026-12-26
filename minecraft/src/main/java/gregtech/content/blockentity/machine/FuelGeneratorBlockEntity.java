@@ -53,7 +53,7 @@ public class FuelGeneratorBlockEntity extends MachineBlockEntity
 
     public FuelGeneratorBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, AddonMachines.AcceptedFuel accepted) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT_LOCAL);
         declaration = accepted.declaration();
         var recipes = RecipeMap.RECIPE_MAPS.get(declaration.fuelMap());
         tanks = parts.add(TANKS, c -> new FuelTanks(c, declaration.tankCapacity(), recipes, this::acceptsFluid));

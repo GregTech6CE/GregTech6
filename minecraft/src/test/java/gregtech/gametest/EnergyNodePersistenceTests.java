@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.material.Materials;
@@ -139,13 +140,13 @@ public final class EnergyNodePersistenceTests {
         var block = BuiltInRegistries.BLOCK.stream()
                 .filter(b -> b instanceof EnergyNodeBlock node && node.spec().deviceType() == type)
                 .findFirst().orElseThrow(() -> new AssertionError("No registered block for " + type));
-        return new EnergyNodeBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+        return GTEnergyNodes.ENERGY_NODE.get().create(BlockPos.ZERO, block.defaultBlockState());
     }
 
     private static EnergyNodeBlockEntity buffered(Kind kind) {
         var node = registered(DeviceType.MOTOR);
         var spec = node.spec();
-        node.setSpec(EnergyNodeSpec.builder("test_buffer", spec.material())
+        node.retuneDevice(EnergyNodeSpec.builder("test_buffer", spec.material())
                 .kind(kind).texture(spec.textureFolder()).input(spec.inType(), 32)
                 .output(spec.outType(), 16).capacity(64).name("Test buffer").build());
         return node;

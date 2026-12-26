@@ -101,6 +101,26 @@ class StructureLinkTest {
     }
 
     @Test
+    void blockIdMatchesNeedAnExplicitChoiceBetweenOrdinaryBlocksTankPortsAndRodTools() {
+        var cell = new LargeMachineLayouts.Cell(1, 0, 0, 0, Role.CASING, "fixedblock#test:shell");
+        var plain = new PatternMatch(
+                List.of(new PatternMatch.FixedCell(cell, FIXED)),
+                List.of(new LargeMachineLayouts.Placed(cell, REPEAT)),
+                Map.of("rod", 1));
+        var fixed = install(FIXED);
+        assertTrue(structure.bind(plain, ClaimPolicy.ATOMIC));
+        verify(fixed, never()).bind(OWNER, Role.CASING);
+        assertFalse(structure.bindIncludingPlain(plain, ClaimPolicy.ATOMIC));
+        verify(fixed, never()).bind(OWNER, Role.CASING);
+        structure.bindForToolsIncludingPlain(plain);
+        verify(fixed).bind(OWNER, Role.CASING);
+        verify(level, never()).getBlockEntity(REPEAT);
+        var repeat = install(REPEAT);
+        assertTrue(structure.bindIncludingPlain(plain, ClaimPolicy.ATOMIC));
+        verify(repeat).bind(OWNER, Role.CASING);
+    }
+
+    @Test
     void aRepeatedRemovalCannotReleaseClaimsAtAnAlreadyReoccupiedPosition() {
         install(FIXED);
         structure.bindForTools(match);

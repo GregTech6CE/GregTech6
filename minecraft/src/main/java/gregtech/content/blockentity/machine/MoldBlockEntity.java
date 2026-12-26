@@ -6,6 +6,8 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTItems;
@@ -26,6 +28,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -33,7 +36,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -46,8 +48,8 @@ import org.jetbrains.annotations.Nullable;
  * Supports: chisel shape selection (5x5 grid), auto-input from crucibles, redstone control,
  * soft hammer reset, and pincers item pickup.
  */
-public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockEntity
-        implements MoldAutomation.Access, gregtech.api.sensor.TemperatureSource {
+public class MoldBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy, CoverDrops.Machine, MoldAutomation.Access, gregtech.api.sensor.TemperatureSource {
 
     private final CrucibleSpec spec;
 
@@ -59,24 +61,6 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
 
     /** Redstone control mode: requires redstone signal to auto-pull. */
     private boolean useRedstone = false;
-
-    private final MoldAutomation[] automation = new MoldAutomation[7];
-
-    public MoldAutomation automation(@Nullable Direction side) {
-        int index = side == null ? 6 : side.ordinal();
-        if (automation[index] == null) automation[index] = new MoldAutomation(this, side);
-        return automation[index];
-    }
-
-    @Override
-    protected MoldAutomation getItemCapability(@Nullable Direction side) {
-        return automation(side);
-    }
-
-    @Override
-    protected MoldAutomation getFluidCapability(@Nullable Direction side) {
-        return automation(side);
-    }
 
     /** Current temperature (environment temperature when empty). */
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
@@ -108,7 +92,8 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     private static final String NBT_SOLID_OUTPUTS = "gt.mold.solid_outputs";
 
     public MoldBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        MoldAutomation.install(this);
         this.spec = getSpecFromState(state);
     }
 
@@ -124,13 +109,8 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         throw new IllegalStateException("MoldBlockEntity placed on non-mold block: " + block);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, MoldBlockEntity be) {
-        if (!level.isClientSide) {
-            be.tickServer();
-        }
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         // Clear empty content
         if (contentAmount <= 0 && contentMaterial != null) {
             contentMaterial = null;
@@ -187,7 +167,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
                 solidify();
             } else if (contentSolidified) {
                 contentSolidified = false;
-                syncToClient();
+                syncMachineToClient();
             }
         } else if (contentMaterial == null && !hasSolidOutput() && basin != null) {
             GTMaterial basinMat = basin.getMoldContentMaterial();
@@ -219,7 +199,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         contentSolidified = false;
         SmelteryBlockEntityHelper.vaporize(level, worldPosition);
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     private void solidify() {
@@ -231,7 +211,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         contentMaterial = solidMaterial;
         // Mark as solidified — content stays visible in mold at 2px height, cools gradually
         contentSolidified = true;
-        syncToClient();
+        syncMachineToClient();
     }
 
     private void spawnOutputItem(ItemStack stack) {
@@ -345,7 +325,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             stored.shrink(extracted.getCount());
             if (stored.isEmpty()) solidOutputs.set(slot, ItemStack.EMPTY);
             setChanged();
-            syncToClient();
+            syncMachineToClient();
         }
         return extracted;
     }
@@ -370,7 +350,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         }
         if (!results.isEmpty()) {
             setChanged();
-            syncToClient();
+            syncMachineToClient();
         }
         return results;
     }
@@ -389,7 +369,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         contentSolidified = true;
         temperature = basin.getTemperature();
         basin.consumeContent(required);
-        syncToClient();
+        syncMachineToClient();
     }
 
     @Nullable
@@ -440,7 +420,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         if ((moldShape & bit) != 0) return false;
         moldShape |= bit;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
         return true;
     }
 
@@ -464,7 +444,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be instanceof ITileEntityCrucible crucible) {
                 if (crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side))) {
-                    syncToClient();
+                    syncMachineToClient();
                     return InteractionResult.CONSUME;
                 }
             }
@@ -486,7 +466,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         byte bit = directionToBit(side);
         autoPullDirections ^= bit;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
         return true;
     }
 
@@ -496,7 +476,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     public void toggleRedstoneControl() {
         useRedstone = !useRedstone;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     /**
@@ -506,7 +486,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         useRedstone = false;
         autoPullDirections = 0;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     /**
@@ -547,7 +527,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             contentSolidified = false;
             temperature = environmentTemperature();
             setChanged();
-            syncToClient();
+            syncMachineToClient();
             playPickupSound();
             return true;
         }
@@ -662,7 +642,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
             contentAmount = accepted;
             contentSolidified = false;
             this.temperature = temperature;
-            syncToClient();
+            syncMachineToClient();
             return accepted;
         }
         return 0;
@@ -693,8 +673,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     // === NBT ===
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         moldShape = tag.contains(NBT_SHAPE) ? tag.getInt(NBT_SHAPE) : 0;
         autoPullDirections = tag.contains(NBT_AUTO_PULL) ? tag.getByte(NBT_AUTO_PULL) : 0;
         useRedstone = tag.getBoolean(NBT_USE_REDSTONE);
@@ -716,8 +695,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt(NBT_SHAPE, moldShape);
         tag.putByte(NBT_AUTO_PULL, autoPullDirections);
         tag.putBoolean(NBT_USE_REDSTONE, useRedstone);
@@ -732,7 +710,6 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putInt(NBT_SHAPE, moldShape);
         tag.putBoolean(NBT_USE_REDSTONE, useRedstone);
         tag.putByte(NBT_AUTO_PULL, autoPullDirections);
@@ -749,7 +726,6 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_SHAPE)) moldShape = tag.getInt(NBT_SHAPE);
         if (tag.contains(NBT_AUTO_PULL)) autoPullDirections = tag.getByte(NBT_AUTO_PULL);
         if (tag.contains(NBT_USE_REDSTONE)) useRedstone = tag.getBoolean(NBT_USE_REDSTONE);
@@ -822,11 +798,6 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
     }
 
     @Override
-    protected void syncToClient() {
-        SmelteryBlockEntityHelper.syncToClient(this);
-    }
-
-    @Override
     public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
         return !emitting && type == gregtech.content.data.GregTechTags.Energy.CU;
     }
@@ -892,7 +863,7 @@ public class MoldBlockEntity extends gregtech.content.blockentity.GTEnergyBlockE
         if (shape != 0 && !MoldShapes.recipes().containsKey(shape)) return false;
         if (contentAmount != 0 || hasSolidOutput()) return false;
         moldShape = shape;
-        syncToClient();
+        syncMachineToClient();
         return true;
     }
 

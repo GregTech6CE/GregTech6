@@ -78,7 +78,7 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
     }
 
     boolean reverseMotor() {
-        host.bufferedInput = 0;
+        host.device.bufferedInput = 0;
         boolean counterClockwise = state.reverse();
         host.setChanged();
         return counterClockwise;
@@ -98,7 +98,7 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
 
     @Override
     boolean acceptsFrom(@Nullable Direction side, boolean theoretical) {
-        return (theoretical || !host.converterStopped)
+        return (theoretical || !host.device.stopped)
                 && (side == null || inputFaces.test(host.facing(), side))
                 && host.hasEnergySurface(side);
     }
@@ -151,13 +151,13 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
     @Override
     long inject(EnergyType energyType, @Nullable Direction side, long packetSize, long packetCount, boolean execute) {
         if (!host.isEnergyAcceptingFrom(energyType, side, false)) return 0;
-        var injection = state.inject(host.bufferedInput, packetSize, packetCount, execute);
+        var injection = state.inject(host.device.bufferedInput, packetSize, packetCount, execute);
         if (execute) {
             if (host.getLevel() != null) {
                 host.conversionMeter().input(host.getLevel().getGameTime(), packetSize, injection.consumed());
             }
-            host.bufferedInput = injection.energy();
-            if (injection.overloaded()) host.handleConverterOverload(Math.abs(packetSize), energyType);
+            host.device.bufferedInput = injection.energy();
+            if (injection.overloaded()) host.device.handleConverterOverload(Math.abs(packetSize), energyType);
             if (injection.consumed() > 0) host.setChanged();
         }
         return injection.consumed();
@@ -175,16 +175,17 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
     }
 
     final void convertBufferedInput() {
-        long bufferBeforeConversion = host.bufferedInput;
-        var conversion = state.tick(host.bufferedInput, host.converterStopped, this::emit);
-        host.bufferedInput = conversion.energy();
+        long bufferBeforeConversion = host.device.bufferedInput;
+        var conversion = state.tick(host.device.bufferedInput, host.device.stopped, this::emit);
+        host.device.bufferedInput = conversion.energy();
         if (conversion.overloaded()) {
-            host.handleConverterOverload(bufferBeforeConversion, host.spec().outType());
+            host.device.handleConverterOverload(
+                    bufferBeforeConversion, host.spec().outType());
         }
         var level = host.getLevel();
         var pos = host.getBlockPos();
-        if (host.isRemoved() || level.getBlockEntity(pos) != host) return;
-        host.coolDownOverload(conversion.possible());
+        if (!isCurrent()) return;
+        host.device.coolDownOverload(conversion.possible());
 
         var converter = host.originalConverter();
         if (converter == null) return;
@@ -228,18 +229,18 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
             // Manual and adjacent requests share the stopped state. Stored energy still drains normally.
             if (available()
                     && (host.getLevel() == null || !host.getLevel().isClientSide)
-                    && host.converterStopped == enabled) {
-                host.converterStopped = !enabled;
+                    && host.device.stopped == enabled) {
+                host.device.stopped = !enabled;
                 host.setChanged();
             }
-            return !host.converterStopped;
+            return !host.device.stopped;
         };
     }
 
     @Override
     public boolean available() {
         // A retained converter control can still address a retuned converter.
-        return !host.isRemoved() && host.originalConverter() != null;
+        return host.permitsTransfer(false) && host.originalConverter() != null;
     }
 
     @Override
@@ -270,13 +271,13 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
 
     @Override
     public boolean enabled() {
-        return !host.converterStopped;
+        return !host.device.stopped;
     }
 
     @Override
     public boolean setEnabled(boolean enabled) {
         if (!available()) return false;
-        host.converterStopped = !enabled;
+        host.device.stopped = !enabled;
         host.setChanged();
         return enabled;
     }
@@ -346,8 +347,7 @@ class OriginalConverterNode extends EnergyDeviceBehavior implements MachineContr
         @Override
         void tick(Level level, BlockPos pos, BlockState state) {
             turbine.tick();
-            var converter = host.originalConverter();
-            if (converter != null) converter.convertBufferedInput();
+            if (isCurrent()) convertBufferedInput();
         }
     }
 }

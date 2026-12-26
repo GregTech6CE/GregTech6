@@ -13,7 +13,6 @@ import static org.mockito.Mockito.when;
 
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.PartKey;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -41,8 +40,8 @@ class RecipeLineTest {
             this::stop);
     private final MachineEnergyPort energy =
             new MachineEnergyPort(runtime.context(), () -> NORTH, control::stopped, () -> 32);
-    private final GTEnergyBlockEntity primary = mock(GTEnergyBlockEntity.class);
-    private final GTEnergyBlockEntity auxiliary = mock(GTEnergyBlockEntity.class);
+    private final BasicMachineBlockEntity primary = mock(BasicMachineBlockEntity.class);
+    private final BasicMachineBlockEntity auxiliary = mock(BasicMachineBlockEntity.class);
     private final Runnable autoIO = mock(Runnable.class);
     private RecipeLine line;
 

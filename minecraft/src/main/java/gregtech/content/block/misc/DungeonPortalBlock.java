@@ -2,6 +2,8 @@ package gregtech.content.block.misc;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
@@ -131,7 +133,7 @@ public class DungeonPortalBlock extends Block implements EntityBlock, TooltipBlo
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DungeonPortalBlockEntity(pos, state);
+        return GTBlockEntities.DUNGEON_PORTAL.get().create(pos, state);
     }
 
     @Override
@@ -159,9 +161,7 @@ public class DungeonPortalBlock extends Block implements EntityBlock, TooltipBlo
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        return level.isClientSide || type != gregtech.content.registry.GTBlockEntities.DUNGEON_PORTAL.get()
-                ? null
-                : (world, pos, blockState, entity) -> ((DungeonPortalBlockEntity) entity).tickRelay();
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.DUNGEON_PORTAL.get());
     }
 
     @Override

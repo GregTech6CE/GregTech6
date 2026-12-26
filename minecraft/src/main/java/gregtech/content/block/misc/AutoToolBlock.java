@@ -112,7 +112,7 @@ public abstract class AutoToolBlock extends GTDirectionalBlock
             Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
         return (world, pos, current, entity) -> {
-            if (entity instanceof AutoToolBlockEntity tool) tool.tickServer();
+            if (entity instanceof AutoToolBlockEntity tool) tool.tick();
         };
     }
 }

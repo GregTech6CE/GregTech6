@@ -5,20 +5,27 @@
 ## 当前试点
 
 - [运行时](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java)同时服务 SDK 和主库。SDK 的版本、隔离、物品与流体限制见[接线契约](../../addon/contracts.md#自有机器运行时试验)。默认 `seal()` 保持 `gt.machine` 根版本 1。用 `seal(List<MachineMigration>)` 显式声明从 1 开始的连续改名步骤，先按版本重映射组件区，再分别迁移组件内容和宿主 `body`（第 1 版省略 `bodyVersion`）。冻结时校验历史与已安装的存档键，读档时拒绝新旧键并存、未知键和未来版本。只移动存档键，不改跟踪协议，不提供任意根数据重写。
-- [MachineDefinition](../../../minecraft/src/main/java/gregtech/content/multiblock/MachineDefinition.java) 统一普通配方机、专用主控、[声明式燃料机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelGeneratorBlockEntity.java)和[涡轮](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelTurbineBlockEntity.java)的创建。放置、读档和无世界校验走同一个工厂，核对注册类型与方块，构造时注入规格，最外层返回前冻结。测试替换规格也要创建新实例，不能重装原实体。
-- [MachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java) 只处理生命周期、服务端分发、变更通知、端口和存取桥接。`onLoad` 或放置当 tick 首次访问接入；区块卸载或 `setRemoved` 暂停后只由 `onLoad` 恢复，换块才永久关闭。业务在 `tickServer` 内显式调用组件。保存、库存、跟踪与信号分别通知；菜单沿用原有差量轮询。
+- [MachineDefinition](../../../minecraft/src/main/java/gregtech/content/multiblock/MachineDefinition.java) 有三种接线。配方机、声明式燃料机与引擎由 `create` 注入规格并核对声明；方块自带规格的机器用 `fixed` 包装注册工厂，放置也调用注册类型的 `create`；已有多方块注册器从方块反查工厂，直接在方块工厂返回前调用 `finish`。三条路径均在最外层构造完成后校验方块并冻结一次。不要绕过工厂直接构造在线实体。
+- [MachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java) 负责生命周期、服务端分发、变更通知、端口和存取桥接。`onLoad` 或放置当 tick 首次访问接入；区块卸载和 `setRemoved` 暂停后只由 `onLoad` 恢复。证实换块的 `replaced` 路径永久关闭；端口还要校验当前位置仍为本机。业务在 `tickServer` 内显式调用组件，被动机器不注册 ticker。保存、库存、跟踪与信号分别通知；菜单沿用原有差量轮询。
+- 宿主不自动获得供能、控制、盖板或配方。原来的能源父类和通用朝向父类已移除；电动和磁通活塞引擎共用 [PistonEngineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/PistonEngineBlockEntity.java)，两种燃烧室只共享燃烧室本身的库存、朝向和热输出。工作台、自动工具、模具、漏斗、罐、代理等按需装配端口。纯导线、传动轴、管道保留网络调度；只保存放置物状态的电池等不是转换器。
 - [FuelTanks](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelTanks.java) 复用保留原生数据的 `GTFluidTank`，按面能力、结构和工具共享同一组罐，保留原无面入口与龙头先尾气后燃料的顺序。沿用原注册 ID 与 `gt.*` 字段，不另写一份 `gt.machine`。超额流体保留至消耗或取出。涡轮在线工作与结构端口以跟踪器为准，旧档的 `gt.formed` 不授予工作权限，成型跟踪包不再进入全量读档。燃料机还装配下述发电、批次和开关组件。原生能源发送者、结构跟踪、覆盖板托管和掉落仍归宿主。
 
 ### 主库内部组件
 
-以下是共享 Minecraft 层的实际入口，**不是新增 SDK 接口**。两类机器用 `parts.add` 装配并保留直接字段，不自动 tick。注册 ID、菜单和网络包不变。旧机由 `writeMachine/readMachine` 读写原有扁平键，不双写 `gt.machine`；这条兼容路径不自动获得 SDK 分区的快照回滚、隔离与逐版迁移。
+以下是共享 Minecraft 层的实际入口，**不是新增 SDK 接口**。用 `parts.add` 装配可复用状态并保留直接字段，用 `parts.expose` 注册路由，组件不自动 tick。注册 ID、菜单和网络包不变。旧机由 `writeMachine/readMachine` 读写原有扁平键，不双写 `gt.machine`；这条兼容路径不自动获得 SDK 分区的快照回滚、隔离与逐版迁移。
+
+`StateFormat.COMPONENTS` 默认读写运行时分区。`FLAT` 保留旧机的全量更新，`FLAT_LOCAL` 不隐式发包，有专用跟踪数据的机器另写更新钩子。扁平存档在线全量重读后重新发现原生端口，失效回调看到的是读完的新配置。局部跟踪包不走全量重读。
 
 | 入口 | 交给组件 | 留给宿主 |
 | --- | --- | --- |
 | [MachineItemStore](../../../minecraft/src/main/java/gregtech/engine/machine/MachineItemStore.java)、[MachineTanks](../../../minecraft/src/main/java/gregtech/engine/machine/MachineTanks.java) | 分别持有普通输入、药水输入、输出槽和保留原生数据的长量罐。全量重读清空缺项，恢复配置容量但保留超额。工具取液先查输出再查输入 | [MachineInventory](../../../minecraft/src/main/java/gregtech/engine/machine/MachineInventory.java) 组合两者，负责配方匹配顺序、扣料和 `gt.inventory`、`gt.potion_input`、`gt.tanks_inputN`、`gt.tanks_outputN` 映射。宿主保留菜单、掉落、自动合成程序与特机旧档迁移 |
 | [MachinePorts](../../../minecraft/src/main/java/gregtech/engine/machine/MachinePorts.java) | 绑定宿主实例和世界面，按操作重查朝向、面掩码、闸门、盖板方向与过滤。结构按角色或指定罐给出视图。外部读取物品返回副本；输送时拒绝经端口重入写入 | 提供朝向、选料和壳体成型条件；原单机无面入口、附件和手持工具各走自己的规则。结构部件还通过 `StructurePortHandlers` 收紧权限。更换宿主后旧句柄永久失效；无世界预览可读槽数，不可写入 |
+| [NativeMachinePorts](../../../minecraft/src/main/java/gregtech/engine/machine/NativeMachinePorts.java) | 为已有物品、流体、FE 处理器建立按世界面缓存的视图。每次校验宿主、读写权限和当前处理器身份；关闭后重开同一绑定可复用，旧句柄不能接管另一个库存 | 路由须在绑定不变时返回同一处理器，单独决定无面权限；实际菜单、工具和结构出口不因注册能力而扩大权限。模具和浇铸盆用 [MoldAutomation](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MoldAutomation.java) 共享浇铸与取件规则 |
+| [EnergyDeviceSlot](../../../minecraft/src/main/java/gregtech/content/blockentity/energy/EnergyDeviceSlot.java)、[LaserConversion](../../../minecraft/src/main/java/gregtech/content/blockentity/energy/LaserConversion.java) | 固定装配的设备槽持有转换行为、输入缓存和反向状态；激光器的 GT 与 FE 入口共享额度 | 转换器决定面、过载和发送顺序。激光发射不按接收量退还，ZPM 放电器则复用发电缓存 |
+| [HeatBuffer](../../../minecraft/src/main/java/gregtech/engine/machine/HeatBuffer.java)、[ProcessTanks](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ProcessTanks.java) | 有符号热量交换、成对工艺罐及输入输出视图；保留长量、流体数据和各机旧键 | 锅炉自行处理危险阈值；换热器和引擎决定何时换热、回水或排气 |
+| [ShaftOutput](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ShaftOutput.java) | 后轴结构出口、成功输出计量及转子显示 | 轴向发电机与燃气轮机分别决定堵转时的扣量，不把所有机器改成按回执扣费 |
 | [MachineAutoIO](../../../minecraft/src/main/java/gregtech/engine/machine/MachineAutoIO.java) | 从端口取同一份库存，按物品入、物品出、流体入、流体出执行 `Routes`。邻面与定点拉取共用收料规则；邻面输出按实际接收量扣账 | 配方线决定调用时机。宿主在构造时选择邻面、定点来源或结构出口；工具只持有开关。焦炉关闭物品输出，蒸馏塔在常规处理前分层排液，关闭常规排液以免重复 |
-| [StructureLink](../../../minecraft/src/main/java/gregtech/engine/multiblock/tracking/StructureLink.java) | 接入现有跟踪器，持有部件绑定和条件引用；每次匹配成功都刷新引用，不依赖成型位翻转。区块卸载暂停，真正拆除才释放归属 | 大型配方机逐格认领；聚变堆、涡轮、内爆机和大坩埚整组认领。主控决定何时要求条件满足；耗能部件仍自行收能、扣费和保存。不完整结构的工具绑定不授予物料传输权 |
+| [StructureLink](../../../minecraft/src/main/java/gregtech/engine/multiblock/tracking/StructureLink.java) | 接入现有跟踪器，持有部件绑定和条件引用；每次匹配成功都刷新引用，不依赖成型位翻转。区块卸载暂停，真正拆除才释放归属 | 大型配方机逐格认领；聚变堆、涡轮、内爆机和大坩埚整组认领。普通格与端口均按布局认领。主控决定何时要求条件满足；耗能部件仍自行收能、扣费和保存。不完整结构的工具绑定不授予物料传输权 |
 | [MachineEnergyPort](../../../minecraft/src/main/java/gregtech/engine/machine/MachineEnergyPort.java) | 主副口按世界面分流、额定与过载、轮询、启动欠费、TU、消散与输入统计。主副同种时无面优先副口。保留 `gt.energy`、`gt.aux_energy`、`gt.startup_energy` | 实体持有 GT 协议身份，先过原生门控再调用裸注入；可改写结构供能路径。嵌套的 `StartupCharge` 供直接按包充能，不是另一个周期缓存 |
 | [GeneratedEnergy](../../../minecraft/src/main/java/gregtech/engine/machine/GeneratedEnergy.java)、[FuelCycle](../../../minecraft/src/main/java/gregtech/engine/machine/FuelCycle.java) | 复用 `FluidFuelBatch` 计划，复核燃料、尾气和缓存再提交。两包是燃料机的补充目标，不截断超过阈值的一整批；发送期间防重入，仅按实际接收包数扣账 | 先判成型和开关，再燃烧、发送、更新外观。出口用真实 BE 的方法引用。燃料机只写 `gt.energy`，不另存组件副本 |
 | [ControlPanel](../../../minecraft/src/main/java/gregtech/engine/machine/ControlPanel.java) | 区分开关意愿、可工作、被动运行、正在处理和刚完成。按面组合外部信号与邻居红石，最后一个控制面生效；先读上次完成位，再清除。对外仅给 `MachineControl` 视图 | 燃料机使用简易开关和 `gt.stopped`；配方机保留 `gt.control_stopped`、`gt.external_signals` 与 `gt.cover_ticks`。显式选入 `PanelCoverHost.Controlled` 的宿主自行采样和驱动附件，探测器、火把、中继器的红石输出统一由 `PanelCoverRuntime` 更新 |
@@ -131,7 +138,8 @@ gt.machine = {
 
 - [MachineRuntimeStateTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineRuntimeStateTest.java) 和 [MachineRuntimeTests](../../../minecraft/src/test/java/gregtech/gametest/MachineRuntimeTests.java) 覆盖分区迁移、冲突隔离与异常恢复；[RecipeProcessorJobStateTests](../../../minecraft/src/test/java/gregtech/gametest/RecipeProcessorJobStateTests.java) 和 [FluidToolAccessTests](../../../minecraft/src/test/java/gregtech/gametest/FluidToolAccessTests.java) 验证旧焦炉、低温塔及燃料机扁平键与重读。
 - [RecipeLineTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/RecipeLineTest.java) 和 [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java) 模拟邻居回调停机与换块；[RecipeDisplayTests](../../../minecraft/src/test/java/gregtech/gametest/RecipeDisplayTests.java) 区分菜单活槽、检查副本与长量流体差量。
-- 尚需验证真实跨区块离开与回载、远程客户端同步和性能；模拟成型位的工艺测试不能替代完整结构与电网验收。大坩埚尚未迁入新宿主，整线便捷装配、无损通用流体 SDK 与正式发布另行验收。
+- [LargeCrucibleCavityTests](../../../minecraft/src/test/java/gregtech/gametest/LargeCrucibleCavityTests.java) 检查大坩埚未成型时只散热，不加工或接受新物品；[MultiblockDeclarationTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockDeclarationTests.java) 对比轴出口阻塞时各机的结算。[EnergyNodeCapabilityLifecycleTests](../../../minecraft/src/test/java/gregtech/gametest/EnergyNodeCapabilityLifecycleTests.java) 检查 GT/FE 和端口生命周期。
+- 尚需验证真实跨区块离开与回载、远程客户端同步和性能；模拟成型位的工艺测试不能替代完整结构与电网验收。整线便捷装配、无损通用流体 SDK 与正式发布另行验收。
 
 ### 最小验收矩阵（计划，不是测试结果）
 

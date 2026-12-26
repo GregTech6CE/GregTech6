@@ -1,7 +1,7 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The destination lookup does not load its chunk; subclass route resolution may scan other chunks.
  * A shared visit set guards nested relay operations against cycles.
  */
-public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
+public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
 
     public record Target(BlockPos position, Direction side, net.minecraft.world.level.Level level) {
 
@@ -38,7 +38,9 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
     private final Map<Direction, GTFluidHandler> fluidCaps = new EnumMap<>(Direction.class);
 
     protected CapabilityRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT_LOCAL);
+        exposeFluids(this::fluidPort);
+        exposeItems(this::itemPort);
     }
 
     protected abstract Target target(Direction side);
@@ -94,15 +96,13 @@ public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
         }
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsItems()
                 ? itemCaps.computeIfAbsent(side, ItemRelay::new)
                 : null;
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return !isRemoved() && side != null && exposes(side) && supportsFluids()
                 ? fluidCaps.computeIfAbsent(side, FluidRelay::new)
                 : null;

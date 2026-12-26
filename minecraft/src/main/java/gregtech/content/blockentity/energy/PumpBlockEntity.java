@@ -1,9 +1,12 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.PumpBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
@@ -16,7 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,8 +27,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /** GT6 rotational pump — accepts RU, drains fluid blocks, outputs to adjacent pipes. */
-public class PumpBlockEntity extends GTEnergyBlockEntity {
-    private PumpSpec spec;
+public class PumpBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
+    private static final PartKey<FluidTankGT> TANK = new PartKey<>("gt6ce:pump_tank", FluidTankGT.class);
+    private final PumpSpec spec;
     private long energyBuffer;
     private int scanCooldown;
     private int pumpX, pumpZ;
@@ -44,33 +48,16 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     private static final int ENERGY_PER_DRAIN = gregtech.engine.energy.PumpWorkRules.DRAIN_ENERGY;
 
     public PumpBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.PUMP.get(), pos, state);
-        this.tank = new FluidTankGT().setOnChanged(this::setChanged);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (getBlockState().getBlock() instanceof PumpBlock pb) {
-            this.spec = pb.spec();
-        }
-        if (level != null && !level.isClientSide) {
-            // Register for ticking via the block entity ticker
-        }
-    }
-
-    private PumpSpec spec() {
-        if (spec == null && getBlockState().getBlock() instanceof PumpBlock pb) {
-            spec = pb.spec();
-        }
-        return spec != null ? spec : new PumpSpec("bronze", null, 32, 1);
+        super(GTBlockEntities.PUMP.get(), pos, state, StateFormat.FLAT);
+        spec = ((PumpBlock) state.getBlock()).spec();
+        tank = parts.add(TANK, c -> new FluidTankGT().setOnChanged(this::setChanged));
+        exposeFluids(side -> tank);
     }
 
     public void onRemoved() {}
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         energyBuffer = Math.max(0, tag.getLong("energyBuffer"));
         scanCooldown = tag.getInt("scanCooldown");
         pumpX = tag.getInt("pumpX");
@@ -79,8 +66,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putLong("energyBuffer", energyBuffer);
         tag.putInt("scanCooldown", scanCooldown);
         tag.putInt("pumpX", pumpX);
@@ -88,11 +74,6 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
         CompoundTag tankTag = new CompoundTag();
         NbtCompat.writeTank(tank, tankTag, lookup);
         tag.put("tank", tankTag);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return tank;
     }
 
     // --- IEnergyBlock ---
@@ -122,6 +103,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
     @Override
     public long doEnergyInjection(
             EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (!permitsTransfer(doInject)) return 0;
         if (side == null
                 || energyType != GregTechTags.Energy.RU
                 || amount <= 0
@@ -167,7 +149,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return spec().inputSpeed();
+        return spec.inputSpeed();
     }
 
     @Override
@@ -177,7 +159,7 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
 
     @Override
     public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
-        return spec().inputSpeed();
+        return spec.inputSpeed();
     }
 
     @Override
@@ -187,25 +169,25 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
 
     // --- Tick logic ---
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, PumpBlockEntity pump) {
-        if (level.isClientSide) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
         // GT6 exports existing contents before checking its RU buffer. Fluid left inside
         // prevents another world source from being removed until an output accepts it.
-        pump.pushFluidToNeighbors();
-        if (pump.energyBuffer < ENERGY_TO_START_DRAIN || !pump.tank.isEmpty()) return;
-        if (pump.scanCooldown > 0) {
-            pump.scanCooldown--;
+        pushFluidToNeighbors();
+        if (!canMutate() || energyBuffer < ENERGY_TO_START_DRAIN || !tank.isEmpty()) return;
+        if (scanCooldown > 0) {
+            scanCooldown--;
             return;
         }
 
         // Scan for fluid blocks in front of the pump
-        Direction facing = state.getValue(PumpBlock.FACING);
-        BlockPos basePos = pos.relative(facing);
+        Direction facing = getBlockState().getValue(PumpBlock.FACING);
+        BlockPos basePos = worldPosition.relative(facing);
 
-        BlockPos checkPos = basePos.offset(pump.pumpX - SCAN_AREA / 2, 0, pump.pumpZ - SCAN_AREA / 2);
+        BlockPos checkPos = basePos.offset(pumpX - SCAN_AREA / 2, 0, pumpZ - SCAN_AREA / 2);
         // Scan downward from current X,Z
         for (int dy = gregtech.engine.energy.PumpWorkRules.SCAN_DEPTH;
-                dy >= 0 && pump.energyBuffer >= ENERGY_PER_DRAIN;
+                dy >= 0 && energyBuffer >= ENERGY_PER_DRAIN;
                 dy--) {
             BlockPos fluidPos = checkPos.atY(checkPos.getY() - dy);
             if (!level.hasChunkAt(fluidPos)) continue;
@@ -220,31 +202,31 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
                 var bucket = FluidAmount.of(fluid, 1000);
                 // A world source is indivisible: never remove it for a partial fill,
                 // and do not mint a bucket if the block cannot be removed.
-                if (pump.tank.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) == 1000
+                if (tank.fill(bucket, GTFluidHandler.FluidAction.SIMULATE) == 1000
                         && level.setBlockAndUpdate(fluidPos, Blocks.AIR.defaultBlockState())) {
-                    int accepted = pump.tank.fill(bucket, GTFluidHandler.FluidAction.EXECUTE);
+                    int accepted = tank.fill(bucket, GTFluidHandler.FluidAction.EXECUTE);
                     if (accepted != 1000) {
-                        if (accepted > 0) pump.tank.drain(accepted, GTFluidHandler.FluidAction.EXECUTE);
+                        if (accepted > 0) tank.drain(accepted, GTFluidHandler.FluidAction.EXECUTE);
                         level.setBlockAndUpdate(fluidPos, checkState);
                         break;
                     }
-                    pump.energyBuffer -= ENERGY_PER_DRAIN;
-                    pump.setChanged();
+                    energyBuffer -= ENERGY_PER_DRAIN;
+                    setChanged();
                 }
                 break; // one drain per tick max
             }
         }
 
         // Move scan position
-        pump.pumpZ++;
-        if (pump.pumpZ >= SCAN_AREA) {
-            pump.pumpZ = 0;
-            pump.pumpX++;
-            if (pump.pumpX >= SCAN_AREA) {
-                pump.pumpX = 0;
+        pumpZ++;
+        if (pumpZ >= SCAN_AREA) {
+            pumpZ = 0;
+            pumpX++;
+            if (pumpX >= SCAN_AREA) {
+                pumpX = 0;
             }
         }
-        pump.scanCooldown = 2;
+        scanCooldown = 2;
     }
 
     private void pushFluidToNeighbors() {
@@ -260,10 +242,12 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             var offer = tank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) continue;
             int capacity = handler.fill(offer, GTFluidHandler.FluidAction.SIMULATE);
+            if (!canMutate()) return;
             if (capacity <= 0) continue;
             var toSend = offer.withAmount(Math.min(offer.amountInt(), capacity));
             int received = handler.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
             if (received > 0) tank.drain(Math.min(received, toSend.amountInt()), GTFluidHandler.FluidAction.EXECUTE);
+            if (!canMutate()) return;
         }
     }
 }

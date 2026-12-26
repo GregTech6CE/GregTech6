@@ -1,66 +1,68 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.MachineControl;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
 import gregtech.content.multiblock.AxialStructureTransform;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
 import gregtech.content.registry.*;
+import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
+import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.multiblock.*;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.recipe.FluidFuelBatch;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 gas turbines: solid 3x3x4 structure, front fuel and bottom exhaust. */
-public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner,
+public class LargeGasTurbineControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                MultiblockPortOwner,
                 GTFluidHandler,
-                gregtech.api.platform.machine.MachineControl.Provider,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
+                MachineControl.Provider,
+                TrackedMultiblock {
     public GasGrade grade() {
         return ((LargeGasTurbineControllerBlock) getBlockState().getBlock()).grade();
     }
 
     private long fuelEnergy, ruStored;
-    private final gregtech.engine.energy.EnergyConversionMeter conversionMeter =
-            new gregtech.engine.energy.EnergyConversionMeter();
+    private final ShaftOutput shaft = ShaftOutput.install(parts, this, this::syncMachineToClient);
 
-    public gregtech.engine.energy.EnergyConversionMeter conversionMeter() {
-        return conversionMeter;
+    public EnergyConversionMeter conversionMeter() {
+        return shaft.meter();
     }
 
-    private boolean stopped;
+    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
     private boolean converting, emitted;
-    private boolean rotorFormed, rotorActive;
-    private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this,
-                    () -> !this.stopped,
-                    value -> {
-                        this.stopped = !value;
-                        setChanged();
-                    },
-                    () -> this.converting,
-                    () -> this.emitted);
+    private final ControlPanel control =
+            parts.add(CONTROL, context -> new ControlPanel(context, () -> converting, () -> emitted));
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
-        return control;
+    public MachineControl machineControl(Direction side) {
+        connect();
+        return control.view();
     }
 
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private final StructureLink structure = installStructure(this);
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final GTFluidTank fuel =
@@ -86,7 +88,8 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
     private final GTFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
 
     public LargeGasTurbineControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LARGE_GAS_TURBINE.get(), pos, state);
+        super(GTBlockEntities.LARGE_GAS_TURBINE.get(), pos, state, StateFormat.FLAT);
+        exposeFluids(side -> side == null || side == front() ? this : null);
     }
 
     public Direction front() {
@@ -101,24 +104,16 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     public boolean isRotorFormed() {
-        return rotorFormed;
+        return shaft.formed();
     }
 
     public boolean isRotorActive() {
-        return rotorActive;
-    }
-
-    private void updateRotorVisual(boolean formed, boolean active) {
-        active &= formed;
-        if (rotorFormed == formed && rotorActive == active) return;
-        rotorFormed = formed;
-        rotorActive = active;
-        syncToClient();
+        return shaft.active();
     }
 
     public void toggleStopped() {
-        stopped = !stopped;
-        setChanged();
+        connect();
+        control.view().setEnabled(control.stopped());
     }
 
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
@@ -150,95 +145,42 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) parts.put(fixed.pos(), cell.role());
-        }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, ClaimPolicy.ATOMIC);
     }
-    /** Placed housing parts stay bound while the machine is incomplete so a wand click keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
-    }
-
-    private boolean structureFormed;
-
-    @Override
-    public void structureFormedChanged(boolean formed) {
-        structureFormed = formed;
-    }
-
-    private boolean structureOk() {
-        return structureFormed;
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
+        return structure.formed();
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LargeGasTurbineControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
+    protected void tickServer(ServerLevel level) {
         converting = false;
         emitted = false;
-        if (level == null || level.isClientSide) return;
-        boolean formed = structureOk();
+        boolean formed = isStructureOk();
         if (!formed) {
-            updateRotorVisual(false, false);
+            shaft.updateRotor(false, false);
             return;
         }
-        pushOutput();
-        if (stopped || ruStored > 0) {
-            updateRotorVisual(true, emitted);
+        if (ruStored > 0 && shaft.emit(GregTechTags.Energy.RU, ruStored)) {
+            emitted = true;
+            ruStored = 0;
+            setChanged();
+        }
+        if (!canMutate()) return;
+        if (control.stopped() || ruStored > 0) {
+            shaft.updateRotor(true, emitted);
             return;
         }
         if (fuelEnergy < grade().inputMaximum()
@@ -275,23 +217,7 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
             ruStored = rotation;
             setChanged();
         }
-        updateRotorVisual(true, converting || emitted);
-    }
-
-    private void pushOutput() {
-        if (ruStored <= 0) return;
-        if (gregtech.engine.multiblock.StructureOutputs.energy(
-                        this,
-                        gregtech.content.multiblock.OriginalMultiblockOutputRules.SHAFT,
-                        GregTechTags.Energy.RU,
-                        ruStored,
-                        1)
-                > 0) {
-            conversionMeter.output(level.getGameTime(), ruStored, 1);
-            emitted = true;
-            ruStored = 0;
-            setChanged();
-        }
+        shaft.updateRotor(true, converting || emitted);
     }
 
     @Override
@@ -345,12 +271,12 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean isFluidValid(int tank, FluidAmount stack) {
-        return tank == 0 && !stopped && fuel.isFluidValid(stack);
+        return tank == 0 && !control.stopped() && fuel.isFluidValid(stack);
     }
 
     @Override
     public int fill(FluidAmount stack, FluidAction action) {
-        return stopped ? 0 : fuel.fill(stack, action);
+        return control.stopped() ? 0 : fuel.fill(stack, action);
     }
 
     @Override
@@ -372,46 +298,7 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
         return FluidAmount.EMPTY;
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return side == null || side == front() ? this : null;
-    }
     // Rotation exits the rear structural block, never directly from the front controller.
-
-    @Override
-    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
-        return false;
-    }
-
-    @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return List.of();
-    }
-
-    @Override
-    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyDemanded(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        return 0;
-    }
 
     @Override
     public long getEnergyStored(EnergyType type, Direction side) {
@@ -426,26 +313,24 @@ public class LargeGasTurbineControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.ru", ruStored);
         tag.putLong("gt.fuel", fuelEnergy);
-        tag.putBoolean("gt.stopped", stopped);
-        tag.putBoolean("gt.rotor_formed", rotorFormed);
-        tag.putBoolean("gt.rotor_active", rotorActive);
+        tag.putBoolean("gt.stopped", control.stopped());
+        shaft.save(tag);
         tag.put("gt.tank", gregtech.bridge.stack.NbtCompat.writeTank(fuel, new CompoundTag(), lookup));
         for (int i = 0; i < 3; i++)
             tag.put("gt.exhaust" + i, gregtech.bridge.stack.NbtCompat.writeTank(exhaust[i], new CompoundTag(), lookup));
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         ruStored = Math.max(0, Math.min(grade().outputMaximum(), tag.getLong("gt.ru")));
         fuelEnergy = Math.max(0, tag.getLong("gt.fuel"));
-        stopped = tag.getBoolean("gt.stopped");
-        rotorFormed = tag.getBoolean("gt.rotor_formed");
-        rotorActive = rotorFormed && tag.getBoolean("gt.rotor_active");
+        control.restoreStopped(tag.getBoolean("gt.stopped"));
+        shaft.load(tag);
         gregtech.bridge.stack.NbtCompat.readTank(fuel, tag.getCompound("gt.tank"), lookup);
         for (int i = 0; i < 3; i++)
             gregtech.bridge.stack.NbtCompat.readTank(exhaust[i], tag.getCompound("gt.exhaust" + i), lookup);

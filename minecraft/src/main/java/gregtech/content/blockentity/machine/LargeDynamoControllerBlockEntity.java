@@ -7,7 +7,7 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 17221–17224: front RU, rear EU, 75% conversion, 17 walls and 18 copper coils. */
@@ -17,13 +17,9 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
         super(GTBlockEntities.LARGE_DYNAMO.get(), pos, state);
     }
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LargeDynamoControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
-        if (level != null && !level.isClientSide && structureOk() && !overloaded) convertAndEmit();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (isStructureOk() && !overloaded) convertAndEmit();
     }
 
     @Override
@@ -58,6 +54,7 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
     @Override
     public synchronized long doEnergyInjection(
             EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
         return doInject(type, side, size, amount, execute);
     }
 
@@ -73,7 +70,7 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
         long accepted = Math.min(amount, (grade().inputMaximum() - energy) / size);
         if (execute && accepted > 0) {
             energy += accepted * size;
-            if (level != null) conversionMeter.input(level.getGameTime(), accepted * size);
+            if (level != null) conversionMeter().input(level.getGameTime(), accepted * size);
             setChanged();
         }
         return accepted;
@@ -90,8 +87,8 @@ public class LargeDynamoControllerBlockEntity extends AxialGeneratorBlockEntity 
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         // Preserve the old RU buffer up to the new physical capacity. Old EU storage no longer exists.
         if (!tag.contains("gt.axial.energy"))
             energy = Math.max(0, Math.min(grade().inputMaximum(), tag.getLong("gt.ru")));

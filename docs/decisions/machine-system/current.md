@@ -56,7 +56,7 @@ MC BlockEntity
 | 内部入口（不可作为附属基类消费） | 今天绑定在一起的职责 |
 | --- | --- |
 | [GTBlockEntity](../../../minecraft/src/bridge/java/gregtech/bridge/blockentity/GTBlockEntity.java) | `saveData/loadData`、`writeUpdateTag/readUpdateTag/handleDataPacket`、模型、三类能力查询与失效。负责平台签名，不是通用玩法宿主。 |
-| [GTEnergyBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/GTEnergyBlockEntity.java) | `IEnergyBlock` 包门控与环境防护，同时做 `begin/endMachineChanges`、脏标记、客户端同步。后几项与是否接电无关。 |
+| `GTEnergyBlockEntity`（已移除，能源职责见 [WithMachineEnergy](../../../minecraft/src/main/java/gregtech/content/blockentity/WithMachineEnergy.java)） | `IEnergyBlock` 包门控与环境防护，同时做 `begin/endMachineChanges`、脏标记、客户端同步。后几项与是否接电无关。 |
 | [BasicMachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) | 1413 行，11 个直接接口，99 个 public、45 个 protected 方法。`setSpec`、库存/罐、主副能源、配方、点火、自动 I/O、工具、覆盖板、控制、检查、菜单、存档和网络都经过它。 |
 | [LargeRecipeMachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/LargeRecipeMachineBlockEntity.java) | 继承全部单方块执行流程，再叠加 `TrackedMultiblock`、`MultiblockPortOwner`、`MultiblockToolTarget`、条件部件和输出路由。 |
 | [FuelGeneratorBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelGeneratorBlockEntity.java) | 附属燃料机自己做燃料/废气、缓冲、发电和控制；只扣实际被接收的输出。不是内置引擎的基类。 |

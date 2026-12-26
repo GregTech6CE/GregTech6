@@ -117,7 +117,7 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
 
     @Override
     void loadState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        host.bufferedInput = 0;
+        host.device.bufferedInput = 0;
         energy.load(tag);
         inventory.load(tag, lookup);
         // A block-item snapshot can be applied after the block has already been placed.
@@ -139,13 +139,16 @@ final class BatteryBoxNode extends EnergyDeviceBehavior implements MachineContro
         long time = level.getGameTime();
         host.panels().beforeTick();
         host.tickCoverComponents(level);
+        if (!isCurrent()) return;
         energy.tick(time, level, pos);
+        if (!isCurrent()) return;
         boolean active = energy.running();
         long offered = energy.offered();
         if (offered > 0) {
             long sent = EnergyTransfer.emitEnergyToSide(
-                    spec.outType(), host.facing(), host.effectiveOutputRate(), offered, host);
+                    spec.outType(), host.facing(), host.device.effectiveOutputRate(), offered, host);
             energy.emitted(sent);
+            if (!isCurrent()) return;
         }
         host.panels().afterTick();
         if (time % 20 == 0) {

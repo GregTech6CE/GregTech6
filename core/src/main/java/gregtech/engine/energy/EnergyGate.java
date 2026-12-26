@@ -35,7 +35,7 @@ import java.util.function.LongSupplier;
  *   as USED but doInject is never called - the energy is swallowed);
  * - extraction: a packet below getEnergySizeOutputMin returns 0 (refused).
  *
- * Synchronization belongs to the caller: GTEnergyBlockEntity keeps upstream's
+ * Synchronization belongs to the caller: WithMachineEnergy keeps upstream's
  * synchronized doEnergyInjection/doEnergyExtraction entry points.
  */
 public final class EnergyGate {

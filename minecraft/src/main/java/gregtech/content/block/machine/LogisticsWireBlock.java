@@ -5,6 +5,7 @@ import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.CoverConnections;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsHost;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -140,7 +141,7 @@ public final class LogisticsWireBlock extends Block
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LogisticsWireBlockEntity(pos, state);
+        return GTBlockEntities.LOGISTICS_WIRE.get().create(pos, state);
     }
 
     @Override

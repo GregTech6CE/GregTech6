@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.recipe.Recipe;
@@ -13,7 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Manual tool stations (GT6 mortar / grind stone / sifting table): one work
  * slot for sifting; mortar and grindstone process the item in the player's hand.
  */
-public class ManualToolBlockEntity extends GTBlockEntity {
+public class ManualToolBlockEntity extends MachineBlockEntity {
 
     public enum Kind {
         MORTAR("Mortar"),
@@ -121,7 +121,8 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     public ManualToolBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.MANUAL_TOOL.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.MANUAL_TOOL.get(), pos, state, StateFormat.FLAT);
+        exposeItems(this::itemPort);
         this.kind = state.getBlock() instanceof gregtech.content.block.tool.ManualToolBlock tool
                 ? tool.kind()
                 : Kind.MORTAR;
@@ -131,8 +132,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return kind;
     }
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return kind == Kind.SIFTING ? automation : null;
     }
 
@@ -301,35 +301,36 @@ public class ManualToolBlockEntity extends GTBlockEntity {
         return (sum + 1) / 2;
     }
 
-    public static void serverTick(
-            net.minecraft.world.level.Level level, BlockPos pos, BlockState state, ManualToolBlockEntity tool) {
-        if (tool.kind != Kind.SIFTING
-                || tool.siftingPlayer == null
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (kind != Kind.SIFTING
+                || siftingPlayer == null
                 || !gregtech.engine.tool.ManualWorkRules.siftDue(level.getGameTime())) return;
-        Player player = level.getPlayerByUUID(tool.siftingPlayer);
+        Player player = level.getPlayerByUUID(siftingPlayer);
         if (player == null
-                || player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > 64
+                || player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5)
+                        > 64
                 || !(player.pick(5, 1, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
-                || !hit.getBlockPos().equals(pos)
+                || !hit.getBlockPos().equals(worldPosition)
                 || hit.getDirection() != net.minecraft.core.Direction.UP) {
-            tool.siftingPlayer = null;
+            siftingPlayer = null;
             return;
         }
-        if (tool.work.isEmpty() || tool.hasOutputs()) return;
+        if (work.isEmpty() || hasOutputs()) return;
         var haste = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
         var fatigue = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN);
         SiftStep step = stepSift(
-                tool.progress,
+                progress,
                 player.getAbilities().instabuild,
                 haste == null ? -1 : haste.getAmplifier(),
                 fatigue == null ? -1 : fatigue.getAmplifier());
-        tool.progress = step.progress();
+        progress = step.progress();
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         if (step.complete()) {
-            tool.craft(player, tool.work, true);
+            craft(player, work, true);
         } else {
-            level.playSound(null, pos, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 1.0F);
-            tool.markUpdated();
+            level.playSound(null, worldPosition, SoundEvents.SAND_HIT, SoundSource.BLOCKS, 0.5F, 1.0F);
+            markUpdated();
         }
     }
 
@@ -421,8 +422,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt("gt.progress", progress);
         tag.putInt("gt.stone_uses", stoneUses);
         NbtCompat.saveAllItems(tag, outputs, lookup);
@@ -430,8 +430,7 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         progress = tag.getInt("gt.progress");
         stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
         outputs.clear();
@@ -442,10 +441,5 @@ public class ManualToolBlockEntity extends GTBlockEntity {
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         saveEntityAdditional(tag, lookup);
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

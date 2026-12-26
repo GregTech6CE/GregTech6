@@ -25,8 +25,8 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +36,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         implements gregtech.engine.multiblock.CrucibleStructureOwner,
                 gregtech.engine.multiblock.tracking.TrackedMultiblock {
     private final LargeCrucibleSpecs.Variant variant;
-    private final StructureLink structure = new StructureLink(this);
+    private final StructureLink structure = installStructure(this);
     private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final GTFluidHandler fluids = new MoltenPort();
@@ -53,7 +53,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 ? cacheHandler().insertItem(0, stack, simulate) : stack;
+            return isItemValid(slot, stack) ? cacheHandler().insertItem(0, stack, simulate) : stack;
         }
 
         @Override
@@ -68,7 +68,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && cacheHandler().isItemValid(0, stack);
+            return slot == 0 && isStructureOk() && cacheHandler().isItemValid(0, stack);
         }
     };
 
@@ -107,24 +107,6 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 worldPosition.getX() + 1.5D,
                 worldPosition.getY() + 3.125D,
                 worldPosition.getZ() + 1.5D);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        structure.attach();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        structure.unload();
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        structure.remove();
-        super.setRemoved();
     }
 
     public boolean isFormedForRendering() {
@@ -200,12 +182,14 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 worldPosition.getZ() + 2);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, LargeCrucibleControllerBlockEntity be) {
-        if (level.isClientSide) return;
-        if (be.structureOk()) {
-            be.collectRainwater();
-            be.tickServer();
-        } else be.coolWithoutStructure();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (!structureOk()) {
+            coolWithoutStructure();
+            return;
+        }
+        collectRainwater();
+        super.tickServer(level);
     }
 
     /** GT6 fills an open, formed crucible every 600 server ticks during warm rain. */
@@ -347,12 +331,12 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     }
 
     @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    protected @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         return fluids;
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    protected @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return itemInput;
     }
 

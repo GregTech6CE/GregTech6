@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -77,8 +78,29 @@ public final class MachineDefinition<S, E extends MachineBlockEntity> {
         E entity = entityClass.cast(factory.create(type, pos, state, spec));
         if (entity.getType() != type || (entity instanceof TrackedMultiblock) != (binding != null))
             throw new IllegalStateException("Factory differs from machine declaration: " + entityId);
+        return finish(entity);
+    }
+
+    /** Block-defined variants read their immutable spec from state; placement uses this same registered factory. */
+    public static <E extends MachineBlockEntity> BlockEntityType.BlockEntitySupplier<E> fixed(
+            BlockEntityType.BlockEntitySupplier<E> factory) {
+        return (pos, state) -> finish(factory.create(pos, state));
+    }
+
+    /** Controller loading already routes through the block factory via MultiblockRegistration. */
+    public static <E extends MachineBlockEntity> E finish(E entity) {
+        if (!entity.getType().isValid(entity.getBlockState()))
+            throw new IllegalStateException("Invalid machine block: " + entity.getBlockState());
         entity.seal();
         return entity;
+    }
+
+    /** Passive variants omit this binding entirely. */
+    public static <T extends BlockEntity> @Nullable BlockEntityTicker<T> serverTicker(
+            Level level, BlockEntityType<T> actual, BlockEntityType<? extends MachineBlockEntity> expected) {
+        if (level.isClientSide || actual != expected) return null;
+        return (world, pos, state, entity) ->
+                MachineBlockEntity.serverTick(world, pos, state, (MachineBlockEntity) entity);
     }
 
     public <T extends BlockEntity> BlockEntityTicker<T> serverTicker() {

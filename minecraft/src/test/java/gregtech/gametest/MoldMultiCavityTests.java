@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
@@ -167,7 +168,7 @@ public final class MoldMultiCavityTests {
         coolMoldTo(mold, safeTemp);
         MoldBlockEntity.serverTick(level, moldPos, level.getBlockState(moldPos), mold);
 
-        GTItemHandler handler = mold.automation(Direction.DOWN);
+        GTItemHandler handler = BlockCapabilities.itemHandler(mold, Direction.DOWN);
         Item expectedPickaxe = GTItems.getStack(MaterialPrefix.toolHeadRawPickaxe, iron).getItem();
         Item expectedBolt = GTItems.getStack(MaterialPrefix.bolt, iron).getItem();
         helper.assertTrue(
@@ -392,7 +393,7 @@ public final class MoldMultiCavityTests {
 
         Item expectedStick = GTItems.getStack(MaterialPrefix.stick, iron).getItem();
         Item expectedNugget = GTItems.getStack(MaterialPrefix.nugget, iron).getItem();
-        GTItemHandler handler = mold.automation(Direction.DOWN);
+        GTItemHandler handler = BlockCapabilities.itemHandler(mold, Direction.DOWN);
         helper.assertTrue(
                 handler.getStackInSlot(0).is(expectedStick)
                         && handler.getStackInSlot(0).getCount() == 1

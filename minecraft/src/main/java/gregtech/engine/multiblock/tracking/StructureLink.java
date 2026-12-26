@@ -36,12 +36,21 @@ public final class StructureLink {
      * in that case, but neither policy permits formation until all claims succeed.
      */
     public boolean bind(PatternMatch match, ClaimPolicy policy) {
+        return bind(match, policy, false);
+    }
+
+    /** Tank walls match by block ID, but each still needs a working port for formation. */
+    public boolean bindIncludingPlain(PatternMatch match, ClaimPolicy policy) {
+        return bind(match, policy, true);
+    }
+
+    private boolean bind(PatternMatch match, ClaimPolicy policy, boolean plainCells) {
         conditions = List.of();
         var controller = machine.trackedEntity();
         var level = controller.getLevel();
         if (level == null || level.isClientSide || controller.isRemoved()) return false;
         var owner = controller.getBlockPos();
-        var parts = StructureClaims.matchedParts(match, false);
+        var parts = StructureClaims.matchedParts(match, plainCells);
         boolean missing = policy == ClaimPolicy.PER_CELL
                 && parts.keySet().removeIf(pos -> StructureClaims.available(level, pos, owner) == null);
         // A replacement can have exactly the same role and binding, without a formed-bit edge.
@@ -64,11 +73,20 @@ public final class StructureLink {
     }
 
     public void bindForTools(PatternMatch match) {
+        bindForTools(match, false);
+    }
+
+    /** Tank walls and lightning rods may have ports even though their cells match by block ID. */
+    public void bindForToolsIncludingPlain(PatternMatch match) {
+        bindForTools(match, true);
+    }
+
+    private void bindForTools(PatternMatch match, boolean plainCells) {
         conditions = List.of();
         var controller = machine.trackedEntity();
         var level = controller.getLevel();
         if (level == null || level.isClientSide || controller.isRemoved()) return;
-        StructureClaims.bindMatched(controller, bindings, match, false, this::release);
+        StructureClaims.bindMatched(controller, bindings, match, plainCells, this::release);
     }
 
     public boolean conditionsMet() {

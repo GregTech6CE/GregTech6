@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.MagicFieldAbsorberBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;
@@ -67,15 +68,13 @@ public final class MagicFieldAbsorberBlock extends Block
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MagicFieldAbsorberBlockEntity(pos, state);
+        return GTBlockEntities.MAGIC_FIELD_ABSORBER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == GTBlockEntities.MAGIC_FIELD_ABSORBER.get()
-                ? (world, pos, block, entity) -> ((MagicFieldAbsorberBlockEntity) entity).serverTick()
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MAGIC_FIELD_ABSORBER.get());
     }
 
     @Override

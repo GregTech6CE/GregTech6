@@ -25,7 +25,7 @@ import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.PartKey;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MachineEnergyPortTest {
-    private final GTEnergyBlockEntity owner = mock(GTEnergyBlockEntity.class);
+    private final BasicMachineBlockEntity owner = mock(BasicMachineBlockEntity.class);
     private final MachineEffects effects = mock(MachineEffects.class);
     private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, effects);
     private final ServerLevel level = MachineRuntimeTest.serverLevel(owner);
@@ -73,7 +73,7 @@ class MachineEnergyPortTest {
 
     @Test
     void previewCanSimulateButNotWriteAndAReplacementNeverReceivesTheOldPortsEnergy() {
-        var preview = mock(GTEnergyBlockEntity.class);
+        var preview = mock(BasicMachineBlockEntity.class);
         var detached = new DefaultMachineRuntime(preview, effects);
         var isolated = new MachineEnergyPort(detached.context(), () -> NORTH, () -> false, () -> 32);
         detached.seal();
@@ -150,8 +150,8 @@ class MachineEnergyPortTest {
     void idlePollingSkipsUnloadedAndOwnPortsAndCreditsOnlyTheReceipt() {
         var north = BlockPos.ZERO.north();
         var south = BlockPos.ZERO.south();
-        var source = mock(GTEnergyBlockEntity.class);
-        var bound = mock(GTEnergyBlockEntity.class, withSettings().extraInterfaces(BoundMachinePort.class));
+        var source = mock(BasicMachineBlockEntity.class);
+        var bound = mock(BasicMachineBlockEntity.class, withSettings().extraInterfaces(BoundMachinePort.class));
         when(((BoundMachinePort) bound).isBoundTo(BlockPos.ZERO)).thenReturn(true);
         when(level.hasChunkAt(north)).thenReturn(true);
         when(level.getBlockEntity(north)).thenReturn(source);

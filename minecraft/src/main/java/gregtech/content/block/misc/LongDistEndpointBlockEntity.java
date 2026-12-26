@@ -212,8 +212,8 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putBoolean("gt.stopped", stopped);
         var target = link.targetPosition();
         if (target != null && !target.equals(worldPosition)) tag.putLong("gt.target", target.asLong());
@@ -221,8 +221,8 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         stopped = tag.getBoolean("gt.stopped");
         link.restore(tag.contains("gt.target") ? BlockPos.of(tag.getLong("gt.target")) : null);
         routeWatch.clear();

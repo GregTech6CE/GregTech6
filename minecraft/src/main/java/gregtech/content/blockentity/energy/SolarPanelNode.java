@@ -52,6 +52,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
                 conditions,
                 packetSize -> EnergyTransfer.emitEnergyToNetwork(host.spec().outType(), packetSize, 1, host));
 
+        if (!isCurrent()) return;
         var currentState = host.getBlockState();
         var activeProperty = SolarPanelBlock.ACTIVE;
         if (currentState.hasProperty(activeProperty) && currentState.getValue(activeProperty) != energy.active()) {
@@ -156,7 +157,7 @@ final class SolarPanelNode extends EnergyDeviceBehavior implements MachineContro
                 tag.getBoolean("gt.solar_active"),
                 tag.getBoolean("gt.solar_emitting"),
                 tag.getBoolean("gt.solar_stopped"));
-        host.bufferedInput = 0;
+        host.device.bufferedInput = 0;
     }
 
     @Override

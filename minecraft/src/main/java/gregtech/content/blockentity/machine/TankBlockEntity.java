@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
@@ -20,13 +20,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
-public class TankBlockEntity extends GTBlockEntity
+public class TankBlockEntity extends MachineBlockEntity
         implements GTFluidHandler,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.content.cover.PanelCoverHost,
@@ -93,11 +93,14 @@ public class TankBlockEntity extends GTBlockEntity
     private static final String NBT_SOFT_HAMMER = "gt.soft_hammer";
 
     protected TankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidPort);
         this.spec = specFromState(state);
-        this.tank = new FluidTankGT(spec.capacity())
-                .setOnChanged(this::onContentsChanged)
-                .setMaxTemperature(spec.maxTemperature());
+        this.tank = parts.add(
+                new PartKey<>("gt6ce:tank", FluidTankGT.class),
+                context -> new FluidTankGT(spec.capacity())
+                        .setOnChanged(this::onContentsChanged)
+                        .setMaxTemperature(spec.maxTemperature()));
     }
 
     public TankBlockEntity(BlockPos pos, BlockState state) {
@@ -113,11 +116,8 @@ public class TankBlockEntity extends GTBlockEntity
         return spec;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, TankBlockEntity be) {
-        if (!level.isClientSide) be.tickServer();
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         tickComponentCovers();
         // Temperature drift toward environment
         long envTemp = environmentTemperature();
@@ -335,10 +335,15 @@ public class TankBlockEntity extends GTBlockEntity
         return FluidHazards.isGas(fluid) ? 0 : 1 << normalOutputDirection(fluid).ordinal();
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    private final GTFluidHandler[] fluidFaces = new GTFluidHandler[6];
+
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return null;
-        return side == null ? this : gregtech.content.cover.ComponentCoverAccess.fluids(this, side, this);
+        if (side == null) return this;
+        int face = side.ordinal();
+        if (fluidFaces[face] == null)
+            fluidFaces[face] = gregtech.content.cover.ComponentCoverAccess.fluids(this, side, this);
+        return fluidFaces[face];
     }
 
     private void onContentsChanged() {
@@ -353,11 +358,6 @@ public class TankBlockEntity extends GTBlockEntity
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
         }
-    }
-
-    @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     // === NBT ===
@@ -387,19 +387,18 @@ public class TankBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         componentCovers.load(tag, lookup);
         temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : GregTechConstants.DEF_ENV_TEMP;
         autoOutput = tag.contains(NBT_AUTO_OUTPUT) && tag.getBoolean(NBT_AUTO_OUTPUT);
         softHammerState = tag.contains(NBT_SOFT_HAMMER) && tag.getBoolean(NBT_SOFT_HAMMER);
-        if (tag.contains("gt.tank")) NbtCompat.readTank(tank, tag.getCompound("gt.tank"), lookup);
+        NbtCompat.readTank(tank, tag.getCompound("gt.tank"), lookup);
+        tank.setCapacityPreservingContents(spec.capacity());
         fluidAccessKnown = false;
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         componentCovers.save(tag, lookup);
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putBoolean(NBT_AUTO_OUTPUT, autoOutput);
@@ -411,7 +410,6 @@ public class TankBlockEntity extends GTBlockEntity
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putLong(NBT_TEMPERATURE, temperature);
         tag.putBoolean(NBT_AUTO_OUTPUT, autoOutput);
         tag.putBoolean(NBT_SOFT_HAMMER, softHammerState);
@@ -423,7 +421,6 @@ public class TankBlockEntity extends GTBlockEntity
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         componentCovers.load(tag, lookup);
         if (tag.contains(NBT_TEMPERATURE)) temperature = tag.getLong(NBT_TEMPERATURE);
         if (tag.contains(NBT_AUTO_OUTPUT)) autoOutput = tag.getBoolean(NBT_AUTO_OUTPUT);

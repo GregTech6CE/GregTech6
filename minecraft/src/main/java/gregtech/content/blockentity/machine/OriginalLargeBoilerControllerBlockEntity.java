@@ -6,7 +6,8 @@ import gregtech.api.machine.BlockFace;
 import gregtech.api.multiblock.StructurePorts;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.OriginalLargeBoilerControllerBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.AxialStructureTransform;
@@ -21,15 +22,18 @@ import gregtech.engine.energy.BoilerRules;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.machine.HeatBuffer;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
-import gregtech.engine.multiblock.PartBindings;
 import gregtech.engine.multiblock.tracking.CompiledPattern;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,6 +41,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -50,29 +55,36 @@ import net.minecraft.world.level.block.state.BlockState;
  * GT6 MultiTileEntityLargeBoiler, for the five original numeric controller variants.
  * Their wall material and rated output are fixed by the placed controller item.
  */
-public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBlockEntity
-        implements MultiblockPortOwner,
+public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                MultiblockPortOwner,
                 gregtech.engine.multiblock.MultiblockToolTarget,
                 gregtech.api.sensor.CompressionSensorSource,
                 gregtech.api.machine.HeatHandler,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
+                TrackedMultiblock {
     private final Variant variant;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    private final StructureLink structure = installStructure(this);
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
-    private final FluidTankGT water =
-            new FluidTankGT(OriginalLargeBoilerParameters.WATER_CAPACITY).setOnChanged(this::setChanged);
-    private final FluidTankGT steam;
-    private long heat;
+    private final ProcessTanks tanks;
+    private final FluidTankGT water, steam;
+    private final HeatBuffer heat = parts.add(HeatBuffer.KEY, HeatBuffer::new);
     private int efficiency = 10_000;
     private int cooldown = 128;
     private int barometer;
     private boolean structureOkay;
 
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state);
+        super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state, StateFormat.FLAT);
         variant = ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant();
-        steam = new FluidTankGT(variant.steamCapacity()).setOnChanged(this::setChanged);
+        tanks = parts.add(
+                ProcessTanks.KEY,
+                context -> new ProcessTanks(
+                        context, OriginalLargeBoilerParameters.WATER_CAPACITY, variant.steamCapacity()));
+        water = tanks.input;
+        steam = tanks.output;
+        exposeFluids(side -> controllerFluids);
     }
 
     public Variant variant() {
@@ -80,14 +92,14 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     public long storedHeat() {
-        return heat;
+        return heat.stored();
     }
 
     // ── HeatHandler: input keeps the structure gate, output is a plain drain ────────────────
 
     @Override
     public long heatStored() {
-        return heat;
+        return heat.stored();
     }
 
     @Override
@@ -103,37 +115,18 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     @Override
     public long insertHeat(long signedHU, boolean simulate) {
         if (signedHU == 0 || !isStructureOk()) return 0;
-        if (signedHU > 0) {
-            long accepted = heat < 0 ? signedHU : Math.min(signedHU, Long.MAX_VALUE - heat);
-            if (!simulate && accepted > 0) {
-                heat += accepted;
-                cooldown = Math.max(cooldown, 32);
-                setChanged();
-            }
-            return accepted;
-        }
-        if (signedHU == Long.MIN_VALUE) return 0;
-        long removed = Math.min(Math.max(0, heat), -signedHU);
-        if (!simulate && removed > 0) {
-            heat -= removed;
-            setChanged();
-        }
-        return -removed;
+        connect();
+        long accepted = heat.insert(signedHU, simulate);
+        if (!simulate && accepted > 0) cooldown = Math.max(cooldown, 32);
+        return accepted;
     }
 
     @Override
     public long extractHeat(long signedHU, boolean simulate) {
-        if (signedHU == 0) return 0;
-        if (signedHU > 0) {
-            long removed = Math.min(Math.max(0, heat), signedHU);
-            if (!simulate && removed > 0) {
-                heat -= removed;
-                setChanged();
-            }
-            return removed;
-        }
         if (signedHU == Long.MIN_VALUE) return 0;
-        return -insertHeat(-signedHU, simulate);
+        if (signedHU < 0) return -insertHeat(-signedHU, simulate);
+        connect();
+        return heat.extract(signedHU, simulate);
     }
 
     public long waterAmount() {
@@ -178,7 +171,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         efficiency = tag.contains("gt.efficiency")
                 ? gregtech.content.machine.OriginalFunctionalTooltipData.boilerEfficiency(tag.getInt("gt.efficiency"))
                 : 10_000;
-        heat = 0;
+        heat.restore(0);
         cooldown = 128;
         barometer = 0;
         structureOkay = false;
@@ -224,63 +217,31 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        return updateStructureBindings(match, true);
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, ClaimPolicy.PER_CELL);
     }
 
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        updateStructureBindings(match, false);
-    }
-
-    private boolean updateStructureBindings(gregtech.engine.multiblock.tracking.PatternMatch match, boolean complete) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            // A competing owner excludes this cell, as in the legacy scan; keep other valid tool ports.
-            if (cell.role() != MultiblockLayout.Role.AIR
-                    && level.getBlockEntity(fixed.pos()) instanceof MultiblockPortBlockEntity port
-                    && port.canBind(worldPosition)) parts.put(fixed.pos(), cell.role());
-            else if (cell.role() != MultiblockLayout.Role.AIR) complete = false;
-        }
-        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
-        return complete && claimed;
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
-
-    private boolean structureFormed;
 
     @Override
     public void structureFormedChanged(boolean formed) {
-        structureFormed = formed;
         if (structureOkay != formed) {
             structureOkay = formed;
-            syncToClient();
+            syncMachineToClient();
         }
-    }
-
-    private boolean structureOk() {
-        return structureFormed;
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
 
     @Override
@@ -319,32 +280,6 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
                 gregtech.engine.multiblock.MultiblockTools.tankContent(water, "WARNING: NO WATER!!!"));
     }
 
-    private void release(BlockPos position) {
-        if (level != null
-                && level.hasChunkAt(position)
-                && level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port)
-            port.release(worldPosition);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
     private boolean shellLoaded() {
         if (level == null) return false;
         var front = front();
@@ -355,40 +290,41 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         return true;
     }
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, OriginalLargeBoilerControllerBlockEntity boiler) {
-        if (level.isClientSide || boiler.isRemoved() || level.getBlockEntity(pos) != boiler) return;
-        boolean formed = boiler.structureOk();
-        boiler.boil();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        boolean formed = isStructureOk();
+        boil();
         // GT6 cools its heat and steam buffers even after a wall is removed.
-        boiler.coolDown();
-        if (formed) boiler.pushSteam();
-        // The source samples after boiling, cooling and output, even with an incomplete shell.
-        int pressure = gregtech.content.energy.BoilerHazards.pressure(
-                boiler.steam.getAmount(), boiler.variant.steamCapacity());
-        if (pressure != boiler.barometer) {
-            boiler.barometer = pressure;
-            boiler.syncToClient();
+        coolDown();
+        if (formed) {
+            pushSteam();
+            if (!canMutate()) return;
         }
-        if ((!formed && boiler.shellLoaded() && pressure > 4)
-                || boiler.heat > boiler.variant.heatCapacity()
-                || boiler.steam.getAmount() >= boiler.variant.steamCapacity()) boiler.explode();
+        // The source samples after boiling, cooling and output, even with an incomplete shell.
+        int pressure = gregtech.content.energy.BoilerHazards.pressure(steam.getAmount(), variant.steamCapacity());
+        if (pressure != barometer) {
+            barometer = pressure;
+            syncMachineToClient();
+        }
+        if ((!formed && shellLoaded() && pressure > 4)
+                || heat.stored() > variant.heatCapacity()
+                || steam.getAmount() >= variant.steamCapacity()) explode();
     }
 
     private void boil() {
-        if (heat < BoilerRules.HU_PER_WATER || water.isEmpty() || level == null) return;
+        if (heat.stored() < BoilerRules.HU_PER_WATER || water.isEmpty() || level == null) return;
         var steamFluid = GTFluids.still("Steam");
         if (steamFluid == null || !GTFluids.isPresent(steamFluid)) return;
         // Source GT6 caps conversions by total steam capacity / 2560, not output space.
-        long conversions =
-                Math.min(variant.steamCapacity() / 2560, Math.min(heat / BoilerRules.HU_PER_WATER, water.getAmount()));
+        long conversions = Math.min(
+                variant.steamCapacity() / 2560, Math.min(heat.stored() / BoilerRules.HU_PER_WATER, water.getAmount()));
         if (conversions <= 0) return;
         water.remove(conversions);
         if (efficiency > 5000 && !water.isEmpty() && !isDistilledWater() && level.random.nextInt(10) == 0)
             efficiency = (int) Math.max(5000, efficiency - conversions);
         long produced = conversions * BoilerRules.STEAM_PER_WATER * efficiency / 10_000L;
         steam.setFluid(FluidAmount.of(steamFluid.get(), 1), steam.getAmount() + produced);
-        heat -= conversions * BoilerRules.HU_PER_WATER;
+        heat.extract(conversions * BoilerRules.HU_PER_WATER, false);
         cooldown = 128;
         setChanged();
     }
@@ -404,9 +340,9 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     private void coolDown() {
         if (cooldown-- > 0) return;
         cooldown = 0;
-        heat = Math.max(0, heat - variant.steamOutput() * 32);
+        heat.extract(variant.steamOutput() * 32, false);
         steam.remove(variant.steamOutput() * 64);
-        if (heat == 0) cooldown = 128;
+        if (heat.stored() == 0) cooldown = 128;
         setChanged();
     }
 
@@ -426,13 +362,14 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         for (var target : targets) {
             int offer = (int) Math.min(Integer.MAX_VALUE, remaining / count);
             remaining -= moveSteam(target, offer);
+            if (!canMutate()) return;
             count--;
         }
         if (remaining > 0)
             for (var target : targets) {
                 int offer = (int) Math.min(Integer.MAX_VALUE, remaining);
                 remaining -= moveSteam(target, offer);
-                if (remaining <= 0) break;
+                if (remaining <= 0 || !canMutate()) break;
             }
     }
 
@@ -477,11 +414,11 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
             if (!level.isClientSide) {
                 if (barometer > 15) explode();
                 else {
-                    long hot = heat + steam.getAmount() / 2;
+                    long hot = heat.stored() + steam.getAmount() / 2;
                     int repaired = 10_000 - efficiency;
                     efficiency = 10_000;
                     steam.setEmpty();
-                    heat = 0;
+                    heat.restore(0);
                     if (hot > 2000) player.hurt(player.damageSources().inFire(), hot / 2000f);
                     GTToolHelper.damageForToolClickReturn(held, repaired, player);
                     setChanged();
@@ -495,7 +432,9 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
                 && heldId.getPath().equals("quicksilver_thermometer")) {
             if (!level.isClientSide)
                 player.displayClientMessage(
-                        Component.translatable("message.gt6ce.large_boiler.heat", heat, variant.heatCapacity()), false);
+                        Component.translatable(
+                                "message.gt6ce.large_boiler.heat", heat.stored(), variant.heatCapacity()),
+                        false);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
@@ -517,11 +456,6 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     @Override
-    public boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
-        return false;
-    }
-
-    @Override
     public long getEnergySizeInputRecommended(EnergyType type, @Nullable Direction side) {
         return type == GregTechTags.Energy.HU ? variant.heatInputRecommended() : 0;
     }
@@ -537,23 +471,13 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType type, @Nullable Direction side, long size) {
-        return 0;
-    }
-
-    @Override
     public long getEnergyDemanded(EnergyType type, @Nullable Direction side, long size) {
         return type == GregTechTags.Energy.HU && size > 0 ? variant.heatInputRecommended() : 0;
     }
 
     @Override
     public long getEnergyStored(EnergyType type, @Nullable Direction side) {
-        return type == GregTechTags.Energy.HU ? heat : 0;
+        return type == GregTechTags.Energy.HU ? heat.stored() : 0;
     }
 
     @Override
@@ -567,14 +491,9 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     private long injectHeat(EnergyType type, long size, long amount, boolean execute) {
-        if (type != GregTechTags.Energy.HU || size <= 0 || amount <= 0 || !isStructureOk()) return 0;
-        long accepted = Math.min(amount, (Long.MAX_VALUE - heat) / size);
-        if (accepted > 0 && execute) {
-            heat += accepted * size;
-            cooldown = Math.max(cooldown, 32);
-            setChanged();
-        }
-        return accepted;
+        if (type != GregTechTags.Energy.HU || size <= 0 || amount <= 0) return 0;
+        long packets = Math.min(amount, (Long.MAX_VALUE - heat.stored()) / size);
+        return insertHeat(packets * size, !execute) / size;
     }
 
     @Override
@@ -606,7 +525,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
 
     @Override
     public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
-        return portEnergyTypes(role).contains(type) ? heat : 0;
+        return portEnergyTypes(role).contains(type) ? heat.stored() : 0;
     }
 
     @Override
@@ -715,39 +634,26 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     }
 
     @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return controllerFluids;
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putLong("gt.heat", heat);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        tag.putLong("gt.heat", heat.stored());
         tag.putInt("gt.cooldown", cooldown);
         tag.putInt("gt.efficiency", efficiency);
         tag.putInt("gt.barometer", barometer);
         tag.putBoolean("gt.state.str", structureOkay);
-        CompoundTag waterTag = new CompoundTag();
-        water.writeToNBT(waterTag, lookup);
-        tag.put("gt.water", waterTag);
-        CompoundTag steamTag = new CompoundTag();
-        steam.writeToNBT(steamTag, lookup);
-        tag.put("gt.steam", steamTag);
+        tanks.write(tag, "gt.water", "gt.steam", lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        heat = Math.max(0, tag.getLong("gt.heat"));
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        heat.restore(tag.getLong("gt.heat"));
         structureOkay = tag.getBoolean("gt.state.str");
         cooldown = tag.contains("gt.cooldown") ? Math.max(0, Math.min(128, tag.getInt("gt.cooldown"))) : 128;
         efficiency = tag.contains("gt.efficiency")
                 ? gregtech.content.machine.OriginalFunctionalTooltipData.boilerEfficiency(tag.getInt("gt.efficiency"))
                 : 10_000;
-        if (tag.contains("gt.water")) water.readFromNBT(tag.getCompound("gt.water"), lookup);
-        if (tag.contains("gt.steam")) steam.readFromNBT(tag.getCompound("gt.steam"), lookup);
-        water.setCapacity(OriginalLargeBoilerParameters.WATER_CAPACITY);
-        steam.setCapacity(variant.steamCapacity());
+        tanks.read(tag, "gt.water", "gt.steam", lookup);
         barometer = gregtech.content.energy.BoilerHazards.pressure(steam.getAmount(), variant.steamCapacity());
     }
 }

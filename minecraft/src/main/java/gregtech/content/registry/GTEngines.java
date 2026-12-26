@@ -7,8 +7,10 @@ import gregtech.bridge.item.TooltipItem;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.energy.EngineCatalog;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.machine.*;
 import java.util.*;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -37,7 +39,7 @@ public final class GTEngines {
                     spec.blastResistance());
             boolean wood = spec instanceof RotationEngineSpec rotation
                     && rotation.material() == gregtech.content.material.generated.WoodMaterials.WoodTreated;
-            var typeRef = new java.util.concurrent.atomic.AtomicReference<BlockEntityType<?>>();
+            var definition = definition(spec);
             var block = registrar.block(
                     REGISTRY_NAMESPACE,
                     itemSpec.id(),
@@ -47,102 +49,52 @@ public final class GTEngines {
                                 .strength(itemSpec.hardness(), itemSpec.blastResistance())
                                 .requiresCorrectToolForDrops();
                         if (wood) props.sound(SoundType.WOOD);
-                        var b = spec.type() == EngineType.ROTATION || spec.type() == EngineType.DIESEL
-                                ? new EngineBlock(spec, itemSpec, props)
-                                : new gregtech.content.block.machine.WaterloggedEngineBlock(spec, itemSpec, props);
-                        b.setBeTypeSupplier(typeRef::get);
-                        return b;
+                        return spec.type() == EngineType.ROTATION || spec.type() == EngineType.DIESEL
+                                ? new EngineBlock(definition, itemSpec, props)
+                                : new gregtech.content.block.machine.WaterloggedEngineBlock(
+                                        definition, itemSpec, props);
                     },
                     bare -> new EngineItem(bare, new net.minecraft.world.item.Item.Properties().stacksTo(16)));
             ALL.add(block);
-            registrar.blockEntity(REGISTRY_NAMESPACE, "be_" + itemSpec.id(), () -> {
-                var type = buildType(block.get());
-                typeRef.set(type);
+            registrar.blockEntity(REGISTRY_NAMESPACE, definition.entityId().getPath(), () -> {
+                var engine = block.get();
+                var type = BlockEntityType.Builder.of(engine::newBlockEntity, engine)
+                        .build(null);
+                engine.setBeTypeSupplier(() -> type);
                 return type;
             });
         }
     }
 
-    private static BlockEntityType<?> buildType(EngineBlock block) {
-        switch (block.engineType()) {
-            case ELECTRIC: {
-                var ref = new java.util.concurrent.atomic.AtomicReference<
-                        BlockEntityType<KineticElectricEngineBlockEntity>>();
-                var type = BlockEntityType.Builder.of(
-                                (net.minecraft.core.BlockPos pos,
-                                        net.minecraft.world.level.block.state.BlockState state) -> {
-                                    var be = new KineticElectricEngineBlockEntity(ref.get(), pos, state);
-                                    be.setSpec(block.engineSpec(ElectricEngineSpec.class));
-                                    return be;
-                                },
-                                block)
-                        .build(null);
-                ref.set(type);
-                return type;
-            }
-            case FLUX: {
-                var ref = new java.util.concurrent.atomic.AtomicReference<
-                        BlockEntityType<KineticFluxEngineBlockEntity>>();
-                var type = BlockEntityType.Builder.of(
-                                (net.minecraft.core.BlockPos pos,
-                                        net.minecraft.world.level.block.state.BlockState state) -> {
-                                    var be = new KineticFluxEngineBlockEntity(ref.get(), pos, state);
-                                    be.setSpec(block.engineSpec(FluxEngineSpec.class));
-                                    return be;
-                                },
-                                block)
-                        .build(null);
-                ref.set(type);
-                return type;
-            }
-            case STEAM: {
-                var ref = new java.util.concurrent.atomic.AtomicReference<
-                        BlockEntityType<KineticSteamEngineBlockEntity>>();
-                var type = BlockEntityType.Builder.of(
-                                (net.minecraft.core.BlockPos pos,
-                                        net.minecraft.world.level.block.state.BlockState state) -> {
-                                    var be = new KineticSteamEngineBlockEntity(ref.get(), pos, state);
-                                    be.setSpec(block.engineSpec(SteamEngineData.class));
-                                    return be;
-                                },
-                                block)
-                        .build(null);
-                ref.set(type);
-                return type;
-            }
-            case ROTATION: {
-                var ref = new java.util.concurrent.atomic.AtomicReference<
-                        BlockEntityType<KineticRotationEngineBlockEntity>>();
-                var type = BlockEntityType.Builder.of(
-                                (net.minecraft.core.BlockPos pos,
-                                        net.minecraft.world.level.block.state.BlockState state) -> {
-                                    var be = new KineticRotationEngineBlockEntity(ref.get(), pos, state);
-                                    be.setSpec(block.engineSpec(RotationEngineSpec.class));
-                                    return be;
-                                },
-                                block)
-                        .build(null);
-                ref.set(type);
-                return type;
-            }
-            case DIESEL: {
-                var ref = new java.util.concurrent.atomic.AtomicReference<
-                        BlockEntityType<KineticDieselEngineBlockEntity>>();
-                var type = BlockEntityType.Builder.of(
-                                (net.minecraft.core.BlockPos pos,
-                                        net.minecraft.world.level.block.state.BlockState state) -> {
-                                    var be = new KineticDieselEngineBlockEntity(ref.get(), pos, state);
-                                    be.setSpec(block.engineSpec(DieselEngineSpec.class));
-                                    return be;
-                                },
-                                block)
-                        .build(null);
-                ref.set(type);
-                return type;
-            }
-            default:
-                throw new IllegalStateException();
-        }
+    private static MachineDefinition<? extends EngineSpec, ? extends EngineBaseBlockEntity> definition(
+            EngineSpec spec) {
+        var id = ResourceLocation.fromNamespaceAndPath(REGISTRY_NAMESPACE, "be_" + spec.id());
+        return switch (spec.type()) {
+            case ELECTRIC ->
+                MachineDefinition.single(
+                        (ElectricEngineSpec) spec, id, PistonEngineBlockEntity.class, PistonEngineBlockEntity::new);
+            case FLUX ->
+                MachineDefinition.single(
+                        (FluxEngineSpec) spec, id, PistonEngineBlockEntity.class, PistonEngineBlockEntity::new);
+            case STEAM ->
+                MachineDefinition.single(
+                        (SteamEngineData) spec,
+                        id,
+                        KineticSteamEngineBlockEntity.class,
+                        KineticSteamEngineBlockEntity::new);
+            case ROTATION ->
+                MachineDefinition.single(
+                        (RotationEngineSpec) spec,
+                        id,
+                        KineticRotationEngineBlockEntity.class,
+                        KineticRotationEngineBlockEntity::new);
+            case DIESEL ->
+                MachineDefinition.single(
+                        (DieselEngineSpec) spec,
+                        id,
+                        KineticDieselEngineBlockEntity.class,
+                        KineticDieselEngineBlockEntity::new);
+        };
     }
 
     private static final class EngineItem extends BlockItem implements TooltipItem {

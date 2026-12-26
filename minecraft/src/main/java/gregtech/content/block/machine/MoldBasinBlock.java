@@ -1,6 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
 import gregtech.engine.machine.GTMachineBlock;
@@ -95,18 +96,14 @@ public class MoldBasinBlock extends Block implements EntityBlock, GTMachineBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MoldBasinBlockEntity(pos, state);
+        return GTBlockEntities.MOLD_BASIN.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return type == GTBlockEntities.MOLD_BASIN.get()
-                ? (lvl, pos, st, be) -> MoldBasinBlockEntity.serverTick(lvl, pos, st, (MoldBasinBlockEntity) be)
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MOLD_BASIN.get());
     }
 
     @Override

@@ -1,8 +1,9 @@
 package gregtech.content.blockentity.tool;
 
 import gregtech.api.material.*;
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.tool.DustFunnelBlock;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.inventory.GTItemHandler;
@@ -17,9 +18,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * GT6 Dust Funnel: combines dust fractions into a selected size, pulling from
  * above and pushing its output below. A crucible is also a valid receiver.
  */
-public class DustFunnelBlockEntity extends GTBlockEntity {
+public class DustFunnelBlockEntity extends MachineBlockEntity {
 
     private gregtech.api.material.GTMaterial material;
     private long amount;
@@ -36,26 +37,28 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
     /** NBT mode from a save written before the block state carried it; applied on the next server tick. */
     private int pendingModeSync = -1;
 
-    private final GTItemStackHandler buffer = new GTItemStackHandler(2) {
-        @Override
-        protected void onContentsChanged(int slot) {
-            inventoryChanged = true;
-            setChanged();
-        }
+    private final GTItemStackHandler buffer =
+            parts.add(new PartKey<>("gt6ce:inventory", GTItemStackHandler.class), context -> new GTItemStackHandler(2) {
+                @Override
+                protected void onContentsChanged(int slot) {
+                    inventoryChanged = true;
+                    setChanged();
+                }
 
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && accepts(stack);
-        }
+                @Override
+                public boolean isItemValid(int slot, ItemStack stack) {
+                    return slot == 0 && accepts(stack);
+                }
 
-        @Override
-        public ItemStack extractItem(int slot, int count, boolean simulate) {
-            return slot == 1 ? super.extractItem(slot, count, simulate) : ItemStack.EMPTY;
-        }
-    };
+                @Override
+                public ItemStack extractItem(int slot, int count, boolean simulate) {
+                    return slot == 1 ? super.extractItem(slot, count, simulate) : ItemStack.EMPTY;
+                }
+            });
 
     public DustFunnelBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.DUST_FUNNEL.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.DUST_FUNNEL.get(), pos, state, StateFormat.FLAT_LOCAL);
+        exposeItems(this::itemPort);
     }
 
     public static boolean isDust(ItemStack stack) {
@@ -174,59 +177,58 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
                         || material.resolve() == parts.get(0).material.resolve());
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, DustFunnelBlockEntity funnel) {
-        if (funnel.pendingModeSync >= 0) funnel.setMode(funnel.pendingModeSync);
-        boolean transfer = funnel.inventoryChanged || level.getGameTime() % 100 == 0;
-        funnel.inventoryChanged = false;
-        if (transfer && funnel.buffer.getStackInSlot(0).isEmpty()) {
-            var above = gregtech.engine.inventory.NativeItemInventories.at(level, pos.above(), Direction.DOWN);
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (pendingModeSync >= 0) setMode(pendingModeSync);
+        boolean transfer = inventoryChanged || level.getGameTime() % 100 == 0;
+        inventoryChanged = false;
+        if (transfer && buffer.getStackInSlot(0).isEmpty()) {
+            var above =
+                    gregtech.engine.inventory.NativeItemInventories.at(level, worldPosition.above(), Direction.DOWN);
             if (above != null)
                 for (int slot = 0; slot < above.getSlots(); slot++) {
                     var offered = above.extractItem(slot, 64, true);
-                    if (!funnel.accepts(offered)) continue;
+                    if (!accepts(offered)) continue;
                     var taken = above.extractItem(slot, offered.getCount(), false);
-                    if (!taken.isEmpty()) funnel.buffer.setStackInSlot(0, taken);
+                    if (!taken.isEmpty()) buffer.setStackInSlot(0, taken);
                     break;
                 }
         }
-        ItemStack stack = funnel.buffer.getStackInSlot(0);
-        if (!stack.isEmpty() && funnel.amount < funnel.outputAmount()) {
+        ItemStack stack = buffer.getStackInSlot(0);
+        if (!stack.isEmpty() && amount < outputAmount()) {
             var parts = CrucibleItemInput.parse(stack.copyWithCount(1));
             if (!parts.isEmpty()) {
                 var part = parts.get(0);
-                if (funnel.material == null
-                        || funnel.amount == 0
-                        || funnel.material.resolve() == part.material.resolve()) {
-                    long count = Math.min(
-                            stack.getCount(), (funnel.outputAmount() - funnel.amount + part.amount - 1) / part.amount);
-                    funnel.material = part.material.resolve();
-                    funnel.amount += count * part.amount;
+                if (material == null || amount == 0 || material.resolve() == part.material.resolve()) {
+                    long count = Math.min(stack.getCount(), (outputAmount() - amount + part.amount - 1) / part.amount);
+                    material = part.material.resolve();
+                    amount += count * part.amount;
                     stack.shrink((int) count);
-                    funnel.buffer.setStackInSlot(0, stack);
+                    buffer.setStackInSlot(0, stack);
                     transfer = true;
                 }
             }
         }
-        if (funnel.material != null
-                && funnel.amount >= funnel.outputAmount()
-                && funnel.buffer.getStackInSlot(1).isEmpty()) {
-            var output = funnel.output(funnel.material);
+        if (material != null
+                && amount >= outputAmount()
+                && buffer.getStackInSlot(1).isEmpty()) {
+            var output = output(material);
             if (!output.isEmpty()) {
-                funnel.buffer.setStackInSlot(1, output);
-                funnel.amount -= funnel.outputAmount();
-                if (funnel.amount == 0) funnel.material = null;
+                buffer.setStackInSlot(1, output);
+                amount -= outputAmount();
+                if (amount == 0) material = null;
                 transfer = true;
             }
         }
-        if (!transfer || funnel.buffer.getStackInSlot(1).isEmpty()) return;
-        BlockPos belowPos = pos.below();
+        if (!transfer || buffer.getStackInSlot(1).isEmpty()) return;
+        BlockPos belowPos = worldPosition.below();
         var below = gregtech.engine.inventory.NativeItemInventories.at(level, belowPos, Direction.UP);
-        var output = funnel.buffer.getStackInSlot(1);
+        var output = buffer.getStackInSlot(1);
         if (below != null) {
             ItemStack remaining = output.copy();
             for (int slot = 0; slot < below.getSlots() && !remaining.isEmpty(); slot++)
                 remaining = below.insertItem(slot, remaining, false);
-            funnel.buffer.setStackInSlot(1, remaining);
+            buffer.setStackInSlot(1, remaining);
             return;
         }
         if (level.getBlockEntity(belowPos) instanceof SmeltingCrucibleBlockEntity crucible) {
@@ -234,7 +236,7 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
             if (incoming.isEmpty()) return;
             if (crucible.addMaterialStacks(incoming, crucible.getTemperature())) {
                 output.shrink(1);
-                funnel.buffer.setStackInSlot(1, output);
+                buffer.setStackInSlot(1, output);
             }
             return;
         }
@@ -244,7 +246,7 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
         if (belowState.getBlock() instanceof BaseRailBlock
                 || !belowState.getCollisionShape(level, belowPos).isEmpty()) return;
         ItemStack ejected = output.copy();
-        funnel.buffer.setStackInSlot(1, ItemStack.EMPTY);
+        buffer.setStackInSlot(1, ItemStack.EMPTY);
         ItemEntity dropped =
                 new ItemEntity(level, belowPos.getX() + 0.5, belowPos.getY() + 0.5, belowPos.getZ() + 0.5, ejected);
         dropped.setDeltaMovement(0, 0, 0);
@@ -263,21 +265,18 @@ public class DustFunnelBlockEntity extends GTBlockEntity {
 
     private final GTItemHandler bottom = GTItemHandlers.range(buffer, 1, 2);
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return side == Direction.DOWN ? bottom : buffer;
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.put("Buffer", gregtech.bridge.stack.HandlerNbt.save(buffer, lookup));
         saveProcess(tag);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains("Buffer")) gregtech.bridge.stack.HandlerNbt.load(buffer, tag.getCompound("Buffer"), lookup);
         loadProcess(tag);
     }

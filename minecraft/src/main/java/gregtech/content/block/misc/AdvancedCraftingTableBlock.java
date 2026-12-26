@@ -5,6 +5,7 @@ import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -93,7 +94,7 @@ public class AdvancedCraftingTableBlock extends GTHorizontalDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AdvancedCraftingTableBlockEntity(pos, state);
+        return GTBlockEntities.ADVANCED_CRAFTING_TABLE.get().create(pos, state);
     }
 
     @Override

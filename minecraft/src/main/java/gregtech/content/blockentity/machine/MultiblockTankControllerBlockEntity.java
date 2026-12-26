@@ -1,8 +1,9 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.fluid.FluidAmount;
@@ -10,12 +11,16 @@ import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
-import java.util.List;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -28,36 +33,34 @@ import net.minecraft.world.level.material.Fluids;
  * Shared 3x3x3 and 5x5x5 vessel state. The placed valve selects its specification;
  * valid shell parts delegate fluid I/O to this controller.
  */
-public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
-        implements gregtech.engine.multiblock.MultiblockPortOwner,
-                gregtech.engine.multiblock.tracking.TrackedMultiblock {
-    private final gregtech.engine.multiblock.PartBindings<BlockPos, gregtech.engine.multiblock.MultiblockLayout.Role>
-            bindings = new gregtech.engine.multiblock.PartBindings<>();
-
-    int size = 3;
-    // Selected from the placed valve block during construction.
+public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                gregtech.engine.multiblock.MultiblockPortOwner,
+                TrackedMultiblock {
+    private static final PartKey<FluidTankGT> VESSEL = new PartKey<>("gt6ce:vessel", FluidTankGT.class);
+    private final StructureLink structure = installStructure(this);
     private final TankValveParameters valveSpec;
-    FluidTankGT tank = new FluidTankGT().setOnChanged(this::setChanged);
+    private final FluidTankGT tank;
 
     public MultiblockTankControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.MULTIBLOCK_TANK.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.MULTIBLOCK_TANK.get(), pos, state, StateFormat.FLAT);
         var block = (gregtech.content.block.machine.TankControllerBlock) state.getBlock();
         valveSpec = block.valveSpec();
-        setSize(block.size());
+        if (valveSpec.size() != 3 && valveSpec.size() != 5)
+            throw new IllegalArgumentException("Tank size: " + valveSpec.size());
+        tank = parts.add(
+                VESSEL,
+                context -> new FluidTankGT(valveSpec.capacity())
+                        .setMaxTemperature(valveSpec.meltingPoint())
+                        .setOnChanged(this::setChanged));
+        exposeFluids(side -> tankHandler);
     }
 
     /** Like a portable tank, the valve carries its vessel data but not separately dropped covers. */
     @Override
     public boolean keepsMachineItemField(String key) {
         return true;
-    }
-
-    public void setSize(int size) {
-        if (size != 3 && size != 5) throw new IllegalArgumentException("Tank size: " + size);
-        if (valveSpec.size() != size) throw new IllegalArgumentException("Tank valve size: " + size);
-        this.size = size;
-        gregtech.engine.fluid.MultiblockTankData.setCapacity(tank, valveSpec.capacity());
-        tank.setMaxTemperature(valveSpec.meltingPoint());
     }
 
     public TankValveParameters valveSpec() {
@@ -80,33 +83,8 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
         return getBlockState().getValue(DirectionalBlock.FACING);
     }
 
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port) port.release(worldPosition);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
-    }
-
     public int trackedSize() {
-        return size;
+        return valveSpec.size();
     }
 
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
@@ -114,49 +92,23 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        var candidates = new java.util.LinkedHashMap<BlockPos, gregtech.engine.multiblock.MultiblockLayout.Role>();
-        for (var cell : match.fixedCells())
-            if (cell.cell().role() != gregtech.engine.multiblock.MultiblockLayout.Role.AIR)
-                candidates.put(cell.pos(), cell.cell().role());
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        candidates,
-                        pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (pos, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bindIncludingPlain(match, ClaimPolicy.ATOMIC);
     }
-    /** Wall cells stay bound while the vessel is incomplete so a wand click on a wall keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, true, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForToolsIncludingPlain(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
-    }
-
-    private boolean structureFormed;
-
-    @Override
-    public void structureFormedChanged(boolean formed) {
-        structureFormed = formed;
-    }
-
-    private boolean structureOk() {
-        return structureFormed;
+        return structure.formed();
     }
 
     @Override
@@ -166,11 +118,11 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
 
     // ── Tick ─────────────────────────────────────────────────────────────────
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, MultiblockTankControllerBlockEntity controller) {
-        if (!controller.structureOk() || controller.tank.isEmpty()) return;
-        if (controller.processHazard(controller.tank.getFluid())) return;
-        controller.pushFluid();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (!isStructureOk() || tank.isEmpty()) return;
+        if (processHazard(tank.getFluid())) return;
+        pushFluid();
     }
 
     /** Checks existing contents once per formed server tick before automatic output. */
@@ -215,7 +167,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
     private void damageShell(BlockState replacement) {
         if (level == null) return;
         Level world = level;
-        int radius = size / 2;
+        int radius = trackedSize() / 2;
         BlockPos centre = worldPosition.relative(facing().getOpposite(), radius);
         tank.setEmpty();
         fizz();
@@ -232,7 +184,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
     private void meltDown(FluidAmount fluid) {
         if (level == null) return;
         Level world = level;
-        int radius = size / 2;
+        int radius = trackedSize() / 2;
         BlockPos centre = worldPosition.relative(facing().getOpposite(), radius);
         boolean vanillaLava = fluid.fluid() == Fluids.LAVA || fluid.fluid() == Fluids.FLOWING_LAVA;
         boolean enoughLava = tank.getAmount() >= 1_000;
@@ -253,7 +205,7 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
                     if (world.random.nextInt(4) == 0) world.setBlock(cell, Blocks.FIRE.defaultBlockState(), 3);
                 }
         // GT6's lava-pool special case exists only on the 3x3x3 tank.
-        if (size == 3 && vanillaLava && enoughLava) world.setBlock(centre, Blocks.LAVA.defaultBlockState(), 3);
+        if (trackedSize() == 3 && vanillaLava && enoughLava) world.setBlock(centre, Blocks.LAVA.defaultBlockState(), 3);
         tank.setEmpty();
         world.setBlock(worldPosition, Blocks.FIRE.defaultBlockState(), 3);
     }
@@ -273,63 +225,6 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
         gregtech.engine.multiblock.StructureOutputs.fluid(this, output, 0, tank, Integer.MAX_VALUE);
     }
 
-    // ── Energy (tank uses none) ──────────────────────────────────────────────
-
-    @Override
-    public boolean isEnergyType(EnergyType e, @Nullable Direction side, boolean emitting) {
-        return false;
-    }
-
-    @Override
-    public java.util.Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
-        return List.of();
-    }
-
-    @Override
-    public boolean isEnergyAcceptingFrom(EnergyType e, @Nullable Direction side, boolean th) {
-        return false;
-    }
-
-    @Override
-    public boolean isEnergyEmittingTo(EnergyType e, @Nullable Direction side, boolean th) {
-        return false;
-    }
-
-    @Override
-    public long getEnergySizeInputRecommended(EnergyType e, @Nullable Direction s) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergySizeOutputRecommended(EnergyType e, @Nullable Direction s) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyOffered(EnergyType e, @Nullable Direction s, long size) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyDemanded(EnergyType e, @Nullable Direction s, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doInject(EnergyType e, @Nullable Direction s, long size, long amount, boolean doInject) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyStored(EnergyType e, @Nullable Direction s) {
-        return 0;
-    }
-
-    @Override
-    public long getEnergyCapacity(EnergyType e, @Nullable Direction s) {
-        return 0;
-    }
-
     // ── Fluid I/O ────────────────────────────────────────────────────────────
 
     private final GTFluidHandler tankHandler = new GTFluidHandler() {
@@ -347,6 +242,11 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
         @Override
         public int getTankCapacity(int tankIdx) {
             return tankIdx == 0 ? tank.getCapacity() : 0;
+        }
+
+        @Override
+        public long getTankCapacityLong(int tankIdx) {
+            return tankIdx == 0 ? tank.capacity() : 0;
         }
 
         @Override
@@ -370,28 +270,22 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
         }
     };
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return tankHandler;
-    }
-
     // ── NBT ──────────────────────────────────────────────────────────────────
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         CompoundTag storedFluidTag = new CompoundTag();
         tank.writeToNBT(storedFluidTag, lookup);
         tag.put("gt.tank", storedFluidTag);
-        tag.putInt("gt.size", size);
+        tag.putInt("gt.size", trackedSize());
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        setSize(size);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         // The placed valve owns size/capacity/proof flags; contents keep their source long amount.
-        gregtech.engine.fluid.MultiblockTankData.readContents(tank, tag, tank.baseCapacity(), lookup);
-        tank.setOnChanged(this::setChanged);
+        if (!tag.contains("gt.tank", CompoundTag.TAG_COMPOUND)) tank.setEmpty();
+        gregtech.engine.fluid.MultiblockTankData.readContents(tank, tag, valveSpec.capacity(), lookup);
     }
 }

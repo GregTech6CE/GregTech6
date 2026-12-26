@@ -2,9 +2,12 @@ package gregtech.content.block.misc;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.CoverAdmission;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -16,35 +19,40 @@ import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Packet input, standard machine cover hosting, control switch, and persistence shared by automatic tools. */
-public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
-        implements PanelCoverHost, MachineControl.Provider, BlockContents {
+public abstract class AutoToolBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy, CoverDrops.Machine, PanelCoverHost, MachineControl.Provider, BlockContents {
     protected long energy;
     protected boolean stopped;
     private final ItemStack[] covers = {
         ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
     };
-    private final PanelCoverRuntime panels = new PanelCoverRuntime(this);
-    private final MachineControl control = MachineControls.switchable(
-            this, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive);
+    private static final PartKey<PanelCoverRuntime> PANELS = new PartKey<>("gt6ce:panels", PanelCoverRuntime.class);
+    private static final PartKey<MachineControl> CONTROL = new PartKey<>("gt6ce:control", MachineControl.class);
+    private final PanelCoverRuntime panels = parts.add(PANELS, c -> new PanelCoverRuntime(this));
+    private final MachineControl control = parts.add(
+            CONTROL,
+            c -> MachineControls.switchable(
+                    c, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive));
 
     protected AutoToolBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
     }
 
     protected abstract EnergyType energyType();
 
-    public abstract void tick();
+    protected abstract void operateTool();
 
-    /** Server tick entry point wrapping cover switch/detector updates around tool work. */
-    public final void tickServer() {
+    @Override
+    protected final void tickServer(ServerLevel level) {
         panels.beforeTick();
-        tick();
-        panels.afterTick();
+        if (canMutate()) operateTool();
+        if (canMutate()) panels.afterTick();
     }
 
     public Direction facing() {
@@ -66,7 +74,7 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     public void setStopped(boolean value) {
         if (stopped == value) return;
         stopped = value;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public long storedEnergy() {
@@ -87,6 +95,7 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
@@ -187,8 +196,8 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.energy", energy);
         tag.putBoolean("gt.stopped", stopped);
         for (Direction side : Direction.values()) {
@@ -200,8 +209,8 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         energy = Math.max(0, tag.getLong("gt.energy"));
         stopped = tag.getBoolean("gt.stopped");
         for (Direction side : Direction.values()) {

@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
@@ -241,8 +242,8 @@ public final class MoldDropTests {
 
         var waterFluid = FluidAmount.of(Fluids.WATER, 1000);
         var lavaFluid = FluidAmount.of(Fluids.LAVA, 1000);
-        var moldAuto = mold.automation(Direction.UP);
-        var basinAuto = basin.automation(Direction.UP);
+        var moldAuto = BlockCapabilities.fluidHandler(mold, Direction.UP);
+        var basinAuto = BlockCapabilities.fluidHandler(basin, Direction.UP);
         helper.assertFalse(moldAuto.isFluidValid(0, waterFluid), "mold automation must reject water as invalid fluid");
         helper.assertTrue(
                 moldAuto.fill(waterFluid, GTFluidHandler.FluidAction.EXECUTE) == 0,

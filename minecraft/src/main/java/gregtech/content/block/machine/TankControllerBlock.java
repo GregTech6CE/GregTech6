@@ -4,7 +4,9 @@ import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.TankValveParameters;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.MachineRotationType;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -96,18 +98,14 @@ public class TankControllerBlock extends GTDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return new MultiblockTankControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new MultiblockTankControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> {
-            if (blockEntity instanceof MultiblockTankControllerBlockEntity controller)
-                MultiblockTankControllerBlockEntity.serverTick(tickLevel, tickPos, tickState, controller);
-        };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MULTIBLOCK_TANK.get());
     }
 
     @Override

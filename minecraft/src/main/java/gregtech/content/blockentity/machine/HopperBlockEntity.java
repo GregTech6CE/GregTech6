@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.HopperBlock;
 import gregtech.content.cover.CoverDrops;
@@ -19,13 +18,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -34,9 +28,7 @@ import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  * Parallel-slot inventory: all slots are equal peers. Items enter from top, exit toward facing side.
  * Screwdriver adjusts emission count (mMode 0-64). Monkey wrench toggles exact/divisible mode.
  */
-public class HopperBlockEntity extends GTBlockEntity
+public class HopperBlockEntity extends MachineBlockEntity
         implements GTItemHandlerModifiable,
                 MenuProvider,
                 gregtech.api.transport.ItemPipeConnectable,
@@ -72,7 +64,8 @@ public class HopperBlockEntity extends GTBlockEntity
     private byte mSuctionTimer = 20;
 
     public HopperBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
+        exposeItems(this::itemPort);
         this.spec = specFromState(state);
         this.inventory = NonNullList.withSize(spec.slotCount(), ItemStack.EMPTY);
     }
@@ -102,11 +95,8 @@ public class HopperBlockEntity extends GTBlockEntity
 
     // ── Server tick ──────────────────────────────────────────────────────
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, HopperBlockEntity be) {
-        if (!level.isClientSide) be.tickServer();
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         int tMovedItems = 0;
         boolean processed = false;
         if (mCheck > 0) {
@@ -562,8 +552,7 @@ public class HopperBlockEntity extends GTBlockEntity
 
     private final java.util.Map<Direction, GTItemHandler> sideCaps = new java.util.EnumMap<>(Direction.class);
 
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
         return side == null ? this : sideCaps.computeIfAbsent(side, SidedHandler::new);
     }
 
@@ -585,20 +574,20 @@ public class HopperBlockEntity extends GTBlockEntity
     public void cycleMode(boolean sneak) {
         mMode = gregtech.content.transport.HopperControlRules.cycle(mMode, sneak, false);
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void toggleExactMode() {
         mExactMode = !mExactMode;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void resetMode() {
         mExactMode = false;
         mMode = 0;
         setChanged();
-        syncToClient();
+        syncMachineToClient();
     }
 
     public byte getMode() {
@@ -645,45 +634,15 @@ public class HopperBlockEntity extends GTBlockEntity
 
     // ── Sync ────────────────────────────────────────────────────────────
 
-    private void syncToClient() {
-        if (level == null || level.isClientSide || !(level instanceof ServerLevel serverLevel)) return;
-        setChanged();
-        BlockState state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
-        ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(this);
-        double x = worldPosition.getX() + 0.5;
-        double y = worldPosition.getY() + 0.5;
-        double z = worldPosition.getZ() + 0.5;
-        double distSq = 64.0 * 64.0;
-        for (ServerPlayer player : serverLevel.players()) {
-            if (player.distanceToSqr(x, y, z) <= distSq) {
-                player.connection.send(packet);
-            }
-        }
-    }
-
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putByte(NBT_MODE, mMode);
         tag.putBoolean(NBT_EXACT, mExactMode);
         gregtech.bridge.stack.NbtCompat.saveAllItems(tag, inventory, lookup);
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection net, ClientboundBlockEntityDataPacket pkt, @Nullable HolderLookup.Provider lookup) {
-        if (pkt.getTag() != null) readUpdateTag(pkt.getTag(), lookup);
-    }
-
-    @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_MODE)) mMode = tag.getByte(NBT_MODE);
         if (tag.contains(NBT_EXACT)) mExactMode = tag.getBoolean(NBT_EXACT);
         gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
@@ -721,8 +680,7 @@ public class HopperBlockEntity extends GTBlockEntity
     // ── NBT ─────────────────────────────────────────────────────────────
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         mMode = tag.getByte(NBT_MODE);
         mExactMode = tag.getBoolean(NBT_EXACT);
         mCheck = tag.contains(NBT_CHECK) ? tag.getByte(NBT_CHECK) : 3;
@@ -730,8 +688,7 @@ public class HopperBlockEntity extends GTBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putByte(NBT_MODE, mMode);
         if (mExactMode) tag.putBoolean(NBT_EXACT, true);
         if (mCheck != 3) tag.putByte(NBT_CHECK, mCheck);

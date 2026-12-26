@@ -1,77 +1,84 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.MachineControl;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
+import gregtech.engine.machine.ElectricEngineSpec;
+import gregtech.engine.machine.FluxEngineSpec;
+import gregtech.engine.machine.MachineControls;
 import gregtech.engine.machine.PistonEngineState;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 electric/flux piston engine: back input, front signed output, 32 power settings. */
-public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider,
-                gregtech.engine.machine.AdjacentEnergyControl.Provider {
-    protected final PistonEngineState pistonState = new PistonEngineState();
+public final class PistonEngineBlockEntity extends EngineBaseBlockEntity {
+    private static final PartKey<PistonEngineState> PISTON = new PartKey<>("gt6ce:piston", PistonEngineState.class);
+    private static final FaceConfig FACES = FaceConfig.builder()
+            .energyIn(FaceConfig.BACK)
+            .energyOut(FaceConfig.FRONT)
+            .build();
+    private final EnergyType input;
+    private final long inputRate;
+    private final PistonEngineState pistonState = parts.add(PISTON, c -> new PistonEngineState());
     private boolean emitted;
-    private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this,
+    private final MachineControl control = parts.add(
+            CONTROL,
+            c -> MachineControls.switchable(
+                    c,
                     () -> !pistonState.stopped(),
                     value -> {
                         pistonState.setStopped(!value);
-                        syncToClient();
+                        syncMachineToClient();
                     },
                     () -> pistonState.active(),
                     () -> emitted,
                     () -> pistonState.controlMode(),
                     value -> {
                         pistonState.setControlMode(value);
-                        syncToClient();
-                    });
+                        syncMachineToClient();
+                    }));
 
     @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    public MachineControl machineControl(Direction side) {
+        connect();
         return control;
-    }
-
-    @Override
-    public gregtech.engine.machine.AdjacentEnergyControl adjacentEnergyControl() {
-        return enabled -> {
-            if (!isRemoved() && (level == null || !level.isClientSide) && pistonState.stopped() == enabled) {
-                pistonState.setStopped(!enabled);
-                syncToClient();
-            }
-            return !pistonState.stopped();
-        };
     }
 
     private long engineTimer;
     private final java.util.Map<Direction, GTEnergyStorage> fluxPorts = new java.util.EnumMap<>(Direction.class);
 
-    protected PistonEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public PistonEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, ElectricEngineSpec spec) {
+        super(type, pos, state, spec.outputRate(), FACES);
+        input = GregTechTags.Energy.EU;
+        inputRate = spec.inputRate();
+    }
+
+    public PistonEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, FluxEngineSpec spec) {
+        super(type, pos, state, spec.outputRate(), FACES);
+        input = GregTechTags.Energy.RF;
+        inputRate = spec.inputRate();
     }
 
     @Override
-    public FaceConfig defaultFaceConfig() {
-        return FaceConfig.builder()
-                .energyIn(FaceConfig.BACK)
-                .energyOut(FaceConfig.FRONT)
-                .build();
+    protected EnergyType inputEnergyType() {
+        return input;
     }
 
     @Override
-    protected FaceConfig resolvedFaceConfig() {
-        return defaultFaceConfig();
+    public FaceConfig getFaceConfig() {
+        return FACES;
     }
 
     @Override
@@ -86,38 +93,28 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
-        return type == inputEnergyType() ? inputRate() : 0;
+        return type == inputEnergyType() ? inputRate : 0;
     }
 
     @Override
     public long getEnergyDemanded(EnergyType type, Direction side, long size) {
         if (!isEnergyAcceptingFrom(type, side, false)) return 0;
-        return pistonState.accept(size, Long.MAX_VALUE, inputRate() * 2, false);
+        return pistonState.accept(size, Long.MAX_VALUE, inputRate * 2, false);
     }
 
     @Override
     public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!isEnergyAcceptingFrom(type, side, false) || size == 0 || size == Long.MIN_VALUE || amount <= 0) return 0;
-        if (Math.abs(size) > inputRate() * 2) {
+        if (Math.abs(size) > inputRate * 2) {
             if (execute) gregtech.engine.energy.MachineOverload.apply(this, Math.abs(size), type);
             return amount;
         }
-        long accepted = pistonState.accept(size, amount, inputRate() * 2, execute);
+        long accepted = pistonState.accept(size, amount, inputRate * 2, execute);
         if (execute && accepted > 0) {
             if (level != null) conversionMeter.input(level.getGameTime(), Math.abs(size) * accepted);
             setChanged();
         }
         return accepted;
-    }
-    // A piston emits during its own tick. Extraction must not duplicate that emission.
-    @Override
-    public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
-    public long doExtract(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        return 0;
     }
 
     @Override
@@ -127,13 +124,13 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
 
     @Override
     public long getEnergyCapacity(EnergyType type, Direction side) {
-        return type == inputEnergyType() ? inputRate() * 2 : 0;
+        return type == inputEnergyType() ? inputRate * 2 : 0;
     }
 
     @Override
-    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    protected @Nullable GTEnergyStorage energyPort(@Nullable Direction side) {
         if (inputEnergyType() != GregTechTags.Energy.RF || side == null || side != facing().getOpposite()) {
-            return super.getEnergyCapability(side);
+            return super.energyPort(side);
         }
         return fluxPorts.computeIfAbsent(side, face -> new GTEnergyStorage() {
             @Override
@@ -153,7 +150,7 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
 
             @Override
             public int getMaxEnergyStored() {
-                return (int) Math.min(Integer.MAX_VALUE, inputRate() * 2);
+                return (int) Math.min(Integer.MAX_VALUE, inputRate * 2);
             }
 
             @Override
@@ -170,16 +167,16 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
 
     public void cyclePower() {
         pistonState.cycleMode();
-        syncToClient();
+        syncMachineToClient();
     }
 
     public void toggleStopped() {
         pistonState.toggleStopped();
-        syncToClient();
+        syncMachineToClient();
     }
 
     public long operatingInput() {
-        return pistonState.input(inputRate());
+        return pistonState.input(inputRate);
     }
 
     public long operatingOutput() {
@@ -208,23 +205,25 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
                         + (pistonState.stopped() ? "stopped" : pistonState.active() ? "running" : "idle")));
     }
 
-    protected void tickPiston() {
-        if (level == null || level.isClientSide) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
         boolean wasActive = pistonState.active();
-        long packet = pistonState.tick(++engineTimer, inputRate(), outputRate());
+        long packet = pistonState.tick(++engineTimer, inputRate, outputRate());
         emitted = packet != 0 && EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.KU, facing(), packet, 1, this) > 0;
+        if (!canMutate()) return;
         if (emitted) conversionMeter.output(level.getGameTime(), packet, 1);
         if (wasActive != pistonState.active()) {
             level.setBlockAndUpdate(worldPosition, getBlockState().setValue(EngineBlock.LIT, pistonState.active()));
-            syncToClient();
+            syncMachineToClient();
         }
         if (packet != 0) setChanged();
         if (pistonState.active()) MachineEnvironmentalChecks.tick(this);
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        tag.putLong("kuEnergy", 0);
         tag.putLong("piston.inputEnergy", pistonState.energy());
         tag.putInt("piston.mode", pistonState.mode());
         tag.putInt("piston.phase", pistonState.piston());
@@ -233,15 +232,14 @@ public abstract class PistonEngineBlockEntity extends EngineBaseBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         // Old kuEnergy actually stored unconverted input. Retain it as input once.
         pistonState.restore(
-                tag.contains("piston.inputEnergy") ? tag.getLong("piston.inputEnergy") : kuEnergy,
+                tag.contains("piston.inputEnergy") ? tag.getLong("piston.inputEnergy") : tag.getLong("kuEnergy"),
                 tag.contains("piston.mode") ? tag.getInt("piston.mode") : 15,
                 tag.getInt("piston.phase"),
                 tag.getBoolean("piston.active"),
                 tag.getBoolean("piston.stopped"));
-        kuEnergy = 0;
     }
 }

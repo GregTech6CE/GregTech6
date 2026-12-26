@@ -33,7 +33,7 @@ abstract class EnergyDeviceBehavior {
     }
 
     final boolean isCurrent() {
-        return host.isCurrent(this);
+        return host.device.current() == this && host.permitsTransfer(false);
     }
 
     static EnergyDeviceBehavior create(EnergyNodeBlockEntity host, EnergyNodeSpec spec) {
@@ -131,11 +131,11 @@ abstract class EnergyDeviceBehavior {
     }
 
     void saveState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        tag.putLong(BUFFER_KEY, host.bufferedInput);
+        tag.putLong(BUFFER_KEY, host.device.bufferedInput);
     }
 
     void loadState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        host.bufferedInput = tag.getLong(BUFFER_KEY);
+        host.device.bufferedInput = tag.getLong(BUFFER_KEY);
     }
 
     void dropContents() {
@@ -184,10 +184,10 @@ abstract class EnergyDeviceBehavior {
     }
 
     int receiveRf(int amount, boolean simulate) {
-        long space = Math.max(0, capacity() - host.bufferedInput);
+        long space = Math.max(0, capacity() - host.device.bufferedInput);
         int accepted = (int) Math.min(amount, space);
         if (!simulate && accepted > 0) {
-            host.bufferedInput += accepted;
+            host.device.bufferedInput += accepted;
             var level = host.getLevel();
             if (level != null) host.conversionMeter().input(level.getGameTime(), accepted);
             host.setChanged();
@@ -214,11 +214,11 @@ abstract class EnergyDeviceBehavior {
     }
 
     long inputRate() {
-        return host.effectiveInputRate();
+        return host.device.effectiveInputRate();
     }
 
     long outputRate() {
-        return host.effectiveOutputRate();
+        return host.device.effectiveOutputRate();
     }
 
     long recommendedOutput(EnergyType type, @Nullable Direction side) {
@@ -259,7 +259,7 @@ abstract class EnergyDeviceBehavior {
     }
 
     long stored() {
-        return host.bufferedInput;
+        return host.device.bufferedInput;
     }
 
     long capacity() {
@@ -268,7 +268,7 @@ abstract class EnergyDeviceBehavior {
 
     long energyStored(EnergyType type) {
         var spec = host.spec();
-        return spec != null && (type == spec.inType() || type == spec.outType()) ? host.bufferedInput : 0;
+        return spec != null && (type == spec.inType() || type == spec.outType()) ? host.device.bufferedInput : 0;
     }
 
     long energyCapacity(EnergyType type) {

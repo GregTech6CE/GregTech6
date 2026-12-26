@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Shared execution, part ownership and tool routing for original large recipe-machine layouts. */
 public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         implements MultiblockPortOwner, TrackedMultiblock, MultiblockToolTarget {
-    protected final StructureLink structure = new StructureLink(this);
+    protected final StructureLink structure = installStructure(this);
     private boolean structureFormed;
 
     public LargeRecipeMachineBlockEntity(
@@ -330,24 +330,6 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     @Override
     public void releaseStructureClaims() {
         structure.releaseClaims();
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        structure.attach();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        structure.unload();
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        structure.remove();
-        super.setRemoved();
     }
 
     @Override

@@ -3,7 +3,8 @@ package gregtech.content.block.machine;
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.energy.EnergyInput;
 import gregtech.bridge.block.GTHorizontalDirectionalBlock;
-import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,17 +57,14 @@ public class AddonEnergyPartBlock extends GTHorizontalDirectionalBlock implement
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AddonEnergyPartBlockEntity(pos, state);
+        return GTBlockEntities.ADDON_ENERGY_PART.get().create(pos, state);
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.ADDON_ENERGY_PART.get())
-            return null;
-        return (lvl, pos, blockState, be) ->
-                AddonEnergyPartBlockEntity.serverTick(lvl, pos, blockState, (AddonEnergyPartBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.ADDON_ENERGY_PART.get());
     }
 
     @Override

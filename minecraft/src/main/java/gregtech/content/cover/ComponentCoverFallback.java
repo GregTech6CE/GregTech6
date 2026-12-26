@@ -45,9 +45,13 @@ public final class ComponentCoverFallback {
 
     public static boolean ownClass(BlockEntity owner) {
         if (owner == null) return false;
-        if (owner instanceof PipeCoverHost) return true;
+        if (owner instanceof PipeCoverHost || owner instanceof CoverDrops.Machine) return true;
+        // The shared lifecycle alone must not opt new hosts (e.g. crafting tables) into covers.
         for (Class<?> type = owner.getClass();
-                type != BlockEntity.class && type != gregtech.bridge.blockentity.GTBlockEntity.class && type != null;
+                type != BlockEntity.class
+                        && type != gregtech.bridge.blockentity.GTBlockEntity.class
+                        && type != gregtech.content.blockentity.machine.MachineBlockEntity.class
+                        && type != null;
                 type = type.getSuperclass())
             if (type.getName().startsWith("gregtech.content.blockentity.")) return true;
         return false;

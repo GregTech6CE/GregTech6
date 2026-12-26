@@ -3,6 +3,7 @@ package gregtech.gametest;
 import gregtech.api.energy.EnergyType;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -138,9 +139,10 @@ public final class EnergyNodePortRulesTests {
                 .texture("test").input(eu, 8).output(eu, 0).capacity(16).name("Test Storage").build();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         var state = BuiltInRegistries.BLOCK.get(Mc.gregtechId("energy_storage_lv")).defaultBlockState();
-        var node = new EnergyNodeBlockEntity(pos, state);
-        node.setSpec(spec);
-        node.setLevel(helper.getLevel());
+        var node = GTEnergyNodes.ENERGY_NODE.get().create(pos, state);
+        node.retuneDevice(spec);
+        helper.getLevel().setBlockAndUpdate(pos, state);
+        helper.getLevel().setBlockEntity(node);
         helper.assertTrue(node.doEnergyInjection(eu, Direction.SOUTH, 8, 1, true) == 1,
                 "a zero-output store still accepts input");
         helper.assertTrue(node.getEnergyOffered(eu, Direction.NORTH, 1) == 0
@@ -161,7 +163,7 @@ public final class EnergyNodePortRulesTests {
         level.setBlockAndUpdate(pos, state);
         var node = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
         node.toggleInverted();
-        node.setSpec(EnergyNodeSpec.builder("test_unit_transformer", node.spec().material())
+        node.retuneDevice(EnergyNodeSpec.builder("test_unit_transformer", node.spec().material())
                 .deviceType(EnergyNodeSpec.DeviceType.ELECTRIC_TRANSFORMER)
                 .texture("test").input(eu, 1).output(eu, 1).capacity(2).name("Test Transformer").build());
         EnergyNodeBlockEntity.serverTick(level, pos, state, node);

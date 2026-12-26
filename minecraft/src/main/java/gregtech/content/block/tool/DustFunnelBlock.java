@@ -5,6 +5,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -113,16 +114,14 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock, TooltipBloc
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DustFunnelBlockEntity(pos, state);
+        return GTBlockEntities.DUST_FUNNEL.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.DUST_FUNNEL.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<DustFunnelBlockEntity>) DustFunnelBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.DUST_FUNNEL.get());
     }
 
     @Override
