@@ -11,13 +11,13 @@
     "YellowAventurine"
   ],
   "AnyBlackSteel": ["BlackSteel"],
-  "AnyBlaze": [],
+  "AnyBlaze": ["Basalz", "Blaze", "Blitz", "Blizz", "Breeze"],
   "AnyBlueSteel": ["BlueSteel"],
   "AnyBronze": [],
   "AnyCalcite": ["Calcite", "Limestone", "Marble"],
-  "AnyCarbon": ["Carbon", "Graphite"],
+  "AnyCarbon": ["Carbon", "Graphene", "Graphite"],
   "AnyClay": ["Clay", "ClayBrown", "ClayRed", "Bentonite", "Palygorskite", "Kaolinite"],
-  "AnyCoal/Carbon": ["Carbon", "Charcoal", "Coal", "CoalCoke", "Graphite"],
+  "AnyCoal/Carbon": {"membersFrom": ["AnyCarbon"], "members": ["Charcoal", "Coal", "CoalCoke"]},
   "AnyCopper": ["AnnealedCopper", "Copper"],
   "AnyDefaultWood": [
     "Acacia",
@@ -50,13 +50,14 @@
     "Diamond",
     "DiamondIndustrial",
     "GreenDiamond",
+    "ManaDiamond",
     "PinkDiamond",
     "RedDiamond",
     "YellowDiamond"
   ],
-  "AnyEmerald": [],
+  "AnyEmerald": ["Aquamarine", "Bixbite", "Emerald", "Goshenite", "Heliodor", "Maxixe", "Morganite"],
   "AnyFlour": ["Potato", "Rye", "Wheat"],
-  "AnyFlourOrGrains": ["Potato"],
+  "AnyFlourOrGrains": {"membersFrom": ["AnyGrains"], "members": ["Potato"]},
   "AnyFluorite": [
     "Fluorite",
     "RedFluorite",
@@ -69,9 +70,9 @@
     "OrangeFluorite",
     "MagentaFluorite"
   ],
-  "AnyGarnet": [],
-  "AnyGlowstone": [],
-  "AnyGrains": [],
+  "AnyGarnet": ["Almandine", "Andradite", "Grossular", "Pyrope", "Spessartine", "Uvarovite"],
+  "AnyGlowstone": ["Glowstone"],
+  "AnyGrains": ["Rye", "Wheat"],
   "AnyHardPlastic": ["PVC"],
   "AnyIron": ["CastIron", "Iron", "WroughtIron"],
   "AnyIronOrSteel": ["CastIron", "Iron", "Knightmetal", "Steel", "WroughtIron"],
@@ -122,9 +123,20 @@
   "AnyRubber": ["Rubber"],
   "AnySalt": ["CalciumChloride", "LithiumChloride", "MagnesiumChloride", "Salt", "Sylvite"],
   "AnySand": ["RedSand", "Sand"],
-  "AnySapphire": [],
+  "AnySapphire": [
+    "BlueSapphire",
+    "GreenSapphire",
+    "OrangeSapphire",
+    "PurpleSapphire",
+    "Ruby",
+    "Sapphire",
+    "YellowSapphire"
+  ],
   "AnySilicon": ["Silicon"],
-  "AnySiliconDioxide": ["Flint", "Glass", "Quartzite", "RedSand", "Sand", "SiliconDioxide"],
+  "AnySiliconDioxide": {
+    "membersFrom": ["Quartz"],
+    "members": ["Flint", "Glass", "RedSand", "Sand", "SiliconDioxide"]
+  },
   "AnySteel": [],
   "AnyStone": [
     "Stone",
@@ -203,7 +215,7 @@
     "WoodRotten",
     "WoodRubber"
   ],
-  "AnyWax": [],
+  "AnyWax": ["Wax", "WaxBee", "WaxParaffin", "WaxPlant"],
   "AnyWood": {"membersFrom": ["AnyUntreatedWood", "AnyTreatedWood"], "members": []},
   "AnyWoodOrPlastic": {
     "membersFrom": ["AnyUntreatedWood", "AnyTreatedWood", "AnyPlastic"],
