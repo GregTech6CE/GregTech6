@@ -636,7 +636,7 @@ final class LytMultiblockScene extends LytVBox {
         SceneCell cell = cellsByPos.get(hit.getBlockPos());
         if (cell == null) return null;
         var box = InWorldBoxAnnotation.forBlock(hit.getBlockPos(), SymbolicColor.IN_WORLD_BLOCK_HIGHLIGHT);
-        List<Component> lines = MultiblockSceneTooltip.buildCellTooltip(
+        List<Component> lines = MultiblockSceneTooltip.buildWrappedCellTooltip(
                 cell.block(),
                 cell.pos(),
                 cell.controller(),
@@ -646,7 +646,7 @@ final class LytMultiblockScene extends LytVBox {
                 activeStructureName,
                 patternCells,
                 aggregates);
-        box.setTooltip(new TextTooltip(GuideMeTooltips.wrapForScreen(lines, MultiblockSceneTooltip.MAX_TOOLTIP_WIDTH)));
+        box.setTooltip(new TextTooltip(lines));
         return box;
     }
 

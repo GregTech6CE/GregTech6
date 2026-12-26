@@ -12,12 +12,16 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 
 /**
- * Shared GuideME tooltip width-budget and line-wrapping helpers for {@link AlloyListCompiler} and
+ * Shared GuideME tooltip width/height-budget and line-wrapping helpers for {@link AlloyListCompiler} and
  * {@link MultiblockSceneTooltip}.
  */
 final class GuideMeTooltips {
     static final int MIN_TOOLTIP_WIDTH = 120;
+    static final int DEFAULT_SCREEN_HEIGHT = 240;
+    static final int MIN_TOOLTIP_LINES = 12;
+    static final int TOOLTIP_LINE_HEIGHT = 10;
     private static final int HORIZONTAL_CURSOR_MARGIN = 24;
+    private static final int VERTICAL_TOOLTIP_MARGIN = 40;
 
     private GuideMeTooltips() {}
 
@@ -35,6 +39,28 @@ final class GuideMeTooltips {
             return cap;
         }
         return Mth.clamp(screenWidth / 2 - HORIZONTAL_CURSOR_MARGIN, MIN_TOOLTIP_WIDTH, cap);
+    }
+
+    /**
+     * Computes a safe maximum wrapped tooltip line count for the active GUI screen height.
+     *
+     * <p>Reserves 40 px for cursor clearance and vanilla tooltip borders at 10 px per line (clamped to at least 12
+     * lines), yielding 20 lines (200 px text height) at 240 px logical height and defaulting to 240 px when screen
+     * height is unavailable.</p>
+     */
+    static int maxTooltipLines(int screenHeight) {
+        int effectiveHeight = screenHeight > 0 ? screenHeight : DEFAULT_SCREEN_HEIGHT;
+        return Math.max(MIN_TOOLTIP_LINES, (effectiveHeight - VERTICAL_TOOLTIP_MARGIN) / TOOLTIP_LINE_HEIGHT);
+    }
+
+    static int activeScreenWidth(Minecraft mc) {
+        if (mc.screen != null) return mc.screen.width;
+        return mc.getWindow() != null ? mc.getWindow().getGuiScaledWidth() : 0;
+    }
+
+    static int activeScreenHeight(Minecraft mc) {
+        if (mc.screen != null) return mc.screen.height;
+        return mc.getWindow() != null ? mc.getWindow().getGuiScaledHeight() : DEFAULT_SCREEN_HEIGHT;
     }
 
     /** Wraps every tooltip line to {@code maxWidth} pixels via Minecraft's {@link StringSplitter}, preserving styles. */
@@ -60,10 +86,7 @@ final class GuideMeTooltips {
         if (mc == null || mc.font == null) {
             return lines;
         }
-        int screenWidth = mc.screen != null
-                ? mc.screen.width
-                : (mc.getWindow() != null ? mc.getWindow().getGuiScaledWidth() : 0);
-        return wrapTooltipLines(lines, mc.font.getSplitter(), maxTooltipWidth(screenWidth, maxCap));
+        return wrapTooltipLines(lines, mc.font.getSplitter(), maxTooltipWidth(activeScreenWidth(mc), maxCap));
     }
 
     private static Component toComponent(FormattedText formatted) {

@@ -13571,6 +13571,8 @@
   "guideme.gt6ce.scene.repeat.unbounded": "繰り返し %s: 最低 %s 層（上限なし）",
   "guideme.gt6ce.scene.tooltip.alternatives": "代替: %s",
   "guideme.gt6ce.scene.tooltip.constraint": "制約: %s",
+  "guideme.gt6ce.scene.tooltip.constraints_more": "……ほか %s 件の制約（材料パネル参照）",
+  "guideme.gt6ce.scene.tooltip.constraints_see_materials": "制約: 計 %s 件（材料パネル参照）",
   "guideme.gt6ce.scene.tooltip.controller": "(コントローラー)",
   "guideme.gt6ce.scene.tooltip.offset": "オフセット: (%s, %s, %s)",
   "guideme.gt6ce.scene.tooltip.port": "%s (%s)",

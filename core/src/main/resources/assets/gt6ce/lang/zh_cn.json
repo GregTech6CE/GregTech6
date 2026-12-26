@@ -13623,6 +13623,8 @@
   "guideme.gt6ce.scene.repeat.unbounded": "可重复 %s：至少 %s 层（无上限）",
   "guideme.gt6ce.scene.tooltip.alternatives": "可替换：%s",
   "guideme.gt6ce.scene.tooltip.constraint": "约束：%s",
+  "guideme.gt6ce.scene.tooltip.constraints_more": "……另有 %s 条约束（详见材料面板）",
+  "guideme.gt6ce.scene.tooltip.constraints_see_materials": "约束：共 %s 条（详见材料面板）",
   "guideme.gt6ce.scene.tooltip.controller": "（主控方块）",
   "guideme.gt6ce.scene.tooltip.offset": "偏移：(%s, %s, %s)",
   "guideme.gt6ce.scene.tooltip.port": "%s（%s）",

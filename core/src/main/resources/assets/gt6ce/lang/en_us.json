@@ -13623,6 +13623,8 @@
   "guideme.gt6ce.scene.repeat.unbounded": "Repeat %s: min %s (no upper limit)",
   "guideme.gt6ce.scene.tooltip.alternatives": "Alternatives: %s",
   "guideme.gt6ce.scene.tooltip.constraint": "Constraint: %s",
+  "guideme.gt6ce.scene.tooltip.constraints_more": "...and %s more constraint(s) (see Materials)",
+  "guideme.gt6ce.scene.tooltip.constraints_see_materials": "Constraints: %s total (see Materials)",
   "guideme.gt6ce.scene.tooltip.controller": "(Controller)",
   "guideme.gt6ce.scene.tooltip.offset": "Offset: (%s, %s, %s)",
   "guideme.gt6ce.scene.tooltip.port": "%s (%s)",
