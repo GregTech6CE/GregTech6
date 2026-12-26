@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.material.MaterialProperty;
+import gregtech.content.material.MaterialTestFixture;
+import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.ToolDefinition;
 import java.util.EnumSet;
 import java.util.Set;
@@ -65,6 +68,31 @@ final class ManualToolRecipeCatalogTest {
             assertTrue(type.requiresHeadAssembly(), type + " keeps its head prefix");
             assertTrue(ManualToolRecipeCatalog.headPrefix(type) != null, type + " resolves a head prefix");
         }
+    }
+
+    @Test
+    void rollingPinKeepsOnlyOriginalMetalsPlasticsAndWood() {
+        MaterialTestFixture.ensureInitialized();
+        var type = ToolDefinition.ROLLING_PIN;
+        var nonWood = new TreeSet<String>();
+        for (var material : GTMaterialRegistry.allMaterials()) {
+            if (!material.has(MaterialProperty.WOOD) && OriginalToolMaterials.acceptsHead(type, material))
+                nonWood.add(material.getName());
+        }
+        assertEquals(
+                Set.of(
+                        "Gold",
+                        "Aluminium",
+                        "Chromium",
+                        "StainlessSteel",
+                        "Netherite",
+                        "NetherizedDiamond",
+                        "Plastic",
+                        "PVC",
+                        "Teflon"),
+                nonWood);
+        assertTrue(OriginalToolMaterials.acceptsHead(type, GTMaterialRegistry.get("Wood")));
+        assertEquals("StainlessSteel", OriginalToolMaterials.displayHead(type).getName());
     }
 
     @Test

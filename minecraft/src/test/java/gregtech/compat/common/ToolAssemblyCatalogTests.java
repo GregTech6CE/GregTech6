@@ -500,6 +500,47 @@ public final class ToolAssemblyCatalogTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void rollingPinRecipesAndAtlasRespectMaterialWhitelist(GameTestHelper helper) {
+        var rows = ToolAssemblyCatalog.build();
+        var pins = rows.stream().filter(row -> row.type() == GTToolType.ROLLING_PIN).toList();
+        var ingots = pins.stream().filter(row -> row.patternIndex() == 0).toList();
+        helper.assertTrue(ingots.size() == 9, "expected nine rolling pin ingot recipes, got " + ingots.size());
+        for (var row : ingots) {
+            helper.assertTrue(crafts(helper, "tools/rolling_pin", row.grid(), row.output()),
+                    "rolling pin must craft from " + GTToolHelper.getHead(row.output()).getName());
+        }
+
+        var pages = new MaterialAtlas(rows, Map.of(), helper.getLevel()).pages(MaterialAtlas.Kind.MATERIAL);
+        var pinItem = ingots.get(0).output().getItem();
+        for (var material : List.of(Materials.Iron, Materials.Steel, Materials.Copper)) {
+            var stick = GTItems.getStack(MaterialPrefix.stick, material);
+            var ingot = GTItems.getStack(MaterialPrefix.ingot, material);
+            helper.assertFalse(stick.isEmpty() || ingot.isEmpty(), "missing rolling pin inputs for " + material);
+            var slots = ingots.get(0).grid();
+            slots.set(2, stick);
+            slots.set(4, ingot);
+            slots.set(6, stick.copy());
+            helper.assertTrue(crafts(helper, "tools/rolling_pin", slots, ItemStack.EMPTY),
+                    material + " must not craft a rolling pin");
+            helper.assertFalse(pins.stream().anyMatch(row -> GTToolHelper.getHead(row.output()) == material),
+                    material + " rolling pin must not appear in the catalog");
+            var page = pages.stream().filter(p -> p.entry().material == material).findFirst().orElseThrow();
+            helper.assertFalse(page.entry().tools.stream().anyMatch(tool -> tool.output().is(pinItem)),
+                    material + " rolling pin must not appear in the atlas");
+        }
+
+        for (int index : List.of(1, 2)) {
+            var row = pins.stream().filter(pin -> pin.patternIndex() == index).findFirst().orElseThrow();
+            var slots = row.grid();
+            slots.set(2, new ItemStack(Items.STICK));
+            slots.set(6, GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Oak")));
+            helper.assertTrue(crafts(helper, "tools/rolling_pin_" + index, slots, row.output()),
+                    "wooden rolling pin must accept mixed sticks for pattern " + index);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void flintAndTinderWhitelistEnforcesFormsAndAtlasMetadata(GameTestHelper helper) {
         var rows = ToolAssemblyCatalog.build();
         var flintRows = rows.stream()
