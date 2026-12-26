@@ -15,6 +15,7 @@
     "CoverCollectDropMixin",
     "CoverCollisionMixin",
     "CoverDropMixin",
+    "CoverGetDropsMixin",
     "CoverSignalMixin",
     "CoverWalkMixin",
     "CraftingFormPositionMixin",

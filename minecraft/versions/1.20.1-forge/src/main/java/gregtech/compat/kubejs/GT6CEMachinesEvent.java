@@ -19,10 +19,10 @@ import gregtech.engine.kubejs.KubeJsMachineDeclarations;
 import java.util.Locale;
 
 /** Builders available inside {@code GT6CEStartupEvents.machines}. */
-public final class GT6CEMachinesEventJS extends EventJS {
+public final class GT6CEMachinesEvent extends EventJS {
     private final KubeJsMachineDeclarations declarations;
 
-    public GT6CEMachinesEventJS(KubeJsMachineDeclarations declarations) {
+    public GT6CEMachinesEvent(KubeJsMachineDeclarations declarations) {
         this.declarations = declarations;
     }
 

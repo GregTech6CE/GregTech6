@@ -1,7 +1,6 @@
 package gregtech.mixin;
 
-import gregtech.bridge.fluid.FluidAdapters;
-import gregtech.bridge.inventory.ItemHandlerAdapters;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.FallbackCoverHost;
@@ -14,7 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,11 +38,9 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
         if (!ComponentCoverFallback.uses(owner)) {
             if (owner instanceof GTItemHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return ItemHandlerAdapters.fromNative(
-                    owner.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null));
+            return BlockCapabilities.itemHandler(owner, null);
         }
-        return ItemHandlerAdapters.fromNative(
-                owner.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
+        return BlockCapabilities.itemHandler(owner, side);
     }
 
     @Override
@@ -53,11 +49,9 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
         if (!ComponentCoverFallback.uses(owner)) {
             if (owner instanceof GTFluidHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return FluidAdapters.fromNative(
-                    owner.getCapability(ForgeCapabilities.FLUID_HANDLER, null).orElse(null));
+            return BlockCapabilities.fluidHandler(owner, null);
         }
-        return FluidAdapters.fromNative(
-                owner.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null));
+        return BlockCapabilities.fluidHandler(owner, side);
     }
 
     @Override

@@ -4,6 +4,7 @@ import gregtech.api.addon.machine.AddonMachine;
 import gregtech.api.addon.machine.AddonMachineContributor;
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.addon.recipe.RecipeTable;
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.engine.kubejs.KubeJsMachineDeclarations;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public final class KubeJsMachineContributor implements AddonMachineContributor {
 
     private static KubeJsMachineDeclarations loaded() {
         if (declarations == null) {
-            declarations = net.minecraftforge.fml.ModList.get().isLoaded("kubejs")
+            declarations = LoaderHooks.isModLoaded("kubejs")
                     ? KubeJsMachineScripts.collect()
                     : KubeJsMachineDeclarations.empty();
         }

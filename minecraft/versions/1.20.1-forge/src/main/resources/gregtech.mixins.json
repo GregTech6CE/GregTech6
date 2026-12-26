@@ -16,6 +16,7 @@
     "CoverCollectDropMixin",
     "CoverCollisionMixin",
     "CoverDropMixin",
+    "CoverGetDropsMixin",
     "CoverSignalMixin",
     "CoverWalkMixin",
     "CrucibleCavityBaseFireMixin",
