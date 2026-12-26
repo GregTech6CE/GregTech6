@@ -16,15 +16,16 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 | `platform.forge.registry` | 1.20.1 单节点旧存档迁移 `OreBlockEntity` 及旧存档映射迁移（`MissingStoneMappings`、`MissingWaterMappings`、`MissingWoodMappings`） | `platform.neoforge.registry`（`NeoContent` 与旧别名迁移） |
 | `platform.forge.recipe` | `ForgePotionBrewing`（1.20.1 酿造配方探测与扩展） | `platform.neoforge.recipe`（`NeoForgePotionBrewing`、`OriginalCraftingJson`） |
 | `platform.forge.enchantment` | `GTEnchantments`（1.20.1 附魔注册） | `platform.neoforge.enchantment`（`GTEnchantmentEffectTypes`） |
-| `platform.forge.cover` | `ForgeCoverCapabilityCache`（覆盖板能力派生缓存，供 `ComponentCoverCapabilitiesMixin` 复用） | NeoForge `mixin.ComponentCoverCapabilitiesMixin`（`BlockCapability`） |
 | `platform.forge.client` | 客户端渲染、模型、事件与流体同步（`ForgeClientBootstrap`、`ForgeClientGameEvents`、`MachineFluidClientSync`） | `platform.neoforge.client`（`NeoForgeClientBootstrap`、`NeoForgeClientGameEvents`、`NeoForgePotionBrewingClient`） |
 | `platform.forge.network` | `GTPackets` 注册 Forge `SimpleChannel`（`main` 与 `ore_generation`）并通过 `PacketTransport.bind(...)` 绑定共享同步包传输实现 | `platform.neoforge.network`（`MachinePayloads`） |
 | `content.recipe` | `CraftingDatapackTarget`（1.20.1 占位实现，拒绝数据包 JSON 写出） | NeoForge 节点 `content.recipe`（`CraftingDatapackTarget`、`CraftingFormPosition`） |
 | `engine.fluid` | 双节点 0-`//?` 同构 ABI 的 `FluidKey`（1.20.1 封装 Forge NBT 标签，供共享 `FluidAmount` 复用） | NeoForge 节点 `engine.fluid`（`FluidKey`） |
-| `mixin` | Forge 专属与版本分离 Mixin（含覆盖板、表单配方放置、气体浸没、Polymorph 适配、`GTOptimizationMixinPlugin` 及 1.20.1 联机帧长/登录注册表上限保护 Mixin；若检测到 `packetfixer`/`xlpackets` 自动让位） | NeoForge 节点 `mixin` |
+| `mixin` | Forge 专属与版本分离 Mixin（含覆盖板掉落、表单配方放置、气体浸没、Polymorph 适配、`GTOptimizationMixinPlugin` 及 1.20.1 联机帧长/登录注册表上限保护 Mixin；若检测到 `packetfixer`/`xlpackets` 自动让位） | NeoForge 节点 `mixin` |
 | `compat.{common,jade,jei,emi,kubejs}` | 1.20.1 第三方模组与兼容数据包薄协议桥（`CompatCommonBridge`、`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2001 接入，0 `//?`） | NeoForge 节点 `compat.{common,jade,jei,emi,kubejs}` |
 
 表中只表示职责对应，不表示文件一一对应。Forge 的原生实现还分布在节点其他包，见[平台边界](../platforms.md)。
+
+覆盖板的侧向能力过滤由共享薄基类 `GTBlockEntity#getCapability` 调用 `GTBlockEntity.SidedAccess`，作用于最终查到的物品、流体能力（含外部附加能力）。内部 `CapabilityViews` 按能力与方向缓存派生视图，源 `LazyOptional` 失效时同步失效；无方向查询和能量能力直接返回原结果。
 
 ## 设计准则
 

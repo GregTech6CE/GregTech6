@@ -41,7 +41,8 @@
 | 类别 | 稳定类型 | `bridge.*` 子包 | 核心稳定钩子 / 契约 |
 | --- | --- | --- | --- |
 | **根类能力接口** | `TooltipItem`、`TooltipBlock`、`InteractableBlock` | `bridge.{item,block}` | `appendTooltip`（方块行先于方块物品行）、`useBlock` |
-| **方块实体与存档** | `GTBlockEntity`、`GTSavedData` | `bridge.{blockentity,stack}` | `saveData`、`loadData`、`writeUpdateTag`、`readUpdateTag`、`handleDataPacket`、`buildModelData`、声明式 `get{Item,Fluid,Energy}Capability`、`invalidateBlockCapabilities`；统一 `SavedData` 持久化 |
+| **方块实体与存档** | `GTBlockEntity`、`GTSavedData` | `bridge.{blockentity,stack}` | `saveData`、`loadData`、`saveAttachments`、`loadAttachments`、`removeItemAttachments`、`writeUpdateTag`、`readUpdateTag`、`handleDataPacket`、`buildModelData`、声明式 `get{Item,Fluid,Energy}Capability`、`invalidateBlockCapabilities`；统一 `SavedData` 持久化 |
+| **方块实体侧向访问** | `GTBlockEntity.SidedAccess` | `bridge.blockentity` | `filtersSide` 判定方向，`filterItems`、`filterFluids` 分别过滤已解析的 `GTItemHandler`、`GTFluidHandler`；不处理无方向查询和能量能力 |
 | **方块** | `GTBlock`、`GTDirectionalBlock`、`GTHorizontalDirectionalBlock`、`GTBaseRailBlock`、`GTBushBlock`、`GTFallingBlock`、`GTLiquidBlock`、`GTSaplingBlock`、`GTTransparentBlock` | `bridge.block` | `onGetCloneItemStack`、`onGetExpDrop`、`PlantSustain`、`onPlayerWillDestroy`、`onIsPathfindable` 与统一构造签名 |
 | **物品与实体** | `GTItem`、`GTBlockItem`、`GTArmorItem`、`GTArrowItem`、`GTTieredItem`、`GTAbstractArrow` | `bridge.{item,entity}` | `onGetUseDuration`、`createFluidHandler`、`mainhandCombatStats`、`allowsEnchanting`、`onCanBeDepleted`、`customItemRenderer`、`onVerifyComponentsAfterLoad` 与统一构造签名 |
 | **配方与流体** | `GTCustomCraftingRecipe`、`GTShapedCraftingRecipe`、`GTShapelessCraftingRecipe`、`GTCustomIngredient`、`GTFlowingFluid`、`GTFluidHandlerItemStack` | `bridge.{recipe,registry,fluid}` | 合成网格匹配/装配/剩余物品、自定义成分、流动流体与物品栈流体容器 |

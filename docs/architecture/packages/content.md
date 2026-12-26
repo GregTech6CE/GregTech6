@@ -70,6 +70,8 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
+覆盖板宿主由 `content.blockentity.CoveredBlockEntity` 承接，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断。继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`；自带槽位的设备自行处理覆盖板访问。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
+
 ## 从定义到可用内容
 
 先检查 core 目录是否已有定义，再定位游戏注册及 bootstrap。材料可能涉及前缀、形态、流体、配方和渲染；机器可能涉及 Block、BlockEntity、注册、结构、GUI、同步和资源。只补一张表通常不足以完成内容接入。
