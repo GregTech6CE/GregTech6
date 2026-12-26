@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 /** Mineral wax cracking from original Loader_Recipes_Ores resolved from live material forms and fluid bindings. */
 public final class SharedMineralSteamCrackingRows {
     private static final Set<Recipe> OWNED = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static final List<String> WAX_NAMES = List.of("Wax", "WaxBee", "WaxParaffin", "WaxPlant");
+    private static final List<String> WAX_NAMES = List.of("Wax", "WaxBee", "WaxParaffin");
     private static boolean initialized;
 
     private SharedMineralSteamCrackingRows() {}

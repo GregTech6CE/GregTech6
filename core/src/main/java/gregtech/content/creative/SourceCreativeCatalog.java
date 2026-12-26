@@ -433,7 +433,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("chest_constantan", new Entry("chests", 0));
         ITEMS.put("chest_duranium", new Entry("chests", 0));
         ITEMS.put("chest_electrum", new Entry("chests", 0));
-        ITEMS.put("chest_elven_elementium", new Entry("chests", 0));
         ITEMS.put("chest_germanium", new Entry("chests", 0));
         ITEMS.put("chest_gold", new Entry("chests", 0));
     }
@@ -444,7 +443,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("chest_knightmetal", new Entry("chests", 0));
         ITEMS.put("chest_lead", new Entry("chests", 0));
         ITEMS.put("chest_lumium", new Entry("chests", 0));
-        ITEMS.put("chest_manasteel", new Entry("chests", 0));
         ITEMS.put("chest_manganese", new Entry("chests", 0));
         ITEMS.put("chest_molybdenum", new Entry("chests", 0));
         ITEMS.put("chest_netherite", new Entry("chests", 0));
@@ -456,7 +454,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("chest_stainless_steel", new Entry("chests", 0));
         ITEMS.put("chest_steel", new Entry("chests", 0));
         ITEMS.put("chest_steel_galvanized", new Entry("chests", 0));
-        ITEMS.put("chest_terrasteel", new Entry("chests", 0));
         ITEMS.put("chest_thaumium", new Entry("chests", 0));
         ITEMS.put("chest_tin_alloy", new Entry("chests", 0));
         ITEMS.put("chest_titanium", new Entry("chests", 0));
@@ -604,7 +601,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("crucible_crossing_invar", new Entry("molds", 195));
         ITEMS.put("crucible_crossing_iridium", new Entry("molds", 195));
         ITEMS.put("crucible_crossing_knightmetal", new Entry("molds", 195));
-        ITEMS.put("crucible_crossing_livingrock", new Entry("molds", 195));
         ITEMS.put("crucible_crossing_molybdenum", new Entry("molds", 195));
         ITEMS.put("crucible_crossing_nether_brick", new Entry("molds", 195));
         ITEMS.put("crucible_crossing_netherite", new Entry("molds", 195));
@@ -633,7 +629,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("crucible_faucet_invar", new Entry("crucibles_faucets", 78));
         ITEMS.put("crucible_faucet_iridium", new Entry("crucibles_faucets", 78));
         ITEMS.put("crucible_faucet_knightmetal", new Entry("crucibles_faucets", 78));
-        ITEMS.put("crucible_faucet_livingrock", new Entry("crucibles_faucets", 78));
         ITEMS.put("crucible_faucet_molybdenum", new Entry("crucibles_faucets", 78));
         ITEMS.put("crucible_faucet_nether_brick", new Entry("crucibles_faucets", 78));
         ITEMS.put("crucible_faucet_netherite", new Entry("crucibles_faucets", 78));
@@ -1013,7 +1008,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("hopper_constantan", new Entry("hoppers", 13));
         ITEMS.put("hopper_duranium", new Entry("hoppers", 13));
         ITEMS.put("hopper_electrum", new Entry("hoppers", 13));
-        ITEMS.put("hopper_elven_elementium", new Entry("hoppers", 13));
         ITEMS.put("hopper_germanium", new Entry("hoppers", 13));
         ITEMS.put("hopper_gold", new Entry("hoppers", 13));
         ITEMS.put("hopper_invar", new Entry("hoppers", 13));
@@ -1021,7 +1015,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("hopper_knightmetal", new Entry("hoppers", 13));
         ITEMS.put("hopper_lead", new Entry("hoppers", 13));
         ITEMS.put("hopper_lumium", new Entry("hoppers", 13));
-        ITEMS.put("hopper_manasteel", new Entry("hoppers", 13));
         ITEMS.put("hopper_manganese", new Entry("hoppers", 13));
         ITEMS.put("hopper_molybdenum", new Entry("hoppers", 13));
         ITEMS.put("hopper_netherite", new Entry("hoppers", 13));
@@ -1033,7 +1026,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("hopper_stainless_steel", new Entry("hoppers", 13));
         ITEMS.put("hopper_steel", new Entry("hoppers", 13));
         ITEMS.put("hopper_steel_galvanized", new Entry("hoppers", 13));
-        ITEMS.put("hopper_terrasteel", new Entry("hoppers", 13));
         ITEMS.put("hopper_thaumium", new Entry("hoppers", 13));
         ITEMS.put("hopper_tin_alloy", new Entry("hoppers", 13));
         ITEMS.put("hopper_titanium", new Entry("hoppers", 13));
@@ -1132,7 +1124,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("key_safe_constantan", new Entry("safes", 3));
         ITEMS.put("key_safe_duranium", new Entry("safes", 3));
         ITEMS.put("key_safe_electrum", new Entry("safes", 3));
-        ITEMS.put("key_safe_elven_elementium", new Entry("safes", 3));
         ITEMS.put("key_safe_germanium", new Entry("safes", 3));
         ITEMS.put("key_safe_gold", new Entry("safes", 3));
         ITEMS.put("key_safe_invar", new Entry("safes", 3));
@@ -1140,7 +1131,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("key_safe_knightmetal", new Entry("safes", 3));
         ITEMS.put("key_safe_lead", new Entry("safes", 3));
         ITEMS.put("key_safe_lumium", new Entry("safes", 3));
-        ITEMS.put("key_safe_manasteel", new Entry("safes", 3));
         ITEMS.put("key_safe_manganese", new Entry("safes", 3));
         ITEMS.put("key_safe_molybdenum", new Entry("safes", 3));
         ITEMS.put("key_safe_netherite", new Entry("safes", 3));
@@ -1152,7 +1142,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("key_safe_stainless_steel", new Entry("safes", 3));
         ITEMS.put("key_safe_steel", new Entry("safes", 3));
         ITEMS.put("key_safe_steel_galvanized", new Entry("safes", 3));
-        ITEMS.put("key_safe_terrasteel", new Entry("safes", 3));
         ITEMS.put("key_safe_thaumium", new Entry("safes", 3));
         ITEMS.put("key_safe_tin_alloy", new Entry("safes", 3));
         ITEMS.put("key_safe_titanium", new Entry("safes", 3));
@@ -1251,7 +1240,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("logistics_mass_storage_constantan", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_duranium", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_electrum", new Entry("logistics", 10));
-        ITEMS.put("logistics_mass_storage_elven_elementium", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_germanium", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_gold", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_invar", new Entry("logistics", 10));
@@ -1259,7 +1247,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("logistics_mass_storage_knightmetal", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_lead", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_lumium", new Entry("logistics", 10));
-        ITEMS.put("logistics_mass_storage_manasteel", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_manganese", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_molybdenum", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_netherite", new Entry("logistics", 10));
@@ -1271,7 +1258,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("logistics_mass_storage_stainless_steel", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_steel", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_steel_galvanized", new Entry("logistics", 10));
-        ITEMS.put("logistics_mass_storage_terrasteel", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_thaumium", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_tin_alloy", new Entry("logistics", 10));
         ITEMS.put("logistics_mass_storage_titanium", new Entry("logistics", 10));
@@ -1383,7 +1369,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("mass_storage_constantan", new Entry("storage", 9));
         ITEMS.put("mass_storage_duranium", new Entry("storage", 9));
         ITEMS.put("mass_storage_electrum", new Entry("storage", 9));
-        ITEMS.put("mass_storage_elven_elementium", new Entry("storage", 9));
         ITEMS.put("mass_storage_germanium", new Entry("storage", 9));
         ITEMS.put("mass_storage_gold", new Entry("storage", 9));
         ITEMS.put("mass_storage_invar", new Entry("storage", 9));
@@ -1391,7 +1376,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("mass_storage_knightmetal", new Entry("storage", 9));
         ITEMS.put("mass_storage_lead", new Entry("storage", 9));
         ITEMS.put("mass_storage_lumium", new Entry("storage", 9));
-        ITEMS.put("mass_storage_manasteel", new Entry("storage", 9));
         ITEMS.put("mass_storage_manganese", new Entry("storage", 9));
         ITEMS.put("mass_storage_molybdenum", new Entry("storage", 9));
         ITEMS.put("mass_storage_netherite", new Entry("storage", 9));
@@ -1403,7 +1387,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("mass_storage_stainless_steel", new Entry("storage", 9));
         ITEMS.put("mass_storage_steel", new Entry("storage", 9));
         ITEMS.put("mass_storage_steel_galvanized", new Entry("storage", 9));
-        ITEMS.put("mass_storage_terrasteel", new Entry("storage", 9));
         ITEMS.put("mass_storage_thaumium", new Entry("storage", 9));
         ITEMS.put("mass_storage_tin_alloy", new Entry("storage", 9));
         ITEMS.put("mass_storage_titanium", new Entry("storage", 9));
@@ -1453,7 +1436,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("mold_basin_invar", new Entry("molds", 117));
         ITEMS.put("mold_basin_iridium", new Entry("molds", 117));
         ITEMS.put("mold_basin_knightmetal", new Entry("molds", 117));
-        ITEMS.put("mold_basin_livingrock", new Entry("molds", 117));
         ITEMS.put("mold_basin_molybdenum", new Entry("molds", 117));
         ITEMS.put("mold_basin_nether_brick", new Entry("molds", 117));
         ITEMS.put("mold_basin_netherite", new Entry("molds", 117));
@@ -1480,7 +1462,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("mold_invar", new Entry("molds", 117));
         ITEMS.put("mold_iridium", new Entry("molds", 117));
         ITEMS.put("mold_knightmetal", new Entry("molds", 117));
-        ITEMS.put("mold_livingrock", new Entry("molds", 117));
         ITEMS.put("mold_molybdenum", new Entry("molds", 117));
         ITEMS.put("mold_nether_brick", new Entry("molds", 117));
         ITEMS.put("mold_netherite", new Entry("molds", 117));
@@ -1672,7 +1653,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("queue_hopper_constantan", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_duranium", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_electrum", new Entry("hoppers", 13));
-        ITEMS.put("queue_hopper_elven_elementium", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_germanium", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_gold", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_invar", new Entry("hoppers", 13));
@@ -1680,7 +1660,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("queue_hopper_knightmetal", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_lead", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_lumium", new Entry("hoppers", 13));
-        ITEMS.put("queue_hopper_manasteel", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_manganese", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_molybdenum", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_netherite", new Entry("hoppers", 13));
@@ -1692,7 +1671,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("queue_hopper_stainless_steel", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_steel", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_steel_galvanized", new Entry("hoppers", 13));
-        ITEMS.put("queue_hopper_terrasteel", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_thaumium", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_tin_alloy", new Entry("hoppers", 13));
         ITEMS.put("queue_hopper_titanium", new Entry("hoppers", 13));
@@ -1727,7 +1705,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("reactor_rod_9202", new Entry("reactors", 335));
         ITEMS.put("reactor_rod_9203", new Entry("reactors", 336));
         ITEMS.put("reactor_rod_9204", new Entry("reactors", 337));
-        ITEMS.put("reactor_rod_9219", new Entry("reactors", 339));
         ITEMS.put("reactor_rod_9222", new Entry("reactors", 342));
         ITEMS.put("reactor_rod_9230", new Entry("reactors", 344));
         ITEMS.put("reactor_rod_9231", new Entry("reactors", 345));
@@ -1736,7 +1713,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("reactor_rod_9260", new Entry("reactors", 353));
         ITEMS.put("reactor_rod_9261", new Entry("reactors", 354));
         ITEMS.put("reactor_rod_9310", new Entry("reactors", 355));
-        ITEMS.put("reactor_rod_9319", new Entry("reactors", 356));
         ITEMS.put("reactor_rod_9320", new Entry("reactors", 357));
         ITEMS.put("reactor_rod_9321", new Entry("reactors", 358));
         ITEMS.put("reactor_rod_9322", new Entry("reactors", 359));
@@ -1777,7 +1753,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("reinforced_wood_chest_constantan", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_duranium", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_electrum", new Entry("chests", 0));
-        ITEMS.put("reinforced_wood_chest_elven_elementium", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_germanium", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_gold", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_invar", new Entry("chests", 0));
@@ -1785,7 +1760,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("reinforced_wood_chest_knightmetal", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_lead", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_lumium", new Entry("chests", 0));
-        ITEMS.put("reinforced_wood_chest_manasteel", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_manganese", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_molybdenum", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_netherite", new Entry("chests", 0));
@@ -1797,7 +1771,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("reinforced_wood_chest_stainless_steel", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_steel", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_steel_galvanized", new Entry("chests", 0));
-        ITEMS.put("reinforced_wood_chest_terrasteel", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_thaumium", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_tin_alloy", new Entry("chests", 0));
         ITEMS.put("reinforced_wood_chest_titanium", new Entry("chests", 0));
@@ -1886,7 +1859,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("safe_constantan", new Entry("safes", 2));
         ITEMS.put("safe_duranium", new Entry("safes", 2));
         ITEMS.put("safe_electrum", new Entry("safes", 2));
-        ITEMS.put("safe_elven_elementium", new Entry("safes", 2));
         ITEMS.put("safe_germanium", new Entry("safes", 2));
         ITEMS.put("safe_gold", new Entry("safes", 2));
         ITEMS.put("safe_invar", new Entry("safes", 2));
@@ -1894,7 +1866,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("safe_knightmetal", new Entry("safes", 2));
         ITEMS.put("safe_lead", new Entry("safes", 2));
         ITEMS.put("safe_lumium", new Entry("safes", 2));
-        ITEMS.put("safe_manasteel", new Entry("safes", 2));
         ITEMS.put("safe_manganese", new Entry("safes", 2));
         ITEMS.put("safe_molybdenum", new Entry("safes", 2));
         ITEMS.put("safe_netherite", new Entry("safes", 2));
@@ -1905,7 +1876,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("safe_silver", new Entry("safes", 2));
         ITEMS.put("safe_stainless_steel", new Entry("safes", 2));
         ITEMS.put("safe_steel_galvanized", new Entry("safes", 2));
-        ITEMS.put("safe_terrasteel", new Entry("safes", 2));
         ITEMS.put("safe_thaumium", new Entry("safes", 2));
         ITEMS.put("safe_tin_alloy", new Entry("safes", 2));
         ITEMS.put("safe_titanium", new Entry("safes", 2));
@@ -1963,7 +1933,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("scaffold_constantan", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_duranium", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_electrum", new Entry("scaffolds", 15));
-        ITEMS.put("scaffold_elven_elementium", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_germanium", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_gold", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_invar", new Entry("scaffolds", 15));
@@ -1971,7 +1940,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("scaffold_knightmetal", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_lead", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_lumium", new Entry("scaffolds", 15));
-        ITEMS.put("scaffold_manasteel", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_manganese", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_molybdenum", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_netherite", new Entry("scaffolds", 15));
@@ -1982,7 +1950,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("scaffold_silver", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_stainless_steel", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_steel_galvanized", new Entry("scaffolds", 15));
-        ITEMS.put("scaffold_terrasteel", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_thaumium", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_tin_alloy", new Entry("scaffolds", 15));
         ITEMS.put("scaffold_titanium", new Entry("scaffolds", 15));
@@ -2074,7 +2041,6 @@ public final class SourceCreativeCatalog {
         ITEMS.put("smelting_crucible_invar", new Entry("smelting_crucibles", 39));
         ITEMS.put("smelting_crucible_iridium", new Entry("smelting_crucibles", 39));
         ITEMS.put("smelting_crucible_knightmetal", new Entry("smelting_crucibles", 39));
-        ITEMS.put("smelting_crucible_livingrock", new Entry("smelting_crucibles", 39));
         ITEMS.put("smelting_crucible_molybdenum", new Entry("smelting_crucibles", 39));
         ITEMS.put("smelting_crucible_nether_brick", new Entry("smelting_crucibles", 39));
         ITEMS.put("smelting_crucible_netherite", new Entry("smelting_crucibles", 39));

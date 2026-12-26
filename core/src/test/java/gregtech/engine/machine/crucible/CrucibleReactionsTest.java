@@ -81,7 +81,6 @@ final class CrucibleReactionsTest {
         assertEquals(Set.of(1838), requiredTemperaturesFor("RedSteel"));
         assertEquals(Set.of(1838), requiredTemperaturesFor("BlueSteel"));
         assertEquals(Set.of(2011), requiredTemperaturesFor("StainlessSteel"));
-        assertEquals(Set.of(1565, 2011), requiredTemperaturesFor("Alumite"));
         assertEquals(Set.of(2011), requiredTemperaturesFor("Kanthal"));
         assertEquals(Set.of(1542, 1728), requiredTemperaturesFor("Constantan"));
         assertEquals(Set.of(1357, 1799), requiredTemperaturesFor("YttriumBariumCuprate"));

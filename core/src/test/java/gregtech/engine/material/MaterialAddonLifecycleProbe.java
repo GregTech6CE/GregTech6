@@ -77,7 +77,12 @@ public final class MaterialAddonLifecycleProbe {
                             .build(),
                     MaterialDeclaration.builder("ProbeAlloy").dust().build(),
                     MaterialDeclaration.builder("ProbeRemoved").dust().build(),
-                    MaterialDeclaration.builder("ProbeOre").ores().build());
+                    MaterialDeclaration.builder("ProbeOre").ores().build(),
+                    MaterialDeclaration.builder("BlueDiamond").dust().build(),
+                    MaterialDeclaration.builder("GreenDiamond").dust().build(),
+                    MaterialDeclaration.builder("RedDiamond").dust().build(),
+                    MaterialDeclaration.builder("YellowDiamond").dust().build(),
+                    MaterialDeclaration.builder("ManaDiamond").dust().build());
         }
 
         @Override
@@ -379,8 +384,20 @@ public final class MaterialAddonLifecycleProbe {
                 .orElseThrow(() -> new AssertionError("Addon dust declaration did not generate a dust item"));
         if (!dust.namespace().equals("alpha_addon") || !dust.itemId().equals("dust_sharedmaterial"))
             throw new AssertionError("Addon dust declaration changed the item's registry ID");
-        if (!AddonMaterials.owners(material).equals(List.of("alpha_addon", "beta_addon")))
+        if (AddonMaterials.owners(material).equals(List.of("alpha_addon", "beta_addon")) == false)
             throw new AssertionError("shared material owners were not merged");
+        var retiredDiamondNames = Set.of("BlueDiamond", "GreenDiamond", "RedDiamond", "YellowDiamond", "ManaDiamond");
+        for (String diamond : retiredDiamondNames) {
+            var addonDiamond = GTMaterialRegistry.get(diamond);
+            if (!addonDiamond.isValid())
+                throw new AssertionError("Addon diamond material did not register: " + diamond);
+            boolean hijacked = gregtech.content.recipe.ImplosionRecipeRows.GEMS.stream()
+                    .anyMatch(row -> GTMaterialRegistry.get(row.input()) == addonDiamond);
+            if (hijacked) throw new AssertionError("ImplosionRecipeRows hijacked addon material: " + diamond);
+        }
+        if (gregtech.content.recipe.ImplosionRecipeRows.GEMS.stream()
+                .noneMatch(row -> GTMaterialRegistry.get(row.input()) == GTMaterialRegistry.get("PinkDiamond")))
+            throw new AssertionError("ImplosionRecipeRows must retain built-in PinkDiamond");
         var rules = GregTechMaterials.find("SharedMaterial").orElseThrow().processes(PROCESS);
         if (rules.size() != 1 || !rules.get(0).value().equals("published"))
             throw new AssertionError("addon process was not published");

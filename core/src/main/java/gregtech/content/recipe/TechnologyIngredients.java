@@ -44,7 +44,6 @@ public final class TechnologyIngredients {
             new Family("any_phosphorus_dust", MaterialPrefix.dust, MaterialGroups.Phosphorus),
             new Family("any_phosphorus_dust_small", MaterialPrefix.dustSmall, MaterialGroups.Phosphorus));
     private static final java.util.Set<String> PISTON_METALS = java.util.Set.of(
-            "Alumite",
             "Aluminium",
             "AluminiumAlloy",
             "Bronze",
@@ -56,8 +55,6 @@ public final class TechnologyIngredients {
             "IronWood",
             "Magnalium",
             "Ultimet",
-            "Manasteel",
-            "Terrasteel",
             "Duranium",
             "Tritanium");
 

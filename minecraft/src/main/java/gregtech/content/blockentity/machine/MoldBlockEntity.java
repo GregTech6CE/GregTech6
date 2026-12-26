@@ -671,19 +671,17 @@ public class MoldBlockEntity extends MachineBlockEntity
         autoPullDirections = tag.contains(NBT_AUTO_PULL) ? tag.getByte(NBT_AUTO_PULL) : 0;
         useRedstone = tag.getBoolean(NBT_USE_REDSTONE);
         temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : GregTechConstants.DEF_ENV_TEMP;
-        if (tag.contains("gt.mold.has_content")) {
-            if (tag.getBoolean("gt.mold.has_content") && tag.contains(NBT_CONTENT_MATERIAL)) {
-                contentMaterial = GTMaterialRegistry.get(tag.getString(NBT_CONTENT_MATERIAL));
-            } else {
-                contentMaterial = null;
-            }
-        } else if (tag.contains(NBT_CONTENT_MATERIAL)) {
-            contentMaterial = GTMaterialRegistry.get(tag.getString(NBT_CONTENT_MATERIAL));
+        GTMaterial loadedMaterial = readContentMaterial(tag);
+        long loadedAmount = tag.contains(NBT_CONTENT_AMOUNT) ? Math.max(0L, tag.getLong(NBT_CONTENT_AMOUNT)) : 0L;
+        if (loadedMaterial != null && loadedAmount > 0L) {
+            contentMaterial = loadedMaterial;
+            contentAmount = loadedAmount;
+            contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
         } else {
             contentMaterial = null;
+            contentAmount = 0L;
+            contentSolidified = false;
         }
-        contentAmount = tag.contains(NBT_CONTENT_AMOUNT) ? tag.getLong(NBT_CONTENT_AMOUNT) : 0;
-        contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
         loadSolidOutputs(tag, lookup, false);
     }
 
@@ -723,18 +721,34 @@ public class MoldBlockEntity extends MachineBlockEntity
         if (tag.contains(NBT_AUTO_PULL)) autoPullDirections = tag.getByte(NBT_AUTO_PULL);
         if (tag.contains(NBT_USE_REDSTONE)) useRedstone = tag.getBoolean(NBT_USE_REDSTONE);
         if (tag.contains(NBT_TEMPERATURE)) temperature = tag.getLong(NBT_TEMPERATURE);
-        if (tag.contains("gt.mold.has_content")) {
-            if (tag.getBoolean("gt.mold.has_content") && tag.contains(NBT_CONTENT_MATERIAL)) {
-                contentMaterial = GTMaterialRegistry.get(tag.getString(NBT_CONTENT_MATERIAL));
+        if (tag.contains("gt.mold.has_content") || tag.contains(NBT_CONTENT_MATERIAL)) {
+            GTMaterial loadedMaterial = readContentMaterial(tag);
+            long loadedAmount =
+                    tag.contains(NBT_CONTENT_AMOUNT) ? Math.max(0L, tag.getLong(NBT_CONTENT_AMOUNT)) : contentAmount;
+            if (loadedMaterial != null && loadedAmount > 0L) {
+                contentMaterial = loadedMaterial;
+                contentAmount = loadedAmount;
+                if (tag.contains(NBT_CONTENT_SOLIDIFIED)) contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
             } else {
                 contentMaterial = null;
+                contentAmount = 0L;
+                contentSolidified = false;
             }
-        } else if (tag.contains(NBT_CONTENT_MATERIAL)) {
-            contentMaterial = GTMaterialRegistry.get(tag.getString(NBT_CONTENT_MATERIAL));
+        } else {
+            if (tag.contains(NBT_CONTENT_AMOUNT)) contentAmount = Math.max(0L, tag.getLong(NBT_CONTENT_AMOUNT));
+            if (tag.contains(NBT_CONTENT_SOLIDIFIED)) contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
         }
-        if (tag.contains(NBT_CONTENT_AMOUNT)) contentAmount = tag.getLong(NBT_CONTENT_AMOUNT);
-        if (tag.contains(NBT_CONTENT_SOLIDIFIED)) contentSolidified = tag.getBoolean(NBT_CONTENT_SOLIDIFIED);
         loadSolidOutputs(tag, lookup, true);
+    }
+
+    private static @Nullable GTMaterial readContentMaterial(CompoundTag tag) {
+        if (tag.contains("gt.mold.has_content")) {
+            if (!tag.getBoolean("gt.mold.has_content") || !tag.contains(NBT_CONTENT_MATERIAL)) return null;
+        } else if (!tag.contains(NBT_CONTENT_MATERIAL)) {
+            return null;
+        }
+        GTMaterial resolved = GTMaterialRegistry.get(tag.getString(NBT_CONTENT_MATERIAL));
+        return resolved.isValid() ? resolved : null;
     }
 
     private void saveSolidOutputs(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

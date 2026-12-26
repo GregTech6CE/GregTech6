@@ -63,8 +63,6 @@ public final class SurfaceTwigRules {
         names.add("WoodRotten");
         names.add("PetrifiedWood");
         names.add("WoodCoconut");
-        names.add("Livingwood");
-        names.add("Dreamwood");
         for (String[] row : BIOMES) {
             if (row[1].isEmpty()) continue;
             names.add(row[1].startsWith("!") ? row[1].substring(1) : row[1]);
@@ -76,7 +74,6 @@ public final class SurfaceTwigRules {
         String dim = dimension.toLowerCase(Locale.ROOT);
         if (dim.startsWith("erebus:")) return weighted("WoodDead", "PetrifiedWood", 8);
         if (dim.startsWith("atum:")) return weighted("WoodCoconut", "WoodDead", 4);
-        if (dim.startsWith("alfheim:")) return weighted("Livingwood", "Dreamwood", 8);
         String name = biome.toLowerCase(Locale.ROOT).replace('_', ' ');
         if (name.equals("minecraft:dark forest")) name = "roofed forest";
         for (String[] row : BIOMES)

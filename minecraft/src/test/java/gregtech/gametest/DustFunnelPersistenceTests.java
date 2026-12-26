@@ -224,4 +224,29 @@ public final class DustFunnelPersistenceTests {
         tag.putInt(MODE_TAG, mode);
         return tag;
     }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void retiredMaterialNbtClearsReservoirAndKeepsSettingsAndBuffer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var lookup = level.registryAccess();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        DustFunnelBlockEntity funnel = funnelAt(level, pos, 2);
+
+        ItemStack ironDust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        helper.assertTrue(funnel.insert(ironDust.copy()) == 1, "funnel accepts valid dust into buffer before save");
+        CompoundTag tag = NbtCompat.saveWithoutMetadata(funnel, lookup);
+        tag.putString("gt.material", "Alumite");
+        tag.putLong("gt.amount", gregtech.api.material.GTValues.U);
+        NbtCompat.loadBlockEntity(funnel, tag, lookup);
+
+        helper.assertTrue(funnel.mode() == 2, "dust funnel preserves mode after clearing invalid material");
+        helper.assertTrue(funnel.retainedMaterial() == null && funnel.retainedAmount() == 0,
+                "dust funnel clears retired material and amount on load");
+        helper.assertTrue(ItemStack.isSameItem(funnel.inputForInspection(), ironDust),
+                "dust funnel preserves valid buffered item when clearing invalid reservoir");
+        helper.assertTrue(funnel.insert(ironDust.copy()) == 1,
+                "dust funnel accepts fresh Iron dust in place after invalid material cleanup");
+        helper.succeed();
+    }
 }

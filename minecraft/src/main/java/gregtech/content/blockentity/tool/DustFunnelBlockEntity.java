@@ -307,8 +307,17 @@ public class DustFunnelBlockEntity extends MachineBlockEntity implements BlockCo
                         && DustFunnelBlock.MODE.getPossibleValues().contains(storedMode)
                 ? storedMode
                 : -1;
-        amount = Math.max(0, tag.getLong("gt.amount"));
-        material = amount > 0 ? gregtech.engine.material.GTMaterialRegistry.get(tag.getString("gt.material")) : null;
+        long loadedAmount = Math.max(0L, tag.getLong("gt.amount"));
+        GTMaterial loadedMaterial = loadedAmount > 0L && tag.contains("gt.material")
+                ? gregtech.engine.material.GTMaterialRegistry.get(tag.getString("gt.material"))
+                : null;
+        if (loadedMaterial != null && loadedMaterial.isValid()) {
+            material = loadedMaterial;
+            amount = loadedAmount;
+        } else {
+            material = null;
+            amount = 0L;
+        }
         inventoryChanged = true;
     }
 }

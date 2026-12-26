@@ -33,13 +33,13 @@ public final class FluidNetworkCastingTests {
     private FluidNetworkCastingTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void protectedManasteelCastingChargesExactlyOneIngot(GameTestHelper helper) {
+    public static void protectedThaumiumCastingChargesExactlyOneIngot(GameTestHelper helper) {
         var inlet = pipe(helper, 1, "pipe_medium_tungsten_steel", UP, EAST);
         var outlet = pipe(helper, 2, "pipe_medium_tungsten_steel", WEST, EAST);
         var mold = ingotMold(helper, outlet.getBlockPos().east());
         var source = tungstenSteelDrum(helper, inlet.getBlockPos().above());
         source.toggleAutoOutput();
-        var molten = GTFluids.amount("GenMolten_Manasteel", 1000);
+        var molten = GTFluids.amount("GenMolten_Thaumium", 1000);
         helper.runAfterDelay(3, () -> {
             var face = BlockCapabilities.fluidHandler(inlet, UP);
             helper.assertTrue(face.fill(molten.withAmount(143), EXECUTE) == 0,
@@ -47,7 +47,7 @@ public final class FluidNetworkCastingTests {
             helper.assertTrue(face.fill(molten, SIMULATE) == 144 && mold.getMoldContentAmount() == 0
                             && inlet.progressValue(null) == 0,
                     "simulating a whole ingot must not fill the mold or spend bandwidth");
-            helper.assertTrue(source.fill(molten, EXECUTE) == 1000, "the protected drum accepts molten manasteel");
+            helper.assertTrue(source.fill(molten, EXECUTE) == 1000, "the protected drum accepts molten thaumium");
         });
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(amount(source) == 856 && mold.getMoldContentAmount() == GTValues.U,
@@ -59,13 +59,13 @@ public final class FluidNetworkCastingTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void unprotectedManasteelCastingBreaksBeforeWithdrawal(GameTestHelper helper) {
+    public static void unprotectedThaumiumCastingBreaksBeforeWithdrawal(GameTestHelper helper) {
         var inlet = pipe(helper, 1, "pipe_medium_tungsten_steel", UP, EAST);
         var outlet = pipe(helper, 2, "pipe_medium_steel", WEST, EAST);
         var mold = ingotMold(helper, outlet.getBlockPos().east());
         var source = tungstenSteelDrum(helper, inlet.getBlockPos().above());
         source.toggleAutoOutput();
-        var molten = GTFluids.amount("GenMolten_Manasteel", 144);
+        var molten = GTFluids.amount("GenMolten_Thaumium", 144);
         helper.runAfterDelay(3, () -> {
             var face = BlockCapabilities.fluidHandler(inlet, UP);
             helper.assertTrue(face.fill(molten.withAmount(143), EXECUTE) == 0 && !outlet.isRemoved(),

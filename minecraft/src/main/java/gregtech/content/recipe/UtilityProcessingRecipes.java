@@ -56,17 +56,14 @@ public final class UtilityProcessingRecipes extends OriginalRecipeBatch {
                 fluids(fluid("Latex", 144), fluid("Dye_Chemical_White", 144)),
                 null);
         var pelletInputs = new java.util.LinkedHashMap<Integer, java.util.List<ItemStack>>();
-        for (String wood :
-                new String[] {"Wood", "Bark", "LiveRoot", "Livingwood", "Greatwood", "Dreamwood", "Silverwood"}) {
+        for (String wood : new String[] {"Wood", "Bark"}) {
             var powder =
                     GTItems.getStack(MaterialPrefix.dust, gregtech.engine.material.GTMaterialRegistry.get(wood), 1);
             if (powder.isEmpty()) {
                 UNAVAILABLE_OPTIONAL_FORMS.add("pellet/" + wood);
                 continue;
             }
-            int count = java.util.Set.of("LiveRoot", "Livingwood", "Greatwood").contains(wood)
-                    ? 2
-                    : java.util.Set.of("Dreamwood", "Silverwood").contains(wood) ? 4 : 1;
+            int count = 1;
             pelletInputs
                     .computeIfAbsent(count, ignored -> new java.util.ArrayList<>())
                     .add(powder);

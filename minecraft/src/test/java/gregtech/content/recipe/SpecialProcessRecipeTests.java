@@ -526,8 +526,7 @@ public final class SpecialProcessRecipeTests {
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void woodFamiliesKeepTheirWaterCutterRecipes(GameTestHelper helper) {
-        for (String name : List.of("Bamboo", "WoodRubber", "Greatwood", "Silverwood", "Livingwood", "Dreamwood",
-                "WoodTreated", "WoodPolished")) {
+        for (String name : List.of("Bamboo", "WoodRubber", "Rainbowood", "WoodTreated", "WoodPolished")) {
             var material = GTMaterialRegistry.get(name);
             var rod = GTItems.getStack(MaterialPrefix.stick, material);
             var bolt = GTItems.getStack(MaterialPrefix.bolt, material);
@@ -564,7 +563,7 @@ public final class SpecialProcessRecipeTests {
                         "the paper recipe keeps the public water tag");
                 paper = row;
             }
-            for (String name : List.of("PetrifiedWood", "Steeleaf", "Fireleaf")) {
+            for (String name : List.of("PetrifiedWood", "Steeleaf")) {
                 var dust = GTItems.getStack(prefix, GTMaterialRegistry.get(name), counts.get(prefix));
                 helper.assertTrue(!dust.isEmpty(), name + " dust must exist");
                 helper.assertFalse(MachineRecipeMaps.Bath.recipeRows.stream().anyMatch(row -> row.itemInputs.length == 1
@@ -609,7 +608,7 @@ public final class SpecialProcessRecipeTests {
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void woodPelletsKeepYieldAndGlueCost(GameTestHelper helper) {
         var pellet = Mc.item(Mc.gregtechId("wood_pellet"));
-        var yields = Map.of("Bark", 1, "Livingwood", 2, "Greatwood", 2, "Dreamwood", 4, "Silverwood", 4);
+        var yields = Map.of("Wood", 1, "Bark", 1);
         for (var entry : yields.entrySet()) {
             var powder = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(entry.getKey()), 1);
             helper.assertTrue(!powder.isEmpty(), entry.getKey() + " dust must exist");

@@ -16,19 +16,19 @@ class OriginalToolMaterialsTest {
     void leafAlloysRemainHardToolHeadsAndCannotReplaceWoodenHandles() {
         MaterialTestFixture.ensureInitialized();
         var iron = GTMaterialRegistry.get("Iron");
-        var manasteel = GTMaterialRegistry.get("Manasteel");
+        var thaumium = GTMaterialRegistry.get("Thaumium");
         assertTrue(OriginalToolMaterials.acceptsHandle(iron, GTMaterialRegistry.get("Wood")));
-        assertTrue(OriginalToolMaterials.acceptsHandle(manasteel, GTMaterialRegistry.get("Greatwood")));
-        for (String name : List.of("Steeleaf", "Fireleaf")) {
+        assertTrue(OriginalToolMaterials.acceptsHandle(thaumium, GTMaterialRegistry.get("Rainbowood")));
+        for (String name : List.of("Steeleaf")) {
             var alloy = GTMaterialRegistry.get(name);
             assertFalse(OriginalToolMaterials.acceptsHandle(iron, alloy), name);
-            assertFalse(OriginalToolMaterials.acceptsHandle(manasteel, alloy), name);
+            assertFalse(OriginalToolMaterials.acceptsHandle(thaumium, alloy), name);
             assertTrue(OriginalToolMaterials.acceptsHead(ToolDefinition.HARD_HAMMER, alloy), name);
             assertFalse(OriginalToolMaterials.acceptsHead(ToolDefinition.SOFT_HAMMER, alloy), name);
             assertTrue(OriginalToolMaterials.acceptsHead(ToolDefinition.HAND_DRILL, alloy), name);
         }
         assertTrue(OriginalToolMaterials.acceptsHandle(
-                GTMaterialRegistry.get("Fireleaf"), GTMaterialRegistry.get("Blaze")));
+                GTMaterialRegistry.get("FierySteel"), GTMaterialRegistry.get("Blaze")));
     }
 
     @Test
