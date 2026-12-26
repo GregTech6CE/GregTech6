@@ -1,20 +1,16 @@
 package gregtech.content.logistics;
 
+import gregtech.bridge.stack.StackCompat;
 import net.minecraft.world.item.*;
 
-/**
- * Logistics template adapter: an untagged template ignores stack data, not registry identity.
- * This is not the original item-retriever cover's metadata-only set matching.
- */
+/** Item filter matching and material prefix selection. */
 public final class FilterRules {
     private FilterRules() {}
 
-    public static boolean itemMatches(ItemStack templateStack, ItemStack candidateStack) {
-        return FilterPolicy.matches(
-                !templateStack.isEmpty() && !candidateStack.isEmpty(),
-                templateStack.is(candidateStack.getItem()),
-                !gregtech.bridge.stack.StackData.hasAnyData(templateStack),
-                gregtech.bridge.stack.StackCompat.sameItem(templateStack, candidateStack));
+    /** Both modes ignore count. Durability is part of the data, not a separate item identity. */
+    public static boolean itemMatches(ItemStack template, ItemStack candidate, boolean ignoreItemData) {
+        if (template.isEmpty() || candidate.isEmpty()) return false;
+        return ignoreItemData ? ItemStack.isSameItem(template, candidate) : StackCompat.sameItem(template, candidate);
     }
 
     public static String prefix(ItemStack candidateStack) {
