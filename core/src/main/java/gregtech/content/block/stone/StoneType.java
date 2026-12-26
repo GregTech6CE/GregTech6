@@ -63,7 +63,7 @@ public enum StoneType {
             0.50F,
             0,
             false),
-    SLATE("slate", "gt.stone.slate", gregtech.content.material.generated.StoneMaterials.Slate, 0.75F, 0.50F, 1, false),
+    SLATE("slate", "gt.stone.slate", gregtech.content.material.generated.StoneMaterials.Slate, 0.75F, 0.50F, 0, false),
     SHALE("shale", "gt.stone.shale", gregtech.content.material.generated.StoneMaterials.Shale, 0.75F, 0.50F, 0, false);
 
     private final String id;
