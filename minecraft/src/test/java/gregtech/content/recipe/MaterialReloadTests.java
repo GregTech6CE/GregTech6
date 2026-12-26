@@ -14,6 +14,7 @@ import gregtech.content.material.CraftingItemCompositions;
 import gregtech.content.material.Materials;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTRemainingIconBlocks;
 import gregtech.content.registry.SpecialOreBlocks;
 import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -41,6 +42,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -98,6 +100,29 @@ public final class MaterialReloadTests {
         var plate = ItemMaterialRegistry.base(item("planks_treated")).orElseThrow();
         helper.assertTrue(plate.prefix() == MaterialPrefix.plate && plate.material() == WoodMaterials.WoodTreated
                 && plate.amount() == GTValues.U, "the treated plank must remain one treated wood plate");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "recipe_bootstrap")
+    public static void waterliliesUsePlaceOnWaterItemsAndRetiredWireIsAbsent(GameTestHelper helper) {
+        var hexalily = item("flower_hexalily");
+        helper.assertTrue(
+                hexalily instanceof PlaceOnWaterBlockItem,
+                "flower_hexalily must register a PlaceOnWaterBlockItem, got " + hexalily.getClass().getName());
+        for (DyeColor colour : DyeColor.values()) {
+            String id = "glowtus_" + colour.getName();
+            var glowtus = item(id);
+            helper.assertTrue(
+                    glowtus instanceof PlaceOnWaterBlockItem,
+                    id + " must register a PlaceOnWaterBlockItem, got " + glowtus.getClass().getName());
+        }
+        helper.assertFalse(
+                BuiltInRegistries.BLOCK.containsKey(ResourceLocation.fromNamespaceAndPath("gt6ce", "long_dist_wire")),
+                "retired gt6ce:long_dist_wire must not be registered as a block");
+        helper.assertTrue(
+                GTRemainingIconBlocks.all().size() == 35,
+                "remaining icon/column fallback must register exactly 35 blocks, got "
+                        + GTRemainingIconBlocks.all().size());
         helper.succeed();
     }
 
