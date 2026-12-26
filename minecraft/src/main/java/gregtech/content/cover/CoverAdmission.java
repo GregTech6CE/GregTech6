@@ -57,8 +57,7 @@ public final class CoverAdmission {
 
     /** GT6 {@code allowCovers(aSide)} for one host face. */
     public static boolean allowCovers(BlockEntity owner, Direction side) {
-        if (owner == null || side == null) return false;
-        if (!isGregTechEntity(owner)) return false;
+        if (side == null || !ComponentCoverFallback.ownClass(owner)) return false;
         // A large crucible's controller and its wall parts follow the vessel's own face policy, which a
         // plain crucible refusal below would otherwise flatten to "no covers at all". The controller is
         // checked first because it is an ITileEntityCrucible as well.
@@ -162,12 +161,6 @@ public final class CoverAdmission {
     public static boolean allowAnyCover(BlockEntity owner) {
         if (owner == null) return false;
         for (Direction side : Direction.values()) if (allowCovers(owner, side)) return true;
-        return false;
-    }
-
-    private static boolean isGregTechEntity(BlockEntity owner) {
-        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass())
-            if (type.getName().startsWith("gregtech.")) return true;
         return false;
     }
 

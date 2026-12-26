@@ -47,21 +47,11 @@ public final class ComponentCoverFallback {
     };
 
     public static boolean ownClass(BlockEntity owner) {
-        if (owner == null) return false;
-        if (owner instanceof PipeCoverHost) return true;
-        for (Class<?> type = owner.getClass();
-                type != BlockEntity.class && type != CoveredBlockEntity.class && type != null;
-                type = type.getSuperclass())
-            if (type.getName().startsWith("gregtech.content.blockentity.")) return true;
-        return false;
-    }
-
-    public static boolean fallbackClass(BlockEntity owner) {
-        return owner instanceof FallbackCoverHost && FALLBACK.get(owner.getClass());
+        return owner instanceof CoveredBlockEntity;
     }
 
     public static boolean uses(BlockEntity owner) {
-        return fallbackClass(owner) && ownClass(owner);
+        return ownClass(owner) && FALLBACK.get(owner.getClass());
     }
 
     /** Capability lookup may precede level assignment. Old, recoverable covers still gate their face. */
