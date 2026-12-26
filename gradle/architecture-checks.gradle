@@ -129,7 +129,7 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
     doLast {
         def packageDecl = ~/^\s*package\s+([A-Za-z0-9_.]+)\s*;/
         def bridgePackageDecl = ~/^\s*package\s+gregtech\.bridge(?:\.[A-Za-z_][A-Za-z0-9_]*)*\s*;/
-        def forbiddenBridgeImport = ~/^\s*import\s+(?:static\s+)?gregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
+        def forbiddenBridgeRef = ~/\bgregtech\.(?:content\.(?:blockentity\.(?:machine|sensor|misc|inventory|energy|tool)|nuclear|bumble|plant|food|hazard|damage|material|multiblock|machine|cover|transport|storage|energy|fluid|world|worldgen|loot|book|logistics|creative)|event|compat|bootstrap|engine\.machine)\./
         def forbiddenPlatformRef = ~/\bgregtech\.platform\.(?:forge|neoforge)\b/
         def forbiddenApiLoaderRef = ~/\b(?:net\.minecraftforge|net\.neoforged)\./
         def violations = []
@@ -277,8 +277,8 @@ def checkBridgeBoundaries = tasks.register('checkBridgeBoundaries') {
                             declaredPackage = pkgMatcher.group(1)
                         }
                     }
-                    if (forbiddenBridgeImport.matcher(line).find()) {
-                        violations << "${repoRel}:${lineNo} [BRIDGE_FORBIDDEN_IMPORT] ${line.trim()}"
+                    if (forbiddenBridgeRef.matcher(line).find()) {
+                        violations << "${repoRel}:${lineNo} [BRIDGE_FORBIDDEN_REF] ${line.trim()}"
                     }
                     if (forbiddenPlatformRef.matcher(line).find()) {
                         violations << "${repoRel}:${lineNo} [SHARED_PLATFORM_REF] ${line.trim()}"
