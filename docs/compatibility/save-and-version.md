@@ -12,7 +12,7 @@ GT6CE 在 `v1.0` 系列持续推进底层数据收敛、边缘系统剥离与跨
 
 1. **兼容垫片缺少统一留档**：修改方块/物品/流体注册 ID、NBT 结构或配置时，若新增兼容逻辑不留档也不写明退出期限，兼容分支容易演变为长期无主的隐性维护负担。
 2. **现存垫片口径不清**：仓库内既有历史垫片尚未统一核验，既无明确的退役期限，也容易与真正承担现行运行期职责的代码（名称含 `Legacy` 的现行类、资源包兼容、平台 API 差异等）混为一谈。
-3. **加载器下界失配**：`gradle.properties` 原 `forge_version_range=[47,)` 允许低于实际要求的 Forge 启动，但源码已直接依赖 Forge `47.3.19+` 的 `ResourceLocation` 静态工厂（两百余个文件）与 `47.4.0+` 的 `FMLJavaModLoadingContext` 构造器注入，导致低版本 Forge 在启动期直接崩溃而非由加载器拦截。
+3. **加载器下界失配**：`gradle.properties` 原 `forge_version_range=[47,)` 允许低于实际要求的 Forge 启动，但源码已直接依赖 Forge `47.3.10` 引入的 `FMLJavaModLoadingContext` 构造器注入、`47.3.19` 引入的 `ResourceLocation.fromNamespaceAndPath` / `parse` 以及 `47.3.30` 引入的 `ResourceLocation.withDefaultNamespace`（33 处生产调用），导致低于 `47.3.30` 的 Forge 在启动期直接崩溃而非由加载器拦截。
 
 ## 决策内容
 
@@ -35,7 +35,7 @@ GT6CE 在 `v1.0` 系列持续推进底层数据收敛、边缘系统剥离与跨
 
 ### 3. 加载器、协议与配置下界
 
-- **Forge（`1.20.1-forge`）**：运行期最低版本收紧至 **`[47.4.20,)`**（`gradle.properties` 中 `forge_version_range=[47.4.20,)`，与当前编译及 CI 验证基线 `forge_version=47.4.20` 及项目 `README` 一致；`loader_version_range=[47,)` 维持 FML 主版本格式）。**不为低于 `47.4.20` 的 Forge 编写反射降级、无参构造器兼容或旧 API 分支。**
+- **Forge（`1.20.1-forge`）**：运行期最低版本定为 **`[47.4.0,)`**（`gradle.properties` 中 `forge_version_range=[47.4.0,)`，对应 Forge 1.20.1 RB4 与大多数主流 1.20.1 整合包版本，同时覆盖源码实际 `47.3.30` 硬 API 下界；编译与 CI 验证基线维持 `forge_version=47.4.20`，`loader_version_range=[47,)` 维持 FML 主版本格式）。**不为低于 `47.4.0` 的 Forge 编写反射降级、无参构造器兼容或旧 API 分支。**
 - **NeoForge（`1.21.1-neoforge`）**：运行期最低版本维持 **`[21.1.243,)`**（`neoforge.mods.toml`，与当前编译及 CI 验证基线一致）。**不为低于 `21.1.243` 的 NeoForge 编写兼容分支。**
 - **联机网络协议**：主通道握手协议版本（`GTPackets.PROTOCOL`、`MachinePayloads.PROTOCOL`，当前为 `"6"`）严格匹配，不向后兼容旧客户端；矿脉生成同步通道（协议版本 `"4"`）在双端声明为可选通道（Forge 使用 `acceptMissingOr`、NeoForge 使用 `.optional()`），仅当两端均注册时校验版本一致。
 - **配置文件**：不维护历史 TOML/JSON 配置键自动重命名迁移。
@@ -44,13 +44,13 @@ GT6CE 在 `v1.0` 系列持续推进底层数据收敛、边缘系统剥离与跨
 
 1. **是否新增向后兼容由提案者与作者自行权衡**：在 `v1.0 ~ v1.1` 收口窗口内，调整注册 ID、方块状态、BlockEntity/Item NBT、数据包格式或配方 ID 时，是否需要提供过渡兼容由提案者与作者按对既有存档和游玩体验的影响面自行判断（例如移除在世界中大面积生成的旧水体方块时，若不做迁移映射会导致旧地图出现大量缺失方块，影响面过大，可保留过渡兼容）。
 2. **新增向后兼容垫片必须留档并标明兼容上限版本（硬性要求）**：凡是在代码中新增了旧格式读取、注册表别名、双写或迁移垫片，提交时**必须**同步登记到本目录对应 `*-shims.md`（规模较大的专项迁移可直接新建 `<topic>-shims.md` 并挂载至[版本与存档兼容](README.md)），明确写明**范围、内容与最多兼容至哪个版本（例如 `v1.1`）**；**超过登记版本时直接移除**，不得引入无登记或无限期保留的隐式兼容分支。
-3. **明确不承接的四类场景**：不为以下场景编写兼容代码——① 未发布提交或开发期中间格式；② `0.x` 与重置前存档；③ 跨 MC 大版本（`1.20.1 ↔ 1.21.1`）存档升级；④ 低于下界的 Forge（`<47.4.20`）或 NeoForge（`<21.1.243`）加载器。
+3. **明确不承接的四类场景**：不为以下场景编写兼容代码——① 未发布提交或开发期中间格式；② `0.x` 与重置前存档；③ 跨 MC 大版本（`1.20.1 ↔ 1.21.1`）存档升级；④ 低于下界的 Forge（`<47.4.0`）或 NeoForge（`<21.1.243`）加载器。
 4. **清理时同步收口测试与台账**：移除已登记垫片时，一并删除对应的旧格式回归测试与台账条目（或移入已清理记录），不得遗留无调用的死代码或双写逻辑。
 
 ## 影响、落地与验证
 
-- **涉及模块与文件**：`gradle.properties`（`forge_version_range=[47.4.20,)`）、`AGENTS.md`、`docs/README.md`、`docs/compatibility/`、`docs/development/repository-layout.md`、`docs/architecture/versions.md`、`docs/roadmap/README.md`。
+- **涉及模块与文件**：`gradle.properties`（`forge_version_range=[47.4.0,)`）、`AGENTS.md`、`docs/README.md`、`docs/compatibility/`、`docs/development/repository-layout.md`、`docs/architecture/versions.md`、`docs/roadmap/README.md`。
 - **验证方式**：
   - 文档链接与路由一致性检查：`python tools/validation/route.py check`。
-  - 修改 `gradle.properties` 后按验证流程对 `platforms` 包执行双端编译、单元测试、产物组装与格式检查，并核对生成的 `META-INF/mods.toml` 中 `forge` 依赖范围已展开为 `[47.4.20,)`。
+  - 修改 `gradle.properties` 后按验证流程对 `platforms` 包执行双端编译、单元测试、产物组装与格式检查，并核对生成的 `META-INF/mods.toml` 中 `forge` 依赖范围已展开为 `[47.4.0,)`。
 - **后续事项**：后续如需逐项清理本目录各 `*-shims.md` 中的既有垫片，按本策略在独立 PR 中完成代码清理、测试清理与台账同步。
