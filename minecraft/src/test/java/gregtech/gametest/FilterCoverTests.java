@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
@@ -9,6 +10,7 @@ import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.ComponentCoverEvents;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.CoverDisplayInfo;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
@@ -53,6 +55,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -1063,6 +1066,78 @@ public final class FilterCoverTests {
                 "invalidating one source must retire only its derived capability");
 //?}
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void advancedCraftingTableCoversFollowFacing(GameTestHelper helper) {
+        checkTableCovers(helper, "advanced_crafting_table", 1, Direction.NORTH);
+        checkTableCovers(helper, "advanced_crafting_table", 3, Direction.EAST);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void chargingCraftingTableCoversFollowFacing(GameTestHelper helper) {
+        checkTableCovers(helper, "charging_crafting_table", 1, Direction.NORTH);
+        checkTableCovers(helper, "charging_crafting_table", 3, Direction.EAST);
+        helper.succeed();
+    }
+
+    private static void checkTableCovers(GameTestHelper helper, String path, int x, Direction front) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(x, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
+        var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
+        var left = front.getCounterClockWise();
+        var right = front.getClockWise();
+        var allowed = List.of(Direction.DOWN, left, right);
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        for (var side : Direction.values()) {
+            helper.assertTrue(CoverPlacement.canPlace(level, pos, side, shutter) == allowed.contains(side),
+                    path + " facing " + front + ": wrong preview on " + side);
+            if (!allowed.contains(side))
+                helper.assertFalse(table.attachCover(side, shutter), path + " accepted a shutter on " + side);
+        }
+
+        // Automation slot 0 is output-only; slot 1 is the first storage slot.
+        var stack = new ItemStack(Items.COBBLESTONE);
+        var cached = BlockCapabilities.itemHandler(level, pos, left);
+        helper.assertTrue(cached != null && cached.insertItem(1, stack, true).isEmpty(), path + " not open on " + left);
+        helper.assertTrue(table.attachCover(left, shutter), path + " failed to attach on " + left);
+        var gated = BlockCapabilities.itemHandler(level, pos, left);
+        var other = BlockCapabilities.itemHandler(level, pos, right);
+        helper.assertTrue(gated != null && gated.insertItem(1, stack, true).getCount() == 1
+                        && cached.insertItem(1, stack, true).getCount() == 1,
+                path + " shutter failed to gate fresh and cached handlers on " + left);
+        helper.assertTrue(other != null && other.insertItem(1, stack, true).isEmpty(), path + " also blocked " + right);
+        helper.assertTrue(table.attachCover(right, shutter), path + " failed to attach on " + right);
+
+        var player = mockPlayer(helper);
+        player.getAbilities().instabuild = false;
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shutter.copy());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, -0.5D, 0), Direction.DOWN, pos, false);
+        var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(event));
+        helper.assertTrue(event.isCanceled() && player.getMainHandItem().isEmpty() && table.panels().shuttered(Direction.DOWN),
+                path + " did not install the bottom shutter on right click");
+
+        var loaded = (AdvancedCraftingTableBlockEntity) reloadOnce(helper, table, coverKey(left));
+        try {
+            for (var side : Direction.values())
+                helper.assertTrue(loaded.panels().shuttered(side) == allowed.contains(side),
+                        path + " facing " + front + ": wrong shutter state after reload on " + side);
+            table.removeCover(left);
+            helper.assertTrue(cached.insertItem(1, stack, true).isEmpty(), path + " stayed closed after removal");
+            // The world still holds the now-open table. The restored instance must gate its own handler.
+            loaded.setLevel(level);
+            var restored = loaded.componentItems(left);
+            helper.assertTrue(restored != null && restored.insertItem(1, stack, true).getCount() == 1,
+                    path + " lost the item gate after reload on " + left);
+        } finally {
+            loaded.setRemoved();
+        }
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)

@@ -50,7 +50,7 @@ public final class ComponentCoverEvents {
             event.allowBlockUse();
             return;
         }
-        if (ComponentCoverFallback.fallbackClass(host.coverOwner())
+        if (ComponentCoverFallback.uses(host.coverOwner())
                 && !ComponentCoverFallback.eligible(host.coverOwner())
                 && !recoverStoredCover) return;
         var result = host instanceof gregtech.content.logistics.LogisticsCoverHost logistics
