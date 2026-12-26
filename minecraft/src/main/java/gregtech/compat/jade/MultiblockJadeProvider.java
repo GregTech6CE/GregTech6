@@ -3,8 +3,8 @@ package gregtech.compat.jade;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.machine.RecipeInspection;
 import gregtech.engine.multiblock.StructureController;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -63,7 +63,7 @@ public enum MultiblockJadeProvider implements IBlockComponentProvider, IServerDa
         if (entity instanceof gregtech.content.blockentity.machine.AxialGeneratorBlockEntity axial) {
             if (axial.isOverloaded()) data.putString("axialState", "overloaded");
         }
-        if (!(entity instanceof BasicMachineBlockEntity)) {
+        if (!(entity instanceof RecipeInspection)) {
             final var inspectedController = entity;
             var energies = new ListTag();
             if (entity instanceof EnergyBlock machine) {

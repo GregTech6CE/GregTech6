@@ -4,6 +4,7 @@ import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.ProcessingToolBlock;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OpenVesselRules;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 bowl/bath/juicer: manual 32 GU recipes, finite tanks and atomic processing. */
-public final class ProcessingToolBlockEntity extends GTBlockEntity implements BlockContents {
+public final class ProcessingToolBlockEntity extends GTBlockEntity implements BlockContents, CoverDrops.Machine {
     private final RecipeMap recipes;
     private final boolean juicer;
     private final boolean wooden;

@@ -56,7 +56,7 @@ public final class EnergyNodePortRulesTests {
             var faces = FaceConfig.builder().energyIn(FaceConfig.TOP).build();
             var ports = new BasicMachineSpec.Layout(layout.kind(), faces, layout.structureKeys(), layout.io(),
                     layout.energySources(), layout.suppressSideAutoInput(), layout.unlimitedOutputTanks());
-            machine.setSpec(new BasicMachineSpec(original.id(), original.namespace(), original.machineName(),
+            machine = MachineRecipeExecutionTests.replaceMachine(machine, new BasicMachineSpec(original.id(), original.namespace(), original.machineName(),
                     original.casing(), map, primary, original.processing(), ports, auxiliary));
             helper.assertTrue(machine.getEnergyTypes(null).size() == 1
                             && machine.getEnergySizeInputMin(eu, Direction.UP) == 8
@@ -91,7 +91,7 @@ public final class EnergyNodePortRulesTests {
                             && machine.autoIOInventory().items().getStackInSlot(0).isEmpty(),
                     "The restored job must advance after paying only the remaining cost");
         } finally {
-            machine.setSpec(original);
+            MachineRecipeExecutionTests.replaceMachine(machine, original);
             RecipeMap.unregister(map);
         }
         helper.succeed();

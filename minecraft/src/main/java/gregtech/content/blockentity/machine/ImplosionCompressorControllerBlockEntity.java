@@ -5,13 +5,14 @@ import gregtech.content.data.*;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
 import gregtech.engine.multiblock.tracking.StructureLink;
 import java.util.*;
 import net.minecraft.core.*;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 implosion: 25 dense tungstensteel walls, one air cell, timed explosive recipes. */
@@ -24,15 +25,8 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
             MultiblockLayout.fromShared(gregtech.content.multiblock.SharedImplosionStructure.LAYOUT);
 
     public ImplosionCompressorControllerBlockEntity(
-            net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-        setSpec(gregtech.content.machine.BasicMachineDefinitions.from(
-                gregtech.content.multiblock.OriginalMultiblockMachineParameters.implosionCompressor()));
-    }
-
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, ImplosionCompressorControllerBlockEntity machine) {
-        BasicMachineBlockEntity.serverTick(level, pos, state, machine);
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
+        super(type, pos, state, spec, Workflow.STRUCTURED);
     }
 
     private boolean structureFormed;
@@ -115,9 +109,9 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
 
     @Override
     public GTItemHandler portItems(MultiblockLayout.Role role) {
-        return role == MultiblockLayout.Role.ITEM_IO
-                ? gregtech.bridge.capability.BlockCapabilities.itemHandler(this, null)
-                : null;
+        if (role != MultiblockLayout.Role.ITEM_IO) return null;
+        connect();
+        return ioPorts.itemCapability(null);
     }
 
     @Override

@@ -21,6 +21,7 @@ import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineMigration;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PartKey;
 import gregtech.api.platform.machine.StateReader;
@@ -29,6 +30,7 @@ import gregtech.api.platform.machine.StoredPart;
 import gregtech.api.platform.machine.TrackedPart;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -169,7 +171,58 @@ class MachineRuntimeStateTest {
     }
 
     @Test
-    void migrationsRunBeforeAnyLoadAndInheritTheRegistryLookup() {
+    void sealingRejectsGapsUnresolvedDestinationsAndRenamingAnotherStoredPart() {
+        for (var invalid : List.of(
+                new MachineMigration(2, Map.of("demo:old", FIRST.id())),
+                new MachineMigration(1, Map.of("demo:old", "demo:unknown")),
+                new MachineMigration(1, Map.of(SECOND.id(), FIRST.id())))) {
+            var candidate = new DefaultMachineRuntime(owner, effects);
+            candidate.parts().add(FIRST, Probe::new);
+            candidate.parts().add(SECOND, Probe::new);
+            assertThrows(IllegalStateException.class, () -> candidate.seal(List.of(invalid)));
+            assertThrows(IllegalStateException.class, candidate::attach);
+        }
+    }
+
+    @Test
+    void conflictingKeysQuarantineTheUnmodifiedTreeAndLaterBadVersionsLeaveRecoveryIntact() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal(List.of(new MachineMigration(1, Map.of("demo:old", FIRST.id()))));
+        first.value = 13;
+        var tag = save();
+        var root = tag.getCompound("gt.machine");
+        root.putInt("version", 1);
+        var parts = root.getCompound("parts");
+        parts.put("demo:old", parts.getCompound(FIRST.id()).copy());
+        first.value = 7;
+        var conflict = tag.copy();
+        runtime.load(reader(tag));
+        assertTrue(runtime.isQuarantined());
+        assertEquals(7, first.value);
+        assertEquals(conflict, save());
+        verify(body, never()).load(any(StateReader.class));
+
+        parts.remove(FIRST.id());
+        runtime.load(reader(tag));
+        runtime.attach();
+        assertTrue(runtime.context().canMutate());
+        assertEquals(13, first.value);
+        var current = save();
+        assertEquals(2, current.getCompound("gt.machine").getInt("version"));
+        assertFalse(current.getCompound("gt.machine").getCompound("parts").contains("demo:old"));
+        clearInvocations(effects, body);
+        root.putInt("version", 2);
+        runtime.load(reader(tag));
+        var future = current.copy();
+        future.getCompound("gt.machine").putInt("version", 3);
+        runtime.load(reader(future));
+        assertEquals(current, save());
+        verify(body, never()).load(any(StateReader.class));
+        verifyNoMoreInteractions(effects);
+    }
+
+    @Test
+    void rootAndSectionMigrationsRunBeforeAnyLoadAndInheritTheRegistryLookup() {
         var steps = new ArrayList<Integer>();
         var lookup = mock(HolderLookup.Provider.class);
         class Counter implements StoredPart {
@@ -201,21 +254,44 @@ class MachineRuntimeStateTest {
             }
         }
         var counter = runtime.parts().add(new PartKey<>("demo:counter", Counter.class), c -> new Counter());
+        var history = new ArrayList<>(List.of(
+                new MachineMigration(1, Map.of("demo:legacy", "demo:count")),
+                new MachineMigration(2, Map.of("demo:count", "demo:counter"))));
+        runtime.seal(history);
+        history.clear();
         runtime.seal();
         var tag = save();
-        var old = tag.getCompound("gt.machine").getCompound("parts").getCompound("demo:counter");
+        var root = tag.getCompound("gt.machine");
+        var parts = root.getCompound("parts");
+        assertEquals(3, root.getInt("version"));
+        root.putInt("version", 1);
+        var old = parts.getCompound("demo:counter");
+        parts.remove("demo:counter");
+        parts.put("demo:legacy", old);
         old.putInt("version", 1);
         old.put("data", new CompoundTag());
         old.getCompound("data").putInt("legacy", 17);
         first.value = 42;
+        var original = tag.copy();
         runtime.load(reader(tag, lookup));
         assertEquals(List.of(1, 2), steps);
         assertEquals(17, counter.current);
         assertEquals(0, first.value);
-        assertEquals(1, old.getInt("version"));
-        var upgraded = reader(save()).child("gt.machine").child("parts").child("demo:counter");
+        assertEquals(original, tag);
+        var latest = save().getCompound("gt.machine");
+        assertEquals(3, latest.getInt("version"));
+        var upgraded = reader(latest).child("parts").child("demo:counter");
         assertEquals(3, upgraded.getInt("version", -1));
         assertEquals(17L, upgraded.child("data").getLong("count", -1));
+        root.putInt("version", 2);
+        parts.remove("demo:legacy");
+        parts.put("demo:count", latest.getCompound("parts").getCompound("demo:counter"));
+        counter.current = 0;
+        runtime.load(reader(tag, lookup));
+        assertEquals(17, counter.current);
+        parts.remove("demo:count");
+        runtime.load(reader(tag, lookup));
+        assertEquals(0, counter.current);
         runtime.load(reader(new CompoundTag(), lookup));
         assertEquals(0, counter.current);
         assertEquals(List.of(1, 2), steps);

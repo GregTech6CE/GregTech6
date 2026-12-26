@@ -3,11 +3,11 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.IoTarget;
 import gregtech.api.multiblock.PortChannel;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineAutoIO.Routes;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.*;
@@ -33,16 +33,21 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     protected final StructureLink structure = new StructureLink(this);
     private boolean structureFormed;
 
-    public LargeRecipeMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public LargeRecipeMachineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
+        this(type, pos, state, spec, Workflow.STRUCTURED);
+    }
+
+    protected LargeRecipeMachineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec, Workflow workflow) {
+        super(type, pos, state, spec, workflow);
+        earlyFluidOutput =
+                spec.fluidOutputTarget() == null ? null : outlet(PortChannel.FLUID_OUTPUT, spec.fluidOutputTarget());
+        routes = structureRoutes(spec);
     }
 
     private boolean originalProcessingController() {
-        return spec() != null && spec().suppressSideAutoInput();
-    }
-
-    private boolean sourceUnlimitedOutputs() {
-        return spec() != null && spec().unlimitedOutputTanks();
+        return spec().suppressSideAutoInput();
     }
 
     private BlockPos sourcePosition(int right, int up, int back) {
@@ -70,7 +75,6 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     protected record EnergySourceCell(int right, int up, int back, String face) {}
     /** Cells whose neighbor is toggled with this controller. Empty means the six neighbors are left alone. */
     protected java.util.List<EnergySourceCell> energySourceCells() {
-        if (spec() == null) return java.util.List.of();
         var list = new java.util.ArrayList<EnergySourceCell>();
         for (var source : spec().energySources())
             list.add(new EnergySourceCell(source.right(), source.up(), source.back(), source.face()));
@@ -106,8 +110,8 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     protected void updateAdjacentToggleableEnergySources() {
-        if (level == null || level.isClientSide || spec() == null || isRemoved()) return;
         for (var source : energySourceCells()) {
+            if (!canMutate()) return;
             var pos = sourcePosition(source.right(), source.up(), source.back());
             if (level.hasChunkAt(pos))
                 gregtech.engine.machine.AdjacentEnergyControl.update(
@@ -118,14 +122,10 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         }
     }
 
-    private StructureOutput earlyFluidOutput;
+    private final StructureOutput earlyFluidOutput;
+    private final Runnable drainBeforeWork = ioPorts.structureOutput(this::pushEarlyFluids);
 
-    @Override
-    public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
-        super.setSpec(spec);
-        if (sourceUnlimitedOutputs()) for (var tank : getTanksOutput()) tank.setCapacity(Long.MAX_VALUE);
-        earlyFluidOutput =
-                spec.fluidOutputTarget() == null ? null : outlet(PortChannel.FLUID_OUTPUT, spec.fluidOutputTarget());
+    private Routes structureRoutes(BasicMachineSpec spec) {
         var itemSource = spec.itemInputSource();
         var fluidSource = spec.fluidInputSource();
         var itemTarget = spec.itemOutputTarget();
@@ -140,11 +140,13 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
             var output = outlet(PortChannel.ITEM_OUTPUT, itemTarget);
             outputItems = () -> pushItems(output);
         }
-        routes = new Routes(
+        return new Routes(
                 inputItems,
-                outputItems,
+                ioPorts.structureOutput(outputItems),
                 inputFluids,
-                earlyFluidOutput == null ? autoIO.face(Transfer.FLUID_OUTPUT, this::pushFaceFluid) : Routes.NONE);
+                earlyFluidOutput == null
+                        ? ioPorts.structureOutput(autoIO.face(Transfer.FLUID_OUTPUT, this::pushFaceFluid))
+                        : Routes.NONE);
     }
 
     private Runnable inputRoute(Transfer transfer, @Nullable IoTarget source, Runnable adjacent) {
@@ -164,9 +166,13 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     protected void beforeMachineTick() {
+        drainBeforeWork.run();
+    }
+
+    protected void pushEarlyFluids() {
         if (earlyFluidOutput == null || !automaticTransferEnabled(Transfer.FLUID_OUTPUT)) return;
         var tanks = getTanksOutput();
-        for (int tank = 0; tank < tanks.length; tank++)
+        for (int tank = 0; tank < tanks.length && canMutate(); tank++)
             StructureOutputs.fluid(
                     this, earlyFluidOutput, getTanksInput().length + tank, tanks[tank], Integer.MAX_VALUE);
     }
@@ -184,17 +190,6 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
                     1000);
             break;
         }
-    }
-
-    @Override
-    protected void loadData(net.minecraft.nbt.CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        if (sourceUnlimitedOutputs()) for (var tank : getTanksOutput()) tank.setCapacity(Long.MAX_VALUE);
-    }
-
-    @Override
-    protected boolean usesTimeEnergy() {
-        return spec() != null && spec().energyTag() == GregTechTags.Energy.TU;
     }
 
     @Override
@@ -229,8 +224,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public int structureDesign(LargeMachineLayouts.Cell cell, BlockPos pos) {
-        if (spec() == null
-                || level == null
+        if (level == null
                 || gregtech.content.multiblock.SharedLargeMachineLayouts.overlaid()
                         .contains(spec().machineName())) return cell.design();
         var state = getBlockState();
@@ -291,10 +285,8 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     }
 
     public static StructureDefinition.Declarative createLayoutDefinition(LargeRecipeMachineBlockEntity machine) {
-        return LayoutStructures.definition(machine, machine::trackedLayout, () -> {
-            var spec = machine.spec();
-            return spec == null ? null : spec.machineName();
-        });
+        return LayoutStructures.definition(
+                machine, machine::trackedLayout, () -> machine.spec().machineName());
     }
 
     @Override
@@ -310,11 +302,8 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public long useMultiblockTool(UseOnContext context, List<Component> messages) {
-        if (level == null
-                || level.isClientSide
-                || isRemoved()
-                || spec() == null
-                || !containsToolPosition(context.getClickedPos())) return 0;
+        if (level == null || level.isClientSide || isRemoved() || !containsToolPosition(context.getClickedPos()))
+            return 0;
         if (GTToolHelper.matchesTool(context.getItemInHand(), GTToolType.BUILDER_WAND)) {
             return gregtech.engine.multiblock.MultiblockTools.buildTracked(context, this);
         }
@@ -329,13 +318,13 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public boolean applyStructure(PatternMatch match) {
-        return spec() != null && structure.bind(match, StructureDefinition.ClaimPolicy.PER_CELL);
+        return structure.bind(match, StructureDefinition.ClaimPolicy.PER_CELL);
     }
 
     @Override
     public void applyIncompleteStructure(PatternMatch match) {
         if (structureLayout() == null) releaseStructureClaims();
-        else if (spec() != null) structure.bindForTools(match);
+        else structure.bindForTools(match);
     }
 
     @Override
@@ -363,17 +352,20 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public GTItemHandler portItems(MultiblockLayout.Role role) {
-        return ioPorts == null ? null : ioPorts.structureItems(role);
+        connect();
+        return ioPorts.structureItems(role);
     }
 
     @Override
     public GTFluidHandler portFluids(MultiblockLayout.Role role) {
-        return ioPorts == null ? null : ioPorts.structureFluids(role);
+        connect();
+        return ioPorts.structureFluids(role);
     }
 
     @Override
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
-        return ioPorts == null ? null : ioPorts.structureTank(role, tank);
+        connect();
+        return ioPorts.structureTank(role, tank);
     }
 
     @Override

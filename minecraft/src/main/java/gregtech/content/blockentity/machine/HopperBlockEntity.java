@@ -5,6 +5,7 @@ import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.HopperBlock;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.inventory.GTItemHandler;
@@ -50,7 +51,10 @@ import org.jetbrains.annotations.Nullable;
  * Screwdriver adjusts emission count (mMode 0-64). Monkey wrench toggles exact/divisible mode.
  */
 public class HopperBlockEntity extends GTBlockEntity
-        implements GTItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
+        implements GTItemHandlerModifiable,
+                MenuProvider,
+                gregtech.api.transport.ItemPipeConnectable,
+                CoverDrops.Machine {
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_EXACT = "gt.exact";
     private static final String NBT_CHECK = "gt.check";

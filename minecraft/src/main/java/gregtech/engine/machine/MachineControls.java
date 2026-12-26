@@ -4,21 +4,11 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.platform.machine.PartContext;
 import java.util.function.*;
 import javax.annotation.Nullable;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Small adapters owned by each machine definition; no central instanceof registry. */
 public final class MachineControls {
     private MachineControls() {}
-
-    /** Legacy hosts without a PartContext still reject stale handles and off-thread writes. */
-    static boolean canMutate(BlockEntity owner) {
-        if (owner.isRemoved()
-                || !(owner.getLevel() instanceof ServerLevel level)
-                || !level.getServer().isSameThread()) return false;
-        var pos = owner.getBlockPos();
-        return level.hasChunkAt(pos) && level.getBlockEntity(pos) == owner;
-    }
 
     public static MachineControl switchable(
             PartContext context,

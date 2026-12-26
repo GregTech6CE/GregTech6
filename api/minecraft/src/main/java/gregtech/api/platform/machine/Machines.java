@@ -20,11 +20,15 @@ public final class Machines {
     }
 
     static void checkKey(String id, Class<?> type) {
+        checkId(id);
+        if (type.isPrimitive())
+            throw new IllegalArgumentException("Machine key " + id + " requires a reference type, got " + type);
+    }
+
+    static void checkId(String id) {
         int colon = id.indexOf(':');
         if (colon < 1 || !AddonNames.matches(AddonNames.RESOURCE_NAMESPACE, id.substring(0, colon))
                 || !AddonNames.matches(AddonNames.RESOURCE_PATH, id.substring(colon + 1)))
             throw new IllegalArgumentException("Invalid machine key: " + id);
-        if (type.isPrimitive())
-            throw new IllegalArgumentException("Machine key " + id + " requires a reference type, got " + type);
     }
 }

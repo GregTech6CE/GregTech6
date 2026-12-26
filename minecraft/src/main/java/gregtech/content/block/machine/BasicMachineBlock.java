@@ -2,8 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
-import gregtech.content.multiblock.RecipeControllerFamily;
-import gregtech.engine.fluid.FluidAmount;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.engine.inventory.menu.RecipeMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -33,8 +33,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
     public static final BooleanProperty RUNNING = BooleanProperty.create("running");
 
-    private final BasicMachineSpec basicSpec;
-    private final RecipeControllerFamily controllerFamily;
+    private final MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> definition;
 
     private Supplier<BlockEntityType<?>> beTypeSupplier = () -> null;
 
@@ -114,7 +113,6 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         }
         // Fluid injection from held fluid container (GT6: right-click machine with fluid cell)
         if (be instanceof BasicMachineBlockEntity basicBe
-                && basicBe.getTanksInput() != null
                 && basicBe.getTanksInput().length > 0
                 && gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand)) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -128,22 +126,21 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     public BasicMachineBlock(
-            BasicMachineSpec basicSpec, Properties properties, RecipeControllerFamily controllerFamily) {
+            MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> definition, Properties properties) {
 
         super(
                 new MachineSpec(
-                        basicSpec.id(),
-                        basicSpec.material().getLocalName(),
-                        basicSpec.material().getColor(),
+                        definition.spec().id(),
+                        definition.spec().material().getLocalName(),
+                        definition.spec().material().getColor(),
                         0,
                         0,
-                        basicSpec.textureFolder(),
-                        basicSpec.hardness(),
-                        basicSpec.blastResistance()),
+                        definition.spec().textureFolder(),
+                        definition.spec().hardness(),
+                        definition.spec().blastResistance()),
                 properties);
 
-        this.basicSpec = basicSpec;
-        this.controllerFamily = controllerFamily;
+        this.definition = definition;
 
         registerDefaultState(defaultBlockState()
                 .setValue(FACING, Direction.NORTH)
@@ -152,7 +149,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     public BasicMachineSpec basicSpec() {
-        return basicSpec;
+        return definition.spec();
     }
 
     @Override
@@ -176,14 +173,12 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide || type != beType() ? null : controllerFamily.serverTicker();
+        return level.isClientSide || type != beType() ? null : definition.serverTicker();
     }
 
     @Override
     public BasicMachineBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        BasicMachineBlockEntity be = controllerFamily.createEntity(beType(), pos, state);
-        be.setSpec(basicSpec);
-        return be;
+        return definition.create(beType(), pos, state);
     }
 
     /**
@@ -270,42 +265,9 @@ public class BasicMachineBlock extends GTFacingMachineBlock
                 && gregtech.content.item.behavior.ItemBehaviors.isIgniter(held)
                 && machine.consumesTool(held)) return InteractionResult.PASS;
 
-        if (!level.isClientSide) {
-
-            if (be instanceof BasicMachineBlockEntity basicBe && player instanceof ServerPlayer sp) {
-
-                openMenu(sp, basicBe);
-
-                return InteractionResult.sidedSuccess(level.isClientSide);
-            }
-        }
-
+        if (!level.isClientSide && be instanceof RecipeMenuHost machine && player instanceof ServerPlayer sp)
+            machine.openRecipeMenu(sp);
         return InteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    /** Shared menu payload for normal interaction and spectator previews. */
-    public void openMenu(ServerPlayer sp, BasicMachineBlockEntity basicBe) {
-        gregtech.bridge.platform.Mc.openMenu(sp, basicBe, buf -> {
-            buf.writeUtf(basicSpec.machineName());
-
-            // Write fluid tank contents for initial client sync
-
-            int inputCount = basicBe.getTanks();
-
-            int fluidSlotBase = basicBe.inputSlots() + basicBe.outputSlots();
-
-            for (int i = 0; i < inputCount; i++) {
-
-                FluidAmount fs = basicBe.getFluidInTank(i);
-
-                gregtech.bridge.fluid.FluidCompat.writeFluid(buf, fs);
-                var inputs = basicBe.getTanksInput();
-                var tank = i < inputs.length ? inputs[i] : basicBe.getTanksOutput()[i - inputs.length];
-                buf.writeVarLong(tank.getAmount());
-                buf.writeVarLong(
-                        i < inputs.length ? tank.capacity() : basicBe.fluidOutputDisplayCapacity(i - inputs.length));
-            }
-        });
     }
 
     @Override
@@ -326,18 +288,14 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
 
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
-
-            // Source BasicMachine.breakBlock releases stopped adjacent sources before removing the controller.
-
-            if (contents instanceof BasicMachineBlockEntity machine)
-                machine.machineControl(null).setEnabled(true);
-
-            contents.dropContents();
-
-            level.updateNeighbourForOutputSignal(pos, this);
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine) {
+            // Release adjacent sources before disabling the machine's ports and settling its contents.
+            if (!level.isClientSide) machine.machineControl(null).setEnabled(true);
+            machine.replaced();
+            if (!level.isClientSide) {
+                machine.dropContents();
+                level.updateNeighbourForOutputSignal(pos, this);
+            }
         }
 
         super.onRemove(state, level, pos, next, moving);

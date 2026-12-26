@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.content.blockentity.machine.ImplosionCompressorControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
@@ -18,6 +19,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -38,16 +41,24 @@ public final class MultiblockDeclarationTests {
     public static void registeredRecipeLayoutUsesTheDeclaredFactory(GameTestHelper helper) {
         var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "largecentrifuge_tungsten_steel"));
         var registered = (LargeRecipeMachineBlockEntity) MultiblockRegistration.controllers().get(block);
-        var specialized = new LargeRecipeMachineBlockEntity(registered.getType(), BlockPos.ZERO, registered.getBlockState()) {
+        var specialized = new LargeRecipeMachineBlockEntity(registered.getType(), BlockPos.ZERO, registered.getBlockState(), registered.spec()) {
             @Override
             public StructureDefinition.Declarative createStructureDefinition() {
                 throw new AssertionError("The generic binding must use its declared layout factory");
             }
         };
+        specialized.seal();
         var definition = specialized.structureDefinition();
-        specialized.setSpec(registered.spec());
         helper.assertTrue("largecentrifuge".equals(definition.overlayMachine()),
                 "the generic recipe binding still resolves the controller's machine type");
+        var implosion = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "implosion_compressor_main"));
+        var preview = (ImplosionCompressorControllerBlockEntity) MultiblockRegistration.controllers().get(implosion);
+        var port = preview.portItems(Role.ITEM_IO);
+        helper.assertTrue(preview.getLevel() == null && port != null && port.getSlots() > 0
+                        && port.getSlots() == preview.itemView().getSlots()
+                        && port.insertItem(0, new ItemStack(Items.IRON_INGOT), false).is(Items.IRON_INGOT)
+                        && preview.inventory().getStackInSlot(0).isEmpty(),
+                "Detached validation needs the declared slot shape without a world lookup or a writable port");
         helper.succeed();
     }
 
@@ -189,7 +200,7 @@ public final class MultiblockDeclarationTests {
         var furnace = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(
                 BlockPos.ZERO, net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState());
         try {
-            ControllerDeclarations.COKE_OVEN.binding().bind(furnace);
+            ControllerDeclarations.COKE_OVEN.bind(furnace);
             throw new AssertionError("A furnace was accepted as a coke-oven controller");
         } catch (IllegalStateException expected) {
             helper.assertTrue(expected.getMessage().contains("cokeoven"), "Error must identify the structure");

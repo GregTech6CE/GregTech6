@@ -4,6 +4,7 @@ import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineMigration;
 import gregtech.api.platform.machine.MachineStates;
 import gregtech.api.platform.machine.Machines;
 import gregtech.api.platform.machine.PartKey;
@@ -15,6 +16,8 @@ import gregtech.api.platform.machine.StateWriter;
 import gregtech.api.platform.machine.StoredPart;
 import gregtech.api.platform.machine.TransferMode;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
@@ -71,7 +74,7 @@ public final class MachineRuntimeTests {
         parts.expose(key, PlainFluidPort.route(runtime.context(),
                 face -> face == Direction.UP ? feed : face == Direction.NORTH ? water : null,
                 face -> face == Direction.DOWN ? feed : null));
-        runtime.seal();
+        runtime.seal(List.of(new MachineMigration(1, Map.of("demo:input", "demo:feed", "demo:items", "demo:stock"))));
         runtime.attach();
 
         var top = runtime.port(key, Direction.UP);
@@ -91,9 +94,21 @@ public final class MachineRuntimeTests {
                 "Transfers were not batched");
         var tag = new CompoundTag();
         runtime.save(MachineStates.writer(tag, level.registryAccess()));
+        var legacy = tag.copy();
+        var root = legacy.getCompound("gt.machine");
+        root.putInt("version", 1);
+        var entries = root.getCompound("parts");
+        entries.put("demo:input", entries.getCompound("demo:feed"));
+        entries.remove("demo:feed");
+        entries.put("demo:items", entries.getCompound("demo:stock"));
+        entries.remove("demo:stock");
         stock.stack.setDamageValue(10);
         bottom.drain(2000, TransferMode.EXECUTE);
-        runtime.load(MachineStates.reader(tag, level.registryAccess()));
+        runtime.load(MachineStates.reader(legacy, level.registryAccess()));
+        var upgraded = new CompoundTag();
+        runtime.save(MachineStates.writer(upgraded, level.registryAccess()));
+        helper.assertTrue(upgraded.equals(tag), "Migrated sections failed to round-trip under the new keys");
+        runtime.load(MachineStates.reader(upgraded, level.registryAccess()));
         helper.assertTrue(stock.stack.is(Items.IRON_PICKAXE) && stock.stack.getDamageValue() == 5
                 && stock.stack.getCount() == 257, "Item identity, native data or full count lost");
         helper.assertTrue(bottom.drain(3000, TransferMode.EXECUTE).equals(lava)

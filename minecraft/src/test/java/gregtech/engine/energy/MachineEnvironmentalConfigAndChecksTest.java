@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 import gregtech.GregTechConfig;
 import gregtech.bridge.platform.ConfigSpecBridge;
+import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalChecks.DamageAction;
@@ -254,6 +256,35 @@ final class MachineEnvironmentalConfigAndChecksTest {
         verify(world, never()).isThundering();
         verify(world.random(), never()).nextInt(anyInt());
         verifyNoInteractions(damage);
+    }
+
+    @Test
+    void machineEnergyAppliesOneGateUnderTheEndpointLock() {
+        var endpoint = mock(WithMachineEnergy.class, CALLS_REAL_METHODS);
+        var eu = GregTechTags.Energy.EU;
+        var side = Direction.NORTH;
+        when(endpoint.isEnergyType(eu, side, false)).thenReturn(true);
+        when(endpoint.isEnergyType(eu, side, true)).thenReturn(true);
+        when(endpoint.getEnergySizeInputRecommended(eu, side)).thenReturn(32L);
+        when(endpoint.getEnergySizeOutputRecommended(eu, side)).thenReturn(32L);
+        when(endpoint.doInject(eu, side, -32, 4, true)).thenAnswer(call -> {
+            assertTrue(Thread.holdsLock(endpoint));
+            return 3L;
+        });
+        when(endpoint.doExtract(eu, side, 32, 4, true)).thenAnswer(call -> {
+            assertTrue(Thread.holdsLock(endpoint));
+            return 2L;
+        });
+
+        assertEquals(4, endpoint.doEnergyInjection(eu, side, 8, 4, true));
+        assertEquals(0, endpoint.doEnergyExtraction(eu, side, 8, 4, true));
+        verify(endpoint).onInsufficientEnergy(eu, side);
+        verify(endpoint, never()).doInject(eu, side, 8, 4, true);
+        verify(endpoint, never()).doExtract(eu, side, 8, 4, true);
+        assertEquals(3, endpoint.doEnergyInjection(eu, side, -32, 4, true));
+        assertEquals(2, endpoint.doEnergyExtraction(eu, side, 32, 4, true));
+        verify(endpoint).doInject(eu, side, -32, 4, true);
+        verify(endpoint).doExtract(eu, side, 32, 4, true);
     }
 
     @Test

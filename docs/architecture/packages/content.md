@@ -70,9 +70,9 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
-声明式燃料机是[组合式机器试点](../../decisions/machine-system/runtime.md#当前试点)。`FuelGeneratorBlockEntity.create` 统一构造单方块与多方块涡轮，`FuelTanks` 承载旧罐和按操作重验的视图。宿主决定燃烧与发电顺序，注册、存档及原生能力不由组件自动生成。配方机、焦炉、聚变堆和热交换机的组合边界见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
+配方机与声明式燃料机共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 为放置、读档与无世界预览注入同一规格，构造完成后冻结。`MachineBlockEntity` 接入运行时和原生生命周期；业务只实现 `tickServer`，沿用旧存档键。燃料单机与涡轮通过 `FuelTanks` 共享按操作重验的罐视图，宿主决定燃烧与发电顺序。
 
-`BasicMachineBlockEntity.setSpec` 依次装配库存、按面端口和自动输送。机器菜单与加工使用同一组槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机在规格装配时选取定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。
+`BasicMachineBlockEntity` 在构造器中装配库存、端口、自动输送、能源与控制，标准工作流用 `RecipeLine.installProcess` 安装；聚变堆直接管理自己的作业。菜单与加工共用槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机选择定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。协议与掉落的显式选择见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
 
 ## 从定义到可用内容
 

@@ -1,5 +1,6 @@
 package gregtech.api.platform.machine;
 
+import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import org.jspecify.annotations.Nullable;
@@ -17,9 +18,24 @@ public interface MachineRuntime {
 
     /**
      * Freeze topology and storage versions after construction, before state I/O or world attachment.
-     * Discard the instance if validation fails. Repeated calls after success are harmless.
+     * Uses root version 1. Discard the instance if validation fails. Repeated calls after success are harmless.
      */
     void seal();
+
+    /**
+     * Seals with the complete root migration history in ascending order starting at version 1.
+     * Each step advances the root version by one; an empty list is equivalent to {@link #seal()}.
+     * A stored ID must resolve to exactly one installed {@link StoredPart}. Old and new names
+     * cannot coexist in one snapshot. Missing sections still use their load defaults.
+     * The first successful seal fixes the history; later calls do not replace it.
+     *
+     * @throws IllegalStateException if the history has gaps, conflicts or unresolved destinations
+     * @throws UnsupportedOperationException if the runtime does not support root migrations
+     */
+    default void seal(List<MachineMigration> migrations) {
+        if (!migrations.isEmpty()) throw new UnsupportedOperationException("Root migrations are not supported");
+        seal();
+    }
 
     /**
      * Attach once the host is the current loaded entity, after the initial load if one exists.
@@ -50,7 +66,8 @@ public interface MachineRuntime {
     void save(StateWriter out);
 
     /**
-     * Restores a full local snapshot, never a tracking update. Migrates sections before applying any;
+     * Restores a full local snapshot, never a tracking update. Resolves the root version and part IDs
+     * before migrating individual sections. Migrates all sections before applying any;
      * missing sections receive defaults. Successful live server reloads call {@link MachineEffects#afterReload()}.
      * Invalid input is logged; an existing valid snapshot is restored when possible, otherwise the
      * original data is preserved in quarantine. Reattach after correcting a quarantined load.

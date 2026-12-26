@@ -2,7 +2,6 @@ package gregtech.engine.energy;
 
 import gregtech.GregTechConfig;
 import gregtech.api.energy.EnergyType;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.MachineEnvironmentalRules.Hazard;
 import gregtech.engine.energy.MachineEnvironmentalRules.RuleState;
@@ -47,7 +46,7 @@ public final class MachineEnvironmentalChecks {
     private MachineEnvironmentalChecks() {}
 
     /** Periodic environmental check called at the end of a working device's own server tick. */
-    public static boolean tick(GTEnergyBlockEntity machine) {
+    public static <T extends BlockEntity & IEnergyBlock> boolean tick(T machine) {
         return tick(machine, machine);
     }
 

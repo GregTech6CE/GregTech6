@@ -7,7 +7,6 @@ import gregtech.engine.addon.AddonMachines;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -41,11 +40,13 @@ public final class FuelGeneratorRegistration {
     private static void registerNamespace(
             ContentRegistrar registrar, String namespace, List<AddonMachines.AcceptedFuel> machines) {
         for (AddonMachines.AcceptedFuel accepted : machines) {
+            var definition = ControllerDeclarations.fuel(accepted);
             RegisteredBlock<FuelGeneratorBlock> block = MultiblockRegistration.register(
-                    ControllerDeclarations.fuel(
-                            accepted,
+                    definition.declare(
+                            namespace,
+                            accepted.declaration().casing().id(),
                             () -> new FuelGeneratorBlock(
-                                    accepted,
+                                    definition,
                                     BlockBehaviour.Properties.of()
                                             .mapColor(MapColor.METAL)
                                             .strength(5.0F, 5.0F)
@@ -53,18 +54,14 @@ public final class FuelGeneratorRegistration {
                     (path, factory) -> registrar.block(
                             namespace, path, factory, bare -> new BlockItem(bare, new Item.Properties().stacksTo(16))));
             BLOCKS.add(block);
-            String path = "be_" + accepted.declaration().casing().id().replace('/', '_');
-            var type = registrar.blockEntity(namespace, path, () -> {
-                AtomicReference<BlockEntityType<FuelGeneratorBlockEntity>> typeRef = new AtomicReference<>();
-                BlockEntityType<FuelGeneratorBlockEntity> built = BlockEntityType.Builder.of(
-                                (pos, state) ->
-                                        (FuelGeneratorBlockEntity) block.get().create(typeRef.get(), pos, state),
-                                block.get())
-                        .build(null);
-                typeRef.set(built);
-                block.get().setBeType(() -> built);
-                return built;
-            });
+            var type = registrar.<FuelGeneratorBlockEntity>blockEntity(
+                    namespace, definition.entityId().getPath(), () -> {
+                        var registeredBlock = block.get();
+                        var built = BlockEntityType.Builder.of(registeredBlock::newBlockEntity, registeredBlock)
+                                .build(null);
+                        registeredBlock.setBeType(() -> built);
+                        return built;
+                    });
             TYPES.add(type);
         }
     }

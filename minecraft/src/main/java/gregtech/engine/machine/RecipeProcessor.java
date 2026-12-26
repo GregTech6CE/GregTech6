@@ -126,7 +126,9 @@ public final class RecipeProcessor {
     private MachineWorkOutputs pendingOutputs;
     private @Nullable RecipeDetails recipeDetails;
     /** Unscaled products of the last matched recipe; displaying a tank must not run a lookup. */
-    private FluidAmount[] displayFluidOutputs = new FluidAmount[0];
+    private static final FluidAmount[] NO_OUTPUTS = new FluidAmount[0];
+
+    private FluidAmount[] displayFluidOutputs = NO_OUTPUTS;
 
     private @Nullable Evaluation cached;
     private long cachedAt = Long.MIN_VALUE;
@@ -181,26 +183,36 @@ public final class RecipeProcessor {
      * batch may exceed this value; neither the actual tank nor its saved contents are clamped.
      */
     public long fluidOutputDisplayCapacity(int tankIndex) {
-        var inventory = io.inventory();
+        return fluidOutputDisplayCapacity(io.inventory(), tankIndex, config.parallelLimit(), displayFluidOutputs);
+    }
+
+    /** A dedicated process has no standard recipe selected for the display. */
+    public static long idleOutputDisplayCapacity(MachineInventory inventory, int tank, int parallelLimit) {
+        return fluidOutputDisplayCapacity(inventory, tank, parallelLimit, NO_OUTPUTS);
+    }
+
+    private static long fluidOutputDisplayCapacity(
+            MachineInventory inventory, int tankIndex, int parallelLimit, FluidAmount[] displayFluidOutputs) {
         if (inventory == null || tankIndex < 0 || tankIndex >= inventory.tanksOutput().length) return 0;
         var tank = inventory.tanksOutput()[tankIndex];
         // Output tanks are unbounded like GT6's; report the original accumulation threshold instead
         // so the GUI and Jade keep a finite denominator.
         if (tank.isEmpty()) {
             var output = tankIndex < displayFluidOutputs.length ? displayFluidOutputs[tankIndex] : FluidAmount.EMPTY;
-            return Math.min(tank.capacity(), fluidOutputLimit(output, output == null ? 0 : output.amountInt()));
+            return Math.min(
+                    tank.capacity(), fluidOutputLimit(output, output == null ? 0 : output.amountInt(), parallelLimit));
         }
         long limit = Long.MAX_VALUE;
         boolean matched = false;
         FluidAmount tankFluid = tank.getFluid();
         for (var output : displayFluidOutputs) {
             if (output != null && !output.isEmpty() && StackCompat.sameFluid(tankFluid, output)) {
-                limit = Math.min(limit, fluidOutputLimit(output, output.amountInt()));
+                limit = Math.min(limit, fluidOutputLimit(output, output.amountInt(), parallelLimit));
                 matched = true;
             }
         }
         // No selected recipe for this fluid yet: use the original minimum accumulation limit.
-        return Math.min(tank.capacity(), matched ? limit : fluidOutputLimit(tankFluid, 0));
+        return Math.min(tank.capacity(), matched ? limit : fluidOutputLimit(tankFluid, 0, parallelLimit));
     }
 
     /** Drops the cached evaluation; call whenever inputs or machine settings change. */
@@ -447,7 +459,7 @@ public final class RecipeProcessor {
         }
         // Recover a running batch's display without looking up its already-consumed inputs.
         displayFluidOutputs = pendingOutputs == null
-                ? new FluidAmount[0]
+                ? NO_OUTPUTS
                 : pendingOutputs.inspectionFluids(Integer.MAX_VALUE).stream()
                         .map(output -> output.withAmount(output.amount() / parallel))
                         .toArray(FluidAmount[]::new);
@@ -559,7 +571,7 @@ public final class RecipeProcessor {
         // keeps accepting the same product and the original accumulation stop never takes effect.
         for (var output : recipe.fluidOutputs) {
             if (output == null || output.isEmpty()) continue;
-            long limit = fluidOutputLimit(output, output.amountInt());
+            long limit = fluidOutputLimit(output, output.amountInt(), config.parallelLimit());
             if (limit == Long.MAX_VALUE) continue;
             for (var tank : tanks) {
                 if (!tank.isEmpty() && StackCompat.sameFluid(tank.getFluid(), output)) {
@@ -570,13 +582,13 @@ public final class RecipeProcessor {
         return false;
     }
 
-    private long fluidOutputLimit(@Nullable FluidAmount output, int recipeOutputAmount) {
+    private static long fluidOutputLimit(@Nullable FluidAmount output, int recipeOutputAmount, int parallelLimit) {
         var entry = output == null || output.isEmpty()
                 ? null
                 : gregtech.content.registry.GTFluids.entryForFluid(output.fluid());
         if (entry != null && entry.hasFlag(gregtech.content.data.RegisteredFluids.FluidFlags.VOID_OVERFLOW))
             return Long.MAX_VALUE;
-        return MachineFluidRules.outputBackpressure(recipeOutputAmount, config.parallelLimit());
+        return MachineFluidRules.outputBackpressure(recipeOutputAmount, parallelLimit);
     }
 
     /**

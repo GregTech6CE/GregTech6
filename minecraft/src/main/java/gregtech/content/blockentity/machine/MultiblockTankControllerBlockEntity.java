@@ -46,6 +46,12 @@ public class MultiblockTankControllerBlockEntity extends GTEnergyBlockEntity
         setSize(block.size());
     }
 
+    /** Like a portable tank, the valve carries its vessel data but not separately dropped covers. */
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return true;
+    }
+
     public void setSize(int size) {
         if (size != 3 && size != 5) throw new IllegalArgumentException("Tank size: " + size);
         if (valveSpec.size() != size) throw new IllegalArgumentException("Tank valve size: " + size);

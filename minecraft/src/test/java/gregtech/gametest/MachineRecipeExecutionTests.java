@@ -3,11 +3,13 @@ package gregtech.gametest;
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.MachineCoverSpec;
+import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
@@ -127,11 +129,11 @@ public final class MachineRecipeExecutionTests {
         var noItemSlots = new RecipeMap(RecipeMapSpec.builder("gt.test.recipe.no_item_output", "Test", "textures/gui/test")
                 .items(1, 0, 1).fluids(0, 1, 0).build());
         try {
-            machine.setSpec(new BasicMachineSpec(spec.id(), spec.namespace(), spec.machineName(), spec.casing(), noItemSlots,
+            machine = replaceMachine(machine, new BasicMachineSpec(spec.id(), spec.namespace(), spec.machineName(), spec.casing(), noItemSlots,
                     spec.energy(), spec.processing(), spec.layout(), spec.auxiliaryEnergy()));
             assertRefusedWithoutConsumption(helper, machine, row);
         } finally {
-            machine.setSpec(spec);
+            replaceMachine(machine, spec);
             RecipeMap.unregister(noItemSlots);
         }
         helper.succeed();
@@ -147,7 +149,7 @@ public final class MachineRecipeExecutionTests {
         var faces = FaceConfig.builder().itemOut(FaceConfig.FRONT).fluidOut(FaceConfig.FRONT).build();
         var frontOnly = new BasicMachineSpec.Layout(layout.kind(), faces, layout.structureKeys(), layout.io(),
                 layout.energySources(), layout.suppressSideAutoInput(), layout.unlimitedOutputTanks());
-        machine.setSpec(new BasicMachineSpec(spec.id(), spec.namespace(), spec.machineName(), spec.casing(),
+        machine = replaceMachine(machine, new BasicMachineSpec(spec.id(), spec.namespace(), spec.machineName(), spec.casing(),
                 spec.recipeMap(), spec.energy(), spec.processing(), frontOnly, spec.auxiliaryEnergy()));
         var north = machine.getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
         level.setBlockAndUpdate(pos, north);
@@ -172,19 +174,25 @@ public final class MachineRecipeExecutionTests {
                         && unsided.getFluidInTank(tank).amount() == 3_000_000_000L,
                 "A cached outlet rotated with the machine or the unsided view lost its contents");
         level.setBlockAndUpdate(pos, north);
+        var control = machine.machineControl(null);
         machine.onChunkUnloaded();
-        helper.assertTrue(items.extractItem(slot, 1, false).isEmpty()
+        machine.tick();
+        helper.assertTrue(!control.available() && !control.setEnabled(false)
+                        && !control.setExternalSignal(Direction.NORTH, 15)
+                        && items.extractItem(slot, 1, false).isEmpty()
                         && unsided.drain(30, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A suspended machine accepted transfers");
         machine.onLoad();
-        helper.assertTrue(items.extractItem(slot, 1, false).is(Items.IRON_INGOT)
+        helper.assertTrue(control.available() && control.enabled() && control.externalSignal(Direction.NORTH) == 0
+                        && items.extractItem(slot, 1, false).is(Items.IRON_INGOT)
                         && fluids.drain(30, GTFluidHandler.FluidAction.EXECUTE).amount() == 30
                         && machine.inventory().getStackInSlot(machine.inputSlots()).getCount() == 3
                         && machine.getTanksOutput()[0].getAmount() == 2_999_999_970L,
                 "The original cached outlets did not resume against the same storage");
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(pos, north);
-        helper.assertTrue(items.getSlots() == 0 && fluids.getTanks() == 0
+        helper.assertTrue(!control.available() && !control.setEnabled(true)
+                        && items.getSlots() == 0 && fluids.getTanks() == 0
                         && unsided.drain(30, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A stale outlet survived block replacement");
         helper.succeed();
@@ -227,6 +235,15 @@ public final class MachineRecipeExecutionTests {
             tick.run();
             helper.assertTrue(!oven.coverState().success() && oven.getRedstoneSignal(Direction.UP) == 0
                             && oven.getProgressPercent() > 0, "A completion pulse should last just one work interval");
+            int progress = oven.getProgressPercent();
+            helper.assertTrue(oven.getBlockState().getValue(BasicMachineBlock.LIT), "The paid step should light the oven");
+            saved = NbtCompat.saveWithoutMetadata(oven, lookup);
+            saved.putBoolean("gt.control_stopped", true);
+            NbtCompat.loadBlockEntity(oven, saved, lookup);
+            tick.run();
+            helper.assertTrue(!oven.getBlockState().getValue(BasicMachineBlock.RUNNING)
+                            && !oven.getBlockState().getValue(BasicMachineBlock.LIT)
+                            && oven.getProgressPercent() == progress, "Reloading stopped should clear the lights, not the job");
         } finally {
             oven.structureFormedChanged(false);
             map.removeAll(List.of(row));
@@ -269,6 +286,9 @@ public final class MachineRecipeExecutionTests {
         control.setEnabled(false);
         tick.run();
         saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        helper.assertTrue(saved.contains("gt.fusion") && !saved.contains("gt.machine")
+                        && !saved.contains("gt.progress") && !saved.contains("gt.pending_outputs"),
+                "Only the fusion executor may own the reserved job");
         NbtCompat.loadBlockEntity(machine, saved, lookup);
         helper.assertTrue(!control.enabled() && !control.running() && !control.active()
                         && machine.chargeRemaining() == 8 && control.progress() == 0,
@@ -435,6 +455,15 @@ public final class MachineRecipeExecutionTests {
         } finally {
             map.removeAll(List.of(row));
         }
+    }
+
+    /** Exercise custom ratings and layouts on a new sealed host, never reconfigure a live store. */
+    static BasicMachineBlockEntity replaceMachine(BasicMachineBlockEntity previous, BasicMachineSpec spec) {
+        var level = previous.getLevel();
+        var machine = ControllerDeclarations.recipe(spec).create(
+                previous.getType(), previous.getBlockPos(), previous.getBlockState());
+        level.setBlockEntity(machine);
+        return machine;
     }
 
     private static BlockEntity place(GameTestHelper helper, String id) {

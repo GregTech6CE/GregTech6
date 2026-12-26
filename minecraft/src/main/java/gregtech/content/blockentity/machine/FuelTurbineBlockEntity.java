@@ -2,6 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.multiblock.LargeMachineLayouts;
+import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
@@ -26,8 +27,9 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
                     () -> gregtech.content.registry.MultiblockRegistration.layout(this),
                     () -> declaration().casing().machineType());
 
-    FuelTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public FuelTurbineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, AddonMachines.AcceptedFuel accepted) {
+        super(type, pos, state, accepted);
         formed = false;
     }
 
@@ -122,14 +124,6 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         // A formed-bit update is not a full save. The default bridge reader would also reset stored energy.
         gregtech.engine.multiblock.tracking.ClientFormedSync.read(this, tag);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            net.minecraft.network.Connection net,
-            net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
-            @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 
     @Override

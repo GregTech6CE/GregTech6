@@ -1,6 +1,5 @@
 package gregtech.content.cover;
 
-import gregtech.content.blockentity.energy.ZpmDischargerBlockEntity;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -17,6 +16,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Detaches covers on removal and includes them in their host's player-break loot. */
 public final class CoverDrops {
+    /** A machine shell does not carry its working state. Opt in only fields restored on placement. */
+    public interface Machine {
+        default boolean keepsMachineItemField(String key) {
+            return false;
+        }
+    }
+
     private record Removal(ServerPlayer player, BlockEntity owner, List<ItemStack> covers) {
         private static final Removal NONE = new Removal(null, null, List.of());
     }
@@ -99,11 +105,9 @@ public final class CoverDrops {
         return tag;
     }
 
-    private static void keepMachineItemData(BlockEntity owner, CompoundTag tag) {
+    private static void keepMachineItemData(Machine machine, CompoundTag tag) {
         for (String key : new ArrayList<>(tag.getAllKeys())) {
-            if (key.equals("id") || key.equals("gt.mold.shape")) continue;
-            if (owner instanceof ZpmDischargerBlockEntity && key.equals(ZpmDischargerBlockEntity.INVENTORY_KEY))
-                continue;
+            if (key.equals("id") || key.equals("gt.mold.shape") || machine.keepsMachineItemField(key)) continue;
             tag.remove(key);
         }
     }
@@ -127,12 +131,6 @@ public final class CoverDrops {
                         .getKey(state.getBlock())
                         .getNamespace()
                         .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return drops;
-        boolean machine = owner instanceof gregtech.content.blockentity.machine.HopperBlockEntity
-                || owner instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity
-                || owner instanceof gregtech.content.blockentity.GTEnergyBlockEntity
-                        && !(owner instanceof gregtech.content.blockentity.machine.TankBlockEntity)
-                        && !(owner instanceof gregtech.content.blockentity.machine.LogisticsTankBlockEntity)
-                        && !(owner instanceof gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity);
         for (var stack : drops) {
             if (!stack.is(state.getBlock().asItem())) continue;
             var tag = gregtech.bridge.stack.BlockEntityData.read(stack);
@@ -140,7 +138,7 @@ public final class CoverDrops {
             // Preserve intentional contents of portable tanks, but never duplicate their covers.
             withoutCovers(tag);
             // Retain only the data that the corresponding machine restores on placement.
-            if (machine) keepMachineItemData(owner, tag);
+            if (owner instanceof Machine machine) keepMachineItemData(machine, tag);
             boolean empty = tag.isEmpty() || tag.size() == 1 && tag.contains("id");
             if (empty) gregtech.bridge.stack.BlockEntityData.remove(stack);
             else gregtech.bridge.stack.BlockEntityData.write(stack, tag);

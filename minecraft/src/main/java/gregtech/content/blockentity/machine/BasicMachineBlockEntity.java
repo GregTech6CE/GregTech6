@@ -3,12 +3,15 @@ package gregtech.content.blockentity.machine;
 import gregtech.GregTechConfig;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
+import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.GTFacingMachineBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverStore;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.cover.MachineCoverSpec;
@@ -31,6 +34,7 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
+import gregtech.engine.inventory.menu.RecipeMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineAutoIO;
@@ -39,11 +43,13 @@ import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
+import gregtech.engine.machine.RecipeInspection;
 import gregtech.engine.machine.RecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import gregtech.engine.recipe.MachineWorkOutputs;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.Arrays;
 import java.util.Collection;
@@ -54,9 +60,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -70,8 +77,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Coordinates recipe processing, energy and cover updates for single blocks and recipe controllers. */
-public class BasicMachineBlockEntity extends GTEnergyBlockEntity
-        implements MenuProvider,
+public class BasicMachineBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy,
+                CoverDrops.Machine,
+                RecipeMenuHost,
+                RecipeInspection,
                 GTFluidHandler,
                 FluidToolTarget,
                 BlockContents,
@@ -82,16 +92,28 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                 CompressionSensorSource {
     private static final String NBT_AUTOCRAFTING_PROGRAM = "gt.autocrafting.program";
 
-    private BasicMachineSpec spec;
-    private RecipeMap recipeMap;
-    private FaceConfig faceConfig = FaceConfig.ALL_SIDES;
-    private MachineInventory inventory;
-    private boolean needsSpecValidation;
+    private static final PartKey<MachineInventory> STORAGE = new PartKey<>("gt6ce:inventory", MachineInventory.class);
+    private static final PartKey<MachinePorts> PORTS = new PartKey<>("gt6ce:ports", MachinePorts.class);
+    private static final PartKey<MachineEnergyPort> POWER = new PartKey<>("gt6ce:power", MachineEnergyPort.class);
+    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
+    private static final PartKey<RecipeLine> PROCESS = new PartKey<>("gt6ce:process", RecipeLine.class);
+
+    protected enum Workflow {
+        SINGLE,
+        STRUCTURED,
+        DEDICATED
+    }
+
+    private final BasicMachineSpec spec;
+    private final RecipeMap recipeMap;
+    private final FaceConfig faceConfig;
+    private final MachineInventory inventory;
+    private final boolean standalone;
     private boolean inventoryDirty = true;
 
-    protected MachineAutoIO autoIO;
+    protected final MachineAutoIO autoIO;
     protected MachineAutoIO.Routes routes;
-    protected MachinePorts ioPorts;
+    protected final MachinePorts ioPorts;
     private final GTItemStackHandler autocraftingProgram = new GTItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -104,72 +126,87 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         }
     };
     private final BasicMachineTools tools = new BasicMachineTools(this, this::markMachineDataChanged);
-    private final MachineEnergyPort energyPort = new MachineEnergyPort(
-            this, this::facing, () -> this.control.stopped(), this::inputMaximum, this::markMachineDataChanged);
+    private final MachineEnergyPort energyPort;
     protected final ControlPanel.Activity activity = new ControlPanel.Activity();
-    private final RecipeLine line = new RecipeLine(
-            this,
-            energyPort,
-            activity,
-            new RecipeLine.Rules(
-                    this::structureComplete,
-                    this::switchesAllowRunning,
-                    this::recipeStartAllowed,
-                    this::onProcessFinished,
-                    tools::emptyOutputsOnly,
-                    () -> autocraftingProgram.getStackInSlot(0)),
-            () -> autoIO.run(routes),
-            this::markMachineDataChanged);
-    private final RecipeProcessor processor = line.processor();
-    private final ControlPanel control = new ControlPanel(
-            this,
-            activity,
-            new ControlPanel.Meters(
-                    this::controlProgress,
-                    this::controlProgressMax,
-                    this::controlProgressPerTick,
-                    energyPort::stored,
-                    this::inputMaximum),
-            this::switchChanged,
-            this::stopImmediately);
-    private final BasicMachineCovers covers = new BasicMachineCovers(this, control);
 
+    @Nullable
+    private final RecipeLine line;
+
+    private final ControlPanel control;
+    private final BasicMachineCovers covers;
     private int ignitionTicks;
 
-    public BasicMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public BasicMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
+        this(type, pos, state, spec, Workflow.SINGLE);
     }
 
-    public void setSpec(BasicMachineSpec spec) {
+    protected BasicMachineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec, Workflow workflow) {
+        super(type, pos, state);
         this.spec = spec;
-        this.recipeMap = spec.recipeMap();
-        this.faceConfig = spec.faceConfig();
-        energyPort.configure(spec.energy(), faceConfig.energyInputs(), spec.auxiliaryEnergy());
-        if (ioPorts != null) ioPorts.suspend();
-        inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
+        recipeMap = spec.recipeMap();
+        faceConfig = spec.faceConfig();
+        standalone = workflow == Workflow.SINGLE;
+
+        inventory =
+                parts.add(STORAGE, c -> new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged));
         inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
-        ioPorts = new MachinePorts(
-                this, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this);
+        ioPorts = parts.add(
+                PORTS,
+                c -> new MachinePorts(
+                        c, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this));
+        parts.expose(ITEMS, ioPorts::itemCapability);
+        parts.expose(FLUIDS, ioPorts::fluidCapability);
         autoIO = new MachineAutoIO(ioPorts, this::automaticTransferEnabled);
         routes = autoIO.adjacent();
-        line.configure(spec, inventory, usesOriginalFluidBuffers());
-        if (needsSpecValidation) sanitizeForSpec();
-        invalidateBlockCapabilities();
+
+        energyPort = parts.add(POWER, c -> new MachineEnergyPort(c, this::facing, this::stopped, this::inputMaximum));
+        energyPort.configure(spec.energy(), faceConfig.energyInputs(), spec.auxiliaryEnergy());
+        control = parts.add(
+                CONTROL,
+                c -> new ControlPanel(
+                        c,
+                        activity,
+                        new ControlPanel.Meters(
+                                this::controlProgress,
+                                this::controlProgressMax,
+                                this::controlProgressPerTick,
+                                energyPort::stored,
+                                this::inputMaximum),
+                        this::switchChanged,
+                        this::stopImmediately));
+        covers = new BasicMachineCovers(this, control);
+
+        // Dedicated controllers own their job and persistence; there is no dormant second processor.
+        line = workflow == Workflow.DEDICATED
+                ? null
+                : RecipeLine.installProcess(
+                        parts,
+                        PROCESS,
+                        spec,
+                        inventory,
+                        energyPort,
+                        activity,
+                        new RecipeLine.Rules(
+                                this::structureComplete,
+                                this::switchesAllowRunning,
+                                this::recipeStartAllowed,
+                                this::onProcessFinished,
+                                tools::emptyOutputsOnly,
+                                () -> autocraftingProgram.getStackInSlot(0)),
+                        !standalone && "gt6ce".equals(spec.namespace()),
+                        () -> autoIO.run(routes));
     }
 
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (ioPorts != null) ioPorts.resume();
+    protected final void markMachineDataChanged() {
+        changed(Change.SAVE);
     }
 
-    @Override
-    public void onChunkUnloaded() {
-        if (ioPorts != null) ioPorts.suspend();
-        super.onChunkUnloaded();
+    protected final boolean stopped() {
+        return control.stopped();
     }
 
-    public BasicMachineSpec spec() {
+    public final BasicMachineSpec spec() {
         return spec;
     }
 
@@ -177,7 +214,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return recipeMap;
     }
 
-    public FaceConfig faceConfig() {
+    public final FaceConfig faceConfig() {
         return faceConfig;
     }
 
@@ -186,7 +223,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     public FluidTankGT[] getTanksOutput() {
-        return inventory == null ? null : inventory.tanksOutput();
+        return inventory.tanksOutput();
     }
 
     @Override
@@ -201,7 +238,9 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     /** Output accumulation threshold shown in the GUI and during inspection. */
     public long fluidOutputDisplayCapacity(int tankIndex) {
-        return processor.fluidOutputDisplayCapacity(tankIndex);
+        return line == null
+                ? RecipeProcessor.idleOutputDisplayCapacity(inventory, tankIndex, spec.parallelLimit())
+                : line.processor().fluidOutputDisplayCapacity(tankIndex);
     }
 
     public long getEnergyTick() {
@@ -210,17 +249,17 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     /** Per-tick cost of the current job, or zero when idle. */
     public long minimumEnergy() {
-        return processor.minimumEnergy();
+        return line == null ? 0 : line.processor().minimumEnergy();
     }
 
     /** Clamped batch size of the current job. */
     public int parallelCount() {
-        return processor.parallelCount();
+        return line == null ? 1 : line.processor().parallelCount();
     }
 
     @Nullable
     public RecipeProcessor.RecipeDetails recipeDetails() {
-        return processor.recipeDetails();
+        return line == null ? null : line.processor().recipeDetails();
     }
 
     public double averageEnergyInput() {
@@ -249,31 +288,42 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     public double getProgressFraction() {
-        if (!processor.hasJob()) return 0;
-        return Math.max(0, Math.min(1, (double) processor.progress() / processor.totalWork()));
+        long max = controlProgressMax();
+        return max <= 0 ? 0 : Math.max(0, Math.min(1, (double) controlProgress() / max));
+    }
+
+    @Override
+    public RecipeInspection.Items inspectionItems() {
+        return RecipeInspection.Items.copyOf(itemView(), visibleInputSlots(), autocraftingProgram());
+    }
+
+    @Override
+    public RecipeInspection.Status inspectionStatus() {
+        return RecipeInspection.Status.read(machineControl(null));
+    }
+
+    @Nullable
+    protected MachineWorkOutputs pendingOutputs() {
+        return line == null ? null : line.processor().pendingOutputs();
     }
 
     public List<ItemStack> inspectionPendingItems() {
-        var pending = processor.pendingOutputs();
+        var pending = pendingOutputs();
         return pending == null ? List.of() : pending.inspectionItems(24);
     }
 
     public List<FluidAmount> inspectionPendingFluids() {
-        var pending = processor.pendingOutputs();
+        var pending = pendingOutputs();
         return pending == null ? List.of() : pending.inspectionFluids(16);
     }
 
     public int inspectionPendingItemCount() {
-        var pending = processor.pendingOutputs();
+        var pending = pendingOutputs();
         return pending == null ? 0 : pending.pendingItemStacks();
     }
 
-    private boolean usesOriginalFluidBuffers() {
-        return spec != null && "gt6ce".equals(spec.namespace()) && this instanceof TrackedMultiblock;
-    }
-
     protected boolean usesTimeEnergy() {
-        return spec != null && spec.energyTag() == GregTechTags.Energy.TU;
+        return spec.energyTag() == GregTechTags.Energy.TU;
     }
 
     protected long inputMinimum() {
@@ -285,9 +335,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     protected boolean requiresConstantEnergy() {
-        return GregTechConfig.Rule.CONSTANT_ENERGY.enabled()
-                && !usesTimeEnergy()
-                && (spec == null || spec.constantEnergy());
+        return GregTechConfig.Rule.CONSTANT_ENERGY.enabled() && !usesTimeEnergy() && spec.constantEnergy();
     }
 
     /** A shell can accept materials even when an additional work condition is unpaid. */
@@ -302,7 +350,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     protected void beforeMachineTick() {}
 
     private boolean requiresIgnition() {
-        return spec != null && OriginalBasicMachineRules.requiresIgnition(spec.machineName(), spec.tier());
+        return OriginalBasicMachineRules.requiresIgnition(spec.machineName(), spec.tier());
     }
 
     @Override
@@ -335,21 +383,18 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     // Server tick
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, BasicMachineBlockEntity be) {
-        if (level.isClientSide || be.isRemoved()) return;
-        be.beginMachineChanges();
-        try {
-            be.tickServer(level, pos);
-        } finally {
-            be.endMachineChanges();
-        }
-    }
-
-    private void tickServer(Level level, BlockPos pos) {
-        if (faceConfig == null || spec == null) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
+        if (line == null) throw new IllegalStateException("Dedicated controller requires its own server step");
+        var pos = worldPosition;
         refreshAdjacentEnergySources();
-        if (requiresIgnition() && ignitionTicks > 0) ignitionTicks--;
+        if (!canMutate()) return;
+        if (requiresIgnition() && ignitionTicks > 0) {
+            ignitionTicks--;
+            markMachineDataChanged();
+        }
         beforeMachineTick();
+        if (!canMutate()) return;
         beginCoverTick();
 
         if (!prepareProcessing(level, pos)) {
@@ -357,19 +402,14 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
             return;
         }
 
-        boolean wasRunning = activity.running();
-        boolean wasActive = activity.active();
         line.step(level, inventoryDirty, requiresConstantEnergy());
-        if (isRemoved()) return;
+        if (!canMutate()) return;
         if (activity.completed()) line.refreshPossible(covers.needsWorkProbe(), true);
         inventoryDirty = false;
         tickCovers(level, pos);
-        if (isRemoved()) return;
-        if (activity.running() != wasRunning || activity.active() != wasActive) {
-            updateBlockStates(activity.running(), activity.active());
-        }
+        updateBlockStates(activity.running(), activity.active());
         updateCoverSignals();
-        if (!isRemoved() && activity.running() && !(this instanceof TrackedMultiblock)) {
+        if (standalone && activity.running() && canMutate()) {
             MachineEnvironmentalChecks.tick(this);
         }
     }
@@ -379,8 +419,9 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         line.refreshPossible(formed && covers.needsWorkProbe(), inventoryDirty);
         if (sampleControls(formed)) return true;
         if (formed) energyPort.clearStored();
-        if (activity.stop()) updateBlockStates(false, false);
-        if (formed) tickCovers(level, pos);
+        activity.stop();
+        updateBlockStates(false, false);
+        if (formed && canMutate()) tickCovers(level, pos);
         return false;
     }
 
@@ -389,16 +430,18 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     private void updateBlockStates(boolean running, boolean active) {
-        if (level == null || level.isClientSide || isRemoved()) return;
-        BlockState state = getBlockState();
+        // The block may still be lit after a full reload reset the transient activity.
+        BlockState current = getBlockState();
+        BlockState state = current;
         if (state.hasProperty(BasicMachineBlock.RUNNING)) {
             state = state.setValue(BasicMachineBlock.RUNNING, running);
         }
         if (state.hasProperty(GTFacingMachineBlock.LIT)) {
             state = state.setValue(GTFacingMachineBlock.LIT, active);
         }
+        if (state == current || !canMutate()) return;
         level.setBlock(worldPosition, state, 3);
-        if (this instanceof TrackedMultiblock tracked) {
+        if (this instanceof TrackedMultiblock tracked && canMutate()) {
             StructureTracking.refreshDesigns(tracked);
         }
     }
@@ -434,15 +477,16 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public MachineControl machineControl(Direction side) {
+        connect();
         return control.view();
     }
 
     protected long controlProgress() {
-        return processor.progress();
+        return line == null ? 0 : line.processor().progress();
     }
 
     protected long controlProgressMax() {
-        return processor.totalWork();
+        return line == null ? 0 : line.processor().totalWork();
     }
 
     protected long controlProgressPerTick() {
@@ -533,11 +577,11 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public MachineCoverSpec.State coverState() {
-        return activity.state(line.possible());
+        return activity.state(line != null && line.possible());
     }
 
     protected final void updateCoverSignals() {
-        if (!isRemoved()) panels().afterTick();
+        if (canMutate()) panels().afterTick();
     }
 
     public boolean configureControlCover(Direction side, boolean cutter) {
@@ -595,8 +639,10 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     /** A reset cancels consumed work, but never removes items already in the machine's slots. */
     protected void resetProcessingWithTool() {
-        processor.cancelJob();
-        line.refreshPossible(false, false);
+        if (line != null) {
+            line.processor().cancelJob();
+            line.refreshPossible(false, false);
+        }
         activity.clearCompletion();
         activity.stop();
         updateBlockStates(false, false);
@@ -608,7 +654,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     public InteractionResult useMachineTool(Player player, InteractionHand hand, BlockHitResult hit) {
-        return tools.use(player, hand, hit, faceConfig, spec != null);
+        return tools.use(player, hand, hit, faceConfig);
     }
 
     protected void appendMachineInspection(List<Component> messages) {
@@ -642,7 +688,13 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     // Inventory and fluid access
 
-    public GTItemHandler autocraftingProgram() {
+    @Override
+    public GTItemHandlerModifiable potionInput() {
+        return inventory.potionInput();
+    }
+
+    @Override
+    public GTItemHandlerModifiable autocraftingProgram() {
         return autocraftingProgram;
     }
 
@@ -651,11 +703,11 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     private FluidTankGT[] tanksInput() {
-        return inventory == null ? null : inventory.tanksInput();
+        return inventory.tanksInput();
     }
 
     protected boolean acceptsAutomaticInput(ItemStack stack) {
-        if (recipeMap == null || stack.isEmpty()) return false;
+        if (stack.isEmpty()) return false;
         if (recipeMap.containsInput(stack)) return true;
         return recipeMap == MachineRecipeMaps.Autocrafter
                 && level != null
@@ -664,31 +716,33 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public GTItemHandler componentItems(Direction side) {
-        return ioPorts == null ? null : ioPorts.componentItems();
+        connect();
+        return ioPorts.componentItems();
     }
 
     @Override
     public GTFluidHandler componentFluids(Direction side) {
-        return ioPorts == null ? null : ioPorts.fluidCapability(null);
+        connect();
+        return ioPorts.fluidCapability(null);
     }
 
     public GTItemHandlerModifiable inventory() {
-        return inventory == null ? null : inventory.items();
+        return inventory.items();
     }
 
     /** Normal handler changes and GUI live-stack merges both invalidate the inventory work state. */
     public void inventoryChanged() {
-        setChanged();
         inventoryDirty = true;
-        processor.invalidate();
+        if (line != null) line.processor().invalidate();
+        setChanged();
     }
 
     public int inputSlots() {
-        return recipeMap != null ? recipeMap.itemInputSlots : 0;
+        return recipeMap.itemInputSlots;
     }
 
     public int potionSlots() {
-        return recipeMap != null ? recipeMap.potionInputSlots : 0;
+        return recipeMap.potionInputSlots;
     }
 
     /** The composite view places potion slots after the ordinary inputs. */
@@ -697,19 +751,19 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     public int outputSlots() {
-        return recipeMap != null ? recipeMap.itemOutputSlots : 0;
+        return recipeMap.itemOutputSlots;
     }
 
     /** Output slots in this view start at {@link #visibleInputSlots()}. */
     public GTItemHandler itemView() {
-        return inventory == null ? null : inventory.itemView();
+        return inventory.itemView();
     }
 
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        BlockContents.drop(this, inventory());
-        if (inventory != null && inventory.potionInput() != null) {
+        autoIO.dropItems();
+        if (inventory.potionInput() != null) {
             BlockContents.drop(this, inventory.potionInput());
         }
         BlockContents.drop(this, autocraftingProgram);
@@ -719,46 +773,45 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public int getTanks() {
-        return inventory == null ? 0 : inventory.getTanks();
+        return inventory.getTanks();
     }
 
     @Override
     public @NotNull FluidAmount getFluidInTank(int tank) {
-        return inventory == null ? FluidAmount.EMPTY : inventory.getFluidInTank(tank);
+        return inventory.getFluidInTank(tank);
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        return inventory == null ? 0 : inventory.getTankCapacity(tank);
+        return inventory.getTankCapacity(tank);
     }
 
     @Override
     public long getTankCapacityLong(int tank) {
-        return inventory == null ? 0L : inventory.getTankCapacityLong(tank);
+        return inventory.getTankCapacityLong(tank);
     }
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidAmount stack) {
-        return inventory != null && inventory.isFluidValid(tank, stack);
+        return inventory.isFluidValid(tank, stack);
     }
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
-        return ioPorts == null ? 0 : ioPorts.fluidCapability(null).fill(resource, action);
+        connect();
+        return ioPorts.fluidCapability(null).fill(resource, action);
     }
 
     @Override
     public @NotNull FluidAmount drain(FluidAmount resource, FluidAction action) {
-        return ioPorts == null
-                ? FluidAmount.EMPTY
-                : ioPorts.fluidCapability(null).drain(resource, action);
+        connect();
+        return ioPorts.fluidCapability(null).drain(resource, action);
     }
 
     @Override
     public @NotNull FluidAmount drain(int maxDrain, FluidAction action) {
-        return ioPorts == null
-                ? FluidAmount.EMPTY
-                : ioPorts.fluidCapability(null).drain(maxDrain, action);
+        connect();
+        return ioPorts.fluidCapability(null).drain(maxDrain, action);
     }
 
     /**
@@ -767,7 +820,8 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
      */
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        if (isRemoved() || inventory == null) return null;
+        connect();
+        if (isRemoved() || level != null && !canRead()) return null;
         return ioPorts.tool(filling);
     }
 
@@ -785,6 +839,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
+        if (!theoretical && level != null) connect();
         return energyPort.accepts(energyType, side, theoretical);
     }
 
@@ -838,25 +893,11 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return 1;
     }
 
-    // Sided capabilities
-
-    @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return ioPorts == null ? null : ioPorts.itemCapability(side);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return ioPorts == null ? null : ioPorts.fluidCapability(side);
-    }
-
     // Menu
 
     @Override
     public Component getDisplayName() {
-        String namespace = spec != null ? spec.namespace() : "gt6ce";
-        String id = spec != null ? spec.id() : "basic_machine";
-        return Component.translatable("block." + namespace + "." + id);
+        return Component.translatable("block." + spec.namespace() + "." + spec.id());
     }
 
     @Nullable
@@ -868,27 +909,25 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     // Persistence
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (requiresIgnition()) tag.putByte(OriginalBasicMachineRules.IGNITION_NBT, (byte) ignitionTicks);
         tools.save(tag);
         control.save(tag);
 
-        if (inventory != null) inventory.save(tag, lookup);
+        inventory.save(tag, lookup);
         if (recipeMap == MachineRecipeMaps.Autocrafter
                 || !autocraftingProgram.getStackInSlot(0).isEmpty()) {
             tag.put(NBT_AUTOCRAFTING_PROGRAM, HandlerNbt.save(autocraftingProgram, lookup));
         }
 
         energyPort.save(tag);
-        processor.save(tag, lookup);
+        if (line != null) line.processor().save(tag, lookup);
 
         covers.save(tag, lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains(NBT_AUTOCRAFTING_PROGRAM, Tag.TAG_COMPOUND))
             HandlerNbt.load(tag, NBT_AUTOCRAFTING_PROGRAM, autocraftingProgram, lookup);
         else autocraftingProgram.setSize(1);
@@ -896,26 +935,26 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         tools.load(tag);
         control.load(tag);
         activity.clearCompletion();
-        line.refreshPossible(false, false);
+        activity.stop();
         inventoryDirty = true;
 
         energyPort.load(tag);
-        processor.load(tag, lookup);
+        if (line != null) {
+            line.refreshPossible(false, false);
+            line.processor().load(tag, lookup);
+        }
 
-        if (inventory != null) inventory.load(tag, lookup);
+        inventory.load(tag, lookup);
         covers.load(tag, lookup);
-        sanitizeForSpec();
+        if (line != null) line.processor().sanitize();
+        energyPort.sanitize(line != null
+                && line.processor().hasPendingOutputs()
+                && line.processor().hasJob());
     }
 
-    /** Re-derive or bound every value that a save or {@code /data merge block} could have forged. */
-    private void sanitizeForSpec() {
-        if (spec == null) {
-            needsSpecValidation = true;
-            return;
-        }
-        needsSpecValidation = false;
-        processor.sanitize();
-        energyPort.sanitize(processor.hasPendingOutputs() && processor.hasJob());
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     // Client updates carry covers and structure state. Menus synchronize the inventory and progress.

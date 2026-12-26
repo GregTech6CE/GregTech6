@@ -2,9 +2,7 @@ package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.bridge.blockentity.GTBlockEntity;
-import gregtech.content.cover.CoverItems;
-import gregtech.content.cover.PanelCoverHost;
-import gregtech.engine.energy.IEnergyBlock;
+import gregtech.content.cover.CoverDrops;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -23,7 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Base block entity with GT6 default energy validation (GT6 {@code TileEntityBase01Root}). */
-public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEnergyBlock {
+public abstract class GTEnergyBlockEntity extends GTBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
 
     private int changeBatchDepth;
     private boolean dataChanged, inventoryChanged;
@@ -58,59 +56,9 @@ public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEner
         super(type, pos, state);
     }
 
-    /** GT6 {@code TileEntityBase06Covers#isFireProof} family: an opaque cover shields its face. */
-    private boolean hasOpaqueCover(@Nullable Direction side) {
-        return side != null && this instanceof PanelCoverHost host && CoverItems.isOpaque(host.getCover(side));
-    }
-
-    @Override
-    public boolean isFireProof(Direction side) {
-        return hasOpaqueCover(side);
-    }
-
-    @Override
-    public boolean isWaterProof(Direction side) {
-        return hasOpaqueCover(side);
-    }
-
-    @Override
-    public boolean isRainProof(Direction side) {
-        return hasOpaqueCover(side);
-    }
-
-    @Override
-    public boolean isThunderProof(Direction side) {
-        return hasOpaqueCover(side);
-    }
-
-    @Override
-    public synchronized long doEnergyInjection(
-            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        return IEnergyBlock.super.doEnergyInjection(energyType, side, size, amount, doInject);
-    }
-
-    @Override
-    public synchronized long doEnergyExtraction(
-            EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doExtract) {
-        return IEnergyBlock.super.doEnergyExtraction(energyType, side, size, amount, doExtract);
-    }
-
     @Override
     public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
         return List.of();
-    }
-
-    /** Capacitor discovery follows actual storage implementations, not input/output conversion. */
-    @Override
-    public Collection<EnergyType> getEnergyCapacitorTypes(@Nullable Direction side) {
-        return getEnergyTypes(side).stream()
-                .filter(type -> getEnergyCapacity(type, side) > 0)
-                .toList();
-    }
-
-    @Override
-    public boolean isEnergyCapacitorType(EnergyType type, @Nullable Direction side) {
-        return getEnergyCapacitorTypes(side).contains(type);
     }
 
     // ── Client sync ──────────────────────────────────────────────────────────

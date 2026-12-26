@@ -10,6 +10,7 @@ import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.BoundMachinePort;
@@ -41,6 +42,7 @@ public final class MachineAutoIO {
     private final AdjacentCapabilityCache<GTItemHandler> adjacentItems;
     private final AdjacentCapabilityCache<GTFluidHandler> adjacentFluids;
     private boolean running;
+    private boolean dropPending;
 
     public MachineAutoIO(MachinePorts ports, Predicate<Transfer> enabled) {
         this.enabled = enabled;
@@ -74,12 +76,26 @@ public final class MachineAutoIO {
             if (inventory.tanksInput().length > 0) run(Transfer.FLUID_INPUT, routes.fluidInput);
             if (inventory.tanksOutput().length > 0) run(Transfer.FLUID_OUTPUT, routes.fluidOutput);
         } finally {
-            running = false;
+            finish();
+        }
+    }
+
+    /** A receiver may replace the machine before returning the number of items it accepted. */
+    public void dropItems() {
+        if (running) dropPending = true;
+        else BlockContents.drop(owner, inventory.items());
+    }
+
+    private void finish() {
+        running = false;
+        if (dropPending) {
+            dropPending = false;
+            dropItems();
         }
     }
 
     private void run(Transfer transfer, Runnable route) {
-        if (route != Routes.NONE && enabled.test(transfer) && ports.writable()) route.run();
+        if (!dropPending && route != Routes.NONE && enabled.test(transfer) && ports.writable()) route.run();
     }
 
     private @Nullable BlockEntity peer(BlockPos pos) {
@@ -153,6 +169,8 @@ public final class MachineAutoIO {
 
     public void outputItems(Direction side) {
         if (!inventory.hasItemOutput() || !ports.beginTransfer()) return;
+        boolean standalone = !running;
+        running = true;
         try {
             if (ports.shuttered(side)) return;
             var level = owner.getLevel();
@@ -163,6 +181,7 @@ public final class MachineAutoIO {
             if (entity == null && !drop) return;
             var items = inventory.items();
             for (int slot = inventory.inputCount(); slot < items.getSlots(); slot++) {
+                if (dropPending || !ports.canTransfer()) return;
                 var offered = items.extractItem(slot, Integer.MAX_VALUE, true);
                 if (offered.isEmpty() || !ports.allowsItemTraffic(side, offered, false)) continue;
                 if (drop) {
@@ -175,11 +194,13 @@ public final class MachineAutoIO {
                         offered,
                         () -> current(entity) && ports.allowsItemTraffic(side, offered, false)
                                 ? adjacentItems.get(entity, side.getOpposite())
-                                : null);
+                                : null,
+                        () -> !dropPending && current(entity));
                 if (result.accepted() > 0) items.extractItem(slot, result.accepted(), false);
             }
         } finally {
             ports.endTransfer();
+            if (standalone) finish();
         }
     }
 

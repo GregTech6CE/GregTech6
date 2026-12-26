@@ -9,7 +9,6 @@ import gregtech.content.block.machine.SmeltingCrucibleBlock;
 import gregtech.content.block.machine.SolidBurningBoxBlock;
 import gregtech.content.block.misc.DungeonPortalBlock;
 import gregtech.content.block.misc.DungeonPortalBlockEntity;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
@@ -62,10 +61,9 @@ public class GTJadePlugin implements IWailaPlugin {
                 CrucibleJadeProvider.INSTANCE, gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class);
         registration.registerBlockDataProvider(MoldJadeProvider.INSTANCE, MoldBlockEntity.class);
         registration.registerBlockDataProvider(MoldJadeProvider.INSTANCE, MoldBasinBlockEntity.class);
-        registration.registerBlockDataProvider(BasicMachineJadeProvider.INSTANCE, BasicMachineBlockEntity.class);
+        // Forge's Jade accepts only block entity classes. Resolve the opt-in view and ports in the provider.
         registration.registerBlockDataProvider(
-                BasicMachineJadeProvider.INSTANCE,
-                gregtech.content.blockentity.machine.MultiblockPortBlockEntity.class);
+                BasicMachineJadeProvider.INSTANCE, net.minecraft.world.level.block.entity.BlockEntity.class);
         registration.registerBlockDataProvider(EngineJadeProvider.INSTANCE, EngineBaseBlockEntity.class);
         registration.registerBlockDataProvider(BoilerJadeProvider.INSTANCE, BoilerTankBlockEntity.class);
         registration.registerBlockDataProvider(

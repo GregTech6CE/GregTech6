@@ -24,6 +24,11 @@ public final class ZpmDischargerBlockEntity extends GTEnergyBlockEntity
         implements gregtech.api.platform.machine.MachineControl.Provider, gregtech.engine.inventory.BlockContents {
     public static final String INVENTORY_KEY = "gt.zpm.inventory";
 
+    @Override
+    public boolean keepsMachineItemField(String key) {
+        return INVENTORY_KEY.equals(key);
+    }
+
     private long buffer;
     private boolean stopped;
     private boolean emitted;

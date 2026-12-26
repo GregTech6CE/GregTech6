@@ -328,6 +328,22 @@ public final class FluidToolAccessTests {
                         && restored.storedEnergy() == 64 * 7 && restored.isStopped() && restored.isFormed()
                         && restored.fill(diesel, execute) == 0,
                 "Detached restore lost contents or allowed automation");
+        var partial = saved.copy();
+        partial.remove("gt.exhaust0");
+        NbtCompat.loadBlockEntity(restored, partial, lookup);
+        helper.assertTrue(restored.fuelAmount() == 1 && restored.exhaustAmount() == 0,
+                "An absent exhaust tank retained the previous load");
+        partial = saved.copy();
+        partial.remove("gt.fuel");
+        NbtCompat.loadBlockEntity(restored, partial, lookup);
+        helper.assertTrue(restored.fuelAmount() == 0 && restored.exhaustAmount() == 1,
+                "An absent fuel tank retained the previous load");
+        var rewritten = NbtCompat.saveWithoutMetadata(restored, lookup);
+        NbtCompat.loadBlockEntity(restored, saved, lookup);
+        NbtCompat.loadBlockEntity(restored, rewritten, lookup);
+        helper.assertTrue(rewritten.contains("gt.fuel") && rewritten.contains("gt.exhaust0")
+                        && !rewritten.contains("gt.machine") && restored.fuelAmount() == 0 && restored.exhaustAmount() == 1,
+                "Resaving the cleared generator did not preserve the flat tank mapping");
 
         generator.onLoad();
         helper.assertTrue(control.available() && tap.drain(1, execute).amount() == 1

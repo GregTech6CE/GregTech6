@@ -79,6 +79,7 @@ final class BasicMachineCovers {
         for (Direction side : Direction.values()) {
             String id = coverId(side);
             if (id == null) continue;
+            if (!machine.canMutate()) return;
             switch (id) {
                 case CoverItems.PUMP, CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
                     ComponentCoverRuntime.tick(machine, side, level.getGameTime());

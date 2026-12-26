@@ -99,8 +99,7 @@ final class BasicMachineTools {
                 || GTToolHelper.matchesTool(tool, GTToolType.PLUNGER);
     }
 
-    InteractionResult use(
-            Player player, InteractionHand hand, BlockHitResult hit, FaceConfig faceConfig, boolean configured) {
+    InteractionResult use(Player player, InteractionHand hand, BlockHitResult hit, FaceConfig faceConfig) {
         Level level = machine.getLevel();
         BlockPos pos = machine.getBlockPos();
         var held = player.getItemInHand(hand);
@@ -117,7 +116,7 @@ final class BasicMachineTools {
                 break;
             }
         }
-        if (tool == null || level == null || !configured) return InteractionResult.PASS;
+        if (tool == null || level == null) return InteractionResult.PASS;
         if (player.isSpectator() || !player.mayBuild() || !level.mayInteract(player, pos))
             return InteractionResult.FAIL;
         if (level.isClientSide) return InteractionResult.SUCCESS;

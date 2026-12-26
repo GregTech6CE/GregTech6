@@ -20,6 +20,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.multiblock.*;
+import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineAutoIO.Routes;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import javax.annotation.Nullable;
@@ -28,6 +29,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original GT6 17000: fire bricks, ignition, TU recipes and 16 parallel operations. */
@@ -41,21 +43,19 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
 
     private gregtech.engine.multiblock.StructureOutput fluidOutputTarget;
 
-    public CokeOvenControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.COKE_OVEN.get(), pos, state);
-        setSpec(gregtech.content.block.machine.CokeOvenControllerBlock.makeSpec());
-    }
-
-    @Override
-    public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
-        super.setSpec(spec);
-        routes = routes.withOutputs(Routes.NONE, autoIO.face(Transfer.FLUID_OUTPUT, side -> pushFluids()));
-        getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
+    public CokeOvenControllerBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
+        super(type, pos, state, spec);
+        routes = routes.withOutputs(
+                Routes.NONE, ioPorts.structureOutput(autoIO.face(Transfer.FLUID_OUTPUT, side -> pushFluids())));
     }
 
     @Override
     protected void beforeMachineTick() {
-        ignitionTicks = OriginalCokeOvenRules.tickIgnition(ignitionTicks);
+        if (ignitionTicks > 0) {
+            ignitionTicks = OriginalCokeOvenRules.tickIgnition(ignitionTicks);
+            markMachineDataChanged();
+        }
     }
 
     @Override
@@ -95,6 +95,7 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
                         > 0) return;
         fluidOutputTarget = null;
         for (var target : OriginalMultiblockOutputRules.COKE_FLUIDS) {
+            if (!canMutate()) return;
             if (gregtech.engine.multiblock.StructureOutputs.fluid(
                             this, target, getTanksInput().length, tank, Integer.MAX_VALUE)
                     > 0) {
@@ -105,13 +106,13 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putInt("gt.coke_ignition", ignitionTicks);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         // Upgrade the old two-slot implementation without creating outputs or converting its HU buffer.
         if (!tag.contains("gt.inventory") && tag.contains("gt.items")) {
             tag = tag.copy();
@@ -123,8 +124,7 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
             tag.remove("gt.heat");
             tag.remove("gt.progress");
         }
-        super.loadData(tag, lookup);
-        getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
+        super.readMachine(tag, lookup);
         ignitionTicks = Math.max(0, Math.min(OriginalCokeOvenRules.IGNITION_TICKS, tag.getInt("gt.coke_ignition")));
         fluidOutputTarget = null;
     }

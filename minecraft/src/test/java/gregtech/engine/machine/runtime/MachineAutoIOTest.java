@@ -2,6 +2,7 @@ package gregtech.engine.machine.runtime;
 
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
+import static gregtech.engine.machine.MachineAutoIO.Routes.NONE;
 import static net.minecraft.core.Direction.EAST;
 import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.core.Direction.UP;
@@ -10,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -20,8 +23,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import gregtech.api.multiblock.PortChannel;
+import gregtech.api.platform.machine.DetachReason;
+import gregtech.api.platform.machine.MachineEffects;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.cover.PanelCoverHost;
+import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -34,6 +42,10 @@ import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.BoundMachinePort;
+import gregtech.engine.multiblock.StructureOutputs;
+import gregtech.engine.multiblock.tracking.StructureTracking;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import gregtech.util.GTItemDrops;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -41,6 +53,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
@@ -48,7 +61,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MachineAutoIOTest {
-    private final BlockEntity owner = mock(BlockEntity.class);
+    private final BlockEntity owner = mock(BlockEntity.class, withSettings().extraInterfaces(PanelCoverHost.class));
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, mock(MachineEffects.class));
     private final BlockEntity neighbor =
             mock(BlockEntity.class, withSettings().extraInterfaces(BoundMachinePort.class));
     private final ServerLevel level = MachineRuntimeTest.serverLevel(owner);
@@ -56,7 +70,7 @@ class MachineAutoIOTest {
     private final MachineItemStore items = new MachineItemStore(1, 1, 1, () -> {});
     private final MachineTanks tanks = new MachineTanks(2, 1, 1000, Long.MAX_VALUE, fluid -> true, () -> {});
     private final MachinePorts ports = new MachinePorts(
-            owner,
+            runtime.context(),
             new MachineInventory(items, tanks),
             FaceConfig.ALL_SIDES,
             () -> NORTH,
@@ -76,6 +90,8 @@ class MachineAutoIOTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void configure() {
+        runtime.seal();
+        runtime.attach();
         when(level.hasChunkAt(pos)).thenReturn(true);
         when(level.getBlockEntity(pos)).thenReturn(neighbor);
         when(neighbor.getBlockPos()).thenReturn(pos);
@@ -165,6 +181,62 @@ class MachineAutoIOTest {
         assertTrue(items.potionInput().getStackInSlot(0).is(Items.POTION));
         assertEquals(8, items.items().getStackInSlot(0).getCount());
         verifyNoInteractions(stacks);
+    }
+
+    @Test
+    void replacingMachineDuringInsertionDropsOnlyUnacceptedItems() {
+        assertRemovalDropsRemainder(() -> io.outputItems(EAST));
+    }
+
+    @Test
+    void structuredOutputSettlesAgainstPhysicalSlotsAfterRemovalClosesCover() {
+        var machine = mock(TrackedMultiblock.class);
+        when(machine.trackedEntity()).thenReturn(owner);
+        when(owner.getBlockState()).thenReturn(Blocks.STONE.defaultBlockState());
+        var host = (PanelCoverHost) owner;
+        when(host.coverOwner()).thenReturn(owner);
+        when(host.panels()).thenReturn(new PanelCoverRuntime(host));
+        when(host.getCover(EAST)).thenReturn(ItemStack.EMPTY);
+        var outlet = StructureOutputs.at(machine, PortChannel.ITEM_OUTPUT, pos, WEST, true);
+        // The mock level has no mixin-provided structure index. This is a buffered outlet.
+        try (var tracking = mockStatic(StructureTracking.class);
+                var capabilities = mockStatic(BlockCapabilities.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.itemHandler(level, pos, WEST))
+                    .thenReturn(stacks);
+            assertRemovalDropsRemainder(ports.structureOutput(() ->
+                    assertEquals(3, StructureOutputs.items(machine, outlet, items.view(), items.visibleInputs()))));
+        }
+        verify(owner, never()).setChanged();
+    }
+
+    private void assertRemovalDropsRemainder(Runnable output) {
+        items.items().setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 5));
+        when(stacks.getSlots()).thenReturn(2);
+        when(stacks.getStackInSlot(anyInt())).thenReturn(ItemStack.EMPTY);
+        when(stacks.insertItem(eq(0), any(), eq(true))).thenReturn(ItemStack.EMPTY);
+        when(stacks.insertItem(eq(0), any(), eq(false))).thenAnswer(call -> {
+            assertTrue(ports.itemCapability(null)
+                    .extractItem(items.visibleInputs(), 1, false)
+                    .isEmpty());
+            runtime.detach(DetachReason.REMOVE);
+            io.dropItems();
+            when(owner.isRemoved()).thenReturn(true);
+            assertEquals(5, items.items().getStackInSlot(1).getCount());
+            return call.<ItemStack>getArgument(1).copyWithCount(2);
+        });
+        try (var drops = mockStatic(GTItemDrops.class)) {
+            io.run(new MachineAutoIO.Routes(NONE, output, NONE, NONE));
+            drops.verify(() -> GTItemDrops.dropItemStack(
+                    eq(level),
+                    eq(0.5),
+                    eq(0.5),
+                    eq(0.5),
+                    argThat(stack -> stack.is(Items.IRON_INGOT) && stack.getCount() == 2)));
+            drops.verifyNoMoreInteractions();
+        }
+        verify(stacks, never()).insertItem(eq(1), any(), eq(false));
+        assertTrue(items.items().getStackInSlot(1).isEmpty());
     }
 
     @Test

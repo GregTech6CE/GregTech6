@@ -4,6 +4,7 @@ import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.LinkedPart;
 import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineMigration;
 import gregtech.api.platform.machine.MachineParts;
 import gregtech.api.platform.machine.MachineRuntime;
 import gregtech.api.platform.machine.PartContext;
@@ -69,10 +70,15 @@ public final class DefaultMachineRuntime implements MachineRuntime {
 
     @Override
     public void seal() {
+        seal(List.of());
+    }
+
+    @Override
+    public void seal(List<MachineMigration> migrations) {
         if (phase != Phase.ASSEMBLY) return;
         parts.seal();
         links = List.copyOf(parts.roles(LinkedPart.class).entrySet());
-        state = new PartState(parts, owner instanceof StoredPart body ? body : null);
+        state = new PartState(parts, owner instanceof StoredPart body ? body : null, migrations);
         phase = Phase.DETACHED;
     }
 

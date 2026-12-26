@@ -4,7 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.*;
-import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
@@ -15,8 +15,8 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Dedicated GT6 fusion executor: input reservation, LU startup, timed EU output and retained products. */
@@ -27,27 +27,16 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     private MachineWorkOutputs products;
 
     @Override
-    public java.util.List<ItemStack> inspectionPendingItems() {
-        return products == null ? java.util.List.of() : products.inspectionItems(24);
-    }
-
-    @Override
-    public java.util.List<FluidAmount> inspectionPendingFluids() {
-        return products == null ? java.util.List.of() : products.inspectionFluids(16);
-    }
-
-    @Override
-    public int inspectionPendingItemCount() {
-        return products == null ? 0 : products.pendingItemStacks();
+    protected MachineWorkOutputs pendingOutputs() {
+        return products;
     }
 
     private Recipe continuousRecipe;
     private boolean running;
 
     public FusionReactorControllerBlockEntity(
-            net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
-        setSpec(((BasicMachineBlock) state.getBlock()).basicSpec());
+            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
+        super(type, pos, state, spec, Workflow.DEDICATED);
     }
 
     @Override
@@ -55,17 +44,8 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, FusionReactorControllerBlockEntity be) {
-        be.beginMachineChanges();
-        try {
-            be.tickFusion();
-        } finally {
-            be.endMachineChanges();
-        }
-    }
-
-    private void tickFusion() {
-        if (level == null || level.isClientSide || isRemoved()) return;
+    @Override
+    protected void tickServer(ServerLevel level) {
         boolean wasPassive = activity.running(), wasProcessing = activity.active();
         beginCoverTick();
         boolean formed = structureOk();
@@ -84,7 +64,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
             if (progress < duration) {
                 running = true;
                 if (outputEU > 0) emitFusionEnergy();
-                if (isRemoved()) return;
+                if (!canMutate()) return;
                 progress++;
             }
             if (progress >= duration && products.flush(inventory(), inputSlots(), getTanksOutput())) {
@@ -98,10 +78,10 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
             }
             setChanged();
         } finally {
-            if (!isRemoved()) {
+            if (canMutate()) {
                 if (activity.running() != wasPassive || activity.active() != wasProcessing) setChanged();
                 updateActivity();
-                if (formed && !isRemoved()) tickCovers(level, worldPosition);
+                if (formed && canMutate()) tickCovers(level, worldPosition);
                 updateCoverSignals();
             }
         }
@@ -183,6 +163,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         var center = worldPosition.relative(
                 getBlockState().getValue(BasicMachineBlock.FACING).getOpposite(), 2);
         for (var direction : Direction.Plane.HORIZONTAL) {
+            if (!canMutate()) return;
             var port = center.relative(direction, 9);
             if (gregtech.engine.multiblock.StructurePortHandlers.emitEnergy(
                             this, port, direction, GregTechTags.Energy.EU, outputEU, 1)
@@ -309,20 +290,16 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
 
     @Override
     public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) {
-        if (amount < 1
-                || portEnergyDemanded(role, type, size) == 0
-                || isRemoved()
-                || level == null
-                || level.isClientSide
-                || !isStructureOk()) return 0;
+        connect();
+        if (amount < 1 || !canMutate() || portEnergyDemanded(role, type, size) == 0 || !isStructureOk()) return 0;
         long accepted = charge.accept(size, amount, execute);
         if (execute && accepted > 0) setChanged();
         return accepted;
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         var job = new CompoundTag();
         job.putLong("charge", charge.remaining());
         job.putLong("totalCharge", charge.required());
@@ -336,8 +313,8 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         var job = tag.getCompound("gt.fusion");
         charge.restore(job.getLong("totalCharge"), job.getLong("charge"));
         duration = Math.max(0, job.getLong("duration"));
@@ -348,7 +325,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         running = false;
         activity.stop();
         // Restore only an explicit saved latch. The next tick rechecks the actual structure.
-        if (machineControl(null).enabled() && products != null && duration > 0 && job.getBoolean("passive")) {
+        if (!stopped() && products != null && duration > 0 && job.getBoolean("passive")) {
             activity.run(charge.ready() && job.getBoolean("processing"));
         }
     }

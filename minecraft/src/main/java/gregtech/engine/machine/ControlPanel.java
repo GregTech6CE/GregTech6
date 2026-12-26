@@ -9,7 +9,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * One latched switch per machine. Structure loss suspends work without rewriting the switch.
@@ -80,11 +79,12 @@ public final class ControlPanel {
     }
 
     /** Cover-equipped machines can expose different activity and progress than their block lights. */
-    public ControlPanel(BlockEntity owner, Activity activity, Meters meters, Runnable onToggle, Runnable onStop) {
+    public ControlPanel(PartContext context, Activity activity, Meters meters, Runnable onToggle, Runnable onStop) {
+        var owner = context.owner();
         this.onToggle = onToggle;
         view = new MachineControl() {
             public boolean available() {
-                return !owner.isRemoved();
+                return !owner.isRemoved() && (owner.getLevel() == null || context.canRead());
             }
 
             public boolean enabled() {
@@ -92,9 +92,9 @@ public final class ControlPanel {
             }
 
             public boolean setEnabled(boolean value) {
-                if (MachineControls.canMutate(owner)) {
+                if (context.canMutate()) {
                     ControlPanel.this.setEnabled(value);
-                    if (!value && !owner.isRemoved()) onStop.run();
+                    if (!value && context.canMutate()) onStop.run();
                 }
                 return enabled();
             }
@@ -132,11 +132,11 @@ public final class ControlPanel {
             }
 
             public boolean setExternalSignal(Direction side, int strength) {
-                if (side == null || strength < 0 || strength > 15 || !MachineControls.canMutate(owner)) return false;
+                if (side == null || strength < 0 || strength > 15 || !context.canMutate()) return false;
                 if (externalSignal(side) != strength) {
                     int shift = side.ordinal() * 4;
                     signals = (signals & ~(15 << shift)) | (strength << shift);
-                    owner.setChanged();
+                    context.changed(Change.INVENTORY);
                 }
                 return true;
             }

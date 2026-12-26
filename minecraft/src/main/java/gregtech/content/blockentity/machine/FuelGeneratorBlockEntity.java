@@ -4,17 +4,10 @@ import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.MachineRuntime;
-import gregtech.api.platform.machine.Machines;
 import gregtech.api.platform.machine.PartKey;
-import gregtech.api.platform.machine.PortKey;
-import gregtech.api.platform.machine.ServerStep;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.FuelGeneratorBlock;
+import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
@@ -26,14 +19,12 @@ import gregtech.engine.machine.FuelCycle;
 import gregtech.engine.machine.GeneratedEnergy;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
-import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -41,29 +32,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * Fluid fuel to fixed-size GT packets. The host chooses when to burn fuel and where to route output.
  * Built-in engines and turbines do not use this class.
  */
-public class FuelGeneratorBlockEntity extends GTBlockEntity
+public class FuelGeneratorBlockEntity extends MachineBlockEntity
         implements IEnergyBlock, GTFluidHandler, gregtech.engine.fluid.FluidToolTarget, MachineControl.Provider {
     private static final PartKey<FuelTanks> TANKS = new PartKey<>("gt6ce:fuel_tanks", FuelTanks.class);
     private static final PartKey<GeneratedEnergy> OUTPUT =
             new PartKey<>("gt6ce:generated_energy", GeneratedEnergy.class);
     private static final PartKey<FuelCycle> CYCLE = new PartKey<>("gt6ce:fuel_cycle", FuelCycle.class);
     private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
-    private static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
-
-    private final MachineRuntime runtime = Machines.open(this, new MachineEffects() {
-        @Override
-        public void flushChanges(Set<Change> changes) {
-            if (changes.contains(Change.INVENTORY)) setChanged();
-            else if (changes.contains(Change.SAVE)) level.blockEntityChanged(worldPosition);
-        }
-
-        @Override
-        public void invalidatePorts() {
-            invalidateBlockCapabilities();
-        }
-    });
-    private final ServerStep step = this::tickServer;
-    private boolean suspended;
+    private final FuelGenerator declaration;
     private final FuelTanks tanks;
     private final GeneratedEnergy output;
     private final FuelCycle cycle;
@@ -75,71 +51,24 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity
         return output.meter();
     }
 
-    public static FuelGeneratorBlockEntity create(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        var declaration = ((FuelGeneratorBlock) state.getBlock()).declaration();
-        var generator = declaration.multi()
-                ? new FuelTurbineBlockEntity(type, pos, state)
-                : new FuelGeneratorBlockEntity(type, pos, state);
-        generator.runtime.seal();
-        return generator;
-    }
-
-    FuelGeneratorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    public FuelGeneratorBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, AddonMachines.AcceptedFuel accepted) {
         super(type, pos, state);
-        var declaration = ((FuelGeneratorBlock) state.getBlock()).declaration();
+        declaration = accepted.declaration();
         var recipes = RecipeMap.RECIPE_MAPS.get(declaration.fuelMap());
-        tanks = runtime.parts()
-                .add(TANKS, c -> new FuelTanks(c, declaration.tankCapacity(), recipes, this::acceptsFluid));
-        output = runtime.parts()
-                .add(
-                        OUTPUT,
-                        c -> new GeneratedEnergy(
-                                c,
-                                declaration.output().perTick(),
-                                declaration.amperes(),
-                                2,
-                                this::emitGeneratedEnergy));
-        cycle = runtime.parts()
-                .add(
-                        CYCLE,
-                        c -> new FuelCycle(c, recipes, declaration.efficiency(), tanks.fuel, tanks.exhaust, output));
-        control = runtime.parts().add(CONTROL, c -> new ControlPanel(c, () -> output.stored() > 0, () -> emitted));
-        runtime.parts().expose(FLUIDS, tanks::face);
-    }
-
-    // Neighbours can query a newly placed generator before onLoad. Only onLoad may reverse an unload.
-    private void connect() {
-        if (!suspended) runtime.attach();
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        suspended = false;
-        connect();
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        suspended = true;
-        runtime.detach(DetachReason.UNLOAD);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        suspended = true;
-        runtime.detach(DetachReason.UNLOAD);
-        super.setRemoved();
-    }
-
-    public final void replaced() {
-        suspended = true;
-        runtime.detach(DetachReason.REMOVE);
+        tanks = parts.add(TANKS, c -> new FuelTanks(c, declaration.tankCapacity(), recipes, this::acceptsFluid));
+        output = parts.add(
+                OUTPUT,
+                c -> new GeneratedEnergy(
+                        c, declaration.output().perTick(), declaration.amperes(), 2, this::emitGeneratedEnergy));
+        cycle = parts.add(
+                CYCLE, c -> new FuelCycle(c, recipes, declaration.efficiency(), tanks.fuel, tanks.exhaust, output));
+        control = parts.add(CONTROL, c -> new ControlPanel(c, () -> output.stored() > 0, () -> emitted));
+        parts.expose(FLUIDS, tanks::face);
     }
 
     public FuelGenerator declaration() {
-        return ((FuelGeneratorBlock) getBlockState().getBlock()).declaration();
+        return declaration;
     }
 
     public long storedEnergy() {
@@ -170,27 +99,15 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity
         return control.view();
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, FuelGeneratorBlockEntity be) {
-        if (level instanceof ServerLevel server) be.dispatch(server);
-    }
-
-    public final void tick() {
-        if (level instanceof ServerLevel server) dispatch(server);
-    }
-
-    private void dispatch(ServerLevel server) {
-        connect();
-        runtime.serverTick(server, step);
-    }
-
-    private void tickServer(ServerLevel server) {
+    @Override
+    protected void tickServer(ServerLevel server) {
         emitted = false;
         if (control.allows(refreshStructure())) {
             cycle.burn();
             emitted = output.emit(server.getGameTime()) > 0;
         }
         // A receiver can synchronously remove us during emission. Never replace its new block.
-        if (runtime.context().canMutate()) updateAppearance(server);
+        if (canMutate()) updateAppearance(server);
     }
 
     /** Multiblock controllers replace this with the structure check. */
@@ -389,27 +306,10 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
         connect();
-        return isRemoved() || suspended ? null : filling ? tanks.funnel : tanks.tap;
+        return isRemoved() || level != null && !canRead() ? null : filling ? tanks.funnel : tanks.tap;
     }
 
     @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        connect();
-        return runtime.port(FLUIDS, side);
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        writeMachine(tag, lookup);
-    }
-
-    @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        readMachine(tag, lookup);
-    }
-
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putLong("gt.energy", output.stored());
         tag.putBoolean("gt.stopped", control.stopped());
@@ -417,7 +317,9 @@ public class FuelGeneratorBlockEntity extends GTBlockEntity
         tanks.write(tag, lookup);
     }
 
+    @Override
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        emitted = false;
         output.restore(tag.getLong("gt.energy"));
         control.restoreStopped(tag.getBoolean("gt.stopped"));
         formed = !tag.contains("gt.formed") || tag.getBoolean("gt.formed");

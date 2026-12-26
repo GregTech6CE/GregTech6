@@ -51,12 +51,7 @@ class MachineEnergyPortTest {
     private final MachineEnergyPort port = runtime.parts()
             .add(
                     new PartKey<>("test:energy", MachineEnergyPort.class),
-                    context -> new MachineEnergyPort(
-                            owner,
-                            () -> facing,
-                            () -> stopped || !context.canMutate(),
-                            () -> 32,
-                            () -> context.changed(Change.SAVE)));
+                    context -> new MachineEnergyPort(context, () -> facing, () -> stopped, () -> 32));
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -79,8 +74,9 @@ class MachineEnergyPortTest {
     @Test
     void previewCanSimulateButNotWriteAndAReplacementNeverReceivesTheOldPortsEnergy() {
         var preview = mock(GTEnergyBlockEntity.class);
-        var changed = mock(Runnable.class);
-        var isolated = new MachineEnergyPort(preview, () -> NORTH, () -> false, () -> 32, changed);
+        var detached = new DefaultMachineRuntime(preview, effects);
+        var isolated = new MachineEnergyPort(detached.context(), () -> NORTH, () -> false, () -> 32);
+        detached.seal();
         isolated.configure(
                 new BasicMachineSpec.Energy(EU, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true)),
                 1 << FaceConfig.FRONT,
@@ -93,7 +89,7 @@ class MachineEnergyPortTest {
         when(preview.getBlockPos()).thenReturn(BlockPos.ZERO);
         assertEquals(0, isolated.inject(EU, NORTH, 16, 2, true));
         assertEquals(0, isolated.stored());
-        verifyNoInteractions(changed);
+        verifyNoInteractions(effects);
     }
 
     @Test
@@ -143,6 +139,8 @@ class MachineEnergyPortTest {
         assertEquals(0, port.inject(LU, WEST, 4, 1, true));
         stopped = false;
         runtime.detach(DetachReason.UNLOAD);
+        assertFalse(port.supply(level, true, true));
+        assertEquals(0, port.demanded(EU, EAST, 16));
         assertEquals(0, port.inject(EU, EAST, 16, 1, true));
         runtime.attach();
         assertEquals(1, port.inject(EU, EAST, 16, 1, true));

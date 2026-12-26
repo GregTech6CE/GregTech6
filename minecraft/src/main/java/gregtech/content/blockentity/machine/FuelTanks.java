@@ -82,10 +82,10 @@ final class FuelTanks {
     }
 
     void read(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (tag.contains("gt.fuel")) readTank(fuel, tag.getCompound("gt.fuel"), lookup);
+        readTank(fuel, tag.getCompound("gt.fuel"), lookup);
         for (int i = 0; i < exhaust.size(); i++) {
             String key = "gt.exhaust" + i;
-            if (tag.contains(key)) readTank(exhaust.get(i), tag.getCompound(key), lookup);
+            readTank(exhaust.get(i), tag.getCompound(key), lookup);
         }
     }
 

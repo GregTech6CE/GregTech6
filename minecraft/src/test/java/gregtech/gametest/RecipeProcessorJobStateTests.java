@@ -1,11 +1,15 @@
 package gregtech.gametest;
 
 import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineItemStore;
 import gregtech.engine.machine.MachineTanks;
@@ -41,6 +45,92 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecipeProcessorJobStateTests {
     private static final long LONG_TANK_AMOUNT = 3_000_000_000L;
+
+    private static CompoundTag legacyTank(String fluid, long amount) {
+        var identity = new CompoundTag();
+        identity.putString("FluidName", fluid);
+        identity.putInt("Amount", 1);
+        var data = new CompoundTag();
+        data.putString("sample", "legacy");
+        identity.put("Tag", data);
+        var tank = new CompoundTag();
+        tank.put("Fluid", identity);
+        tank.putLong("Amount", amount);
+        return tank;
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void legacyCokeOvenKeepsBothSlotsAndItsOutputWithoutStartingAJob(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var oven = GTBlockEntities.COKE_OVEN.get().create(
+                BlockPos.ZERO, GTMultiblocks.COKE_OVEN_MAIN.get().defaultBlockState());
+        var legacy = new CompoundTag();
+        var slots = new GTItemStackHandler(2);
+        slots.setStackInSlot(0, new ItemStack(Items.COAL, 5));
+        slots.setStackInSlot(1, new ItemStack(Items.CHARCOAL, 3));
+        HandlerNbt.save(legacy, "gt.items", slots, lookup);
+        legacy.put("gt.output", legacyTank("minecraft:water", LONG_TANK_AMOUNT));
+        legacy.putLong("gt.heat", 9000);
+        legacy.putLong("gt.progress", 8);
+        legacy.putInt("gt.coke_ignition", 17);
+        var original = legacy.copy();
+        var items = oven.inventory();
+        var output = oven.getTanksOutput()[0];
+        NbtCompat.loadBlockEntity(oven, legacy, lookup);
+        var saved = NbtCompat.saveWithoutMetadata(oven, lookup);
+        helper.assertTrue(original.equals(legacy) && saved.getCompound("gt.inventory").getInt("Size") == 10
+                        && saved.contains("gt.tanks_output0") && saved.getInt("gt.coke_ignition") == 17
+                        && !saved.contains("gt.items") && !saved.contains("gt.output") && !saved.contains("gt.machine"),
+                "The oven mutated the input or wrote the wrong save keys");
+        helper.assertTrue(!saved.contains("gt.heat") && saved.getLong("gt.energy") == 0
+                        && saved.getLong("gt.progress") == 0 && !saved.contains("gt.pending_outputs"),
+                "Legacy heat or progress became paid work");
+        NbtCompat.loadBlockEntity(oven, new CompoundTag(), lookup);
+        helper.assertTrue(items.getStackInSlot(0).isEmpty() && output.isEmpty() && !oven.ignitionReady(),
+                "The oven retained missing state on a full reload");
+        NbtCompat.loadBlockEntity(oven, saved, lookup);
+        helper.assertTrue(oven.ignitionReady() && items.getStackInSlot(0).is(Items.COAL)
+                        && items.getStackInSlot(0).getCount() == 5 && items.getStackInSlot(1).is(Items.CHARCOAL)
+                        && items.getStackInSlot(1).getCount() == 3 && output.getAmount() == LONG_TANK_AMOUNT
+                        && output.getFluid().fluid() == Fluids.WATER && !output.getFluid().isPlain(),
+                "The migrated oven changed its slots, ignition or tagged long output");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void legacyCryoTowerMigratesOnlyItsThreeOutletsAndNoHeat(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var tower = GTBlockEntities.CRYO_DISTILLATION.get().create(
+                BlockPos.ZERO, GTMultiblocks.CRYO_DISTILLATION_MAIN.get().defaultBlockState());
+        var legacy = new CompoundTag();
+        legacy.put("gt.input", legacyTank("minecraft:water", 450));
+        for (int i = 0; i < 3; i++) legacy.put("gt.output" + i, legacyTank("minecraft:lava", 100 + i));
+        legacy.putLong("gt.heat", 9000);
+        legacy.putLong("gt.progress", 8);
+        legacy.putLong("gt.max_progress", 100);
+        var original = legacy.copy();
+        var input = tower.getTanksInput()[0];
+        var outputs = tower.getTanksOutput();
+        outputs[3].setFluid(FluidAmount.of(Fluids.WATER, 32));
+        NbtCompat.loadBlockEntity(tower, legacy, lookup);
+        var saved = NbtCompat.saveWithoutMetadata(tower, lookup);
+        helper.assertTrue(original.equals(legacy) && saved.contains("gt.tanks_input0") && !saved.contains("gt.input")
+                        && !saved.contains("gt.machine") && !saved.contains("gt.heat") && saved.getLong("gt.energy") == 0
+                        && saved.getLong("gt.progress") == 0 && saved.getLong("gt.max_progress") == 0
+                        && !saved.contains("gt.pending_outputs") && outputs[3].isEmpty(),
+                "Cryogenic tower imported heat, progress or unrelated output contents");
+        NbtCompat.loadBlockEntity(tower, new CompoundTag(), lookup);
+        helper.assertTrue(input.isEmpty() && outputs[0].isEmpty(), "Reload retained missing tower contents");
+        NbtCompat.loadBlockEntity(tower, saved, lookup);
+        helper.assertTrue(input.getAmount() == 450 && input.getFluid().fluid() == Fluids.WATER
+                        && !input.getFluid().isPlain(), "Tower input did not survive migration");
+        for (int i = 0; i < 3; i++) {
+            helper.assertTrue(saved.contains("gt.tanks_output" + i) && !saved.contains("gt.output" + i)
+                            && outputs[i].getAmount() == 100 + i && outputs[i].getFluid().fluid() == Fluids.LAVA
+                            && !outputs[i].getFluid().isPlain(), "Wrong migrated tower outlet " + i);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void machineItemViewKeepsItsPhysicalSlotsAcrossFullReloads(GameTestHelper helper) {

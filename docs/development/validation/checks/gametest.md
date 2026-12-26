@@ -22,7 +22,9 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 其中 `brokenHostsDropDetachedCovers` 统计破坏位置周围两格内的同类掉落物。Forge 复用测试世界时可能读到上轮残留实体。遇到计数异常，保留现场，用新的 `-PgameTestDirectory` 原样重跑，再对照两次的实体位置、年龄和数量。
 
-`MachineRecipeExecutionTests.cachedRecipePortsFollowTheWorldFaceNotTheMachine` 在离心机上缓存物品和流体出口，转向、触发卸载与恢复回调、原位换机后重用旧句柄，检查访问权和实际扣量。回调不代替真实跨区块卸载。`RecipeProcessorJobStateTests` 还覆盖药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。
+`MachineRecipeExecutionTests.cachedRecipePortsFollowTheWorldFaceNotTheMachine` 在离心机上缓存物品、流体和控制视图，转向、触发卸载与恢复回调、原位换机后重用旧句柄，检查访问权和实际扣量。回调不代替真实跨区块卸载。同组用例检查焦炉续火和停机读档灭灯、聚变欠费与部分交付；直接驱动成型位不替代真实结构验收。
+
+`RecipeProcessorJobStateTests` 还覆盖旧焦炉双槽、低温塔旧罐、药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。`FluidToolAccessTests` 检查燃料机缺失罐的重读。`MachineRuntimeTests` 检查 SDK 组件区改名。`RecipeDisplayTests` 对照真实菜单槽、检查副本和长量流体差量；`MultiblockDeclarationTests` 对照注册、放置、读档和无世界预览的结构与端口。
 
 `CrucibleFluidTests` 对照水瓶的物品能力、手持倒罐和罐装机选方。坩埚只保存材料量，指定抽取时不能从请求复制附加数据；用普通水、流动水和按量抽取核对实际扣量。`ToolRotationTests` 通过附属配方接口注册双工件配方，比较通用扣料、手锤和动力锤在镜像摆放时保留的工件。
 

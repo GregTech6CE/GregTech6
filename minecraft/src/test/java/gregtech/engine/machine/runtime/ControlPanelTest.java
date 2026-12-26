@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gregtech.api.platform.machine.MachineEffects;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import net.minecraft.core.BlockPos;
@@ -18,10 +19,11 @@ import org.junit.jupiter.api.Test;
 
 class ControlPanelTest {
     private final BlockEntity owner = mock(BlockEntity.class);
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, mock(MachineEffects.class));
     private final ControlPanel.Activity activity = new ControlPanel.Activity();
     private final Runnable toggled = mock(Runnable.class);
     private final ControlPanel control = new ControlPanel(
-            owner,
+            runtime.context(),
             activity,
             new ControlPanel.Meters(() -> 3, () -> 8, () -> 1, () -> 4, () -> 16),
             toggled,
@@ -35,6 +37,8 @@ class ControlPanelTest {
     @Test
     void chargingIsNotProcessingAndCompletionIsAnIndependentPulse() {
         MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
         var view = control.view();
         assertFalse(control.allows(false));
         assertTrue(view.enabled());
@@ -61,6 +65,8 @@ class ControlPanelTest {
     @Test
     void packedWorldFacesRoundTripAndACachedViewCannotWriteAReplacement() {
         var level = MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
         var view = control.view();
         assertFalse(view.setExternalSignal(null, 1));
         assertFalse(view.setExternalSignal(Direction.DOWN, -1));
@@ -86,7 +92,11 @@ class ControlPanelTest {
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
         assertFalse(view.setEnabled(true));
         assertFalse(view.setExternalSignal(Direction.EAST, 0));
-        assertEquals(15, view.externalSignal(Direction.EAST));
+        assertFalse(view.available());
+        assertEquals(0, view.externalSignal(Direction.EAST));
+        control.save(tag);
+        assertEquals(0xfedcba, tag.getInt("gt.external_signals"));
+        assertTrue(tag.getBoolean("gt.control_stopped"));
         when(owner.isRemoved()).thenReturn(true);
         assertFalse(view.available());
         assertEquals(0, view.progressMax());

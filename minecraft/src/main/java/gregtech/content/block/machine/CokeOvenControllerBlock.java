@@ -1,7 +1,9 @@
 package gregtech.content.block.machine;
 
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -16,12 +18,12 @@ public class CokeOvenControllerBlock extends BasicMachineBlock implements Toolti
 
     public CokeOvenControllerBlock(Properties properties) {
         super(
-                makeSpec(),
+                MachineDefinition.multiblock(
+                        makeSpec(), ControllerDeclarations.COKE_OVEN, CokeOvenControllerBlockEntity::new),
                 properties
                         .strength(5, 5)
                         .sound(net.minecraft.world.level.block.SoundType.STONE)
-                        .requiresCorrectToolForDrops(),
-                ControllerDeclarations.COKE_OVEN);
+                        .requiresCorrectToolForDrops());
         setBeTypeSupplier(() -> gregtech.content.registry.GTBlockEntities.COKE_OVEN.get());
     }
 

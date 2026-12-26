@@ -75,12 +75,12 @@ public final class GTMultiblocks {
                 registrar,
                 "coke_oven_main",
                 () -> new CokeOvenControllerBlock(properties(6)),
-                ControllerDeclarations.COKE_OVEN.binding());
+                ControllerDeclarations.COKE_OVEN);
         CRYO_DISTILLATION_MAIN = controller(
                 registrar,
                 "cryo_distillation_main",
                 () -> new CryoDistillationControllerBlock(properties(6)),
-                ControllerDeclarations.CRYO_DISTILLATION.binding());
+                ControllerDeclarations.CRYO_DISTILLATION);
         HEAT_EXCHANGER_MAIN = controller(
                 registrar,
                 "heat_exchanger_main",

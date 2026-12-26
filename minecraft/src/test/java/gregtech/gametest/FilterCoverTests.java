@@ -1,9 +1,12 @@
 package gregtech.gametest;
 
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
+import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
@@ -24,6 +27,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -692,6 +696,47 @@ public final class FilterCoverTests {
     // ── Broken hosts ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void machineShellDataFollowsThePlacementPolicy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var data = new CompoundTag();
+        data.putLong("gt.energy", 32);
+        data.putLong("gt.tank", 3000);
+        data.putLong("gt.zpm.inventory", 1);
+        var module = new CompoundTag();
+        module.putLong("gt.zpm.inventory", 1);
+        var empty = new CompoundTag();
+        record Shell(String path, CompoundTag kept) {}
+        for (var shell : List.of(
+                new Shell("mixer_bronze", empty),
+                new Shell("bathing_pot_wood", empty),
+                new Shell("hopper_bronze", empty),
+                new Shell("zpm_discharger_advanced", module),
+                new Shell("drum_steel", data),
+                new Shell("logistics_tank", data),
+                new Shell("small_stainless_steel_tank_main_valve", data))) {
+            var pos = place(helper, 2, 2, shell.path());
+            var owner = level.getBlockEntity(pos);
+            var state = level.getBlockState(pos);
+            var stack = new ItemStack(state.getBlock());
+            helper.assertTrue(owner != null && !stack.isEmpty(), "missing shell for " + shell.path());
+            // Exercise the loot filter even for tables which already return a clean shell.
+            var payload = data.copy();
+            payload.putBoolean("gt.component_covers", true);
+            payload.putBoolean("gt.cover.stopped", true);
+            payload.put(coverKey(Direction.UP), new CompoundTag());
+            BlockEntityData.write(stack, payload, owner.getType());
+            CoverDrops.capture(state, level, owner, List.of(stack));
+            var kept = BlockEntityData.readOrEmpty(stack);
+            kept.remove("id");
+            helper.assertTrue(
+                    kept.equals(shell.kept()) && BlockEntityData.has(stack) != shell.kept().isEmpty(),
+                    shell.path() + " retained incorrect machine data " + kept);
+            level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void brokenHostsDropDetachedCovers(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var iron = new ItemStack(Items.IRON_INGOT);
@@ -701,6 +746,17 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 machine != null && machine.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "the machine filter cover did not attach");
+        helper.assertFalse(ComponentCoverFallback.uses(machine), "the native machine also ran fallback cover storage");
+        var saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        helper.assertTrue(
+                saved.contains(coverKey(Direction.UP)) && !saved.contains("gt.component_covers"),
+                "native and fallback storage must not both save a machine cover");
+        var packet = machine.getUpdatePacket();
+        var tracked = packet == null ? null : packet.getTag();
+        helper.assertTrue(
+                tracked != null && tracked.contains(coverKey(Direction.UP))
+                        && !tracked.contains("gt.inventory") && !tracked.contains("gt.energy"),
+                "tracking must send the native cover without the machine inventory or power");
         helper.assertTrue(
                 CoverUtilityBehaviors.setItemFilter(machine.getCover(Direction.UP), iron, lookup),
                 "the machine filter cover did not store its filter");

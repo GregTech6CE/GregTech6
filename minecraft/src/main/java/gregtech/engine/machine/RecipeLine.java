@@ -1,5 +1,9 @@
 package gregtech.engine.machine;
 
+import gregtech.api.platform.machine.Change;
+import gregtech.api.platform.machine.MachineParts;
+import gregtech.api.platform.machine.PartContext;
+import gregtech.api.platform.machine.PartKey;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -26,42 +30,55 @@ public final class RecipeLine {
         }
     }
 
+    private final PartContext context;
     private final BlockEntity owner;
     private final MachineEnergyPort energy;
     private final ControlPanel.Activity activity;
     private final Rules rules;
     private final Runnable autoIO;
-    private final Runnable changed;
     private final Binding binding = new Binding();
     private final RecipeProcessor processor = new RecipeProcessor(binding, binding, binding);
-    private BasicMachineSpec spec;
-    private MachineInventory inventory;
-    private boolean limitFluidOutputs;
+    private final BasicMachineSpec spec;
+    private final MachineInventory inventory;
+    private final boolean limitFluidOutputs;
     private boolean stepping;
     private boolean possible;
 
-    public RecipeLine(
-            BlockEntity owner,
+    /** Install just this job. The host chooses any shared stores, energy budget and tick order. */
+    public static RecipeLine installProcess(
+            MachineParts parts,
+            PartKey<RecipeLine> key,
+            BasicMachineSpec spec,
+            MachineInventory inventory,
             MachineEnergyPort energy,
             ControlPanel.Activity activity,
             Rules rules,
-            Runnable autoIO,
-            Runnable changed) {
-        this.owner = owner;
+            boolean limitFluidOutputs,
+            Runnable autoIO) {
+        return parts.add(
+                key,
+                context ->
+                        new RecipeLine(context, spec, inventory, energy, activity, rules, limitFluidOutputs, autoIO));
+    }
+
+    private RecipeLine(
+            PartContext context,
+            BasicMachineSpec spec,
+            MachineInventory inventory,
+            MachineEnergyPort energy,
+            ControlPanel.Activity activity,
+            Rules rules,
+            boolean limitFluidOutputs,
+            Runnable autoIO) {
+        this.context = context;
+        this.owner = context.owner();
+        this.spec = spec;
+        this.inventory = inventory;
         this.energy = energy;
         this.activity = activity;
         this.rules = rules;
-        this.autoIO = autoIO;
-        this.changed = changed;
-    }
-
-    /** Legacy hosts can receive their specification after construction or after reading the job. */
-    public void configure(BasicMachineSpec spec, MachineInventory inventory, boolean limitFluidOutputs) {
-        this.spec = spec;
-        this.inventory = inventory;
         this.limitFluidOutputs = limitFluidOutputs;
-        possible = false;
-        processor.invalidate();
+        this.autoIO = autoIO;
     }
 
     public RecipeProcessor processor() {
@@ -85,12 +102,12 @@ public final class RecipeLine {
 
     /** Called once for an enabled line; the primary budget dissipates even on an idle tick. */
     public void step(Level level, boolean inventoryChanged, boolean constantEnergy) {
-        if (spec == null || owner.isRemoved() || level.isClientSide) return;
+        if (owner.getLevel() != level || !context.canMutate()) return;
         if (stepping) throw new IllegalStateException("Reentrant recipe step");
         stepping = true;
         try {
-            energy.supply(level, binding.usesTimeEnergy(), activity.running() || inventoryChanged);
-            if (owner.isRemoved()) return;
+            if (!energy.supply(level, binding.usesTimeEnergy(), activity.running() || inventoryChanged)
+                    || !context.canMutate()) return;
             process(constantEnergy);
             energy.drain(spec.energyInMax());
         } finally {
@@ -109,7 +126,7 @@ public final class RecipeLine {
         if (energy.stored() < Math.max(spec.energyInMin(), processor.minimumEnergy())) {
             if (constantEnergy && processor.hasJob() && processor.progress() > 0) {
                 processor.loseProgress();
-                changed.run();
+                context.changed(Change.SAVE);
             }
             activity.stop();
             return;
@@ -127,31 +144,31 @@ public final class RecipeLine {
 
     private void advance(long supplied) {
         if (!energy.payStartup()) {
-            changed.run();
+            context.changed(Change.SAVE);
             return;
         }
         if (processor.advance(supplied)) {
             boolean finished = processor.flushOutputs();
-            owner.setChanged();
+            context.changed(Change.INVENTORY);
             if (finished) {
                 activity.complete();
                 processor.reset();
                 energy.clearStartup();
                 // Coke ovens renew ignition before checking the next batch in this same tick.
                 rules.onFinished.run();
-                if (supplied > 0 && !owner.isRemoved() && !processor.hasJob()) tryStart();
+                if (supplied > 0 && context.canMutate() && !processor.hasJob()) tryStart();
             } else {
                 processor.holdAtTotal();
             }
         }
-        if (!owner.isRemoved()) autoIO.run();
-        changed.run();
+        if (context.canMutate()) autoIO.run();
+        context.changed(Change.SAVE);
     }
 
     /** Direct specification and store references keep the processor usable without a specific BE subclass. */
     private final class Binding implements RecipeProcessor.Config, RecipeProcessor.IO, RecipeProcessor.Gate {
         public RecipeMap recipeMap() {
-            return spec == null ? null : spec.recipeMap();
+            return spec.recipeMap();
         }
 
         public boolean searchOutputTanks() {
@@ -232,7 +249,7 @@ public final class RecipeLine {
         }
 
         public void markJobStarted() {
-            owner.setChanged();
+            context.changed(Change.INVENTORY);
         }
 
         public boolean structureComplete() {
@@ -249,7 +266,7 @@ public final class RecipeLine {
 
         /** Ignore nighttime sky darkening, without loading the neighbouring chunk. */
         public boolean lightAllowsStart() {
-            if (spec == null || spec.minimumLightAbove() <= 0 || level() == null) return true;
+            if (spec.minimumLightAbove() <= 0 || level() == null) return true;
             var above = owner.getBlockPos().above();
             return level().hasChunkAt(above) && level().getRawBrightness(above, 0) >= spec.minimumLightAbove();
         }

@@ -2,6 +2,7 @@ package gregtech.content.transport;
 
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.inventory.GTItemHandler;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,15 +14,22 @@ public final class ItemPipeTransferAdapter {
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     public static ItemPipeTransfer.Result transfer(ItemStack offered, Supplier<GTItemHandler> lookup) {
-        return run(offered, lookup, false);
+        return transfer(offered, lookup, () -> true);
+    }
+
+    /** One insertion can remove the source before the remainder reaches the next slot. */
+    public static ItemPipeTransfer.Result transfer(
+            ItemStack offered, Supplier<GTItemHandler> lookup, BooleanSupplier open) {
+        return run(offered, lookup, false, open);
     }
 
     public static boolean canAccept(ItemStack offered, Supplier<GTItemHandler> lookup) {
-        var result = run(offered, lookup, true);
+        var result = run(offered, lookup, true, () -> true);
         return !result.handlerFailed() && result.planned() > 0;
     }
 
-    private static ItemPipeTransfer.Result run(ItemStack offered, Supplier<GTItemHandler> lookup, boolean probe) {
+    private static ItemPipeTransfer.Result run(
+            ItemStack offered, Supplier<GTItemHandler> lookup, boolean probe, BooleanSupplier open) {
         GTItemHandler[] current = new GTItemHandler[1];
         var port = new ItemPipeTransfer.Port<ItemStack>() {
             public boolean begin(boolean simulate) {
@@ -50,7 +58,7 @@ public final class ItemPipeTransferAdapter {
             }
 
             public ItemStack insert(int slot, ItemStack stack, boolean simulate) {
-                return current[0].insertItem(slot, stack, simulate);
+                return open.getAsBoolean() ? current[0].insertItem(slot, stack, simulate) : stack;
             }
         };
         var result = probe ? ItemPipeTransfer.simulate(offered, port) : ItemPipeTransfer.transfer(offered, port);

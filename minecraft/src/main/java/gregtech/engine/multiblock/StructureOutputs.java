@@ -14,6 +14,7 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.multiblock.tracking.*;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -138,20 +139,24 @@ public final class StructureOutputs {
         var source = machine.trackedEntity()
                 .getLevel()
                 .getBlockEntity(outlet.target().relative(outlet.receiver()));
-        if (source instanceof PanelCoverHost host)
-            tank = ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank);
-        FluidAmount offered = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
+        var gated = source instanceof PanelCoverHost host
+                ? ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank)
+                : tank;
+        FluidAmount offered = gated.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
         if (!StructurePortHandlers.matches(outlet.rule(), offered)
                 || !StructurePortHandlers.matches(outlet.cellRule(), offered)) return 0;
         var target = fluids(machine, outlet);
         if (target == null) return 0;
         int capacity = target.fill(offered, GTFluidHandler.FluidAction.SIMULATE);
-        if (capacity <= 0) return 0;
+        if (capacity <= 0 || !outlet.equals(resolve(machine, output))) return 0;
         FluidAmount transfer = offered.withAmount(Math.min(capacity, offered.amountInt()));
+        target = fluids(machine, outlet);
+        if (target == null) return 0;
         int accepted = target.fill(transfer, GTFluidHandler.FluidAction.EXECUTE);
         if (accepted < 0 || accepted > transfer.amountInt())
             throw new IllegalStateException("Invalid fluid receiver amount: " + accepted);
         if (accepted > 0) {
+            // The cover may have closed during fill. The physical tank still owes the receipt.
             tank.drain(transfer.withAmount(accepted), GTFluidHandler.FluidAction.EXECUTE);
             machine.trackedEntity().setChanged();
         }
@@ -162,35 +167,44 @@ public final class StructureOutputs {
         if (output.channel() != PortChannel.ITEM_OUTPUT) throw new IllegalArgumentException("Not an item outlet");
         Outlet outlet = resolve(machine, output);
         if (outlet == null) return 0;
-        var level = machine.trackedEntity().getLevel();
+        var controller = machine.trackedEntity();
+        var level = controller.getLevel();
+        var pos = controller.getBlockPos();
+        BooleanSupplier current =
+                () -> !controller.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == controller;
         var sourceEntity = level.getBlockEntity(outlet.target().relative(outlet.receiver()));
         Direction side = outlet.receiver().getOpposite();
-        if (sourceEntity instanceof PanelCoverHost host) source = ComponentCoverAccess.items(host, side, source);
+        var gated =
+                sourceEntity instanceof PanelCoverHost host ? ComponentCoverAccess.items(host, side, source) : source;
         int moved = 0;
-        for (int slot = firstSlot; slot < source.getSlots(); slot++) {
+        for (int slot = firstSlot; slot < source.getSlots() && current.getAsBoolean(); slot++) {
             if (!outlet.slot(slot)) continue;
-            var offer = source.extractItem(slot, Integer.MAX_VALUE, true);
+            var offer = gated.extractItem(slot, Integer.MAX_VALUE, true);
             if (!StructurePortHandlers.matches(outlet.rule(), offer)
                     || !StructurePortHandlers.matches(outlet.cellRule(), offer)) continue;
             if (output.dropIntoAir() && level.isEmptyBlock(outlet.target())) {
-                var extracted = source.extractItem(slot, offer.getCount(), false);
+                var extracted = gated.extractItem(slot, offer.getCount(), false);
                 if (!extracted.isEmpty()) {
                     MachineAutoIO.dropOutput(level, outlet.target(), side, extracted);
                     moved += extracted.getCount();
                 }
                 continue;
             }
-            var result = ItemPipeTransferAdapter.transfer(offer, () -> {
-                if (resolve(machine, output) == null) return null;
-                return gregtech.bridge.capability.BlockCapabilities.itemHandler(
-                        level, outlet.target(), outlet.receiver());
-            });
+            var result = ItemPipeTransferAdapter.transfer(
+                    offer,
+                    () -> {
+                        if (resolve(machine, output) == null) return null;
+                        return gregtech.bridge.capability.BlockCapabilities.itemHandler(
+                                level, outlet.target(), outlet.receiver());
+                    },
+                    current);
             if (result.accepted() > 0) {
+                // Removal may have closed the cover, but the receiver already owns these items.
                 source.extractItem(slot, result.accepted(), false);
                 moved += result.accepted();
             }
         }
-        if (moved > 0) machine.trackedEntity().setChanged();
+        if (moved > 0 && current.getAsBoolean()) controller.setChanged();
         return moved;
     }
 

@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.multiblock.PortChannel;
+import gregtech.api.platform.machine.PartContext;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.FaceConfig;
@@ -15,7 +16,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -40,18 +40,19 @@ public final class MachinePorts {
     private final GTFluidHandler[] fluidSides = new GTFluidHandler[7];
     private EnumMap<Role, GTItemHandler> itemRoles;
     private EnumMap<Role, GTFluidHandler> fluidRoles;
-    private boolean suspended;
+    private final PartContext context;
     private boolean transferring;
 
     public MachinePorts(
-            BlockEntity owner,
+            PartContext context,
             MachineInventory inventory,
             FaceConfig faces,
             Supplier<Direction> facing,
             Predicate<ItemStack> accepts,
             BooleanSupplier formed,
             @Nullable PanelCoverHost covers) {
-        this.owner = owner;
+        this.context = context;
+        this.owner = context.owner();
         this.inventory = inventory;
         this.items = inventory.itemStore();
         this.tanks = inventory.tanks();
@@ -62,26 +63,13 @@ public final class MachinePorts {
         this.covers = covers;
     }
 
-    public void suspend() {
-        suspended = true;
-    }
-
-    public void resume() {
-        suspended = false;
-    }
-
     private boolean current() {
-        if (suspended || owner.isRemoved()) return false;
-        var level = owner.getLevel();
-        // Startup validation needs the shape of the stores without attaching to a world.
-        if (level == null) return true;
-        if (level instanceof ServerLevel server && !server.getServer().isSameThread()) return false;
-        var pos = owner.getBlockPos();
-        return level.hasChunkAt(pos) && level.getBlockEntity(pos) == owner;
+        // Detached structure validation reads the shape, never the contents through a writable view.
+        return owner.getLevel() == null ? !owner.isRemoved() : context.canRead();
     }
 
     boolean canTransfer() {
-        return owner.getLevel() instanceof ServerLevel && current() && formed.getAsBoolean();
+        return context.canMutate() && formed.getAsBoolean();
     }
 
     // An adjacent handler can call our capabilities synchronously between preview and settlement.
@@ -93,6 +81,20 @@ public final class MachinePorts {
 
     void endTransfer() {
         transferring = false;
+    }
+
+    /** StructureOutputs checks its own formed/buffered policy. Lock passive writes until settlement. */
+    public Runnable structureOutput(Runnable output) {
+        if (output == MachineAutoIO.Routes.NONE) return output;
+        return () -> {
+            if (transferring || !context.canMutate()) return;
+            transferring = true;
+            try {
+                output.run();
+            } finally {
+                endTransfer();
+            }
+        };
     }
 
     boolean writable() {
@@ -148,7 +150,7 @@ public final class MachinePorts {
     }
 
     public GTFluidHandler tool(boolean filling) {
-        return FluidToolTarget.relay(() -> !transferring && owner.getLevel() instanceof ServerLevel && current()
+        return FluidToolTarget.relay(() -> !transferring && context.canMutate()
                 ? filling ? tanks.toolFillHandler() : tanks.toolDrainHandler()
                 : null);
     }

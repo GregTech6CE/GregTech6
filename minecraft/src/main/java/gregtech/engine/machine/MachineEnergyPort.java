@@ -2,6 +2,8 @@ package gregtech.engine.machine;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.Change;
+import gregtech.api.platform.machine.PartContext;
 import gregtech.content.machine.MachineInputAverage;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
@@ -83,7 +85,7 @@ public final class MachineEnergyPort {
     private final Supplier<Direction> facing;
     private final BooleanSupplier stopped;
     private final LongSupplier maximum;
-    private final Runnable changed;
+    private final PartContext context;
     private Energy primary;
     private int primaryFaces;
     private AuxiliaryEnergy auxiliary;
@@ -97,14 +99,15 @@ public final class MachineEnergyPort {
     private long lastOverloadTick = Long.MIN_VALUE;
     private long lastInsufficientTick = Long.MIN_VALUE;
 
-    public <T extends BlockEntity & EnergyBlock> MachineEnergyPort(
-            T owner, Supplier<Direction> facing, BooleanSupplier stopped, LongSupplier maximum, Runnable changed) {
-        this.owner = owner;
-        this.endpoint = owner;
+    public MachineEnergyPort(
+            PartContext context, Supplier<Direction> facing, BooleanSupplier stopped, LongSupplier maximum) {
+        this.context = context;
+        this.owner = context.owner();
+        if (!(owner instanceof EnergyBlock energy)) throw new IllegalArgumentException("Expected an EnergyBlock host");
+        this.endpoint = energy;
         this.facing = facing;
         this.stopped = stopped;
         this.maximum = maximum;
-        this.changed = changed;
     }
 
     public void configure(Energy primary, int primaryFaces, @Nullable AuxiliaryEnergy auxiliary) {
@@ -172,7 +175,10 @@ public final class MachineEnergyPort {
     }
 
     public boolean accepts(EnergyType type, @Nullable Direction side, boolean theoretical) {
-        if (!supports(type) || (!theoretical && (owner.isRemoved() || stopped.getAsBoolean()))) return false;
+        if (!supports(type)) return false;
+        if (!theoretical
+                && (owner.isRemoved() || stopped.getAsBoolean() || owner.getLevel() != null && !context.canMutate()))
+            return false;
         return side == null
                 || (primary.type() == type
                         && FaceConfig.has(primaryFaces, MachineDirections.relative(facing.get(), side)))
@@ -206,7 +212,7 @@ public final class MachineEnergyPort {
         if (amount <= 0 || size == 0 || size == Long.MIN_VALUE || !endpoint.isEnergyAcceptingFrom(type, side, false))
             return 0;
         // A worldless preview can ask about capacity, but cannot pay a job or trigger an overload.
-        if (execute && !MachineControls.canMutate(owner)) return 0;
+        if (execute && !context.canMutate()) return 0;
         boolean aux = auxiliary(type, side);
         long magnitude = Math.abs(size);
         if (aux && magnitude < auxiliary.min()) return 0;
@@ -227,16 +233,19 @@ public final class MachineEnergyPort {
     }
 
     private void receive(boolean aux, long size, long packets, long capacity) {
+        // A source can switch us off while extracting. Its receipt is final: only the persistent
+        // auxiliary bank survives a stop, and the job must wait until restart to spend it.
         if (aux) {
             auxStored = BasicMachineEnergy.add(auxStored, capacity, size, packets);
-            payStartup();
+            if (!stopped.getAsBoolean()) payStartup();
         } else {
+            if (stopped.getAsBoolean()) return;
             long before = stored;
             stored = BasicMachineEnergy.add(stored, capacity, size, packets);
             Level level = owner.getLevel();
             if (level != null) inputAverage.record(level.getGameTime(), stored - before);
         }
-        changed.run();
+        context.changed(Change.SAVE);
     }
 
     public void adjacentSourcesChanged() {
@@ -252,10 +261,10 @@ public final class MachineEnergyPort {
     }
 
     public void updateAdjacentSources() {
-        if (primary == null || !MachineControls.canMutate(owner)) return;
+        if (primary == null) return;
         Level level = owner.getLevel();
         for (var side : Direction.values()) {
-            if (owner.isRemoved()) return;
+            if (!context.canMutate()) return;
             if (!endpoint.isEnergyAcceptingFrom(primary.type(), side, true)) continue;
             var target = owner.getBlockPos().relative(side);
             if (level.hasChunkAt(target))
@@ -264,21 +273,23 @@ public final class MachineEnergyPort {
         }
     }
 
-    /** Called only after the host's structure and switch checks. TU is local, not measured network input. */
-    public void supply(Level level, boolean timeEnergy, boolean pollNow) {
-        if (level.isClientSide || owner.getLevel() != level || owner.isRemoved() || primary == null) return;
+    /** False interrupts the work step, not merely a tick without input. Never resample cover controls here. */
+    public boolean supply(Level level, boolean timeEnergy, boolean pollNow) {
+        if (owner.getLevel() != level || !context.canMutate() || primary == null || stopped.getAsBoolean())
+            return false;
         if (timeEnergy) stored = BasicMachineEnergy.add(stored, maximum.getAsLong(), 1, 1);
-        if (primaryFaces == 0 || (!pollNow && level.getGameTime() % 12 != 0)) return;
+        if (primaryFaces == 0 || (!pollNow && level.getGameTime() % 12 != 0)) return true;
         poll(level, primaryFaces, primary.type(), primary.inputPerTick(), maximum.getAsLong(), false);
         if (auxiliary != null)
             poll(level, auxiliary.faceMask(), auxiliary.type(), auxiliary.inputPerTick(), auxiliary.capacity(), true);
+        return !stopped.getAsBoolean() && context.canMutate();
     }
 
     private void poll(Level level, int mask, EnergyType type, long size, long capacity, boolean aux) {
         var pos = owner.getBlockPos();
         for (int dir = 0; dir < 6; dir++) {
             if (!FaceConfig.has(mask, dir)) continue;
-            if (owner.isRemoved()) return;
+            if (stopped.getAsBoolean() || !context.canMutate()) return;
             Direction side = MachineDirections.absolute(facing.get(), dir);
             var neighbor = pos.relative(side);
             if (!level.hasChunkAt(neighbor)) continue;
@@ -290,10 +301,9 @@ public final class MachineEnergyPort {
             long offered = source.getEnergyOffered(type, output, size);
             long requested = BasicMachineEnergy.accepted(aux ? auxStored : stored, capacity, size, offered);
             if (requested <= 0 || entity.isRemoved()) continue;
-            if (stopped.getAsBoolean() || !MachineControls.canMutate(owner)) return;
+            if (stopped.getAsBoolean() || !context.canMutate()) return;
             long extracted = source.doEnergyExtraction(type, output, size, requested, true);
-            if (extracted > 0 && MachineControls.canMutate(owner))
-                receive(aux, size, Math.min(extracted, requested), capacity);
+            if (extracted > 0 && context.canMutate()) receive(aux, size, Math.min(extracted, requested), capacity);
         }
     }
 
@@ -302,7 +312,7 @@ public final class MachineEnergyPort {
     }
 
     public void recordInsufficient(EnergyType type, @Nullable Direction side) {
-        if (!auxiliary(type, side) && MachineControls.canMutate(owner))
+        if (!auxiliary(type, side) && context.canMutate())
             lastInsufficientTick = owner.getLevel().getGameTime();
     }
 
