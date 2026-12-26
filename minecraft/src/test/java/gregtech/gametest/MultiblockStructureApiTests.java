@@ -240,6 +240,30 @@ public final class MultiblockStructureApiTests {
         helper.assertTrue(!level.hasChunkAt(far), "Fixture target was already loaded");
         helper.assertTrue(AddonStructures.diagnose(level, far).get(0) instanceof StructureProblem.Unloaded
                 && !level.hasChunkAt(far), "Diagnostic loaded a chunk");
+        var apiConditionId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition");
+        var blockDisplay = gregtech.engine.multiblock.tracking.StructureDisplayNames.blockName(apiConditionId);
+        helper.assertTrue(
+                blockDisplay.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && "gt6ce_api_test:api_condition".equals(tc.getFallback())
+                        && "gt6ce_api_test:api_condition".equals(blockDisplay.getString()),
+                "Untranslated registered blockName leaked raw translation key: " + blockDisplay.getString());
+        var untranslatedText = AddonStructures.describe(
+                        new StructureProblem.WrongBlock(
+                                origin, java.util.List.of(apiConditionId.toString()), apiConditionId))
+                .getString();
+        helper.assertTrue(
+                untranslatedText.contains("gt6ce_api_test:api_condition")
+                        && !untranslatedText.contains("block.gt6ce_api_test.api_condition"),
+                "Untranslated registered block leaked raw translation key: " + untranslatedText);
+        var partChoice = gregtech.engine.multiblock.tracking.StructureDisplayNames.formatChoice(
+                gregtech.content.multiblock.SharedLargeMachineParts.idForName("api_condition"),
+                null,
+                gregtech.engine.multiblock.tracking.StructureDisplayNames::blockName);
+        helper.assertTrue(
+                partChoice.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && "gt6ce_api_test:api_condition".equals(tc.getFallback())
+                        && "gt6ce_api_test:api_condition".equals(partChoice.getString()),
+                "Untranslated registered part leaked raw translation key: " + partChoice.getString());
         helper.succeed();
     }
 }

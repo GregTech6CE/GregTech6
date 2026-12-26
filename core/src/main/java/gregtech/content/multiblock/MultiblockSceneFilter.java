@@ -95,26 +95,6 @@ public final class MultiblockSceneFilter {
         return visible;
     }
 
-    /** Fixed {@link Cell#materialKey()} counts across the full structure, sorted by count descending. */
-    public Map<String, Integer> allMaterials() {
-        return allSummary.fixedMaterials();
-    }
-
-    /** Fixed {@link Cell#materialKey()} counts for currently visible cells, sorted by count descending. */
-    public Map<String, Integer> visibleMaterials(boolean[] visible) {
-        return summarize(visible).fixedMaterials();
-    }
-
-    /** Dynamic optional slot groups across the full structure, sorted by slot count descending. */
-    public List<OptionalGroup> allOptionalGroups() {
-        return allSummary.optionalGroups();
-    }
-
-    /** Dynamic optional slot groups for currently visible cells, sorted by slot count descending. */
-    public List<OptionalGroup> visibleOptionalGroups(boolean[] visible) {
-        return summarize(visible).optionalGroups();
-    }
-
     /** Fixed material counts and dynamic optional slot groups across the full structure. */
     public MaterialSummary allMaterialSummary() {
         return allSummary;

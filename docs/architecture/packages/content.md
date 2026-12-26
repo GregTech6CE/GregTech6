@@ -37,7 +37,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.plant` | 植物种类、生长、浆果与花卉目录 | `BerryBushCatalog`、`BushGrowthRules` |
 | `content.bumble` | 蜜蜂种类、遗传、合成与槽位定义 | `GTBumbleSpecies`、`BumbleGenomeRules` |
 | `content.food` | 食物/饮料数值、瓶装、罐头与医疗辐射清除行 | `FoodNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
-| `content.book` | 引导手册目录、书架规则与材料附魔映射 | `GuideBookCatalog`、`BookShelfRules`、`GTMaterialEnchants` |
+| `content.book` | 引导手册目录、合金指南展示规划、书架规则与材料附魔映射 | `GuideBookCatalog`、`AlloyGuidePlan`、`BookShelfRules`、`GTMaterialEnchants` |
 | `content.loot` | 战利品、掉落与抽取规则 | `LootChestCatalog`、`MobDropRules` |
 | `content.creative` | 创造栏页签与来源内容目录 | `CreativeTabCatalog`、`SourceCreativeCatalog` |
 | `content.registry` | 既有内容目录/兼容门面 | `GTMultiItemsGen`、`GTStorageMetals`；原生注册在游戏层 |

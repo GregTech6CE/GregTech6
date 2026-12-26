@@ -3,6 +3,7 @@ package gregtech.compat.guideme;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.addon.platform.StructureProblem;
@@ -33,6 +34,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.locale.Language;
@@ -44,16 +47,29 @@ import net.minecraft.util.FormattedCharSequence;
 import org.junit.jupiter.api.Test;
 
 /**
- * Bootstrap-safe unit tests for GuideME multiblock dynamic material grouping, localized aggregate constraints,
- * 3D cell hover tooltips, and magnifying glass diagnostic messages across all four affected built-in multiblocks.
+ * Bootstrap-safe unit tests for GuideME multiblock dynamic material grouping, localized whole-structure constraints,
+ * manual localized overrides, wrapped 3D cell hover tooltips, registered-block fallbacks, and diagnostic messages.
  */
 class MultiblockSceneDisplayTest {
     private static final String EN_US = "/assets/gt6ce/lang/en_us.json";
     private static final String ZH_CN = "/assets/gt6ce/lang/zh_cn.json";
     private static final String JA_JP = "/assets/gt6ce/lang/ja_jp.json";
 
+    private static final ResourceLocation LOGISTICS_CORE_ID =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "logistics_core");
+    private static final ResourceLocation MATTER_FAB_ID =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "largemassfab_lead");
+    private static final ResourceLocation FUSION_ID =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "fusion_reactor_main");
+    private static final ResourceLocation LARGE_OVEN_ID =
+            ResourceLocation.fromNamespaceAndPath("gt6ce", "largeoven_invar");
+
     private static final Function<ResourceLocation, Component> TEST_BLOCK_NAMES =
             StructureDisplayNames::blockTranslation;
+
+    /** Vanilla Minecraft default-font glyph width model for deterministic Bootstrap-safe tooltip wrapping tests. */
+    private static final StringSplitter VANILLA_SPLITTER =
+            new StringSplitter((codePoint, style) -> vanillaGlyphWidth(codePoint) + (style.isBold() ? 1f : 0f));
 
     private static final List<String> REQUIRED_LANG_KEYS = List.of(
             "gt6ce.structure.diagnostic.predicate.anyfluid_tagged",
@@ -65,8 +81,14 @@ class MultiblockSceneDisplayTest {
             "guideme.gt6ce.scene.aggregate.min",
             "guideme.gt6ce.scene.aggregate.range",
             "guideme.gt6ce.scene.aggregate.same",
+            "guideme.gt6ce.scene.constraints.fusionreactor",
+            "guideme.gt6ce.scene.constraints.largemassfab",
+            "guideme.gt6ce.scene.constraints.largeoven",
+            "guideme.gt6ce.scene.constraints.logisticscore",
+            "guideme.gt6ce.scene.materials.constraints",
             "guideme.gt6ce.scene.materials.fixed",
-            "guideme.gt6ce.scene.materials.optional");
+            "guideme.gt6ce.scene.materials.optional",
+            "guideme.gt6ce.scene.tooltip.constraint");
 
     @Test
     void requiredLangKeysExistInAllShippedLocales() throws IOException {
@@ -81,8 +103,10 @@ class MultiblockSceneDisplayTest {
     }
 
     @Test
-    void logisticsCoreSeparatesDynamicCoreAndLocalizesConstraintsAndDiagnostics() throws IOException {
+    void logisticsCoreSeparatesDynamicCoreAndUsesManualOverrideWithCleanFallback() throws IOException {
         List<CompiledPattern.FixedCell> patternCells = SpecialStructures.logisticsCells(Direction.NORTH);
+        List<LargeMachineLayouts.Cell> layoutCells =
+                patternCells.stream().map(CompiledPattern.FixedCell::cell).toList();
         List<Aggregate> aggregates = StructureConstraints.compile(LogisticsCoreLayout.CONSTRAINTS);
 
         List<MultiblockSceneFilter.Cell> filterCells = new ArrayList<>();
@@ -113,14 +137,15 @@ class MultiblockSceneDisplayTest {
                 summary.optionalGroups());
         assertEquals(
                 9,
-                filter.visibleOptionalGroups(filter.visibility(LayerMode.SINGLE, 0))
+                filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 0))
+                        .optionalGroups()
                         .get(0)
                         .count());
-        assertTrue(filter.visibleOptionalGroups(filter.visibility(LayerMode.SINGLE, 2))
+        assertTrue(filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 2))
+                .optionalGroups()
                 .isEmpty());
 
-        LargeMachineLayouts.Cell cpuCell = patternCells.stream()
-                .map(CompiledPattern.FixedCell::cell)
+        LargeMachineLayouts.Cell cpuCell = layoutCells.stream()
                 .filter(cell -> !cell.alternatives().isEmpty())
                 .findFirst()
                 .orElseThrow();
@@ -131,20 +156,32 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "可选槽位（共 27 格）：多功能四核处理器 / 逻辑四核处理器 / 控制四核处理器 / 存储四核处理器 / 转换四核处理器 / 镀锌钢壁板",
                     formatOptional(summary.optionalGroups().get(0)));
-            List<String> expectedAggs = List.of(
-                    "约束：多功能四核处理器 / 逻辑四核处理器（外壳） 至少 1 个",
-                    "约束：多功能四核处理器 / 控制四核处理器（外壳） 至少 1 个",
-                    "约束：多功能四核处理器 / 存储四核处理器（外壳） 至少 1 个",
-                    "约束：多功能四核处理器 / 转换四核处理器（外壳） 至少 1 个");
-            List<String> actualAggs = formatAggregates(aggregates);
-            assertEquals(expectedAggs, actualAggs);
-            actualAggs.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
 
-            List<String> tooltip = formatTooltip(cpuCell, new BlockPos(0, 0, 1), aggregates);
+            // Built-in default uses concise natural localized override under whole-structure heading.
+            List<String> materialsNotes =
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, false);
+            assertEquals(List.of("整机约束：", "核心 27 格须包含逻辑、控制、存储、转换四核处理器各至少 1 个（多功能四核处理器同时计入四项）。"), materialsNotes);
+
+            // Overlaid/mechanical fallback omits redundant (Casing) suffix and awkward CJK spacing.
+            List<String> fallbackNotes =
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, true);
+            assertEquals(
+                    List.of(
+                            "整机约束：",
+                            "• 多功能四核处理器 / 逻辑四核处理器至少 1 个",
+                            "• 多功能四核处理器 / 控制四核处理器至少 1 个",
+                            "• 多功能四核处理器 / 存储四核处理器至少 1 个",
+                            "• 多功能四核处理器 / 转换四核处理器至少 1 个"),
+                    fallbackNotes);
+            fallbackNotes.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
+
+            List<String> tooltip = formatTooltip(
+                    cpuCell, new BlockPos(0, 0, 1), LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, false);
             assertTrue(tooltip.contains("多功能四核处理器"));
             assertTrue(tooltip.contains("可替换：逻辑四核处理器 / 控制四核处理器 / 存储四核处理器 / 转换四核处理器 / 镀锌钢壁板"));
             assertTrue(tooltip.contains("角色：外壳"));
-            assertTrue(tooltip.containsAll(expectedAggs));
+            assertTrue(tooltip.contains("约束：核心 27 格须包含逻辑、控制、存储、转换四核处理器各至少 1 个（多功能四核处理器同时计入四项）。"));
+            assertEquals(5, tooltip.size());
             tooltip.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
 
             String diagnostic = describe(missingLogic);
@@ -158,21 +195,35 @@ class MultiblockSceneDisplayTest {
                             + " / Control Quadcore Processor Unit / Storage Quadcore Processor Unit"
                             + " / Conversion Quadcore Processor Unit / Galvanized Steel Wall",
                     formatOptional(summary.optionalGroups().get(0)));
-            List<String> actualAggs = formatAggregates(aggregates);
             assertEquals(
                     List.of(
-                            "Constraint: Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit (Casing) — at least 1",
-                            "Constraint: Versatile Quadcore Processor Unit / Control Quadcore Processor Unit (Casing) — at least 1",
-                            "Constraint: Versatile Quadcore Processor Unit / Storage Quadcore Processor Unit (Casing) — at least 1",
-                            "Constraint: Versatile Quadcore Processor Unit / Conversion Quadcore Processor Unit (Casing) — at least 1"),
-                    actualAggs);
-            actualAggs.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
+                            "Whole-structure constraints:",
+                            "Core (27 slots): at least 1 each of Logic, Control, Storage, and Conversion processor units (Versatile counts for all four)."),
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, false));
+            assertEquals(
+                    List.of(
+                            "Whole-structure constraints:",
+                            "• Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit — at least 1",
+                            "• Versatile Quadcore Processor Unit / Control Quadcore Processor Unit — at least 1",
+                            "• Versatile Quadcore Processor Unit / Storage Quadcore Processor Unit — at least 1",
+                            "• Versatile Quadcore Processor Unit / Conversion Quadcore Processor Unit — at least 1"),
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, true));
 
             String diagnostic = describe(missingLogic);
             assertEquals(
                     "Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit (Casing): found 0, requires at least 1; missing 1",
                     diagnostic);
             assertNoRawInternalTokens(diagnostic);
+        });
+
+        withLocale(JA_JP, () -> {
+            assertEquals(
+                    List.of("全体構造の制約:", "コア27スロットに論理・制御・ストレージ・変換の各プロセッサが最低1個必要（汎用は4種すべてに計上）。"),
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, false));
+            List<String> fallbackJa =
+                    formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, true);
+            assertFalse(
+                    fallbackJa.get(1).contains(" は"), "Unexpected space before Japanese topic particle: " + fallbackJa);
         });
     }
 
@@ -210,12 +261,32 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "可选槽位（共 8 格）：控制四核处理器 / 转换四核处理器",
                     formatOptional(summary.optionalGroups().get(0)));
-            List<String> formatted = formatAggregates(aggregates);
-            assertEquals(List.of("约束：控制四核处理器 恰好 4 个", "约束：转换四核处理器 恰好 4 个"), formatted);
-            assertTrue(formatTooltip(centerVersatile, new BlockPos(0, 5, 2), aggregates).stream()
-                    .noneMatch(line -> line.startsWith("约束：")));
-            assertTrue(formatTooltip(dynamicProcessor, new BlockPos(-1, 5, 1), aggregates)
-                    .containsAll(formatted));
+            assertEquals(
+                    List.of("整机约束：", "顶部 8 格处理器槽位须恰好放置 4 个控制与 4 个转换四核处理器（排列任意）。"),
+                    formatMaterialsConstraints(MATTER_FAB_ID, "largemassfab", cells, aggregates, false));
+            assertEquals(
+                    List.of("整机约束：", "• 控制四核处理器恰好 4 个", "• 转换四核处理器恰好 4 个"),
+                    formatMaterialsConstraints(MATTER_FAB_ID, "largemassfab", cells, aggregates, true));
+            assertTrue(
+                    formatTooltip(
+                                    centerVersatile,
+                                    new BlockPos(0, 5, 2),
+                                    MATTER_FAB_ID,
+                                    "largemassfab",
+                                    cells,
+                                    aggregates,
+                                    false)
+                            .stream()
+                            .noneMatch(line -> line.startsWith("约束：")));
+            assertTrue(formatTooltip(
+                            dynamicProcessor,
+                            new BlockPos(-1, 5, 1),
+                            MATTER_FAB_ID,
+                            "largemassfab",
+                            cells,
+                            aggregates,
+                            false)
+                    .contains("约束：顶部 8 格处理器槽位须恰好放置 4 个控制与 4 个转换四核处理器（排列任意）。"));
             assertEquals(
                     "控制四核处理器：已有 3 个，至少需要 4 个，还缺 1 个",
                     describe(new StructureProblem.Count(
@@ -228,9 +299,15 @@ class MultiblockSceneDisplayTest {
                     formatOptional(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of(
-                            "Constraint: Control Quadcore Processor Unit — exactly 4",
-                            "Constraint: Conversion Quadcore Processor Unit — exactly 4"),
-                    formatAggregates(aggregates));
+                            "Whole-structure constraints:",
+                            "Top processor ring (8 slots): exactly 4 Control and 4 Conversion Quadcore Processor Units in any arrangement."),
+                    formatMaterialsConstraints(MATTER_FAB_ID, "largemassfab", cells, aggregates, false));
+            assertEquals(
+                    List.of(
+                            "Whole-structure constraints:",
+                            "• Control Quadcore Processor Unit — exactly 4",
+                            "• Conversion Quadcore Processor Unit — exactly 4"),
+                    formatMaterialsConstraints(MATTER_FAB_ID, "largemassfab", cells, aggregates, true));
             assertEquals(
                     "Conversion Quadcore Processor Unit: found 5, allows at most 4; excess 1",
                     describe(new StructureProblem.Count(
@@ -239,7 +316,7 @@ class MultiblockSceneDisplayTest {
     }
 
     @Test
-    void fusionReactorMergesAllCpuPermutationsWithStableLayerOrder() throws IOException {
+    void fusionReactorMergesCpuPermutationsAndMarksWholeStructureConstraintScopeOnLayerSlice() throws IOException {
         SharedLargeMachineLayouts.Layout layout = SharedFusionStructure.LAYOUT;
         List<LargeMachineLayouts.Cell> cells = LargeMachineLayouts.fromShared(layout.cells());
         List<Aggregate> aggregates = StructureConstraints.compile(layout.constraints());
@@ -259,18 +336,22 @@ class MultiblockSceneDisplayTest {
         List<String> expectedOrder =
                 List.of("gt6ce:versatile_processor_unit", "gt6ce:logic_processor_unit", "gt6ce:control_processor_unit");
         assertEquals(List.of(new OptionalGroup(expectedOrder, 27)), summary.optionalGroups());
-        // Layer y=0 only contains D/E symbols (no C), yet keeps the full structure's display order.
-        assertEquals(
-                List.of(new OptionalGroup(expectedOrder, 9)),
-                filter.visibleOptionalGroups(filter.visibility(LayerMode.SINGLE, 0)));
+
+        // Single-layer slice y=0 shows 9 optional slots (preserving full-structure choice order), while the
+        // constraints section explicitly states whole-structure scope for the full 27-slot core (3 / 12 / 12).
+        MaterialSummary layerZero = filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 0));
+        assertEquals(List.of(new OptionalGroup(expectedOrder, 9)), layerZero.optionalGroups());
 
         withLocale(ZH_CN, () -> {
             assertEquals(
-                    "可选槽位（共 27 格）：多功能四核处理器 / 逻辑四核处理器 / 控制四核处理器",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "可选槽位（共 9 格）：多功能四核处理器 / 逻辑四核处理器 / 控制四核处理器",
+                    formatOptional(layerZero.optionalGroups().get(0)));
             assertEquals(
-                    List.of("约束：多功能四核处理器 恰好 3 个", "约束：逻辑四核处理器 恰好 12 个", "约束：控制四核处理器 恰好 12 个"),
-                    formatAggregates(aggregates));
+                    List.of("整机约束：", "核心 27 格须恰好放置 3 个多功能、12 个逻辑与 12 个控制四核处理器（排列任意）。"),
+                    formatMaterialsConstraints(FUSION_ID, "fusionreactor", cells, aggregates, false));
+            assertEquals(
+                    List.of("整机约束：", "• 多功能四核处理器恰好 3 个", "• 逻辑四核处理器恰好 12 个", "• 控制四核处理器恰好 12 个"),
+                    formatMaterialsConstraints(FUSION_ID, "fusionreactor", cells, aggregates, true));
             assertEquals(
                     "逻辑四核处理器：已有 14 个，最多允许 12 个，超出 2 个",
                     describe(new StructureProblem.Count(
@@ -279,15 +360,21 @@ class MultiblockSceneDisplayTest {
 
         withLocale(EN_US, () -> {
             assertEquals(
-                    "Optional slots (27): Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit"
+                    "Optional slots (9): Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit"
                             + " / Control Quadcore Processor Unit",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    formatOptional(layerZero.optionalGroups().get(0)));
             assertEquals(
                     List.of(
-                            "Constraint: Versatile Quadcore Processor Unit — exactly 3",
-                            "Constraint: Logic Quadcore Processor Unit — exactly 12",
-                            "Constraint: Control Quadcore Processor Unit — exactly 12"),
-                    formatAggregates(aggregates));
+                            "Whole-structure constraints:",
+                            "Core (27 slots): exactly 3 Versatile, 12 Logic, and 12 Control Quadcore Processor Units in any arrangement."),
+                    formatMaterialsConstraints(FUSION_ID, "fusionreactor", cells, aggregates, false));
+            assertEquals(
+                    List.of(
+                            "Whole-structure constraints:",
+                            "• Versatile Quadcore Processor Unit — exactly 3",
+                            "• Logic Quadcore Processor Unit — exactly 12",
+                            "• Control Quadcore Processor Unit — exactly 12"),
+                    formatMaterialsConstraints(FUSION_ID, "fusionreactor", cells, aggregates, true));
         });
     }
 
@@ -319,14 +406,18 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "可选槽位（共 8 格）：大型镍铬合金线圈 / 大型碳化硅线圈",
                     formatOptional(summary.optionalGroups().get(0)));
-            String constraint = formatAggregates(aggregates).get(0);
-            assertEquals("约束：大型镍铬合金线圈 / 大型碳化硅线圈 必须使用同一种方块", constraint);
-            assertNoRawInternalTokens(constraint);
+            assertEquals(
+                    List.of("整机约束：", "线圈环 8 格须全部使用同一种线圈（不可混用大型镍铬合金线圈与大型碳化硅线圈）。"),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, false));
+            assertEquals(
+                    List.of("整机约束：", "• 大型镍铬合金线圈 / 大型碳化硅线圈须使用同一种方块"),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, true));
 
-            List<String> tooltip = formatTooltip(coilCell, new BlockPos(1, 1, 0), aggregates);
+            List<String> tooltip = formatTooltip(
+                    coilCell, new BlockPos(1, 1, 0), LARGE_OVEN_ID, "largeoven", cells, aggregates, false);
             assertTrue(tooltip.contains("大型镍铬合金线圈"));
             assertTrue(tooltip.contains("可替换：大型碳化硅线圈"));
-            assertTrue(tooltip.contains(constraint));
+            assertTrue(tooltip.contains("约束：线圈环 8 格须全部使用同一种线圈（不可混用大型镍铬合金线圈与大型碳化硅线圈）。"));
             tooltip.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
 
             assertEquals("坐标 1, 2, 3 材料不一致：实际为 大型碳化硅线圈，须与 0, 2, 3 的 大型镍铬合金线圈 相同", describe(mismatch));
@@ -336,10 +427,16 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "Optional slots (8): Large Nichrome Coil / Large Carborundum Coil",
                     formatOptional(summary.optionalGroups().get(0)));
-            String constraint = formatAggregates(aggregates).get(0);
             assertEquals(
-                    "Constraint: Large Nichrome Coil / Large Carborundum Coil must use the same block", constraint);
-            assertNoRawInternalTokens(constraint);
+                    List.of(
+                            "Whole-structure constraints:",
+                            "Coil ring (8 slots): all 8 coils must use the same block (no mixing Nichrome and Carborundum)."),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, false));
+            assertEquals(
+                    List.of(
+                            "Whole-structure constraints:",
+                            "• Large Nichrome Coil / Large Carborundum Coil must use the same block"),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, true));
             assertEquals(
                     "Material mismatch at 1, 2, 3: Large Carborundum Coil; must match 0, 2, 3 (Large Nichrome Coil)",
                     describe(mismatch));
@@ -347,7 +444,127 @@ class MultiblockSceneDisplayTest {
     }
 
     @Test
-    void formatsGeneralConstraintBoundsPredicatesTagsAndRawApiCompatibility() throws IOException {
+    void hoverTooltipsWrapWithinSafeWidthAndHeightBudgetsAcrossAllFourMultiblocks() throws IOException {
+        List<LargeMachineLayouts.Cell> logisticsCells = SpecialStructures.logisticsCells(Direction.NORTH).stream()
+                .map(CompiledPattern.FixedCell::cell)
+                .toList();
+        LargeMachineLayouts.Cell logisticsCpu = logisticsCells.stream()
+                .filter(c -> !c.alternatives().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        List<Aggregate> logisticsAggs = StructureConstraints.compile(LogisticsCoreLayout.CONSTRAINTS);
+
+        List<LargeMachineLayouts.Cell> matterCells =
+                LargeMachineLayouts.fromShared(SharedMatterFabricatorStructure.LAYOUT.cells());
+        LargeMachineLayouts.Cell matterProc = matterCells.stream()
+                .filter(c -> !c.alternatives().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        List<Aggregate> matterAggs = StructureConstraints.compile(SharedMatterFabricatorStructure.LAYOUT.constraints());
+
+        List<LargeMachineLayouts.Cell> fusionCells =
+                LargeMachineLayouts.fromShared(SharedFusionStructure.LAYOUT.cells());
+        LargeMachineLayouts.Cell fusionCpu = fusionCells.stream()
+                .filter(c -> !c.alternatives().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        List<Aggregate> fusionAggs = StructureConstraints.compile(SharedFusionStructure.LAYOUT.constraints());
+
+        SharedLargeMachineLayouts.Layout ovenLayout = SharedLargeMachineLayouts.layout("largeoven");
+        List<LargeMachineLayouts.Cell> ovenCells = LargeMachineLayouts.fromShared(ovenLayout.cells());
+        LargeMachineLayouts.Cell ovenCoil = ovenCells.stream()
+                .filter(c -> !c.alternatives().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        List<Aggregate> ovenAggs = StructureConstraints.compile(ovenLayout.constraints());
+
+        record Sample(
+                String label,
+                LargeMachineLayouts.Cell cell,
+                ResourceLocation controllerId,
+                String structureName,
+                List<LargeMachineLayouts.Cell> layoutCells,
+                List<Aggregate> aggregates) {}
+
+        List<Sample> samples = List.of(
+                new Sample(
+                        "logistics", logisticsCpu, LOGISTICS_CORE_ID, "logisticscore", logisticsCells, logisticsAggs),
+                new Sample("largemassfab", matterProc, MATTER_FAB_ID, "largemassfab", matterCells, matterAggs),
+                new Sample("fusion", fusionCpu, FUSION_ID, "fusionreactor", fusionCells, fusionAggs),
+                new Sample("largeoven", ovenCoil, LARGE_OVEN_ID, "largeoven", ovenCells, ovenAggs));
+
+        for (String locale : List.of(EN_US, ZH_CN)) {
+            withLocale(locale, () -> {
+                for (Sample sample : samples) {
+                    for (boolean overlaid : List.of(false, true)) {
+                        List<Component> raw = MultiblockSceneTooltip.buildCellTooltip(
+                                null,
+                                new BlockPos(0, 1, 1),
+                                false,
+                                sample.cell(),
+                                null,
+                                sample.controllerId(),
+                                sample.structureName(),
+                                sample.layoutCells(),
+                                sample.aggregates(),
+                                overlaid,
+                                TEST_BLOCK_NAMES);
+
+                        for (int screenWidth : List.of(320, 600)) {
+                            int maxW = MultiblockSceneTooltip.maxTooltipWidth(screenWidth);
+                            List<Component> wrapped =
+                                    MultiblockSceneTooltip.wrapTooltipLines(raw, VANILLA_SPLITTER, maxW);
+                            assertFalse(wrapped.isEmpty(), sample.label() + " wrapped empty");
+
+                            float widest = 0f;
+                            for (Component line : wrapped) {
+                                float w = VANILLA_SPLITTER.stringWidth(line);
+                                assertTrue(
+                                        w <= maxW,
+                                        locale + " " + sample.label() + " (overlaid=" + overlaid + ", screen="
+                                                + screenWidth + ") exceeded " + maxW + "px (" + w + "px): "
+                                                + line.getString());
+                                widest = Math.max(widest, w);
+                            }
+
+                            // Verify GuideME DocumentScreen#renderTooltip positioning at center cursor fits inside
+                            // [4, screenWidth - 4] without clipping on either side.
+                            int centerMouseX = screenWidth / 2;
+                            int tooltipX = centerMouseX + 12;
+                            int tooltipW = (int) Math.ceil(widest);
+                            if (tooltipX + tooltipW > screenWidth) tooltipX -= 28 + tooltipW;
+                            assertTrue(
+                                    tooltipX >= 4 && tooltipX + tooltipW <= screenWidth - 4,
+                                    locale + " " + sample.label() + " clipped at screenWidth=" + screenWidth
+                                            + ": tooltipX=" + tooltipX + ", tooltipW=" + tooltipW);
+
+                            if (!overlaid) {
+                                int maxLines = screenWidth == 320 ? 18 : 13;
+                                assertTrue(
+                                        wrapped.size() <= maxLines,
+                                        locale + " " + sample.label() + " too tall at screenWidth=" + screenWidth + ": "
+                                                + wrapped.size() + " lines");
+                            }
+                        }
+                    }
+                }
+
+                // Unspaced long registry IDs must also hard-wrap cleanly within the pixel budget.
+                Component longLine = Component.literal(
+                                "Constraint: very_long_addon_namespace:extremely_long_unspaced_machine_casing_block_identifier")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE);
+                List<Component> wrappedLong =
+                        MultiblockSceneTooltip.wrapTooltipLines(List.of(longLine), VANILLA_SPLITTER, 136);
+                assertTrue(wrappedLong.size() >= 3);
+                for (Component line : wrappedLong) {
+                    assertTrue(VANILLA_SPLITTER.stringWidth(line) <= 136);
+                }
+            });
+        }
+    }
+
+    @Test
+    void formatsGeneralConstraintBoundsRolesPredicatesTagsAndTightAggregateBoundary() throws IOException {
         List<Aggregate> compiled = StructureConstraints.compile(List.of(
                 StructureConstraint.count(CellMatch.block("minecraft:stone"), 2, 2),
                 StructureConstraint.count(CellMatch.part("steel_wall"), 0, 6),
@@ -355,10 +572,29 @@ class MultiblockSceneDisplayTest {
                 new StructureConstraint.Count(StructureConstraint.Selection.role(StructureRole.ENERGY_INPUT), 1, -1),
                 new StructureConstraint.Count(StructureConstraint.Selection.all(), 1, -1),
                 StructureConstraint.sameBlock(CellMatch.tag("gt6ce:mineable/wrench")),
-                StructureConstraint.count(CellMatch.anyFluid("minecraft:water"), 1, -1)));
+                StructureConstraint.count(CellMatch.anyFluid("minecraft:water"), 1, -1),
+                new StructureConstraint.Count(
+                        new StructureConstraint.Selection(CellMatch.part("steel_wall"), StructureRole.ENERGY_INPUT),
+                        2,
+                        -1)));
 
-        // Public StructureProblem.Count#selection() still receives the raw canonical selector string.
+        // Aggregate derives description() directly from non-null Selection and rejects null selection.
         assertEquals("minecraft:stone", compiled.get(0).description());
+        assertEquals("steel_wall [ENERGY_INPUT]", compiled.get(7).description());
+        assertThrows(NullPointerException.class, () -> new Aggregate.Count(Aggregate.all(), 1, 1, null));
+        assertThrows(NullPointerException.class, () -> new Aggregate.SameBlock(Aggregate.all(), null));
+
+        // When steel_wall appears in both CASING and ENERGY_INPUT cells, the role suffix is informative and kept;
+        // when all steel_wall cells share ENERGY_INPUT, the redundant role suffix is omitted.
+        List<LargeMachineLayouts.Cell> mixedRoles = List.of(
+                new LargeMachineLayouts.Cell(0, 0, 0, 18009, Role.CASING),
+                new LargeMachineLayouts.Cell(1, 0, 0, 18009, Role.ENERGY_INPUT));
+        List<LargeMachineLayouts.Cell> uniformRole =
+                List.of(new LargeMachineLayouts.Cell(0, 0, 0, 18009, Role.ENERGY_INPUT));
+
+        // Built-in structure name with altered constraints must NOT apply stale built-in override copy.
+        List<Aggregate> alteredOven =
+                StructureConstraints.compile(List.of(StructureConstraint.count(CellMatch.part("steel_wall"), 1, 2)));
 
         Function<ResourceLocation, Component> blockNames =
                 id -> id.toString().equals("minecraft:stone") ? Component.literal("Stone") : TEST_BLOCK_NAMES.apply(id);
@@ -373,10 +609,21 @@ class MultiblockSceneDisplayTest {
                             "Constraint: any block — at least 1",
                             "Constraint: Mineable with a Wrench must use the same block",
                             "Constraint: a fluid block (#minecraft:water) — at least 1"),
-                    compiled.stream()
+                    compiled.subList(0, 7).stream()
                             .map(a -> MultiblockSceneTooltip.formatAggregate(a, blockNames)
                                     .getString())
                             .toList());
+            assertEquals(
+                    "Constraint: Steel Wall (Energy Input) — at least 2",
+                    MultiblockSceneTooltip.formatAggregate(compiled.get(7), mixedRoles, blockNames)
+                            .getString());
+            assertEquals(
+                    "Constraint: Steel Wall — at least 2",
+                    MultiblockSceneTooltip.formatAggregate(compiled.get(7), uniformRole, blockNames)
+                            .getString());
+            assertEquals(
+                    List.of("Whole-structure constraints:", "• Steel Wall — 1–2"),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", List.of(), alteredOven, false));
             assertEquals(
                     "Custom addon label: found 0, requires at least 1; missing 1",
                     StructureDiagnostic.describe(
@@ -391,24 +638,132 @@ class MultiblockSceneDisplayTest {
         withLocale(ZH_CN, () -> {
             assertEquals(
                     List.of(
-                            "约束：钢壁板 至多 6 个",
-                            "约束：钛壁板 需 3–4 个",
-                            "约束：任意能量输入槽位 至少 1 个",
-                            "约束：任意方块 至少 1 个",
-                            "约束：流体方块（#minecraft:water） 至少 1 个"),
+                            "约束：钢壁板至多 6 个",
+                            "约束：钛壁板需 3–4 个",
+                            "约束：任意能量输入槽位至少 1 个",
+                            "约束：任意方块至少 1 个",
+                            "约束：流体方块（#minecraft:water）至少 1 个"),
                     List.of(compiled.get(1), compiled.get(2), compiled.get(3), compiled.get(4), compiled.get(6))
                             .stream()
                             .map(a -> MultiblockSceneTooltip.formatAggregate(a, blockNames)
                                     .getString())
                             .toList());
+            // Role-qualified Chinese mechanical output has no awkward half-width space after full-width closing paren.
+            assertEquals(
+                    "约束：钢壁板（能量输入）至少 2 个",
+                    MultiblockSceneTooltip.formatAggregate(compiled.get(7), mixedRoles, blockNames)
+                            .getString());
+        });
+    }
+
+    @Test
+    void handlesBedrockFloorPartNameAndPartPrefixTokensWithoutFakeBlockKeys() throws IOException {
+        withLocale(EN_US, () -> {
+            // CellMatch.part("bedrockfloor") is a part name, never the plain bedrockfloor terrain predicate.
+            assertEquals(
+                    "bedrockfloor",
+                    StructureDisplayNames.formatMatch(CellMatch.part("bedrockfloor"), TEST_BLOCK_NAMES)
+                            .getString());
+            // Plain unqualified "bedrockfloor" still formats as the bedrock floor terrain predicate.
+            assertEquals(
+                    "bedrock or a bedrock ore",
+                    StructureDisplayNames.formatPlainOrBlock("bedrockfloor", TEST_BLOCK_NAMES)
+                            .getString());
+
+            // "part:<id>" resolves known built-in numeric IDs and part names cleanly.
+            assertEquals(
+                    "Steel Wall",
+                    StructureDisplayNames.formatPlainOrBlock("part:18009", TEST_BLOCK_NAMES)
+                            .getString());
+            assertEquals(
+                    "Steel Wall",
+                    StructureDisplayNames.formatPlainOrBlock("part:steel_wall", TEST_BLOCK_NAMES)
+                            .getString());
+
+            // Unknown "part:<id>" tokens must return literal fallbacks without fake ResourceLocation("part", ...).
+            for (String unknown : List.of("part:12345", "part:missing_part", "part:bedrockfloor")) {
+                Component comp = StructureDisplayNames.formatPlainOrBlock(unknown, TEST_BLOCK_NAMES);
+                assertFalse(
+                        comp.getContents() instanceof TranslatableContents,
+                        "Unknown part token must not construct a fake block.part.* translation key: " + unknown);
+                assertEquals(unknown, comp.getString());
+            }
+        });
+
+        withLocale(ZH_CN, () -> {
+            assertEquals(
+                    "bedrockfloor",
+                    StructureDisplayNames.formatMatch(CellMatch.part("bedrockfloor"), TEST_BLOCK_NAMES)
+                            .getString());
+            assertEquals(
+                    "基岩或基岩矿石",
+                    StructureDisplayNames.formatPlainOrBlock("bedrockfloor", TEST_BLOCK_NAMES)
+                            .getString());
+            assertEquals(
+                    "钢壁板",
+                    StructureDisplayNames.formatPlainOrBlock("part:18009", TEST_BLOCK_NAMES)
+                            .getString());
+        });
+    }
+
+    @Test
+    void registeredBlockNameAddsFallbackWhilePreservingTranslationsAndCustomNames() throws IOException {
+        ResourceLocation untranslatedId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition");
+        ResourceLocation steelWallId = ResourceLocation.fromNamespaceAndPath("gt6ce", "steel_wall");
+        ResourceLocation literalId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "custom_hull");
+        ResourceLocation styledId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "styled_part");
+        ResourceLocation explicitId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "explicit_part");
+        ResourceLocation unregisteredId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "unregistered_part");
+
+        Map<ResourceLocation, Component> registeredNames = Map.of(
+                untranslatedId, Component.translatable("block.gt6ce_api_test.api_condition"),
+                steelWallId, Component.translatable("block.gt6ce.steel_wall"),
+                literalId, Component.literal("Custom Hull"),
+                styledId,
+                        Component.translatable("custom.missing.key", "Mk II")
+                                .withStyle(ChatFormatting.GOLD)
+                                .append(" (Test)"),
+                explicitId, Component.translatableWithFallback("custom.missing.key", "Explicit Fallback"));
+
+        withLocale(EN_US, () -> {
+            Component untranslated = StructureDisplayNames.blockName(untranslatedId, registeredNames::get);
+            assertTrue(untranslated.getContents() instanceof TranslatableContents);
+            TranslatableContents tc = (TranslatableContents) untranslated.getContents();
+            assertEquals("block.gt6ce_api_test.api_condition", tc.getKey());
+            assertEquals("gt6ce_api_test:api_condition", tc.getFallback());
+            assertEquals("gt6ce_api_test:api_condition", untranslated.getString());
+
+            Component translated = StructureDisplayNames.blockName(steelWallId, registeredNames::get);
+            assertTrue(translated.getContents() instanceof TranslatableContents);
+            assertEquals("Steel Wall", translated.getString());
+
+            Component literal = StructureDisplayNames.blockName(literalId, registeredNames::get);
+            assertEquals("Custom Hull", literal.getString());
+
+            Component styled = StructureDisplayNames.blockName(styledId, registeredNames::get);
+            assertTrue(styled.getContents() instanceof TranslatableContents);
+            assertEquals(
+                    ChatFormatting.GOLD.getColor(), styled.getStyle().getColor().getValue());
+            assertEquals("gt6ce_api_test:styled_part (Test)", styled.getString());
+
+            Component explicit = StructureDisplayNames.blockName(explicitId, registeredNames::get);
+            assertEquals("Explicit Fallback", explicit.getString());
+
+            Component unregistered = StructureDisplayNames.blockName(unregisteredId, registeredNames::get);
+            assertTrue(unregistered.getContents() instanceof TranslatableContents);
+            assertEquals("gt6ce_api_test:unregistered_part", unregistered.getString());
+        });
+
+        withLocale(ZH_CN, () -> {
+            // Same component shape resolves to Chinese on Chinese clients (not frozen on server).
+            Component translated = StructureDisplayNames.blockName(steelWallId, registeredNames::get);
+            assertEquals("钢壁板", translated.getString());
         });
     }
 
     @Test
     void tagsPreserveTranslatableFallbackAndUnregisteredBlocksAvoidRawTranslationKeys() throws IOException {
         withLocale(EN_US, () -> {
-            // Even when the active (server) Language lacks tag.block.minecraft.logs, the component stays translatable
-            // with "#minecraft:logs" fallback so clients with resource-pack translations can still localize it.
             Component tagComp = StructureDisplayNames.formatSelectionString("#minecraft:logs", TEST_BLOCK_NAMES);
             assertTrue(tagComp.getContents() instanceof TranslatableContents);
             TranslatableContents tagContents = (TranslatableContents) tagComp.getContents();
@@ -427,7 +782,6 @@ class MultiblockSceneDisplayTest {
             assertEquals("#minecraft:water", fluidTag.getFallback());
             assertEquals("a fluid block (#minecraft:water)", fluidComp.getString());
 
-            // Unregistered/untranslated ids fall back to the readable id rather than leaking "block.<ns>.<path>".
             String wrongBlock = describe(new StructureProblem.WrongBlock(
                     new BlockPos(1, 2, 3),
                     List.of("part:12345", "unknown_mod:custom_casing"),
@@ -444,10 +798,16 @@ class MultiblockSceneDisplayTest {
         });
     }
 
-    private static List<String> formatAggregates(List<Aggregate> aggregates) {
-        return aggregates.stream()
-                .map(a -> MultiblockSceneTooltip.formatAggregate(a, TEST_BLOCK_NAMES)
-                        .getString())
+    private static List<String> formatMaterialsConstraints(
+            ResourceLocation controllerId,
+            String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid) {
+        return MultiblockSceneTooltip.buildMaterialsConstraints(
+                        controllerId, structureName, layoutCells, aggregates, overlaid, TEST_BLOCK_NAMES)
+                .stream()
+                .map(Component::getString)
                 .toList();
     }
 
@@ -457,8 +817,25 @@ class MultiblockSceneDisplayTest {
     }
 
     private static List<String> formatTooltip(
-            LargeMachineLayouts.Cell cell, BlockPos offset, List<Aggregate> aggregates) {
-        return MultiblockSceneTooltip.buildCellTooltip(null, offset, false, cell, null, aggregates, TEST_BLOCK_NAMES)
+            LargeMachineLayouts.Cell cell,
+            BlockPos offset,
+            ResourceLocation controllerId,
+            String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid) {
+        return MultiblockSceneTooltip.buildCellTooltip(
+                        null,
+                        offset,
+                        false,
+                        cell,
+                        null,
+                        controllerId,
+                        structureName,
+                        layoutCells,
+                        aggregates,
+                        overlaid,
+                        TEST_BLOCK_NAMES)
                 .stream()
                 .map(Component::getString)
                 .toList();
@@ -493,6 +870,39 @@ class MultiblockSceneDisplayTest {
                     }
                     return plain;
                 });
+    }
+
+    private static float vanillaGlyphWidth(int codePoint) {
+        if (codePoint == ' ') return 4f;
+        if (codePoint == 'i'
+                || codePoint == '!'
+                || codePoint == ':'
+                || codePoint == '.'
+                || codePoint == ','
+                || codePoint == ';'
+                || codePoint == '|') {
+            return 2f;
+        }
+        if (codePoint == 'l' || codePoint == '\'' || codePoint == '`') return 3f;
+        if (codePoint == 'I'
+                || codePoint == 't'
+                || codePoint == '['
+                || codePoint == ']'
+                || codePoint == '('
+                || codePoint == ')') {
+            return 4f;
+        }
+        if (codePoint == 'f'
+                || codePoint == 'k'
+                || codePoint == '<'
+                || codePoint == '>'
+                || codePoint == '{'
+                || codePoint == '}') {
+            return 5f;
+        }
+        if (codePoint < 0x80) return 6f;
+        if (codePoint == '—' || codePoint == '–' || codePoint == '•') return 6f;
+        return 9f;
     }
 
     private static void assertNoRawInternalTokens(String text) {
