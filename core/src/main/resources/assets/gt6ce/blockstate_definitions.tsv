@@ -20,7 +20,6 @@ advanced_crafting_table_constantan	FACING_4_MODELS	gt6ce:block/machine/storage/a
 advanced_crafting_table_duranium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_efrine	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_electrum	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
-advanced_crafting_table_elven_elementium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_germanium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_gold	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_invar	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
@@ -28,7 +27,6 @@ advanced_crafting_table_iridium	FACING_4_MODELS	gt6ce:block/machine/storage/adva
 advanced_crafting_table_knightmetal	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_lead	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_lumium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
-advanced_crafting_table_manasteel	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_manganese	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_molybdenum	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_netherite	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
@@ -39,7 +37,6 @@ advanced_crafting_table_platinum	FACING_4_MODELS	gt6ce:block/machine/storage/adv
 advanced_crafting_table_silver	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_stainless_steel	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_steel_galvanized	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
-advanced_crafting_table_terrasteel	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_thaumium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_tin_alloy	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
 advanced_crafting_table_titanium	FACING_4_MODELS	gt6ce:block/machine/storage/advanced_crafting_table_east;gt6ce:block/machine/storage/advanced_crafting_table_north;gt6ce:block/machine/storage/advanced_crafting_table_south;gt6ce:block/machine/storage/advanced_crafting_table_west
@@ -60,17 +57,14 @@ anvil_bluesteel	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_bronze	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_efrine	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_fierysteel	FACING_4_ROT	gt6ce:block/tool/anvil
-anvil_gaiaspirit	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_graniteblack	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_granitered	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_iridium	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_ironwood	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_lead	FACING_4_ROT	gt6ce:block/tool/anvil
-anvil_manasteel	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_netherite	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_redsteel	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_stone	FACING_4_ROT	gt6ce:block/tool/anvil
-anvil_terrasteel	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_thaumium	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_titanium	FACING_4_ROT	gt6ce:block/tool/anvil
 anvil_tungsten	FACING_4_ROT	gt6ce:block/tool/anvil
@@ -149,7 +143,6 @@ bookshelf_metal_constantan	FACING_4_ROT	gt6ce:block/bookshelf_metal_constantan
 bookshelf_metal_duranium	FACING_4_ROT	gt6ce:block/bookshelf_metal_duranium
 bookshelf_metal_efrine	FACING_4_ROT	gt6ce:block/bookshelf_metal_efrine
 bookshelf_metal_electrum	FACING_4_ROT	gt6ce:block/bookshelf_metal_electrum
-bookshelf_metal_elven_elementium	FACING_4_ROT	gt6ce:block/bookshelf_metal_elven_elementium
 bookshelf_metal_germanium	FACING_4_ROT	gt6ce:block/bookshelf_metal_germanium
 bookshelf_metal_gold	FACING_4_ROT	gt6ce:block/bookshelf_metal_gold
 bookshelf_metal_invar	FACING_4_ROT	gt6ce:block/bookshelf_metal_invar
@@ -157,7 +150,6 @@ bookshelf_metal_iridium	FACING_4_ROT	gt6ce:block/bookshelf_metal_iridium
 bookshelf_metal_knightmetal	FACING_4_ROT	gt6ce:block/bookshelf_metal_knightmetal
 bookshelf_metal_lead	FACING_4_ROT	gt6ce:block/bookshelf_metal_lead
 bookshelf_metal_lumium	FACING_4_ROT	gt6ce:block/bookshelf_metal_lumium
-bookshelf_metal_manasteel	FACING_4_ROT	gt6ce:block/bookshelf_metal_manasteel
 bookshelf_metal_manganese	FACING_4_ROT	gt6ce:block/bookshelf_metal_manganese
 bookshelf_metal_molybdenum	FACING_4_ROT	gt6ce:block/bookshelf_metal_molybdenum
 bookshelf_metal_netherite	FACING_4_ROT	gt6ce:block/bookshelf_metal_netherite
@@ -169,7 +161,6 @@ bookshelf_metal_silver	FACING_4_ROT	gt6ce:block/bookshelf_metal_silver
 bookshelf_metal_stainless_steel	FACING_4_ROT	gt6ce:block/bookshelf_metal_stainless_steel
 bookshelf_metal_steel	FACING_4_ROT	gt6ce:block/bookshelf_metal_steel
 bookshelf_metal_steel_galvanized	FACING_4_ROT	gt6ce:block/bookshelf_metal_steel_galvanized
-bookshelf_metal_terrasteel	FACING_4_ROT	gt6ce:block/bookshelf_metal_terrasteel
 bookshelf_metal_thaumium	FACING_4_ROT	gt6ce:block/bookshelf_metal_thaumium
 bookshelf_metal_tin_alloy	FACING_4_ROT	gt6ce:block/bookshelf_metal_tin_alloy
 bookshelf_metal_titanium	FACING_4_ROT	gt6ce:block/bookshelf_metal_titanium
@@ -268,7 +259,6 @@ charging_crafting_table_constantan	FACING_4_MODELS	gt6ce:block/machine/storage/c
 charging_crafting_table_duranium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_efrine	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_electrum	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
-charging_crafting_table_elven_elementium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_germanium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_gold	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_invar	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
@@ -276,7 +266,6 @@ charging_crafting_table_iridium	FACING_4_MODELS	gt6ce:block/machine/storage/char
 charging_crafting_table_knightmetal	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_lead	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_lumium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
-charging_crafting_table_manasteel	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_manganese	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_molybdenum	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_netherite	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
@@ -287,7 +276,6 @@ charging_crafting_table_platinum	FACING_4_MODELS	gt6ce:block/machine/storage/cha
 charging_crafting_table_silver	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_stainless_steel	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_steel_galvanized	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
-charging_crafting_table_terrasteel	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_thaumium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_tin_alloy	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
 charging_crafting_table_titanium	FACING_4_MODELS	gt6ce:block/machine/storage/charging_crafting_table_east;gt6ce:block/machine/storage/charging_crafting_table_north;gt6ce:block/machine/storage/charging_crafting_table_south;gt6ce:block/machine/storage/charging_crafting_table_west
@@ -311,7 +299,6 @@ chest_constantan	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_duranium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_efrine	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_electrum	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
-chest_elven_elementium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_germanium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_gold	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_invar	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
@@ -319,7 +306,6 @@ chest_iridium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_knightmetal	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_lead	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_lumium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
-chest_manasteel	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_manganese	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_molybdenum	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_netherite	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
@@ -331,7 +317,6 @@ chest_silver	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_stainless_steel	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_steel	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_steel_galvanized	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
-chest_terrasteel	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_thaumium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_tin_alloy	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
 chest_titanium	FACING_4_ROT	gt6ce:block/machine/storage/metal_chest
@@ -420,7 +405,6 @@ drawer_quad_constantan	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_d
 drawer_quad_duranium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_efrine	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_electrum	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
-drawer_quad_elven_elementium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_germanium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_gold	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_invar	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
@@ -428,7 +412,6 @@ drawer_quad_iridium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down
 drawer_quad_knightmetal	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_lead	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_lumium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
-drawer_quad_manasteel	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_manganese	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_molybdenum	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_netherite	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
@@ -439,7 +422,6 @@ drawer_quad_platinum	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_dow
 drawer_quad_silver	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_steel	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_steel_galvanized	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
-drawer_quad_terrasteel	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_thaumium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_tin_alloy	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
 drawer_quad_titanium	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down;gt6ce:block/machine/storage/drawer_quad_east;gt6ce:block/machine/storage/drawer_quad_north;gt6ce:block/machine/storage/drawer_quad_south;gt6ce:block/machine/storage/drawer_quad_up;gt6ce:block/machine/storage/drawer_quad_west
@@ -451,9 +433,7 @@ drawer_quad_ultimet	FACING_6_MODELS	gt6ce:block/machine/storage/drawer_quad_down
 drum_adamantium	SINGLETON	gt6ce:block/machine/tank_drum
 drum_bronze	SINGLETON	gt6ce:block/machine/tank_drum
 drum_efrine	SINGLETON	gt6ce:block/machine/tank_drum
-drum_gaia_spirit	SINGLETON	gt6ce:block/machine/tank_drum
 drum_invar	SINGLETON	gt6ce:block/machine/tank_drum
-drum_manasteel	SINGLETON	gt6ce:block/machine/tank_drum
 drum_netherite	SINGLETON	gt6ce:block/machine/tank_drum
 drum_stainless_steel	SINGLETON	gt6ce:block/machine/tank_drum
 drum_steel	SINGLETON	gt6ce:block/machine/tank_drum
@@ -492,17 +472,13 @@ fluid_cell_adamantium	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_aluminium	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_duranium	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_efrine	SINGLETON	gt6ce:block/machine/container/cell
-fluid_cell_elven_elementium	SINGLETON	gt6ce:block/machine/container/cell
-fluid_cell_gaia_spirit	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_gold	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_invar	SINGLETON	gt6ce:block/machine/container/cell
-fluid_cell_manasteel	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_netherite	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_palladium	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_plastic	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_stainless_steel	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_tantalum_hafnium_carbide	SINGLETON	gt6ce:block/machine/container/cell
-fluid_cell_terrasteel	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_thaumium	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_tin	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_tin_alloy	SINGLETON	gt6ce:block/machine/container/cell
@@ -515,7 +491,6 @@ fluid_cell_tungsten_steel	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_wax	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_wax_bee	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cell_wax_paraffin	SINGLETON	gt6ce:block/machine/container/cell
-fluid_cell_wax_plant	SINGLETON	gt6ce:block/machine/container/cell
 fluid_cup	SINGLETON	gt6ce:block/machine/container/cup
 fluid_jug	SINGLETON	gt6ce:block/machine/container/jug
 fluid_measuring_pot	SINGLETON	gt6ce:block/machine/container/measuring_pot
@@ -672,11 +647,7 @@ invar_boiler_main_barometer	FACING_4_ROT	gt6ce:block/machine/multiblock/invar_bo
 invar_wall	SINGLETON	gt6ce:block/machine/multiblock/invar_wall
 inventory_bridge	SINGLETON	gt6ce:block/logistics/inventory_bridge
 inventory_tank_bridge	SINGLETON	gt6ce:block/logistics/inventory_tank_bridge
-item_barrel_dreamwood	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
-item_barrel_greatwood	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
 item_barrel_ironwood	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
-item_barrel_livingwood	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
-item_barrel_silverwood	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
 item_barrel_wood_bismuth	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
 item_barrel_wood_brass	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
 item_barrel_wood_bronze	FACING_4_ROT	gt6ce:block/machine/storage/item_barrel
@@ -746,7 +717,6 @@ locker_constantan	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_duranium	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_efrine	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_electrum	FACING_4_ROT	gt6ce:block/machine/storage/locker
-locker_elven_elementium	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_germanium	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_gold	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_invar	FACING_4_ROT	gt6ce:block/machine/storage/locker
@@ -754,7 +724,6 @@ locker_iridium	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_knightmetal	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_lead	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_lumium	FACING_4_ROT	gt6ce:block/machine/storage/locker
-locker_manasteel	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_manganese	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_molybdenum	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_netherite	FACING_4_ROT	gt6ce:block/machine/storage/locker
@@ -765,7 +734,6 @@ locker_platinum	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_silver	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_steel	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_steel_galvanized	FACING_4_ROT	gt6ce:block/machine/storage/locker
-locker_terrasteel	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_thaumium	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_tin_alloy	FACING_4_ROT	gt6ce:block/machine/storage/locker
 locker_titanium	FACING_4_ROT	gt6ce:block/machine/storage/locker
@@ -811,7 +779,6 @@ logistics_mass_storage_draconium_awakened	FACING_4_ROT	gt6ce:block/machine/stora
 logistics_mass_storage_duranium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_efrine	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_electrum	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
-logistics_mass_storage_elven_elementium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_germanium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_gold	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_infinity	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
@@ -820,7 +787,6 @@ logistics_mass_storage_iridium	FACING_4_ROT	gt6ce:block/machine/storage/logistic
 logistics_mass_storage_knightmetal	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_lead	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_lumium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
-logistics_mass_storage_manasteel	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_manganese	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_molybdenum	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_netherite	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
@@ -832,7 +798,6 @@ logistics_mass_storage_silver	FACING_4_ROT	gt6ce:block/machine/storage/logistics
 logistics_mass_storage_stainless_steel	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_steel	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_steel_galvanized	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
-logistics_mass_storage_terrasteel	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_thaumium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_tin_alloy	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
 logistics_mass_storage_titanium	FACING_4_ROT	gt6ce:block/machine/storage/logistics_mass_storage
@@ -902,7 +867,6 @@ mass_storage_draconium_awakened	FACING_4_ROT	gt6ce:block/machine/storage/mass_st
 mass_storage_duranium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_efrine	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_electrum	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
-mass_storage_elven_elementium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_germanium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_gold	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_infinity	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
@@ -911,7 +875,6 @@ mass_storage_iridium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stain
 mass_storage_knightmetal	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_lead	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_lumium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
-mass_storage_manasteel	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_manganese	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_molybdenum	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_netherite	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
@@ -923,7 +886,6 @@ mass_storage_silver	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainl
 mass_storage_stainless_steel	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_steel	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_steel_galvanized	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
-mass_storage_terrasteel	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_thaumium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_tin_alloy	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
 mass_storage_titanium	FACING_4_ROT	gt6ce:block/machine/storage/mass_storage_stainless_steel
@@ -992,7 +954,6 @@ reactor_rod_9201	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9202	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9203	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9204	SINGLETON	gt6ce:block/machine/container/reactor_rod
-reactor_rod_9219	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9222	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9230	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9231	SINGLETON	gt6ce:block/machine/container/reactor_rod
@@ -1001,7 +962,6 @@ reactor_rod_9240	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9260	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9261	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9310	SINGLETON	gt6ce:block/machine/container/reactor_rod
-reactor_rod_9319	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9320	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9321	SINGLETON	gt6ce:block/machine/container/reactor_rod
 reactor_rod_9322	SINGLETON	gt6ce:block/machine/container/reactor_rod
@@ -1037,7 +997,6 @@ reinforced_wood_chest_constantan	SINGLETON	gt6ce:block/machine/storage/reinforce
 reinforced_wood_chest_duranium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_efrine	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_electrum	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
-reinforced_wood_chest_elven_elementium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_germanium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_gold	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_invar	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
@@ -1045,7 +1004,6 @@ reinforced_wood_chest_iridium	SINGLETON	gt6ce:block/machine/storage/reinforced_w
 reinforced_wood_chest_knightmetal	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_lead	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_lumium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
-reinforced_wood_chest_manasteel	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_manganese	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_molybdenum	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_netherite	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
@@ -1057,7 +1015,6 @@ reinforced_wood_chest_silver	SINGLETON	gt6ce:block/machine/storage/reinforced_wo
 reinforced_wood_chest_stainless_steel	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_steel	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_steel_galvanized	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
-reinforced_wood_chest_terrasteel	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_thaumium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_tin_alloy	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
 reinforced_wood_chest_titanium	SINGLETON	gt6ce:block/machine/storage/reinforced_wood_chest
@@ -1219,11 +1176,7 @@ wood_barrel	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_barrel_bismuth	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_barrel_brass	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_barrel_bronze	SINGLETON	gt6ce:block/machine/tank_barrel
-wood_barrel_dreamwood	SINGLETON	gt6ce:block/machine/tank_barrel
-wood_barrel_greatwood	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_barrel_ironwood	SINGLETON	gt6ce:block/machine/tank_barrel
-wood_barrel_livingwood	SINGLETON	gt6ce:block/machine/tank_barrel
-wood_barrel_silverwood	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_barrel_treated	SINGLETON	gt6ce:block/machine/tank_barrel
 wood_tank_main_valve	FACING_6_ROT	gt6ce:block/machine/multiblock/wood_tank_main_valve
 wood_wall	SINGLETON	gt6ce:block/machine/multiblock/wood_wall

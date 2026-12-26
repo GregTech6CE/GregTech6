@@ -318,12 +318,10 @@ public final class GT6Materials {
         public static final GTMaterial Ash = CompoundMaterials.Ashes;
         public static final GTMaterial DarkAsh = CompoundMaterials.DarkAshes;
         public static final GTMaterial Bark = CompoundMaterials.Bark;
-        public static final GTMaterial LiveRoot = CompoundMaterials.LiveRoot;
         public static final GTMaterial PetrifiedWood = CompoundMaterials.PetrifiedWood;
         public static final GTMaterial Wax = CompoundMaterials.Wax;
         public static final GTMaterial WaxBee = CompoundMaterials.WaxBee;
         public static final GTMaterial WaxParaffin = CompoundMaterials.WaxParaffin;
-        public static final GTMaterial WaxPlant = CompoundMaterials.WaxPlant;
         public static final GTMaterial Basalz = CompoundMaterials.Basalz;
         public static final GTMaterial Blitz = CompoundMaterials.Blitz;
         public static final GTMaterial Blizz = CompoundMaterials.Blizz;
@@ -374,13 +372,8 @@ public final class GT6Materials {
         public static final GTMaterial Tea = CompoundMaterials.Tea;
         public static final GTMaterial Mint = CompoundMaterials.Mint;
         public static final GTMaterial Diamond = CompoundMaterials.Diamond;
-        public static final GTMaterial DiamondBlue = CompoundMaterials.BlueDiamond;
-        public static final GTMaterial DiamondGreen = CompoundMaterials.GreenDiamond;
-        public static final GTMaterial DiamondRed = CompoundMaterials.RedDiamond;
-        public static final GTMaterial DiamondYellow = CompoundMaterials.YellowDiamond;
         public static final GTMaterial DiamondPink = CompoundMaterials.PinkDiamond;
         public static final GTMaterial DiamondIndustrial = CompoundMaterials.DiamondIndustrial;
-        public static final GTMaterial ManaDiamond = CompoundMaterials.ManaDiamond;
         public static final GTMaterial Emerald = CompoundMaterials.Emerald;
         public static final GTMaterial Aquamarine = CompoundMaterials.Aquamarine;
         public static final GTMaterial Morganite = CompoundMaterials.Morganite;
@@ -431,7 +424,6 @@ public final class GT6Materials {
         public static final GTMaterial Peridot = CompoundMaterials.Peridot;
         public static final GTMaterial Amethyst = CompoundMaterials.Amethyst;
         public static final GTMaterial Dioptase = CompoundMaterials.Dioptase;
-        public static final GTMaterial Carminite = CompoundMaterials.Carminite;
         public static final GTMaterial Amber = CompoundMaterials.Amber;
         public static final GTMaterial Craponite = CompoundMaterials.Craponite;
         public static final GTMaterial Jade = CompoundMaterials.Jade;
@@ -455,11 +447,6 @@ public final class GT6Materials {
         public static final GTMaterial Glowstone = CompoundMaterials.Glowstone;
         public static final GTMaterial MilkyQuartz = CompoundMaterials.MilkyQuartz;
         public static final GTMaterial NetherQuartz = CompoundMaterials.NetherQuartz;
-        public static final GTMaterial SunnyQuartz = CompoundMaterials.SunnyQuartz;
-        public static final GTMaterial RedQuartz = CompoundMaterials.RedQuartz;
-        public static final GTMaterial BlazeQuartz = CompoundMaterials.BlazeQuartz;
-        public static final GTMaterial SmokeyQuartz = CompoundMaterials.SmokeyQuartz;
-        public static final GTMaterial ElvenQuartz = CompoundMaterials.ElvenQuartz;
         public static final GTMaterial CertusQuartz = CompoundMaterials.CertusQuartz;
         public static final GTMaterial ChargedCertusQuartz = CompoundMaterials.ChargedCertusQuartz;
         public static final GTMaterial Fluix = CompoundMaterials.Fluix;
@@ -506,7 +493,6 @@ public final class GT6Materials {
         public static final GTMaterial RedstoneAlloy = CompoundMaterials.RedstoneAlloy;
         public static final GTMaterial NikolineAlloy = CompoundMaterials.NikolineAlloy;
         public static final GTMaterial ElectrotineAlloy = CompoundMaterials.ElectrotineAlloy;
-        public static final GTMaterial ConductiveIron = CompoundMaterials.ConductiveIron;
         public static final GTMaterial Invar = CompoundMaterials.Invar;
         public static final GTMaterial Constantan = CompoundMaterials.Constantan;
         public static final GTMaterial Nichrome = CompoundMaterials.Nichrome;
@@ -521,9 +507,7 @@ public final class GT6Materials {
         public static final GTMaterial Steeleaf = CompoundMaterials.Steeleaf;
         public static final GTMaterial Knightmetal = CompoundMaterials.Knightmetal;
         public static final GTMaterial FierySteel = CompoundMaterials.FierySteel;
-        public static final GTMaterial Fireleaf = CompoundMaterials.Fireleaf;
         public static final GTMaterial Firestone = CompoundMaterials.Firestone;
-        public static final GTMaterial FlamascusSteel = CompoundMaterials.FlamascusSteel;
         public static final GTMaterial Thaumium = CompoundMaterials.Thaumium;
         public static final GTMaterial Osmiridium = CompoundMaterials.Osmiridium;
         public static final GTMaterial ChromiumDioxide = CompoundMaterials.ChromiumDioxide;
@@ -535,7 +519,6 @@ public final class GT6Materials {
         public static final GTMaterial Eudialyte = CompoundMaterials.Eudialyte;
         public static final GTMaterial HydratedCoal = CompoundMaterials.HydratedCoal;
         public static final GTMaterial AluminiumBrass = CompoundMaterials.AluminiumBrass;
-        public static final GTMaterial Alumite = CompoundMaterials.Alumite;
         public static final GTMaterial VibraniumSteel = CompoundMaterials.VibraniumSteel;
         public static final GTMaterial VibraniumSilver = CompoundMaterials.VibraniumSilver;
         public static final GTMaterial Vibramantium = CompoundMaterials.Vibramantium;
@@ -543,14 +526,6 @@ public final class GT6Materials {
         public static final GTMaterial Lumium = CompoundMaterials.Lumium;
         public static final GTMaterial EnderiumBase = CompoundMaterials.EnderiumBase;
         public static final GTMaterial Enderium = CompoundMaterials.Enderium;
-        public static final GTMaterial Cyanite = CompoundMaterials.Cyanite;
-        public static final GTMaterial VibrantAlloy = CompoundMaterials.VibrantAlloy;
-        public static final GTMaterial ElectricalSteel = CompoundMaterials.ElectricalSteel;
-        public static final GTMaterial Soularium = CompoundMaterials.Soularium;
-        public static final GTMaterial Manasteel = CompoundMaterials.Manasteel;
-        public static final GTMaterial Terrasteel = CompoundMaterials.Terrasteel;
-        public static final GTMaterial ElvenElementium = CompoundMaterials.ElvenElementium;
-        public static final GTMaterial GaiaSpirit = CompoundMaterials.GaiaSpirit;
         public static final GTMaterial Netherite = CompoundMaterials.Netherite;
         public static final GTMaterial NetherizedDiamond = CompoundMaterials.NetherizedDiamond;
         public static final GTMaterial DuraniumAlloy = CompoundMaterials.Duranium;
@@ -559,8 +534,6 @@ public final class GT6Materials {
         public static final GTMaterial HSSG = CompoundMaterials.HSSG;
         public static final GTMaterial HSSE = CompoundMaterials.HSSE;
         public static final GTMaterial HSSS = CompoundMaterials.HSSS;
-        public static final GTMaterial CrystalMatrix = CompoundMaterials.CrystalMatrix;
-        public static final GTMaterial CosmicNeutronium = CompoundMaterials.CosmicNeutronium;
         public static final GTMaterial Trinaquadalloy = CompoundMaterials.Trinaquadalloy;
         public static final GTMaterial Trinitanium = CompoundMaterials.Trinitanium;
         public static final GTMaterial Iritanium = CompoundMaterials.TitaniumIridium;
@@ -703,9 +676,7 @@ public final class GT6Materials {
         public static final GTMaterial PrismarineLight = StoneMaterials.Prismarine;
         public static final GTMaterial PrismarineDark = StoneMaterials.PrismarineDark;
         public static final GTMaterial Bluestone = StoneMaterials.Bluestone;
-        public static final GTMaterial MarsSand = StoneMaterials.MarsSand;
         public static final GTMaterial SkyStone = StoneMaterials.SkyStone;
-        public static final GTMaterial Livingrock = StoneMaterials.Livingrock;
         public static final GTMaterial Shale = StoneMaterials.Shale;
         public static final GTMaterial Komatiite = StoneMaterials.Komatiite;
         public static final GTMaterial Pumice = StoneMaterials.Pumice;
@@ -734,10 +705,6 @@ public final class GT6Materials {
         public static final GTMaterial WoodPolished = WoodMaterials.WoodPolished;
         public static final GTMaterial WoodRubber = WoodMaterials.WoodRubber;
         public static final GTMaterial Bamboo = WoodMaterials.Bamboo;
-        public static final GTMaterial Livingwood = WoodMaterials.Livingwood;
-        public static final GTMaterial Dreamwood = WoodMaterials.Dreamwood;
-        public static final GTMaterial Greatwood = WoodMaterials.Greatwood;
-        public static final GTMaterial Silverwood = WoodMaterials.Silverwood;
         public static final GTMaterial Oak = WoodMaterials.Oak;
         public static final GTMaterial Birch = WoodMaterials.Birch;
         public static final GTMaterial Spruce = WoodMaterials.Spruce;

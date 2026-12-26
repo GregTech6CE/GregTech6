@@ -147,27 +147,6 @@ public final class FluidTransportDefinitions {
                 0,
                 0),
         new FluidPipeMat(
-                "manasteel",
-                gregtech.content.material.generated.CompoundMaterials.Manasteel,
-                250,
-                Set.of(GAS, ACID, MAGIC),
-                0,
-                0),
-        new FluidPipeMat(
-                "terrasteel",
-                gregtech.content.material.generated.CompoundMaterials.Terrasteel,
-                500,
-                Set.of(GAS, ACID, MAGIC),
-                0,
-                0),
-        new FluidPipeMat(
-                "gaia_spirit",
-                gregtech.content.material.generated.CompoundMaterials.GaiaSpirit,
-                1000,
-                Set.of(GAS, ACID, PLASMA, MAGIC),
-                0,
-                0),
-        new FluidPipeMat(
                 "adamantium",
                 gregtech.content.material.generated.ElementMaterials.Adamantium,
                 10000,
@@ -182,29 +161,9 @@ public final class FluidTransportDefinitions {
         new WoodDef(
                 "wood_barrel_treated", gregtech.content.material.generated.WoodMaterials.WoodTreated, 16000, Set.of()),
         new WoodDef(
-                "wood_barrel_livingwood",
-                gregtech.content.material.generated.WoodMaterials.Livingwood,
-                16000,
-                Set.of(MAGIC)),
-        new WoodDef(
-                "wood_barrel_dreamwood",
-                gregtech.content.material.generated.WoodMaterials.Dreamwood,
-                64000,
-                Set.of(MAGIC)),
-        new WoodDef(
                 "wood_barrel_ironwood",
                 gregtech.content.material.generated.CompoundMaterials.Ironwood,
                 32000,
-                Set.of(MAGIC)),
-        new WoodDef(
-                "wood_barrel_greatwood",
-                gregtech.content.material.generated.WoodMaterials.Greatwood,
-                16000,
-                Set.of(MAGIC)),
-        new WoodDef(
-                "wood_barrel_silverwood",
-                gregtech.content.material.generated.WoodMaterials.Silverwood,
-                64000,
                 Set.of(MAGIC)),
     };
 
@@ -227,11 +186,6 @@ public final class FluidTransportDefinitions {
         new DrumDef(
                 "drum_thaumium",
                 gregtech.content.material.generated.CompoundMaterials.Thaumium,
-                64000,
-                Set.of(GAS, ACID, MAGIC)),
-        new DrumDef(
-                "drum_manasteel",
-                gregtech.content.material.generated.CompoundMaterials.Manasteel,
                 64000,
                 Set.of(GAS, ACID, MAGIC)),
         new DrumDef(
@@ -258,11 +212,6 @@ public final class FluidTransportDefinitions {
                 "drum_tantalum_hafnium_carbide",
                 gregtech.content.material.generated.CompoundMaterials.TantalumHafniumCarbide,
                 512000,
-                Set.of(GAS, ACID, PLASMA, MAGIC)),
-        new DrumDef(
-                "drum_gaia_spirit",
-                gregtech.content.material.generated.CompoundMaterials.GaiaSpirit,
-                1024000,
                 Set.of(GAS, ACID, PLASMA, MAGIC)),
         new DrumDef(
                 "drum_adamantium",

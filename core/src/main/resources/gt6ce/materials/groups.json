@@ -46,14 +46,9 @@
     "WoodRotten"
   ],
   "AnyDiamond": [
-    "BlueDiamond",
     "Diamond",
     "DiamondIndustrial",
-    "GreenDiamond",
-    "ManaDiamond",
-    "PinkDiamond",
-    "RedDiamond",
-    "YellowDiamond"
+    "PinkDiamond"
   ],
   "AnyEmerald": ["Aquamarine", "Bixbite", "Emerald", "Goshenite", "Heliodor", "Maxixe", "Morganite"],
   "AnyFlour": ["Potato", "Rye", "Wheat"],
@@ -85,8 +80,8 @@
     "RedJasper",
     "YellowJasper"
   ],
-  "AnyMagicalWood": ["Dreamwood", "Greatwood", "Livingwood", "Rainbowood", "Silverwood"],
-  "AnyMagicIron": ["FierySteel", "Manasteel", "Thaumium"],
+  "AnyMagicalWood": ["Rainbowood"],
+  "AnyMagicIron": ["FierySteel", "Thaumium"],
   "AnyMetal": [],
   "AnyNormalWood": [
     "Acacia",
@@ -147,9 +142,7 @@
     "Prismarine",
     "PrismarineDark",
     "Bluestone",
-    "MarsSand",
     "SkyStone",
-    "Livingrock",
     "Shale",
     "Komatiite",
     "Pumice",
@@ -193,16 +186,12 @@
     "Coconutwood",
     "Crimsonwood",
     "DarkOak",
-    "Dreamwood",
-    "Greatwood",
     "Hazel",
     "Junglewood",
-    "Livingwood",
     "Mangrove",
     "Maple",
     "Oak",
     "Rainbowood",
-    "Silverwood",
     "Spruce",
     "Warpedwood",
     "Willow",
@@ -214,7 +203,7 @@
     "WoodRotten",
     "WoodRubber"
   ],
-  "AnyWax": ["Wax", "WaxBee", "WaxParaffin", "WaxPlant"],
+  "AnyWax": ["Wax", "WaxBee", "WaxParaffin"],
   "AnyWood": {"membersFrom": ["AnyUntreatedWood", "AnyTreatedWood"], "members": []},
   "AnyWoodOrPlastic": {
     "membersFrom": ["AnyUntreatedWood", "AnyTreatedWood", "AnyPlastic"],
@@ -222,16 +211,11 @@
   },
   "Hexorium": [],
   "Quartz": [
-    "BlazeQuartz",
     "CertusQuartz",
     "ChargedCertusQuartz",
-    "ElvenQuartz",
     "Fluix",
     "MilkyQuartz",
     "NetherQuartz",
-    "Quartzite",
-    "RedQuartz",
-    "SmokeyQuartz",
-    "SunnyQuartz"
+    "Quartzite"
   ]
 }

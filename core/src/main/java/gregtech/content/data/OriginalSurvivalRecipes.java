@@ -88,18 +88,6 @@ public final class OriginalSurvivalRecipes {
                             'y',
                             "item:gt6ce:tool_chisel")),
             new Row(
-                    "crucible_faucet_livingrock",
-                    1,
-                    ImportedMaterialData.STONES.Livingrock,
-                    "h y|B B| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_livingrock_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
-            new Row(
                     "crucible_faucet_quartz",
                     1,
                     ImportedMaterialData.MilkyQuartz,
@@ -275,18 +263,6 @@ public final class OriginalSurvivalRecipes {
                     Map.of(
                             'B',
                             "item:minecraft:nether_bricks",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
-            new Row(
-                    "mold_livingrock",
-                    1,
-                    ImportedMaterialData.STONES.Livingrock,
-                    "h y|B B|BBB",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_livingrock_stone",
                             'h',
                             "item:gt6ce:tool_hammer",
                             'y',
@@ -472,18 +448,6 @@ public final class OriginalSurvivalRecipes {
                             'y',
                             "item:gt6ce:tool_chisel")),
             new Row(
-                    "mold_basin_livingrock",
-                    1,
-                    ImportedMaterialData.STONES.Livingrock,
-                    "BhB|ByB| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_livingrock_stone",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
-            new Row(
                     "mold_basin_quartz",
                     1,
                     ImportedMaterialData.MilkyQuartz,
@@ -659,18 +623,6 @@ public final class OriginalSurvivalRecipes {
                     Map.of(
                             'B',
                             "item:minecraft:nether_bricks",
-                            'h',
-                            "item:gt6ce:tool_hammer",
-                            'y',
-                            "item:gt6ce:tool_chisel")),
-            new Row(
-                    "crucible_crossing_livingrock",
-                    1,
-                    ImportedMaterialData.STONES.Livingrock,
-                    "hBy|BBB| B ",
-                    Map.of(
-                            'B',
-                            "item:gt6ce:stone_livingrock_stone",
                             'h',
                             "item:gt6ce:tool_hammer",
                             'y',

@@ -140,12 +140,7 @@ class MaterialCatalogTest {
             assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.FOOD), name);
             assertTrue(MaterialInfoRegistry.hasProcessingFlag(material, MaterialProcessingFlag.MORTAR), name);
         }
-        for (String name : List.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood")) {
-            var material = GTMaterialRegistry.get(name);
-            assertTrue(material.has(MaterialProperty.WOOD), name);
-            assertTrue(material.has(MaterialProperty.MAGICAL), name);
-        }
-        for (String name : List.of("Steeleaf", "Fireleaf")) {
+        for (String name : List.of("Steeleaf")) {
             var material = GTMaterialRegistry.get(name);
             assertTrue(material.has(MaterialProperty.MAGICAL), name);
             assertTrue(material.has(MaterialProperty.ALLOY), name);
@@ -155,7 +150,7 @@ class MaterialCatalogTest {
             assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.FLAMMABLE), name);
         assertTrue(GTMaterialRegistry.get("Flint").has(MaterialProperty.STONE));
         assertTrue(GTMaterialRegistry.get("Obsidian").has(MaterialProperty.UNBURNABLE));
-        assertTrue(GTMaterialRegistry.get("Fireleaf").has(MaterialProperty.UNBURNABLE));
+        assertTrue(GTMaterialRegistry.get("FierySteel").has(MaterialProperty.UNBURNABLE));
     }
 
     @Test
@@ -214,9 +209,7 @@ class MaterialCatalogTest {
                 "Prismarine",
                 "PrismarineDark",
                 "Bluestone",
-                "MarsSand",
                 "SkyStone",
-                "Livingrock",
                 "Shale",
                 "Komatiite",
                 "Pumice",
@@ -301,6 +294,71 @@ class MaterialCatalogTest {
         assertThrows(
                 UnsupportedOperationException.class,
                 () -> catalog.specialProcesses().clear());
+    }
+
+    @Test
+    void legacyCrossModMaterialsAreRetiredWithTheirMoltenFluids() {
+        MaterialTestFixture.ensureInitialized();
+        FluidDefinitions.prepare();
+        for (int id : new int[] {
+            8223, 8239, 8278, 8289, 8290, 8296, 8297, 8393, 8395, 8396, 8397, 8399, 8464, 8465, 8467, 8468, 8470, 8516,
+            8521, 8697, 8698, 8702, 8717, 8720, 8721, 8722, 8726, 8727, 8730, 8732, 8735, 8799, 8800
+        }) assertFalse(GTMaterialRegistry.get(id).isValid(), "Retired cross-mod material " + id);
+        var catalog = gregtech.content.data.FluidCatalog.all();
+        for (String id : List.of(
+                "molten.manasteel",
+                "molten.terrasteel",
+                "molten.elvenelementium",
+                "molten.gaiaspirit",
+                "molten.fireleaf",
+                "molten.flamascussteel",
+                "molten.waxplant",
+                "molten.cosmicneutronium",
+                "molten.crystalmatrix",
+                "molten.cyanite",
+                "molten.alumite",
+                "molten.conductiveiron",
+                "molten.electricalsteel",
+                "molten.soularium",
+                "molten.vibrantalloy")) {
+            assertTrue(
+                    catalog.values().stream()
+                            .noneMatch(fluid -> fluid.registryName().equals(id)),
+                    id);
+        }
+        for (String retained : List.of(
+                "Silicon",
+                "WoodTreated",
+                "Constantan",
+                "Salt",
+                "Germanium",
+                "PinkDiamond",
+                "WoodDead",
+                "NetherizedDiamond",
+                "CertusQuartz",
+                "ChargedCertusQuartz",
+                "Fluix",
+                "SkyStone",
+                "Thaumium",
+                "EnderiumBase",
+                "RedstoneAlloy",
+                "Ironwood",
+                "Knightmetal",
+                "FierySteel",
+                "Steeleaf",
+                "Nikolite",
+                "BlueAlloy",
+                "ElectrotineAlloy",
+                "NikolineAlloy",
+                "EnergiumCyan",
+                "Chocolate",
+                "Cinnamon",
+                "Cinnamonwood",
+                "OliveOil",
+                "Rye",
+                "Cheese")) assertTrue(GTMaterialRegistry.get(retained).isValid(), retained);
+        for (String fluid : List.of("FieryBlood", "FieryTears", "GenMolten_FierySteel", "GenMolten_WaxBee"))
+            assertNotNull(gregtech.content.data.FluidCatalog.get(fluid), fluid);
     }
 
     @Test
@@ -513,8 +571,6 @@ class MaterialCatalogTest {
             assertFalse(MaterialInfoRegistry.hasProcessingFlag(dye, MaterialProcessingFlag.FURNACE));
         }
         for (String retained : java.util.List.of(
-                "Greatwood",
-                "ElvenQuartz",
                 "Adamantine",
                 "TitaniumIridium",
                 "Duranium",
@@ -716,19 +772,13 @@ class MaterialCatalogTest {
                     id + " must not be magic-proof");
         }
         for (String id : java.util.List.of(
-                "wood_barrel_livingwood",
-                "wood_barrel_dreamwood",
                 "wood_barrel_ironwood",
-                "wood_barrel_greatwood",
-                "wood_barrel_silverwood",
                 "drum_efrine",
                 "drum_thaumium",
-                "drum_manasteel",
                 "drum_netherite",
                 "drum_tungsten_steel",
                 "drum_tungsten",
                 "drum_tantalum_hafnium_carbide",
-                "drum_gaia_spirit",
                 "drum_adamantium")) {
             var spec = tanksById.get(id);
             assertNotNull(spec, id);
@@ -878,7 +928,6 @@ class MaterialCatalogTest {
                 "Wax",
                 "WaxBee",
                 "WaxParaffin",
-                "WaxPlant",
                 "NetherQuartz",
                 "CertusQuartz",
                 "Firestone",
@@ -1148,7 +1197,7 @@ class MaterialCatalogTest {
         for (var prefix : List.of(MaterialPrefix.stick, MaterialPrefix.bolt, MaterialPrefix.screw)) {
             assertFalse(prefix.isValidFor(asbestos), "Asbestos should not generate " + prefix.getName());
         }
-        for (String name : List.of("Wax", "WaxBee", "WaxParaffin", "WaxPlant")) {
+        for (String name : List.of("Wax", "WaxBee", "WaxParaffin")) {
             var material = GTMaterialRegistry.get(name);
             assertTrue(MaterialPrefix.plate.isValidFor(material), name);
             assertTrue(MaterialPrefix.foil.isValidFor(material), name);
@@ -1231,17 +1280,7 @@ class MaterialCatalogTest {
                 "Azurite")) {
             assertFalse(GTMaterialRegistry.get(name).has(MaterialProperty.MAGICAL), name);
         }
-        for (String name : List.of(
-                "Adamantium",
-                "Blaze",
-                "ManaDiamond",
-                "EnderEye",
-                "NetherStar",
-                "Firestone",
-                "Thaumium",
-                "Manasteel",
-                "Terrasteel",
-                "CosmicNeutronium")) {
+        for (String name : List.of("Adamantium", "Blaze", "EnderEye", "NetherStar", "Firestone", "Thaumium")) {
             assertTrue(GTMaterialRegistry.get(name).has(MaterialProperty.MAGICAL), name);
         }
 
@@ -1289,11 +1328,9 @@ class MaterialCatalogTest {
                 "AnnealedCopper",
                 "WroughtIron",
                 "IronMagnetic",
-                "Cyanite",
                 "AncientDebris",
                 "Efrine",
-                "Adamantine",
-                "CosmicNeutronium")) {
+                "Adamantine")) {
             assertFalse(GTMaterialRegistry.get(name).has(MaterialProperty.ELEMENT), name);
         }
         for (String name : List.of("Carborundum", "AnnealedCopper", "WroughtIron")) {

@@ -212,7 +212,7 @@ public final class ToolAssemblyCatalogTests {
                         && GTToolHelper.getHandle(plasticQuery.assemble(plasticMatch, access)) == Materials.Plastic,
                 "Plastic stick assembly must record Plastic handle");
 
-        // Other gems: Diamond (quality 3, harvests obsidian) and ManaDiamond (requires magical wood handle).
+        // Other gems: Diamond (quality 3, harvests obsidian).
         var diamondHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Diamond, 1);
         var diamondQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, diamondHead, vanillaStick));
         var diamondMatch = diamondQuery.find(manager, level);
@@ -224,19 +224,6 @@ public final class ToolAssemblyCatalogTests {
                                 == GTToolHelper.computeMaxDurability(GTToolType.GEM_PICK, Materials.Diamond)
                         && diamondPick.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()),
                 "Diamond gem pickaxe must harvest obsidian with quartered diamond durability");
-
-        var manaHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, GTMaterialRegistry.get("ManaDiamond"), 1);
-        var greatwoodStick = GTItems.getStack(MaterialPrefix.stick, GTMaterialRegistry.get("Greatwood"), 1);
-        helper.assertTrue(MachineRecipeMaps.Generifier.findRecipe(List.of(manaHead), List.of(), true, 1, 1) == null,
-                "non-simplifiable ManaDiamond composite gem pickaxe head must not match Generifier");
-        helper.assertTrue(RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, vanillaStick)).find(manager, level) == null,
-                "ManaDiamond gem pickaxe must reject ordinary wood stick");
-        var manaQuery = RecipeLookupCompat.craftingQuery(grid(3, 3, manaHead, greatwoodStick));
-        var manaMatch = manaQuery.find(manager, level);
-        helper.assertTrue(manaMatch != null
-                        && GTToolHelper.getHead(manaQuery.assemble(manaMatch, access))
-                                == GTMaterialRegistry.get("ManaDiamond"),
-                "ManaDiamond gem pickaxe must assemble with Greatwood stick");
 
         // Invalid head/handle/composite inputs must remain rejected.
         var emptyGemHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty, 1);
@@ -540,7 +527,7 @@ public final class ToolAssemblyCatalogTests {
         var flintRows = rows.stream()
                 .filter(row -> row.type() == GTToolType.FLINT_AND_TINDER && !row.producesHead())
                 .toList();
-        helper.assertTrue(flintRows.size() == 67, "expected 67 whitelisted flint-and-tinder rows, got " + flintRows.size());
+        helper.assertTrue(flintRows.size() == 61, "expected 61 whitelisted flint-and-tinder rows, got " + flintRows.size());
         var flint = new ItemStack(Items.FLINT);
         for (var row : flintRows) {
             var material = GTToolHelper.getHead(row.output());

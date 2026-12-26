@@ -22,9 +22,5 @@ public final class ItemBarrelCatalog {
             new Spec("item_barrel_wood_bronze", 6991, "Wood", "Bronze", 5000, 3, 100, "Wooden Item Barrel (Cheap)"),
             new Spec("item_barrel_wood_brass", 6990, "Wood", "Brass", 5000, 3, 100, "Wooden Item Barrel (Cheap)"),
             new Spec("item_barrel_wood_treated", 6999, "WoodTreated", "Iron", 10000, 3, 100, "Wooden Item Barrel"),
-            new Spec("item_barrel_livingwood", 6988, "Livingwood", "Iron", 10000, 3, 100, "Livingwood Item Barrel"),
-            new Spec("item_barrel_dreamwood", 6987, "Dreamwood", "MagicIron", 10000, 5, 0, "Dreamwood Item Barrel"),
-            new Spec("item_barrel_ironwood", 6997, "Ironwood", "Iron", 10000, 4, 0, "Ironwood Item Barrel"),
-            new Spec("item_barrel_greatwood", 6985, "Greatwood", "Iron", 10000, 3, 100, "Greatwood Item Barrel"),
-            new Spec("item_barrel_silverwood", 6984, "Silverwood", "MagicIron", 10000, 5, 0, "Silverwood Item Barrel"));
+            new Spec("item_barrel_ironwood", 6997, "Ironwood", "Iron", 10000, 4, 0, "Ironwood Item Barrel"));
 }

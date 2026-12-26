@@ -441,17 +441,6 @@
       "flammability": 0
     },
     {
-      "path": "bookshelf_metal_manasteel",
-      "gt6_id": 7140,
-      "kind": "metal",
-      "material": "Manasteel",
-      "display": "Manasteel",
-      "texture": "gt6ce:block/material_icons/metallic/casingmachine",
-      "hardness": 9.0,
-      "resistance": 9.0,
-      "flammability": 0
-    },
-    {
       "path": "bookshelf_metal_titanium",
       "gt6_id": 7112,
       "kind": "metal",
@@ -504,17 +493,6 @@
       "texture": "gt6ce:block/material_icons/shiny/casingmachine",
       "hardness": 2.0,
       "resistance": 2.0,
-      "flammability": 0
-    },
-    {
-      "path": "bookshelf_metal_terrasteel",
-      "gt6_id": 7142,
-      "kind": "metal",
-      "material": "Terrasteel",
-      "display": "Terrasteel",
-      "texture": "gt6ce:block/material_icons/metallic/casingmachine",
-      "hardness": 15.0,
-      "resistance": 15.0,
       "flammability": 0
     },
     {
@@ -603,17 +581,6 @@
       "texture": "gt6ce:block/material_icons/metallic/casingmachine",
       "hardness": 9.0,
       "resistance": 9.0,
-      "flammability": 0
-    },
-    {
-      "path": "bookshelf_metal_elven_elementium",
-      "gt6_id": 7141,
-      "kind": "metal",
-      "material": "ElvenElementium",
-      "display": "ElvenElementium",
-      "texture": "gt6ce:block/material_icons/metallic/casingmachine",
-      "hardness": 30.0,
-      "resistance": 30.0,
       "flammability": 0
     },
     {

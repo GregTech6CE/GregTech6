@@ -61,8 +61,7 @@ final class ToolAssemblyRulesTest {
     @Test
     void gemTippedPickaxeEnforcesHeadAndHandleMaterialValidation() {
         var wood = GTMaterialRegistry.get("Wood");
-        var greatwood = GTMaterialRegistry.get("Greatwood");
-        var manaDiamond = GTMaterialRegistry.get("ManaDiamond");
+        var woodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, wood);
         var coal = GTMaterialRegistry.get("Coal");
 
         var jadeHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, Materials.Jade);
@@ -70,16 +69,6 @@ final class ToolAssemblyRulesTest {
         assertNull(
                 ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(jadeHead, ironStick)),
                 "Jade gem pickaxe must reject metal handle sticks");
-
-        var manaHead = resolveComposite(MaterialPrefix.toolHeadPickaxeGem, manaDiamond);
-        var woodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, wood);
-        var greatwoodStick = new ToolAssemblyRules.Form(MaterialPrefix.stick, greatwood);
-        assertNull(
-                ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(manaHead, woodStick)),
-                "ManaDiamond gem pickaxe must reject ordinary wood sticks");
-        assertEquals(
-                new ToolAssemblyRules.Inputs(manaDiamond.resolve(), greatwood.resolve()),
-                ToolAssemblyRules.match(ToolDefinition.GEM_PICK, List.of(manaHead, greatwoodStick)));
 
         assertFalse(MaterialPrefix.toolHeadPickaxeGem.isValidFor(coal), "Coal must not generate a gem pickaxe head");
         assertFalse(
@@ -270,7 +259,6 @@ final class ToolAssemblyRulesTest {
                 "Cobalt60",
                 "Nickel",
                 "Thaumium",
-                "Manasteel",
                 "DamascusSteel",
                 "Netherite",
                 "NetherizedDiamond")) {
@@ -334,7 +322,7 @@ final class ToolAssemblyRulesTest {
                 .filter(m -> !gregtech.content.tool.OriginalToolMaterials.flintAndTinderPrefixes(m)
                         .isEmpty())
                 .count();
-        assertEquals(67L, totalWhitelisted, "built-in flint and tinder whitelist count");
+        assertEquals(61L, totalWhitelisted, "built-in flint and tinder whitelist count");
     }
 
     private static ToolAssemblyRules.Form resolveComposite(MaterialPrefix prefix, GTMaterial material) {

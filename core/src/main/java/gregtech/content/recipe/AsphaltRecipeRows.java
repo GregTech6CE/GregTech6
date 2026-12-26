@@ -9,7 +9,7 @@ public final class AsphaltRecipeRows {
     public static final Map<String, List<String>> STONES = Map.ofEntries(
             Map.entry("DyeGray", List.of("Stone", "Concrete", "Talc", "Shale", "Oilshale", "Chert")),
             Map.entry("DyeBlack", List.of("Basalt", "GraniteBlack", "Deepslate")),
-            Map.entry("DyeWhite", List.of("Diorite", "Marble", "Calcite", "Endstone", "Livingrock")),
+            Map.entry("DyeWhite", List.of("Diorite", "Marble", "Calcite", "Endstone")),
             Map.entry("DyeGray2", List.of("Slate")),
             Map.entry("DyeLightGray", List.of("Andesite", "Dacite")),
             Map.entry("DyeLightBlue", List.of("Blueschist")),
@@ -19,5 +19,5 @@ public final class AsphaltRecipeRows {
             Map.entry("DyeYellow", List.of("Komatiite")),
             Map.entry("DyePink", List.of("Quartzite")),
             Map.entry("DyeBrown", List.of("Kimberlite")),
-            Map.entry("DyeRed", List.of("MarsSand", "Netherrack", "GraniteRed", "Granite")));
+            Map.entry("DyeRed", List.of("Netherrack", "GraniteRed", "Granite")));
 }

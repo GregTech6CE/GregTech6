@@ -69,7 +69,6 @@ public final class CrateMaterialTables {
         GT6Materials.Woods.WoodRubber, GT6Materials.Woods.Maple, GT6Materials.Woods.Willow,
         GT6Materials.Woods.BlueMahoe, GT6Materials.Woods.Hazel, GT6Materials.Compounds.Cinnamon,
         GT6Materials.Woods.Coconut, GT6Materials.Woods.Rainbowood, GT6Materials.Woods.BlueSpruce,
-        GT6Materials.Woods.Livingwood, GT6Materials.Woods.Greatwood, GT6Materials.Woods.Silverwood,
         GT6Materials.Woods.WoodTreated
     };
 

@@ -24,9 +24,8 @@ class MaterialRecoveryRulesTest {
     @Test
     void leafAlloysAndBarkKeepTheirNonWoodShredderWork() {
         assertEquals(1024, MaterialRecoveryRules.shredderWork(Materials.Steeleaf));
-        assertEquals(1280, MaterialRecoveryRules.shredderWork(Materials.Fireleaf));
         assertEquals(256, MaterialRecoveryRules.shredderWork(Materials.Bark));
-        assertEquals(4, MaterialRecoveryRules.shredderWork(GTMaterialRegistry.get("Greatwood")));
+        assertEquals(2, MaterialRecoveryRules.shredderWork(GTMaterialRegistry.get("Wood")));
     }
 
     @Test

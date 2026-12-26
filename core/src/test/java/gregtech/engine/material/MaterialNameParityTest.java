@@ -215,8 +215,6 @@ class MaterialNameParityTest {
         assertEquals("Nether Rock", enResolver.resolve("rockGt", mat("Netherrack")));
         assertEquals("End Rock", enResolver.resolve("rockGt", mat("Endstone")));
         assertEquals("Bed Rock", enResolver.resolve("rockGt", mat("Bedrock")));
-        assertEquals("Living Rock", enResolver.resolve("rockGt", mat("Livingrock")));
-        assertEquals("Mars Surface Rock", enResolver.resolve("rockGt", mat("MarsSand")));
         assertEquals("Light Prismarine Shard", enResolver.resolve("rockGt", mat("Prismarine")));
         assertEquals("Dark Prismarine Shard", enResolver.resolve("rockGt", mat("PrismarineDark")));
         // Zero English leaks into ja_jp for masked rockGt / WoodTreated / Peat keys

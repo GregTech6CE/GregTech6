@@ -51,10 +51,7 @@ public final class TransportMaterialRules {
     public static GTMaterial barrelRod(TankSpec spec) {
         var cheap = gregtech.content.transport.fluid.CheapWoodBarrelCatalog.entry(spec.id());
         if (cheap.isPresent()) return cheap.get().rod();
-        return Set.of("wood_barrel_dreamwood", "wood_barrel_shimmerwood", "wood_barrel_silverwood")
-                        .contains(spec.id())
-                ? MaterialGroups.MagicIron
-                : MaterialGroups.Iron;
+        return Set.of("wood_barrel_shimmerwood").contains(spec.id()) ? MaterialGroups.MagicIron : MaterialGroups.Iron;
     }
 
     public static Optional<ItemComposition> tank(TankSpec spec) {

@@ -48,19 +48,19 @@ final class VirtualResourcesIntegrityTest {
     private static final int MAX_STATIC_JSON = 450;
     private static final int EXPECTED_STATIC_MODELS = 320;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
-    private static final int EXPECTED_VIRTUAL_MODELS = 5816;
-    private static final int EXPECTED_MODEL_TSV_ROWS = 4220;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1907;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
+    private static final int EXPECTED_VIRTUAL_MODELS = 5748;
+    private static final int EXPECTED_MODEL_TSV_ROWS = 4155;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1851;
+    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1181;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
-    private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
+    private static final int EXPECTED_FAMILY_BLOCKSTATES = 280;
     private static final int EXPECTED_STACK_GROUPS = 462;
     private static final int EXPECTED_REGEX_GROUPS = 45;
     private static final int EXPECTED_TAG_GROUPS = 111;
     private static final int EXPECTED_ITEM_GROUPS = 306;
-    private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
-    private static final int EXPECTED_SMELTERY_COMPONENTS = 145;
-    private static final int EXPECTED_HOPPER_ENTRIES = 88;
+    private static final int EXPECTED_SMELTERY_CRUCIBLES = 28;
+    private static final int EXPECTED_SMELTERY_COMPONENTS = 140;
+    private static final int EXPECTED_HOPPER_ENTRIES = 82;
     private static final List<String> SMELTERY_COMPONENT_PREFIXES =
             List.of("smelting_crucible_", "mold_", "mold_basin_", "crucible_crossing_", "crucible_faucet_");
     private static final List<String> HOPPER_FAMILIES = List.of("hopper", "queuehopper");

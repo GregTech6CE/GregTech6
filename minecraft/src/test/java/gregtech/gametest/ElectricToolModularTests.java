@@ -118,8 +118,8 @@ public final class ElectricToolModularTests {
             }
             int materialCount = assembly.validMaterials().size();
             helper.assertTrue(
-                    materialCount == 168,
-                    assembly.id + " must retain exact 168 eligible materials, found " + materialCount);
+                    materialCount == 151,
+                    assembly.id + " must retain exact 151 eligible materials, found " + materialCount);
         }
         for (var prunedMaterial : new GTMaterial[] {
             Materials.Copper,
@@ -695,8 +695,8 @@ public final class ElectricToolModularTests {
                 "both modular and direct dynamic electric tool recipes are active");
         for (var assembly : ElectricToolAssembly.values()) {
             helper.assertTrue(
-                    assembly.validMaterials().size() == 168,
-                    "assembly " + assembly.id + " must retain 168 valid materials");
+                    assembly.validMaterials().size() == 151,
+                    "assembly " + assembly.id + " must retain 151 valid materials");
             helper.assertTrue(
                     assembly.compatibleBatteries().size() == 5,
                     "assembly " + assembly.id + " must accept 5 EU batteries");
