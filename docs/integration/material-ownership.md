@@ -1,6 +1,6 @@
 # 外部模组材料归属与内化保留策略
 
-原版 GT6（1.7.10）习惯将大量外部模组的专属材料直接注册进主模组；GT6CE 当前 750 个内置材料 JSON 中仍有 210 个带有外部来源标注（覆盖 46 个来源），其中大量条目在本体并无对应模组玩法联动。本文件界定哪些外部来源材料**必须留在主模组**、哪些应**迁入外部附属或待 RFC 复核**，作为后续停止冗余材料注册 RFC 的直接依据。
+原版 GT6（1.7.10）习惯将大量外部模组的专属材料直接注册进主模组；GT6CE 当前 749 个内置材料 JSON 中仍有 209 个带有外部来源标注（覆盖 46 个来源），其中大量条目在本体并无对应模组玩法联动。本文件界定哪些外部来源材料**必须留在主模组**、哪些应**迁入外部附属或待 RFC 复核**，作为后续停止冗余材料注册 RFC 的直接依据。
 
 ## 归属原则
 
@@ -84,12 +84,6 @@
 
 - `Cyanite`（Big Reactors）、`Alumite`（Tinkers' Construct）、`WoodDead`（无 `source` 字段，Biomes O' Plenty 来源待核）。
 
-## 四、拟移除与已停注材料
+## 四、已停注历史材料
 
-### 明确无来源无消费残留
-
-- `TitanRock`（`9261`，Extra Planets）：本体无世界生成与物品来源，仅余材料表与字段镜像引用，可直接纳入停注清理（清理时注意勿误删 `ReactorRodCatalog` 中同编号 `9261` 的 Naquadria 燃料棒）。
-
-### 已停注历史材料
-
-- 已执行的跨模组材料停注（如 Metallurgy 28 项、The Betweenlands 13 项、Thaumcraft 碎片、Alfheim、The Aether、Ars Magica、Big Reactors 燃料、HEXCraft `Hexorium*`、Actually Additions 晶体、Draconic Evolution、太空类岩层等）继续维持停注，完整清单维护于 `docs/decisions/parity/material-removal.md`。
+- 已执行的跨模组材料停注（如 Metallurgy 28 项、The Betweenlands 13 项、Thaumcraft 碎片、Alfheim、The Aether、Ars Magica、Big Reactors 燃料、HEXCraft `Hexorium*`、Actually Additions 晶体、Draconic Evolution、太空类岩层含 `TitanRock` 等）继续维持停注，完整清单维护于 `docs/decisions/parity/material-removal.md`。

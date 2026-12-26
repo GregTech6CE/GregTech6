@@ -1,6 +1,6 @@
 # 现行运行期兼容与联动台账
 
-本页登记 GT6CE 当前源码中所有已落地的外部模组运行期集成、冲突避让、标签互通及已知历史死引用。核心生态 6 项（EMI、JEI、Jade、REMI、GuideME、KubeJS）的版本下界与清单声明见[跨模组兼容与联动](README.md)。
+本页登记 GT6CE 当前源码中所有已落地的外部模组运行期集成、冲突避让与标签互通。核心生态 6 项（EMI、JEI、Jade、REMI、GuideME、KubeJS）的版本下界与清单声明见[跨模组兼容与联动](README.md)。
 
 ## 软兼容与冲突避让（无清单依赖）
 
@@ -30,7 +30,7 @@
 
 以下内容模组联动均为存量实现，当前暂保留现状、后续归属另行讨论；**不再向主模组新增其他外部内容模组联动**。
 
-5 个 `CompatSpecs` 模块由 `CompatRecipes` 按 `module.modernId()` 检测目标模组加载后生效；新增机器/合成配方随模块启用，删除他模组原配方统一受配置键 `recipes.recipereplacements.other_mods`（`GregTechConfig`，默认 `true`，生效点 `CompatCraftingPack`）控制。开发期可通过 `-PcompatRuntime=ie|mek|ae|pr|hc` 拉起对应运行期依赖，不打入发行包、无清单声明。
+4 个 `CompatSpecs` 模块由 `CompatRecipes` 按 `module.modernId()` 检测目标模组加载后生效；新增机器/合成配方随模块启用，删除他模组原配方统一受配置键 `recipes.recipereplacements.other_mods`（`GregTechConfig`，默认 `true`，生效点 `CompatCraftingPack`）控制。开发期可通过 `-PcompatRuntime=ie|ae|pr|hc` 拉起对应运行期依赖，不打入发行包、无清单声明。
 
 ### Applied Energistics 2（`ae2`）
 
@@ -41,11 +41,6 @@
 
 - 实现：`ImmersiveEngineeringCompat`。
 - 内容：木桶切割、防腐木双向互通与合成、焦煤压缩/粉碎、麻布织造、11×7×2 = 154 条木楼梯/台阶油浴防腐，以及移除 11 条 `immersiveengineering:crafting/plate_*_hammering` 配方。
-
-### Mekanism（`mekanism`）
-
-- 实现：`MekanismCompat`。
-- 内容：当前仅包含 1 条配方移除（`mekanism:storage_blocks/salt`），无新增配方；原版 GT6 其余 8 项染色目标在 Mekanism 10 中已不再注册。
 
 ### Project Red（`projectred_core`）
 
@@ -71,12 +66,3 @@
 
 - `gt6food`：`DungeonDrinks` 对自有食物附属物品做存在性探测，缺失时回退本体或原版物品。
 - `TerraFirmaCraft`：本体无任何运行期联动，仅 `1.21.1-neoforge` 的 `CraftingOutputComponentTests` 借用 `tfc:heat` 验证合成输出保留外部数据组件。
-
-## 已知待清理的遗留死引用
-
-以下条目属 1.7.10 / 1.12 遗留死引用或过期校验，不代表现行支持，待独立 bugfix 清理：
-
-- `CatalogVisibility`：`forgemultipart:microblock`、`extrautils:microblocks`、`extrautils2:microblocks`、`appliedenergistics2:facade`。
-- `AxeColumnHarvest`：`treecapitator`、`treecap`（原版已止步 1.7.10）。
-- `core/src/main/resources/data/gt6ce/tags/items/circuits_tier_{0..9}_plus.json`：10 个文件引用无现代对应模组的 `#gt:circuit0..9`。
-- `CompatSpecs.check()`：全仓无调用，且对 `HarvestCraftCompat` 的机器配方总数断言（`12` vs 实际 `11`）与 `Mixer`+`BATH` 配方数断言（`4` vs 实际 `3`）均已过期。

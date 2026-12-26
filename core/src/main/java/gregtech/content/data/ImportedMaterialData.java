@@ -741,7 +741,6 @@ public final class ImportedMaterialData {
                 Dacite = GT6Materials.Stones.Dacite,
                 Slate = GT6Materials.Stones.Slate,
                 Deepslate = GT6Materials.Stones.Deepslate,
-                TitanRock = GT6Materials.Stones.TitanRock,
                 Bluestone = GT6Materials.Stones.Bluestone,
                 Concrete = GT6Materials.Stones.Concrete,
                 Endstone = GT6Materials.Stones.Endstone,

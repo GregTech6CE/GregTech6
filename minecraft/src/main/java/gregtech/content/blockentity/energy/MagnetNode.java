@@ -29,7 +29,7 @@ final class MagnetNode extends OriginalConverterNode {
     @Override
     void saveState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveState(tag, lookup);
-        saveLegacyState(host, tag, mode());
+        saveOverloads(host, tag);
     }
 
     @Override
@@ -43,15 +43,13 @@ final class MagnetNode extends OriginalConverterNode {
         return tag.contains(MODE_KEY) ? super.readSavedMode(tag) : tag.getByte(LEGACY_MODE_KEY);
     }
 
-    static void saveLegacyState(EnergyNodeBlockEntity host, CompoundTag tag, int mode) {
-        tag.putBoolean(STOPPED_KEY, host.converterStopped);
-        tag.putByte(LEGACY_MODE_KEY, (byte) mode);
+    static void saveOverloads(EnergyNodeBlockEntity host, CompoundTag tag) {
         tag.putInt(OVERLOADS_KEY, host.converterOverloads());
     }
 
     static void loadLegacyState(EnergyNodeBlockEntity host, CompoundTag tag) {
         // Original magnets use the shared mode key to signal the shared stopped flag is present.
-        if (!tag.contains(MODE_KEY)) host.converterStopped = tag.getBoolean(STOPPED_KEY);
+        if (!tag.contains(MODE_KEY) && tag.contains(STOPPED_KEY)) host.converterStopped = tag.getBoolean(STOPPED_KEY);
         host.restoreOverloads(tag.getInt(OVERLOADS_KEY));
     }
 

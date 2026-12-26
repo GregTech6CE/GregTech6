@@ -5,7 +5,7 @@
 ## 兼容分级与准入红线
 
 1. **基础工具链与低成本避让（主模组承接）**：配方查看器、HUD、引导手册、脚本引擎等核心生态集成（仅依赖公开 API、声明 `optional` 与显式下界），以及低成本冲突避让（`@Pseudo` + `require = 0` 软修补、Mixin 加载插件避让、砍树行为避让）。
-2. **存量内容联动与轻度标签（暂保留现状，后续再议）**：当前仓库已有的 5 个 `CompatSpecs` 内容配方模块（`Immersive Engineering`、`Mekanism`、`Applied Energistics 2`、`Project Red`、`Pam's HarvestCraft 2`）以及现行轻度标签/避让（`Botania`、`Twilight Forest`、`Dynamic Trees`）暂按现状保留，后续归属另行讨论定案。
+2. **存量内容联动与轻度标签（暂保留现状，后续再议）**：当前仓库已有的 4 个 `CompatSpecs` 内容配方模块（`Immersive Engineering`、`Applied Energistics 2`、`Project Red`、`Pam's HarvestCraft 2`）以及现行轻度标签/避让（`Botania`、`Twilight Forest`、`Dynamic Trees`）暂按现状保留，后续归属另行讨论定案。
 3. **新增外部内容模组红线（禁止进入主模组）**：除上述基础工具链与低成本冲突避让外，**不再向 GT6CE 主模组新增其他外部内容模组的玩法联动或专属材料**。后续外部内容模组的配方、机器与专属材料统一由外部附属（例如通用兼容附属或对应模组的专项附属）实现。
 4. **停注既有跨模组材料须经 RFC**：对本体现存跨模组来源材料执行批量停注或移除前，必须通过 RFC 社区评审，并对照[外部模组材料归属与内化保留策略](material-ownership.md)防止误删已内化或仍在主链中的材料。
 
@@ -24,7 +24,7 @@
 
 ## 目录
 
-- [现行运行期兼容与联动台账](runtime-compat.md)：登记当前源码中全部已落地的软兼容、Mixin 避让、`CompatSpecs` 内容配方、标签互通及已知遗留死引用。
+- [现行运行期兼容与联动台账](runtime-compat.md)：登记当前源码中全部已落地的软兼容、Mixin 避让、`CompatSpecs` 内容配方与标签互通。
 - [外部模组材料归属与内化保留策略](material-ownership.md)：区分现实/通用材料、GT6 深度内化保留白名单、待迁入附属或 RFC 复核材料及拟移除项。
 - [1.7.10 历史兼容模组归类](legacy-mods.md)：原版 GT6 历史兼容模组的现代活跃度与处置分类（仅限附属 vs 停止兼容），区分“有玩法联动”与“仅放材料”。
 - [兼容报告模板](report-template.md)：单模组专项审计报告模板。

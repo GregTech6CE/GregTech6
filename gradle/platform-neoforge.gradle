@@ -51,9 +51,6 @@ dependencies {
     if (rootProject.findProperty('compatRuntime') == 'ie') {
         runtimeOnly "maven.modrinth:immersiveengineering:${rootProject.property('neoforge_ie_version')}"
     }
-    if (rootProject.findProperty('compatRuntime') == 'mek') {
-        runtimeOnly "maven.modrinth:mekanism:${rootProject.property('neoforge_mek_version')}"
-    }
     compileOnly "org.appliedenergistics:guideme:${rootProject.property('neoforge_guideme_version')}:api"
     runtimeOnly "maven.modrinth:guideme:${rootProject.property('neoforge_guideme_version')}"
     if (rootProject.findProperty('compatRuntime') == 'ae') {

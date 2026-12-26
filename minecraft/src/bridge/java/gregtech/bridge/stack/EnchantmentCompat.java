@@ -237,28 +237,6 @@ public final class EnchantmentCompat {
                     .doPostAttack(server, entry.getIntValue(), inUse, EnchantmentTarget.ATTACKER, target, source);
         }
     }
-
-    public static void migrateLegacyIds(ItemStack stack, Level level, UnaryOperator<String> idRemapper) {
-        var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        for (var component : List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
-            var old = stack.getOrDefault(component, ItemEnchantments.EMPTY);
-            ItemEnchantments.Mutable changed = null;
-            for (var entry : old.entrySet()) {
-                var key = entry.getKey().unwrapKey();
-                if (key.isEmpty()) continue;
-                var id = key.get().location().toString();
-                var replacement = idRemapper.apply(id);
-                if (replacement.equals(id)) continue;
-                var holder = registry.get(
-                        ResourceKey.<Enchantment>create(Registries.ENCHANTMENT, ResourceLocation.parse(replacement)));
-                if (holder.isEmpty()) continue;
-                if (changed == null) changed = new ItemEnchantments.Mutable(old);
-                changed.removeIf(value -> value.equals(entry.getKey()));
-                changed.upgrade(holder.get(), entry.getIntValue());
-            }
-            if (changed != null) stack.set(component, changed.toImmutable());
-        }
-    }
 *///?} else {
     public static @Nullable Object activeRegistryIdentity() {
         return null;
@@ -406,37 +384,6 @@ public final class EnchantmentCompat {
         EnchantmentHelper.getEnchantments(stack).forEach((enchantment, value) -> {
             if (owner != null) enchantment.doPostAttack(owner, target, value);
         });
-    }
-
-    public static void migrateLegacyIds(ItemStack stack, Level level, UnaryOperator<String> idRemapper) {
-        var tag = StackData.read(stack);
-        if (tag == null) return;
-        boolean rewritten = false;
-        for (String key : new String[] {"Enchantments", "StoredEnchantments"}) {
-            if (!tag.contains(key, 9)) continue;
-            var list = tag.getList(key, 10);
-            boolean changed = false;
-            var enchants = new LinkedHashMap<String, Integer>();
-            for (int i = 0; i < list.size(); i++) {
-                var entry = list.getCompound(i);
-                String id = entry.getString("id");
-                String replacement = idRemapper.apply(id);
-                changed |= !id.equals(replacement);
-                enchants.merge(replacement, (int) entry.getShort("lvl"), Math::max);
-            }
-            if (changed) {
-                var updated = new ListTag();
-                enchants.forEach((id, value) -> {
-                    var entry = new CompoundTag();
-                    entry.putString("id", id);
-                    entry.putShort("lvl", value.shortValue());
-                    updated.add(entry);
-                });
-                tag.put(key, updated);
-                rewritten = true;
-            }
-        }
-        if (rewritten) StackData.write(stack, tag);
     }
 //?}
 }

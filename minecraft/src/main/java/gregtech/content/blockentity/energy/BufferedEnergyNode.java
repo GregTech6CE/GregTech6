@@ -234,7 +234,7 @@ abstract class BufferedEnergyNode extends EnergyDeviceBehavior implements Machin
         @Override
         void saveState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
             super.saveState(tag, lookup);
-            MagnetNode.saveLegacyState(host, tag, mode());
+            MagnetNode.saveOverloads(host, tag);
         }
 
         @Override

@@ -2,10 +2,7 @@
  * MultiTileEntityCryoDistillationTower / original controller17111. */
 package gregtech.content.blockentity.machine;
 
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original cold-energy tower: full80-part structure, real recipes and species-based rear outlets. */
@@ -18,23 +15,5 @@ public class CryoDistillationControllerBlockEntity extends DistillationTowerCont
     @Override
     protected boolean cryogenic() {
         return true;
-    }
-
-    @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        // Preserve old fluids verbatim. The former HU buffer is not cold energy or a consumed recipe.
-        if (!tag.contains("gt.tanks_input0") && tag.contains("gt.input")) {
-            tag = tag.copy();
-            tag.put("gt.tanks_input0", tag.getCompound("gt.input").copy());
-            for (int i = 0; i < 3; i++)
-                if (tag.contains("gt.output" + i))
-                    tag.put(
-                            "gt.tanks_output" + i,
-                            tag.getCompound("gt.output" + i).copy());
-            tag.remove("gt.heat");
-            tag.remove("gt.progress");
-            tag.remove("gt.max_progress");
-        }
-        super.loadData(tag, lookup);
     }
 }

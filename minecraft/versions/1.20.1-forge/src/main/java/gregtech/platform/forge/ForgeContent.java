@@ -7,7 +7,6 @@ import gregtech.content.registry.*;
 import gregtech.platform.forge.enchantment.GTEnchantments;
 import gregtech.platform.forge.network.GTPackets;
 import gregtech.platform.forge.recipe.ForgePotionBrewing;
-import gregtech.platform.forge.registry.OreBlockEntity;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
@@ -31,9 +30,7 @@ public final class ForgeContent implements PlatformBootstrap {
     }
 
     @Override
-    public void remainingBlocks(ContentRegistrar registrar) {
-        OreBlockEntity.register(registrar);
-    }
+    public void remainingBlocks(ContentRegistrar registrar) {}
 
     @Override
     public void submit(ModBus bus) {

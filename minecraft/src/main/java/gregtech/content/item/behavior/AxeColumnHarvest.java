@@ -1,6 +1,5 @@
 package gregtech.content.item.behavior;
 
-import gregtech.bridge.platform.LoaderHooks;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.BlockPos;
@@ -26,8 +25,6 @@ public final class AxeColumnHarvest {
         return (type == GTToolType.AXE || type == GTToolType.DOUBLE_AXE)
                 && GTToolHelper.isUsable(tool)
                 && !player.isShiftKeyDown()
-                && !LoaderHooks.isModLoaded("treecapitator")
-                && !LoaderHooks.isModLoaded("treecap")
                 && !state.getBlock().getClass().getName().startsWith("com.ferreusveritas.dynamictrees")
                 && (state.is(BlockTags.LOGS) || state.getBlock() instanceof HugeMushroomBlock);
     }

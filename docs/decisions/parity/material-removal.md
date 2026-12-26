@@ -12,14 +12,14 @@
 | The Aether 材料 | 停注 `Ambrosium`(8293)、`Continuum`(8295)、`Gravitite`(8294)、`Holystone`(8522)、`Skyroot`(8291)、`Zanite`(8292)。 | 本端未接入该模组，材料与岩层没有来源。 |
 | Alfheim 材料 | 停注 `Elvorium`(8740)、`Iffesal`(8743)、`Mauftrium`(8739)、`MuspelheimPower`(8742)、`NiflheimPower`(8741)。 | 本端未接入该模组，材料没有物品来源与配方。 |
 | Netherlicious 与 Enderlicious 材料 | 停注 `Foxfirewood`(9408)、`Gloomstone`(8456)、`VoidMetal`(8681)、`VoidQuartz`(8457)、`WhiteEndSand`(8105)。 | 原模组是高版本下界与末地内容的回移植，本端改用现代 MC 原版内容；狐火菌柄改用 `Crimsonwood`、`Warpedwood`。 |
-| 太空类模组材料（Galacticraft、Galaxy Space、Extra Planets、Falling Meteors） | 停注 `Desh`(8750)、`MarsStone`(8515)、`MoonTurf`(8514)、`MoonStone`(8513)、`SpaceStone`(8512)、`Frezarite`(8391)、`FrozenIron`(8758)、`Kreknorite`(8759)、`RedMeteor`(8392)、`GlowstoneCeres`(8368)、`GlowstoneEnceladus`(8370)、`GlowstoneIo`(8369)、`GlowstonePluto`(8372)、`GlowstoneProteus`(8371)、`CallistoRock`(9258)、`CeresRock`(9253)、`DeimosRock`(9250)、`ErisRock`(9269)、`EuropaRock`(9256)、`GanymedeRock`(9257)、`IapetusRock`(9263)、`IoRock`(9255)、`JupiterRock`(9254)、`Kepler22bRock`(9270)、`NeptuneRock`(9266)、`OberonRock`(9262)、`PhobosRock`(9249)、`PlutoRock`(9268)、`RheaRock`(9260)、`SaturnRock`(9259)、`TitaniaRock`(9265)、`TritonRock`(9267)、`UranusRock`(9264)、`VenusRock`(9251)。 | 本端没有对应天体、陨石与行星岩层，材料与方块没有来源。 |
+| 太空类模组材料（Galacticraft、Galaxy Space、Extra Planets、Falling Meteors） | 停注 `Desh`(8750)、`MarsStone`(8515)、`MoonTurf`(8514)、`MoonStone`(8513)、`SpaceStone`(8512)、`Frezarite`(8391)、`FrozenIron`(8758)、`Kreknorite`(8759)、`RedMeteor`(8392)、`GlowstoneCeres`(8368)、`GlowstoneEnceladus`(8370)、`GlowstoneIo`(8369)、`GlowstonePluto`(8372)、`GlowstoneProteus`(8371)、`CallistoRock`(9258)、`CeresRock`(9253)、`DeimosRock`(9250)、`ErisRock`(9269)、`EuropaRock`(9256)、`GanymedeRock`(9257)、`IapetusRock`(9263)、`IoRock`(9255)、`JupiterRock`(9254)、`Kepler22bRock`(9270)、`NeptuneRock`(9266)、`OberonRock`(9262)、`PhobosRock`(9249)、`PlutoRock`(9268)、`RheaRock`(9260)、`SaturnRock`(9259)、`TitanRock`(9261)、`TitaniaRock`(9265)、`TritonRock`(9267)、`UranusRock`(9264)、`VenusRock`(9251)。 | 本端没有对应天体、陨石与行星岩层，材料与方块没有来源。 |
 | AbyssalCraft 材料 | 停注 `Abyssalnite`(1850)、`Coralium`(1860)、`Dreadium`(1870)、`Ethaxium`(1880)。 | 本端未接入该模组，材料没有物品来源。 |
 | Twilight Forest 材料 | 停注 `Castlerock`(8527)、`Deadrock`(8523)、`Mazestone`(8526)、`Towerwood`(9320)。 | 本端未接入该模组，岩层与木材没有来源。 |
 | The Erebus 材料 | 停注 `Umber`(8517)、`WoodBleached`(9407)、`WoodScorched`(9404)、`WoodVarnished`(9405)。 | 本端未接入该模组，岩层与木材没有来源。 |
 | Ars Magica 材料 | 停注 `ArcaneAshes`(8367)、`ArcaneCompound`(8366)、`Chimerite`(8454)、`Moonstone`(8452)、`Sunstone`(8453)、`Vinteum`(8316)、`VinteumPurified`(8327)、`Witchwood`(9321)。 | 本端未接入该模组，材料没有物品来源。 |
 | Big Reactors 材料 | 停注 `Blutonium`(8716)、`Ludicrite`(8723)、`Yellorite`(8724)、`Yellorium`(8715)。 | 本端未接入该模组，材料没有物品来源；反应堆燃料棒一并停注。 |
 | Magic Bees 材料 | 停注 `WaxAmnesic`(8280)、`WaxMagic`(8240)、`WaxSoulful`(8281)。 | 本端未接入该模组，特殊蜂蜡没有来源；保留的蜂蜡为 `Wax`、`WaxBee`、`WaxParaffin`、`WaxPlant`。 |
-| Mekanism 材料 | 停注 `GlowstoneRefined`(8713)、`ObsidianRefined`(8714)。 | 机器配方仍接入该模组，但材料本身没有物品来源，停注。 |
+| Mekanism 材料 | 停注 `GlowstoneRefined`(8713)、`ObsidianRefined`(8714)。 | 本端未接入该模组，材料没有物品来源，停注。 |
 | Tinkers Construct 材料 | 停注 `Ardite`(8707)、`Manyullyn`(8703)。 | 本端未接入该模组，材料没有物品来源。 |
 | Modular Force Field System 材料 | 停注 `Forcicium`(8344)、`Forcillium`(8345)。 | 本端未接入该模组，材料没有物品来源。 |
 | Mo'Creatures 材料 | 停注 `Ogrewood`(9322)、`Wyvernwood`(9323)。 | 本端未接入该模组，木材没有来源。 |

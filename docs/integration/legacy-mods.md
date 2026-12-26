@@ -23,4 +23,4 @@
 
 - **已有现实或内化材料保留在本体（仅停止模组兼容，不删除已内化材料）**：IndustrialCraft 2、RedPower 2、Thaumcraft、Metallurgy、Matter Overdrive、Netherlicious、HBM's Nuclear Tech Mod、RotaryCraft、ReactorCraft、BuildCraft、Factorization、PFAA Geologica、Underground Biomes、Et Futurum、Netherite Plus、IHL、Mariculture、Steamcraft 2、Salty Mod、MineFactory Reloaded、Ars Magica 2、The Erebus、Hardcore Ender Expansion、Galaxy Space、Advanced Rocketry、GregTech 5 Unofficial。
 - **无本体内化材料且已随停注清理**：The Betweenlands、Alfheim、HEXCraft、ChromatiCraft、AbyssalCraft、CandyCraft、Falling Meteors、Magic Bees、Random Things、Advanced Solar Panels、DartCraft、Equivalent Exchange 2、Extra Utilities、Forge Microblocks、Treecapitator、Forbidden Magic、Witchery、Techguns、OpenComputers、OpenBlocks、QwerTech、NEI、Waila、CraftGuide、Baubles、AppleCore、Hunger Overhaul、Chisel、Carpenter's Blocks、BiblioCraft、Enhanced Biomes、ExtrabiomesXL、Highlands、DragonAPI 等其余 1.7.10 历史模组与前置库。
-- **仅余待复核或拟移除材料残留**：Extra Planets（4 种彩钻待 RFC 复核、`TitanRock` 拟移除，详见[外部模组材料归属与内化保留策略](material-ownership.md)）。
+- **仅余待复核材料残留**：Extra Planets（4 种彩钻待 RFC 复核，详见[外部模组材料归属与内化保留策略](material-ownership.md)）。

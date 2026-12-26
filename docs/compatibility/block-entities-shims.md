@@ -1,12 +1,6 @@
 # 方块实体、机器与存储迁移垫片
 
-机器、能量节点、模具、管道与容器类方块实体中残留的旧 NBT 键迁移、双写及超限兼容逻辑。
-
-### 低温蒸馏塔旧单键迁移
-
-- 范围：`CryoDistillationControllerBlockEntity.loadData`
-- 内容：重置前旧单键 `gt.input` / `gt.output0..2` 与 `gt.heat` 的加载期迁移。
-- 意见：最多兼容至 `v1.1`。属重置前残留。
+机器、能量节点、模具、管道与容器类方块实体中残留的旧 NBT 键迁移及超限兼容逻辑。
 
 ### 粉尘漏斗旧槽位与模式迁移
 
@@ -14,11 +8,11 @@
 - 内容：`<v1.0.6` 单槽扩 2 槽及 `gt.mode` 同步。
 - 意见：最多兼容至 `v1.1`。
 
-### 磁力节点旧键读取与双写
+### 磁力节点旧键读取
 
-- 范围：`MagnetNode`（`gt.magnet_stopped` / `gt.magnet_mode`、`saveLegacyState`）
-- 内容：早期能量节点旧键读取，且 `saveLegacyState` 仍在双写旧键。
-- 意见：最多兼容至 `v1.1`。优先停止 `saveLegacyState` 双写。
+- 范围：`MagnetNode`（`gt.magnet_stopped` / `gt.magnet_mode`）
+- 内容：早期能量节点旧键读取（已停止双写旧键，仅保留现行 `gt.magnet_overloads`）。
+- 意见：最多兼容至 `v1.1`。
 
 ### 蒸汽轮机旧转子返还
 

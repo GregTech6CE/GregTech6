@@ -92,8 +92,7 @@ public final class ClayMoldCatalog {
                 GT6Materials.Stones.Chert,
                 GT6Materials.Stones.Dacite,
                 GT6Materials.Stones.Slate,
-                GT6Materials.Stones.Deepslate,
-                GT6Materials.Stones.TitanRock);
+                GT6Materials.Stones.Deepslate);
     }
 
     public static final List<Raw> RAW = List.of(

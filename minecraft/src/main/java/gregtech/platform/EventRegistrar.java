@@ -33,7 +33,6 @@ import gregtech.content.nuclear.ReactorNetwork;
 import gregtech.content.recipe.AdvancedCraftingRecipeReload;
 import gregtech.content.recipe.MachineRecipeLifecycle;
 import gregtech.content.recipe.StructureLayoutLifecycle;
-import gregtech.content.tool.EnchantmentInventoryMigration;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.content.transport.pipe.fluid.FluidPipeTickPhases;
 import gregtech.content.transport.pipe.item.ItemPipeNetworks;
@@ -109,7 +108,6 @@ public final class EventRegistrar {
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, ScaffoldMovement::onPlayerTick);
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, AfkHungerEvents::onPlayerTick);
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, PlayerRadiation::tick);
-        EventBusBridge.onPlayerTickPost(Priority.NORMAL, EnchantmentInventoryMigration::tick);
 
         // Living tick (PRE / LOWEST)
         EventBusBridge.onLivingTickPre(Priority.LOWEST, BathingEffectEvents::onLivingTick);

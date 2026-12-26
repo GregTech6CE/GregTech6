@@ -20,17 +20,11 @@ Forge 侧通过 `MissingMappingsEvent`、NeoForge 侧通过 `RegisterEvent#addAl
 - 内容：将 `<v1.0.0` 的 `beam_*` 映射至 `stripped_log_*`（见[原版优先](../decisions/parity/prefer-origin.md)），以及 `<v1.0.9` 的 `bluemahoe` 映射至 `blue_mahoe`。
 - 意见：最多兼容至 `v1.1`。当前 Forge 侧 `beam_*` 硬编码列表较 `WoodSpecies` 多出 `white_mahoe`，与 NeoForge 存在不对称。
 
-### Forge 极早期矿石主岩 BE 自毁迁移
+### 无色建筑方块旧身份
 
-- 范围：`OreBlockEntity`（Forge 节点 `platform.forge.registry`；NeoForge 无此 BE）
-- 内容：重置前极早期 Forge 矿石主岩方块实体的加载期自毁迁移。
-- 意见：最多兼容至 `v1.1`。属重置前残留，无额外依赖。
-
-### 无色建筑方块与配方 ID 重写
-
-- 范围：`LegacyConstructionBlockItem`、`GTConstructionVariants`、`ConstructionRecipeMigration`
-- 内容：重置前无色建筑方块注册与数据包重载期配方 ID 重写。
-- 意见：最多兼容至 `v1.1`。删除 `ConstructionRecipeMigration` 时仅移除 `ConstructionRecipeMixin` 中对其的调用，保留 `ConstructionRecipeMixin` 的配置禁用配方逻辑。
+- 范围：`LegacyConstructionBlockItem`、`GTConstructionVariants`
+- 内容：重置前无色建筑方块旧注册身份向具体颜色方块的兼容转换（数据包配方重写器 `ConstructionRecipeMigration` 已移除）。
+- 意见：最多兼容至 `v1.1`。`ConstructionRecipeMixin` 承载配置禁用配方逻辑，清理旧建筑方块时须保留该 Mixin。
 
 ### 无品种灌木 BE 标签迁移
 

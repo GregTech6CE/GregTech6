@@ -233,7 +233,6 @@ class MaterialCatalogTest {
                 "Dacite",
                 "Slate",
                 "Deepslate",
-                "TitanRock",
                 "Granite",
                 "GraniteBlack",
                 "GraniteRed",

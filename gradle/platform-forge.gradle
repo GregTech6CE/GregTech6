@@ -133,9 +133,6 @@ dependencies {
     if (project.findProperty('compatRuntime') == 'ie') {
         modRuntimeOnly "maven.modrinth:immersiveengineering:${ie_version}"
     }
-    if (project.findProperty('compatRuntime') == 'mek') {
-        modRuntimeOnly "maven.modrinth:mekanism:${mek_version}"
-    }
     // GuideME 1.20.1 :api is already Mojang-mapped; only the runtime mod jar is SRG-reobfuscated.
     compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
     modRuntimeOnly "maven.modrinth:guideme:${guideme_version}"

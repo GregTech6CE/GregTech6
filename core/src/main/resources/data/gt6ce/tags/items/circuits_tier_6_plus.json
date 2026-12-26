@@ -4,10 +4,6 @@
     "gt6ce:circuit_ultimate",
     "#gt6ce:circuits_tier_7_plus",
     {
-      "id": "#gt:circuit6",
-      "required": false
-    },
-    {
       "id": "#forge:circuits/ultimate",
       "required": false
     }

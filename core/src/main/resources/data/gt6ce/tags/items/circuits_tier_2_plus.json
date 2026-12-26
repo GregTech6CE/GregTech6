@@ -4,10 +4,6 @@
     "gt6ce:circuit_good",
     "#gt6ce:circuits_tier_3_plus",
     {
-      "id": "#gt:circuit2",
-      "required": false
-    },
-    {
       "id": "#forge:circuits/good",
       "required": false
     }

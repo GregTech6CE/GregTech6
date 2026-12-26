@@ -49,9 +49,4 @@ public final class MaterialEnchantmentStacks {
     public static void postAttack(ItemStack ammo, Entity target, DamageSource source) {
         EnchantmentCompat.postAttack(ammo, target, source);
     }
-
-    /** Hidden legacy registrations exist only so an old stack can be decoded and upgraded. */
-    public static void migrateLegacy(ItemStack stack, Level level) {
-        EnchantmentCompat.migrateLegacyIds(stack, level, MaterialToolEnchantments::id);
-    }
 }

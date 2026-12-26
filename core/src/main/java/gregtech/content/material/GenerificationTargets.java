@@ -121,7 +121,6 @@ public final class GenerificationTargets {
             Map.entry("Teflon", "Plastic"),
             Map.entry("Thaumium", "Iron"),
             Map.entry("TigerIron", "TigerEye"),
-            Map.entry("TitanRock", "Stone"),
             Map.entry("TungstenSintered", "Tungsten"),
             Map.entry("Warpedwood", "Wood"),
             Map.entry("WaxBee", "Wax"),
