@@ -20,6 +20,10 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `FilterCoverTests` 用上下各接一只储罐的罐装机，对照侧面能力模拟与通电后的自动吸排。过滤器拒绝时，机器和相邻储罐的水量都不能变；关闭自动收发不应封住侧面能力，盖板也不限制内部无面访问。
 
+其中 `brokenHostsDropDetachedCovers` 统计破坏位置周围两格内的同类掉落物。Forge 复用测试世界时可能读到上轮残留实体。遇到计数异常，保留现场，用新的 `-PgameTestDirectory` 原样重跑，再对照两次的实体位置、年龄和数量。
+
+`MachineRecipeExecutionTests.cachedRecipePortsFollowTheWorldFaceNotTheMachine` 在离心机上缓存物品和流体出口，转向、触发卸载与恢复回调、原位换机后重用旧句柄，检查访问权和实际扣量。回调不代替真实跨区块卸载。`RecipeProcessorJobStateTests` 还覆盖药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。
+
 `CrucibleFluidTests` 对照水瓶的物品能力、手持倒罐和罐装机选方。坩埚只保存材料量，指定抽取时不能从请求复制附加数据；用普通水、流动水和按量抽取核对实际扣量。`ToolRotationTests` 通过附属配方接口注册双工件配方，比较通用扣料、手锤和动力锤在镜像摆放时保留的工件。
 
 物品管道的 `ItemPipeRoutingTests` 覆盖最近出口饱和后续搜、逐路径带宽、库存更换与提前唤醒、含水状态和普通盖板不重建、取回器与 I/O 失效、拆管恢复及卸载回调保护。夹具使用竖直柱避免相邻测试互相连接；卸载用例只验证回调使快照失效，真实跨区块卸载与重新加载仍需游戏内确认。

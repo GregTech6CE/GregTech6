@@ -2,7 +2,8 @@
 
 - 状态：**提议，SDK 试作与主库组件试点**。2026-12-26，kuzuanpa / Codex，基线 `79823842e`。不替代现行 [SDK 契约](../../addon/README.md)。
 - 阅读顺序：[现状与 13 个公开协议](current.md) → 本页的编写方式与 API → [运行契约、迁移和验收](runtime.md)。
-- 试验范围：[装配与生命周期](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、嵌套变更合并、按面端口、分区迁移与跟踪、物品栈、无附加数据的流体罐。可编译示例与限制见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。[附属燃料机](runtime.md#当前试点)已嵌入运行时，配方机、焦炉、聚变堆等已采用[主库内部组件](runtime.md#主库内部组件)。下文的便利基类、统一工厂、完整流体 SDK 和 `RecipeLine.install` 仍是目标写法，不是已发布接口。
+- SDK 试验范围：[装配与生命周期](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、嵌套变更合并、按面端口、分区迁移与跟踪、物品栈、无附加数据的流体罐。可编译示例与限制见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。
+- 主库进度：[声明式燃料机](runtime.md#当前试点)已嵌入运行时。配方机用普通字段组合库存、长容量流体罐、按面访问和自动输送，多种主控共用结构绑定，见[主库内部组件](runtime.md#主库内部组件)。下文的便利基类、统一工厂、完整流体 SDK 和 `RecipeLine.install` 仍是目标写法，不是已发布接口。
 
 **机器就是那个真正放在世界里的 Java 方块实体。** 它拥有组件，决定何时做什么。组件封装可复用的状态、规则和操作，可以拿到真实宿主、调用宿主方法，也可以被宿主像普通字段一样调用。不再创建另一份“机器实体”，不以全局 ECS、事件总线或行为脚本解释器代替 Java 控制流。
 

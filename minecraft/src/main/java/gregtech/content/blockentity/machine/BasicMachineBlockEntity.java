@@ -6,7 +6,6 @@ import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.HandlerNbt;
-import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
@@ -38,7 +37,7 @@ import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.machine.MachineDirections;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
-import gregtech.engine.machine.MachineItemHandler;
+import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.machine.RecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
@@ -64,7 +63,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -81,12 +79,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                 PanelCoverHost.Controlled,
                 CoverStore.Hooks,
                 ManualToolBehaviorAccess.Ignitable,
-                CompressionSensorSource,
-                MachineAutoIO.Host {
-    private static final String NBT_INVENTORY = "gt.inventory";
-    private static final String NBT_TANKS_IN = "gt.tanks_input";
-    private static final String NBT_TANKS_OUT = "gt.tanks_output";
-    private static final String NBT_POTION_INPUT = "gt.potion_input";
+                CompressionSensorSource {
     private static final String NBT_AUTOCRAFTING_PROGRAM = "gt.autocrafting.program";
 
     private BasicMachineSpec spec;
@@ -96,8 +89,9 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     private boolean needsSpecValidation;
     private boolean inventoryDirty = true;
 
-    private final MachineAutoIO autoIO;
-    private final BasicMachineIOPorts ioPorts = new BasicMachineIOPorts(this);
+    protected MachineAutoIO autoIO;
+    protected MachineAutoIO.Routes routes;
+    protected MachinePorts ioPorts;
     private final GTItemStackHandler autocraftingProgram = new GTItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -124,7 +118,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                     this::onProcessFinished,
                     tools::emptyOutputsOnly,
                     () -> autocraftingProgram.getStackInSlot(0)),
-            () -> tools.autoIO(level, worldPosition, faceConfig),
+            () -> autoIO.run(routes),
             this::markMachineDataChanged);
     private final RecipeProcessor processor = line.processor();
     private final ControlPanel control = new ControlPanel(
@@ -144,7 +138,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     public BasicMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
-        this.autoIO = new MachineAutoIO(this);
     }
 
     public void setSpec(BasicMachineSpec spec) {
@@ -152,11 +145,28 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         this.recipeMap = spec.recipeMap();
         this.faceConfig = spec.faceConfig();
         energyPort.configure(spec.energy(), faceConfig.energyInputs(), spec.auxiliaryEnergy());
-        this.inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
+        if (ioPorts != null) ioPorts.suspend();
+        inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
+        inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
+        ioPorts = new MachinePorts(
+                this, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this);
+        autoIO = new MachineAutoIO(ioPorts, this::automaticTransferEnabled);
+        routes = autoIO.adjacent();
         line.configure(spec, inventory, usesOriginalFluidBuffers());
-        ioPorts.rebuildItemView();
-        this.inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
         if (needsSpecValidation) sanitizeForSpec();
+        invalidateBlockCapabilities();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (ioPorts != null) ioPorts.resume();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (ioPorts != null) ioPorts.suspend();
+        super.onChunkUnloaded();
     }
 
     public BasicMachineSpec spec() {
@@ -280,9 +290,13 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                 && (spec == null || spec.constantEnergy());
     }
 
-    /** Multiblock controllers override this to require a valid structure. */
-    protected boolean structureComplete() {
+    /** A shell can accept materials even when an additional work condition is unpaid. */
+    protected boolean structureOk() {
         return true;
+    }
+
+    protected boolean structureComplete() {
+        return structureOk();
     }
 
     protected void beforeMachineTick() {}
@@ -571,25 +585,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     // Tools and automatic transfer
 
-    /** Deduct only deliveries confirmed by the shared transfer engine. */
-    protected final void pushOutputItems(GTItemHandler target, Direction side) {
-        autoIO.pushOutputItems(target, side);
-    }
-
-    /** A changed source/target must not make an already extracted item disappear. */
-    protected void returnOrDrop(ItemStack leftover, GTItemHandler origin) {
-        autoIO.returnOrDrop(leftover, origin);
-    }
-
-    /** A declared item-output cell. Face auto-output stays on {@link #autoOutputItems}. */
-    protected void positionedItemOutput() {}
-
-    /** A declared item-input cell. Face auto-input stays on {@link #autoInputItems}. */
-    protected void positionedItemInput() {}
-
-    /** A declared fluid-input cell. Face auto-input stays on {@link #autoInputFluids}. */
-    protected void positionedFluidInput() {}
-
     protected boolean automaticTransferEnabled(Transfer transfer) {
         return tools.enabled(transfer);
     }
@@ -620,65 +615,8 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         tools.appendInspection(messages, faceConfig);
     }
 
-    @Override
     public MachineInventory autoIOInventory() {
         return inventory;
-    }
-
-    @Override
-    public Direction autoIORelativeToAbsolute(int relDir) {
-        return relativeToAbsolute(relDir);
-    }
-
-    @Override
-    public boolean autoIOShutters(Direction side) {
-        return isFaceShuttered(side);
-    }
-
-    @Override
-    public boolean autoIOAllowsItemTraffic(Direction side, ItemStack stack, boolean inserting) {
-        return BasicMachineIOPorts.allowsItemTraffic(this, side, stack, inserting);
-    }
-
-    @Override
-    public boolean autoIOAllowsFluidTraffic(Direction side, FluidAmount stack, boolean filling) {
-        return ioPorts.allowsFluidTraffic(side, stack, filling);
-    }
-
-    @Override
-    public boolean autoIOAcceptsInput(int slot, ItemStack stack) {
-        return canInsertAutomatically(slot, stack);
-    }
-
-    @Override
-    public GTFluidHandler autoIOFluidOutputTarget(Level level, BlockPos pos, Direction absolute) {
-        return automaticFluidOutputTarget(level, pos, absolute);
-    }
-
-    @Override
-    public BlockEntity autoIOOwner() {
-        return this;
-    }
-
-    protected void autoInputItems(Level level, BlockPos pos, int relDir) {
-        autoIO.inputItems(level, pos, relDir);
-    }
-
-    protected void autoOutputItems(Level level, BlockPos pos, int relDir) {
-        autoIO.outputItems(level, pos, relDir);
-    }
-
-    protected void autoInputFluids(Level level, BlockPos pos, int relDir) {
-        autoIO.inputFluids(level, pos, relDir);
-    }
-
-    protected void autoOutputFluids(Level level, BlockPos pos, int relDir) {
-        autoIO.outputFluids(level, pos, relDir);
-    }
-
-    /** Dedicated controllers may output beneath their structure rather than the main block. */
-    protected GTFluidHandler automaticFluidOutputTarget(Level level, BlockPos pos, Direction absolute) {
-        return autoIO.defaultFluidOutputTarget(level, pos, absolute);
     }
 
     private Direction facing() {
@@ -697,10 +635,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         }
     }
 
-    final int relativeDir(Direction absolute) {
-        return MachineDirections.relative(facing(), absolute);
-    }
-
     /** Maps a machine-relative face to a world direction using the current facing. */
     protected Direction relativeToAbsolute(int relDir) {
         return MachineDirections.absolute(facing(), relDir);
@@ -716,10 +650,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return inventory;
     }
 
-    private MachineItemHandler itemHandler() {
-        return inventory == null ? null : inventory.items();
-    }
-
     private FluidTankGT[] tanksInput() {
         return inventory == null ? null : inventory.tanksInput();
     }
@@ -732,20 +662,14 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                 && AutocraftingRecipes.containsInput(level, this, autocraftingProgram.getStackInSlot(0), stack);
     }
 
-    /**
-     * GT6 {@code MultiTileEntityBasicMachine.canInsertItem2}: automatic transfer reaches input
-     * slots only, admits recipe inputs (or potions in their own slot), and keeps one stack per slot.
-     */
-    protected boolean canInsertAutomatically(int viewSlot, ItemStack stack) {
-        if (inventory == null || viewSlot < 0 || viewSlot >= visibleInputSlots()) return false;
-        if (viewSlot >= inputSlots())
-            return inventory.potionInput() != null && inventory.potionInput().isItemValid(0, stack);
-        return acceptsAutomaticInput(stack) && inventory.items().automationSlotAccepts(viewSlot, stack);
+    @Override
+    public GTItemHandler componentItems(Direction side) {
+        return ioPorts == null ? null : ioPorts.componentItems();
     }
 
     @Override
-    public GTItemHandler componentItems(Direction side) {
-        return ioPorts.componentItems();
+    public GTFluidHandler componentFluids(Direction side) {
+        return ioPorts == null ? null : ioPorts.fluidCapability(null);
     }
 
     public GTItemHandlerModifiable inventory() {
@@ -778,13 +702,13 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     /** Output slots in this view start at {@link #visibleInputSlots()}. */
     public GTItemHandler itemView() {
-        return ioPorts.itemView();
+        return inventory == null ? null : inventory.itemView();
     }
 
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        BlockContents.drop(this, itemHandler());
+        BlockContents.drop(this, inventory());
         if (inventory != null && inventory.potionInput() != null) {
             BlockContents.drop(this, inventory.potionInput());
         }
@@ -809,23 +733,32 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
+    public long getTankCapacityLong(int tank) {
+        return inventory == null ? 0L : inventory.getTankCapacityLong(tank);
+    }
+
+    @Override
     public boolean isFluidValid(int tank, @NotNull FluidAmount stack) {
         return inventory != null && inventory.isFluidValid(tank, stack);
     }
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
-        return inventory == null ? 0 : inventory.fill(resource, action);
+        return ioPorts == null ? 0 : ioPorts.fluidCapability(null).fill(resource, action);
     }
 
     @Override
     public @NotNull FluidAmount drain(FluidAmount resource, FluidAction action) {
-        return inventory == null ? FluidAmount.EMPTY : inventory.drain(resource, action);
+        return ioPorts == null
+                ? FluidAmount.EMPTY
+                : ioPorts.fluidCapability(null).drain(resource, action);
     }
 
     @Override
     public @NotNull FluidAmount drain(int maxDrain, FluidAction action) {
-        return inventory == null ? FluidAmount.EMPTY : inventory.drain(maxDrain, action);
+        return ioPorts == null
+                ? FluidAmount.EMPTY
+                : ioPorts.fluidCapability(null).drain(maxDrain, action);
     }
 
     /**
@@ -835,7 +768,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
         if (isRemoved() || inventory == null) return null;
-        return filling ? inventory.toolFillHandler() : inventory.toolDrainHandler();
+        return ioPorts.tool(filling);
     }
 
     // Energy access
@@ -909,12 +842,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
 
     @Override
     protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return inventory != null ? ioPorts.itemCapability(side, faceConfig) : null;
+        return ioPorts == null ? null : ioPorts.itemCapability(side);
     }
 
     @Override
     protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return inventory != null ? ioPorts.fluidCapability(side, faceConfig) : null;
+        return ioPorts == null ? null : ioPorts.fluidCapability(side);
     }
 
     // Menu
@@ -941,10 +874,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         tools.save(tag);
         control.save(tag);
 
-        tag.put(NBT_INVENTORY, HandlerNbt.save(inventory.items(), lookup));
-        if (inventory.potionInput() != null) {
-            tag.put(NBT_POTION_INPUT, HandlerNbt.save(inventory.potionInput(), lookup));
-        }
+        if (inventory != null) inventory.save(tag, lookup);
         if (recipeMap == MachineRecipeMaps.Autocrafter
                 || !autocraftingProgram.getStackInSlot(0).isEmpty()) {
             tag.put(NBT_AUTOCRAFTING_PROGRAM, HandlerNbt.save(autocraftingProgram, lookup));
@@ -953,19 +883,15 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         energyPort.save(tag);
         processor.save(tag, lookup);
 
-        saveTanks(tag, NBT_TANKS_IN, inventory.tanksInput(), lookup);
-        saveTanks(tag, NBT_TANKS_OUT, inventory.tanksOutput(), lookup);
         covers.save(tag, lookup);
     }
 
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        if (tag.contains(NBT_AUTOCRAFTING_PROGRAM, Tag.TAG_COMPOUND)) {
-            CompoundTag savedProgram = tag.getCompound(NBT_AUTOCRAFTING_PROGRAM).copy();
-            savedProgram.putInt("Size", 1);
-            HandlerNbt.load(autocraftingProgram, savedProgram, lookup);
-        }
+        if (tag.contains(NBT_AUTOCRAFTING_PROGRAM, Tag.TAG_COMPOUND))
+            HandlerNbt.load(tag, NBT_AUTOCRAFTING_PROGRAM, autocraftingProgram, lookup);
+        else autocraftingProgram.setSize(1);
         ignitionTicks = Math.max(0, tag.getByte(OriginalBasicMachineRules.IGNITION_NBT));
         tools.load(tag);
         control.load(tag);
@@ -976,35 +902,9 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         energyPort.load(tag);
         processor.load(tag, lookup);
 
-        if (inventory != null) {
-            if (tag.contains(NBT_INVENTORY)) {
-                HandlerNbt.load(inventory.items(), tag.getCompound(NBT_INVENTORY), lookup);
-            }
-            if (inventory.potionInput() != null && tag.contains(NBT_POTION_INPUT)) {
-                HandlerNbt.load(inventory.potionInput(), tag.getCompound(NBT_POTION_INPUT), lookup);
-            }
-            loadTanks(tag, NBT_TANKS_IN, inventory.tanksInput(), lookup);
-            loadTanks(tag, NBT_TANKS_OUT, inventory.tanksOutput(), lookup);
-        }
+        if (inventory != null) inventory.load(tag, lookup);
         covers.load(tag, lookup);
         sanitizeForSpec();
-    }
-
-    private static void saveTanks(
-            CompoundTag tag, String prefix, FluidTankGT[] tanks, @Nullable HolderLookup.Provider lookup) {
-        for (int i = 0; i < tanks.length; i++) {
-            CompoundTag data = new CompoundTag();
-            NbtCompat.writeTank(tanks[i], data, lookup);
-            tag.put(prefix + i, data);
-        }
-    }
-
-    private static void loadTanks(
-            CompoundTag tag, String prefix, FluidTankGT[] tanks, @Nullable HolderLookup.Provider lookup) {
-        for (int i = 0; i < tanks.length; i++) {
-            String key = prefix + i;
-            if (tag.contains(key)) NbtCompat.readTank(tanks[i], tag.getCompound(key), lookup);
-        }
     }
 
     /** Re-derive or bound every value that a save or {@code /data merge block} could have forged. */
@@ -1014,7 +914,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
             return;
         }
         needsSpecValidation = false;
-        if (inventory != null) inventory.restoreConfiguredTankCapacities();
         processor.sanitize();
         energyPort.sanitize(processor.hasPendingOutputs() && processor.hasJob());
     }

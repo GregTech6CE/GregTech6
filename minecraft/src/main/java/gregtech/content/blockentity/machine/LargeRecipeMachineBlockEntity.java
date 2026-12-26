@@ -1,18 +1,20 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.machine.IoTarget;
+import gregtech.api.multiblock.PortChannel;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
-import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.machine.MachineAutoIO;
+import gregtech.engine.machine.MachineAutoIO.Routes;
+import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.LayoutStructures;
 import gregtech.engine.multiblock.tracking.PatternMatch;
-import gregtech.engine.multiblock.tracking.StructureClaims;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
-import gregtech.engine.multiblock.tracking.StructureTracking;
+import gregtech.engine.multiblock.tracking.StructureLink;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -20,7 +22,6 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,9 +30,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Shared execution, part ownership and tool routing for original large recipe-machine layouts. */
 public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         implements MultiblockPortOwner, TrackedMultiblock, MultiblockToolTarget {
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
+    protected final StructureLink structure = new StructureLink(this);
     private boolean structureFormed;
-    private java.util.List<AddonEnergyPartBlockEntity> conditionParts = java.util.List.of();
 
     public LargeRecipeMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -50,127 +50,22 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         return worldPosition.relative(front.getClockWise(), right).above(up).relative(front.getOpposite(), back);
     }
 
-    private Direction declaredFace(gregtech.api.machine.MachineFace face) {
-        return relativeToAbsolute(face.index());
+    /** Relative coordinates are transformed at transfer time, including after rotation. */
+    private BlockPos sourcePosition(IoTarget target) {
+        return sourcePosition(target.right(), target.up(), target.back());
     }
 
-    private record Placed(BlockPos pos, Direction face) {}
-
-    private Placed place(int right, int up, int back, Direction face) {
-        return new Placed(sourcePosition(right, up, back), face);
+    private StructureOutput outlet(PortChannel channel, IoTarget target) {
+        return originalProcessingController()
+                ? StructureOutput.buffered(channel, target)
+                : StructureOutput.port(channel, target);
     }
 
-    private Placed declared(gregtech.api.machine.IoTarget target) {
-        return target == null
-                ? null
-                : place(target.right(), target.up(), target.back(), declaredFace(target.receiver()));
+    private StructureOutput faceOutlet(PortChannel channel, Direction outward) {
+        return StructureOutputs.at(
+                this, channel, worldPosition.relative(outward), outward.getOpposite(), originalProcessingController());
     }
 
-    private record OutputCell(int right, int up, int back, Direction face, String label) {}
-
-    private OutputCell outputCell(boolean items) {
-        if (spec() == null) return null;
-        var declared = items ? spec().itemOutputTarget() : spec().fluidOutputTarget();
-        if (declared == null) return null;
-        return new OutputCell(
-                declared.right(),
-                declared.up(),
-                declared.back(),
-                declaredFace(declared.receiver()),
-                declared.right() + "," + declared.up() + "," + declared.back() + ","
-                        + outputLabelFace(declared.receiver()));
-    }
-    /** The snapshot still prints the original UP and DOWN tokens. TOP and BOTTOM are those directions. */
-    private static String outputLabelFace(gregtech.api.machine.MachineFace face) {
-        return switch (face) {
-            case TOP -> "UP";
-            case BOTTOM -> "DOWN";
-            default -> face.name();
-        };
-    }
-    /** Relative cell the processing path pushes to. Empty when this controller does not name one. */
-    protected String outputCellLabel(boolean items) {
-        var cell = outputCell(items);
-        return cell == null ? "" : cell.label();
-    }
-
-    private Placed itemOutput() {
-        var cell = outputCell(true);
-        return cell == null ? null : place(cell.right(), cell.up(), cell.back(), cell.face());
-    }
-
-    private Placed fluidOutput() {
-        var cell = outputCell(false);
-        return cell == null ? null : place(cell.right(), cell.up(), cell.back(), cell.face());
-    }
-
-    private GTItemHandler itemsAt(BlockPos pos, Direction face) {
-        if (level == null || !level.hasChunkAt(pos)) return null;
-        var be = level.getBlockEntity(pos);
-        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition))
-            return null;
-        return gregtech.bridge.capability.BlockCapabilities.itemHandler(be, face);
-    }
-
-    private GTFluidHandler fluidsAt(BlockPos pos, Direction face) {
-        if (level == null || !level.hasChunkAt(pos)) return null;
-        var be = level.getBlockEntity(pos);
-        if (be instanceof gregtech.engine.multiblock.BoundMachinePort part && part.isBoundTo(worldPosition))
-            return null;
-        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, face);
-    }
-
-    private void pushItems(BlockPos pos, Direction face) {
-        StructureOutputs.items(
-                this,
-                StructureOutputs.at(
-                        this,
-                        gregtech.api.multiblock.PortChannel.ITEM_OUTPUT,
-                        pos,
-                        face,
-                        originalProcessingController()),
-                itemView(),
-                visibleInputSlots());
-    }
-
-    private void pushFluids(BlockPos pos, Direction face) {
-        var tanks = getTanksOutput();
-        if (tanks == null) return;
-        var output = StructureOutputs.at(
-                this, gregtech.api.multiblock.PortChannel.FLUID_OUTPUT, pos, face, originalProcessingController());
-        for (int tank = 0; tank < tanks.length; tank++)
-            StructureOutputs.fluid(this, output, getTanksInput().length + tank, tanks[tank], Integer.MAX_VALUE);
-    }
-
-    private void pullItems(BlockPos pos, Direction face) {
-        var source = itemsAt(pos, face);
-        if (source == null) return;
-        int inputCount = visibleInputSlots();
-        if (inputCount <= 0) return;
-        for (int srcSlot = 0; srcSlot < source.getSlots(); srcSlot++) {
-            ItemStack stack = source.getStackInSlot(srcSlot);
-            if (stack.isEmpty()) continue;
-            for (int i = 0; i < inputCount; i++) {
-                if (!canInsertAutomatically(i, stack)) continue;
-                ItemStack remaining = itemView().insertItem(i, stack.copy(), true);
-                int toTake = stack.getCount() - remaining.getCount();
-                if (toTake <= 0) continue;
-                ItemStack extracted = source.extractItem(srcSlot, toTake, false);
-                if (!extracted.isEmpty()) {
-                    ItemStack leftover = itemView().insertItem(i, extracted, false);
-                    returnOrDrop(leftover, source);
-                    if (source.getStackInSlot(srcSlot).isEmpty()) break;
-                    stack = source.getStackInSlot(srcSlot);
-                }
-            }
-        }
-    }
-
-    private void pullFluids(BlockPos pos, Direction face) {
-        var source = fluidsAt(pos, face);
-        if (source == null) return;
-        MachineAutoIO.pullFluids(source, this);
-    }
     // The source multiblock parent suppresses ordinary six-neighbor requests; only explicit layouts opt in.
     protected record EnergySourceCell(int right, int up, int back, String face) {}
     /** Cells whose neighbor is toggled with this controller. Empty means the six neighbors are left alone. */
@@ -223,92 +118,72 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         }
     }
 
+    private StructureOutput earlyFluidOutput;
+
     @Override
     public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
         super.setSpec(spec);
         if (sourceUnlimitedOutputs()) for (var tank : getTanksOutput()) tank.setCapacity(Long.MAX_VALUE);
+        earlyFluidOutput =
+                spec.fluidOutputTarget() == null ? null : outlet(PortChannel.FLUID_OUTPUT, spec.fluidOutputTarget());
+        var itemSource = spec.itemInputSource();
+        var fluidSource = spec.fluidInputSource();
+        var itemTarget = spec.itemOutputTarget();
+        var inputItems = inputRoute(Transfer.ITEM_INPUT, itemSource, routes.itemInput());
+        var inputFluids = inputRoute(Transfer.FLUID_INPUT, fluidSource, routes.fluidInput());
+        Runnable outputItems;
+        if (itemTarget == null) {
+            outputItems = autoIO.face(
+                    Transfer.ITEM_OUTPUT,
+                    side -> pushItems(faceOutlet(PortChannel.ITEM_OUTPUT, side).withAirDrop()));
+        } else {
+            var output = outlet(PortChannel.ITEM_OUTPUT, itemTarget);
+            outputItems = () -> pushItems(output);
+        }
+        routes = new Routes(
+                inputItems,
+                outputItems,
+                inputFluids,
+                earlyFluidOutput == null ? autoIO.face(Transfer.FLUID_OUTPUT, this::pushFaceFluid) : Routes.NONE);
     }
 
-    @Override
-    protected void autoInputItems(net.minecraft.world.level.Level level, BlockPos pos, int side) {
-        if (declared(spec() == null ? null : spec().itemInputSource()) != null || originalProcessingController())
-            return;
-        super.autoInputItems(level, pos, side); // Source getItemInputTarget returns null.
+    private Runnable inputRoute(Transfer transfer, @Nullable IoTarget source, Runnable adjacent) {
+        if (source == null) return originalProcessingController() ? Routes.NONE : adjacent;
+        if (FaceConfig.autoValid(transfer.side(faceConfig()))) return Routes.NONE;
+        return () -> {
+            var pos = sourcePosition(source);
+            var face = relativeToAbsolute(source.receiver().index());
+            if (transfer == Transfer.ITEM_INPUT) autoIO.inputItemsAt(pos, face);
+            else autoIO.inputFluidsAt(pos, face);
+        };
     }
 
-    @Override
-    protected void autoInputFluids(net.minecraft.world.level.Level level, BlockPos pos, int side) {
-        if (declared(spec() == null ? null : spec().fluidInputSource()) != null || originalProcessingController())
-            return;
-        super.autoInputFluids(level, pos, side); // Source getFluidInputTarget returns null.
-    }
-
-    @Override
-    protected void positionedItemInput() {
-        var source = declared(spec() == null ? null : spec().itemInputSource());
-        if (source != null) pullItems(source.pos(), source.face());
-    }
-
-    @Override
-    protected void positionedFluidInput() {
-        var source = declared(spec() == null ? null : spec().fluidInputSource());
-        if (source != null) pullFluids(source.pos(), source.face());
-    }
-
-    @Override
-    protected void positionedItemOutput() {
-        var output = itemOutput();
-        if (output != null) pushItems(output.pos(), output.face());
+    private void pushItems(StructureOutput output) {
+        StructureOutputs.items(this, output, itemView(), visibleInputSlots());
     }
 
     @Override
     protected void beforeMachineTick() {
-        super.beforeMachineTick();
-        if (!automaticTransferEnabled(gregtech.engine.machine.MachineToolSettings.Transfer.FLUID_OUTPUT)) return;
-        var output = fluidOutput();
-        if (output == null) return;
-        if (spec().fluidOutputTarget() == null && faceConfig().fluidAutoOutput() < 0) return;
-        pushFluids(output.pos(), output.face());
-    }
-
-    @Override
-    protected void autoOutputFluids(net.minecraft.world.level.Level level, BlockPos pos, int side) {
-        if (fluidOutput() != null) return; // Already moved before work, including while stopped/unformed.
-        Direction outward = relativeToAbsolute(side);
-        var output = StructureOutputs.at(
-                this,
-                gregtech.api.multiblock.PortChannel.FLUID_OUTPUT,
-                pos.relative(outward),
-                outward.getOpposite(),
-                originalProcessingController());
+        if (earlyFluidOutput == null || !automaticTransferEnabled(Transfer.FLUID_OUTPUT)) return;
         var tanks = getTanksOutput();
-        // Face auto-output keeps the basic machine's one-fluid, 1000 L per tick limit.
         for (int tank = 0; tank < tanks.length; tank++)
-            if (!tanks[tank].isEmpty()) {
-                StructureOutputs.fluid(this, output, getTanksInput().length + tank, tanks[tank], 1000);
-                break;
-            }
+            StructureOutputs.fluid(
+                    this, earlyFluidOutput, getTanksInput().length + tank, tanks[tank], Integer.MAX_VALUE);
     }
 
-    @Override
-    protected void autoOutputItems(net.minecraft.world.level.Level level, BlockPos pos, int side) {
-        var output = itemOutput();
-        if (output == null) {
-            Direction outward = relativeToAbsolute(side);
-            StructureOutputs.items(
+    private void pushFaceFluid(Direction outward) {
+        // A face outlet moves at most 1000 mB of the first available species per tick.
+        var tanks = getTanksOutput();
+        for (int tank = 0; tank < tanks.length; tank++) {
+            if (tanks[tank].isEmpty()) continue;
+            StructureOutputs.fluid(
                     this,
-                    StructureOutputs.at(
-                                    this,
-                                    gregtech.api.multiblock.PortChannel.ITEM_OUTPUT,
-                                    pos.relative(outward),
-                                    outward.getOpposite(),
-                                    originalProcessingController())
-                            .withAirDrop(),
-                    itemView(),
-                    visibleInputSlots());
-            return;
+                    faceOutlet(PortChannel.FLUID_OUTPUT, outward),
+                    getTanksInput().length + tank,
+                    tanks[tank],
+                    1000);
+            break;
         }
-        pushItems(output.pos(), output.face());
     }
 
     @Override
@@ -339,9 +214,10 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     protected boolean structureComplete() {
-        return structureOk() && conditionPartsMet();
+        return structureOk() && structure.conditionsMet();
     }
 
+    @Override
     protected boolean structureOk() {
         return structureFormed;
     }
@@ -371,20 +247,12 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
                         && state.getValue(gregtech.content.block.machine.BasicMachineBlock.LIT),
                 bound -> level.random.nextInt(bound));
     }
-    /** Only the edge rebuilds this list; a formed tick never walks the shell. */
-    @Override
-    public void onStructureFormed() {
-        java.util.ArrayList<AddonEnergyPartBlockEntity> found = new java.util.ArrayList<>();
-        if (level != null)
-            for (BlockPos pos : bindings.positions())
-                if (level.getBlockEntity(pos) instanceof AddonEnergyPartBlockEntity part) found.add(part);
-        conditionParts = java.util.List.copyOf(found);
-    }
 
     @Override
     public void onStructureBroken() {
-        conditionParts = java.util.List.of();
+        structure.broken();
     }
+
     /** The declaration owns the layout; no machine-name fallback is allowed here. */
     protected LargeMachineLayouts.Layout structureLayout() {
         return gregtech.content.registry.MultiblockRegistration.layout(this);
@@ -431,7 +299,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public boolean isStructureOk() {
-        return StructureTracking.query(this);
+        return structure.formed();
     }
 
     @Override
@@ -458,200 +326,54 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         }
         return 0;
     }
-    /** Claims a match the incremental evaluator already built, without reading the layout again. */
+
     @Override
     public boolean applyStructure(PatternMatch match) {
-        return updateStructureBindings(matchedParts(match), true);
+        return spec() != null && structure.bind(match, StructureDefinition.ClaimPolicy.PER_CELL);
     }
 
     @Override
     public void applyIncompleteStructure(PatternMatch match) {
-        // Custom subclasses with their own claim table retain their existing release policy.
-        if (structureLayout() == null) {
-            releaseStructureClaims();
-            return;
-        }
-        updateStructureBindings(matchedParts(match), false);
-    }
-
-    private List<LargeMachineLayouts.Placed> matchedParts(PatternMatch match) {
-        var parts = new ArrayList<LargeMachineLayouts.Placed>();
-        for (var fixed : match.fixedCells()) parts.add(new LargeMachineLayouts.Placed(fixed.cell(), fixed.pos()));
-        parts.addAll(match.repeatPlaced());
-        return parts;
-    }
-    /** Incomplete shells keep tool routing; port capabilities still require a formed controller. */
-    private boolean updateStructureBindings(List<LargeMachineLayouts.Placed> matched, boolean complete) {
-        if (level == null || spec() == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var placed : matched) {
-            var cell = placed.cell();
-            if (cell.role() == MultiblockLayout.Role.AIR || cell.plainBlock()) continue;
-            if (level.getBlockEntity(placed.pos()) instanceof MultiblockPortBlockEntity port
-                    && port.canBind(worldPosition)) {
-                parts.put(placed.pos(), cell.role());
-            } else complete = false;
-        }
-        var claimed = StructureClaims.update(
-                this,
-                bindings,
-                parts,
-                pos -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).canBind(worldPosition),
-                (pos, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role),
-                this::release);
-        if (claimed == StructureClaims.Result.FAILED) return false;
-        return complete;
+        if (structureLayout() == null) releaseStructureClaims();
+        else if (spec() != null) structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        StructureClaims.cleared(this);
-    }
-
-    /** Bound condition parts must all be satisfied. A structure with none works as before. */
-    private boolean conditionPartsMet() {
-        if (level == null) return true;
-        for (AddonEnergyPartBlockEntity part : conditionParts) if (!part.satisfied()) return false;
-        return true;
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
+        structure.releaseClaims();
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide) StructureTracking.attach(this);
+        structure.attach();
     }
 
     @Override
     public void onChunkUnloaded() {
-        StructureTracking.onChunkUnloaded(this);
+        structure.unload();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
-        if (!StructureTracking.unloading(this)) bindings.clear(this::release);
-        StructureTracking.onRemoved(this);
+        structure.remove();
         super.setRemoved();
     }
 
-    private final Map<MultiblockLayout.Role, GTItemHandler> itemPorts = new EnumMap<>(MultiblockLayout.Role.class);
-    private final Map<MultiblockLayout.Role, GTFluidHandler> fluidPorts = new EnumMap<>(MultiblockLayout.Role.class);
-
     @Override
     public GTItemHandler portItems(MultiblockLayout.Role role) {
-        if (role == null) return null;
-        return !role.allows(gregtech.api.multiblock.PortChannel.ITEM_INPUT)
-                        && !role.allows(gregtech.api.multiblock.PortChannel.ITEM_OUTPUT)
-                ? null
-                : itemPorts.computeIfAbsent(role, this::createItemPort);
-    }
-
-    private GTItemHandler createItemPort(MultiblockLayout.Role role) {
-        return new GTItemHandler() {
-            public int getSlots() {
-                return itemView().getSlots();
-            }
-
-            public ItemStack getStackInSlot(int slot) {
-                return itemView().getStackInSlot(slot);
-            }
-
-            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return role.allows(gregtech.api.multiblock.PortChannel.ITEM_INPUT)
-                                && slot >= 0
-                                && slot < visibleInputSlots()
-                                && canInsertAutomatically(slot, stack)
-                        ? itemView().insertItem(slot, stack, simulate)
-                        : stack;
-            }
-
-            public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return role.allows(gregtech.api.multiblock.PortChannel.ITEM_OUTPUT) && slot >= visibleInputSlots()
-                        ? itemView().extractItem(slot, amount, simulate)
-                        : ItemStack.EMPTY;
-            }
-
-            public int getSlotLimit(int slot) {
-                return itemView().getSlotLimit(slot);
-            }
-
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return role.allows(gregtech.api.multiblock.PortChannel.ITEM_INPUT)
-                        && slot >= 0
-                        && slot < visibleInputSlots()
-                        && canInsertAutomatically(slot, stack)
-                        && itemView().isItemValid(slot, stack);
-            }
-        };
+        return ioPorts == null ? null : ioPorts.structureItems(role);
     }
 
     @Override
     public GTFluidHandler portFluids(MultiblockLayout.Role role) {
-        if (role == null) return null;
-        return !role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT)
-                        && !role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT)
-                ? null
-                : fluidPorts.computeIfAbsent(role, this::createFluidPort);
-    }
-
-    private GTFluidHandler createFluidPort(MultiblockLayout.Role role) {
-        return new GTFluidHandler() {
-            public int getTanks() {
-                return LargeRecipeMachineBlockEntity.this.getTanks();
-            }
-
-            public FluidAmount getFluidInTank(int tank) {
-                return LargeRecipeMachineBlockEntity.this.getFluidInTank(tank);
-            }
-
-            public int getTankCapacity(int tank) {
-                return LargeRecipeMachineBlockEntity.this.getTankCapacity(tank);
-            }
-
-            public boolean isFluidValid(int tank, FluidAmount stack) {
-                return role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT)
-                        && tank >= 0
-                        && tank < getTanks()
-                        && LargeRecipeMachineBlockEntity.this.isFluidValid(tank, stack);
-            }
-
-            public int fill(FluidAmount stack, FluidAction action) {
-                return role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT)
-                        ? LargeRecipeMachineBlockEntity.this.fill(stack, action)
-                        : 0;
-            }
-
-            public FluidAmount drain(FluidAmount stack, FluidAction action) {
-                return role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT)
-                        ? LargeRecipeMachineBlockEntity.this.drain(stack, action)
-                        : FluidAmount.EMPTY;
-            }
-
-            public FluidAmount drain(int amount, FluidAction action) {
-                return role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT)
-                        ? LargeRecipeMachineBlockEntity.this.drain(amount, action)
-                        : FluidAmount.EMPTY;
-            }
-        };
+        return ioPorts == null ? null : ioPorts.structureFluids(role);
     }
 
     @Override
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
-        if (role == null || tank < 0 || tank >= getTanks()) return null;
-        var inputs = getTanksInput();
-        boolean input = tank < inputs.length;
-        var storage = input ? inputs[tank] : getTanksOutput()[tank - inputs.length];
-        return new gregtech.engine.fluid.FluidPort(
-                storage,
-                input && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
-                !input && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
+        return ioPorts == null ? null : ioPorts.structureTank(role, tank);
     }
 
     @Override

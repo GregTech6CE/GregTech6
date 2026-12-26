@@ -1,6 +1,8 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.multiblock.OriginalMultiblockOutputRules;
+import gregtech.engine.machine.MachineAutoIO.Routes;
+import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.StructureOutputs;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,12 @@ public class DistillationTowerControllerBlockEntity extends LargeRecipeMachineBl
     @Override
     public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
         super.setSpec(spec);
+        routes = routes.withOutputs(
+                autoIO.face(
+                        Transfer.ITEM_OUTPUT,
+                        side -> StructureOutputs.items(
+                                this, OriginalMultiblockOutputRules.TOWER_ITEMS, inventory(), inputSlots())),
+                Routes.NONE);
         for (var tank : getTanksOutput()) tank.setCapacity(Long.MAX_VALUE);
     }
 
@@ -27,8 +35,7 @@ public class DistillationTowerControllerBlockEntity extends LargeRecipeMachineBl
     @Override
     protected void beforeMachineTick() {
         // Source onTick2 outputs fluids before doWork, even without energy or while stopped.
-        if (faceConfig().fluidAutoOutput() < 0
-                || !automaticTransferEnabled(gregtech.engine.machine.MachineToolSettings.Transfer.FLUID_OUTPUT)) return;
+        if (faceConfig().fluidAutoOutput() < 0 || !automaticTransferEnabled(Transfer.FLUID_OUTPUT)) return;
         var tanks = getTanksOutput();
         for (int index = 0; index < tanks.length; index++) {
             var tank = tanks[index];
@@ -47,16 +54,6 @@ public class DistillationTowerControllerBlockEntity extends LargeRecipeMachineBl
                     tank,
                     Integer.MAX_VALUE);
         }
-    }
-
-    @Override
-    protected void autoOutputFluids(net.minecraft.world.level.Level level, BlockPos pos, int relativeSide) {
-        // Already moved each species to its rear outlet before work, once this tick.
-    }
-
-    @Override
-    protected void autoOutputItems(net.minecraft.world.level.Level level, BlockPos pos, int relativeSide) {
-        StructureOutputs.items(this, OriginalMultiblockOutputRules.TOWER_ITEMS, inventory(), inputSlots());
     }
 
     @Override

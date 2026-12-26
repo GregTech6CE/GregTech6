@@ -88,7 +88,6 @@ public final class StructureOutputs {
         var sourceEntity = level.getBlockEntity(source);
         if (output.channel() == PortChannel.ITEM_OUTPUT || output.channel() == PortChannel.FLUID_OUTPUT) {
             Direction side = receiver.getOpposite();
-            if (sourceEntity instanceof MachineAutoIO.Host host && host.autoIOShutters(side)) return null;
             if (sourceEntity instanceof PanelCoverHost host && host.panels().shuttered(side)) return null;
         }
         var cell = cellAt(machine, source);
@@ -173,8 +172,6 @@ public final class StructureOutputs {
             var offer = source.extractItem(slot, Integer.MAX_VALUE, true);
             if (!StructurePortHandlers.matches(outlet.rule(), offer)
                     || !StructurePortHandlers.matches(outlet.cellRule(), offer)) continue;
-            if (sourceEntity instanceof MachineAutoIO.Host host && !host.autoIOAllowsItemTraffic(side, offer, false))
-                continue;
             if (output.dropIntoAir() && level.isEmptyBlock(outlet.target())) {
                 var extracted = source.extractItem(slot, offer.getCount(), false);
                 if (!extracted.isEmpty()) {

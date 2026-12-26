@@ -8,7 +8,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
-import gregtech.engine.multiblock.tracking.StructureClaims;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.recipe.*;
 import java.util.*;
@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Dedicated GT6 fusion executor: input reservation, LU startup, timed EU output and retained products. */
 public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockEntity {
-    private final PartBindings<BlockPos, MultiblockLayout.Role> fusionBindings = new PartBindings<>();
     private static final long MAX_LU_PACKET = 16384;
     private final StartupCharge charge = new StartupCharge(MAX_LU_PACKET);
     private long progress, duration, outputEU;
@@ -53,57 +52,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
 
     @Override
     public boolean applyStructure(PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) candidates.put(fixed.pos(), cell.role());
-        }
-        return StructureClaims.update(
-                        this,
-                        fusionBindings,
-                        candidates,
-                        p -> ((MultiblockPortBlockEntity) level.getBlockEntity(p)).canBind(worldPosition),
-                        (p, r) -> ((MultiblockPortBlockEntity) level.getBlockEntity(p)).bind(worldPosition, r),
-                        this::releaseFusionPart)
-                != StructureClaims.Result.FAILED;
-    }
-
-    @Override
-    public void applyIncompleteStructure(PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            if (fixed.cell().role() != MultiblockLayout.Role.AIR
-                    && level.getBlockEntity(fixed.pos()) instanceof MultiblockPortBlockEntity part
-                    && part.canBind(worldPosition))
-                candidates.put(fixed.pos(), fixed.cell().role());
-        }
-        StructureClaims.update(
-                this,
-                fusionBindings,
-                candidates,
-                p -> ((MultiblockPortBlockEntity) level.getBlockEntity(p)).canBind(worldPosition),
-                (p, r) -> ((MultiblockPortBlockEntity) level.getBlockEntity(p)).bind(worldPosition, r),
-                this::releaseFusionPart);
-    }
-
-    @Override
-    public void releaseStructureClaims() {
-        fusionBindings.clear(this::releaseFusionPart);
-        StructureClaims.cleared(this);
-    }
-
-    private void releaseFusionPart(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!StructureTracking.unloading(this)) fusionBindings.clear(this::releaseFusionPart);
-        super.setRemoved();
+        return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, FusionReactorControllerBlockEntity be) {

@@ -18,9 +18,10 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.multiblock.MultiblockLayout;
-import gregtech.engine.multiblock.PartBindings;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLink;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,8 +36,8 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         implements gregtech.engine.multiblock.CrucibleStructureOwner,
                 gregtech.engine.multiblock.tracking.TrackedMultiblock {
     private final LargeCrucibleSpecs.Variant variant;
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
+    private final StructureLink structure = new StructureLink(this);
+    private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final GTFluidHandler fluids = new MoltenPort();
     private final GTItemHandler itemInput = new GTItemHandler() {
@@ -108,28 +109,21 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
                 worldPosition.getZ() + 1.5D);
     }
 
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port) port.release(worldPosition);
-    }
-
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
+        structure.attach();
     }
 
     @Override
     public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
+        structure.unload();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
+        structure.remove();
         super.setRemoved();
     }
 
@@ -139,7 +133,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         return state.hasProperty(property) && state.getValue(property);
     }
 
-    public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
+    public StructureDefinition.Declarative createStructureDefinition() {
         return definition;
     }
 
@@ -161,29 +155,18 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) parts.put(fixed.pos(), cell.role());
-        }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        parts,
-                        position -> level.getBlockEntity(position) instanceof MultiblockPortBlockEntity port
-                                && port.canBind(worldPosition),
-                        (position, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(position)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
+    }
+
+    @Override
+    public void onStructureBroken() {
+        structure.broken();
     }
 
     private boolean structureFormed;
@@ -204,7 +187,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
     // Overrides IForgeBlockEntity#getRenderBoundingBox on 1.20.1; called by LargeCrucibleRenderer on 1.21.1.
     public AABB getRenderBoundingBox() {

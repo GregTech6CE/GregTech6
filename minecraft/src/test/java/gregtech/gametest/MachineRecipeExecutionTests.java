@@ -12,6 +12,7 @@ import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -32,7 +33,9 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -131,6 +134,59 @@ public final class MachineRecipeExecutionTests {
             machine.setSpec(spec);
             RecipeMap.unregister(noItemSlots);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void cachedRecipePortsFollowTheWorldFaceNotTheMachine(GameTestHelper helper) {
+        var machine = (BasicMachineBlockEntity) place(helper, "centrifuge_titanium");
+        var level = helper.getLevel();
+        var pos = machine.getBlockPos();
+        var spec = machine.spec();
+        var layout = spec.layout();
+        var faces = FaceConfig.builder().itemOut(FaceConfig.FRONT).fluidOut(FaceConfig.FRONT).build();
+        var frontOnly = new BasicMachineSpec.Layout(layout.kind(), faces, layout.structureKeys(), layout.io(),
+                layout.energySources(), layout.suppressSideAutoInput(), layout.unlimitedOutputTanks());
+        machine.setSpec(new BasicMachineSpec(spec.id(), spec.namespace(), spec.machineName(), spec.casing(),
+                spec.recipeMap(), spec.energy(), spec.processing(), frontOnly, spec.auxiliaryEnergy()));
+        var north = machine.getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, north);
+        int slot = machine.visibleInputSlots();
+        int tank = machine.getTanksInput().length;
+        machine.inventory().setStackInSlot(machine.inputSlots(), new ItemStack(Items.IRON_INGOT, 4));
+        machine.getTanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 3_000_000_000L));
+        var items = BlockCapabilities.itemHandler(level, pos, Direction.NORTH);
+        var fluids = BlockCapabilities.fluidHandler(level, pos, Direction.NORTH);
+        var unsided = machine.resolveGTFluidCapability(null);
+        helper.assertTrue(items.extractItem(slot, 1, true).is(Items.IRON_INGOT)
+                        && fluids.drain(30, GTFluidHandler.FluidAction.SIMULATE).amount() == 30
+                        && unsided.getTankCapacityLong(tank) == Long.MAX_VALUE,
+                "The active face did not expose the output slots and long tank");
+        items.getStackInSlot(slot).shrink(2);
+        level.setBlockAndUpdate(pos, north.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        helper.assertTrue(items.extractItem(slot, 1, false).isEmpty()
+                        && fluids.drain(30, GTFluidHandler.FluidAction.EXECUTE).isEmpty()
+                        && BlockCapabilities.itemHandler(level, pos, Direction.NORTH) == null
+                        && BlockCapabilities.fluidHandler(level, pos, Direction.NORTH) == null
+                        && BlockCapabilities.itemHandler(level, pos, Direction.EAST).extractItem(slot, 1, true).is(Items.IRON_INGOT)
+                        && unsided.getFluidInTank(tank).amount() == 3_000_000_000L,
+                "A cached outlet rotated with the machine or the unsided view lost its contents");
+        level.setBlockAndUpdate(pos, north);
+        machine.onChunkUnloaded();
+        helper.assertTrue(items.extractItem(slot, 1, false).isEmpty()
+                        && unsided.drain(30, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                "A suspended machine accepted transfers");
+        machine.onLoad();
+        helper.assertTrue(items.extractItem(slot, 1, false).is(Items.IRON_INGOT)
+                        && fluids.drain(30, GTFluidHandler.FluidAction.EXECUTE).amount() == 30
+                        && machine.inventory().getStackInSlot(machine.inputSlots()).getCount() == 3
+                        && machine.getTanksOutput()[0].getAmount() == 2_999_999_970L,
+                "The original cached outlets did not resume against the same storage");
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, north);
+        helper.assertTrue(items.getSlots() == 0 && fluids.getTanks() == 0
+                        && unsided.drain(30, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
+                "A stale outlet survived block replacement");
         helper.succeed();
     }
 

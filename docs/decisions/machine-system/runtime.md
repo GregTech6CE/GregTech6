@@ -14,11 +14,19 @@
 
 | 入口 | 交给组件 | 留给宿主 |
 | --- | --- | --- |
+| [MachineItemStore](../../../minecraft/src/main/java/gregtech/engine/machine/MachineItemStore.java)、[MachineTanks](../../../minecraft/src/main/java/gregtech/engine/machine/MachineTanks.java) | 分别持有普通输入、药水输入、输出槽和保留原生数据的长量罐。全量重读清空缺项，恢复配置容量但保留超额。工具取液先查输出再查输入 | [MachineInventory](../../../minecraft/src/main/java/gregtech/engine/machine/MachineInventory.java) 组合两者，负责配方匹配顺序、扣料和 `gt.inventory`、`gt.potion_input`、`gt.tanks_inputN`、`gt.tanks_outputN` 映射。宿主保留菜单、掉落、自动合成程序与特机旧档迁移 |
+| [MachinePorts](../../../minecraft/src/main/java/gregtech/engine/machine/MachinePorts.java) | 绑定宿主实例和世界面，按操作重查朝向、面掩码、闸门、盖板方向与过滤。结构按角色或指定罐给出视图。外部读取物品返回副本；输送时拒绝经端口重入写入 | 提供朝向、选料和壳体成型条件；原单机无面入口、附件和手持工具各走自己的规则。结构部件还通过 `StructurePortHandlers` 收紧权限。重装规格先暂停旧端口，再装配并通知平台失效 |
+| [MachineAutoIO](../../../minecraft/src/main/java/gregtech/engine/machine/MachineAutoIO.java) | 从端口取同一份库存，按物品入、物品出、流体入、流体出执行 `Routes`。邻面与定点拉取共用收料规则；邻面输出按实际接收量扣账 | 配方线决定调用时机。宿主在 `setSpec` 选择邻面、定点来源或结构出口；工具只持有开关。焦炉关闭物品输出，蒸馏塔在常规处理前分层排液，关闭常规排液以免重复 |
+| [StructureLink](../../../minecraft/src/main/java/gregtech/engine/multiblock/tracking/StructureLink.java) | 接入现有跟踪器，持有部件绑定和条件引用；每次匹配成功都刷新引用，不依赖成型位翻转。区块卸载暂停，真正拆除才释放归属 | 大型配方机逐格认领；聚变堆、涡轮、内爆机和大坩埚整组认领。主控决定何时要求条件满足；耗能部件仍自行收能、扣费和保存。不完整结构的工具绑定不授予物料传输权 |
 | [MachineEnergyPort](../../../minecraft/src/main/java/gregtech/engine/machine/MachineEnergyPort.java) | 主副口按世界面分流、额定与过载、轮询、启动欠费、TU、消散与输入统计。主副同种时无面优先副口。保留 `gt.energy`、`gt.aux_energy`、`gt.startup_energy` | 实体持有 GT 协议身份，先过原生门控再调用裸注入；可改写结构供能路径。嵌套的 `StartupCharge` 供直接按包充能，不是另一个周期缓存 |
 | [GeneratedEnergy](../../../minecraft/src/main/java/gregtech/engine/machine/GeneratedEnergy.java)、[FuelCycle](../../../minecraft/src/main/java/gregtech/engine/machine/FuelCycle.java) | 复用 `FluidFuelBatch` 计划，复核燃料、尾气和缓存再提交。两包是燃料机的补充目标，不截断超过阈值的一整批；发送期间防重入，仅按实际接收包数扣账 | 先判成型和开关，再燃烧、发送、更新外观。出口用真实 BE 的方法引用。燃料机只写 `gt.energy`，不另存组件副本 |
 | [ControlPanel](../../../minecraft/src/main/java/gregtech/engine/machine/ControlPanel.java) | 区分开关意愿、可工作、被动运行、正在处理和刚完成。按面组合外部信号与邻居红石，最后一个控制面生效；先读上次完成位，再清除。对外仅给 `MachineControl` 视图 | 燃料机使用简易开关和 `gt.stopped`；配方机保留 `gt.control_stopped`、`gt.external_signals` 与 `gt.cover_ticks`。显式选入 `PanelCoverHost.Controlled` 的宿主自行采样和驱动附件，探测器、火把、中继器的红石输出统一由 `PanelCoverRuntime` 更新 |
 | [RecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeLine.java) | 绑定规格、库存与 `RecipeProcessor`；按需探测可工作，驱动能量预算、开工、进度、剩余交付、完成回调和自动 I/O。匹配结果还要核对同 tick 的配方修订和输入失效 | [基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java)控制前置、成型、盖板与环境检查。[焦炉](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/CokeOvenControllerBlockEntity.java)仅在开工时要求点火，交付后可在同 tick 续火开下一批 |
 | [MachineInfo](../../../minecraft/src/main/java/gregtech/engine/machine/MachineInfo.java) | `builder().line(...).lineWhen(...).include(...).build()` 冻结有序定义；`emit` 按传入的当次读数生成文本，隐藏行不求值 | [机器工具](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineTools.java)复用模式提示，两种热交换机复用[双罐读数](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/TankInspection.java)。何时检查、对谁显示由交互入口决定 |
+
+内部接线不再需要 `MachineAutoIO.Host` 及逐路覆写。单机使用 `autoIO.adjacent()`，特机可用 `routes.withOutputs(...)` 替换两条输出，`Routes.NONE` 表示不执行该路。结构出口仍由 [StructureOutputs](../../../minecraft/src/main/java/gregtech/engine/multiblock/StructureOutputs.java) 区分成型部件与 GT6 缓存排空规则，不借用主控无面权限。
+
+邻居在探测后变更时，已拉出的剩余物品先退回，无法退回则按原规则掉落。若流体源交付了不同流体或超量，先尝试退回未提交量；源消失或拒绝退回时显式报错。目前没有可持久化的异常流体缓冲，不能保证违规邻居的跨方块回滚。
 
 [聚变堆](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FusionReactorControllerBlockEntity.java)沿用独立执行器和 `gt.fusion`，不调用标准配方步进。成型且开关允许后可预留作业，欠 LU 时仅被动运行；只有充足时才进入处理，已达终点的重试只交余量，不再发 EU。火把与中继器按同一被动运行读数取值，发电脉冲和外观仍另算。与标准配方机一样，实际扣液只应用匹配快照的消耗差额，不将 int 匹配余数写回长罐。
 

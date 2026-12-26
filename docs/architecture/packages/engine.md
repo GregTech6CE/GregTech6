@@ -45,11 +45,11 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：库存与罐（`MachineItemStore`、`MachineTanks`、`MachineInventory`）、受限端口与自动输送（`MachinePorts`、`MachineAutoIO`）、配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
 | `engine.machine.runtime` | `AddonPlatformServices` 创建 `DefaultMachineRuntime`；`PartTable` 管理私有装配与端口，`PartState` 负责分区迁移、回滚与跟踪，`DefaultPlainFluidTank` 复用长罐提供无附加数据的 SDK 存储。无全局实例表，不替宿主选择工作顺序或注册 ticker |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
-| `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查 |
+| `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查，`StructureLink` 管理单个主控的绑定和条件部件引用 |
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |
 | `engine.sensor` | 将游戏物品质量、机器进度等转为传感器源 |
 | `engine.tool` | 游戏工具类型、附魔、交互目标与实际操作适配；跨版本适配门面位于 `bridge.tool`（`ToolDamage`、`ToolAttributeCompat`、`ShearableCompat`） |
@@ -58,6 +58,8 @@
 版本节点仅保留加载器相关的少量同包补充；检查[平台指南](platforms.md)及两个节点的实际类，不把共享包直接搬进 core。
 
 ## 多方块运行时
+
+`StructureTracking` 决定是否成型。`StructureLink` 在匹配回调中按主控选定的整组或逐格策略更新 `PartBindings`，包括成型位未变但部件换了实例的情况。工作条件按需询问当前部件，不在 tick 中重扫结构。工具可定位到未成型主控，不代表其资源端口开放。
 
 结构数量与同类方块规则从公共 `StructureConstraint` 进入统一匹配缓存，不再由具体主控重复扫描世界。`SameBlock` 还要求监视方块身份变化，即使旧、新方块同属一个标签也不能沿用先前结果。区块卸载造成的失效不是物品掉落事件。
 
@@ -83,6 +85,7 @@
 - JUnit
   - `MachineRuntimeTest`、`MachineRuntimeStateTest` 验证装配冲突、挂接与释放、视图失效、服务端批处理、分区迁移和异常恢复；`PlainFluidTankTest` 验证双罐、长量与按面权限。
   - `MachineEnergyPortTest`、`GeneratedEnergyTest`、`ControlPanelTest`、`MachineInfoTest` 覆盖主副输入和旧档、轮询与模拟、按回执扣账、过载移除、充能、外部信号与只读检查。
+  - `MachineAutoIOTest` 检查路线顺序、重入、定点拉取、真实回执与目标失效；`StructureLinkTest` 检查认领冲突、未加载单元、同位替换和重复拆除。
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。

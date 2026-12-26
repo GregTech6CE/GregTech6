@@ -99,31 +99,6 @@ final class BasicMachineTools {
                 || GTToolHelper.matchesTool(tool, GTToolType.PLUNGER);
     }
 
-    void autoIO(Level level, BlockPos pos, FaceConfig faceConfig) {
-        MachineInventory inventory = machine.inventoryStorage();
-        if (faceConfig == null || inventory == null) return;
-        if (machine.automaticTransferEnabled(Transfer.ITEM_INPUT)) {
-            int side = faceConfig.itemAutoInput();
-            if (FaceConfig.autoValid(side)) machine.autoInputItems(level, pos, side);
-            else machine.positionedItemInput();
-        }
-        if (machine.automaticTransferEnabled(Transfer.ITEM_OUTPUT)) {
-            int side = faceConfig.itemAutoOutput();
-            if (FaceConfig.autoValid(side)) machine.autoOutputItems(level, pos, side);
-            else machine.positionedItemOutput();
-        }
-        if (machine.automaticTransferEnabled(Transfer.FLUID_INPUT) && inventory.tanksInput().length > 0) {
-            int side = faceConfig.fluidAutoInput();
-            if (FaceConfig.autoValid(side)) machine.autoInputFluids(level, pos, side);
-            else machine.positionedFluidInput();
-        }
-        if (machine.automaticTransferEnabled(Transfer.FLUID_OUTPUT)
-                && inventory.tanksOutput().length > 0
-                && FaceConfig.autoValid(faceConfig.fluidAutoOutput())) {
-            machine.autoOutputFluids(level, pos, faceConfig.fluidAutoOutput());
-        }
-    }
-
     InteractionResult use(
             Player player, InteractionHand hand, BlockHitResult hit, FaceConfig faceConfig, boolean configured) {
         Level level = machine.getLevel();

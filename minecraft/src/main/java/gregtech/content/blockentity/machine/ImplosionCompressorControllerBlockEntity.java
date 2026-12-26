@@ -6,6 +6,9 @@ import gregtech.content.registry.*;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.*;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLink;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.world.level.Level;
@@ -14,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 implosion: 25 dense tungstensteel walls, one air cell, timed explosive recipes. */
 public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockEntity
         implements MultiblockPortOwner, gregtech.engine.multiblock.tracking.TrackedMultiblock {
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
+    private final StructureLink structure = new StructureLink(this);
+    private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     public static final MultiblockLayout LAYOUT =
             MultiblockLayout.fromShared(gregtech.content.multiblock.SharedImplosionStructure.LAYOUT);
@@ -35,7 +38,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     private boolean structureFormed;
 
     @Override
-    protected boolean structureComplete() {
+    protected boolean structureOk() {
         return structureFormed;
     }
 
@@ -44,7 +47,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
         structureFormed = formed;
     }
 
-    public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
+    public StructureDefinition.Declarative createStructureDefinition() {
         return definition;
     }
 
@@ -63,63 +66,45 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return false;
-        var candidates = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR) candidates.put(fixed.pos(), cell.role());
-        }
-        return gregtech.engine.multiblock.tracking.StructureClaims.update(
-                        this,
-                        bindings,
-                        candidates,
-                        pos -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).canBind(worldPosition),
-                        (pos, role) ->
-                                ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(worldPosition, role),
-                        this::release)
-                != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+    public boolean applyStructure(PatternMatch match) {
+        return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
 
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
+    }
+
+    @Override
+    public void onStructureBroken() {
+        structure.broken();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity part) part.release(worldPosition);
+        return structure.formed();
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
+        structure.attach();
     }
 
     @Override
     public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
+        structure.unload();
         super.onChunkUnloaded();
     }
 
     @Override
     public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
+        structure.remove();
         super.setRemoved();
     }
 

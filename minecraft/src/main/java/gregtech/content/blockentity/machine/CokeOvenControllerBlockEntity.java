@@ -20,6 +20,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.multiblock.*;
+import gregtech.engine.machine.MachineAutoIO.Routes;
+import gregtech.engine.machine.MachineToolSettings.Transfer;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -47,6 +49,7 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
     @Override
     public void setSpec(gregtech.engine.machine.BasicMachineSpec spec) {
         super.setSpec(spec);
+        routes = routes.withOutputs(Routes.NONE, autoIO.face(Transfer.FLUID_OUTPUT, side -> pushFluids()));
         getTanksOutput()[0].setCapacity(Long.MAX_VALUE);
     }
 
@@ -83,8 +86,7 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
         return 10000;
     }
 
-    @Override
-    protected void autoOutputFluids(Level level, BlockPos pos, int side) {
+    private void pushFluids() {
         var tank = getTanksOutput()[0];
         if (tank.isEmpty()) return;
         if (fluidOutputTarget != null
@@ -101,9 +103,6 @@ public class CokeOvenControllerBlockEntity extends LargeRecipeMachineBlockEntity
             }
         }
     }
-
-    @Override
-    protected void autoOutputItems(Level level, BlockPos pos, int side) {} // GT6 has no automatic item outlet.
 
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

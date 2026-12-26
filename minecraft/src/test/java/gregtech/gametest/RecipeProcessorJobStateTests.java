@@ -1,12 +1,19 @@
 package gregtech.gametest;
 
+import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.machine.MachineItemStore;
+import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,6 +41,80 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RecipeProcessorJobStateTests {
     private static final long LONG_TANK_AMOUNT = 3_000_000_000L;
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void machineItemViewKeepsItsPhysicalSlotsAcrossFullReloads(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var changes = new AtomicInteger();
+        var slots = new MachineItemStore(1, 1, 1, changes::incrementAndGet);
+        var inventory = new MachineInventory(slots, new MachineTanks(0, 0, 0, 0, stack -> false, () -> {}));
+        var view = inventory.itemView();
+        var bottle = FluidCompat.waterBottle();
+        var metal = new ItemStack(Items.IRON_INGOT, 3);
+        helper.assertTrue(view.getSlots() == 3 && !view.isItemValid(0, bottle) && !view.isItemValid(1, metal)
+                        && view.insertItem(1, bottle, true).isEmpty() && changes.get() == 0,
+                "Potion input filtering or simulation changed the physical slots");
+        view.insertItem(0, metal, false);
+        view.insertItem(1, bottle, false);
+        slots.items().setStackInSlot(1, new ItemStack(Items.COPPER_INGOT));
+        helper.assertTrue(changes.get() == 3 && view.extractItem(1, 1, false).isEmpty()
+                        && !view.insertItem(2, metal, false).isEmpty(),
+                "Transfer crossed the input/output boundary");
+
+        var tag = new CompoundTag();
+        inventory.save(tag, lookup);
+        tag.getCompound("gt.inventory").putInt("Size", 8);
+        tag.getCompound("gt.potion_input").putInt("Size", 0);
+        inventory.load(new CompoundTag(), lookup);
+        helper.assertTrue(inventory.matchingSlots().stream().allMatch(ItemStack::isEmpty),
+                "A full reload retained absent items");
+        inventory.load(tag, lookup);
+        helper.assertTrue(view.getSlots() == 3 && view.getStackInSlot(0).getCount() == 3
+                        && StackCompat.sameItem(inventory.matchingInputItems().get(1), bottle)
+                        && view.extractItem(2, 1, true).is(Items.COPPER_INGOT) && changes.get() == 3,
+                "Reload changed slot counts, order or stack data, or emitted inventory notifications");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void machineTanksKeepTaggedSurplusWithoutAdoptingSavedLimits(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var changes = new AtomicInteger();
+        var tanks = new MachineTanks(2, 1, 1000, Long.MAX_VALUE, stack -> true, changes::incrementAndGet);
+        var inventory = new MachineInventory(new MachineItemStore(0, 0, 0, () -> {}), tanks);
+        var input = tanks.toolFillHandler();
+        var output = tanks.port();
+        var legacy = new CompoundTag();
+        legacy.putString("FluidName", "minecraft:water");
+        legacy.putInt("Amount", 500);
+        var data = new CompoundTag();
+        data.putString("sample", "tagged");
+        legacy.put("Tag", data);
+        var water = NbtCompat.readFluid(legacy, lookup);
+        helper.assertTrue(!water.isPlain() && input.fill(water, FluidAction.SIMULATE) == 500 && changes.get() == 0,
+                "Tagged fluid was not simulated without side effects");
+        input.fill(water, FluidAction.EXECUTE);
+        tanks.outputs()[0].setFluid(FluidAmount.of(Fluids.LAVA, LONG_TANK_AMOUNT));
+        var tag = new CompoundTag();
+        inventory.save(tag, lookup);
+        tag.getCompound("gt.tanks_input0").putLong("Amount", LONG_TANK_AMOUNT);
+        tag.getCompound("gt.tanks_input0").putLong("Capacity", Long.MAX_VALUE);
+        tag.getCompound("gt.tanks_output0").putLong("Capacity", 1);
+        inventory.load(new CompoundTag(), lookup);
+        helper.assertTrue(input.getFluidInTank(0).isEmpty() && !inventory.hasFluidOutput(),
+                "A full reload retained missing tanks");
+        inventory.load(tag, lookup);
+        helper.assertTrue(output.getFluidInTank(0).equals(water.withAmount(LONG_TANK_AMOUNT))
+                        && tanks.inputs()[0].baseCapacity() == 1000
+                        && input.fill(water, FluidAction.EXECUTE) == 0 && tanks.inputs()[1].isEmpty()
+                        && output.drain(water, FluidAction.EXECUTE).isEmpty(),
+                "Overfull tagged input was lost, spilled into another tank or became a pipe output");
+        helper.assertTrue(changes.get() == 2 && output.getTankCapacityLong(2) == Long.MAX_VALUE
+                        && output.drain(1000, FluidAction.EXECUTE).amount() == 1000
+                        && tanks.outputs()[0].getAmount() == LONG_TANK_AMOUNT - 1000 && changes.get() == 3,
+                "Reload notified observers or truncated the long output");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void jobStartRemovesOnlyTheConsumedFluidFromLongTanks(GameTestHelper helper) {
