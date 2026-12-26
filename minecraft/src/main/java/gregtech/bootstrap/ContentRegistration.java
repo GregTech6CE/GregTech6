@@ -2,6 +2,7 @@ package gregtech.bootstrap;
 
 import com.mojang.logging.LogUtils;
 import gregtech.bootstrap.content.BlockBootstrap;
+import gregtech.bootstrap.content.FluidBootstrap;
 import gregtech.content.registry.ContentRegistrar;
 import gregtech.content.transport.pipe.item.ItemPipeDefinitions;
 import org.slf4j.Logger;
@@ -22,9 +23,6 @@ public final class ContentRegistration {
 
     /** Platform-only families, inserted between the shared families of the matching phase. */
     public interface PlatformContent {
-        /** Queued after the common world blocks. */
-        default void blocks(ContentRegistrar registrar) {}
-
         /** Queued after the typed block families. */
         default void remainingBlocks(ContentRegistrar registrar) {}
     }
@@ -40,7 +38,7 @@ public final class ContentRegistration {
     public static void bootstrap(ContentRegistrar registrar, PlatformContent platform) {
         gregtech.engine.material.GTMaterialRegistry.requireReady("CONTENT: register items");
         registerItems(registrar);
-        registerBlocks(registrar, platform);
+        registerBlocks(registrar);
         registerMachines(registrar);
         gregtech.content.registry.GTRemainingIconBlocks.initialize(registrar);
         platform.remainingBlocks(registrar);
@@ -67,7 +65,7 @@ public final class ContentRegistration {
                 gregtech.content.registry.GTToolItems.all().size());
     }
 
-    private static void registerBlocks(ContentRegistrar registrar, PlatformContent platform) {
+    private static void registerBlocks(ContentRegistrar registrar) {
         BlockBootstrap.register(registrar);
         gregtech.content.registry.SharedDecorBlocks.initialize(registrar);
         gregtech.content.registry.GTWoods.registerAll(registrar);
@@ -84,7 +82,7 @@ public final class ContentRegistration {
         gregtech.content.registry.GTTrackBlocks.registerAll(registrar);
         gregtech.content.registry.GTLootChests.registerAll(registrar);
 
-        platform.blocks(registrar);
+        FluidBootstrap.register(registrar);
         gregtech.content.registry.GTSpecialOreBlocks.registerAll(registrar);
         gregtech.content.registry.SpecialOreBlocks.bind(gregtech.content.registry.GTSpecialOreBlocks::all);
         gregtech.content.registry.GTPlants.registerAll(registrar);

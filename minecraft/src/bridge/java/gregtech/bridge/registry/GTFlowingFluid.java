@@ -67,6 +67,13 @@ public final class GTFlowingFluid {
             return delegate;
         }
 //?}
+
+        public static Properties of(
+                FluidTypeBridge.RegisteredType type,
+                Supplier<? extends Fluid> still,
+                Supplier<? extends Fluid> flowing) {
+            return of(type.entry(), still, flowing);
+        }
     }
 
     public static FlowingFluid plainSource(Properties properties) {

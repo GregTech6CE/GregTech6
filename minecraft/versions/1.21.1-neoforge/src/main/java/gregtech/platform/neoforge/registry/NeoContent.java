@@ -8,7 +8,6 @@ import gregtech.content.registry.*;
 import gregtech.network.PacketTransport;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
-import gregtech.platform.neoforge.fluid.FluidRegistries;
 import gregtech.platform.neoforge.network.MachinePayloads;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -33,11 +32,6 @@ public final class NeoContent implements PlatformBootstrap {
         container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         container.registerConfig(
                 ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC.nativeSpec(), GregTechConfig.CLIENT_FILE);
-    }
-
-    @Override
-    public void blocks(ContentRegistrar registrar) {
-        FluidRegistries.register(registrar);
     }
 
     @Override
