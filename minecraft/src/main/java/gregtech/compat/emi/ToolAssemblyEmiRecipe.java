@@ -1,56 +1,81 @@
 package gregtech.compat.emi;
 
 import dev.emi.emi.api.EmiRegistry;
-import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat.CraftingEntry;
+import gregtech.compat.common.MaterialAtlas;
+import gregtech.content.recipe.GTToolAssemblyRecipe;
+import gregtech.content.recipe.GTToolHeadRecipe;
+import gregtech.content.recipe.GTToolPatternRecipe;
 import gregtech.content.recipe.ToolAssemblyCatalog;
+import gregtech.content.recipe.ToolAssemblyCatalog.ToolAssemblyInfo;
+import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
-/** Native EMI uses the same material-specific assembly rows and legal handles as JEI. */
-public final class ToolAssemblyEmiRecipe implements EmiRecipe {
-    private final EmiRecipeCategory category;
-    private final gregtech.content.recipe.GTToolRecipes.Pattern pattern;
-    private final boolean headAssembly;
-    private final ResourceLocation id;
-    private final List<EmiIngredient> slots;
-    private final List<EmiIngredient> inputs;
-    private final List<EmiIngredient> catalysts;
-    private final List<EmiStack> outputs;
+/** Only head + handle assemblies have their own tab. Shaped rows use EMI's crafting grid. */
+public final class ToolAssemblyEmiRecipe extends EmiBridge.BackingCraftingRecipe {
+    private final EmiRecipeCategory assemblyCategory;
+    private final @Nullable CraftingEntry source;
+    private final boolean fixedOutput;
 
-    public ToolAssemblyEmiRecipe(EmiRecipeCategory category, ToolAssemblyCatalog.ToolAssemblyInfo info) {
-        this(category, info, new EmiItemCandidates());
+    public ToolAssemblyEmiRecipe(EmiRecipeCategory category, ToolAssemblyInfo info) {
+        this(category, info, new EmiItemCandidates(), null);
     }
 
     private ToolAssemblyEmiRecipe(
-            EmiRecipeCategory category, ToolAssemblyCatalog.ToolAssemblyInfo info, EmiItemCandidates candidates) {
-        this.category = category;
-        this.pattern = info.pattern();
-        this.headAssembly = info.headAssembly();
-        this.id = gregtech.compat.common.MaterialAtlas.toolId(info);
-        this.slots = info.inputs().stream()
-                .map(options -> (EmiIngredient) new MachineEmiIngredient(candidates.of(options), 1))
-                .toList();
-        var consumed = new ArrayList<EmiIngredient>();
-        var tools = new ArrayList<EmiIngredient>();
+            EmiRecipeCategory category,
+            ToolAssemblyInfo info,
+            EmiItemCandidates candidates,
+            @Nullable CraftingEntry source) {
+        super(
+                ingredients(info, candidates),
+                EmiStack.of(info.output()),
+                MaterialAtlas.toolId(info),
+                info.headAssembly(),
+                null);
+        this.assemblyCategory = category;
+        this.source = source;
+        // The displayed handle is representative when several handle materials are accepted.
+        this.fixedOutput = !info.headAssembly() && info.inputs().stream().allMatch(options -> options.size() == 1);
+        var pattern = info.pattern();
+        if (source != null && pattern != null && !pattern.tools().isEmpty())
+            EmiCraftingRemainders.apply(
+                    source.recipe(), input, slot -> pattern.tools().containsKey(pattern.at(slot % 3, slot / 3)));
+    }
+
+    private static List<EmiIngredient> ingredients(ToolAssemblyInfo info, EmiItemCandidates candidates) {
+        var slots = new ArrayList<EmiIngredient>();
+        for (var options : info.inputs()) {
+            // Tool remainders belong to this grid, never to a shared candidate stack.
+            slots.add(
+                    options.size() == 1
+                            ? EmiStack.of(options.get(0))
+                            : new MachineEmiIngredient(candidates.of(options), 1));
+        }
+        if (info.headAssembly()) return slots;
+        var grid = new ArrayList<EmiIngredient>(Collections.nCopies(9, EmiStack.EMPTY));
+        var cells = info.grid();
         int slot = 0;
-        if (info.pattern() == null) consumed.addAll(slots);
-        else
-            for (int y = 0; y < info.pattern().height(); y++)
-                for (int x = 0; x < info.pattern().width(); x++) {
-                    char cell = info.pattern().at(x, y);
-                    if (cell != ' ')
-                        (info.pattern().tools().containsKey(cell) ? tools : consumed).add(slots.get(slot++));
-                }
-        this.inputs = List.copyOf(consumed);
-        this.catalysts = List.copyOf(tools);
-        this.outputs = List.of(EmiStack.of(info.output()));
+        for (int i = 0; i < cells.size(); i++) if (!cells.get(i).isEmpty()) grid.set(i, slots.get(slot++));
+        return grid;
+    }
+
+    // The same tool can have both early shaped patterns and a shapeless assembly.
+    private record PatternKey(GTToolType type, boolean head, int index) {
+        static final int ASSEMBLY = -1;
     }
 
     public static void register(EmiRegistry registry) {
@@ -62,8 +87,7 @@ public final class ToolAssemblyEmiRecipe implements EmiRecipe {
         }
     }
 
-    static void register(
-            EmiRegistry registry, EmiItemCandidates candidates, List<ToolAssemblyCatalog.ToolAssemblyInfo> rows) {
+    static void register(EmiRegistry registry, EmiItemCandidates candidates, List<ToolAssemblyInfo> rows) {
         if (rows.isEmpty()) return;
         var category =
                 new EmiRecipeCategory(
@@ -76,70 +100,63 @@ public final class ToolAssemblyEmiRecipe implements EmiRecipe {
                 };
         registry.addCategory(category);
         registry.addWorkstation(category, EmiStack.of(Items.CRAFTING_TABLE));
-        // Material rows repeat tool and handle candidates. Convert each exact list once per reload,
-        // while keeping amount/chance and rendering state private to each ingredient wrapper.
-        for (var row : rows) registry.addRecipe(new ToolAssemblyEmiRecipe(category, row, candidates));
+        var sources = new HashMap<PatternKey, CraftingEntry>();
+        for (var entry : RecipeLookupCompat.craftingEntries(registry.getRecipeManager())) {
+            if (entry.recipe() instanceof GTToolPatternRecipe tool) {
+                sources.put(
+                        new PatternKey(tool.toolType(), tool instanceof GTToolHeadRecipe, tool.patternIndex()), entry);
+            } else if (entry.recipe() instanceof GTToolAssemblyRecipe assembly) {
+                sources.put(new PatternKey(assembly.toolType(), false, PatternKey.ASSEMBLY), entry);
+            }
+        }
+
+        var replaced = new HashSet<ResourceLocation>();
+        for (var row : rows) {
+            var key = new PatternKey(
+                    row.type(), row.producesHead(), row.headAssembly() ? PatternKey.ASSEMBLY : row.patternIndex());
+            var source = sources.get(key);
+            if (source == null) continue;
+            registry.addRecipe(new ToolAssemblyEmiRecipe(category, row, candidates, source));
+            replaced.add(source.id());
+        }
+        // EMI also imports one sample per native recipe. Keep unrelated crafting and machine rows.
+        registry.removeRecipes(recipe -> recipe instanceof EmiCraftingRecipe && replaced.contains(recipe.getId()));
+    }
+
+    @Override
+    protected @Nullable CraftingEntry resolveBacking() {
+        return source;
     }
 
     @Override
     public EmiRecipeCategory getCategory() {
-        return category;
+        return shapeless ? assemblyCategory : super.getCategory();
     }
 
-    @Override
-    public ResourceLocation getId() {
-        return id;
-    }
-
-    @Override
-    public List<EmiIngredient> getInputs() {
-        return inputs;
-    }
-
-    @Override
-    public List<EmiIngredient> getCatalysts() {
-        return catalysts;
-    }
-
-    @Override
-    public List<EmiStack> getOutputs() {
-        return outputs;
-    }
-    // The output's handle is representative; do not promise automatic crafting of a different handle.
     @Override
     public boolean supportsRecipeTree() {
-        return false;
+        return fixedOutput;
     }
 
     @Override
     public int getDisplayWidth() {
-        return 150;
+        return shapeless ? 150 : super.getDisplayWidth();
     }
 
     @Override
     public int getDisplayHeight() {
-        return 82;
+        return shapeless ? 82 : super.getDisplayHeight();
     }
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
-        int slot = 0;
-        if (pattern == null) {
-            for (var ingredient : slots) widgets.addSlot(ingredient, (slot++) * 18, 18);
-        } else
-            for (int y = 0; y < pattern.height(); y++)
-                for (int x = 0; x < pattern.width(); x++) {
-                    if (pattern.at(x, y) != ' ') widgets.addSlot(slots.get(slot++), x * 18, y * 18);
-                }
-        widgets.addSlot(outputs.get(0), 90, 18).recipeContext(this);
-        widgets.addText(
-                headAssembly
-                        ? Component.translatable("gt6ce.jei.info.tool_head_and_handle")
-                        : Component.translatable("gt6ce.jei.info.tool_material_forms", slots.size()),
-                1,
-                58,
-                0xff404040,
-                false);
+        if (!shapeless) {
+            super.addWidgets(widgets);
+            return;
+        }
+        for (int i = 0; i < input.size(); i++) widgets.addSlot(input.get(i), i * 18, 18);
+        widgets.addSlot(output, 90, 18).recipeContext(this);
+        widgets.addText(Component.translatable("gt6ce.jei.info.tool_head_and_handle"), 1, 58, 0xff404040, false);
         widgets.addText(Component.translatable("gt6ce.jei.info.tool_any_material"), 1, 68, 0xff707070, false);
     }
 }
