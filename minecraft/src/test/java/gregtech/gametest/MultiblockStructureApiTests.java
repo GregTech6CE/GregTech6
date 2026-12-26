@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import gregtech.api.addon.platform.AddonStructures;
 import gregtech.api.addon.platform.StructureProblem;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -207,11 +208,7 @@ public final class MultiblockStructureApiTests {
         var part = (MultiblockPortBlockEntity) helper.getLevel().getBlockEntity(pos);
         helper.assertTrue(part != null && part.structureDesign() == expected,
                 "Wrong formed/released part design at " + pos + ", expected " + expected);
-//? if >=1.21.1 {
-        /*var tag = part.getUpdateTag(helper.getLevel().registryAccess());
-*///?} else {
-        var tag = part.getUpdateTag();
-//?}
+        var tag = NbtCompat.getUpdateTag(part, helper.getLevel().registryAccess());
         helper.assertTrue((tag.getByte("gt.design") & 255) == expected, "Part appearance missing from client update");
     }
 

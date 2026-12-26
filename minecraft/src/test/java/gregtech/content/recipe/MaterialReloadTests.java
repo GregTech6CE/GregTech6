@@ -2,6 +2,7 @@ package gregtech.content.recipe;
 
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestRecipeCompat;
 import gregtech.api.addon.recipe.MachineRecipeDocuments;
 import gregtech.api.material.GTValues;
 import gregtech.content.block.BlackSandDefinitions;
@@ -226,12 +227,8 @@ public final class MaterialReloadTests {
         try {
             // An empty machine marker forces the overlay to fail after the crafting batch is built.
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/broken_marker");
-//? if >=1.21.1 {
-            /*manager.replaceRecipes(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(
-                    id, MachineDatapackRecipe.addition(null))));
-*///?} else {
-            manager.replaceRecipes(List.of(MachineDatapackRecipe.addition(id, null)));
-//?}
+            RecipeLookupCompat.replaceUnique(
+                    manager, List.of(RecipeLookupCompat.entry(id, MachineDatapackRecipe.addition(id, null))));
             MachineRecipeLifecycle.tags(true);
             helper.assertTrue(MachineRecipeOverlay.lastResult().failed(), "invalid overlay fails through the real recovery path");
             long failed = MachineRecipeOverlay.generation();
@@ -272,26 +269,19 @@ public final class MaterialReloadTests {
         var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "extruder_shapes/extruder_shape_empty");
         var output = new ItemStack(blank, 2);
         var inputs = NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.IRON_INGOT));
-        var filtered = new ArrayList<>(manager.getRecipes());
-//? if >=1.21.1 {
-        /*var working = new RecipeManager(access);
-        filtered.removeIf(recipe -> recipe.id().equals(id));
-        var replacement = new net.minecraft.world.item.crafting.RecipeHolder<>(id,
-                new ShapelessRecipe("", CraftingBookCategory.MISC, output, inputs));
-*///?} else {
-        var working = new RecipeManager();
-        filtered.removeIf(recipe -> recipe.getId().equals(id));
-        var replacement = new ShapelessRecipe(id, "", CraftingBookCategory.MISC, output, inputs);
-//?}
+        var working = CraftingRecipeCompat.newScratchRecipeManager(access);
+        var batch = RecipeLookupCompat.MutableBatch.fromManager(manager);
+        batch.removeIf((recipeId, recipe) -> recipeId.equals(id));
+        var replacement = RecipeLookupCompat.shapeless(id, "", CraftingBookCategory.MISC, output, inputs);
         try {
-            working.replaceRecipes(filtered);
+            batch.replaceUnique(working);
             CraftingItemCompositions.rebuild(working, access);
             VanillaRecoveryRecipes.rebuildCraftingRows();
             helper.assertTrue(ItemMaterialRegistry.base(blank).isEmpty()
                     && ItemMaterialRegistry.base(shaped).isEmpty(), "removed recipe invalidates both mold compositions");
             helper.assertTrue(craftingRecovery(shaped).isEmpty(), "removed recipe withdraws the old shredder row");
-            filtered.add(replacement);
-            working.replaceRecipes(filtered);
+            batch.add(id, replacement);
+            batch.replaceUnique(working);
             CraftingItemCompositions.rebuild(working, access);
             VanillaRecoveryRecipes.rebuildCraftingRows();
             assertComposition(helper, "extruder_shape_empty", "Iron", GTValues.U2);
@@ -461,26 +451,12 @@ public final class MaterialReloadTests {
             gregtech.content.item.behavior.ItemBehaviors.Consumable tape) {
         var level = helper.getLevel();
         var id = ResourceLocation.fromNamespaceAndPath("gt6ce", "catalog_repairs/duct_tape_repack");
-        var entry = level.getRecipeManager().byKey(id).orElseThrow();
+        var recipe = (TapeRepackRecipe) RecipeLookupCompat.byKey(level.getRecipeManager(), id);
+        helper.assertTrue(recipe != null, "duct tape repack recipe exists");
         var used = tape.spent(tape.prepared(tape.full()), tape.uses() * 7 / 8);
-//? if >=1.21.1 {
-        /*var recipe = (TapeRepackRecipe) entry.value();
-        var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 2, java.util.Collections.nCopies(4, used));
-*///?} else {
-        var recipe = (TapeRepackRecipe) entry;
-        var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
-            @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int index) {
-                return ItemStack.EMPTY;
-            }
-            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) {
-                return true;
-            }
-        };
-        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 2, 2);
-        for (int slot = 0; slot < 4; slot++) grid.setItem(slot, used.copy());
-//?}
-        helper.assertTrue(recipe.matches(grid, level), "four used rolls can be repacked");
-        var result = recipe.assemble(grid, level.registryAccess());
+        var gridItems = List.of(used.copy(), used.copy(), used.copy(), used.copy());
+        helper.assertTrue(TestRecipeCompat.matches(recipe, 2, 2, gridItems, level), "four used rolls can be repacked");
+        var result = TestRecipeCompat.assemble(recipe, 2, 2, gridItems, level.registryAccess());
         helper.assertTrue(tape.isUsed(result) && tape.remaining(result) == tape.uses() / 2,
                 "repacking four eighth-rolls returns a half-used roll");
         assertAmount(helper, result, "Plastic", 3 * GTValues.U / 8);
@@ -501,18 +477,12 @@ public final class MaterialReloadTests {
                 "eu_per_tick", 16, "duration", 32));
         var addId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/cable_add");
         var removeId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/cable_remove");
-        var recipes = new ArrayList<>(manager.getRecipes());
-//? if >=1.21.1 {
-        /*recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(addId, MachineDatapackRecipe.addition(addition)));
-        recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(removeId, MachineDatapackRecipe.removal(removal)));
-        var working = new RecipeManager(access);
-*///?} else {
-        recipes.add(MachineDatapackRecipe.addition(addId, addition));
-        recipes.add(MachineDatapackRecipe.removal(removeId, removal));
-        var working = new RecipeManager();
-//?}
+        var batch = RecipeLookupCompat.MutableBatch.fromManager(manager);
+        batch.add(addId, MachineDatapackRecipe.addition(addId, addition));
+        batch.add(removeId, MachineDatapackRecipe.removal(removeId, removal));
+        var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         try {
-            working.replaceRecipes(recipes);
+            batch.replaceUnique(working);
             var overlay = MachineRecipeOverlay.apply(working, access);
             helper.assertTrue(!overlay.failed() && overlay.removed() > 0 && overlay.added() == 1,
                     "the cable's laminator route was replaced");
@@ -543,20 +513,14 @@ public final class MaterialReloadTests {
                 "eu_per_tick", 16, "duration", 32));
         var addId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/furnace_add");
         var removeId = ResourceLocation.fromNamespaceAndPath("gt6ce", "test/furnace_remove");
-        var recipes = new ArrayList<>(manager.getRecipes());
-//? if >=1.21.1 {
-        /*recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(addId, MachineDatapackRecipe.addition(addition)));
-        recipes.add(new net.minecraft.world.item.crafting.RecipeHolder<>(removeId, MachineDatapackRecipe.removal(removal)));
-        var working = new RecipeManager(access);
-*///?} else {
-        recipes.add(MachineDatapackRecipe.addition(addId, addition));
-        recipes.add(MachineDatapackRecipe.removal(removeId, removal));
-        var working = new RecipeManager();
-//?}
+        var batch = RecipeLookupCompat.MutableBatch.fromManager(manager);
+        batch.add(addId, MachineDatapackRecipe.addition(addId, addition));
+        batch.add(removeId, MachineDatapackRecipe.removal(removeId, removal));
+        var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         helper.assertTrue(redSandOutputs(Items.GLASS) > 0, "the vanilla glass input is imported into the GT furnace");
         try {
             for (int pass = 0; pass < 2; pass++) {
-                working.replaceRecipes(recipes);
+                batch.replaceUnique(working);
                 MachineRecipeOverlay.publishFurnace(working, access);
                 helper.assertTrue(redSandOutputs(Items.GLASS) == 0, "the removal sees the imported vanilla glass row");
                 helper.assertTrue(redSandOutputs(Items.GOLD_NUGGET) == 1, "one datapack replacement survives publication");

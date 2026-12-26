@@ -7,6 +7,7 @@ import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.engine.inventory.NativeItemInventories;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,11 +38,7 @@ public final class BatteryBoxNodeTests {
         var box = (EnergyNodeBlockEntity) level.getBlockEntity(pos);
         var automation = NativeItemInventories.at(level, pos, Direction.SOUTH);
         helper.assertTrue(automation != null && automation.getSlots() == 4, "LV box exposes four automation slots");
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         var menu = box.batteryMenu().createMenu(1, player.getInventory(), player);
         var battery = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LEAD_ACID, 1);
         var pair = new ItemStack(battery, 2);

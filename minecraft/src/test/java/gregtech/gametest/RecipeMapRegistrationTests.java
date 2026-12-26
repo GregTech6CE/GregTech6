@@ -875,10 +875,6 @@ public final class RecipeMapRegistrationTests {
     }
 
     private static String waterKey() {
-//? if >=1.21.1 {
-/*        return "minecraft:water";
-*///?} else {
-        return Fluids.WATER.builtInRegistryHolder().key().location().toString();
-//?}
+        return Mc.fluidId(Fluids.WATER).toString();
     }
 }

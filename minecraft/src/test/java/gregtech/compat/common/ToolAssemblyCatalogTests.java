@@ -17,6 +17,7 @@ import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -124,17 +125,10 @@ public final class ToolAssemblyCatalogTests {
 
     private static boolean crafts(GameTestHelper helper, String path, List<ItemStack> slots, ItemStack expected) {
         var level = helper.getLevel();
-        var registered = level.getRecipeManager().byKey(Mc.gregtechId(path));
-        if (registered.isEmpty()) return false;
-//? if >=1.21.1 {
-        /*var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) registered.get().value();
-        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, slots);
-*///?} else {
-        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) registered.get();
-        var grid = grid(3, 3, slots);
-//?}
-        return recipe.matches(grid, level) == !expected.isEmpty()
-                && ItemStack.matches(expected, recipe.assemble(grid, level.registryAccess()));
+        var registered = RecipeLookupCompat.byKey(level.getRecipeManager(), Mc.gregtechId(path));
+        if (!(registered instanceof net.minecraft.world.item.crafting.CraftingRecipe recipe)) return false;
+        return TestRecipeCompat.matches(recipe, 3, 3, slots, level) == !expected.isEmpty()
+                && ItemStack.matches(expected, TestRecipeCompat.assemble(recipe, 3, 3, slots, level.registryAccess()));
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)

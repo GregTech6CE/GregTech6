@@ -9,6 +9,8 @@ import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.tool.GTToolType;
 import gregtech.gametest.GameTestPlayers;
@@ -123,13 +125,7 @@ public final class ItemPipeRoutingTests {
         ItemPipeBlockEntity pipe = placePipe(helper, 2, "brass");
         placeChest(helper, 3);
         Direction face = Direction.UP;
-//? if >=1.21.1 {
-        /*var retained = helper.getLevel().getCapability(
-                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pipe.getBlockPos(), face);
-*///?} else {
-        var retained = pipe.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face)
-                .orElseThrow(() -> new IllegalStateException("Missing sided item pipe handler"));
-//?}
+        var retained = BlockCapabilities.itemHandler(helper.getLevel(), pipe.getBlockPos(), face);
         var iron = new ItemStack(Items.IRON_INGOT, 5);
         var gold = new ItemStack(Items.GOLD_INGOT, 5);
         helper.assertTrue(retained != null && retained.insertItem(0, iron, false).isEmpty(),
@@ -425,11 +421,7 @@ public final class ItemPipeRoutingTests {
     }
 
     private static ResourceLocation id(String path) {
-//? if >=1.21.1 {
-        /*return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-*///?} else {
-        return new ResourceLocation("gt6ce", path);
-//?}
+        return Mc.id("gt6ce", path);
     }
 
     private static ItemStack item(String path) {

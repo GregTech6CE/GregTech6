@@ -11,6 +11,7 @@ import gregtech.content.registry.MultiblockRegistration;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
@@ -32,12 +33,9 @@ import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 @GameTestHolder("gt6ce")
@@ -445,12 +443,8 @@ public final class MultiblockPortApiTests {
             helper.assertTrue(expected.getMessage().contains(message), "Wrong declaration error: " + expected.getMessage());
         }
     }
-    private static IItemHandler items(ServerLevel level, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-        /*return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, side);
-*///?} else {
-        return level.getBlockEntity(pos).getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElseThrow(AssertionError::new);
-//?}
+    private static GTItemHandler items(ServerLevel level, BlockPos pos, Direction side) {
+        return BlockCapabilities.itemHandler(level, pos, side);
     }
     private static GTFluidHandler fluids(ServerLevel level, BlockPos pos, Direction side) {
         return BlockCapabilities.fluidHandler(level, pos, side);

@@ -24,6 +24,7 @@ import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -875,24 +876,14 @@ public final class AnvilAutomationTests {
     }
 
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
-        player.getAbilities().instabuild = false;
-        return player;
+        return TestGameCompat.mockPlayer(helper);
     }
 
     private static void useBlock(GameTestHelper helper, Player player, BlockHitResult hit, ItemStack stack) {
         var level = helper.getLevel();
         var state = level.getBlockState(hit.getBlockPos());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-//? if >=1.21.1 {
-        /*boolean used = state.useItemOn(stack, level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-*///?} else {
-        boolean used = state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-//?}
+        boolean used = TestGameCompat.useItemOn(state, stack, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(used, "block handled tool click " + hit);
     }
 

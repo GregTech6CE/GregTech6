@@ -6,6 +6,7 @@ import gregtech.content.item.PowerCellItem;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -51,11 +52,7 @@ public final class BatteryBoxSyncTests {
         helper.assertTrue(box.changes > before && box.stored() > 0
                         && cell.stored(box.batteryInventory().getStackInSlot(0)) < 4 * voltage,
                 "an in-place cell discharge marks the working buffer and inventory");
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         var menu = box.batteryMenu().createMenu(1, player.getInventory(), player);
         var slot = menu.getSlot(0);
         before = box.changes;

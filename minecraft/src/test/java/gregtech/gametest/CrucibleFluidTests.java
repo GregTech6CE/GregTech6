@@ -13,6 +13,7 @@ import gregtech.engine.fluid.MoltenFluidHandler;
 import gregtech.engine.fluid.PotionBottleHandler;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,13 +56,12 @@ public final class CrucibleFluidTests {
         var dyed = plain.copy();
         var brew = plain.copy();
         var speed = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200);
+        var player = TestGameCompat.mockPlayer(helper);
 //? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-        dyed.set(DataComponents.POTION_CONTENTS,
+        /*dyed.set(DataComponents.POTION_CONTENTS,
                 new PotionContents(Optional.of(Potions.WATER), Optional.of(0x123456), List.of()));
         brew.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.WATER).withEffectAdded(speed));
 *///?} else {
-        var player = helper.makeMockPlayer();
         dyed.getOrCreateTag().putInt("CustomPotionColor", 0x123456);
         net.minecraft.world.item.alchemy.PotionUtils.setCustomEffects(brew, List.of(speed));
 //?}

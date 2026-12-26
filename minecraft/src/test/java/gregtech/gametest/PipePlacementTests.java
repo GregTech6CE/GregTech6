@@ -28,7 +28,11 @@ import gregtech.engine.tool.ToolInteractionSpec.ConnectionKind;
 import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PipeConnections;
 import gregtech.engine.transport.PlacementClickContext;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.platform.ModelValues;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.testcompat.TestGameCompat;
+import gregtech.testcompat.TestSyncCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -1117,27 +1121,15 @@ public final class PipePlacementTests {
     }
 
     private static CompoundTag updateTag(BlockEntity be, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-        /*return be.getUpdateTag(lookup);
-*///?} else {
-        return be.getUpdateTag();
-//?}
+        return NbtCompat.getUpdateTag(be, lookup);
     }
 
     private static void applyUpdateTag(BlockEntity be, CompoundTag tag, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-        /*be.handleUpdateTag(tag, lookup);
-*///?} else {
-        be.handleUpdateTag(tag);
-//?}
+        TestSyncCompat.handleUpdateTag(be, tag, lookup);
     }
 
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        return helper.makeMockPlayer();
-//?}
+        return TestGameCompat.mockPlayer(helper);
     }
 
     private static boolean clickWithTool(GameTestHelper helper, BlockPos pos, Direction face, ItemStack tool) {
@@ -1147,11 +1139,7 @@ public final class PipePlacementTests {
                 face.getStepX() * 0.5D, face.getStepY() * 0.5D, face.getStepZ() * 0.5D);
         BlockHitResult blockHit = new BlockHitResult(hit, face, pos, false);
         BlockState state = helper.getLevel().getBlockState(pos);
-//? if >=1.21.1 {
-        /*return state.useItemOn(tool, helper.getLevel(), player, InteractionHand.MAIN_HAND, blockHit).consumesAction();
-*///?} else {
-        return state.use(helper.getLevel(), player, InteractionHand.MAIN_HAND, blockHit).consumesAction();
-//?}
+        return TestGameCompat.useItemOn(state, tool, helper.getLevel(), player, InteractionHand.MAIN_HAND, blockHit);
     }
 
     private static net.minecraft.world.level.block.state.properties.BooleanProperty logisticsProp(Direction side) {
@@ -1183,11 +1171,7 @@ public final class PipePlacementTests {
     }
 
     private static ResourceLocation id(String path) {
-//? if >=1.21.1 {
-        /*return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-*///?} else {
-        return new ResourceLocation("gt6ce", path);
-//?}
+        return Mc.id("gt6ce", path);
     }
 
     private static BlockPos at(GameTestHelper helper, int x, int y, int z) {

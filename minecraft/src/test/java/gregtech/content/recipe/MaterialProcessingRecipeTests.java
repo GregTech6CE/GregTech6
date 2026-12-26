@@ -9,6 +9,7 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -80,17 +81,9 @@ public final class MaterialProcessingRecipeTests {
         var raw = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(family + "Raw"));
         var cooked = GTItems.getStack(output, GTMaterialRegistry.get(family + "Cooked"));
         helper.assertTrue(!raw.isEmpty() && !cooked.isEmpty(), family + " cooking forms must exist");
-//? if >=1.21.1 {
-        /*var input = new net.minecraft.world.item.crafting.SingleRecipeInput(raw);
-        var result = manager.getRecipeFor(RecipeType.SMOKING, input, level)
-                .map(row -> row.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-*///?} else {
-        var input = new net.minecraft.world.SimpleContainer(raw);
-        var result = manager.getRecipeFor(RecipeType.SMOKING, input, level)
-                .map(row -> row.assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-//?}
+        var result = TestRecipeCompat.assembleCooking(manager, RecipeType.SMOKING, raw, level);
         helper.assertTrue(ItemStack.matches(result, cooked), family + " smoking produced " + result + " instead of " + cooked);
-        helper.assertTrue(manager.getRecipeFor(RecipeType.BLASTING, input, level).isEmpty(),
+        helper.assertTrue(!TestRecipeCompat.hasCookingRecipe(manager, RecipeType.BLASTING, raw, level),
                 family + " dust must not match a blasting recipe");
     }
 

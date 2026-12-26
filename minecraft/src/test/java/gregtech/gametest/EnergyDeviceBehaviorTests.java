@@ -20,6 +20,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -82,11 +83,7 @@ public final class EnergyDeviceBehaviorTests {
         status.items().get(0).shrink(1);
         helper.assertTrue(unsided.getStackInSlot(0).is(cell.getItem()),
                 "changing an inspection stack does not change the inventory");
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         var control = node.machineControl(null);
         control.setMode(3);
         node.setSpec(node.spec());
@@ -191,22 +188,14 @@ public final class EnergyDeviceBehaviorTests {
         var side = Direction.SOUTH;
         helper.assertTrue(node.attachCover(side, cover("button_panel_selector")),
                 "the motor accepts a button panel");
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         var tool = GTToolHelper.displayTool(GTToolType.MONKEY_WRENCH);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         var pos = node.getBlockPos();
         var level = helper.getLevel();
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, .5), side, pos, false);
         var state = node.getBlockState();
-//? if >=1.21.1 {
-        /*boolean used = state.useItemOn(tool, level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-*///?} else {
-        boolean used = state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-//?}
+        boolean used = TestGameCompat.useItemOn(state, tool, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(used && node.motorCounterClockwise() && node.machineControl(null).mode() == 0,
                 "the monkey wrench reverses the motor while leaving the cover selector unchanged");
         helper.succeed();
@@ -336,11 +325,7 @@ public final class EnergyDeviceBehaviorTests {
         level.setBlockAndUpdate(floorA, Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(floorB, Blocks.STONE.defaultBlockState());
 
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         var packedInventory = new GTItemStackHandler(1);
         player.setXRot(0.0F);
         player.setYRot(90.0F);

@@ -13,8 +13,10 @@ import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,15 +27,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Tap and nozzle access searches output tanks, then input tanks, without opening the facing capability. */
@@ -535,24 +533,10 @@ public final class FluidToolAccessTests {
         drum.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE);
 
         var sent = new java.util.ArrayList<net.minecraft.network.protocol.Packet<?>>();
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sync-test");
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
-*///?} else {
-        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile);
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player) {
-//?}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.add(packet); }
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, net.minecraft.network.PacketSendListener listener) { sent.add(packet); }
-        };
+        var player = TestGameCompat.serverPlayer(
+                level, "sync-test", net.minecraft.world.level.GameType.CREATIVE, sent::add);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
         try {
-            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             player.initInventoryMenu();
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
             player.getInventory().selected = 1;
@@ -1483,13 +1467,7 @@ public final class FluidToolAccessTests {
     }
 
     private static net.minecraft.world.entity.player.Player mockCreativePlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-/*        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
-        player.getAbilities().instabuild = true;
-        return player;
+        return TestGameCompat.mockPlayer(helper, net.minecraft.world.level.GameType.CREATIVE);
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
@@ -2002,14 +1980,9 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    private static IItemHandler itemCapability(
+    private static GTItemHandler itemCapability(
             net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-/*        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, side);
-*///?} else {
-        return level.getBlockEntity(pos)
-                .getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
-//?}
+        return BlockCapabilities.itemHandler(level, pos, side);
     }
 
     private static GTFluidHandler fluidCapability(net.minecraft.server.level.ServerLevel level, BlockPos pos, Direction side) {

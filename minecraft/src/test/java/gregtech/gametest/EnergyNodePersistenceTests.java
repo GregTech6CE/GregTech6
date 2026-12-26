@@ -13,6 +13,7 @@ import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.EnergyNodeSpec.Kind;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestSyncCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -200,10 +201,6 @@ public final class EnergyNodePersistenceTests {
     }
 
     private static void applyUpdate(EnergyNodeBlockEntity node, CompoundTag tag, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-        /*node.handleUpdateTag(tag, lookup);
-*///?} else {
-        node.handleUpdateTag(tag);
-//?}
+        TestSyncCompat.handleUpdateTag(node, tag, lookup);
     }
 }

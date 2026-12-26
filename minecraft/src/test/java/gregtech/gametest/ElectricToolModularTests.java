@@ -28,12 +28,14 @@ import gregtech.content.tool.OriginalToolFlags;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import gregtech.engine.tool.ToolRepairGuard;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -1237,11 +1239,7 @@ public final class ElectricToolModularTests {
     }
 
     private static boolean sameStackData(ItemStack a, ItemStack b) {
-//? if >=1.21.1 {
-        /*return ItemStack.isSameItemSameComponents(a, b);
-*///?} else {
-        return ItemStack.isSameItemSameTags(a, b);
-//?}
+        return StackCompat.sameItem(a, b);
     }
 
     private static GTMaterial findEnchantedMiningMaterial(ElectricToolAssembly assembly) {
@@ -1256,13 +1254,7 @@ public final class ElectricToolModularTests {
     }
 
     private static Player mockPlayer(GameTestHelper helper, boolean creative) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(creative ? GameType.CREATIVE : GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-        player.getAbilities().instabuild = creative;
-        return player;
-//?}
+        return TestGameCompat.mockPlayer(helper, creative ? GameType.CREATIVE : GameType.SURVIVAL);
     }
 
     private static TransientCraftingContainer grid(int width, int height, ItemStack... stacks) {

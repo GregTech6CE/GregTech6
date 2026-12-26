@@ -21,6 +21,9 @@ import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -47,8 +50,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import com.mojang.serialization.JsonOps;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
@@ -183,14 +185,9 @@ public final class MaterialTagConvergenceTests {
         CraftingRecipe copperPlateTiny = null;
         CraftingRecipe smallSteelAxle = null;
 
-        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-            /*ResourceLocation id = entry.id();
-            CraftingRecipe recipe = entry.value();
-*///?} else {
-            ResourceLocation id = entry.getId();
-            CraftingRecipe recipe = entry;
-//?}
+        for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
+            ResourceLocation id = entry.id();
+            CraftingRecipe recipe = entry.recipe();
             if (!"gt6ce".equals(id.getNamespace())) continue;
             String path = id.getPath();
             if (path.equals("hand_material/craft/plate_tiny/copper")) copperPlateTiny = recipe;
@@ -431,13 +428,7 @@ public final class MaterialTagConvergenceTests {
         var b = MaterialTagProbeFixture.stack(second);
         var input = grid(2, 2, a, b, b.copy(), a.copy());
         var level = helper.getLevel();
-//? if >=1.21.1 {
-        /*var ids = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input.asCraftInput(), level).stream()
-                .map(holder -> holder.id()).toList();
-*///?} else {
-        var ids = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input, level).stream()
-                .map(CraftingRecipe::getId).toList();
-//?}
+        var ids = TestRecipeCompat.matchingCraftingIds(level.getRecipeManager(), input, level);
         String context = "marble tag " + order + " with " + first + " and " + second;
         helper.assertTrue(ids.equals(List.of(Mc.gregtechId("stone/stone_marble/rocks_to_cobble"))),
                 context + " matched " + ids);
@@ -645,28 +636,17 @@ public final class MaterialTagConvergenceTests {
 
     private static ItemStack tryCraftViaRecipeManager(GameTestHelper helper, CraftingContainer craftGrid) {
         var level = helper.getLevel();
-//? if >=1.21.1 {
-        /*var input = craftGrid.asCraftInput();
-        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-        return match.map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-*///?} else {
-        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, craftGrid, level);
-        return match.map(recipe -> recipe.assemble(craftGrid, level.registryAccess())).orElse(ItemStack.EMPTY);
-//?}
+        var query = RecipeLookupCompat.craftingQuery(craftGrid);
+        var match = query.find(level.getRecipeManager(), level);
+        return match == null ? ItemStack.EMPTY : query.assemble(match, level.registryAccess());
     }
 
     private static ItemStack craftViaRecipeManager(GameTestHelper helper, CraftingContainer craftGrid) {
         var level = helper.getLevel();
-//? if >=1.21.1 {
-        /*var input = craftGrid.asCraftInput();
-        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-        helper.assertTrue(match.isPresent(), "RecipeManager matched crafting grid");
-        return match.get().value().assemble(input, level.registryAccess());
-*///?} else {
-        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, craftGrid, level);
-        helper.assertTrue(match.isPresent(), "RecipeManager matched crafting grid");
-        return match.get().assemble(craftGrid, level.registryAccess());
-//?}
+        var query = RecipeLookupCompat.craftingQuery(craftGrid);
+        var match = query.find(level.getRecipeManager(), level);
+        helper.assertTrue(match != null, "RecipeManager matched crafting grid");
+        return query.assemble(match, level.registryAccess());
     }
 
     private static void assertRecipeHasSingleTagIngredient(
@@ -687,11 +667,7 @@ public final class MaterialTagConvergenceTests {
     }
 
     private static JsonElement serializeIngredient(Ingredient ingredient) {
-//? if >=1.21.1 {
-        /*return Ingredient.CODEC.encodeStart(JsonOps.INSTANCE, ingredient).getOrThrow();
-*///?} else {
-        return ingredient.toJson();
-//?}
+        return CraftingRecipeCompat.ingredientToJson(ingredient);
     }
 
     private static CraftingContainer grid(int width, int height, ItemStack... items) {

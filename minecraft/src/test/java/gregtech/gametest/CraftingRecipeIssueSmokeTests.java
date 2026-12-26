@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
@@ -7,6 +8,7 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.testcompat.TestRecipeCompat;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -28,14 +30,9 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -199,26 +196,14 @@ public final class CraftingRecipeIssueSmokeTests {
 
     // Reads recipes with their ids on the active loader.
     private static List<Found> allRecipes(GameTestHelper helper) {
-        var manager = helper.getLevel().getRecipeManager();
-//? if >=1.21.1 {
-        /*return manager.getRecipes().stream()
-                .map(holder -> new Found(holder.id(), holder.value()))
+        return RecipeLookupCompat.entries(helper.getLevel().getRecipeManager()).stream()
+                .map(entry -> new Found(entry.id(), entry.recipe()))
                 .toList();
-*///?} else {
-        return manager.getRecipes().stream()
-                .map(recipe -> new Found(recipe.getId(), recipe))
-                .toList();
-//?}
     }
 
     // Looks up one recipe by id on the active loader.
     private static Optional<Recipe<?>> byKey(GameTestHelper helper, ResourceLocation id) {
-        var manager = helper.getLevel().getRecipeManager();
-//? if >=1.21.1 {
-        /*return manager.byKey(id).map(holder -> (Recipe<?>) holder.value());
-*///?} else {
-        return manager.byKey(id).map(recipe -> (Recipe<?>) recipe);
-//?}
+        return Optional.ofNullable(RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), id));
     }
 
     // Returns the serializer key or an empty string when unregistered.
@@ -278,46 +263,15 @@ public final class CraftingRecipeIssueSmokeTests {
     // Matches a recipe against the active loader's crafting grid type.
     private static boolean matches(
             GameTestHelper helper, Recipe<?> recipe, int width, int height, List<ItemStack> items) {
-//? if >=1.21.1 {
-        /*var input = CraftingInput.ofPositioned(width, height, items).input();
-        return ((CraftingRecipe) recipe).matches(input, helper.getLevel());
-*///?} else {
-        var container = container(width, height);
-        for (int index = 0; index < items.size(); index++) container.setItem(index, items.get(index));
-        return ((CraftingRecipe) recipe).matches(container, helper.getLevel());
-//?}
+        return TestRecipeCompat.matches((CraftingRecipe) recipe, width, height, items, helper.getLevel());
     }
 
     // Assembles a recipe against the active loader's crafting grid type.
     private static ItemStack assemble(
             GameTestHelper helper, Recipe<?> recipe, int width, int height, List<ItemStack> items) {
-//? if >=1.21.1 {
-        /*var input = CraftingInput.ofPositioned(width, height, items).input();
-        return ((CraftingRecipe) recipe).assemble(input, helper.getLevel().registryAccess());
-*///?} else {
-        var container = container(width, height);
-        for (int index = 0; index < items.size(); index++) container.setItem(index, items.get(index));
-        return ((CraftingRecipe) recipe).assemble(container, helper.getLevel().registryAccess());
-//?}
+        return TestRecipeCompat.assemble(
+                (CraftingRecipe) recipe, width, height, items, helper.getLevel().registryAccess());
     }
-
-    // Creates a 1.20 crafting container without opening a real menu.
-    //? if <1.21.1 {
-    private static TransientCraftingContainer container(int width, int height) {
-        var menu = new AbstractContainerMenu(MenuType.CRAFTING, 0) {
-            @Override
-            public ItemStack quickMoveStack(Player player, int index) {
-                return ItemStack.EMPTY;
-            }
-
-            @Override
-            public boolean stillValid(Player player) {
-                return true;
-            }
-        };
-        return new TransientCraftingContainer(menu, width, height);
-    }
-    //?}
 
     // Creates an empty mutable grid of the requested size.
     private static List<ItemStack> emptyGrid(int width, int height) {

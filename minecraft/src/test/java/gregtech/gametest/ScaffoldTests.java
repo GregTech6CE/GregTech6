@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import gregtech.content.block.tool.ScaffoldBlock;
 import gregtech.content.registry.GTManualStations;
+import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -92,11 +93,7 @@ public final class ScaffoldTests {
         var top = base.above();
         helper.setBlock(base.below(), Blocks.STONE);
         helper.setBlock(base, block.defaultBlockState().setValue(ScaffoldBlock.FACING, Direction.EAST));
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         player.setYRot(0);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block, 8));
         helper.runAfterDelay(3, () -> {
@@ -181,11 +178,7 @@ public final class ScaffoldTests {
                 block.defaultBlockState()
                         .setValue(ScaffoldBlock.DESIGN, 0)
                         .setValue(ScaffoldBlock.FACING, Direction.NORTH));
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         player.setYRot(180);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block, 4));
         helper.runAfterDelay(3, () -> {

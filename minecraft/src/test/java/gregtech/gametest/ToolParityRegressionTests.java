@@ -21,7 +21,10 @@ import gregtech.content.tool.DynamiteSubstrates;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.testcompat.TestGameCompat;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -139,11 +142,7 @@ public final class ToolParityRegressionTests {
         player.setPos(Vec3.atBottomCenterOf(lower));
         Item grass = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "grass_2"));
         helper.assertTrue(grass != Items.AIR, "cut grass is registered");
-//? if >=1.21.1 {
-        /*Block shortGrass = Blocks.SHORT_GRASS;
-*///?} else {
-        Block shortGrass = Blocks.GRASS;
-//?}
+        Block shortGrass = Mc.shortGrassBlock();
 
         for (GTToolType type : new GTToolType[] {
                 GTToolType.KNIFE, GTToolType.SWORD, GTToolType.SENSE, GTToolType.POCKET_KNIFE
@@ -411,55 +410,18 @@ public final class ToolParityRegressionTests {
 
     /** A real server player in survival mode, so the creative and use gates behave as in play. */
     static ServerPlayer survivalPlayer(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tool-parity-test");
-        var connection = new net.minecraft.network.Connection(
-                net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*ServerPlayer player = new ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
-*///?} else {
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player) {
-//?}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet,
-                                       net.minecraft.network.PacketSendListener listener) {}
-        };
-        player.setGameMode(GameType.SURVIVAL);
-        return player;
+        return TestGameCompat.serverPlayer(helper.getLevel(), "tool-parity-test", GameType.SURVIVAL);
     }
 
     private static void setCustomName(ItemStack stack, String name) {
-//? if >=1.21.1 {
-        /*stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
-*///?} else {
-        stack.setHoverName(Component.literal(name));
-//?}
+        Mc.setCustomName(stack, Component.literal(name));
     }
 
     private static void enchantMending(ServerLevel level, ItemStack stack) {
-//? if >=1.21.1 {
-        /*var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-        stack.enchant(registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
-*///?} else {
-        stack.enchant(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1);
-//?}
+        EnchantmentCompat.upgradeAll(stack, Map.of(Mc.id("minecraft", "mending"), 1), level.registryAccess());
     }
 
     private static int mendingLevel(ServerLevel level, ItemStack stack) {
-//? if >=1.21.1 {
-        /*var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), stack);
-*///?} else {
-        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                net.minecraft.world.item.enchantment.Enchantments.MENDING, stack);
-//?}
+        return EnchantmentCompat.level(stack, "mending", level);
     }
 }

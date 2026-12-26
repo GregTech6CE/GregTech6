@@ -5,6 +5,8 @@ import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,13 +21,9 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -38,11 +36,8 @@ public final class CraftingAlternativeTests {
     private static ShapelessRecipe nuggets(Item... items) {
         var inputs = NonNullList.withSize(1, Ingredient.of(items));
         var output = new ItemStack(Items.IRON_NUGGET, 9);
-//? if >=1.21.1 {
-        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, output, inputs);
-*///?} else {
-        return new ShapelessRecipe(Mc.id("example", "nuggets"), "", CraftingBookCategory.MISC, output, inputs);
-//?}
+        return RecipeLookupCompat.shapeless(
+                Mc.id("example", "nuggets"), "", CraftingBookCategory.MISC, output, inputs);
     }
 
     @GameTest(template = "test_empty", batch = "material_tag_convergence")
@@ -116,43 +111,21 @@ public final class CraftingAlternativeTests {
     }
 
     private static CraftingRecipe crafting(GameTestHelper helper, String path) {
-        var entry = helper.getLevel().getRecipeManager().byKey(Mc.gregtechId(path));
-//? if >=1.21.1 {
-        /*return entry.isEmpty() ? null : (CraftingRecipe) entry.get().value();
-*///?} else {
-        return (CraftingRecipe) entry.orElse(null);
-//?}
+        return (CraftingRecipe) RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), Mc.gregtechId(path));
     }
 
     private static boolean matches(GameTestHelper helper, CraftingRecipe recipe, ItemStack... items) {
         int width = Math.min(items.length, 3);
         int height = items.length / width;
-//? if >=1.21.1 {
-        /*var grid = CraftingInput.ofPositioned(width, height, List.of(items)).input();
-*///?} else {
-        var grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
-            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-            @Override public boolean stillValid(Player player) { return true; }
-        }, width, height);
-        for (int i = 0; i < items.length; i++) grid.setItem(i, items[i]);
-//?}
-        return recipe.matches(grid, helper.getLevel());
+        return TestRecipeCompat.matches(recipe, width, height, List.of(items), helper.getLevel());
     }
 
     private static ItemStack assemble(GameTestHelper helper, CraftingRecipe recipe, ItemStack... items) {
         int width = Math.min(items.length, 3);
         int height = items.length / width;
-//? if >=1.21.1 {
-        /*var grid = CraftingInput.ofPositioned(width, height, List.of(items)).input();
-*///?} else {
-        var grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
-            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-            @Override public boolean stillValid(Player player) { return true; }
-        }, width, height);
-        for (int i = 0; i < items.length; i++) grid.setItem(i, items[i]);
-//?}
-        return recipe.matches(grid, helper.getLevel())
-                ? recipe.assemble(grid, helper.getLevel().registryAccess())
+        var gridItems = List.of(items);
+        return TestRecipeCompat.matches(recipe, width, height, gridItems, helper.getLevel())
+                ? TestRecipeCompat.assemble(recipe, width, height, gridItems, helper.getLevel().registryAccess())
                 : ItemStack.EMPTY;
     }
 }

@@ -9,6 +9,7 @@ import gregtech.content.worldgen.dungeon.DungeonBottleSupplies;
 import gregtech.content.worldgen.dungeon.GTDungeonData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
@@ -21,11 +22,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
-/*import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -40,7 +39,7 @@ public final class DungeonDrinkTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void dungeonCupPlacesTheSelectedDrink(GameTestHelper helper) {
         var coreMead = GTFluids.amount("Mead", 250);
-        var expected = ModList.get().isLoaded("gt6food")
+        var expected = LoaderHooks.isModLoaded("gt6food")
                 ? Mc.fluid(foodId("mead"))
                 : coreMead.isEmpty() ? Fluids.WATER : coreMead.fluid();
         var actual = placeCup(helper, "Mead");
@@ -51,7 +50,7 @@ public final class DungeonDrinkTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void dungeonCupFallsBackWhenItsDrinkHasNoCoreFluid(GameTestHelper helper) {
-        var expected = ModList.get().isLoaded("gt6food") ? Mc.fluid(foodId("holy_water")) : Fluids.WATER;
+        var expected = LoaderHooks.isModLoaded("gt6food") ? Mc.fluid(foodId("holy_water")) : Fluids.WATER;
         var actual = placeCup(helper, "Holywater");
         helper.assertTrue(actual.fluid() == expected && actual.amount() == 250,
                 "the cup uses the addon's Holy Water or water when it is unavailable");
@@ -128,7 +127,7 @@ public final class DungeonDrinkTests {
     }
 
     private static Item expectedDrinkBottle(String path) {
-        if (ModList.get().isLoaded("gt6food")) return Mc.item(foodId(path));
+        if (LoaderHooks.isModLoaded("gt6food")) return Mc.item(foodId(path));
         Item item = Mc.item(Mc.gregtechId(path));
         return item == null || item == Items.AIR ? BottleItem.emptyBottle().getItem() : item;
     }

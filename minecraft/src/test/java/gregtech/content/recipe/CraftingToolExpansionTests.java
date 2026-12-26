@@ -5,9 +5,10 @@ import gregtech.content.registry.GTToolItems;
 import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolType;
-import io.netty.buffer.Unpooled;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,12 +25,9 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
-/*import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 *///?} else {
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -191,14 +189,9 @@ public final class CraftingToolExpansionTests {
         // before and after network round-trip (regression lock for client-side re-expansion divergence).
         var manager = helper.getLevel().getRecipeManager();
         int checked = 0;
-        for (var entry : manager.getRecipes()) {
-//? if >=1.21.1 {
-            /*var id = entry.id();
-            var value = entry.value();
-*///?} else {
-            var id = entry.getId();
-            var value = entry;
-//?}
+        for (var entry : RecipeLookupCompat.entries(manager)) {
+            var id = entry.id();
+            var value = entry.recipe();
             if (!(value instanceof ToolShapelessRecipe published)) continue;
             if (!containsToolCandidate(published)) continue;
             var decoded = roundTripShapeless(helper, id, published);
@@ -270,24 +263,12 @@ public final class CraftingToolExpansionTests {
 
     private static ShapelessRecipe shapeless(
             ResourceLocation id, NonNullList<Ingredient> ingredients, ItemStack output) {
-//? if >=1.21.1 {
-        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, output, ingredients);
-*///?} else {
-        return new ShapelessRecipe(id, "", CraftingBookCategory.MISC, output, ingredients);
-//?}
+        return RecipeLookupCompat.shapeless(id, "", CraftingBookCategory.MISC, output, ingredients);
     }
 
     private static ToolShapelessRecipe roundTripShapeless(
             GameTestHelper helper, ResourceLocation id, ToolShapelessRecipe recipe) {
-//? if >=1.21.1 {
-        /*var buf = new RegistryFriendlyByteBuf(
-                Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
-        ToolShapelessRecipe.SERIALIZER.streamCodec().encode(buf, recipe);
-        return ToolShapelessRecipe.SERIALIZER.streamCodec().decode(buf);
-*///?} else {
-        var buf = new FriendlyByteBuf(Unpooled.buffer());
-        ToolShapelessRecipe.SERIALIZER.toNetwork(buf, recipe);
-        return ToolShapelessRecipe.SERIALIZER.fromNetwork(id, buf);
-//?}
+        return TestRecipeCompat.roundTripNetwork(
+                ToolShapelessRecipe.SERIALIZER, id, recipe, helper.getLevel().registryAccess());
     }
 }

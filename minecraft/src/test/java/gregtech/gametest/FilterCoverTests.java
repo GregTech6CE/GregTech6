@@ -11,10 +11,15 @@ import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testcompat.TestGameCompat;
+import gregtech.testcompat.TestRecipeCompat;
+import gregtech.testcompat.TestSyncCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -41,13 +46,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -444,11 +445,7 @@ public final class FilterCoverTests {
                 isFluid(storedFluid(machine.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a repeated lava click changed the machine filter");
 
-//? if >=1.21.1 {
-        /*var update = machine.getUpdateTag(lookup);
-*///?} else {
-        var update = machine.getUpdateTag();
-//?}
+        var update = NbtCompat.getUpdateTag(machine, lookup);
         helper.assertTrue(
                 update.contains(coverKey(Direction.UP)), "the machine update tag dropped its cover");
         helper.assertTrue(
@@ -473,11 +470,7 @@ public final class FilterCoverTests {
         helper.assertFalse(snapshot.contains("gt.items") || snapshot.contains("gt.disabled_inputs")
                         || snapshot.contains("gt.disabled_outputs"),
                 "the item pipe sends no inventory or disabled IO fields");
-//? if >=1.21.1 {
-        /*replica.handleUpdateTag(snapshot, lookup);
-*///?} else {
-        replica.handleUpdateTag(snapshot);
-//?}
+        TestSyncCompat.handleUpdateTag(replica, snapshot, lookup);
         helper.assertTrue(storedItem(replica.getCover(Direction.UP), lookup).is(Items.IRON_INGOT),
                 "the chunk snapshot applies the filter");
         helper.assertTrue(replica.getStackInSlot(0).isEmpty(), "the chunk snapshot omits the server inventory");
@@ -485,11 +478,7 @@ public final class FilterCoverTests {
         pipe.removeCover(Direction.UP);
         var packet = pipe.getUpdatePacket();
         helper.assertTrue(packet.getTag() != null, "an empty cover snapshot survives packet creation");
-//? if >=1.21.1 {
-        /*replica.onDataPacket(null, packet, lookup);
-*///?} else {
-        replica.onDataPacket(null, packet);
-//?}
+        TestSyncCompat.onDataPacket(replica, packet, lookup);
         helper.assertTrue(replica.getCover(Direction.UP).isEmpty(), "the update clears the last cover");
         helper.succeed();
     }
@@ -504,22 +493,14 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
                 "the fluid-pipe fixture contains water and a cover");
         var snapshot = NbtCompat.getUpdateTag(pipe, lookup);
-//? if >=1.21.1 {
-        /*replica.handleUpdateTag(snapshot, lookup);
-*///?} else {
-        replica.handleUpdateTag(snapshot);
-//?}
+        TestSyncCompat.handleUpdateTag(replica, snapshot, lookup);
         helper.assertTrue(replica.getFluidInTank(0).amount() == 80 && !replica.getCover(Direction.UP).isEmpty(),
                 "the chunk snapshot applies both the tank and cover");
 
         pipe.drain(80, FluidAction.EXECUTE);
         pipe.removeCover(Direction.UP);
         var packet = pipe.getUpdatePacket();
-//? if >=1.21.1 {
-        /*replica.onDataPacket(null, packet, lookup);
-*///?} else {
-        replica.onDataPacket(null, packet);
-//?}
+        TestSyncCompat.onDataPacket(replica, packet, lookup);
         helper.assertTrue(replica.getFluidInTank(0).isEmpty() && replica.getCover(Direction.UP).isEmpty(),
                 "the incremental update clears both the tank and cover");
         helper.succeed();
@@ -821,26 +802,9 @@ public final class FilterCoverTests {
                         && fluidPipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
                 "failed to attach covers for useItemOn fixture");
 
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "filter-cover-test");
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-        };
-*///?} else {
-        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile);
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-        };
-//?}
+        var player = TestGameCompat.serverPlayer(
+                level, "filter-cover-test", net.minecraft.world.level.GameType.SURVIVAL);
         try {
-            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.setShiftKeyDown(false);
             player.initInventoryMenu();
 
@@ -989,11 +953,7 @@ public final class FilterCoverTests {
 
     /** A server-side player without a client connection, as the other cover tests use. */
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        return helper.makeMockPlayer();
-//?}
+        return TestGameCompat.mockPlayer(helper);
     }
 
     /** Right-clicks one block face with {@code held} through the block's own use path. */
@@ -1007,11 +967,7 @@ public final class FilterCoverTests {
                 pos,
                 false);
         BlockState state = level.getBlockState(pos);
-//? if >=1.21.1 {
-        /*return state.useItemOn(held, level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-*///?} else {
-        return state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-//?}
+        return TestGameCompat.useItemOn(state, held, level, player, InteractionHand.MAIN_HAND, hit);
     }
 
     /**
@@ -1082,59 +1038,22 @@ public final class FilterCoverTests {
     /** Resolves a GT recipe id or fails with the missing id. */
     private static Recipe<?> recipe(GameTestHelper helper, String path) {
         var id = ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-        var manager = helper.getLevel().getRecipeManager();
-//? if >=1.21.1 {
-        /*return manager.byKey(id)
-                .map(holder -> (Recipe<?>) holder.value())
-                .orElseThrow(() -> new IllegalStateException("missing recipe " + id));
-*///?} else {
-        return manager.byKey(id)
-                .map(recipe -> (Recipe<?>) recipe)
-                .orElseThrow(() -> new IllegalStateException("missing recipe " + id));
-//?}
+        var recipe = RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), id);
+        if (recipe == null) throw new IllegalStateException("missing recipe " + id);
+        return recipe;
     }
 
     /** Matches and assembles a recipe in a 1×1 grid, or returns an empty stack when it does not match. */
     private static ItemStack craft(GameTestHelper helper, Recipe<?> recipe, ItemStack input) {
         var crafting = (CraftingRecipe) recipe;
         var items = List.of(input.copy());
-//? if >=1.21.1 {
-        /*var grid = CraftingInput.ofPositioned(1, 1, items).input();
-        if (!crafting.matches(grid, helper.getLevel())) return ItemStack.EMPTY;
-        return crafting.assemble(grid, helper.getLevel().registryAccess());
-*///?} else {
-        var grid = container(1, 1);
-        grid.setItem(0, items.get(0));
-        if (!crafting.matches(grid, helper.getLevel())) return ItemStack.EMPTY;
-        return crafting.assemble(grid, helper.getLevel().registryAccess());
-//?}
+        if (!TestRecipeCompat.matches(crafting, 1, 1, items, helper.getLevel())) return ItemStack.EMPTY;
+        return TestRecipeCompat.assemble(crafting, 1, 1, items, helper.getLevel().registryAccess());
     }
-
-    // Creates a 1.20 crafting container without opening a real menu.
-    //? if <1.21.1 {
-    private static TransientCraftingContainer container(int width, int height) {
-        var menu = new AbstractContainerMenu(MenuType.CRAFTING, 0) {
-            @Override
-            public ItemStack quickMoveStack(Player player, int index) {
-                return ItemStack.EMPTY;
-            }
-
-            @Override
-            public boolean stillValid(Player player) {
-                return true;
-            }
-        };
-        return new TransientCraftingContainer(menu, width, height);
-    }
-    //?}
 
     /** Whether two stacks are the same item with the same data on the active loader. */
     private static boolean sameItem(ItemStack left, ItemStack right) {
-//? if >=1.21.1 {
-        /*return ItemStack.isSameItemSameComponents(left, right);
-*///?} else {
-        return ItemStack.isSameItemSameTags(left, right);
-//?}
+        return StackCompat.sameItem(left, right);
     }
 
     /** The single item entity of {@code expected} the broken host left behind. */

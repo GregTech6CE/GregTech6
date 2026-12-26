@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.machine.HopperBlockEntity;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -228,11 +229,7 @@ public final class HopperOutputTests {
     }
 
     private static ResourceLocation id(String path) {
-//? if >=1.21.1 {
-        /*return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-*///?} else {
-        return new ResourceLocation("gt6ce", path);
-//?}
+        return Mc.id("gt6ce", path);
     }
 
     private static BlockPos at(GameTestHelper helper, int x, int y, int z) {
