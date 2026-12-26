@@ -148,6 +148,7 @@ routes:
       - "core/src/main/java/gregtech/engine/recipe/**"
       - "core/src/main/resources/data/gt6ce/recipes/**"
       - "minecraft/src/main/java/gregtech/content/recipe/**"
+      - "minecraft/src/main/java/gregtech/content/registry/GTRecipeSerializers.java"
       - "minecraft/src/main/java/gregtech/engine/recipe/**"
       - "minecraft/src/bridge/java/gregtech/bridge/recipe/**"
       - "minecraft/versions/*/src/main/java/gregtech/content/recipe/**"

@@ -21,4 +21,4 @@ GT6CE 在同一仓库维护 `1.20.1-forge` 与 `1.21.1-neoforge` 两个平台节
 3. `1.21.1-neoforge` 实现（主要 playtest 参考与现代 API 设计基线）；
 4. `1.20.1-forge` 实现（编译与测试门禁，不单独作为行为基准，按上报修复）。
 
-**单节点旧存档迁移例外**：仅对单一版本旧存档有意义的迁移类（Forge 侧 `MissingStoneMappings`、`OreBlockEntity`；NeoForge 侧 `RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`）留在对应节点目录并注明迁移范围。
+**单节点旧存档迁移例外**：仅对单一版本旧存档有意义的迁移类（Forge 侧 `MissingStoneMappings`、`MissingWaterMappings`、`MissingWoodMappings`、`OreBlockEntity`；NeoForge 侧 `RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`）留在对应节点目录并注明迁移范围。

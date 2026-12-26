@@ -8,7 +8,7 @@
 | NeoForge 实现 | [NeoForge 实现](platforms/neoforge.md) | 参考实现，Forge 对齐此行为 |
 | Forge 实现 | [Forge 实现](platforms/forge.md) | 对齐 NeoForge，记录并验证偏差 |
 
-节点实现不只在 `platform.*`；Forge 与 NeoForge 的原生实现还分布在各自的 `bootstrap`、`content`、`engine`、`client`、`network`、`mixin`、`compat.kubejs` 等包，具体入口见两个节点子页。
+节点实现不只在 `platform.*`；Forge 与 NeoForge 的原生实现还分布在各自的 `content`、`engine`、`mixin`、`compat.{common,jade,jei,emi,kubejs}` 等包（Forge 入口类位于顶层 `gregtech.GregTech`），具体入口见两个节点子页。
 
 ## 验收
 
