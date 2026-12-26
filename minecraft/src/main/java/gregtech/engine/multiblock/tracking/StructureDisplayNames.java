@@ -10,37 +10,46 @@ import gregtech.engine.multiblock.MultiblockLayout.Role;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Formats multiblock constraint selections, cell matches, roles, and block/predicate tokens into localized
  * {@link Component} text shared by {@link StructureDiagnostic} and GuideME multiblock tooltips.
  */
 public final class StructureDisplayNames {
+    private static final String PART_PREFIX = "part:";
+
     private StructureDisplayNames() {}
 
-    public static Component formatSelection(
-            @Nullable StructureConstraint.Selection selection, @Nullable String fallbackDescription) {
-        return formatSelection(selection, fallbackDescription, StructureDisplayNames::blockName);
+    public static Component formatSelection(StructureConstraint.Selection selection) {
+        return formatSelection(selection, StructureDisplayNames::blockName, true);
     }
 
     public static Component formatSelection(
-            @Nullable StructureConstraint.Selection selection,
-            @Nullable String fallbackDescription,
-            Function<ResourceLocation, Component> blockNames) {
-        if (selection == null) return formatSelectionString(fallbackDescription, blockNames);
+            StructureConstraint.Selection selection, Function<ResourceLocation, Component> blockNames) {
+        return formatSelection(selection, blockNames, true);
+    }
+
+    public static Component formatSelection(
+            StructureConstraint.Selection selection,
+            Function<ResourceLocation, Component> blockNames,
+            boolean includeRole) {
+        Objects.requireNonNull(selection, "selection");
         CellMatch match = selection.match();
         StructureRole role = selection.role();
         if (match == null && role == null) return Component.translatable("gt6ce.structure.diagnostic.selection.any");
         if (match == null)
             return Component.translatable("gt6ce.structure.diagnostic.selection.role_only", formatRole(role));
         Component matchText = formatMatch(match, blockNames);
-        if (role == null) return matchText;
+        if (role == null || !includeRole) return matchText;
         return Component.translatable("gt6ce.structure.diagnostic.selection.with_role", matchText, formatRole(role));
     }
 
@@ -51,7 +60,7 @@ public final class StructureDisplayNames {
     public static Component formatSelectionString(
             @Nullable String raw, Function<ResourceLocation, Component> blockNames) {
         StructureConstraint.Selection parsed = parseSelection(raw);
-        if (parsed != null) return formatSelection(parsed, null, blockNames);
+        if (parsed != null) return formatSelection(parsed, blockNames, true);
         String trimmed = raw == null ? "" : raw.trim();
         return trimmed.isEmpty()
                 ? Component.translatable("gt6ce.structure.diagnostic.selection.any")
@@ -68,7 +77,7 @@ public final class StructureDisplayNames {
             }
             return joined;
         }
-        if (match instanceof CellMatch.Part part) return formatPartName(part.name());
+        if (match instanceof CellMatch.Part part) return formatPartName(part.name(), blockNames);
         if (match instanceof CellMatch.Air) return predicate("air");
         if (match instanceof CellMatch.AnyOpaque) return predicate("anyopaque");
         if (match instanceof CellMatch.AnyFluid fluid) return formatAnyFluid(fluid.tag());
@@ -81,11 +90,7 @@ public final class StructureDisplayNames {
             int part, @Nullable String plain, Function<ResourceLocation, Component> blockNames) {
         if (plain != null) return formatPlainOrBlock(plain, blockNames);
         if (part <= 0) return predicate("air");
-        var registered = LargeMachineParts.find(part);
-        if (registered != null && registered.isPresent())
-            return registered.get().getName();
-        String blockId = SharedLargeMachineParts.blockIdForPart(part);
-        return blockId != null ? blockTranslation(blockId) : Component.literal("part:" + part);
+        return formatPartId(part, PART_PREFIX + part, blockNames);
     }
 
     public static Component formatPlainOrBlock(String token, Function<ResourceLocation, Component> blockNames) {
@@ -100,8 +105,11 @@ public final class StructureDisplayNames {
                 ? token.substring(SpecialStructures.FIXED_BLOCK.length())
                 : token;
         if (normalized.startsWith("#")) return formatTag("block", normalized.substring(1));
+        if (normalized.startsWith(PART_PREFIX)) {
+            return formatPartToken(normalized.substring(PART_PREFIX.length()), normalized, blockNames);
+        }
         if (normalized.indexOf(':') >= 0) return formatBlockId(normalized, blockNames);
-        if (SharedLargeMachineParts.blockIdForPart(normalized) != null) return formatPartName(normalized);
+        if (SharedLargeMachineParts.blockIdForPart(normalized) != null) return formatPartName(normalized, blockNames);
         return Component.literal(normalized);
     }
 
@@ -115,9 +123,45 @@ public final class StructureDisplayNames {
 
     /** Runtime block-name lookup via the Minecraft block registry, falling back to the block id if untranslated. */
     public static Component blockName(ResourceLocation id) {
-        if (BuiltInRegistries.BLOCK.containsKey(id))
-            return BuiltInRegistries.BLOCK.get(id).getName();
-        return blockTranslation(id);
+        return blockName(
+                id,
+                key -> BuiltInRegistries.BLOCK.containsKey(key)
+                        ? BuiltInRegistries.BLOCK.get(key).getName()
+                        : null);
+    }
+
+    /**
+     * Resolves a block's display component via a registry-backed name lookup while preserving client-side translation
+     * keys, custom {@link Block#getName()} overrides, and an {@code id.toString()} fallback when untranslated.
+     */
+    public static Component blockName(ResourceLocation id, Function<ResourceLocation, Component> registeredNames) {
+        Component registered = registeredNames.apply(id);
+        return registered != null ? withBlockNameFallback(registered, id) : blockTranslation(id);
+    }
+
+    /** Formats a registered block while preserving client-side translation and falling back to its registry id. */
+    public static Component blockName(Block block) {
+        return formatRegisteredBlock(block, BuiltInRegistries.BLOCK.getKey(block));
+    }
+
+    /**
+     * Preserves custom {@link Block#getName()} overrides and client-side {@link TranslatableContents} while adding
+     * {@code id.toString()} as fallback whenever a translatable block name has no fallback.
+     */
+    public static Component formatRegisteredBlock(Block block, ResourceLocation id) {
+        return withBlockNameFallback(block.getName(), id);
+    }
+
+    public static Component withBlockNameFallback(Component name, ResourceLocation id) {
+        if (name.getContents() instanceof TranslatableContents tc && tc.getFallback() == null) {
+            MutableComponent wrapped = Component.translatableWithFallback(tc.getKey(), id.toString(), tc.getArgs())
+                    .withStyle(name.getStyle());
+            for (Component sibling : name.getSiblings()) {
+                wrapped.append(sibling.copy());
+            }
+            return wrapped;
+        }
+        return name;
     }
 
     /** Translates a block id via {@code block.<ns>.<path>} while falling back to the raw {@code ns:path} id. */
@@ -159,16 +203,49 @@ public final class StructureDisplayNames {
         }
     }
 
-    private static Component formatPartName(String name) {
-        if (SpecialStructures.BEDROCK_FLOOR.equals(name)) return predicate(SpecialStructures.BEDROCK_FLOOR);
+    private static Component formatPartToken(
+            String partToken, String rawToken, Function<ResourceLocation, Component> blockNames) {
+        if (partToken.isEmpty()) return Component.literal(rawToken);
+        Integer numeric = tryParsePositiveInt(partToken);
+        if (numeric != null) return formatPartId(numeric, rawToken, blockNames);
+        if (SharedLargeMachineParts.idForName(partToken) > 0
+                || SharedLargeMachineParts.blockIdForPart(partToken) != null) {
+            return formatPartName(partToken, blockNames);
+        }
+        return Component.literal(rawToken);
+    }
+
+    private static Component formatPartId(int id, String rawToken, Function<ResourceLocation, Component> blockNames) {
+        if (id > 0) {
+            var registered = LargeMachineParts.find(id);
+            if (registered != null && registered.isPresent()) return blockName(registered.get());
+            String blockId = SharedLargeMachineParts.blockIdForPart(id);
+            if (blockId != null) return formatBlockId(blockId, blockNames);
+        }
+        return Component.literal(rawToken);
+    }
+
+    private static Component formatPartName(String name, Function<ResourceLocation, Component> blockNames) {
         int id = SharedLargeMachineParts.idForName(name);
         if (id > 0) {
             var registered = LargeMachineParts.find(id);
-            if (registered != null && registered.isPresent())
-                return registered.get().getName();
+            if (registered != null && registered.isPresent()) return blockName(registered.get());
         }
         String blockId = SharedLargeMachineParts.blockIdForPart(name);
-        return blockId != null ? blockTranslation(blockId) : Component.literal(name);
+        return blockId != null ? formatBlockId(blockId, blockNames) : Component.literal(name);
+    }
+
+    private static @Nullable Integer tryParsePositiveInt(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c < '0' || c > '9') return null;
+        }
+        try {
+            int value = Integer.parseInt(text);
+            return value > 0 ? value : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private static Component formatAnyFluid(@Nullable String fluidTag) {
@@ -190,13 +267,6 @@ public final class StructureDisplayNames {
             return Component.translatableWithFallback(key, "#" + tagId);
         }
         return Component.literal("#" + tagId);
-    }
-
-    private static Component blockTranslation(String blockId) {
-        int colon = blockId.indexOf(':');
-        if (colon <= 0 || colon == blockId.length() - 1) return Component.literal(blockId);
-        return Component.translatableWithFallback(
-                "block." + blockId.substring(0, colon) + "." + blockId.substring(colon + 1), blockId);
     }
 
     private static Component predicate(String name) {

@@ -101,6 +101,7 @@ final class LytMultiblockScene extends LytVBox {
     }
 
     private final Block controller;
+    private final ResourceLocation controllerId;
     private final @Nullable String structureName;
     private final Direction facing;
     private final float explicitZoom;
@@ -109,7 +110,9 @@ final class LytMultiblockScene extends LytVBox {
     private final ExtensionCollection baseExtensions;
 
     private long layoutVersion = -1L;
+    private @Nullable String activeStructureName;
     private List<SceneCell> cells = List.of();
+    private List<LargeMachineLayouts.Cell> patternCells = List.of();
     private Map<BlockPos, SceneCell> cellsByPos = Map.of();
     private List<RepeatNote> repeatNotes = List.of();
     private List<Aggregate> aggregates = List.of();
@@ -123,6 +126,7 @@ final class LytMultiblockScene extends LytVBox {
     private @Nullable MaterialSummary lastMaterials;
     private boolean materialsBuilt;
     private boolean lastMaterialsSliced;
+    private boolean lastMaterialsCurrent;
 
     private LayerMode layerMode = LayerMode.CUMULATIVE;
     private int layerIndex;
@@ -140,6 +144,7 @@ final class LytMultiblockScene extends LytVBox {
             ExtensionCollection baseExtensions,
             CompiledPattern initialPattern) {
         this.controller = controller;
+        this.controllerId = BuiltInRegistries.BLOCK.getKey(controller);
         this.structureName = structureName;
         this.facing = facing;
         this.explicitZoom = explicitZoom;
@@ -175,12 +180,12 @@ final class LytMultiblockScene extends LytVBox {
         String machineName =
                 structureName != null ? structureName : (definition == null ? null : definition.overlayMachine());
         List<SceneCell> builtCells = new ArrayList<>();
+        List<LargeMachineLayouts.Cell> declaredCells = new ArrayList<>();
         List<MultiblockSceneFilter.Cell> filterCells = new ArrayList<>();
         Map<BlockPos, SceneCell> byPos = new HashMap<>();
 
         BlockState controllerState = controllerState();
-        String controllerId = BuiltInRegistries.BLOCK.getKey(controller).toString();
-        String controllerMat = controller.asItem() != Items.AIR ? controllerId : null;
+        String controllerMat = controller.asItem() != Items.AIR ? controllerId.toString() : null;
         SceneCell controllerCell = new SceneCell(BlockPos.ZERO, controller, controllerState, true, -1, null, null);
         builtCells.add(controllerCell);
         filterCells.add(new MultiblockSceneFilter.Cell(0, controllerMat));
@@ -193,6 +198,7 @@ final class LytMultiblockScene extends LytVBox {
                     null,
                     machineName,
                     builtCells,
+                    declaredCells,
                     filterCells,
                     byPos);
         }
@@ -211,6 +217,7 @@ final class LytMultiblockScene extends LytVBox {
                             note,
                             machineName,
                             builtCells,
+                            declaredCells,
                             filterCells,
                             byPos);
                 }
@@ -218,7 +225,9 @@ final class LytMultiblockScene extends LytVBox {
         }
 
         boolean wasFull = !requestLayout || isFullStructure();
+        this.activeStructureName = machineName;
         this.cells = List.copyOf(builtCells);
+        this.patternCells = List.copyOf(declaredCells);
         this.cellsByPos = Map.copyOf(byPos);
         this.repeatNotes = List.copyOf(notes);
         this.aggregates = pattern.aggregates();
@@ -286,6 +295,7 @@ final class LytMultiblockScene extends LytVBox {
         lastMaterials = null;
         materialsBuilt = false;
         lastMaterialsSliced = false;
+        lastMaterialsCurrent = false;
         applyVisibility(false);
         if (requestLayout) relayoutDocument();
     }
@@ -296,6 +306,7 @@ final class LytMultiblockScene extends LytVBox {
             @Nullable RepeatNote repeatNote,
             @Nullable String machineName,
             List<SceneCell> builtCells,
+            List<LargeMachineLayouts.Cell> declaredCells,
             List<MultiblockSceneFilter.Cell> filterCells,
             Map<BlockPos, SceneCell> byPos) {
         if (spec.role() == Role.AIR || byPos.containsKey(pos)) return;
@@ -320,6 +331,7 @@ final class LytMultiblockScene extends LytVBox {
         SceneCell sceneCell =
                 new SceneCell(immutable, block, block.defaultBlockState(), false, design, spec, repeatNote);
         builtCells.add(sceneCell);
+        declaredCells.add(spec);
         filterCells.add(filterCellFor(immutable.getY(), spec, block));
         byPos.put(immutable, sceneCell);
     }
@@ -503,6 +515,7 @@ final class LytMultiblockScene extends LytVBox {
                 materialsHost.clearContent();
                 lastMaterials = null;
                 materialsBuilt = false;
+                lastMaterialsCurrent = false;
                 if (allowRelayout) relayoutDocument();
             }
             return;
@@ -539,8 +552,9 @@ final class LytMultiblockScene extends LytVBox {
 
         MaterialSummary summary =
                 showingCurrent ? filter.visibleMaterialSummary(currentVisible) : filter.allMaterialSummary();
-        if (!materialsBuilt || !Objects.equals(summary, lastMaterials)) {
+        if (!materialsBuilt || !Objects.equals(summary, lastMaterials) || showingCurrent != lastMaterialsCurrent) {
             lastMaterials = summary;
+            lastMaterialsCurrent = showingCurrent;
             materialsBody.clearContent();
 
             Map<String, Integer> fixed = summary.fixedMaterials();
@@ -592,9 +606,10 @@ final class LytMultiblockScene extends LytVBox {
                     notes.appendComponent(MultiblockSceneTooltip.formatRepeat(note));
                     first = false;
                 }
-                for (Aggregate aggregate : aggregates) {
+                for (Component line : MultiblockSceneTooltip.buildMaterialsConstraints(
+                        controllerId, activeStructureName, patternCells, aggregates)) {
                     if (!first) notes.appendBreak();
-                    notes.appendComponent(MultiblockSceneTooltip.formatAggregate(aggregate));
+                    notes.appendComponent(line);
                     first = false;
                 }
                 materialsBody.append(notes);
@@ -620,8 +635,20 @@ final class LytMultiblockScene extends LytVBox {
         SceneCell cell = cellsByPos.get(hit.getBlockPos());
         if (cell == null) return null;
         var box = InWorldBoxAnnotation.forBlock(hit.getBlockPos(), SymbolicColor.IN_WORLD_BLOCK_HIGHLIGHT);
-        box.setTooltip(new TextTooltip(MultiblockSceneTooltip.buildCellTooltip(
-                cell.block(), cell.pos(), cell.controller(), cell.spec(), cell.repeatNote(), aggregates)));
+        Minecraft mc = Minecraft.getInstance();
+        int screenWidth = mc.screen != null ? mc.screen.width : mc.getWindow().getGuiScaledWidth();
+        List<Component> lines = MultiblockSceneTooltip.buildCellTooltip(
+                cell.block(),
+                cell.pos(),
+                cell.controller(),
+                cell.spec(),
+                cell.repeatNote(),
+                controllerId,
+                activeStructureName,
+                patternCells,
+                aggregates);
+        box.setTooltip(new TextTooltip(MultiblockSceneTooltip.wrapTooltipLines(
+                lines, mc.font.getSplitter(), MultiblockSceneTooltip.maxTooltipWidth(screenWidth))));
         return box;
     }
 

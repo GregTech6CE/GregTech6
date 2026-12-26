@@ -4,17 +4,27 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.data.FluidCatalog;
 import gregtech.content.data.MaterialDataRules;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.machine.crucible.CrucibleReactions;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Pure presentation planning for {@code <gt6ce:AlloyList />}: deterministic material icon priority
- * (including non-solid participants such as Air and Lava) and per-line wrapping flow geometry.
+ * Pure presentation planning for {@code <gt6ce:AlloyList />}: substitute-material route merging,
+ * minimum crucible temperature visibility, deterministic material icon priority (including non-solid
+ * participants such as Air and Lava), and per-line wrapping flow geometry.
  */
 public final class AlloyGuidePlan {
+
+    private static final Comparator<GTMaterial> MATERIAL_ORDER =
+            Comparator.comparingInt(GTMaterial::getId).thenComparing(GTMaterial::getName);
+    private static final Comparator<DisplayRoute> ROUTE_ORDER =
+            Comparator.comparingInt(DisplayRoute::requiredTemperature).thenComparingLong(DisplayRoute::yield);
 
     /**
      * Representative solid-form priority for crucible alloy participants.
@@ -52,7 +62,191 @@ public final class AlloyGuidePlan {
 
     public record FlowLayout(List<PlacedItem> items, int width, int height, int lineCount) {}
 
+    /** One displayed ingredient slot holding one or more interchangeable materials at the same ratio. */
+    public record MergedPart(List<GTMaterial> materials, long ratio) {
+        public MergedPart {
+            Objects.requireNonNull(materials, "materials");
+            if (materials.isEmpty()) {
+                throw new IllegalArgumentException("materials must not be empty");
+            }
+            if (ratio <= 0) {
+                throw new IllegalArgumentException("ratio must be positive: " + ratio);
+            }
+            materials = canonicalSortedMaterials(materials);
+        }
+
+        public GTMaterial primary() {
+            return materials.get(0);
+        }
+
+        public boolean hasAlternatives() {
+            return materials.size() > 1;
+        }
+    }
+
+    /** One displayed crucible alloying route after folding equivalent substitute-material routes. */
+    public record DisplayRoute(GTMaterial output, long yield, int requiredTemperature, List<MergedPart> parts) {
+        public DisplayRoute {
+            Objects.requireNonNull(output, "output");
+            Objects.requireNonNull(parts, "parts");
+            if (yield <= 0) {
+                throw new IllegalArgumentException("yield must be positive: " + yield);
+            }
+            output = output.resolve();
+            parts = List.copyOf(parts);
+        }
+    }
+
     private AlloyGuidePlan() {}
+
+    /**
+     * Merges equivalent substitute-material routes belonging to the same alloy when they share the exact
+     * same canonical output, output yield, and {@link CrucibleReactions.Reaction#requiredTemperature()},
+     * and either match identically (exact duplicates) or differ in exactly one ingredient slot of equal
+     * ratio (ignoring ingredient order).
+     *
+     * <p>Because merging requires all other ingredient slots to have identical material sets and ratios,
+     * expanding the Cartesian product of the returned {@link DisplayRoute}s reproduces the exact
+     * deduplicated set of input reactions without losing any route or inventing any phantom combination.</p>
+     */
+    public static List<DisplayRoute> mergeRoutes(List<CrucibleReactions.Reaction> reactions) {
+        Objects.requireNonNull(reactions, "reactions");
+        if (reactions.isEmpty()) {
+            return List.of();
+        }
+
+        List<DisplayRoute> routes = new ArrayList<>(reactions.size());
+        for (CrucibleReactions.Reaction reaction : reactions) {
+            List<MergedPart> parts = new ArrayList<>(reaction.parts().size());
+            for (CrucibleReactions.Part part : reaction.parts()) {
+                parts.add(new MergedPart(List.of(part.material().resolve()), part.ratio()));
+            }
+            routes.add(new DisplayRoute(
+                    reaction.output().resolve(), reaction.yield(), reaction.requiredTemperature(), parts));
+        }
+
+        boolean mergedAny;
+        do {
+            mergedAny = false;
+            outer:
+            for (int i = 0; i < routes.size(); i++) {
+                DisplayRoute first = routes.get(i);
+                for (int j = i + 1; j < routes.size(); j++) {
+                    DisplayRoute combined = tryMergePair(first, routes.get(j));
+                    if (combined != null) {
+                        routes.set(i, combined);
+                        routes.remove(j);
+                        mergedAny = true;
+                        break outer;
+                    }
+                }
+            }
+        } while (mergedAny);
+
+        routes.sort(ROUTE_ORDER);
+        return List.copyOf(routes);
+    }
+
+    /** Returns whether displayed routes under one alloy require different minimum crucible temperatures. */
+    public static boolean hasVaryingRequiredTemperatures(List<DisplayRoute> routes) {
+        Objects.requireNonNull(routes, "routes");
+        if (routes.size() < 2) {
+            return false;
+        }
+        int first = routes.get(0).requiredTemperature();
+        for (int i = 1; i < routes.size(); i++) {
+            if (routes.get(i).requiredTemperature() != first) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns whether a route row should show its minimum required crucible temperature explicitly:
+     * whenever the route requires more heat than the alloy's own melting point shown in the card header,
+     * or when sibling routes under the same alloy require different minimum temperatures.
+     */
+    public static boolean shouldShowRouteTemperature(GTMaterial alloy, List<DisplayRoute> routes, DisplayRoute route) {
+        Objects.requireNonNull(alloy, "alloy");
+        Objects.requireNonNull(routes, "routes");
+        Objects.requireNonNull(route, "route");
+        return route.requiredTemperature() > alloy.resolve().getMeltingPoint()
+                || hasVaryingRequiredTemperatures(routes);
+    }
+
+    private static DisplayRoute tryMergePair(DisplayRoute a, DisplayRoute b) {
+        if (a.output() != b.output()
+                || a.yield() != b.yield()
+                || a.requiredTemperature() != b.requiredTemperature()
+                || a.parts().size() != b.parts().size()) {
+            return null;
+        }
+
+        List<MergedPart> aParts = a.parts();
+        List<MergedPart> bParts = b.parts();
+        int size = aParts.size();
+        boolean[] matchedB = new boolean[size];
+        int unmatchedA = -1;
+        int unmatchedCount = 0;
+
+        for (int i = 0; i < size; i++) {
+            MergedPart pa = aParts.get(i);
+            int match = -1;
+            for (int j = 0; j < size; j++) {
+                if (!matchedB[j] && pa.equals(bParts.get(j))) {
+                    match = j;
+                    break;
+                }
+            }
+            if (match >= 0) {
+                matchedB[match] = true;
+            } else {
+                unmatchedCount++;
+                if (unmatchedCount > 1) {
+                    return null;
+                }
+                unmatchedA = i;
+            }
+        }
+
+        if (unmatchedCount == 0) {
+            return a;
+        }
+
+        int unmatchedB = -1;
+        for (int j = 0; j < size; j++) {
+            if (!matchedB[j]) {
+                unmatchedB = j;
+                break;
+            }
+        }
+
+        MergedPart pa = aParts.get(unmatchedA);
+        MergedPart pb = bParts.get(unmatchedB);
+        if (pa.ratio() != pb.ratio()) {
+            return null;
+        }
+
+        List<GTMaterial> union =
+                new ArrayList<>(pa.materials().size() + pb.materials().size());
+        union.addAll(pa.materials());
+        union.addAll(pb.materials());
+
+        List<MergedPart> mergedParts = new ArrayList<>(aParts);
+        mergedParts.set(unmatchedA, new MergedPart(union, pa.ratio()));
+        return new DisplayRoute(a.output(), a.yield(), a.requiredTemperature(), mergedParts);
+    }
+
+    private static List<GTMaterial> canonicalSortedMaterials(List<GTMaterial> raw) {
+        Set<GTMaterial> unique = new LinkedHashSet<>(raw.size());
+        for (GTMaterial material : raw) {
+            unique.add(Objects.requireNonNull(material, "material").resolve());
+        }
+        List<GTMaterial> sorted = new ArrayList<>(unique);
+        sorted.sort(MATERIAL_ORDER);
+        return List.copyOf(sorted);
+    }
 
     /**
      * Resolves a non-empty visual representation for {@code rawMaterial}.

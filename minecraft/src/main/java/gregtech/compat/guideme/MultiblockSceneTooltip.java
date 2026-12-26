@@ -3,32 +3,78 @@ package gregtech.compat.guideme;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.PortRule;
+import gregtech.api.multiblock.StructureConstraint;
 import gregtech.api.multiblock.StructurePorts;
+import gregtech.content.logistics.LogisticsCoreLayout;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.multiblock.MultiblockSceneFilter;
 import gregtech.content.multiblock.MultiblockSceneFilter.OptionalGroup;
+import gregtech.content.multiblock.SharedFusionStructure;
+import gregtech.content.multiblock.SharedLargeMachineLayouts;
 import gregtech.content.multiblock.SpecialStructures;
+import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.tracking.Aggregate;
+import gregtech.engine.multiblock.tracking.StructureConstraints;
 import gregtech.engine.multiblock.tracking.StructureDisplayNames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 
-/** Formats hover tooltips, repeat-section notes, optional slot groups, and aggregate constraints for {@link LytMultiblockScene}. */
+/**
+ * Formats hover tooltips, repeat-section notes, optional slot groups, and whole-structure constraints for
+ * {@link LytMultiblockScene}.
+ */
 final class MultiblockSceneTooltip {
+    static final int MIN_TOOLTIP_WIDTH = 120;
+    static final int MAX_TOOLTIP_WIDTH = 220;
+    private static final int HORIZONTAL_CURSOR_MARGIN = 24;
+
     private MultiblockSceneTooltip() {}
+
+    /**
+     * Computes a safe maximum tooltip pixel width for the active GUI screen width.
+     *
+     * <p>GuideME's {@code DocumentScreen#renderTooltip} places tooltips at {@code mouseX + 12} and flips to
+     * {@code mouseX - 16 - width} without clamping the left edge. Keeping tooltip lines within
+     * {@code screenWidth / 2 - 24} (clamped to {@code [120, 220]}) prevents horizontal overflow on both sides even
+     * when hovering the horizontal center at 320 px or 600 px logical width.</p>
+     */
+    static int maxTooltipWidth(int screenWidth) {
+        return Mth.clamp(screenWidth / 2 - HORIZONTAL_CURSOR_MARGIN, MIN_TOOLTIP_WIDTH, MAX_TOOLTIP_WIDTH);
+    }
+
+    /** Wraps every tooltip line to {@code maxWidth} pixels via Minecraft's {@link StringSplitter}, preserving styles. */
+    static List<Component> wrapTooltipLines(List<Component> lines, StringSplitter splitter, int maxWidth) {
+        int budget = Math.max(1, maxWidth);
+        List<Component> wrapped = new ArrayList<>(lines.size());
+        for (Component line : lines) {
+            List<FormattedText> parts = splitter.splitLines(line, budget, Style.EMPTY);
+            if (parts.isEmpty()) {
+                wrapped.add(Component.empty());
+                continue;
+            }
+            for (FormattedText part : parts) wrapped.add(toComponent(part));
+        }
+        return List.copyOf(wrapped);
+    }
 
     static List<Component> buildCellTooltip(
             Block block,
@@ -36,9 +82,21 @@ final class MultiblockSceneTooltip {
             boolean controller,
             @Nullable LargeMachineLayouts.Cell spec,
             @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
             List<Aggregate> aggregates) {
         return buildCellTooltip(
-                block.getName(), offset, controller, spec, repeatNote, aggregates, StructureDisplayNames::blockName);
+                StructureDisplayNames.blockName(block),
+                offset,
+                controller,
+                spec,
+                repeatNote,
+                controllerId,
+                structureName,
+                layoutCells,
+                aggregates,
+                StructureDisplayNames::blockName);
     }
 
     static List<Component> buildCellTooltip(
@@ -47,7 +105,38 @@ final class MultiblockSceneTooltip {
             boolean controller,
             @Nullable LargeMachineLayouts.Cell spec,
             @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
             List<Aggregate> aggregates,
+            Function<ResourceLocation, Component> blockNames) {
+        boolean overlaid =
+                structureName != null && SharedLargeMachineLayouts.overlaid().contains(structureName);
+        return buildCellTooltip(
+                fallbackBlockName,
+                offset,
+                controller,
+                spec,
+                repeatNote,
+                controllerId,
+                structureName,
+                layoutCells,
+                aggregates,
+                overlaid,
+                blockNames);
+    }
+
+    static List<Component> buildCellTooltip(
+            @Nullable Component fallbackBlockName,
+            BlockPos offset,
+            boolean controller,
+            @Nullable LargeMachineLayouts.Cell spec,
+            @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid,
             Function<ResourceLocation, Component> blockNames) {
         List<Component> lines = new ArrayList<>();
         Component primaryName = (!controller && spec != null && (spec.plain() != null || fallbackBlockName == null))
@@ -93,13 +182,71 @@ final class MultiblockSceneTooltip {
 
             if (repeatNote != null) lines.add(formatRepeat(repeatNote).copy().withStyle(ChatFormatting.YELLOW));
 
+            List<Aggregate> matchedAggregates = new ArrayList<>();
             for (Aggregate aggregate : aggregates) {
-                if (matchesAggregate(aggregate, spec)) {
-                    lines.add(formatAggregate(aggregate, blockNames).copy().withStyle(ChatFormatting.LIGHT_PURPLE));
+                if (matchesCell(aggregate.selector(), spec)) matchedAggregates.add(aggregate);
+            }
+            if (!matchedAggregates.isEmpty()) {
+                List<Component> overrideLines = matchedAggregates.size() == aggregates.size()
+                        ? resolveConstraintOverrideLines(controllerId, structureName, aggregates, overlaid)
+                        : List.of();
+                if (!overrideLines.isEmpty()) {
+                    for (Component overrideLine : overrideLines) {
+                        lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.constraint", overrideLine)
+                                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                    }
+                } else {
+                    for (Aggregate aggregate : matchedAggregates) {
+                        lines.add(formatAggregate(aggregate, layoutCells, blockNames)
+                                .copy()
+                                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                    }
                 }
             }
         }
         return lines;
+    }
+
+    static List<Component> buildMaterialsConstraints(
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates) {
+        return buildMaterialsConstraints(
+                controllerId, structureName, layoutCells, aggregates, StructureDisplayNames::blockName);
+    }
+
+    static List<Component> buildMaterialsConstraints(
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            Function<ResourceLocation, Component> blockNames) {
+        boolean overlaid =
+                structureName != null && SharedLargeMachineLayouts.overlaid().contains(structureName);
+        return buildMaterialsConstraints(controllerId, structureName, layoutCells, aggregates, overlaid, blockNames);
+    }
+
+    static List<Component> buildMaterialsConstraints(
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid,
+            Function<ResourceLocation, Component> blockNames) {
+        if (aggregates.isEmpty()) return List.of();
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("guideme.gt6ce.scene.materials.constraints"));
+        List<Component> overrideLines =
+                resolveConstraintOverrideLines(controllerId, structureName, aggregates, overlaid);
+        if (!overrideLines.isEmpty()) {
+            lines.addAll(overrideLines);
+            return List.copyOf(lines);
+        }
+        for (Aggregate aggregate : aggregates) {
+            lines.add(Component.literal("• ").append(formatAggregateRule(aggregate, layoutCells, blockNames)));
+        }
+        return List.copyOf(lines);
     }
 
     static Component formatRepeat(LytMultiblockScene.RepeatNote note) {
@@ -166,13 +313,24 @@ final class MultiblockSceneTooltip {
         if (key != null && !key.isBlank() && !out.contains(key)) out.add(key);
     }
 
-    static Component formatAggregate(Aggregate aggregate) {
-        return formatAggregate(aggregate, StructureDisplayNames::blockName);
+    static Component formatAggregate(Aggregate aggregate, Function<ResourceLocation, Component> blockNames) {
+        return formatAggregate(aggregate, List.of(), blockNames);
     }
 
-    static Component formatAggregate(Aggregate aggregate, Function<ResourceLocation, Component> blockNames) {
-        Component label =
-                StructureDisplayNames.formatSelection(aggregate.selection(), aggregate.description(), blockNames);
+    static Component formatAggregate(
+            Aggregate aggregate,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            Function<ResourceLocation, Component> blockNames) {
+        return Component.translatable(
+                "guideme.gt6ce.scene.tooltip.constraint", formatAggregateRule(aggregate, layoutCells, blockNames));
+    }
+
+    static Component formatAggregateRule(
+            Aggregate aggregate,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            Function<ResourceLocation, Component> blockNames) {
+        boolean includeRole = roleNeeded(aggregate.selection(), layoutCells);
+        Component label = StructureDisplayNames.formatSelection(aggregate.selection(), blockNames, includeRole);
         if (aggregate instanceof Aggregate.Count count) {
             if (count.min() == count.max())
                 return Component.translatable("guideme.gt6ce.scene.aggregate.exact", label, count.min());
@@ -182,6 +340,78 @@ final class MultiblockSceneTooltip {
             return Component.translatable("guideme.gt6ce.scene.aggregate.range", label, count.min(), count.max());
         }
         return Component.translatable("guideme.gt6ce.scene.aggregate.same", label);
+    }
+
+    /**
+     * Resolves optional manual localized constraint copy keyed by {@code guideme.<namespace>.scene.constraints.<name>}.
+     *
+     * <p>Disabled automatically when a structure has an active datapack layout overlay or when a built-in structure's
+     * active constraints no longer match its built-in baseline, ensuring fallback to mechanical generation.</p>
+     */
+    static List<Component> resolveConstraintOverrideLines(
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<Aggregate> aggregates,
+            boolean overlaid) {
+        if (overlaid || structureName == null || structureName.isBlank() || aggregates.isEmpty()) return List.of();
+        String namespace = controllerId != null ? controllerId.getNamespace() : GregTechIdentity.REGISTRY_NAMESPACE;
+        if (GregTechIdentity.REGISTRY_NAMESPACE.equals(namespace)
+                && !matchesBuiltinConstraints(structureName, aggregates)) {
+            return List.of();
+        }
+        String key = "guideme." + namespace + ".scene.constraints." + structureName;
+        Language lang = Language.getInstance();
+        if (!lang.has(key)) return List.of();
+        String raw = lang.getOrDefault(key, "");
+        if (raw.isBlank()) return List.of();
+        String[] split = raw.split("\\R");
+        List<Component> lines = new ArrayList<>(split.length);
+        for (String line : split) {
+            if (!line.isBlank()) lines.add(Component.literal(line));
+        }
+        return List.copyOf(lines);
+    }
+
+    private static boolean matchesBuiltinConstraints(String structureName, List<Aggregate> aggregates) {
+        List<StructureConstraint> expected = expectedBuiltinConstraints(structureName);
+        if (expected.isEmpty() || expected.size() != aggregates.size()) return false;
+        for (int i = 0; i < expected.size(); i++) {
+            StructureConstraint constraint = expected.get(i);
+            Aggregate actual = aggregates.get(i);
+            if (!constraint.selection().equals(actual.selection())) return false;
+            if (constraint instanceof StructureConstraint.Count expectedCount) {
+                if (!(actual instanceof Aggregate.Count actualCount)
+                        || expectedCount.min() != actualCount.min()
+                        || expectedCount.max() != actualCount.max()) {
+                    return false;
+                }
+            } else if (!(actual instanceof Aggregate.SameBlock)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<StructureConstraint> expectedBuiltinConstraints(String structureName) {
+        if ("logisticscore".equals(structureName)) return LogisticsCoreLayout.CONSTRAINTS;
+        if ("fusionreactor".equals(structureName)) return SharedFusionStructure.LAYOUT.constraints();
+        if (SharedLargeMachineLayouts.builtIn(structureName)) {
+            var baseline = SharedLargeMachineLayouts.baselineLayout(structureName);
+            return baseline == null ? List.of() : baseline.constraints();
+        }
+        return List.of();
+    }
+
+    private static boolean roleNeeded(
+            StructureConstraint.Selection selection, List<LargeMachineLayouts.Cell> layoutCells) {
+        if (selection.match() == null || selection.role() == null || layoutCells.isEmpty()) return true;
+        Role targetRole = Role.valueOf(selection.role().name());
+        Aggregate.CellSelector matchOnly = StructureConstraints.matchSelector(selection.match());
+        for (LargeMachineLayouts.Cell cell : layoutCells) {
+            if (cell.role() == targetRole) continue;
+            if (matchesCell(matchOnly, cell)) return true;
+        }
+        return false;
     }
 
     private static Component formatPortRule(PortChannel channel, PortRule rule) {
@@ -219,12 +449,22 @@ final class MultiblockSceneTooltip {
                 .withStyle(ChatFormatting.GREEN);
     }
 
-    private static boolean matchesAggregate(Aggregate aggregate, LargeMachineLayouts.Cell spec) {
-        Aggregate.CellSelector selector = aggregate.selector();
+    private static boolean matchesCell(Aggregate.CellSelector selector, LargeMachineLayouts.Cell spec) {
         if (selector.selects(spec.part(), spec.plain(), spec.role())) return true;
         for (var choice : spec.alternatives()) {
             if (selector.selects(choice.part(), choice.plain(), spec.role())) return true;
         }
         return false;
+    }
+
+    private static Component toComponent(FormattedText formatted) {
+        MutableComponent out = Component.empty();
+        formatted.visit(
+                (style, text) -> {
+                    if (!text.isEmpty()) out.append(Component.literal(text).withStyle(style));
+                    return Optional.empty();
+                },
+                Style.EMPTY);
+        return out;
     }
 }

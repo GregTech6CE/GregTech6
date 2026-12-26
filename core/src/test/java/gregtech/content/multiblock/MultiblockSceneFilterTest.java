@@ -44,19 +44,23 @@ final class MultiblockSceneFilterTest {
                 new Cell(1, "gt6ce:anchor"));
         MultiblockSceneFilter filter = MultiblockSceneFilter.of(cells);
 
-        boolean[] topOnly = filter.visibility(LayerMode.SINGLE, 1);
-        assertEquals(Map.of("gt6ce:anchor", 1, "gt6ce:controller", 1), filter.visibleMaterials(topOnly));
+        MaterialSummary topOnly = filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 1));
+        assertEquals(Map.of("gt6ce:anchor", 1, "gt6ce:controller", 1), topOnly.fixedMaterials());
         assertEquals(
                 List.of("gt6ce:anchor", "gt6ce:controller"),
-                List.copyOf(filter.visibleMaterials(topOnly).keySet()));
+                List.copyOf(topOnly.fixedMaterials().keySet()));
+        assertTrue(topOnly.optionalGroups().isEmpty());
 
-        boolean[] upToZero = filter.visibility(LayerMode.CUMULATIVE, 0);
-        assertEquals(Map.of("gt6ce:wall", 3, "gt6ce:coil", 2), filter.visibleMaterials(upToZero));
+        MaterialSummary upToZero = filter.visibleMaterialSummary(filter.visibility(LayerMode.CUMULATIVE, 0));
+        assertEquals(Map.of("gt6ce:wall", 3, "gt6ce:coil", 2), upToZero.fixedMaterials());
 
-        Map<String, Integer> total = filter.allMaterials();
-        assertEquals(Map.of("gt6ce:wall", 3, "gt6ce:coil", 2, "gt6ce:anchor", 1, "gt6ce:controller", 1), total);
+        MaterialSummary total = filter.allMaterialSummary();
         assertEquals(
-                List.of("gt6ce:wall", "gt6ce:coil", "gt6ce:anchor", "gt6ce:controller"), List.copyOf(total.keySet()));
+                Map.of("gt6ce:wall", 3, "gt6ce:coil", 2, "gt6ce:anchor", 1, "gt6ce:controller", 1),
+                total.fixedMaterials());
+        assertEquals(
+                List.of("gt6ce:wall", "gt6ce:coil", "gt6ce:anchor", "gt6ce:controller"),
+                List.copyOf(total.fixedMaterials().keySet()));
     }
 
     @Test
@@ -69,14 +73,18 @@ final class MultiblockSceneFilterTest {
                 new Cell(1, "gt6ce:casing"));
         MultiblockSceneFilter filter = MultiblockSceneFilter.of(cells);
 
-        assertEquals(Map.of("gt6ce:casing", 1, "gt6ce:controller", 1), filter.allMaterials());
+        assertEquals(
+                Map.of("gt6ce:casing", 1, "gt6ce:controller", 1),
+                filter.allMaterialSummary().fixedMaterials());
 
         boolean[] bottomOnly = filter.visibility(LayerMode.SINGLE, -1);
         assertArrayEquals(new boolean[] {true, true, false, false, false}, bottomOnly);
-        assertTrue(filter.visibleMaterials(bottomOnly).isEmpty());
+        assertTrue(filter.visibleMaterialSummary(bottomOnly).isEmpty());
 
         boolean[] middleOnly = filter.visibility(LayerMode.SINGLE, 0);
-        assertEquals(Map.of("gt6ce:controller", 1), filter.visibleMaterials(middleOnly));
+        assertEquals(
+                Map.of("gt6ce:controller", 1),
+                filter.visibleMaterialSummary(middleOnly).fixedMaterials());
     }
 
     @Test

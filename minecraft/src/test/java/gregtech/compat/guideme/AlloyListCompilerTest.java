@@ -4,22 +4,34 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.mod.ModData;
+import gregtech.content.book.AlloyGuidePlan;
 import gregtech.content.book.GuideBookCatalog;
 import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.material.generated.CompoundMaterials;
+import gregtech.content.material.generated.ElementMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
 import guideme.document.LytRect;
 import guideme.document.block.LytBlock;
 import guideme.document.block.LytNode;
+import guideme.document.block.LytParagraph;
+import guideme.document.flow.LytFlowContent;
+import guideme.document.flow.LytFlowSpan;
+import guideme.document.flow.LytFlowText;
 import guideme.layout.FontMetrics;
 import guideme.layout.LayoutContext;
 import guideme.render.RenderContext;
 import guideme.style.ResolvedTextStyle;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -29,16 +41,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 final class AlloyListCompilerTest {
-    private static final List<String> REQUIRED_LANG_KEYS = List.of(
+    private static final Set<String> EXPECTED_ALLOY_LANG_KEYS = Set.of(
             "guideme.gt6ce.alloy.air_blast",
-            "guideme.gt6ce.alloy.amount",
+            "guideme.gt6ce.alloy.alternatives",
             "guideme.gt6ce.alloy.boiling",
-            "guideme.gt6ce.alloy.components",
             "guideme.gt6ce.alloy.melting",
-            "guideme.gt6ce.alloy.part",
+            "guideme.gt6ce.alloy.min_temp",
             "guideme.gt6ce.alloy.phase.gas",
-            "guideme.gt6ce.alloy.phase.liquid",
-            "guideme.gt6ce.alloy.route_count");
+            "guideme.gt6ce.alloy.phase.liquid");
 
     private static final FontMetrics FIXED_FONT_METRICS = new FontMetrics() {
         @Override
@@ -53,6 +63,9 @@ final class AlloyListCompilerTest {
         }
     };
 
+    private static final StringSplitter FIXED_SPLITTER =
+            new StringSplitter((codePoint, style) -> codePoint > 0x2E7F ? 9.0f : 6.0f);
+
     @BeforeAll
     static void initMaterials() {
         try {
@@ -66,12 +79,16 @@ final class AlloyListCompilerTest {
     }
 
     @Test
-    void alloyTranslationKeysExistInEnZhAndJaLocales() throws IOException {
+    void alloyTranslationKeysMatchExactActiveSetInEnZhAndJaLocales() throws IOException {
         for (String resource : new String[] {
             "/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json", "/assets/gt6ce/lang/ja_jp.json"
         }) {
             Map<String, String> entries = loadLang(resource);
-            for (String key : REQUIRED_LANG_KEYS) {
+            Set<String> actualAlloyKeys = entries.keySet().stream()
+                    .filter(key -> key.startsWith("guideme.gt6ce.alloy."))
+                    .collect(Collectors.toSet());
+            assertEquals(EXPECTED_ALLOY_LANG_KEYS, actualAlloyKeys, "Unexpected alloy lang key set in " + resource);
+            for (String key : EXPECTED_ALLOY_LANG_KEYS) {
                 String value = entries.get(key);
                 assertNotNull(value, "Missing key " + key + " in " + resource);
                 assertFalse(value.isBlank(), "Blank key " + key + " in " + resource);
@@ -80,7 +97,7 @@ final class AlloyListCompilerTest {
     }
 
     @Test
-    void fluidTooltipLinesCoverAirBlastAndLavaInEnglishAndChinese() throws IOException {
+    void fluidAndFallbackTooltipsCoverAirBlastLavaAndOmitPhaseForColorFallback() throws IOException {
         withLocale("/assets/gt6ce/lang/en_us.json", () -> {
             List<Component> airLines = AlloyListCompiler.fluidTooltipLines(CompoundMaterials.Air, true, true);
             List<String> airText = airLines.stream().map(Component::getString).toList();
@@ -98,6 +115,31 @@ final class AlloyListCompilerTest {
             assertTrue(lavaText.stream().anyMatch(s -> s.contains("State: Liquid")));
             assertTrue(lavaText.stream().anyMatch(s -> s.contains("Melting: 1300 K") && s.contains("Boiling: 4000 K")));
             assertTrue(lavaText.stream().noneMatch(s -> s.contains("Engine")));
+
+            // ColorVisual fallback must omit any liquid/gas state assertion.
+            List<String> fallbackText = AlloyListCompiler.fallbackTooltipLines(CompoundMaterials.Bronze, true).stream()
+                    .map(Component::getString)
+                    .toList();
+            assertEquals("Bronze", fallbackText.get(0));
+            assertTrue(fallbackText.stream().noneMatch(s -> s.contains("State:")));
+            assertTrue(fallbackText.stream().anyMatch(s -> s.contains("Melting:") && s.contains("Boiling:")));
+
+            // Merged alternatives tooltip lists every substitute and honors includeFormula.
+            List<String> altWithFormula = AlloyListCompiler.alternativesTooltipLines(
+                            List.of(ElementMaterials.Copper, CompoundMaterials.AnnealedCopper), true)
+                    .stream()
+                    .map(Component::getString)
+                    .toList();
+            assertEquals("Any of:", altWithFormula.get(0));
+            assertTrue(altWithFormula.stream().anyMatch(s -> s.contains("Copper") && s.contains("(Cu)")));
+            assertTrue(altWithFormula.stream().anyMatch(s -> s.contains("Annealed Copper") && s.contains("(Cu)")));
+
+            List<String> altNoFormula = AlloyListCompiler.alternativesTooltipLines(
+                            List.of(ElementMaterials.Copper, CompoundMaterials.AnnealedCopper), false)
+                    .stream()
+                    .map(Component::getString)
+                    .toList();
+            assertTrue(altNoFormula.stream().noneMatch(s -> s.contains("(Cu)")));
         });
 
         withLocale("/assets/gt6ce/lang/zh_cn.json", () -> {
@@ -109,17 +151,105 @@ final class AlloyListCompilerTest {
             assertTrue(airText.stream().anyMatch(s -> s.contains("熔点：100 K") && s.contains("沸点：200 K")));
             assertTrue(airText.stream().anyMatch(s -> s.contains("引擎") && s.contains("KU")));
 
-            List<String> lavaText = AlloyListCompiler.fluidTooltipLines(CompoundMaterials.Lava, false, true).stream()
+            List<String> fallbackText = AlloyListCompiler.fallbackTooltipLines(CompoundMaterials.Bronze, true).stream()
                     .map(Component::getString)
                     .toList();
-            assertEquals("岩浆", lavaText.get(0));
-            assertTrue(lavaText.stream().anyMatch(s -> s.contains("状态：液体")));
-            assertTrue(lavaText.stream().noneMatch(s -> s.contains("引擎")));
+            assertTrue(fallbackText.stream().noneMatch(s -> s.contains("状态：")));
+
+            List<String> altText = AlloyListCompiler.alternativesTooltipLines(
+                            List.of(ElementMaterials.Tungsten, CompoundMaterials.TungstenSintered), true)
+                    .stream()
+                    .map(Component::getString)
+                    .toList();
+            assertEquals("任选其一：", altText.get(0));
+            assertTrue(altText.stream().anyMatch(s -> s.contains("钨")));
+            assertTrue(altText.stream().anyMatch(s -> s.contains("结晶钨")));
         });
     }
 
     @Test
-    void wrappingFlowBoxAndAlloyCardLayOutCleanlyAcrossNarrowAndWideWidths() throws IOException {
+    void tooltipsWrapWithinNarrowAndStandardWidthBudgetsAndEvaluateChemicalFormulasDynamically() throws IOException {
+        int narrowBudget = AlloyListCompiler.tooltipMaxWidth(320);
+        int standardBudget = AlloyListCompiler.tooltipMaxWidth(640);
+        assertTrue(narrowBudget <= 140, "320px GUI tooltip budget must fit beside a centered cursor");
+        assertTrue(standardBudget <= 180, "Standard tooltip budget must stay compact");
+
+        Map<String, GuideBookCatalog.AlloyGroup> groupsByName = new HashMap<>();
+        for (GuideBookCatalog.AlloyGroup group : GuideBookCatalog.groupedAlloyReactions()) {
+            groupsByName.put(group.alloy().getName(), group);
+        }
+
+        for (String locale : new String[] {
+            "/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json", "/assets/gt6ce/lang/ja_jp.json"
+        }) {
+            withLocale(locale, () -> {
+                // English & Chinese Steel/Air blast tooltips must wrap cleanly within narrow (320px GUI)
+                // and standard (640px GUI) budgets with reasonable total line count.
+                List<Component> rawAir = AlloyListCompiler.fluidTooltipLines(CompoundMaterials.Air, true, true);
+                for (int budget : new int[] {narrowBudget, standardBudget}) {
+                    List<Component> wrappedAir = AlloyListCompiler.wrapTooltipLines(rawAir, FIXED_SPLITTER, budget);
+                    assertTrue(
+                            wrappedAir.size() > rawAir.size(),
+                            "Air tooltip should wrap across multiple lines at budget " + budget + " (" + locale + ")");
+                    assertTrue(
+                            wrappedAir.size() <= 10,
+                            "Wrapped Air tooltip height should stay compact: " + wrappedAir.size());
+                    assertTooltipWidthBudget(wrappedAir, budget, "Air (" + locale + ")");
+                    // Every wrapped segment of the air-blast hint preserves its AQUA color style.
+                    long aquaLines = wrappedAir.stream()
+                            .filter(line -> hasColor(line, ChatFormatting.AQUA))
+                            .count();
+                    assertTrue(aquaLines >= 2, "Wrapped air-blast line should preserve AQUA color across lines");
+                }
+
+                // Dynamic chemicalFormulas toggle on a single compiled card (no page recompile):
+                AtomicBoolean formulasEnabled = new AtomicBoolean(true);
+                var steelCard = new AlloyRecipeCard(
+                        groupsByName.get("Steel"),
+                        AlloyListCompilerTest::stubVisual,
+                        formulasEnabled::get,
+                        lines -> AlloyListCompiler.wrapTooltipLines(lines, FIXED_SPLITTER, narrowBudget));
+                AlloyRecipeCard.ParticipantChip airChip = collectChips(steelCard).stream()
+                        .filter(chip -> chip.materials().equals(List.of(CompoundMaterials.Air)))
+                        .findFirst()
+                        .orElseThrow();
+                List<Component> withFormula = airChip.resolvedTooltipLines().orElseThrow();
+                assertTooltipWidthBudget(withFormula, narrowBudget, "Steel Air chip (" + locale + ")");
+                String airFormula = CompoundMaterials.Air.getResolvedTooltipChemical();
+                assertTrue(withFormula.stream().anyMatch(c -> c.getString().contains(airFormula)));
+
+                formulasEnabled.set(false);
+                List<Component> withoutFormula = airChip.resolvedTooltipLines().orElseThrow();
+                assertTrue(withoutFormula.stream().noneMatch(c -> c.getString().contains(airFormula)));
+
+                // Merged substitute chip also evaluates chemicalFormulas dynamically and obeys width budget:
+                formulasEnabled.set(true);
+                var sterlingCard = new AlloyRecipeCard(
+                        groupsByName.get("SterlingSilver"),
+                        AlloyListCompilerTest::stubVisual,
+                        formulasEnabled::get,
+                        lines -> AlloyListCompiler.wrapTooltipLines(lines, FIXED_SPLITTER, narrowBudget));
+                AlloyRecipeCard.ParticipantChip mergedCopperChip = collectChips(sterlingCard).stream()
+                        .filter(chip -> chip.materials().size() > 1)
+                        .findFirst()
+                        .orElseThrow();
+                List<Component> mergedWithFormula =
+                        mergedCopperChip.resolvedTooltipLines().orElseThrow();
+                assertTooltipWidthBudget(
+                        mergedWithFormula, narrowBudget, "SterlingSilver merged chip (" + locale + ")");
+                assertTrue(
+                        mergedWithFormula.stream().anyMatch(c -> c.getString().contains("(Cu)")));
+
+                formulasEnabled.set(false);
+                List<Component> mergedNoFormula =
+                        mergedCopperChip.resolvedTooltipLines().orElseThrow();
+                assertTrue(mergedNoFormula.stream().noneMatch(c -> c.getString().contains("(Cu)")));
+            });
+        }
+    }
+
+    @Test
+    void alloyCardsRenderSlotCountsMergedRoutesTemperaturesAndWrapCleanly() throws IOException {
         var flow = new AlloyRecipeCard.WrappingFlowBox(6, 4);
         var a = new FixedBlock(90, 18);
         var b = new FixedBlock(90, 22);
@@ -140,13 +270,29 @@ final class AlloyListCompilerTest {
         assertTrue(narrowRect.height() >= 44);
         assertNoSiblingOverlap(List.of(a, b, c));
 
+        // Slot cycling must stay non-negative even when System.nanoTime() originates below zero.
+        for (long sample : new long[] {Long.MIN_VALUE, -4_000_000_000L, -2_000_000_000L, -1L, 0L, 2_000_000_000L}) {
+            int idx = AlloyRecipeCard.MaterialSlotIcon.cycleIndex(sample, 3);
+            assertTrue(idx >= 0 && idx < 3, "Out-of-range cycle index " + idx + " for nanoTime=" + sample);
+        }
+        assertEquals(0, AlloyRecipeCard.MaterialSlotIcon.cycleIndex(Long.MIN_VALUE, 1));
+
         List<GuideBookCatalog.AlloyGroup> allGroups = GuideBookCatalog.groupedAlloyReactions();
         assertFalse(allGroups.isEmpty());
+        int narrowBudget = AlloyListCompiler.tooltipMaxWidth(320);
 
-        for (String locale : new String[] {"/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json"}) {
+        for (String locale : new String[] {
+            "/assets/gt6ce/lang/en_us.json", "/assets/gt6ce/lang/zh_cn.json", "/assets/gt6ce/lang/ja_jp.json"
+        }) {
             withLocale(locale, () -> {
                 for (GuideBookCatalog.AlloyGroup group : allGroups) {
-                    var card = new AlloyRecipeCard(group, AlloyListCompilerTest::stubVisual);
+                    var card = new AlloyRecipeCard(
+                            group,
+                            AlloyListCompilerTest::stubVisual,
+                            () -> true,
+                            lines -> AlloyListCompiler.wrapTooltipLines(lines, FIXED_SPLITTER, narrowBudget));
+                    assertEquals(AlloyGuidePlan.mergeRoutes(group.routes()), card.displayRoutes());
+
                     LytRect wideCard = card.layout(new LayoutContext(FIXED_FONT_METRICS), 0, 0, 420);
                     assertEquals(
                             420,
@@ -161,15 +307,118 @@ final class AlloyListCompilerTest {
                             "Narrow width mismatch for " + group.alloy().getName());
                     assertTrue(narrowCard.height() >= wideCard.height());
                     assertNoFlowOverlapInTree(card, 180);
-                    assertAllChipsHaveTooltips(card);
+
+                    List<AlloyRecipeCard.ParticipantChip> chips = collectChips(card);
+                    assertFalse(chips.isEmpty());
+                    // Header chip has no count badge; every route participant chip carries its positive ratio/yield.
+                    assertEquals(0L, chips.get(0).badgeCount(), "Header icon must not render a count badge");
+                    for (int i = 1; i < chips.size(); i++) {
+                        assertTrue(chips.get(i).badgeCount() >= 1L, "Route chip must carry a positive count badge");
+                    }
+                    for (AlloyRecipeCard.ParticipantChip chip : chips) {
+                        assertTrue(chip.getTooltip(0, 0).isPresent(), "ParticipantChip must expose a hover tooltip");
+                        chip.resolvedTooltipLines()
+                                .ifPresent(lines -> assertTooltipWidthBudget(
+                                        lines, narrowBudget, group.alloy().getName() + " (" + locale + ")"));
+                    }
+
+                    // Rendered card text must never include legacy "%s× " prefix or redundant route count badge.
+                    String cardText = collectParagraphText(card);
+                    assertFalse(cardText.contains("× "), "Card should not render inline '%s× ' labels: " + cardText);
+                    assertFalse(cardText.contains("routes") || cardText.contains("条配方"));
+
+                    String alloyName = group.alloy().getName();
+                    if ("Alumite".equals(alloyName)) {
+                        assertTrue(cardText.contains("1565 K") && cardText.contains("2011 K"), cardText);
+                    } else if ("Constantan".equals(alloyName)) {
+                        assertTrue(cardText.contains("1542 K") && cardText.contains("1728 K"), cardText);
+                    } else if ("YttriumBariumCuprate".equals(alloyName)) {
+                        assertTrue(cardText.contains("1357 K") && cardText.contains("1799 K"), cardText);
+                    } else if ("TungstenCarbide".equals(alloyName)) {
+                        assertTrue(cardText.contains("3695 K"), cardText);
+                    } else if ("Bronze".equals(alloyName)) {
+                        assertFalse(
+                                cardText.contains("Min.") || cardText.contains("最低"),
+                                "Single normal-temp Bronze route should not repeat min_temp: " + cardText);
+                    }
                 }
             });
         }
     }
 
     private static AlloyRecipeCard.MaterialVisual stubVisual(GTMaterial material) {
-        return new AlloyRecipeCard.ColorVisual(
-                material.resolve().getColor(), AlloyListCompiler.fluidTooltipLines(material, false, true));
+        GTMaterial resolved = material.resolve();
+        if (AlloyGuidePlan.isAirBlastMaterial(resolved) || "Lava".equals(resolved.getName())) {
+            return new AlloyRecipeCard.FluidVisual(null, resolved, AlloyGuidePlan.isAirBlastMaterial(resolved));
+        }
+        return new AlloyRecipeCard.ColorVisual(resolved.getColor(), resolved);
+    }
+
+    private static void assertTooltipWidthBudget(List<Component> lines, int maxWidth, String label) {
+        assertFalse(lines.isEmpty(), "Empty tooltip for " + label);
+        for (Component line : lines) {
+            float width = FIXED_SPLITTER.stringWidth(line);
+            assertTrue(
+                    width <= maxWidth + 0.01f,
+                    label + " tooltip line exceeded " + maxWidth + "px (" + width + "px): \"" + line.getString()
+                            + "\"");
+        }
+    }
+
+    private static boolean hasColor(Component component, ChatFormatting color) {
+        var expected = net.minecraft.network.chat.TextColor.fromLegacyFormat(color);
+        if (expected.equals(component.getStyle().getColor())) {
+            return true;
+        }
+        for (Component sibling : component.getSiblings()) {
+            if (hasColor(sibling, color)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<AlloyRecipeCard.ParticipantChip> collectChips(LytNode node) {
+        List<AlloyRecipeCard.ParticipantChip> result = new ArrayList<>();
+        collectChipsInto(node, result);
+        return result;
+    }
+
+    private static void collectChipsInto(LytNode node, List<AlloyRecipeCard.ParticipantChip> sink) {
+        if (node instanceof AlloyRecipeCard.ParticipantChip chip) {
+            sink.add(chip);
+        }
+        for (LytNode child : node.getChildren()) {
+            collectChipsInto(child, sink);
+        }
+    }
+
+    private static String collectParagraphText(LytNode node) {
+        StringBuilder out = new StringBuilder();
+        collectParagraphTextInto(node, out);
+        return out.toString();
+    }
+
+    private static void collectParagraphTextInto(LytNode node, StringBuilder out) {
+        if (node instanceof LytParagraph paragraph) {
+            for (LytFlowContent content : paragraph.getContent()) {
+                appendFlowText(content, out);
+            }
+            out.append('\n');
+        }
+        for (LytNode child : node.getChildren()) {
+            collectParagraphTextInto(child, out);
+        }
+    }
+
+    private static void appendFlowText(LytFlowContent content, StringBuilder out) {
+        if (content instanceof LytFlowText text) {
+            out.append(text.getText());
+        } else if (content instanceof LytFlowSpan span) {
+            for (LytFlowContent child : span.getChildren()) {
+                appendFlowText(child, out);
+            }
+        }
     }
 
     private static void assertNoFlowOverlapInTree(LytNode node, int maxRight) {
@@ -187,15 +436,6 @@ final class AlloyListCompilerTest {
         }
         for (LytNode child : node.getChildren()) {
             assertNoFlowOverlapInTree(child, maxRight);
-        }
-    }
-
-    private static void assertAllChipsHaveTooltips(LytNode node) {
-        if (node instanceof AlloyRecipeCard.ParticipantChip chip) {
-            assertTrue(chip.getTooltip(0, 0).isPresent(), "ParticipantChip must expose a hover tooltip");
-        }
-        for (LytNode child : node.getChildren()) {
-            assertAllChipsHaveTooltips(child);
         }
     }
 
