@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
@@ -25,6 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -284,6 +286,47 @@ public final class FilterCoverTests {
                             && storedItem(cover, lookup).isEmpty()
                             && pipe.coverPermitsItemTraffic(face, other),
                     "a soft hammer should clear the sample but retain blacklist mode on " + face);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void legacyCoversStackWithFreshFiltersAfterRemoval(GameTestHelper helper) throws CommandSyntaxException {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var oldSample = TagParser.parseTag("{id:\"minecraft:iron_pickaxe\",Count:1b,tag:{Damage:9}}");
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        for (String name : List.of("item_filter", "item_retriever_cover")) {
+            var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+            var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+            var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
+            var fresh = new ItemStack(item(name));
+            CoverStackData.putBoolean(fresh, INVERTED_KEY, true);
+            CoverStackData.putInt(fresh, "test.marker", 42);
+            for (var face : List.of(Direction.UP, Direction.DOWN)) {
+                var legacy = fresh.copy();
+                StackData.update(legacy, tag -> {
+                    tag.put(CoverUtilityBehaviors.FILTER_ITEM_KEY, oldSample.copy());
+                    tag.putBoolean(WILDCARD_KEY, face == Direction.UP);
+                });
+                saved.put(coverKey(face), NbtCompat.saveItem(legacy, lookup));
+            }
+            NbtCompat.loadBlockEntity(pipe, saved, lookup);
+            helper.assertTrue(CoverUtilityBehaviors.setItemFilter(fresh, plain, lookup), "configure fresh " + name);
+
+            var player = mockPlayer(helper);
+            player.getAbilities().instabuild = false;
+            var before = pipe.getCover(Direction.UP).copy();
+            helper.assertTrue(click(player, pos, Direction.UP, plain) && sameItem(before, pipe.getCover(Direction.UP)),
+                    "a repeat click rewrote the legacy " + name);
+            player.getInventory().setItem(1, fresh.copy());
+            helper.assertTrue(click(player, pos, Direction.UP, GTToolHelper.displayTool(GTToolType.CROWBAR))
+                            && player.getInventory().getItem(1).getCount() == 2,
+                    "the crowbar did not stack the legacy " + name + " with the fresh one");
+
+            level.destroyBlock(pos, true);
+            var drop = singleDrop(helper, pos, item(name), "the untouched lower cover");
+            helper.assertTrue(sameItem(drop, fresh), "breaking the pipe did not normalize the legacy " + name);
         }
         helper.succeed();
     }
