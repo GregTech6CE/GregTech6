@@ -144,7 +144,7 @@ class MoldJadeProviderTest {
     void formatsMoldAndBasinItemTooltipsWithLocalizedNamesAndUnitSpacing() throws IOException {
         withLocale("/assets/gt6ce/lang/zh_cn.json", () -> {
             assertEquals(
-                    "这个模具生产 杆/棍 + 环 + 螺栓 (0.875 单位)",
+                    "这个模具生产 杆 + 环 + 螺栓 (0.875 单位)",
                     SmelteryCompanionTooltips.formatMoldSummary(MoldShapes.plan(STICK_RING_BOLT))
                             .getString());
             assertEquals(
