@@ -11,6 +11,8 @@ import gregtech.content.data.FuelRecipeMapDefinitions;
 import gregtech.content.data.MachineRecipeMapDefinitions;
 import gregtech.content.material.MaterialTestFixture;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -92,6 +94,26 @@ class LanguageFilesTest {
                 mismatches.isEmpty(),
                 "Format placeholder mismatches (" + mismatches.size() + "):\n"
                         + String.join("\n", mismatches.subList(0, Math.min(20, mismatches.size()))));
+    }
+
+    @Test
+    void builtInFilterPrefixesHaveLocalizedLabels() {
+        List<String> prefixes = new ArrayList<>();
+        for (var prefix : PrefixRegistry.all()) {
+            if (!prefix.isAddon()) prefixes.add(prefix.getName());
+        }
+        for (var prefix : BlockPrefixRegistry.all()) {
+            if (!prefix.isAddon()) prefixes.add(prefix.getName());
+        }
+        prefixes.add("capcellcon"); // FilterRules recognizes cells by shape rather than by a material prefix.
+
+        allLocales.forEach((file, entries) -> {
+            if (!"en_us.json".equals(file) && !COMPLETE_MASK_LOCALES.contains(file)) return;
+            for (String prefix : prefixes) {
+                String key = "oredict.prefix." + prefix;
+                assertFalse(entries.getOrDefault(key, "").isBlank(), file + " missing " + key);
+            }
+        });
     }
 
     @Test
