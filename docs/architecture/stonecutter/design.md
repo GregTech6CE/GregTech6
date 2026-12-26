@@ -22,7 +22,7 @@
 | `minecraft/versions/<node>/src/main/java` | 否 | 禁 | 禁 | 加载器入口、异构同名同接口实现（如 `FluidKey`）、版本分离 Mixin、`compat/` 协议桥与单节点旧存档迁移；禁止声明 `gregtech.bridge.*` |
 | `api/minecraft/src/{main,test}/java` | 否 | 禁 | 禁 | 外部附属公开平台 SDK 与测试，零加载器导入与全限定引用，由 `:api-platform:<node>` 直接编译 |
 | `minecraft/src/main/resources/` | 否 | 禁 | — | 共享资源直接进入 `processResources`；复合模型以 `forge:composite` 维护，NeoForge 构建期自动改写为 `neoforge:composite` |
-| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含 `gregtech.bridge.*` 白盒/契约测试）；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
+| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含 `gregtech.bridge.*` 白盒/契约测试）；优先复用 `gregtech.bridge.*` 与测试门面 `gregtech.testcompat.*`（仅测辅助不进入生产 `src/bridge`），`//?` 保留给 `@GameTestHolder` 导入及加载器原生契约/一致性测试；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
 
 ## 判断准则
 
