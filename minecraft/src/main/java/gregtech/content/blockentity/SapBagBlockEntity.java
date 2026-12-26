@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.wood.TreeHoleBlock;
@@ -28,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * the stored item first and then fills whatever container the player holds. Breaking the bag loses
  * the tank contents, exactly like GT6's {@code GarbageGT.trash(mTank)}.
  */
-public class SapBagBlockEntity extends GTBlockEntity implements GTFluidHandler {
+public class SapBagBlockEntity extends CoveredBlockEntity implements GTFluidHandler {
 
     /** GT6 {@code new FluidTankGT(8000)} — 32 taps of 250 mB. */
     public static final long CAPACITY = gregtech.content.tool.UtilityToolRules.SAP_CAPACITY;

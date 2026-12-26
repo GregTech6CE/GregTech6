@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
@@ -35,7 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
-public class TankBlockEntity extends GTBlockEntity
+public class TankBlockEntity extends CoveredBlockEntity
         implements GTFluidHandler,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.content.cover.PanelCoverHost,

@@ -5,9 +5,9 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.signal.GtSignalCarrier;
 import gregtech.api.signal.GtSignalReceiver;
 import gregtech.api.signal.GtSignalSource;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.*;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.transport.PipeConnections;
 import java.util.*;
@@ -24,7 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 fractional redstone attenuation. Rebuild from sources so disconnected loops cannot latch.
  * Members cache their solved tick; mode changes invalidate that member. No world cache or chunk loading.
  */
-public final class SignalWireBlockEntity extends GTBlockEntity implements MachineControl.Provider, GtSignalCarrier {
+public final class SignalWireBlockEntity extends CoveredBlockEntity
+        implements MachineControl.Provider, GtSignalCarrier {
     public static final long UNIT = GtSignalCarrier.UNIT;
 
     /** Addon blocks that accept signal power and are not sources. Vanilla receivers stay on the instanceof list. */
@@ -135,12 +136,12 @@ public final class SignalWireBlockEntity extends GTBlockEntity implements Machin
         // GT6 attachment outputs are stored post-tick cover signals, not the wire's
         // transient network value. Keep torch/repeater outputs visible through
         // vanilla conductors while sampling, without relaxing other feedback guards.
-        if ((Object) this instanceof gregtech.content.cover.PanelCoverHost host
-                && !host.getCover(side).isEmpty()) {
-            var cover = gregtech.content.cover.CoverItems.behavior(host.getCover(side));
+        var stack = getCover(side);
+        if (!stack.isEmpty()) {
+            var cover = gregtech.content.cover.CoverItems.behavior(stack);
             boolean attachment = gregtech.content.cover.CoverItems.REDSTONE_TORCH.equals(cover)
                     || gregtech.content.cover.CoverItems.REDSTONE_REPEATER.equals(cover);
-            return !SAMPLING.get() || attachment ? host.panels().signal(side) : 0;
+            return !SAMPLING.get() || attachment ? panels().signal(side) : 0;
         }
         if (SAMPLING.get()) return 0;
         if (signal <= 0 || side == received || !connected(side)) return 0;

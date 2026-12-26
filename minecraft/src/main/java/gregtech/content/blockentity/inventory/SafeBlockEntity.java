@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.inventory.SafeBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.item.GTDungeonKeyItem;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 mechanical/key safe: 15 slots, front access, no automation capability. */
-public class SafeBlockEntity extends GTBlockEntity {
+public class SafeBlockEntity extends CoveredBlockEntity {
     private final SimpleContainer inventory = new SimpleContainer(gregtech.content.storage.SafeLockRules.SLOTS);
 
     @Nullable

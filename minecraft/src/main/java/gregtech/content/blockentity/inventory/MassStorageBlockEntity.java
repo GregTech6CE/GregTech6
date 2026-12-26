@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.item.behavior.BehaviorDuctTape;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlers;
@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Tape packing, template reset, downward output and the original overflow allowance
  * retain their separate saved mode bits.
  */
-public class MassStorageBlockEntity extends GTBlockEntity
+public class MassStorageBlockEntity extends CoveredBlockEntity
         implements BehaviorDuctTape.Tapeable,
                 gregtech.api.sensor.ProgressSensorSource,
                 gregtech.api.sensor.WeightSensorSource {

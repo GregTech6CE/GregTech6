@@ -1,0 +1,109 @@
+package gregtech.content.blockentity;
+
+import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.cover.ComponentCoverAccess;
+import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.cover.ComponentCoverStorage;
+import gregtech.content.cover.FallbackCoverHost;
+import gregtech.content.cover.PanelCoverRuntime;
+import gregtech.content.cover.PipeCoverHost;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** GT-owned cover lifecycle. Machines with native slots override the panel operations. */
+public abstract class CoveredBlockEntity extends GTBlockEntity implements FallbackCoverHost, GTBlockEntity.SidedAccess {
+    private ComponentCoverStorage components;
+
+    protected CoveredBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    @Override
+    public final ComponentCoverStorage gregtechComponentStorage(boolean create) {
+        if (components == null && create) components = new ComponentCoverStorage(this);
+        return components;
+    }
+
+    @Override
+    public ItemStack getCover(Direction side) {
+        return components == null ? ItemStack.EMPTY : components.get(side);
+    }
+
+    @Override
+    public PanelCoverRuntime panels() {
+        return gregtechComponentStorage(true).panels();
+    }
+
+    @Override
+    public boolean componentTicks() {
+        return ComponentCoverFallback.eligible(this);
+    }
+
+    @Override
+    public boolean attachCover(Direction side, ItemStack stack) {
+        if (!componentTicks() || !gregtechComponentStorage(true).attach(side, stack)) return false;
+        ComponentCoverFallback.track(this);
+        return true;
+    }
+
+    @Override
+    public ItemStack removeCover(Direction side) {
+        return components == null ? ItemStack.EMPTY : components.remove(side);
+    }
+
+    @Override
+    public final boolean filtersSide(Direction side) {
+        return ComponentCoverFallback.gates(this, side);
+    }
+
+    @Override
+    public final GTItemHandler filterItems(Direction side, GTItemHandler source) {
+        return ComponentCoverAccess.items(this, side, source);
+    }
+
+    @Override
+    public final GTFluidHandler filterFluids(Direction side, GTFluidHandler source) {
+        return ComponentCoverAccess.fluids(this, side, source);
+    }
+
+    @Override
+    protected final void saveAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        ComponentCoverFallback.saveEntity(this, tag, lookup);
+    }
+
+    @Override
+    protected final void loadAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        ComponentCoverFallback.loadEntity(this, tag, lookup);
+    }
+
+    @Override
+    protected final void removeItemAttachments(CompoundTag tag) {
+        // Preserve the host's own slots and pipe state; only undo the fields added by saveAttachments.
+        if (this instanceof PipeCoverHost) return;
+        tag.remove("gt.cover.stopped");
+        if (!tag.getBoolean("gt.component_covers")) return;
+        tag.remove("gt.component_covers");
+        for (var side : Direction.values()) tag.remove("gt_cover_" + side.ordinal());
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (components != null && (components.hasCovers() || ComponentCoverFallback.hasLogistics(this)))
+            ComponentCoverFallback.track(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        ComponentCoverFallback.removing(this);
+        super.setRemoved();
+    }
+}

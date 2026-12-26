@@ -4,8 +4,8 @@ import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.FuelGeneratorBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Fluid fuel to one energy packet per tick. The buffer spends the packet only after a receiver accepts it.
  * Built-in engines and turbines do not use this class.
  */
-public class FuelGeneratorBlockEntity extends GTBlockEntity
+public class FuelGeneratorBlockEntity extends CoveredBlockEntity
         implements IEnergyBlock,
                 GTFluidHandler,
                 gregtech.engine.fluid.FluidToolTarget,

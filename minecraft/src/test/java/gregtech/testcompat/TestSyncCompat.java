@@ -8,10 +8,22 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Test-only block-entity client-sync helpers across Forge 1.20.1 and NeoForge 1.21.1.
+ * Test-only block-entity persistence and client-sync helpers across Forge 1.20.1 and NeoForge 1.21.1.
  */
 public final class TestSyncCompat {
     private TestSyncCompat() {}
+
+    /** Round-trip through vanilla's full load path using a caller-supplied tag to observe reads. */
+    @Nullable
+    public static BlockEntity reload(BlockEntity be, CompoundTag tag, HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+        /*tag.merge(be.saveWithFullMetadata(lookup));
+        return BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), tag, lookup);
+*///?} else {
+        tag.merge(be.saveWithFullMetadata());
+        return BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), tag);
+//?}
+    }
 
     /** Applies an update packet to {@code be} with a {@code null} network connection. */
     public static void onDataPacket(

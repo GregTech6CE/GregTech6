@@ -9,8 +9,6 @@
     "AbstractMinecartSpeedCapMixin",
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
-    "ComponentCoverCapabilitiesMixin",
-    "ComponentCoverHostMixin",
     "ComponentCoverRemovalMixin",
     "ConstructionRecipeMixin",
     "CoverCollectDropMixin",

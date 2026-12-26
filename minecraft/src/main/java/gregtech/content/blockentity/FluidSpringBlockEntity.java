@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.platform.ModelValues;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.material.Fluid;
  * headspace, then roll before overwriting the block directly above; the original global
  * startup cadence, finite accumulation and horizontal source growth are separate contracts.
  */
-public class FluidSpringBlockEntity extends GTBlockEntity {
+public class FluidSpringBlockEntity extends CoveredBlockEntity {
 
     /** Default legacy roll bound; fixed variants use the interval in their catalog definition. */
     public static final int DEFAULT_AMOUNT = 1000;

@@ -1,9 +1,7 @@
 package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.cover.CoverItems;
-import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.IEnergyBlock;
 import java.util.Collection;
 import java.util.List;
@@ -23,7 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Base block entity with GT6 default energy validation (GT6 {@code TileEntityBase01Root}). */
-public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEnergyBlock {
+public abstract class GTEnergyBlockEntity extends CoveredBlockEntity implements IEnergyBlock {
 
     private int changeBatchDepth;
     private boolean dataChanged, inventoryChanged;
@@ -60,7 +58,7 @@ public abstract class GTEnergyBlockEntity extends GTBlockEntity implements IEner
 
     /** GT6 {@code TileEntityBase06Covers#isFireProof} family: an opaque cover shields its face. */
     private boolean hasOpaqueCover(@Nullable Direction side) {
-        return side != null && this instanceof PanelCoverHost host && CoverItems.isOpaque(host.getCover(side));
+        return side != null && CoverItems.isOpaque(getCover(side));
     }
 
     @Override

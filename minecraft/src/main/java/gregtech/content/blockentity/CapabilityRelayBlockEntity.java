@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -19,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The destination lookup does not load its chunk; subclass route resolution may scan other chunks.
  * A shared visit set guards nested relay operations against cycles.
  */
-public abstract class CapabilityRelayBlockEntity extends GTBlockEntity {
+public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
 
     public record Target(BlockPos position, Direction side, net.minecraft.world.level.Level level) {
 

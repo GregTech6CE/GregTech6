@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.nuclear.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Original one/four-rod cores. Heat is converted into hot coolant, never emitted as free HU. */
-public class ReactorCoreBlockEntity extends GTBlockEntity
+public class ReactorCoreBlockEntity extends CoveredBlockEntity
         implements BlockContents,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.api.platform.machine.MachineControl.Provider {

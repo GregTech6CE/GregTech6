@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.ChemicalBatteryBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.registry.GTChemicalBatteries;
@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** No energy-net emission: GT6's placed chemical batteries are passive, not battery boxes. */
-public final class ChemicalBatteryBlockEntity extends GTBlockEntity {
+public final class ChemicalBatteryBlockEntity extends CoveredBlockEntity {
     private long charge;
 
     public ChemicalBatteryBlockEntity(BlockPos pos, BlockState state) {

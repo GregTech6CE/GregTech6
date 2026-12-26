@@ -2,9 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBasinBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * Produces solid metal blocks when filled and cooled. Only accepts input from the top face.
  * Supports auto-input from adjacent crucibles and item pickup with pincers.
  */
-public class MoldBasinBlockEntity extends GTBlockEntity implements MoldAutomation.Access {
+public class MoldBasinBlockEntity extends CoveredBlockEntity implements MoldAutomation.Access {
 
     private final MoldAutomation[] automation = new MoldAutomation[7];
 

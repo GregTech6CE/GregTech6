@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Live cover checks around a host capability: shutter, component direction and filters.
  * Retriever traffic blocking is handled separately by the machine/pipe wrappers,
- * not by this adapter. Native hosts must opt in; fallback hosts are wrapped by the mixin.
+ * not by this adapter. Native hosts must opt in; fallback hosts are wrapped at capability lookup.
  */
 public final class ComponentCoverAccess {
     private ComponentCoverAccess() {}

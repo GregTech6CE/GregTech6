@@ -1,6 +1,7 @@
 package gregtech.content.cover;
 
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
@@ -31,16 +32,29 @@ public interface PanelCoverHost {
 
     default GTItemHandler componentItems(Direction side) {
         var owner = coverOwner();
+        if (ComponentCoverFallback.uses(owner)) {
+            // Forge can query a detached host; otherwise bind the lookup to this exact entity.
+            var level = owner.getLevel();
+            return level == null
+                    ? BlockCapabilities.itemHandler(owner, side)
+                    : BlockCapabilities.itemHandler(level, owner.getBlockPos(), owner.getBlockState(), owner, side);
+        }
         if (owner instanceof GTItemHandler handler) return handler;
         if (owner.getLevel() == null) return null;
-        return gregtech.bridge.capability.BlockCapabilities.itemHandler(owner, null);
+        return BlockCapabilities.itemHandler(owner, null);
     }
 
     default GTFluidHandler componentFluids(Direction side) {
         var owner = coverOwner();
+        if (ComponentCoverFallback.uses(owner)) {
+            var level = owner.getLevel();
+            return level == null
+                    ? BlockCapabilities.fluidHandler(owner, side)
+                    : BlockCapabilities.fluidHandler(level, owner.getBlockPos(), owner.getBlockState(), owner, side);
+        }
         if (owner instanceof GTFluidHandler handler) return handler;
         if (owner.getLevel() == null) return null;
-        return gregtech.bridge.capability.BlockCapabilities.fluidHandler(owner, null);
+        return BlockCapabilities.fluidHandler(owner, null);
     }
 
     default BlockEntity coverOwner() {

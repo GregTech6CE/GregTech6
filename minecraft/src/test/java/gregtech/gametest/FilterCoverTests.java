@@ -5,12 +5,17 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
+import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.cover.ComponentCoverEvents;
+import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.CoverDisplayInfo;
+import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
 import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.EventBusBridge;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -31,6 +36,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
@@ -45,15 +51,18 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -1010,8 +1019,7 @@ public final class FilterCoverTests {
             if (cleanup != null) cleanup.drain(water, FluidAction.EXECUTE);
         }
 
-        // Verify GTBlockEntity-hosted fallback cover gating (ComponentCoverCapabilitiesMixin require=1)
-        // on a cover-admitting fluid host.
+        // A cached handler must consult the current shutter, even when it predates the cover.
         var boilerPos = place(helper, 3, 2, "steam_boiler_bronze");
         var boiler = level.getBlockEntity(boilerPos);
         helper.assertTrue(
@@ -1043,6 +1051,117 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 reopened != null && reopened.fill(water, FluidAction.SIMULATE) == 1000,
                 "removing shutter_cover did not restore fluid fill on NORTH");
+//? if <1.21.1 {
+        var gt = (gregtech.bridge.blockentity.GTBlockEntity) boiler;
+        var fluid = net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER;
+        var north = gt.getCapability(fluid, Direction.NORTH);
+        var south = gt.getCapability(fluid, Direction.SOUTH);
+        helper.assertTrue(north.isPresent() && north == gt.getCapability(fluid, Direction.NORTH),
+                "the same source should reuse its derived capability");
+        gt.invalidateBlockCapability(Direction.NORTH);
+        helper.assertTrue(!north.isPresent() && south.isPresent() && gt.getCapability(fluid, Direction.NORTH).isPresent(),
+                "invalidating one source must retire only its derived capability");
+//?}
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void fullLoadReadsEachCoverOnceAndPartialUpdatesPreserveSlots(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var boiler = level.getBlockEntity(place(helper, 1, 2, "steam_boiler_bronze"));
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        helper.assertTrue(((PanelCoverHost) boiler).attachCover(Direction.NORTH, shutter), "boiler accepts shutter");
+        var partial = NbtCompat.getUpdateTag(boiler, lookup);
+        helper.assertFalse(partial.contains(coverKey(Direction.NORTH)) || partial.contains("gt.component_covers"),
+                "ordinary machine updates must not duplicate the cover sync");
+        var loaded = reloadOnce(helper, boiler, coverKey(Direction.NORTH));
+        try {
+            var host = (PanelCoverHost) loaded;
+            helper.assertTrue(host.panels().shuttered(Direction.NORTH), "shutter survives full load");
+            NbtCompat.loadBlockEntityWithComponents(loaded, partial, lookup);
+            helper.assertTrue(host.panels().shuttered(Direction.NORTH), "partial update retained the shutter");
+            var empty = new CompoundTag();
+            empty.putBoolean("gt.component_covers", true);
+            ComponentCoverFallback.read(loaded, empty, lookup);
+            helper.assertTrue(host.getCover(Direction.NORTH).isEmpty(), "authoritative empty sync cleared the shutter");
+        } finally {
+            loaded.setRemoved();
+        }
+
+        var wire = (LogisticsWireBlockEntity) level.getBlockEntity(place(helper, 3, 2, "logistics_wire"));
+        var bus = new ItemStack(item("filtered_logistics_import_bus_item"));
+        helper.assertTrue(wire.logisticsCovers().attach(Direction.UP, bus), "wire accepts bus");
+        var restored = (LogisticsWireBlockEntity) reloadOnce(helper, wire, "gt.logistics.cover." + Direction.UP.ordinal());
+        try {
+            helper.assertTrue(restored.logisticsCovers().get(Direction.UP).is(bus.getItem()), "logistics slot survived");
+            helper.assertTrue(ComponentCoverFallback.active().contains(restored), "logistics-only host tracked after load");
+            restored.setRemoved();
+            helper.assertFalse(ComponentCoverFallback.active().contains(restored), "removal cleared tracking");
+            restored.clearRemoved();
+            helper.assertTrue(ComponentCoverFallback.active().contains(restored), "revival restored tracking");
+        } finally {
+            restored.setRemoved();
+        }
+        helper.succeed();
+    }
+
+    private static BlockEntity reloadOnce(GameTestHelper helper, BlockEntity original, String key) {
+        class CountingTag extends CompoundTag {
+            int reads;
+
+            @Override
+            public CompoundTag getCompound(String name) {
+                if (key.equals(name)) reads++;
+                return super.getCompound(name);
+            }
+        }
+        var tag = new CountingTag();
+        var loaded = TestSyncCompat.reload(original, tag, helper.getLevel().registryAccess());
+        helper.assertTrue(loaded != null && tag.reads == 1, "expected one read of " + key + ", got " + tag.reads);
+        return loaded;
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void legacyVesselCoversRemainRecoverableWithoutDecoratingEmptyFaces(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 1, 2, "bathing_pot_wood");
+        var pot = (ProcessingToolBlockEntity) level.getBlockEntity(pos);
+        var face = Direction.NORTH;
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var open = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(open == pot.fluidHandler() && open.fill(water, FluidAction.SIMULATE) == 1000,
+                "empty vessel must expose the original handler");
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        helper.assertFalse(pot.attachCover(face, shutter), "new covers on vessels are forbidden");
+        var lookup = level.registryAccess();
+        var legacy = NbtCompat.saveWithoutMetadata(pot, lookup);
+        legacy.put(coverKey(face), NbtCompat.saveItem(shutter, lookup));
+        NbtCompat.loadBlockEntityWithComponents(pot, legacy, lookup);
+        var gated = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != pot.fluidHandler()
+                        && gated.fill(water, FluidAction.SIMULATE) == 0,
+                "a restored cover still gates its own face");
+        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.fluidHandler(),
+                "the opposite face must stay unwrapped");
+        var player = mockPlayer(helper);
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.CROWBAR));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5D), face, pos, false);
+        var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(event));
+        helper.assertTrue(event.isCanceled() && pot.getCover(face).isEmpty()
+                        && player.getInventory().countItem(shutter.getItem()) == 1,
+                "a crowbar must recover a legacy vessel cover");
+        var reopened = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(reopened == pot.fluidHandler() && reopened.fill(water, FluidAction.SIMULATE) == 1000,
+                "the uncovered vessel exposes its original handler");
+        var chestPos = helper.absolutePos(new BlockPos(3, 1, 2));
+        level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
+        var chest = level.getBlockEntity(chestPos);
+        helper.assertTrue(chest != null && !(chest instanceof PanelCoverHost), "vanilla chests are not GT cover hosts");
         helper.succeed();
     }
 

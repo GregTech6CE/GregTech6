@@ -2,9 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.QueueHopperBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.inventory.GTItemHandler;
@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
  * Items cascade-shift internally toward the output end.
  * Screwdriver adjusts per-slot capacity (mMode 1-64).
  */
-public class QueueHopperBlockEntity extends GTBlockEntity
+public class QueueHopperBlockEntity extends CoveredBlockEntity
         implements GTItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_CHECK = "gt.check";

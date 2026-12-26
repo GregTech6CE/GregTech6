@@ -28,6 +28,10 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.common.util.NonNullConsumer;
+import net.minecraftforge.common.util.NonNullFunction;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -43,11 +47,29 @@ public abstract class GTBlockEntity extends BlockEntity {
         super(type, pos, state);
     }
 
+    /** Applied to the resolved provider, including handlers attached by other mods. */
+    public interface SidedAccess {
+        boolean filtersSide(Direction side);
+
+        GTItemHandler filterItems(Direction side, GTItemHandler source);
+
+        GTFluidHandler filterFluids(Direction side, GTFluidHandler source);
+    }
+
     /** Serializes subclass state; {@code lookup} is {@code null} on 1.20.1. */
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
 
     /** Deserializes subclass state; {@code lookup} is {@code null} on 1.20.1. */
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
+
+    /** Full saves include persistent attachments that have their own sync packets. */
+    protected void saveAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
+
+    /** Called after the host has restored its own state. */
+    protected void loadAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
+
+    /** Remove world-only attachments when the platform copies custom data to an item. */
+    protected void removeItemAttachments(CompoundTag tag) {}
 
     /** Populates client chunk-update sync payload into {@code tag}; {@code lookup} is {@code null} on 1.20.1. */
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
@@ -161,6 +183,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     private static final int CAPABILITY_SLOTS = 7; // 0..5 = Direction.ordinal(), 6 = null (unsided)
 
     private boolean capabilitiesValid = true;
+    @Nullable private CapabilityViews views;
     @Nullable private LazyOptional<IItemHandler>[] itemCaps;
     @Nullable private LazyOptional<IFluidHandler>[] fluidCaps;
     @Nullable private LazyOptional<IEnergyStorage>[] energyCaps;
@@ -261,6 +284,22 @@ public abstract class GTBlockEntity extends BlockEntity {
 
     @Override
     public final <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+        LazyOptional<T> source = lookupCapability(cap, side);
+        if (side == null || (cap != ForgeCapabilities.ITEM_HANDLER && cap != ForgeCapabilities.FLUID_HANDLER)
+                || !(this instanceof SidedAccess access) || !access.filtersSide(side)) return source;
+        if (views == null) {
+            if (!source.isPresent()) return source;
+            views = new CapabilityViews();
+        }
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return views.wrap(ForgeCapabilities.ITEM_HANDLER, side, source.cast(), raw ->
+                    ItemHandlerAdapters.toNative(access.filterItems(side, ItemHandlerAdapters.fromNative(raw)))).cast();
+        }
+        return views.wrap(ForgeCapabilities.FLUID_HANDLER, side, source.cast(), raw ->
+                FluidAdapters.toNative(access.filterFluids(side, FluidAdapters.fromNative(raw)))).cast();
+    }
+
+    private <T> LazyOptional<T> lookupCapability(Capability<T> cap, @Nullable Direction side) {
         if (capabilitiesValid && !isRemoved()) {
             if (cap == ForgeCapabilities.ITEM_HANDLER) {
                 LazyOptional<IItemHandler> opt = cachedItemCapability(side);
@@ -274,6 +313,63 @@ public abstract class GTBlockEntity extends BlockEntity {
             }
         }
         return super.getCapability(cap, side);
+    }
+
+    // Derived views follow the lifetime of the underlying Forge LazyOptional.
+    private static final class CapabilityViews {
+        private record Key(Capability<?> capability, Direction side) {}
+
+        private final Map<Key, Entry<?>> entries = new HashMap<>();
+
+        <T> LazyOptional<T> wrap(
+                Capability<T> capability, Direction side, LazyOptional<T> source, NonNullFunction<T, T> decorate) {
+            Key key = new Key(capability, side);
+            Entry<?> previous = entries.get(key);
+            if (previous != null) {
+                if (previous.source == source && source.isPresent() && previous.mapped.isPresent())
+                    return previous.mapped.cast();
+                entries.remove(key);
+                previous.detach();
+                // A callback's lookup is newer than this request's source snapshot.
+                // Reuse its matching source, but never evict a different replacement
+                // or return that replacement as though it came from our source.
+                Entry<?> replacement = entries.get(key);
+                if (replacement != null) {
+                    if (replacement.source == source && source.isPresent() && replacement.mapped.isPresent())
+                        return replacement.mapped.cast();
+                    return LazyOptional.empty();
+                }
+            }
+            if (!source.isPresent()) return LazyOptional.empty();
+            Entry<T> entry = new Entry<>(key, source, decorate);
+            entries.put(key, entry);
+            source.addListener(entry.listener);
+            return entry.mapped;
+        }
+
+        private final class Entry<T> {
+            private final LazyOptional<T> source;
+            private final LazyOptional<T> mapped;
+            private final NonNullConsumer<LazyOptional<T>> listener;
+
+            private Entry(Key key, LazyOptional<T> source, NonNullFunction<T, T> decorate) {
+                this.source = source;
+                mapped = source.lazyMap(decorate);
+                listener = ignored -> {
+                    entries.remove(key, this);
+                    // Source.invalidate clears its listener set after notification. Do not
+                    // remove from that set while its forEach is still in progress.
+                    mapped.invalidate();
+                };
+            }
+
+            private void detach() {
+                // A different face may detach us reentrantly during source.invalidate().
+                // That source is already invalid and is iterating its listener set.
+                if (source.isPresent()) source.removeListener(listener);
+                mapped.invalidate();
+            }
+        }
     }
 
     @Override
@@ -295,13 +391,14 @@ public abstract class GTBlockEntity extends BlockEntity {
         tag.merge(NbtCompat.saveWithoutMetadata(this, lookup));
     }
 
-    /** Invokes {@code saveAdditional} directly into {@code tag} without encoding data components. */
+    /** Update packets only need host data; attachments are synchronized separately. */
     protected final void saveEntityAdditional(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
-        /*saveAdditional(tag, lookup);
+        /*super.saveAdditional(tag, lookup);
 *///?} else {
-        saveAdditional(tag);
+        super.saveAdditional(tag);
 //?}
+        saveData(tag, lookup);
     }
 
     /** Invokes {@code load}/{@code loadAdditional} directly without vanilla component decoding. */
@@ -315,15 +412,22 @@ public abstract class GTBlockEntity extends BlockEntity {
 
 //? if >=1.21.1 {
     /*@Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        removeItemAttachments(tag);
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        saveData(tag, lookup);
+        saveEntityAdditional(tag, lookup);
+        saveAttachments(tag, lookup);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
         super.loadAdditional(tag, lookup);
         loadData(tag, lookup);
+        loadAttachments(tag, lookup);
     }
 
     @Override
@@ -345,14 +449,15 @@ public abstract class GTBlockEntity extends BlockEntity {
 *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        saveData(tag, null);
+        saveEntityAdditional(tag, null);
+        saveAttachments(tag, null);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         loadData(tag, null);
+        loadAttachments(tag, null);
     }
 
     @Override

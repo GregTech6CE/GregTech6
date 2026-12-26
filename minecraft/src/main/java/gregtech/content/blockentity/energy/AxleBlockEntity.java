@@ -3,9 +3,9 @@ package gregtech.content.blockentity.energy;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.AxleBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTAxles;
 import gregtech.engine.energy.AxleSpec;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 rotational axle block entity — RU conductor, pipe-style connection grid. */
-public class AxleBlockEntity extends GTBlockEntity
+public class AxleBlockEntity extends CoveredBlockEntity
         implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
     // Sample the existing transfer accumulator between entity ticks; never substitute energy.
     @Override

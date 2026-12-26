@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.ZpmModuleBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.energy.ZpmEnergy;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -9,7 +9,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ZpmModuleBlockEntity extends GTBlockEntity {
+public final class ZpmModuleBlockEntity extends CoveredBlockEntity {
     private long energy;
 
     public ZpmModuleBlockEntity(BlockPos p, BlockState s) {
