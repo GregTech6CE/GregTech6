@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-/** Shared fluid display item catalog across both loader registration paths. */
+/** Shared fluid display item catalog. */
 public final class GTFluidItems {
     private static final java.util.List<RegisteredItem<? extends Item>> ALL_ENTRIES = new java.util.ArrayList<>();
 

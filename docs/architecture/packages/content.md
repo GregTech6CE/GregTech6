@@ -49,16 +49,16 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | 包 | 应当承担 |
 | --- | --- |
 | `content.block` | 具体 Block、放置/形状/交互；子包 `energy`、`inventory`、`machine`、`misc`、`plant`、`sensor`、`stone`、`tool`、`wood` 按内容类型分组 |
-| `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool`，Forge 节点另有 `behavior` |
-| `content.item`、`content.item.behavior` | 具体物品与组合行为，处理游戏栈和实际交互 |
+| `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool` |
+| `content.item`、`content.item.behavior` | 具体物品（含共享流体展示物品 `FluidDisplayItem`）与组合行为，处理游戏栈和实际交互 |
 | `content.entity` | 实际世界实体，如材料箭矢；实体注册沿既有注册入口，渲染留在客户端 |
-| `content.registry` | 各内容族的原生注册表与注册方法，如 `GTItems`、`GTBlocks`、`GTBlockEntities`；遵循生命周期，避免过早取值 |
+| `content.registry` | 各内容族的原生注册表与共享目录，如 `GTItems`、`GTBlocks`、`GTBlockEntities`、`GTFluids`、`GTRecipeSerializers`、`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTPanels`、`GTRemainingIconBlocks`（NeoForge 节点另有 `GTFluidComponents`）；遵循生命周期，避免过早取值 |
 | `content.recipe`、`content.recipe.generated` | 将定义行转成游戏配方、注入/重载与生成规格解析；如 `MachineRecipeBootstrap`、`GeneratedRecipeResolver` |
 | `content.data`、`content.data.generated` | 内容数据的原生适配和既有兼容数据；新代码优先放明确领域 |
 | `content.machine` | 基础机器定义在游戏侧的物化和调参，如 `BasicMachineDefinitions` |
 | `content.multiblock` | `ControllerDeclarations` 绑定具体主控，`ControllerStructureLayouts` 从相同声明提供布局缓存与版本计数；布局与设备规格 |
 | `content.material` | 原版物品成分、统一化与模组物品绑定的加载；共享 `MaterialItemCompositions` 汇集两平台纯物品/方块提交 |
-| `content.energy` | 能源设备的具体游戏接入；节点的 `content.fluid` 承担原生流体对象 |
+| `content.energy` | 能源设备的具体游戏接入 |
 | `content.transport`、`content.transport.fluid` | 管道定义物化、物品转移适配及流体 tick 阶段 |
 | `content.cover`、`content.logistics` | 覆盖板宿主/交互/信号、`CoverStore` 共享存储与生命周期，及物流核心结构、路由接入 |
 | `content.tool` | 工具和砧的游戏配方、工作输入、几何及交互适配 |

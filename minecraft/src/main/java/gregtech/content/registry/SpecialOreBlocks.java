@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Membership lookup over the active platform node's registered special ore block list.
+ * Membership lookup over the registered special ore block list.
  */
 public final class SpecialOreBlocks {
     private static volatile Supplier<List<RegisteredBlock<Block>>> source = List::of;

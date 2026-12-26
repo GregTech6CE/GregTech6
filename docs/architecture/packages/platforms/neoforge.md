@@ -11,10 +11,10 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 | 包/入口 | 职责 |
 | --- | --- |
 | `platform.neoforge` | `GregTechNeoForge` 生命周期入口，通过 `ModBus.of(modEventBus)` 启动 `GregTechBootstrap` |
-| `platform.neoforge.fluid` | 原生流体注册（`FluidRegistries`，复用 `GTFlowingFluid` / `FluidTypeBridge`）、流体展示物品（`FluidDisplayItem`）与物品流体能力注册（`FluidCapabilities`，仅保留 5 项 `registerItem`，其中 `WoodenBucketItem` 与 `PortableFluidContainerItem` 统一调用共享薄基类 `createFluidHandler`） |
-| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`（`bind()` 绑定 `PacketTransport`、`SpecialOreBlocks` 与 `ConfigSpecBridge`；`submit(ModBus)` 挂接 `MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力注册）、节点方块目录（`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTRemainingDecor`、`GTRemainingIconBlocks`）与 1.21.1 旧存档别名迁移（`RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`） |
+| `platform.neoforge.fluid` | 物品流体能力注册（`FluidCapabilities`，在 `RegisterCapabilitiesEvent` 中为便携罐、药水瓶及实现共享薄基类 `createFluidHandler` 的 `WoodenBucketItem`、`FluidDisplayItem`、`PortableFluidContainerItem` 绑定原生流体能力） |
+| `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`（`bind()` 绑定 `PacketTransport` 与 `ConfigSpecBridge` 配置规格；`submit(ModBus)` 挂接附魔效果类型、`GTFluidComponents`、`MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力及 `FluidCapabilities` 注册）与 1.21.1 旧存档别名迁移（`RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`） |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
-| `platform.neoforge.recipe` | `NeoRecipeSerializers`（经 `GTCustomIngredient.Type` 注册自定义成分与配方序列化器）、`NeoForgePotionBrewing` 与 1.21.1 `OriginalCraftingJson` 数据包输出 |
+| `platform.neoforge.recipe` | `NeoForgePotionBrewing`（1.21.1 酿造配方接入）与 1.21.1 `OriginalCraftingJson` 数据包输出 |
 | `platform.neoforge.network` | `MachinePayloads` 注册 NeoForge `CustomPacketPayload` 与 `StreamCodec`，并通过 `MachinePayloads.transport()` 实现共享 `PacketTransport` SPI |
 | `platform.neoforge.client` | `NeoForgeClientBootstrap`、`NeoForgeClientGameEvents`、`NeoForgePotionBrewingClient` 等客户端原生入口（接入 `ClientPackFacade` 等） |
 | `platform.neoforge.tool` | `PoweredToolHarvestEvents`（电动/口袋工具挖掘事件适配） |
