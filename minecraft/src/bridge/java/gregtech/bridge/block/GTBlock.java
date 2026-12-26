@@ -57,8 +57,13 @@ public class GTBlock extends Block {
     public int getExpDrop(BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos,
             @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity,
             @Nullable net.minecraft.world.entity.Entity breaker, ItemStack tool) {
-        gregtech.content.worldgen.OreHarvest harvest = gregtech.content.worldgen.OreHarvest.from(level, tool);
-        return onGetExpDrop(state, level, level.getRandom(), pos, harvest.fortune(), harvest.silkTouch() ? 1 : 0);
+        int fortune = 0;
+        int silk = 0;
+        if (tool != null && !tool.isEmpty()) {
+            fortune = gregtech.bridge.stack.EnchantmentCompat.fortune(tool, level);
+            silk = gregtech.bridge.stack.EnchantmentCompat.silkTouch(tool, level) > 0 ? 1 : 0;
+        }
+        return onGetExpDrop(state, level, level.getRandom(), pos, fortune, silk);
     }
 *///?} else {
     @Override
