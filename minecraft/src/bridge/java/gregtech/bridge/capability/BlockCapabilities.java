@@ -40,6 +40,12 @@ public final class BlockCapabilities {
     }
 
     @Nullable
+    public static GTItemHandler itemHandler(
+            Level level, BlockPos pos, BlockState state, @Nullable BlockEntity entity, @Nullable Direction side) {
+        return ItemHandlerAdapters.fromNative(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, state, entity, side));
+    }
+
+    @Nullable
     public static GTItemHandler entityItemHandler(@Nullable Entity entity, @Nullable Direction side) {
         return entity == null
                 ? null
@@ -93,6 +99,15 @@ public final class BlockCapabilities {
 
     @Nullable
     public static GTItemHandler itemHandler(@Nullable BlockEntity entity, @Nullable Direction side) {
+        return entity == null
+                ? null
+                : ItemHandlerAdapters.fromNative(
+                        entity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null));
+    }
+
+    @Nullable
+    public static GTItemHandler itemHandler(
+            Level level, BlockPos pos, BlockState state, @Nullable BlockEntity entity, @Nullable Direction side) {
         return entity == null
                 ? null
                 : ItemHandlerAdapters.fromNative(

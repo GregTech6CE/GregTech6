@@ -1,7 +1,6 @@
 package gregtech.mixin;
 
-import gregtech.bridge.fluid.FluidAdapters;
-import gregtech.bridge.inventory.ItemHandlerAdapters;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.FallbackCoverHost;
@@ -13,7 +12,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,18 +37,12 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
         if (!ComponentCoverFallback.uses(owner)) {
             if (owner instanceof GTItemHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return ItemHandlerAdapters.fromNative(
-                    owner.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, owner.getBlockPos(), null));
+            return BlockCapabilities.itemHandler(owner, null);
         }
-        return owner.getLevel() == null
+        var level = owner.getLevel();
+        return level == null
                 ? null
-                : ItemHandlerAdapters.fromNative(owner.getLevel()
-                        .getCapability(
-                                Capabilities.ItemHandler.BLOCK,
-                                owner.getBlockPos(),
-                                owner.getBlockState(),
-                                owner,
-                                side));
+                : BlockCapabilities.itemHandler(level, owner.getBlockPos(), owner.getBlockState(), owner, side);
     }
 
     @Override
@@ -59,18 +51,12 @@ public abstract class ComponentCoverHostMixin implements FallbackCoverHost {
         if (!ComponentCoverFallback.uses(owner)) {
             if (owner instanceof GTFluidHandler handler) return handler;
             if (owner.getLevel() == null) return null;
-            return FluidAdapters.fromNative(
-                    owner.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, owner.getBlockPos(), null));
+            return BlockCapabilities.fluidHandler(owner, null);
         }
-        return owner.getLevel() == null
+        var level = owner.getLevel();
+        return level == null
                 ? null
-                : FluidAdapters.fromNative(owner.getLevel()
-                        .getCapability(
-                                Capabilities.FluidHandler.BLOCK,
-                                owner.getBlockPos(),
-                                owner.getBlockState(),
-                                owner,
-                                side));
+                : BlockCapabilities.fluidHandler(level, owner.getBlockPos(), owner.getBlockState(), owner, side);
     }
 
     @Override
