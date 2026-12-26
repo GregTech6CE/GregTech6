@@ -23,9 +23,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -40,11 +43,89 @@ import net.minecraft.world.level.block.Block;
 final class MultiblockSceneTooltip {
     static final int MAX_TOOLTIP_WIDTH = 220;
 
+    private record CellTooltipParts(List<Component> headerLines, List<Component> constraintLines) {
+        List<Component> allLines() {
+            if (constraintLines.isEmpty()) return List.copyOf(headerLines);
+            List<Component> combined = new ArrayList<>(headerLines.size() + constraintLines.size());
+            combined.addAll(headerLines);
+            combined.addAll(constraintLines);
+            return List.copyOf(combined);
+        }
+    }
+
     private MultiblockSceneTooltip() {}
 
     /** Computes the tooltip width budget for multiblock scenes via {@link GuideMeTooltips#maxTooltipWidth(int, int)}. */
     static int maxTooltipWidth(int screenWidth) {
         return GuideMeTooltips.maxTooltipWidth(screenWidth, MAX_TOOLTIP_WIDTH);
+    }
+
+    /** Computes the tooltip wrapped line budget for multiblock scenes via {@link GuideMeTooltips#maxTooltipLines(int)}. */
+    static int maxTooltipLines(int screenHeight) {
+        return GuideMeTooltips.maxTooltipLines(screenHeight);
+    }
+
+    static List<Component> buildWrappedCellTooltip(
+            Block block,
+            BlockPos offset,
+            boolean controller,
+            @Nullable LargeMachineLayouts.Cell spec,
+            @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates) {
+        boolean overlaid =
+                structureName != null && SharedLargeMachineLayouts.overlaid().contains(structureName);
+        CellTooltipParts parts = buildCellTooltipParts(
+                StructureDisplayNames.blockName(block),
+                offset,
+                controller,
+                spec,
+                repeatNote,
+                controllerId,
+                structureName,
+                layoutCells,
+                aggregates,
+                overlaid,
+                StructureDisplayNames::blockName);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.font == null) {
+            return parts.allLines();
+        }
+        int maxWidth = maxTooltipWidth(GuideMeTooltips.activeScreenWidth(mc));
+        int maxLines = maxTooltipLines(GuideMeTooltips.activeScreenHeight(mc));
+        return wrapCellTooltip(parts, mc.font.getSplitter(), maxWidth, maxLines);
+    }
+
+    static List<Component> buildWrappedCellTooltip(
+            @Nullable Component fallbackBlockName,
+            BlockPos offset,
+            boolean controller,
+            @Nullable LargeMachineLayouts.Cell spec,
+            @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid,
+            Function<ResourceLocation, Component> blockNames,
+            StringSplitter splitter,
+            int screenWidth,
+            int screenHeight) {
+        CellTooltipParts parts = buildCellTooltipParts(
+                fallbackBlockName,
+                offset,
+                controller,
+                spec,
+                repeatNote,
+                controllerId,
+                structureName,
+                layoutCells,
+                aggregates,
+                overlaid,
+                blockNames);
+        return wrapCellTooltip(parts, splitter, maxTooltipWidth(screenWidth), maxTooltipLines(screenHeight));
     }
 
     static List<Component> buildCellTooltip(
@@ -109,7 +190,35 @@ final class MultiblockSceneTooltip {
             List<Aggregate> aggregates,
             boolean overlaid,
             Function<ResourceLocation, Component> blockNames) {
-        List<Component> lines = new ArrayList<>();
+        return buildCellTooltipParts(
+                        fallbackBlockName,
+                        offset,
+                        controller,
+                        spec,
+                        repeatNote,
+                        controllerId,
+                        structureName,
+                        layoutCells,
+                        aggregates,
+                        overlaid,
+                        blockNames)
+                .allLines();
+    }
+
+    private static CellTooltipParts buildCellTooltipParts(
+            @Nullable Component fallbackBlockName,
+            BlockPos offset,
+            boolean controller,
+            @Nullable LargeMachineLayouts.Cell spec,
+            @Nullable LytMultiblockScene.RepeatNote repeatNote,
+            @Nullable ResourceLocation controllerId,
+            @Nullable String structureName,
+            List<LargeMachineLayouts.Cell> layoutCells,
+            List<Aggregate> aggregates,
+            boolean overlaid,
+            Function<ResourceLocation, Component> blockNames) {
+        List<Component> headerLines = new ArrayList<>();
+        List<Component> constraintLines = new ArrayList<>();
         Component primaryName = (!controller && spec != null && (spec.plain() != null || fallbackBlockName == null))
                 ? StructureDisplayNames.formatChoice(spec.part(), spec.plain(), blockNames)
                 : fallbackBlockName != null ? fallbackBlockName : Component.empty();
@@ -119,7 +228,7 @@ final class MultiblockSceneTooltip {
                     .append(Component.translatable("guideme.gt6ce.scene.tooltip.controller")
                             .withStyle(ChatFormatting.GOLD));
         }
-        lines.add(header);
+        headerLines.add(header);
 
         if (!controller && spec != null && !spec.alternatives().isEmpty()) {
             MutableComponent alts = Component.empty();
@@ -128,11 +237,11 @@ final class MultiblockSceneTooltip {
                 var choice = spec.alternatives().get(i);
                 alts.append(StructureDisplayNames.formatChoice(choice.part(), choice.plain(), blockNames));
             }
-            lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.alternatives", alts)
+            headerLines.add(Component.translatable("guideme.gt6ce.scene.tooltip.alternatives", alts)
                     .withStyle(ChatFormatting.GRAY));
         }
 
-        lines.add(Component.translatable(
+        headerLines.add(Component.translatable(
                         "guideme.gt6ce.scene.tooltip.offset", offset.getX(), offset.getY(), offset.getZ())
                 .withStyle(ChatFormatting.GRAY));
 
@@ -141,17 +250,18 @@ final class MultiblockSceneTooltip {
             Component roleName = StructureDisplayNames.formatRole(role);
             ChatFormatting roleColor =
                     (role == Role.CASING || role == Role.AIR) ? ChatFormatting.GRAY : ChatFormatting.AQUA;
-            lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.role", roleName)
+            headerLines.add(Component.translatable("guideme.gt6ce.scene.tooltip.role", roleName)
                     .withStyle(roleColor));
 
             StructurePorts ports = spec.ports();
             if (ports != null && !ports.rules().isEmpty()) {
                 for (Map.Entry<PortChannel, PortRule> entry : ports.rules().entrySet()) {
-                    lines.add(formatPortRule(entry.getKey(), entry.getValue()));
+                    headerLines.add(formatPortRule(entry.getKey(), entry.getValue()));
                 }
             }
 
-            if (repeatNote != null) lines.add(formatRepeat(repeatNote).copy().withStyle(ChatFormatting.YELLOW));
+            if (repeatNote != null)
+                headerLines.add(formatRepeat(repeatNote).copy().withStyle(ChatFormatting.YELLOW));
 
             List<Aggregate> matchedAggregates = new ArrayList<>();
             for (Aggregate aggregate : aggregates) {
@@ -163,19 +273,81 @@ final class MultiblockSceneTooltip {
                         : List.of();
                 if (!overrideLines.isEmpty()) {
                     for (Component overrideLine : overrideLines) {
-                        lines.add(Component.translatable("guideme.gt6ce.scene.tooltip.constraint", overrideLine)
-                                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                        constraintLines.add(
+                                Component.translatable("guideme.gt6ce.scene.tooltip.constraint", overrideLine)
+                                        .withStyle(ChatFormatting.LIGHT_PURPLE));
                     }
                 } else {
                     for (Aggregate aggregate : matchedAggregates) {
-                        lines.add(formatAggregate(aggregate, layoutCells, blockNames)
+                        constraintLines.add(formatAggregate(aggregate, layoutCells, blockNames)
                                 .copy()
                                 .withStyle(ChatFormatting.LIGHT_PURPLE));
                     }
                 }
             }
         }
-        return lines;
+        return new CellTooltipParts(List.copyOf(headerLines), List.copyOf(constraintLines));
+    }
+
+    private static List<Component> wrapCellTooltip(
+            CellTooltipParts parts, StringSplitter splitter, int maxWidth, int maxLines) {
+        List<Component> wrappedHeader = GuideMeTooltips.wrapTooltipLines(parts.headerLines(), splitter, maxWidth);
+        if (parts.constraintLines().isEmpty()) {
+            return wrappedHeader;
+        }
+        List<List<Component>> wrappedConstraints =
+                new ArrayList<>(parts.constraintLines().size());
+        int totalLines = wrappedHeader.size();
+        for (Component constraint : parts.constraintLines()) {
+            List<Component> group = GuideMeTooltips.wrapTooltipLines(List.of(constraint), splitter, maxWidth);
+            wrappedConstraints.add(group);
+            totalLines += group.size();
+        }
+        if (totalLines <= maxLines) {
+            List<Component> all = new ArrayList<>(totalLines);
+            all.addAll(wrappedHeader);
+            for (List<Component> group : wrappedConstraints) {
+                all.addAll(group);
+            }
+            return List.copyOf(all);
+        }
+
+        int used = wrappedHeader.size();
+        int shown = 0;
+        List<Component> chosenSummary = List.of();
+        for (int i = 0; i < wrappedConstraints.size() - 1; i++) {
+            List<Component> group = wrappedConstraints.get(i);
+            int remaining = wrappedConstraints.size() - (i + 1);
+            List<Component> summary = wrapConstraintSummary(remaining, true, splitter, maxWidth);
+            if (used + group.size() + summary.size() <= maxLines) {
+                used += group.size();
+                shown = i + 1;
+                chosenSummary = summary;
+            } else {
+                break;
+            }
+        }
+
+        List<Component> result = new ArrayList<>(Math.max(wrappedHeader.size() + 2, maxLines));
+        result.addAll(wrappedHeader);
+        for (int i = 0; i < shown; i++) {
+            result.addAll(wrappedConstraints.get(i));
+        }
+        if (shown > 0) {
+            result.addAll(chosenSummary);
+        } else {
+            result.addAll(wrapConstraintSummary(wrappedConstraints.size(), false, splitter, maxWidth));
+        }
+        return List.copyOf(result);
+    }
+
+    private static List<Component> wrapConstraintSummary(
+            int count, boolean hasPrecedingConstraints, StringSplitter splitter, int maxWidth) {
+        String key = hasPrecedingConstraints
+                ? "guideme.gt6ce.scene.tooltip.constraints_more"
+                : "guideme.gt6ce.scene.tooltip.constraints_see_materials";
+        Component summary = Component.translatable(key, count).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+        return GuideMeTooltips.wrapTooltipLines(List.of(summary), splitter, maxWidth);
     }
 
     static List<Component> buildMaterialsConstraints(
@@ -226,24 +398,30 @@ final class MultiblockSceneTooltip {
         return Component.translatable("guideme.gt6ce.scene.repeat.range", note.key(), note.min(), note.max());
     }
 
-    /** Parses a concrete {@code namespace:path} block choice key, returning null for tags, predicates, and part tokens. */
+    /** Parses a concrete {@code namespace:path} block choice key, returning null for tags and predicates. */
     static @Nullable ResourceLocation parseBlockChoiceId(@Nullable String key) {
-        if (key == null
-                || key.startsWith("#")
-                || key.startsWith("anyfluid#")
-                || key.startsWith("part:")
-                || key.indexOf(':') < 0) {
+        if (key == null || key.startsWith("#") || key.startsWith("anyfluid#") || key.indexOf(':') < 0) {
             return null;
         }
-        return ResourceLocation.tryParse(key);
+        ResourceLocation id = ResourceLocation.tryParse(key);
+        return id != null && !id.getPath().isEmpty() ? id : null;
     }
 
     static Component formatOptionalGroup(OptionalGroup group, boolean allChoicesHaveIcons) {
-        return formatOptionalGroup(group, allChoicesHaveIcons, StructureDisplayNames::blockName);
+        return formatOptionalGroup(
+                group, allChoicesHaveIcons, StructureDisplayNames::blockName, StructureDisplayNames::isRegisteredBlock);
     }
 
     static Component formatOptionalGroup(
             OptionalGroup group, boolean allChoicesHaveIcons, Function<ResourceLocation, Component> blockNames) {
+        return formatOptionalGroup(group, allChoicesHaveIcons, blockNames, id -> false);
+    }
+
+    static Component formatOptionalGroup(
+            OptionalGroup group,
+            boolean allChoicesHaveIcons,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock) {
         if (allChoicesHaveIcons) {
             return Component.translatable("guideme.gt6ce.scene.materials.optional", group.count());
         }
@@ -251,7 +429,7 @@ final class MultiblockSceneTooltip {
         List<String> keys = group.choices();
         for (int i = 0; i < keys.size(); i++) {
             if (i > 0) choices.append(" / ");
-            choices.append(StructureDisplayNames.formatPlainOrBlock(keys.get(i), blockNames));
+            choices.append(StructureDisplayNames.formatPlainOrBlock(keys.get(i), blockNames, isRegisteredBlock));
         }
         return Component.translatable("guideme.gt6ce.scene.materials.optional_with_choices", group.count(), choices);
     }

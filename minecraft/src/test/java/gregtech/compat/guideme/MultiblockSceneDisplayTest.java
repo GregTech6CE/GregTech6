@@ -7,8 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.api.addon.platform.StructureProblem;
+import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.CellMatch;
+import gregtech.api.multiblock.PortRule;
 import gregtech.api.multiblock.StructureConstraint;
+import gregtech.api.multiblock.StructurePorts;
 import gregtech.api.multiblock.StructureRole;
 import gregtech.content.logistics.LogisticsCoreLayout;
 import gregtech.content.multiblock.LargeMachineLayouts;
@@ -89,7 +92,9 @@ class MultiblockSceneDisplayTest {
             "guideme.gt6ce.scene.materials.fixed",
             "guideme.gt6ce.scene.materials.optional",
             "guideme.gt6ce.scene.materials.optional_with_choices",
-            "guideme.gt6ce.scene.tooltip.constraint");
+            "guideme.gt6ce.scene.tooltip.constraint",
+            "guideme.gt6ce.scene.tooltip.constraints_more",
+            "guideme.gt6ce.scene.tooltip.constraints_see_materials");
 
     @Test
     void requiredLangKeysExistInAllShippedLocales() throws IOException {
@@ -561,6 +566,31 @@ class MultiblockSceneDisplayTest {
                                         wrapped.size() <= maxLines,
                                         locale + " " + sample.label() + " too tall at screenWidth=" + screenWidth + ": "
                                                 + wrapped.size() + " lines");
+
+                                // Built-in tooltips that already fit within 240 px height must NOT be truncated.
+                                List<Component> bounded = MultiblockSceneTooltip.buildWrappedCellTooltip(
+                                        null,
+                                        new BlockPos(0, 1, 1),
+                                        false,
+                                        sample.cell(),
+                                        null,
+                                        sample.controllerId(),
+                                        sample.structureName(),
+                                        sample.layoutCells(),
+                                        sample.aggregates(),
+                                        false,
+                                        TEST_BLOCK_NAMES,
+                                        VANILLA_SPLITTER,
+                                        screenWidth,
+                                        240);
+                                assertEquals(
+                                        wrapped.stream()
+                                                .map(Component::getString)
+                                                .toList(),
+                                        bounded.stream()
+                                                .map(Component::getString)
+                                                .toList(),
+                                        locale + " " + sample.label() + " should not truncate when already fitting");
                             }
                         }
                     }
@@ -578,6 +608,236 @@ class MultiblockSceneDisplayTest {
                 }
             });
         }
+    }
+
+    @Test
+    void unoverriddenAddonTooltipBoundsHeightAt240PxWhilePreservingHeaderAndMaterialsPointer() throws IOException {
+        assertEquals(20, MultiblockSceneTooltip.maxTooltipLines(240));
+        assertEquals(20, MultiblockSceneTooltip.maxTooltipLines(0));
+        assertEquals(32, MultiblockSceneTooltip.maxTooltipLines(360));
+        assertEquals(12, MultiblockSceneTooltip.maxTooltipLines(100));
+
+        List<LargeMachineLayouts.Cell> logisticsCells = SpecialStructures.logisticsCells(Direction.NORTH).stream()
+                .map(CompiledPattern.FixedCell::cell)
+                .toList();
+        LargeMachineLayouts.Cell sixCandidateCell = logisticsCells.stream()
+                .filter(c -> !c.alternatives().isEmpty())
+                .findFirst()
+                .orElseThrow();
+        StructurePorts busyPorts = StructurePorts.builder()
+                .itemInput(PortRule.faces(MachineFace.TOP).slots(0, 1))
+                .fluidOutput(PortRule.faces(MachineFace.BOTTOM))
+                .build();
+        LargeMachineLayouts.Cell heavyAddonCell = new LargeMachineLayouts.Cell(
+                sixCandidateCell.right(),
+                sixCandidateCell.up(),
+                sixCandidateCell.back(),
+                sixCandidateCell.part(),
+                sixCandidateCell.role(),
+                sixCandidateCell.plain(),
+                sixCandidateCell.design(),
+                sixCandidateCell.alternatives(),
+                busyPorts);
+        LytMultiblockScene.RepeatNote repeatNote = new LytMultiblockScene.RepeatNote("core", 1, 4);
+        List<Aggregate> fourConstraints = StructureConstraints.compile(LogisticsCoreLayout.CONSTRAINTS);
+        List<Aggregate> manyConstraints = new ArrayList<>(fourConstraints);
+        manyConstraints.addAll(StructureConstraints.compile(List.of(
+                StructureConstraint.count(
+                        CellMatch.oneOf(
+                                CellMatch.part("versatile_processor_unit"), CellMatch.part("galvanized_steel_wall")),
+                        1,
+                        20),
+                StructureConstraint.count(
+                        CellMatch.oneOf(
+                                CellMatch.part("logic_processor_unit"), CellMatch.part("control_processor_unit")),
+                        1,
+                        20),
+                StructureConstraint.sameBlock(CellMatch.oneOf(
+                        CellMatch.part("storage_quadcore_processor_unit"),
+                        CellMatch.part("conversion_processor_unit"))))));
+        ResourceLocation addonController = ResourceLocation.fromNamespaceAndPath("addon_mod", "custom_core");
+
+        record LocaleExpectation(
+                String locale,
+                String blockName,
+                String alternativesPrefix,
+                String lastCandidate,
+                String moreMarker,
+                String allMarker) {}
+
+        List<LocaleExpectation> expectations = List.of(
+                new LocaleExpectation(
+                        EN_US,
+                        "Versatile Quadcore Processor Unit",
+                        "Alternatives:",
+                        "Galvanized Steel Wall",
+                        "see Materials",
+                        "Constraints: 4 total (see Materials)"),
+                new LocaleExpectation(ZH_CN, "多功能四核处理器", "可替换：", "镀锌钢壁板", "详见材料面板", "约束：共 4 条（详见材料面板）"),
+                new LocaleExpectation(JA_JP, "汎用クアッドコアプロセッサーユニット", "代替:", "亜鉛めっき鋼の壁", "材料パネル参照", "制約: 計 4 件（材料パネル参照）"));
+
+        for (LocaleExpectation exp : expectations) {
+            withLocale(exp.locale(), () -> {
+                List<Component> raw = MultiblockSceneTooltip.buildCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        sixCandidateCell,
+                        null,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        fourConstraints,
+                        false,
+                        TEST_BLOCK_NAMES);
+                List<Component> unbounded = GuideMeTooltips.wrapTooltipLines(
+                        raw, VANILLA_SPLITTER, MultiblockSceneTooltip.maxTooltipWidth(320));
+                if (EN_US.equals(exp.locale())) {
+                    assertTrue(
+                            unbounded.size() > 24,
+                            "Expected unoverridden English addon tooltip to overflow 240 px before bounding, got "
+                                    + unbounded.size()
+                                    + " lines");
+                }
+
+                List<Component> bounded240 = MultiblockSceneTooltip.buildWrappedCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        sixCandidateCell,
+                        null,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        fourConstraints,
+                        false,
+                        TEST_BLOCK_NAMES,
+                        VANILLA_SPLITTER,
+                        320,
+                        240);
+                int maxW = MultiblockSceneTooltip.maxTooltipWidth(320);
+                assertTrue(
+                        bounded240.size() <= 20,
+                        exp.locale() + " tooltip exceeded 20-line (200 px) budget at 320x240: " + bounded240.size());
+                for (Component line : bounded240) {
+                    assertTrue(
+                            VANILLA_SPLITTER.stringWidth(line) <= maxW,
+                            exp.locale() + " line exceeded width " + maxW + "px: " + line.getString());
+                }
+
+                String joined240 = joinWrappedLines(bounded240, exp.locale());
+                assertTrue(joined240.contains(exp.alternativesPrefix()), exp.locale() + ": " + joined240);
+                assertTrue(joined240.contains(exp.lastCandidate()), exp.locale() + ": " + joined240);
+                assertTrue(joined240.contains(exp.blockName()), exp.locale() + ": " + joined240);
+                if (unbounded.size() > 20) {
+                    assertTrue(joined240.contains(exp.moreMarker()), exp.locale() + ": " + joined240);
+                }
+
+                // Materials panel still carries all 4 full constraints untouched.
+                List<String> materials = formatMaterialsConstraints(
+                        addonController, "custom_core", logisticsCells, fourConstraints, false);
+                assertEquals(5, materials.size());
+
+                // With 7 constraints on the same 6-candidate cell, all locales overflow 240 px before bounding and
+                // truncate cleanly to <= 20 lines with the Materials summary while preserving header and candidates.
+                List<Component> sevenRaw = MultiblockSceneTooltip.buildCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        sixCandidateCell,
+                        null,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        manyConstraints,
+                        false,
+                        TEST_BLOCK_NAMES);
+                List<Component> sevenUnbounded = GuideMeTooltips.wrapTooltipLines(sevenRaw, VANILLA_SPLITTER, maxW);
+                assertTrue(
+                        sevenUnbounded.size() > 20,
+                        exp.locale() + " 7-constraint tooltip should overflow 20 lines before bounding: "
+                                + sevenUnbounded.size());
+                List<Component> sevenBounded240 = MultiblockSceneTooltip.buildWrappedCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        sixCandidateCell,
+                        null,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        manyConstraints,
+                        false,
+                        TEST_BLOCK_NAMES,
+                        VANILLA_SPLITTER,
+                        320,
+                        240);
+                assertTrue(
+                        sevenBounded240.size() <= 20,
+                        exp.locale() + " 7-constraint tooltip exceeded 20-line budget at 320x240: "
+                                + sevenBounded240.size());
+                String joinedSeven240 = joinWrappedLines(sevenBounded240, exp.locale());
+                assertTrue(joinedSeven240.contains(exp.alternativesPrefix()), exp.locale() + ": " + joinedSeven240);
+                assertTrue(joinedSeven240.contains(exp.lastCandidate()), exp.locale() + ": " + joinedSeven240);
+                assertTrue(joinedSeven240.contains(exp.moreMarker()), exp.locale() + ": " + joinedSeven240);
+
+                // When height is so tight that not even the first constraint fits alongside a summary,
+                // summarize all 4 constraints pointing to Materials without dropping the header or candidates.
+                List<Component> veryTight = MultiblockSceneTooltip.buildWrappedCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        heavyAddonCell,
+                        repeatNote,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        fourConstraints,
+                        false,
+                        TEST_BLOCK_NAMES,
+                        VANILLA_SPLITTER,
+                        320,
+                        160);
+                String joinedTight = joinWrappedLines(veryTight, exp.locale());
+                assertTrue(joinedTight.contains(exp.alternativesPrefix()), exp.locale() + ": " + joinedTight);
+                assertTrue(joinedTight.contains(exp.lastCandidate()), exp.locale() + ": " + joinedTight);
+                assertTrue(
+                        normalizeForLocale(joinedTight, exp.locale())
+                                .contains(normalizeForLocale(exp.allMarker(), exp.locale())),
+                        exp.locale() + ": " + joinedTight);
+
+                // Tall screens that comfortably fit every constraint must NOT truncate.
+                List<Component> tallScreen = MultiblockSceneTooltip.buildWrappedCellTooltip(
+                        null,
+                        new BlockPos(0, 1, 1),
+                        false,
+                        sixCandidateCell,
+                        null,
+                        addonController,
+                        "custom_core",
+                        logisticsCells,
+                        fourConstraints,
+                        false,
+                        TEST_BLOCK_NAMES,
+                        VANILLA_SPLITTER,
+                        600,
+                        540);
+                List<Component> tallUnbounded = GuideMeTooltips.wrapTooltipLines(
+                        raw, VANILLA_SPLITTER, MultiblockSceneTooltip.maxTooltipWidth(600));
+                assertEquals(
+                        tallUnbounded.stream().map(Component::getString).toList(),
+                        tallScreen.stream().map(Component::getString).toList());
+            });
+        }
+    }
+
+    private static String joinWrappedLines(List<Component> lines, String locale) {
+        String separator = EN_US.equals(locale) ? " " : "";
+        return String.join(separator, lines.stream().map(Component::getString).toList());
+    }
+
+    private static String normalizeForLocale(String text, String locale) {
+        return EN_US.equals(locale) ? text : text.replace(" ", "");
     }
 
     @Test
@@ -674,7 +934,16 @@ class MultiblockSceneDisplayTest {
     }
 
     @Test
-    void handlesBedrockFloorPartNameAndPartPrefixTokensWithoutFakeBlockKeys() throws IOException {
+    void handlesBedrockFloorPartNamespaceBlocksAndNumericPartPlaceholders() throws IOException {
+        ResourceLocation partSteelWall = ResourceLocation.fromNamespaceAndPath("part", "steel_wall");
+        ResourceLocation gtSteelWall = ResourceLocation.fromNamespaceAndPath("gt6ce", "steel_wall");
+        ResourceLocation partNumeric = ResourceLocation.fromNamespaceAndPath("part", "18009");
+        Function<ResourceLocation, Component> names = id -> {
+            if (id.equals(partSteelWall)) return Component.literal("Addon casing");
+            if (id.equals(partNumeric)) return Component.literal("Registered Part 18009");
+            return TEST_BLOCK_NAMES.apply(id);
+        };
+
         withLocale(EN_US, () -> {
             // CellMatch.part("bedrockfloor") is a part name, never the plain bedrockfloor terrain predicate.
             assertEquals(
@@ -687,24 +956,87 @@ class MultiblockSceneDisplayTest {
                     StructureDisplayNames.formatPlainOrBlock("bedrockfloor", TEST_BLOCK_NAMES)
                             .getString());
 
-            // "part:<id>" resolves known built-in numeric IDs and part names cleanly.
+            // Typed ResourceLocation fields in StructureProblem must NEVER be routed through part: placeholder parsing.
             assertEquals(
-                    "Steel Wall",
-                    StructureDisplayNames.formatPlainOrBlock("part:18009", TEST_BLOCK_NAMES)
+                    "Wrong block at 0, 0, 0: expected Steel Wall, found Addon casing",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.WrongBlock(
+                                            BlockPos.ZERO, List.of("gt6ce:steel_wall"), partSteelWall),
+                                    names)
                             .getString());
             assertEquals(
-                    "Steel Wall",
-                    StructureDisplayNames.formatPlainOrBlock("part:steel_wall", TEST_BLOCK_NAMES)
+                    "Material mismatch at 1, 2, 3: Addon casing; must match 0, 2, 3 (Steel Wall)",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.DifferentBlocks(
+                                            new BlockPos(1, 2, 3),
+                                            "steel_wall",
+                                            new BlockPos(0, 2, 3),
+                                            gtSteelWall,
+                                            partSteelWall),
+                                    names)
+                            .getString());
+            assertEquals(
+                    "Material mismatch at 1, 2, 3: Steel Wall; must match 0, 2, 3 (Addon casing)",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.DifferentBlocks(
+                                            new BlockPos(1, 2, 3),
+                                            "part:steel_wall",
+                                            new BlockPos(0, 2, 3),
+                                            partSteelWall,
+                                            gtSteelWall),
+                                    names)
                             .getString());
 
-            // Unknown "part:<id>" tokens must return literal fallbacks without fake ResourceLocation("part", ...).
-            for (String unknown : List.of("part:12345", "part:missing_part", "part:bedrockfloor")) {
-                Component comp = StructureDisplayNames.formatPlainOrBlock(unknown, TEST_BLOCK_NAMES);
-                assertFalse(
-                        comp.getContents() instanceof TranslatableContents,
-                        "Unknown part token must not construct a fake block.part.* translation key: " + unknown);
-                assertEquals(unknown, comp.getString());
-            }
+            // Mixed-string expected entries preserve valid part:<non-digits> block IDs instead of aliasing GT parts.
+            assertEquals(
+                    "Addon casing",
+                    StructureDisplayNames.formatPlainOrBlock("part:steel_wall", names)
+                            .getString());
+            assertEquals(
+                    "Wrong block at 0, 0, 0: expected Addon casing, found Steel Wall",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.WrongBlock(
+                                            BlockPos.ZERO, List.of("part:steel_wall"), gtSteelWall),
+                                    names)
+                            .getString());
+
+            // Numeric "part:<digits>" resolves to the GT part only when it is NOT a registered block ID.
+            assertEquals(
+                    "Steel Wall",
+                    StructureDisplayNames.formatPlainOrBlock("part:18009", names)
+                            .getString());
+            assertEquals(
+                    "Registered Part 18009",
+                    StructureDisplayNames.formatPlainOrBlock("part:18009", names, partNumeric::equals)
+                            .getString());
+            assertEquals(
+                    "Wrong block at 0, 0, 0: expected Registered Part 18009, found Steel Wall",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.WrongBlock(BlockPos.ZERO, List.of("part:18009"), gtSteelWall),
+                                    names,
+                                    partNumeric::equals)
+                            .getString());
+            assertEquals(
+                    "Wrong block at 0, 0, 0: expected Steel Wall, found Registered Part 18009",
+                    StructureDiagnostic.describe(
+                                    new StructureProblem.WrongBlock(BlockPos.ZERO, List.of("part:18009"), partNumeric),
+                                    names)
+                            .getString());
+
+            // Layout cell plain values are real block IDs, not numeric part placeholders.
+            assertEquals(
+                    "Registered Part 18009",
+                    StructureDisplayNames.formatChoice(0, "part:18009", names).getString());
+            assertEquals(
+                    "Steel Wall",
+                    StructureDisplayNames.formatChoice(18009, null, names).getString());
+
+            // Unknown numeric "part:<digits>" returns a readable literal fallback without bogus block.part.12345.
+            Component unknownNumeric = StructureDisplayNames.formatPlainOrBlock("part:12345", TEST_BLOCK_NAMES);
+            assertFalse(
+                    unknownNumeric.getContents() instanceof TranslatableContents,
+                    "Unknown numeric part placeholder must not construct a fake block.part.* translation key");
+            assertEquals("part:12345", unknownNumeric.getString());
         });
 
         withLocale(ZH_CN, () -> {
@@ -719,6 +1051,10 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "钢壁板",
                     StructureDisplayNames.formatPlainOrBlock("part:18009", TEST_BLOCK_NAMES)
+                            .getString());
+            assertEquals(
+                    "Addon casing",
+                    StructureDisplayNames.formatPlainOrBlock("part:steel_wall", names)
                             .getString());
         });
     }
@@ -818,11 +1154,13 @@ class MultiblockSceneDisplayTest {
     @Test
     void optionalGroupFallsBackToInlineChoicesWhenAnyChoiceLacksItemIcon() throws IOException {
         assertNotNull(MultiblockSceneTooltip.parseBlockChoiceId("gt6ce:steel_wall"));
+        assertEquals(
+                ResourceLocation.fromNamespaceAndPath("part", "steel_wall"),
+                MultiblockSceneTooltip.parseBlockChoiceId("part:steel_wall"));
         assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("#minecraft:logs"));
         assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("anyfluid#minecraft:water"));
         assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("anyopaque"));
         assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("air"));
-        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("part:18009"));
 
         OptionalGroup mixedBlockAndTag = new OptionalGroup(List.of("gt6ce:steel_wall", "#minecraft:logs"), 4);
         OptionalGroup tagAndPredicate = new OptionalGroup(List.of("#gt6ce:mineable/wrench", "anyopaque"), 6);
@@ -873,7 +1211,7 @@ class MultiblockSceneDisplayTest {
                 StructureDisplayNames.formatMatch(CellMatch.part("steel_wall"), customNames)
                         .getString());
         assertEquals(
-                "custom[gt6ce:steel_wall]",
+                "custom[part:steel_wall]",
                 StructureDisplayNames.formatPlainOrBlock("part:steel_wall", customNames)
                         .getString());
         assertEquals(

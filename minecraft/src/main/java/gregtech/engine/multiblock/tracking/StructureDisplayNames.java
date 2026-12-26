@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -88,12 +89,19 @@ public final class StructureDisplayNames {
 
     public static Component formatChoice(
             int part, @Nullable String plain, Function<ResourceLocation, Component> blockNames) {
-        if (plain != null) return formatPlainOrBlock(plain, blockNames);
+        if (plain != null) return formatPlainOrBlock(plain, blockNames, id -> true);
         if (part <= 0) return predicate("air");
         return formatPartId(part, PART_PREFIX + part, blockNames);
     }
 
     public static Component formatPlainOrBlock(String token, Function<ResourceLocation, Component> blockNames) {
+        return formatPlainOrBlock(token, blockNames, id -> false);
+    }
+
+    public static Component formatPlainOrBlock(
+            String token,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock) {
         if (token.equals("air")
                 || token.equals("anyopaque")
                 || token.equals("anyfluid")
@@ -101,16 +109,23 @@ public final class StructureDisplayNames {
             return predicate(token);
         }
         if (token.startsWith("anyfluid#")) return formatAnyFluid(token.substring("anyfluid#".length()));
-        String normalized = token.startsWith(SpecialStructures.FIXED_BLOCK)
-                ? token.substring(SpecialStructures.FIXED_BLOCK.length())
-                : token;
-        if (normalized.startsWith("#")) return formatTag("block", normalized.substring(1));
-        if (normalized.startsWith(PART_PREFIX)) {
-            return formatPartToken(normalized.substring(PART_PREFIX.length()), normalized, blockNames);
+        if (token.startsWith(SpecialStructures.FIXED_BLOCK)) {
+            return formatBlockId(token.substring(SpecialStructures.FIXED_BLOCK.length()), blockNames);
         }
-        if (normalized.indexOf(':') >= 0) return formatBlockId(normalized, blockNames);
-        if (SharedLargeMachineParts.blockIdForPart(normalized) != null) return formatPartName(normalized, blockNames);
-        return Component.literal(normalized);
+        if (token.startsWith("#")) return formatTag("block", token.substring(1));
+        if (token.startsWith(PART_PREFIX)) {
+            Integer numeric = tryParsePositiveInt(token.substring(PART_PREFIX.length()));
+            if (numeric != null) {
+                ResourceLocation blockId = ResourceLocation.tryParse(token);
+                if (blockId != null && isRegisteredBlock.test(blockId)) {
+                    return blockNames.apply(blockId);
+                }
+                return formatPartId(numeric, token, blockNames);
+            }
+        }
+        if (token.indexOf(':') >= 0) return formatBlockId(token, blockNames);
+        if (SharedLargeMachineParts.blockIdForPart(token) != null) return formatPartName(token, blockNames);
+        return Component.literal(token);
     }
 
     public static Component formatRole(StructureRole role) {
@@ -119,6 +134,11 @@ public final class StructureDisplayNames {
 
     public static Component formatRole(Role role) {
         return Component.translatable("guideme.gt6ce.role." + role.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Runtime check for whether {@code id} is registered in the Minecraft block registry. */
+    public static boolean isRegisteredBlock(ResourceLocation id) {
+        return BuiltInRegistries.BLOCK.containsKey(id);
     }
 
     /** Runtime block-name lookup via the Minecraft block registry, falling back to the block id if untranslated. */
@@ -203,18 +223,6 @@ public final class StructureDisplayNames {
         }
     }
 
-    private static Component formatPartToken(
-            String partToken, String rawToken, Function<ResourceLocation, Component> blockNames) {
-        if (partToken.isEmpty()) return Component.literal(rawToken);
-        Integer numeric = tryParsePositiveInt(partToken);
-        if (numeric != null) return formatPartId(numeric, rawToken, blockNames);
-        if (SharedLargeMachineParts.idForName(partToken) > 0
-                || SharedLargeMachineParts.blockIdForPart(partToken) != null) {
-            return formatPartName(partToken, blockNames);
-        }
-        return Component.literal(rawToken);
-    }
-
     private static Component formatPartId(int id, String rawToken, Function<ResourceLocation, Component> blockNames) {
         if (id > 0) {
             ResourceLocation blockId = partBlockId(id);
@@ -241,13 +249,13 @@ public final class StructureDisplayNames {
     }
 
     private static @Nullable Integer tryParsePositiveInt(String text) {
+        if (text.isEmpty() || text.charAt(0) == '0') return null;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c < '0' || c > '9') return null;
         }
         try {
-            int value = Integer.parseInt(text);
-            return value > 0 ? value : null;
+            return Integer.parseInt(text);
         } catch (NumberFormatException ignored) {
             return null;
         }
@@ -261,7 +269,7 @@ public final class StructureDisplayNames {
 
     private static Component formatBlockId(String blockId, Function<ResourceLocation, Component> blockNames) {
         ResourceLocation id = ResourceLocation.tryParse(blockId);
-        return id != null ? blockNames.apply(id) : Component.literal(blockId);
+        return id != null && !id.getPath().isEmpty() ? blockNames.apply(id) : Component.literal(blockId);
     }
 
     private static Component formatTag(String kind, String tagId) {

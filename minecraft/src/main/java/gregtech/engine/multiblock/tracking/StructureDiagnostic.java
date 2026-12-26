@@ -7,6 +7,7 @@ import gregtech.content.multiblock.SpecialStructures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -167,22 +168,25 @@ public final class StructureDiagnostic {
 
     /** Translates the same detached results consumed by addon diagnostic tools. */
     public static Component describe(StructureProblem problem) {
-        return describe(problem, StructureDisplayNames::blockName);
+        return describe(problem, StructureDisplayNames::blockName, StructureDisplayNames::isRegisteredBlock);
     }
 
     public static Component describe(StructureProblem problem, Function<ResourceLocation, Component> blockNames) {
+        return describe(problem, blockNames, id -> false);
+    }
+
+    public static Component describe(
+            StructureProblem problem,
+            Function<ResourceLocation, Component> blockNames,
+            Predicate<ResourceLocation> isRegisteredBlock) {
         String at = coordinates(problem.position());
         if (problem instanceof StructureProblem.WrongBlock wrong) {
             var expected = Component.empty();
             for (String candidate : wrong.expected()) {
                 if (!expected.getSiblings().isEmpty()) expected.append(" / ");
-                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames));
+                expected.append(StructureDisplayNames.formatPlainOrBlock(candidate, blockNames, isRegisteredBlock));
             }
-            return text(
-                    "block",
-                    at,
-                    expected,
-                    StructureDisplayNames.formatPlainOrBlock(wrong.found().toString(), blockNames));
+            return text("block", at, expected, blockNames.apply(wrong.found()));
         }
         if (problem instanceof StructureProblem.Unloaded) return text("unloaded", at);
         if (problem instanceof StructureProblem.Layers layers)
@@ -203,9 +207,9 @@ public final class StructureDiagnostic {
             return text(
                     "same_block",
                     at,
-                    StructureDisplayNames.formatPlainOrBlock(different.found().toString(), blockNames),
+                    blockNames.apply(different.found()),
                     coordinates(different.firstPosition()),
-                    StructureDisplayNames.formatPlainOrBlock(different.first().toString(), blockNames));
+                    blockNames.apply(different.first()));
         if (problem instanceof StructureProblem.Occupied occupied)
             return text("occupied", at, coordinates(occupied.controller()));
         if (problem instanceof StructureProblem.Rejected) return text("rejected", at);
