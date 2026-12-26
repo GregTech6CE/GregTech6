@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.plant.BushBlock;
 import gregtech.content.plant.GTBerryBushes;
@@ -21,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * queries; their environment contracts differ from the original GT6 helpers and are audited
  * separately. This entity also maintains the current fixed-species identity and legacy migration.
  */
-public class BushBlockEntity extends GTBlockEntity {
+public class BushBlockEntity extends CoveredBlockEntity {
     /** GT6 checks {@code SERVER_TIME % 128} — the growth cycle length. */
     public static final int CYCLE_TICKS = gregtech.content.plant.BushGrowthRules.CYCLE_TICKS;
     /** GT6's byte overflow counter: a stage advances every 256 growth increments. */

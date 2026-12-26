@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.CrucibleCrossingBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.CrucibleSpec;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * A 4-way channel block that routes molten material from any adjacent crucible
  * to all other horizontal directions. Supports redstone control.
  */
-public class CrucibleCrossingBlockEntity extends GTBlockEntity implements ITileEntityCrucible {
+public class CrucibleCrossingBlockEntity extends CoveredBlockEntity implements ITileEntityCrucible {
 
     /** Redstone control state. */
     private boolean redstonePowered = false;

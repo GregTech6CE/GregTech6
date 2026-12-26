@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.GearboxBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTGearboxes;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 custom gearbox: six physical gears and an optional X/Y/Z axle. */
-public class GearboxBlockEntity extends GTBlockEntity implements IEnergyBlock {
+public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlock {
     /** Low six bits: mounted faces; next two bits: X/Y/Z axle selection. */
     public static final ModelValues.Key<Integer> VISUAL_CONFIGURATION = ModelValues.key();
     /** GT6 mRotationData: bit six means running, low bits select each gear's direction. */

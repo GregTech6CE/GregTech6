@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.energy.PowerCellBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.energy.PowerCellSpec;
 import gregtech.content.item.PowerCellItem;
 import gregtech.content.registry.GTBlockEntities;
@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** No energy-net emission: GT6's placed power cells are passive, not battery boxes. */
-public final class PowerCellBlockEntity extends GTBlockEntity {
+public final class PowerCellBlockEntity extends CoveredBlockEntity {
     private long charge;
 
     public PowerCellBlockEntity(BlockPos pos, BlockState state) {

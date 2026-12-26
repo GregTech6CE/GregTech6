@@ -18,8 +18,12 @@
  */
 package gregtech.content.cover;
 
+import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.logistics.LogisticsCoverHost;
 import java.util.*;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,13 +34,12 @@ public final class ComponentCoverFallback {
 
     private static final Map<BlockEntity, Boolean> ACTIVE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<BlockEntity, CompoundTag> SENT = Collections.synchronizedMap(new WeakHashMap<>());
-    // The BlockEntity mixin supplies the fallback getCover method. Native overrides
-    // opt out, so their capability providers must apply cover checks themselves.
+    // Native overrides opt out, so their capability providers must apply cover checks themselves.
     private static final ClassValue<Boolean> FALLBACK = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getCover", Direction.class).getDeclaringClass() == BlockEntity.class;
+                return type.getMethod("getCover", Direction.class).getDeclaringClass() == CoveredBlockEntity.class;
             } catch (NoSuchMethodException failure) {
                 return false;
             }
@@ -47,7 +50,7 @@ public final class ComponentCoverFallback {
         if (owner == null) return false;
         if (owner instanceof PipeCoverHost) return true;
         for (Class<?> type = owner.getClass();
-                type != BlockEntity.class && type != gregtech.bridge.blockentity.GTBlockEntity.class && type != null;
+                type != BlockEntity.class && type != CoveredBlockEntity.class && type != null;
                 type = type.getSuperclass())
             if (type.getName().startsWith("gregtech.content.blockentity.")) return true;
         return false;
@@ -58,22 +61,25 @@ public final class ComponentCoverFallback {
     }
 
     public static boolean uses(BlockEntity owner) {
-        return ownClass(owner) && owner instanceof FallbackCoverHost && FALLBACK.get(owner.getClass());
+        return fallbackClass(owner) && ownClass(owner);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /** Capability lookup may precede level assignment. Old, recoverable covers still gate their face. */
+    public static boolean gates(BlockEntity owner, Direction side) {
+        return uses(owner)
+                && (!CoverAdmission.recoveryOnly(owner)
+                        || !((PanelCoverHost) owner).getCover(side).isEmpty());
+    }
+
     public static boolean eligible(BlockEntity owner) {
         if (!ownClass(owner) || owner.getLevel() == null || owner.isRemoved()) return false;
-        // Loose material piles use plates as contents, not as machine covers.
-        if (owner instanceof gregtech.content.blockentity.misc.PileBlockEntity) return false;
-        // Original bowls, bathing pots and juicers forbid covers on every face.
-        if (owner instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity) return false;
+        if (CoverAdmission.recoveryOnly(owner)) return false;
         // The active fallback service provides cover ticks even for otherwise passive GT storage.
         return owner.getBlockState().getBlock() instanceof net.minecraft.world.level.block.EntityBlock;
     }
 
     public static boolean hasLogistics(BlockEntity owner) {
-        if (owner instanceof gregtech.content.logistics.LogisticsCoverHost host)
+        if (owner instanceof LogisticsCoverHost host)
             for (var side : Direction.values())
                 if (!host.logisticsCovers().get(side).isEmpty()) return true;
         return false;
@@ -89,13 +95,17 @@ public final class ComponentCoverFallback {
         if (uses(owner)) ACTIVE.put(owner, true);
     }
 
-    public static void write(
-            BlockEntity owner,
-            CompoundTag tag,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        CoverDrops.saveRuntime(owner, tag);
-        if (owner instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
+    /** A cover-only sync bypasses the entity's own logistics serialization. */
+    public static void write(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (owner instanceof LogisticsCoverHost logistics)
             logistics.logisticsCovers().save(tag, lookup);
+        saveEntity(owner, tag, lookup);
+    }
+
+    public static void saveEntity(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        // Pipe tags carry their own stopped flag in both full and partial snapshots.
+        if (owner instanceof PipeCoverHost) return;
+        CoverDrops.saveRuntime(owner, tag);
         if (!uses(owner)) return;
         var storage = ((FallbackCoverHost) owner).gregtechComponentStorage(false);
         if (storage != null) {
@@ -103,30 +113,38 @@ public final class ComponentCoverFallback {
             storage.save(tag, lookup);
         }
     }
+
     /** Covers are dropped separately; portable host contents retain their existing persistence rules. */
     public static CompoundTag forItem(BlockEntity owner, CompoundTag tag) {
         return CoverDrops.withoutCovers(tag);
     }
 
-    public static void read(
-            BlockEntity owner,
-            CompoundTag tag,
-            @org.jetbrains.annotations.Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+    /** A cover-only sync must restore logistics slots before evaluating which hosts need ticking. */
+    public static void read(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag == null) return;
-        CoverDrops.loadRuntime(owner, tag);
-        if (owner instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
+        if (owner instanceof LogisticsCoverHost logistics)
             logistics.logisticsCovers().load(tag, lookup);
+        loadEntity(owner, tag, lookup);
+    }
+
+    public static void loadEntity(BlockEntity owner, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (owner instanceof PipeCoverHost) return;
+        CoverDrops.loadRuntime(owner, tag);
         if (!uses(owner)) return;
         boolean present = false;
         for (var side : Direction.values()) present |= tag.contains("gt_cover_" + side.ordinal());
         // Unrelated partial block-entity updates do not carry an authoritative cover snapshot.
         if (!present && !tag.getBoolean("gt.component_covers")) return;
         var host = (FallbackCoverHost) owner;
-        var storage = host.gregtechComponentStorage(present);
+        boolean logistics = hasLogistics(owner);
+        var storage = host.gregtechComponentStorage(present || logistics);
         // An empty authoritative snapshot must clear the last cover already on this client.
         if (storage == null) return;
         storage.load(tag, lookup);
-        if (storage.hasCovers() || hasLogistics(owner)) track(owner);
+        // Restoring a legacy face on a live vessel replaces its previously unwrapped capability.
+        if (present && CoverAdmission.recoveryOnly(owner) && owner.getLevel() != null)
+            ((CoveredBlockEntity) owner).invalidateBlockCapabilities();
+        if (storage.hasCovers() || logistics) track(owner);
         else ACTIVE.remove(owner);
     }
 

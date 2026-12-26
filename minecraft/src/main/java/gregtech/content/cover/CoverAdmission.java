@@ -46,9 +46,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  * Host admission for covers: the port of GT6 {@code TileEntityBase04Covers.allowCovers(aSide)} and
  * {@code allowCover(aSide, aCover)}.
  *
- * <p>{@link gregtech.mixin.ComponentCoverHostMixin} gives every block entity cover storage, so
+ * <p>{@link gregtech.content.blockentity.CoveredBlockEntity} supplies default cover slots, so
  * "the entity has a cover slot" is not the same as "GT6 lets a cover be attached here". Every attach
- * path — the cover interaction handler, the native {@code attachCover} stores, the mixin fallback and
+ * path — the cover interaction handler, the native {@code attachCover} stores, the fallback and
  * the panel items' {@code useOn} — must ask this class, otherwise the panel items bypass the
  * interaction handler and still attach covers to hosts GT6 refuses.</p>
  */
@@ -58,7 +58,6 @@ public final class CoverAdmission {
     /** GT6 {@code allowCovers(aSide)} for one host face. */
     public static boolean allowCovers(BlockEntity owner, Direction side) {
         if (owner == null || side == null) return false;
-        // The mixin supplies storage on every block entity; only the mod's own blocks are cover hosts.
         if (!isGregTechEntity(owner)) return false;
         // A large crucible's controller and its wall parts follow the vessel's own face policy, which a
         // plain crucible refusal below would otherwise flatten to "no covers at all". The controller is
@@ -70,7 +69,7 @@ public final class CoverAdmission {
                     ? gregtech.content.block.machine.VesselInnerFaces.isLargeCrucibleAllowedCoverSide(part, side)
                     : part.hasFormedController();
         // Original base classes below TileEntityBase06Covers never carry covers.
-        if (owner instanceof PileBlockEntity || owner instanceof ProcessingToolBlockEntity) return false;
+        if (recoveryOnly(owner)) return false;
         // Hosts whose allowCovers(aSide) is a plain F.
         if (owner instanceof MaterialAnvilBlockEntity
                 || owner instanceof SensorBlockEntity
@@ -131,6 +130,11 @@ public final class CoverAdmission {
             return facing == null || side.getAxis() == facing.getAxis();
         }
         return !(owner instanceof EnergyNodeBlockEntity node) || node.allowsCovers();
+    }
+
+    /** Existing covers on old piles and open vessels can be removed, but never installed. */
+    static boolean recoveryOnly(BlockEntity owner) {
+        return owner instanceof PileBlockEntity || owner instanceof ProcessingToolBlockEntity;
     }
 
     /** GT6 {@code allowCover(aSide, aCover)}: the host may additionally restrict the cover type. */

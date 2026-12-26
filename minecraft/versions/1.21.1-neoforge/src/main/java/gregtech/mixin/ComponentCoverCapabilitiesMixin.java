@@ -1,10 +1,8 @@
 package gregtech.mixin;
 
+import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.bridge.inventory.ItemHandlerAdapters;
-import gregtech.content.cover.ComponentCoverAccess;
-import gregtech.content.cover.ComponentCoverFallback;
-import gregtech.content.cover.PanelCoverHost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -19,7 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Decorates returned native capabilities without replacing providers or caching cover state. */
+/**
+ * NeoForge returns the first non-null provider, which may be supplied by another mod.
+ * Decorating only GT's registered provider would leave those handlers outside the cover gate.
+ */
 @Mixin(value = BlockCapability.class, remap = false)
 public abstract class ComponentCoverCapabilitiesMixin {
     @Inject(method = "getCapability", at = @At("RETURN"), cancellable = true, remap = false, require = 1)
@@ -31,16 +32,15 @@ public abstract class ComponentCoverCapabilitiesMixin {
             Object context,
             CallbackInfoReturnable<Object> cir) {
         if (!(context instanceof Direction side) || cir.getReturnValue() == null) return;
-        var owner = entity == null ? level.getBlockEntity(pos) : entity;
-        if (!ComponentCoverFallback.uses(owner)) return;
-        var host = (PanelCoverHost) owner;
+        if ((Object) this != Capabilities.ItemHandler.BLOCK && (Object) this != Capabilities.FluidHandler.BLOCK) return;
+        if (!(entity instanceof GTBlockEntity.SidedAccess access) || !access.filtersSide(side)) return;
         var result = cir.getReturnValue();
         if ((Object) this == Capabilities.ItemHandler.BLOCK) {
             cir.setReturnValue(ItemHandlerAdapters.toNative(
-                    ComponentCoverAccess.items(host, side, ItemHandlerAdapters.fromNative((IItemHandler) result))));
-        } else if ((Object) this == Capabilities.FluidHandler.BLOCK) {
+                    access.filterItems(side, ItemHandlerAdapters.fromNative((IItemHandler) result))));
+        } else {
             cir.setReturnValue(FluidAdapters.toNative(
-                    ComponentCoverAccess.fluids(host, side, FluidAdapters.fromNative((IFluidHandler) result))));
+                    access.filterFluids(side, FluidAdapters.fromNative((IFluidHandler) result))));
         }
     }
 }

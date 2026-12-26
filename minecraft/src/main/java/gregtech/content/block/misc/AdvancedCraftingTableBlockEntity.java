@@ -1,11 +1,11 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 Advanced Crafting Table: 71 addressed slots, ordinary grid and two independent stores.
  * Slot layout and consumption order follow MultiTileEntityAdvancedCraftingTable (LGPL-3.0-or-later).
  */
-public class AdvancedCraftingTableBlockEntity extends GTBlockEntity implements BlockContents {
+public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity implements BlockContents {
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();

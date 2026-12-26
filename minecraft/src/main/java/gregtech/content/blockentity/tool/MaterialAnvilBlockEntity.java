@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.MaterialAnvilBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.tool.AnvilDomainRules;
 import gregtech.content.tool.AnvilRules;
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Two workpieces, a 2-slot automated output buffer, 6-face directional I/O, and persisted GT6
  * durability units. Failed or backpressured strikes never consume inputs or durability.
  */
-public final class MaterialAnvilBlockEntity extends GTBlockEntity
+public final class MaterialAnvilBlockEntity extends CoveredBlockEntity
         implements gregtech.engine.inventory.BlockContents, PoweredToolTarget {
     private final ItemStack[] work = {ItemStack.EMPTY, ItemStack.EMPTY};
     private final ItemStack[] output = {ItemStack.EMPTY, ItemStack.EMPTY};

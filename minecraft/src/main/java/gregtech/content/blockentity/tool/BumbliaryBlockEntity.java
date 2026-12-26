@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.BumbliaryBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.blockentity.machine.SmelteryBlockEntityHelper;
 import gregtech.content.bumble.BumbleBeeGenes;
 import gregtech.content.bumble.BumbleBeeType;
@@ -113,7 +113,7 @@ import org.jetbrains.annotations.Nullable;
  *       "outside" machine; the port keeps that behaviour on purpose.</li>
  * </ul>
  */
-public class BumbliaryBlockEntity extends GTBlockEntity
+public class BumbliaryBlockEntity extends CoveredBlockEntity
         implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
     // ── GT6's NBT keys (CS) ───────────────────────────────────────────────────────────

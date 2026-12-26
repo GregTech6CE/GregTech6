@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -21,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * canopies give 86 leaves for the rubber tree, 306 for the maple and 271 for the rainbowood, i.e. a
  * 10% / 10% / 5% chance per check for a perfect tree.
  */
-public class TreeHoleBlockEntity extends BlockEntity {
+public class TreeHoleBlockEntity extends CoveredBlockEntity {
 
     /** GT6 checks every 600 ticks ({@code aTimer % 600 == 0}). */
     public static final int CHECK_INTERVAL = 600;

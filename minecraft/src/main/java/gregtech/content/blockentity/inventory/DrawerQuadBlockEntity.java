@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.inventory.DrawerQuadBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Four 36-slot inventories. Side mapping follows GT6 MultiTileEntityDrawerQuad and CS.FACING_ROTATIONS. */
-public class DrawerQuadBlockEntity extends GTBlockEntity implements BlockContents {
+public class DrawerQuadBlockEntity extends CoveredBlockEntity implements BlockContents {
     public static final int COMPARTMENTS = gregtech.content.storage.ContainerStorageRules.COMPARTMENTS,
             PAGE_SIZE = gregtech.content.storage.ContainerStorageRules.PAGE_SIZE,
             SLOT_COUNT = gregtech.content.storage.ContainerStorageRules.DRAWER_SLOTS;

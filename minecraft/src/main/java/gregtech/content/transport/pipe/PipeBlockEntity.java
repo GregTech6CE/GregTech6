@@ -1,7 +1,7 @@
 package gregtech.content.transport.pipe;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.ModelValues;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverStore;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** Shared world lifecycle, cover storage and external capability lifetime of native pipes. */
-public abstract class PipeBlockEntity<H> extends GTBlockEntity implements PipeCoverHost {
+public abstract class PipeBlockEntity<H> extends CoveredBlockEntity implements PipeCoverHost {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final String MANUAL_DISCONNECTS = "gt.manual_disconnects";
     public static final String COVER_STOPPED = "gt.cover.stopped";

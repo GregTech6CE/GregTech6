@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.MetalChestMenu;
@@ -19,7 +19,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 metal chest: a plain 54-slot chest. */
-public class MetalChestBlockEntity extends GTBlockEntity
+public class MetalChestBlockEntity extends CoveredBlockEntity
         implements MenuProvider, gregtech.content.cover.PanelCoverHost {
     private final gregtech.content.cover.ComponentCoverStorage componentCovers =
             new gregtech.content.cover.ComponentCoverStorage(this);

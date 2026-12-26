@@ -2,8 +2,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Transfers molten material from an adjacent crucible to a mold/basin below.
  * Supports: right-click to manually transfer, auto-pull mode, redstone trigger.
  */
-public class CrucibleFaucetBlockEntity extends GTBlockEntity implements ITileEntityMold {
+public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITileEntityMold {
 
     /** Facing direction (which side the input connects to). */
     private Direction facing = Direction.NORTH;
