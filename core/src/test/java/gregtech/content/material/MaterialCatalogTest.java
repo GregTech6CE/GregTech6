@@ -804,6 +804,9 @@ class MaterialCatalogTest {
                 .orElseThrow();
         assertEquals(0, mortar.level());
         assertTrue(mortar.handHarvestable());
+
+        assertEquals(1, GTMaterialRegistry.get("Basalt").getToolQuality());
+        assertEquals(0, gregtech.content.block.stone.StoneType.SLATE.harvestLevel());
     }
 
     @Test

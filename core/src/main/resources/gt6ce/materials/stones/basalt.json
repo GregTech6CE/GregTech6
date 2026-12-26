@@ -22,7 +22,7 @@
     "toolHeadArrow",
     "toolHeadHammer"
   ],
-  "tools": {"types": 1, "speed": 3.0, "durability": 32, "quality": 2},
+  "tools": {"types": 1, "speed": 3.0, "durability": 32, "quality": 1},
   "composition": {
     "divider": 16,
     "parts": [
