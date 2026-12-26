@@ -1,6 +1,6 @@
 # 多语言材料与形态命名决策（`NameExpr` 零 Mixin 四层契约）
 
-- 状态：接受（P2 已落地）。
+- 状态：接受（P2/P3 已落地）。
 - 日期：2026-12-25。
 - 替代/被替代关系：替代并退役历史运行期英文规则表 `OriginalMaterialNameRules` 与 `data/gt6ce/material_name_rules.tsv`，以及此前服务端探测 `Language.getInstance()`、烘焙英文 `Component.literal(...)` 的做法。
 
@@ -18,7 +18,7 @@ GT6CE 拥有上千种材料、百余种物品/方块形态及 27 种矿石母岩
 - `api/` 公开签名与 ABI 不变；`core/` 保持纯 Java（零 `net.minecraft.*` 依赖）。
 - 不引入任何额外的 `ClientLanguage` Mixin（保持既有 `GeneratedTagLanguageMixin` 仅处理 `tag.*`）。
 - 资源包覆盖（显式 `oredict.*` 键与 NeoForge 1.21.1 `ClientLanguage.getComponent`）永远具有最高优先级。
-- `en_us` 所有活跃注册物品/方块/母岩矿石与原规则保持 100% 英文一致；`zh_cn.json` 既有历史 80k 键留待 P3 清理。
+- `en_us` 所有活跃注册物品/方块/母岩矿石与原规则保持 100% 英文一致；`zh_cn.json` 既有历史死键与冗余展开键已完成清理，并纳入 `LanguageFilesTest` 校验。
 
 ## 备选与决定
 
@@ -71,5 +71,5 @@ GT6CE 拥有上千种材料、百余种物品/方块形态及 27 种矿石母岩
 ## 影响、落地与验证
 
 - **涉及模块**：`core`（`NameExpr`、`NameExprEvaluator`、`MaterialNameResolver`、`TagNameTranslations`、语言文件、`MaterialNameParityTest`、`LanguageFilesTest`；退役 `OriginalMaterialNameRules` 与 `material_name_rules.tsv`）、`minecraft`（`MaterialPresentation`、`OreDisplayNames`、`OreBlock`、`MaterialBlock`、`MaterialArrowItem`、`GTFluidType`、Jade 矿石提供器；零新增 Mixin）。
-- **兼容性**：`rockGt` + `stone` 保持 `item.gt6ce.rock_gt.stone` → `item.gt6ce.rock_gt_stone` → `item.gt6ce.rock_gt` 三级回落兼容；`zh_cn.json` 既有 80k 历史键留待 P3 清理。
+- **兼容性**：`rockGt` + `stone` 保持 `item.gt6ce.rock_gt.stone` → `item.gt6ce.rock_gt_stone` → `item.gt6ce.rock_gt` 三级回落兼容；`zh_cn.json` 既有历史冗余键与死键已完成清理。
 - **验证**：`:core:check`、双平台 `:minecraft:1.20.1-forge:test` / `:minecraft:1.21.1-neoforge:test`、`assemble`、`checkFormat`、`python tools/validation/route.py check` 与 `python tools/resources/check_packaged_resources.py`。

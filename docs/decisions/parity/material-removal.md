@@ -28,7 +28,7 @@
 | Botania 材料 | 停注 `ElvenDragonstone`(8279)、`Shimmerwood`(8414)。 | 本端未接入该模组，材料与木材没有来源。 |
 | IndustrialCraft 2 材料 | 停注 `UUMatter`(9885)、`UUAmplifier`(9884)。 | 本端未接入该模组，UU 材料与对应流体一并停注。 |
 | Actually Additions 材料 | 停注 `Palis`(8376)、`Diamantine`(8377)、`VoidCrystal`(8378)、`Emeradic`(8379)、`Enori`(8380)、`Redstonia`(8375)。 | 本端未接入该模组，晶体没有物品来源。 |
-| ChromatiCraft 材料 | 停注 `HexoriumBlack`(9224)、`HexoriumRed`(9225)、`HexoriumGreen`(9226)、`HexoriumBlue`(9228)、`HexoriumWhite`(9239)。 | 本端未接入该模组，材料没有物品来源。 |
+| HEXCraft 材料 | 停注 `HexoriumBlack`(9224)、`HexoriumRed`(9225)、`HexoriumGreen`(9226)、`HexoriumBlue`(9228)、`HexoriumWhite`(9239)。 | 本端未接入该模组，材料没有物品来源。 |
 | Thermal Foundation 材料 | 停注 `Petrotheum`(8245)、`Pyrotheum`(8212)。 | 本端未接入该模组，材料与流体没有来源。 |
 | 其他单条模组材料 | 停注 `QuartzBlack`(8374，Actually Additions)、`Sunnarium`(8683，Advanced Solar Panels)、`PurpleAlloy`(8657，BluePower)、`Force`(8343，DartCraft)、`Thorntree`(9329，Enhanced Biomes)、`RedMatter`(8382，Equivalent Exchange 2)、`Autumnwood`(9334，ExtrabiomesXL)、`DarkIron`(8648，Factorization)、`Endium`(8736，Hardcore Ender Expansion)、`IronCompressed`(8644，PneumaticCraft)、`DarkMatter`(8381，Project E)、`SpectreIron`(8734，Random Things)、`GoldInductive`(8604，RotaryCraft)。 | 本端均未接入，材料没有物品来源。 |
 | 外部作品材料 | 停注 `Dilithium`(8317，Star Trek)、`Dolamide`(8753，Star Trek)、`Mithril`(8678，Tolkien)、`Carmot`(8770)、`Orichalcum`(8769)、`Oriharukon`(8754)、`Adamantite`(8755，Terraria)。 | 名称取自《星际迷航》、托尔金作品与神话，相关模组未接入本端。 |

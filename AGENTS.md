@@ -32,5 +32,5 @@
 - [Java 附属开发](docs/addon/README.md)：涉及公共 API、SDK、SPI 契约或版本迁移时查阅。
 - [长期决策](docs/decisions/README.md)：涉及[材料系统设计](docs/decisions/material-system/README.md)、[跨平台差异](docs/decisions/platform/README.md)或[原版 GT6 特性差异](docs/decisions/parity/README.md)时查阅与登记。
 - [版本与存档兼容](docs/compatibility/README.md)：确认 GT6CE 自身存档、加载器兼容边界及新增或清理向后兼容垫片台账时查阅。
-- [跨模组兼容与联动](docs/integration/README.md)：查询或编写其他模组的联动及冲突审计报告时查阅。
+- [跨模组兼容与联动](docs/integration/README.md)：查询外部模组兼容红线、现行联动台账、外部模组材料归属白名单或编写单模组审计报告时查阅；不再向主模组新增外部内容模组联动与专属材料。
 - [开发与检查工具](tools/README.md)：使用构建期资源转换或静态检查脚本时查阅。
