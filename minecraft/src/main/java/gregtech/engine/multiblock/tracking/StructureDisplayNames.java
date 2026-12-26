@@ -217,10 +217,8 @@ public final class StructureDisplayNames {
 
     private static Component formatPartId(int id, String rawToken, Function<ResourceLocation, Component> blockNames) {
         if (id > 0) {
-            var registered = LargeMachineParts.find(id);
-            if (registered != null && registered.isPresent()) return blockName(registered.get());
-            String blockId = SharedLargeMachineParts.blockIdForPart(id);
-            if (blockId != null) return formatBlockId(blockId, blockNames);
+            ResourceLocation blockId = partBlockId(id);
+            if (blockId != null) return blockNames.apply(blockId);
         }
         return Component.literal(rawToken);
     }
@@ -228,11 +226,18 @@ public final class StructureDisplayNames {
     private static Component formatPartName(String name, Function<ResourceLocation, Component> blockNames) {
         int id = SharedLargeMachineParts.idForName(name);
         if (id > 0) {
-            var registered = LargeMachineParts.find(id);
-            if (registered != null && registered.isPresent()) return blockName(registered.get());
+            ResourceLocation blockId = partBlockId(id);
+            if (blockId != null) return blockNames.apply(blockId);
         }
         String blockId = SharedLargeMachineParts.blockIdForPart(name);
         return blockId != null ? formatBlockId(blockId, blockNames) : Component.literal(name);
+    }
+
+    private static @Nullable ResourceLocation partBlockId(int id) {
+        var registered = LargeMachineParts.find(id);
+        if (registered != null) return registered.getId();
+        String blockId = SharedLargeMachineParts.blockIdForPart(id);
+        return blockId != null ? ResourceLocation.tryParse(blockId) : null;
     }
 
     private static @Nullable Integer tryParsePositiveInt(String text) {

@@ -21,21 +21,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.StringSplitter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -43,37 +38,13 @@ import net.minecraft.world.level.block.Block;
  * {@link LytMultiblockScene}.
  */
 final class MultiblockSceneTooltip {
-    static final int MIN_TOOLTIP_WIDTH = 120;
     static final int MAX_TOOLTIP_WIDTH = 220;
-    private static final int HORIZONTAL_CURSOR_MARGIN = 24;
 
     private MultiblockSceneTooltip() {}
 
-    /**
-     * Computes a safe maximum tooltip pixel width for the active GUI screen width.
-     *
-     * <p>GuideME's {@code DocumentScreen#renderTooltip} places tooltips at {@code mouseX + 12} and flips to
-     * {@code mouseX - 16 - width} without clamping the left edge. Keeping tooltip lines within
-     * {@code screenWidth / 2 - 24} (clamped to {@code [120, 220]}) prevents horizontal overflow on both sides even
-     * when hovering the horizontal center at 320 px or 600 px logical width.</p>
-     */
+    /** Computes the tooltip width budget for multiblock scenes via {@link GuideMeTooltips#maxTooltipWidth(int, int)}. */
     static int maxTooltipWidth(int screenWidth) {
-        return Mth.clamp(screenWidth / 2 - HORIZONTAL_CURSOR_MARGIN, MIN_TOOLTIP_WIDTH, MAX_TOOLTIP_WIDTH);
-    }
-
-    /** Wraps every tooltip line to {@code maxWidth} pixels via Minecraft's {@link StringSplitter}, preserving styles. */
-    static List<Component> wrapTooltipLines(List<Component> lines, StringSplitter splitter, int maxWidth) {
-        int budget = Math.max(1, maxWidth);
-        List<Component> wrapped = new ArrayList<>(lines.size());
-        for (Component line : lines) {
-            List<FormattedText> parts = splitter.splitLines(line, budget, Style.EMPTY);
-            if (parts.isEmpty()) {
-                wrapped.add(Component.empty());
-                continue;
-            }
-            for (FormattedText part : parts) wrapped.add(toComponent(part));
-        }
-        return List.copyOf(wrapped);
+        return GuideMeTooltips.maxTooltipWidth(screenWidth, MAX_TOOLTIP_WIDTH);
     }
 
     static List<Component> buildCellTooltip(
@@ -255,18 +226,34 @@ final class MultiblockSceneTooltip {
         return Component.translatable("guideme.gt6ce.scene.repeat.range", note.key(), note.min(), note.max());
     }
 
-    static Component formatOptionalGroup(OptionalGroup group) {
-        return formatOptionalGroup(group, StructureDisplayNames::blockName);
+    /** Parses a concrete {@code namespace:path} block choice key, returning null for tags, predicates, and part tokens. */
+    static @Nullable ResourceLocation parseBlockChoiceId(@Nullable String key) {
+        if (key == null
+                || key.startsWith("#")
+                || key.startsWith("anyfluid#")
+                || key.startsWith("part:")
+                || key.indexOf(':') < 0) {
+            return null;
+        }
+        return ResourceLocation.tryParse(key);
     }
 
-    static Component formatOptionalGroup(OptionalGroup group, Function<ResourceLocation, Component> blockNames) {
+    static Component formatOptionalGroup(OptionalGroup group, boolean allChoicesHaveIcons) {
+        return formatOptionalGroup(group, allChoicesHaveIcons, StructureDisplayNames::blockName);
+    }
+
+    static Component formatOptionalGroup(
+            OptionalGroup group, boolean allChoicesHaveIcons, Function<ResourceLocation, Component> blockNames) {
+        if (allChoicesHaveIcons) {
+            return Component.translatable("guideme.gt6ce.scene.materials.optional", group.count());
+        }
         MutableComponent choices = Component.empty();
         List<String> keys = group.choices();
         for (int i = 0; i < keys.size(); i++) {
             if (i > 0) choices.append(" / ");
             choices.append(StructureDisplayNames.formatPlainOrBlock(keys.get(i), blockNames));
         }
-        return Component.translatable("guideme.gt6ce.scene.materials.optional", group.count(), choices);
+        return Component.translatable("guideme.gt6ce.scene.materials.optional_with_choices", group.count(), choices);
     }
 
     /**
@@ -455,16 +442,5 @@ final class MultiblockSceneTooltip {
             if (selector.selects(choice.part(), choice.plain(), spec.role())) return true;
         }
         return false;
-    }
-
-    private static Component toComponent(FormattedText formatted) {
-        MutableComponent out = Component.empty();
-        formatted.visit(
-                (style, text) -> {
-                    if (!text.isEmpty()) out.append(Component.literal(text).withStyle(style));
-                    return Optional.empty();
-                },
-                Style.EMPTY);
-        return out;
     }
 }

@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.UnaryOperator;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -125,6 +126,15 @@ final class AlloyRecipeCard extends LytVBox {
             Function<GTMaterial, MaterialVisual> visuals,
             BooleanSupplier includeFormulas,
             UnaryOperator<List<Component>> tooltipWrapper) {
+        this(group, visuals, includeFormulas, tooltipWrapper, System::nanoTime);
+    }
+
+    AlloyRecipeCard(
+            GuideBookCatalog.AlloyGroup group,
+            Function<GTMaterial, MaterialVisual> visuals,
+            BooleanSupplier includeFormulas,
+            UnaryOperator<List<Component>> tooltipWrapper,
+            LongSupplier nanoTime) {
         setFullWidth(true);
         setBackgroundColor(SymbolicColor.SCENE_BACKGROUND);
         setBorder(new BorderStyle(SymbolicColor.TABLE_BORDER, 1));
@@ -137,7 +147,7 @@ final class AlloyRecipeCard extends LytVBox {
         MaterialVisual alloyVisual = visuals.apply(alloy);
         this.displayRoutes = AlloyGuidePlan.mergeRoutes(group.routes());
 
-        append(buildHeader(alloy, alloyVisual, includeFormulas, tooltipWrapper));
+        append(buildHeader(alloy, alloyVisual, includeFormulas, tooltipWrapper, nanoTime));
         append(new HairlineDivider(HEADER_DIVIDER_COLOR));
 
         for (int i = 0; i < displayRoutes.size(); i++) {
@@ -146,7 +156,8 @@ final class AlloyRecipeCard extends LytVBox {
             }
             AlloyGuidePlan.DisplayRoute route = displayRoutes.get(i);
             boolean showTemp = AlloyGuidePlan.shouldShowRouteTemperature(alloy, displayRoutes, route);
-            append(buildRouteRow(route, showTemp, alloy, alloyVisual, visuals, includeFormulas, tooltipWrapper));
+            append(buildRouteRow(
+                    route, showTemp, alloy, alloyVisual, visuals, includeFormulas, tooltipWrapper, nanoTime));
         }
     }
 
@@ -158,7 +169,8 @@ final class AlloyRecipeCard extends LytVBox {
             GTMaterial alloy,
             MaterialVisual alloyVisual,
             BooleanSupplier includeFormulas,
-            UnaryOperator<List<Component>> tooltipWrapper) {
+            UnaryOperator<List<Component>> tooltipWrapper,
+            LongSupplier nanoTime) {
         var header = new WrappingFlowBox(HEADER_H_GAP, HEADER_V_GAP);
         header.setFullWidth(true);
 
@@ -168,8 +180,8 @@ final class AlloyRecipeCard extends LytVBox {
         title.setMarginBottom(0);
         title.setStyle(TITLE_STYLE);
         title.appendComponent(MaterialPresentation.name(alloy));
-        header.append(
-                new ParticipantChip(List.of(alloyVisual), List.of(alloy), 0L, title, includeFormulas, tooltipWrapper));
+        header.append(new ParticipantChip(
+                List.of(alloyVisual), List.of(alloy), 0L, title, includeFormulas, tooltipWrapper, nanoTime));
 
         header.append(styledParagraph(
                 Component.translatable("guideme.gt6ce.alloy.melting", String.valueOf(alloy.getMeltingPoint())),
@@ -187,7 +199,8 @@ final class AlloyRecipeCard extends LytVBox {
             MaterialVisual alloyVisual,
             Function<GTMaterial, MaterialVisual> visuals,
             BooleanSupplier includeFormulas,
-            UnaryOperator<List<Component>> tooltipWrapper) {
+            UnaryOperator<List<Component>> tooltipWrapper,
+            LongSupplier nanoTime) {
         var row = new WrappingFlowBox(ROUTE_H_GAP, ROUTE_V_GAP);
         row.setFullWidth(true);
 
@@ -207,7 +220,8 @@ final class AlloyRecipeCard extends LytVBox {
                     part.ratio(),
                     styledParagraph(label, DefaultStyles.BODY_TEXT),
                     includeFormulas,
-                    tooltipWrapper);
+                    tooltipWrapper,
+                    nanoTime);
             if (i == 0) {
                 row.append(chip);
             } else {
@@ -222,7 +236,8 @@ final class AlloyRecipeCard extends LytVBox {
                 route.yield(),
                 styledParagraph(MaterialPresentation.name(alloy), OUTPUT_STYLE),
                 includeFormulas,
-                tooltipWrapper);
+                tooltipWrapper,
+                nanoTime);
         row.append(new PrefixedBlock(arrow, outputChip, ARROW_GAP));
 
         if (showTemp) {
@@ -318,7 +333,6 @@ final class AlloyRecipeCard extends LytVBox {
      * label with unified hover tooltip over both icon and label.
      */
     static final class ParticipantChip extends LytBox implements InteractiveElement {
-        private final List<MaterialVisual> visuals;
         private final List<GTMaterial> materials;
         private final long badgeCount;
         private final BooleanSupplier includeFormulas;
@@ -332,13 +346,13 @@ final class AlloyRecipeCard extends LytVBox {
                 long badgeCount,
                 LytBlock label,
                 BooleanSupplier includeFormulas,
-                UnaryOperator<List<Component>> tooltipWrapper) {
-            this.visuals = List.copyOf(visuals);
+                UnaryOperator<List<Component>> tooltipWrapper,
+                LongSupplier nanoTime) {
             this.materials = List.copyOf(materials);
             this.badgeCount = badgeCount;
             this.includeFormulas = includeFormulas;
             this.tooltipWrapper = tooltipWrapper;
-            this.icon = new MaterialSlotIcon(this.visuals, badgeCount);
+            this.icon = new MaterialSlotIcon(List.copyOf(visuals), badgeCount, nanoTime);
             this.label = label;
             append(icon);
             append(label);
@@ -350,6 +364,10 @@ final class AlloyRecipeCard extends LytVBox {
 
         List<GTMaterial> materials() {
             return materials;
+        }
+
+        MaterialVisual activeVisual() {
+            return icon.activeVisual();
         }
 
         @Override
@@ -367,30 +385,26 @@ final class AlloyRecipeCard extends LytVBox {
 
         @Override
         public Optional<GuideTooltip> getTooltip(float x, float y) {
-            if (materials.size() > 1) {
-                return resolvedTooltipLines().map(TextTooltip::new);
-            }
-            MaterialVisual primary = visuals.get(0);
-            if (primary instanceof ItemVisual itemVisual) {
+            MaterialVisual active = icon.activeVisual();
+            if (active instanceof ItemVisual itemVisual) {
                 return Optional.of(new ItemTooltip(itemVisual.stack()));
             }
-            return resolvedTooltipLines().map(TextTooltip::new);
+            return resolvedTooltipLines(active).map(TextTooltip::new);
         }
 
-        /** Builds dynamically evaluated, width-wrapped tooltip lines for non-item and merged-alternative chips. */
+        /** Builds dynamically evaluated, width-wrapped tooltip lines for the currently displayed non-item visual. */
         Optional<List<Component>> resolvedTooltipLines() {
+            return resolvedTooltipLines(icon.activeVisual());
+        }
+
+        private Optional<List<Component>> resolvedTooltipLines(MaterialVisual active) {
             boolean showFormula = includeFormulas.getAsBoolean();
-            if (materials.size() > 1) {
-                List<Component> raw = AlloyListCompiler.alternativesTooltipLines(materials, showFormula);
-                return Optional.of(tooltipWrapper.apply(raw));
-            }
-            MaterialVisual primary = visuals.get(0);
-            if (primary instanceof FluidVisual fluidVisual) {
+            if (active instanceof FluidVisual fluidVisual) {
                 List<Component> raw =
                         AlloyListCompiler.fluidTooltipLines(fluidVisual.material(), fluidVisual.gas(), showFormula);
                 return Optional.of(tooltipWrapper.apply(raw));
             }
-            if (primary instanceof ColorVisual colorVisual) {
+            if (active instanceof ColorVisual colorVisual) {
                 List<Component> raw = AlloyListCompiler.fallbackTooltipLines(colorVisual.material(), showFormula);
                 return Optional.of(tooltipWrapper.apply(raw));
             }
@@ -401,10 +415,12 @@ final class AlloyRecipeCard extends LytVBox {
     static final class MaterialSlotIcon extends LytBlock {
         private final List<MaterialVisual> visuals;
         private final long count;
+        private final LongSupplier nanoTime;
 
-        private MaterialSlotIcon(List<MaterialVisual> visuals, long count) {
+        private MaterialSlotIcon(List<MaterialVisual> visuals, long count, LongSupplier nanoTime) {
             this.visuals = visuals;
             this.count = count;
+            this.nanoTime = nanoTime;
         }
 
         @Override
@@ -429,12 +445,12 @@ final class AlloyRecipeCard extends LytVBox {
             }
         }
 
-        private MaterialVisual activeVisual() {
-            return visuals.get(cycleIndex(System.nanoTime(), visuals.size()));
+        MaterialVisual activeVisual() {
+            return visuals.get(cycleIndex(nanoTime.getAsLong(), visuals.size()));
         }
 
         static int cycleIndex(long nanoTime, int count) {
-            return count <= 1 ? 0 : Math.floorMod(nanoTime / CYCLE_INTERVAL_NANOS, count);
+            return count <= 1 ? 0 : Math.floorMod(Math.floorDiv(nanoTime, CYCLE_INTERVAL_NANOS), count);
         }
 
         private static void renderCountBadge(RenderContext context, int iconX, int iconY, long count) {

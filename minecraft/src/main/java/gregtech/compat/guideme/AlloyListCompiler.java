@@ -18,16 +18,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.StringSplitter;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -39,7 +33,6 @@ import net.minecraft.world.level.material.Fluids;
  */
 final class AlloyListCompiler extends BlockTagCompiler {
     static final int MAX_TOOLTIP_WIDTH = 180;
-    static final int MIN_TOOLTIP_WIDTH = 140;
 
     @Override
     public Set<String> getTagNames() {
@@ -54,7 +47,7 @@ final class AlloyListCompiler extends BlockTagCompiler {
                     group,
                     material -> visuals.computeIfAbsent(material.resolve(), AlloyListCompiler::resolveVisual),
                     GregTechConfig::chemicalFormulas,
-                    AlloyListCompiler::wrapRuntimeTooltipLines));
+                    lines -> GuideMeTooltips.wrapForScreen(lines, MAX_TOOLTIP_WIDTH)));
         }
     }
 
@@ -104,77 +97,9 @@ final class AlloyListCompiler extends BlockTagCompiler {
         return materialTooltipLines(rawMaterial, null, includeFormula);
     }
 
-    /** Localized tooltip lines listing all interchangeable substitute materials for a merged slot. */
-    static List<Component> alternativesTooltipLines(List<GTMaterial> rawMaterials, boolean includeFormula) {
-        List<Component> lines = new ArrayList<>(rawMaterials.size() + 2);
-        lines.add(Component.translatable("guideme.gt6ce.alloy.alternatives").withStyle(ChatFormatting.WHITE));
-        boolean hasAirBlast = false;
-        for (GTMaterial rawMaterial : rawMaterials) {
-            GTMaterial material = rawMaterial.resolve();
-            MutableComponent line = Component.literal("• ")
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(MaterialPresentation.name(material).copy().withStyle(ChatFormatting.WHITE));
-            String chemical = material.getResolvedTooltipChemical();
-            if (includeFormula && chemical != null && !chemical.isEmpty()) {
-                line.append(Component.literal(" (" + chemical + ")").withStyle(ChatFormatting.YELLOW));
-            }
-            lines.add(line);
-            if (AlloyGuidePlan.isAirBlastMaterial(material)) {
-                hasAirBlast = true;
-            }
-        }
-        if (hasAirBlast) {
-            lines.add(Component.translatable("guideme.gt6ce.alloy.air_blast").withStyle(ChatFormatting.AQUA));
-        }
-        return List.copyOf(lines);
-    }
-
-    /**
-     * Computes a narrow tooltip width budget that stays within either side of a centered cursor even at
-     * 320 px logical GUI width (140 px) and caps comfortably at 180 px on wider displays.
-     */
+    /** Computes the tooltip width budget for alloy cards via {@link GuideMeTooltips#maxTooltipWidth(int, int)}. */
     static int tooltipMaxWidth(int screenWidth) {
-        if (screenWidth <= 0) {
-            return MAX_TOOLTIP_WIDTH;
-        }
-        return Math.min(MAX_TOOLTIP_WIDTH, Math.max(MIN_TOOLTIP_WIDTH, screenWidth / 2 - 20));
-    }
-
-    /** Wraps tooltip lines to {@code maxWidth} using vanilla {@link StringSplitter}, preserving inner styles. */
-    static List<Component> wrapTooltipLines(List<Component> lines, StringSplitter splitter, int maxWidth) {
-        int budget = Math.max(1, maxWidth);
-        List<Component> wrapped = new ArrayList<>(lines.size());
-        for (Component line : lines) {
-            List<FormattedText> split = splitter.splitLines(line, budget, Style.EMPTY);
-            if (split.isEmpty()) {
-                wrapped.add(Component.empty());
-                continue;
-            }
-            for (FormattedText segment : split) {
-                wrapped.add(toComponent(segment));
-            }
-        }
-        return List.copyOf(wrapped);
-    }
-
-    private static List<Component> wrapRuntimeTooltipLines(List<Component> lines) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.font == null) {
-            return lines;
-        }
-        int screenWidth = mc.screen != null ? mc.screen.width : 0;
-        return wrapTooltipLines(lines, mc.font.getSplitter(), tooltipMaxWidth(screenWidth));
-    }
-
-    private static Component toComponent(FormattedText formatted) {
-        MutableComponent out = Component.empty();
-        formatted.visit(
-                (style, text) -> {
-                    out.append(Component.literal(text).withStyle(style));
-                    return Optional.empty();
-                },
-                Style.EMPTY);
-        return out;
+        return GuideMeTooltips.maxTooltipWidth(screenWidth, MAX_TOOLTIP_WIDTH);
     }
 
     private static List<Component> materialTooltipLines(

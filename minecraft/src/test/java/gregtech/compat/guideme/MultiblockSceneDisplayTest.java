@@ -88,6 +88,7 @@ class MultiblockSceneDisplayTest {
             "guideme.gt6ce.scene.materials.constraints",
             "guideme.gt6ce.scene.materials.fixed",
             "guideme.gt6ce.scene.materials.optional",
+            "guideme.gt6ce.scene.materials.optional_with_choices",
             "guideme.gt6ce.scene.tooltip.constraint");
 
     @Test
@@ -152,10 +153,11 @@ class MultiblockSceneDisplayTest {
         StructureProblem.Count missingLogic =
                 new StructureProblem.Count(BlockPos.ZERO, aggregates.get(0).description(), 0, 1, -1);
 
+        assertAllChoicesParseAsBlocks(summary.optionalGroups().get(0));
         withLocale(ZH_CN, () -> {
             assertEquals(
-                    "可选槽位（共 27 格）：多功能四核处理器 / 逻辑四核处理器 / 控制四核处理器 / 存储四核处理器 / 转换四核处理器 / 镀锌钢壁板",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "可选槽位（共 27 格）：",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
 
             // Built-in default uses concise natural localized override under whole-structure heading.
             List<String> materialsNotes =
@@ -191,10 +193,8 @@ class MultiblockSceneDisplayTest {
 
         withLocale(EN_US, () -> {
             assertEquals(
-                    "Optional slots (27): Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit"
-                            + " / Control Quadcore Processor Unit / Storage Quadcore Processor Unit"
-                            + " / Conversion Quadcore Processor Unit / Galvanized Steel Wall",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "Optional slots (27 total):",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of(
                             "Whole-structure constraints:",
@@ -217,6 +217,9 @@ class MultiblockSceneDisplayTest {
         });
 
         withLocale(JA_JP, () -> {
+            assertEquals(
+                    "選択スロット（計 27 個）：",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of("全体構造の制約:", "コア27スロットに論理・制御・ストレージ・変換の各プロセッサが最低1個必要（汎用は4種すべてに計上）。"),
                     formatMaterialsConstraints(LOGISTICS_CORE_ID, "logisticscore", layoutCells, aggregates, false));
@@ -257,10 +260,11 @@ class MultiblockSceneDisplayTest {
                 .findFirst()
                 .orElseThrow();
 
+        assertAllChoicesParseAsBlocks(summary.optionalGroups().get(0));
         withLocale(ZH_CN, () -> {
             assertEquals(
-                    "可选槽位（共 8 格）：控制四核处理器 / 转换四核处理器",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "可选槽位（共 8 格）：",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of("整机约束：", "顶部 8 格处理器槽位须恰好放置 4 个控制与 4 个转换四核处理器（排列任意）。"),
                     formatMaterialsConstraints(MATTER_FAB_ID, "largemassfab", cells, aggregates, false));
@@ -295,8 +299,8 @@ class MultiblockSceneDisplayTest {
 
         withLocale(EN_US, () -> {
             assertEquals(
-                    "Optional slots (8): Control Quadcore Processor Unit / Conversion Quadcore Processor Unit",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "Optional slots (8 total):",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of(
                             "Whole-structure constraints:",
@@ -342,10 +346,11 @@ class MultiblockSceneDisplayTest {
         MaterialSummary layerZero = filter.visibleMaterialSummary(filter.visibility(LayerMode.SINGLE, 0));
         assertEquals(List.of(new OptionalGroup(expectedOrder, 9)), layerZero.optionalGroups());
 
+        assertAllChoicesParseAsBlocks(layerZero.optionalGroups().get(0));
         withLocale(ZH_CN, () -> {
             assertEquals(
-                    "可选槽位（共 9 格）：多功能四核处理器 / 逻辑四核处理器 / 控制四核处理器",
-                    formatOptional(layerZero.optionalGroups().get(0)));
+                    "可选槽位（共 9 格）：",
+                    formatOptionalCompact(layerZero.optionalGroups().get(0)));
             assertEquals(
                     List.of("整机约束：", "核心 27 格须恰好放置 3 个多功能、12 个逻辑与 12 个控制四核处理器（排列任意）。"),
                     formatMaterialsConstraints(FUSION_ID, "fusionreactor", cells, aggregates, false));
@@ -360,9 +365,8 @@ class MultiblockSceneDisplayTest {
 
         withLocale(EN_US, () -> {
             assertEquals(
-                    "Optional slots (9): Versatile Quadcore Processor Unit / Logic Quadcore Processor Unit"
-                            + " / Control Quadcore Processor Unit",
-                    formatOptional(layerZero.optionalGroups().get(0)));
+                    "Optional slots (9 total):",
+                    formatOptionalCompact(layerZero.optionalGroups().get(0)));
             assertEquals(
                     List.of(
                             "Whole-structure constraints:",
@@ -402,12 +406,13 @@ class MultiblockSceneDisplayTest {
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "large_nichrome_coil"),
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "large_carborundum_coil"));
 
+        assertAllChoicesParseAsBlocks(summary.optionalGroups().get(0));
         withLocale(ZH_CN, () -> {
             assertEquals(
-                    "可选槽位（共 8 格）：大型镍铬合金线圈 / 大型碳化硅线圈",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "可选槽位（共 8 格）：",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
-                    List.of("整机约束：", "线圈环 8 格须全部使用同一种线圈（不可混用大型镍铬合金线圈与大型碳化硅线圈）。"),
+                    List.of("整机约束：", "线圈环 8 格须全部使用同一种线圈。"),
                     formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, false));
             assertEquals(
                     List.of("整机约束：", "• 大型镍铬合金线圈 / 大型碳化硅线圈须使用同一种方块"),
@@ -417,7 +422,7 @@ class MultiblockSceneDisplayTest {
                     coilCell, new BlockPos(1, 1, 0), LARGE_OVEN_ID, "largeoven", cells, aggregates, false);
             assertTrue(tooltip.contains("大型镍铬合金线圈"));
             assertTrue(tooltip.contains("可替换：大型碳化硅线圈"));
-            assertTrue(tooltip.contains("约束：线圈环 8 格须全部使用同一种线圈（不可混用大型镍铬合金线圈与大型碳化硅线圈）。"));
+            assertTrue(tooltip.contains("约束：线圈环 8 格须全部使用同一种线圈。"));
             tooltip.forEach(MultiblockSceneDisplayTest::assertNoRawInternalTokens);
 
             assertEquals("坐标 1, 2, 3 材料不一致：实际为 大型碳化硅线圈，须与 0, 2, 3 的 大型镍铬合金线圈 相同", describe(mismatch));
@@ -425,12 +430,12 @@ class MultiblockSceneDisplayTest {
 
         withLocale(EN_US, () -> {
             assertEquals(
-                    "Optional slots (8): Large Nichrome Coil / Large Carborundum Coil",
-                    formatOptional(summary.optionalGroups().get(0)));
+                    "Optional slots (8 total):",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
             assertEquals(
                     List.of(
                             "Whole-structure constraints:",
-                            "Coil ring (8 slots): all 8 coils must use the same block (no mixing Nichrome and Carborundum)."),
+                            "Coil ring (8 slots): all 8 coils must use the same block."),
                     formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, false));
             assertEquals(
                     List.of(
@@ -440,6 +445,15 @@ class MultiblockSceneDisplayTest {
             assertEquals(
                     "Material mismatch at 1, 2, 3: Large Carborundum Coil; must match 0, 2, 3 (Large Nichrome Coil)",
                     describe(mismatch));
+        });
+
+        withLocale(JA_JP, () -> {
+            assertEquals(
+                    "選択スロット（計 8 個）：",
+                    formatOptionalCompact(summary.optionalGroups().get(0)));
+            assertEquals(
+                    List.of("全体構造の制約:", "コイル8スロットはすべて同じブロックを使用。"),
+                    formatMaterialsConstraints(LARGE_OVEN_ID, "largeoven", cells, aggregates, false));
         });
     }
 
@@ -493,6 +507,10 @@ class MultiblockSceneDisplayTest {
                 new Sample("fusion", fusionCpu, FUSION_ID, "fusionreactor", fusionCells, fusionAggs),
                 new Sample("largeoven", ovenCoil, LARGE_OVEN_ID, "largeoven", ovenCells, ovenAggs));
 
+        assertEquals(136, MultiblockSceneTooltip.maxTooltipWidth(320));
+        assertEquals(220, MultiblockSceneTooltip.maxTooltipWidth(600));
+        assertEquals(220, MultiblockSceneTooltip.maxTooltipWidth(0));
+
         for (String locale : List.of(EN_US, ZH_CN)) {
             withLocale(locale, () -> {
                 for (Sample sample : samples) {
@@ -512,8 +530,7 @@ class MultiblockSceneDisplayTest {
 
                         for (int screenWidth : List.of(320, 600)) {
                             int maxW = MultiblockSceneTooltip.maxTooltipWidth(screenWidth);
-                            List<Component> wrapped =
-                                    MultiblockSceneTooltip.wrapTooltipLines(raw, VANILLA_SPLITTER, maxW);
+                            List<Component> wrapped = GuideMeTooltips.wrapTooltipLines(raw, VANILLA_SPLITTER, maxW);
                             assertFalse(wrapped.isEmpty(), sample.label() + " wrapped empty");
 
                             float widest = 0f;
@@ -554,7 +571,7 @@ class MultiblockSceneDisplayTest {
                                 "Constraint: very_long_addon_namespace:extremely_long_unspaced_machine_casing_block_identifier")
                         .withStyle(ChatFormatting.LIGHT_PURPLE);
                 List<Component> wrappedLong =
-                        MultiblockSceneTooltip.wrapTooltipLines(List.of(longLine), VANILLA_SPLITTER, 136);
+                        GuideMeTooltips.wrapTooltipLines(List.of(longLine), VANILLA_SPLITTER, 136);
                 assertTrue(wrappedLong.size() >= 3);
                 for (Component line : wrappedLong) {
                     assertTrue(VANILLA_SPLITTER.stringWidth(line) <= 136);
@@ -798,6 +815,73 @@ class MultiblockSceneDisplayTest {
         });
     }
 
+    @Test
+    void optionalGroupFallsBackToInlineChoicesWhenAnyChoiceLacksItemIcon() throws IOException {
+        assertNotNull(MultiblockSceneTooltip.parseBlockChoiceId("gt6ce:steel_wall"));
+        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("#minecraft:logs"));
+        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("anyfluid#minecraft:water"));
+        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("anyopaque"));
+        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("air"));
+        assertEquals(null, MultiblockSceneTooltip.parseBlockChoiceId("part:18009"));
+
+        OptionalGroup mixedBlockAndTag = new OptionalGroup(List.of("gt6ce:steel_wall", "#minecraft:logs"), 4);
+        OptionalGroup tagAndPredicate = new OptionalGroup(List.of("#gt6ce:mineable/wrench", "anyopaque"), 6);
+        OptionalGroup fluidChoice = new OptionalGroup(List.of("gt6ce:tank_wall", "anyfluid#minecraft:water"), 2);
+
+        withLocale(EN_US, () -> {
+            assertEquals(
+                    "Optional slots (4 total): Steel Wall / #minecraft:logs",
+                    formatOptionalWithChoices(mixedBlockAndTag));
+            assertEquals(
+                    "Optional slots (6 total): Mineable with a Wrench / an opaque block",
+                    formatOptionalWithChoices(tagAndPredicate));
+            assertEquals(
+                    "Optional slots (2 total): Stainless Steel Wall / a fluid block (#minecraft:water)",
+                    formatOptionalWithChoices(fluidChoice));
+        });
+
+        withLocale(ZH_CN, () -> {
+            assertEquals("可选槽位（共 4 格）：钢壁板 / #minecraft:logs", formatOptionalWithChoices(mixedBlockAndTag));
+            assertEquals("可选槽位（共 6 格）：可用扳手采集的方块 / 不透明方块", formatOptionalWithChoices(tagAndPredicate));
+            assertEquals("可选槽位（共 2 格）：不锈钢壁板 / 流体方块（#minecraft:water）", formatOptionalWithChoices(fluidChoice));
+        });
+
+        withLocale(JA_JP, () -> {
+            assertEquals(
+                    "選択スロット（計 4 個）："
+                            + TEST_BLOCK_NAMES
+                                    .apply(ResourceLocation.fromNamespaceAndPath("gt6ce", "steel_wall"))
+                                    .getString()
+                            + " / #minecraft:logs",
+                    formatOptionalWithChoices(mixedBlockAndTag));
+            assertEquals("選択スロット（計 6 個）：レンチで採掘可能 / 不透明ブロック", formatOptionalWithChoices(tagAndPredicate));
+        });
+    }
+
+    @Test
+    void formatPartIdAndPartNameRespectPassedBlockNamesCallback() {
+        Function<ResourceLocation, Component> customNames = id -> Component.literal("custom[" + id + "]");
+        assertEquals(
+                "custom[gt6ce:steel_wall]",
+                StructureDisplayNames.formatChoice(18009, null, customNames).getString());
+        assertEquals(
+                "custom[gt6ce:steel_wall]",
+                StructureDisplayNames.formatPlainOrBlock("part:18009", customNames)
+                        .getString());
+        assertEquals(
+                "custom[gt6ce:steel_wall]",
+                StructureDisplayNames.formatMatch(CellMatch.part("steel_wall"), customNames)
+                        .getString());
+        assertEquals(
+                "custom[gt6ce:steel_wall]",
+                StructureDisplayNames.formatPlainOrBlock("part:steel_wall", customNames)
+                        .getString());
+        assertEquals(
+                "custom[gt6ce:steel_wall]",
+                StructureDisplayNames.formatPlainOrBlock("steel_wall", customNames)
+                        .getString());
+    }
+
     private static List<String> formatMaterialsConstraints(
             ResourceLocation controllerId,
             String structureName,
@@ -811,8 +895,22 @@ class MultiblockSceneDisplayTest {
                 .toList();
     }
 
-    private static String formatOptional(OptionalGroup group) {
-        return MultiblockSceneTooltip.formatOptionalGroup(group, TEST_BLOCK_NAMES)
+    private static void assertAllChoicesParseAsBlocks(OptionalGroup group) {
+        assertFalse(group.choices().isEmpty());
+        for (String choice : group.choices()) {
+            assertNotNull(
+                    MultiblockSceneTooltip.parseBlockChoiceId(choice),
+                    "Expected concrete block choice for grid icon: " + choice);
+        }
+    }
+
+    private static String formatOptionalCompact(OptionalGroup group) {
+        return MultiblockSceneTooltip.formatOptionalGroup(group, true, TEST_BLOCK_NAMES)
+                .getString();
+    }
+
+    private static String formatOptionalWithChoices(OptionalGroup group) {
+        return MultiblockSceneTooltip.formatOptionalGroup(group, false, TEST_BLOCK_NAMES)
                 .getString();
     }
 
