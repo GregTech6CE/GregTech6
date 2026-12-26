@@ -44,6 +44,24 @@ public final class FluidTypeBridge {
 
     private FluidTypeBridge() {}
 
+    /** Opaque handle for a registered loader {@code FluidType}, keeping loader types inside the bridge. */
+    public static final class RegisteredType {
+        private final DeferredRegistry.Entry<FluidType, FluidType> entry;
+
+        private RegisteredType(DeferredRegistry.Entry<FluidType, FluidType> entry) {
+            this.entry = entry;
+        }
+
+        DeferredRegistry.Entry<FluidType, FluidType> entry() {
+            return entry;
+        }
+    }
+
+    /** Registers a GT6 fluid type under {@code namespace:path} and returns an opaque handle. */
+    public static RegisteredType register(String namespace, String path, RegisteredFluids.FluidEntry entry) {
+        return new RegisteredType(fluidTypes(namespace).register(path, () -> createFluidType(entry)));
+    }
+
     /** Identity-scoped: never infer phase from negative density or affect another mod's fluids. */
     public static boolean isNonLiquidType(@Nullable FluidType type) {
         return type != null && NON_LIQUID_TYPES.contains(type);

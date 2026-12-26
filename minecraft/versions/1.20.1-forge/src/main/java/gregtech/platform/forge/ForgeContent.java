@@ -5,7 +5,6 @@ import gregtech.bootstrap.PlatformBootstrap;
 import gregtech.bridge.platform.ModBus;
 import gregtech.content.registry.*;
 import gregtech.platform.forge.enchantment.GTEnchantments;
-import gregtech.platform.forge.fluid.FluidBootstrap;
 import gregtech.platform.forge.network.GTPackets;
 import gregtech.platform.forge.recipe.ForgePotionBrewing;
 import gregtech.platform.forge.registry.OreBlockEntity;
@@ -29,11 +28,6 @@ public final class ForgeContent implements PlatformBootstrap {
         context.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         context.registerConfig(
                 ModConfig.Type.CLIENT, GregTechConfig.CLIENT_SPEC.nativeSpec(), GregTechConfig.CLIENT_FILE);
-    }
-
-    @Override
-    public void blocks(ContentRegistrar registrar) {
-        FluidBootstrap.register(registrar);
     }
 
     @Override
