@@ -36,7 +36,6 @@ public final class ClayMoldCatalog {
                 if (MaterialGroups.contains(group, material)) return true;
                 return switch (family) {
                     case "AnyStone" -> FactoryFamilies.STONE.contains(material.resolve());
-                    case "AnyWax" -> FactoryFamilies.WAX.contains(material.resolve());
                     // Upstream ANY.WoodPlastic re-registers ANY.Plastic members, so plastic also matches here.
                     case "AnyWoodPlastic" -> MaterialGroups.contains(MaterialGroups.Plastic, material);
                     default -> false;
@@ -95,11 +94,6 @@ public final class ClayMoldCatalog {
                 GT6Materials.Stones.Slate,
                 GT6Materials.Stones.Deepslate,
                 GT6Materials.Stones.TitanRock);
-        static final java.util.Set<GTMaterial> WAX = members(
-                GT6Materials.Compounds.Wax,
-                GT6Materials.Compounds.WaxBee,
-                GT6Materials.Compounds.WaxParaffin,
-                GT6Materials.Compounds.WaxPlant);
     }
 
     public static final List<Raw> RAW = List.of(
