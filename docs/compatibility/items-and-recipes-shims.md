@@ -19,3 +19,9 @@
 - 范围：`CraftingBlueprintData`、`AutocraftingRules.LEGACY_KEY`（`gt.CraftingPattern`）
 - 内容：早期列表格式自动合成蓝图的读取兼容。
 - 意见：最多兼容至 `v1.1`。移除时同步清理 `AutocraftingRecipes` 中对 `AutocraftingRules.LEGACY_KEY` 的引用。
+
+### 早期硬编码核燃料棒保留项
+
+- 范围：`GTFuelRods`（`FUEL_ROD_AM_243`、`FUEL_ROD_MOX`）、`FuelRodItem.FuelType.{Am_243, MOX}`
+- 内容：在 `ReactorRodCatalog` 之外保留 `gt6ce:fuel_rod_am_243` 与 `gt6ce:fuel_rod_mox` 两项早期注册 ID（无常规合成配方，对应现行目录燃料棒），避免旧存档缺失注册项。
+- 意见：最多兼容至 `v1.1`。移除时同步清理 `blockstate_definitions.tsv`、`model_definitions.tsv` 及三语语言键。
