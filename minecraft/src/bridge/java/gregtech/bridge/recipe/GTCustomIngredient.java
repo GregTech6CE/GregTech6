@@ -2,6 +2,7 @@ package gregtech.bridge.recipe;
 
 import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.MapCodec;
+import gregtech.bridge.registry.DeferredRegistry;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -13,9 +14,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
-/*import net.minecraft.network.codec.StreamCodec;
+/*import gregtech.engine.mod.GregTechIdentity;
+import net.minecraft.network.codec.StreamCodec;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 *///?} else {
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -33,6 +36,9 @@ import net.minecraftforge.common.crafting.IIngredientSerializer;
  */
 //? if >=1.21.1 {
 /*public abstract class GTCustomIngredient implements ICustomIngredient {
+    private static final DeferredRegistry<IngredientType<?>> INGREDIENT_TYPES =
+            DeferredRegistry.create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, GregTechIdentity.REGISTRY_NAMESPACE);
+
     protected GTCustomIngredient() {}
 *///?} else {
 public abstract class GTCustomIngredient extends AbstractIngredient {
@@ -65,8 +71,34 @@ public abstract class GTCustomIngredient extends AbstractIngredient {
 //?}
     }
 
+    public static void registerAll(Type<?>... types) {
+        for (var type : types) {
+            Objects.requireNonNull(type, "type");
 //? if >=1.21.1 {
-    /*@Override
+            /*registerNeo(type);
+*///?} else {
+            type.registerForge();
+//?}
+        }
+    }
+
+    public static void register(DeferredRegistry.Binder binder) {
+//? if >=1.21.1 {
+        /*binder.register(INGREDIENT_TYPES);
+*///?}
+    }
+
+//? if >=1.21.1 {
+    /*private static <T extends GTCustomIngredient> void registerNeo(Type<T> type) {
+        if (!GregTechIdentity.REGISTRY_NAMESPACE.equals(type.id().getNamespace())) {
+            throw new IllegalArgumentException(
+                    "Custom ingredient " + type.id() + " must use namespace " + GregTechIdentity.REGISTRY_NAMESPACE);
+        }
+        var entry = INGREDIENT_TYPES.register(type.id().getPath(), type::createNeoType);
+        type.bind(entry);
+    }
+
+    @Override
     public final Stream<ItemStack> getItems() {
         return displayItems();
     }
@@ -94,12 +126,6 @@ public abstract class GTCustomIngredient extends AbstractIngredient {
     @Override
     public final JsonElement toJson() {
         return ingredientType().encodeJsonUnchecked(this);
-    }
-
-    public static void registerAllForge(Type<?>... types) {
-        for (var type : types) {
-            type.registerForge();
-        }
     }
 //?}
 
@@ -190,12 +216,8 @@ public abstract class GTCustomIngredient extends AbstractIngredient {
             return holder.get();
         }
 *///?} else {
-        public void registerForge() {
+        void registerForge() {
             CraftingHelper.register(id, forgeSerializer);
-        }
-
-        public static void registerAllForge(Type<?>... types) {
-            GTCustomIngredient.registerAllForge(types);
         }
 
         IIngredientSerializer<T> forgeSerializer() {

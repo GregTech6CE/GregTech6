@@ -6,8 +6,6 @@ import gregtech.bridge.platform.ModBus;
 public interface PlatformBootstrap extends ContentRegistration.PlatformContent {
     void bind();
 
-    void queueRecipes();
-
     /** Attaches registers and listeners. Native entries become available at their registry events. */
     void submit(ModBus bus);
 

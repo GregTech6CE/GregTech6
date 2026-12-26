@@ -10,7 +10,6 @@ import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
 import gregtech.platform.neoforge.fluid.FluidRegistries;
 import gregtech.platform.neoforge.network.MachinePayloads;
-import gregtech.platform.neoforge.recipe.NeoRecipeSerializers;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -54,16 +53,10 @@ public final class NeoContent implements PlatformBootstrap {
     }
 
     @Override
-    public void queueRecipes() {
-        NeoRecipeSerializers.queue();
-    }
-
-    @Override
     public void submit(ModBus bus) {
         IEventBus raw = bus.raw();
         GTEnchantmentEffectTypes.submit(raw);
         GTFluidComponents.TYPES.register(raw);
-        NeoRecipeSerializers.submit(raw);
         raw.addListener(MachinePayloads::register);
         raw.addListener(NeoContent::capabilities);
     }

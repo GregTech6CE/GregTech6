@@ -8,7 +8,6 @@ import gregtech.platform.forge.enchantment.GTEnchantments;
 import gregtech.platform.forge.fluid.FluidBootstrap;
 import gregtech.platform.forge.network.GTPackets;
 import gregtech.platform.forge.recipe.ForgePotionBrewing;
-import gregtech.platform.forge.recipe.ToolBootstrap;
 import gregtech.platform.forge.registry.GTDecorBlocks;
 import gregtech.platform.forge.registry.GTIconSetBlocks;
 import gregtech.platform.forge.registry.GTMiscBlocks;
@@ -51,14 +50,8 @@ public final class ForgeContent implements PlatformBootstrap {
     }
 
     @Override
-    public void queueRecipes() {
-        ToolBootstrap.register();
-    }
-
-    @Override
     public void submit(ModBus bus) {
         IEventBus raw = bus.raw();
-        ToolBootstrap.submit(raw);
         GTEnchantments.register(raw);
         raw.addListener((FMLLoadCompleteEvent event) -> ForgePotionBrewing.probe());
     }
