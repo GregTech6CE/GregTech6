@@ -57,6 +57,8 @@
 2. **无 PR，但有已关闭的 post-reset issue**：只列出已关闭的 `[#xxx]` issue 链接，不再附带 commit hash。
 3. **无 PR 且无已关闭 issue**：仅在内容变更或大范围修复时标注提交——单个提交标 1 个 7 位短 hash（`[abc1234](.../commit/...)`），多个提交取最主要/收尾的 1 个 commit 或使用按时间先后的 GitHub compare 范围链接（`[first...last](.../compare/first...last)`）。
 
+> **Addon API 汇总条目特例**：同一发布周期跨多个小版本合并为单条的 Addon API 升级条目，可直接链接至仓库内 [API 迁移文档](https://github.com/GregTech6CE/GregTech6/blob/master/docs/addon/migration.md)（若全部升级均经 PR 合入，也可仅列对应 `[PR #xxx]`），不因部分小版本为直接提交而强行拆分条目。
+
 示例：
 
 ```markdown
