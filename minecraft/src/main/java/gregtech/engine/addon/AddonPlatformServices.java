@@ -10,6 +10,8 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
+import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineRuntime;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -21,6 +23,7 @@ import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.machine.runtime.DefaultMachineRuntime;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -36,6 +39,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -45,6 +49,11 @@ public final class AddonPlatformServices extends AddonPlatform {
 
     public static void bind() {
         AddonPlatform.bind(new AddonPlatformServices());
+    }
+
+    @Override
+    public MachineRuntime openMachine(BlockEntity owner, MachineEffects effects) {
+        return new DefaultMachineRuntime(owner, effects);
     }
 
     @Override

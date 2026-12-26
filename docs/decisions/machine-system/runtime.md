@@ -1,0 +1,106 @@
+# 运行契约、迁移和验收
+
+这是[机器组件与方块实体 OOP](README.md)提案的一部分。下列规则是目标契约，不是已完成清单。当前[试验实现](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java)只提供[基础接线](../../addon/contracts.md#自有机器运行时试验)，不接管现有机器。涉及的现状和源码入口见[基线分析](current.md)。
+
+## 1. 生命周期：先构造，后接世界
+
+| 状态或入口 | 允许做什么 | 不允许做什么 |
+| --- | --- | --- |
+| 构造、`seal` | 确定规格、键、直接依赖、端口、持久化字段和 ticker 模式。放置/读档/无世界探针走同一工厂 | 在父构造器中调可覆写方法，访问邻居，缓存真实世界，重复设置规格 |
+| 已冻结，未接入 | 新放置可用默认状态；读档时先迁移、解码，再做机器级交叉校验；允许无世界保存与结构预览 | 依赖首次 tick 才有库存；按存档类型名反射创建组件 |
+| `attach` | 验证实体仍是该位置的当前实例，按安装顺序建立有生命周期的索引、订阅和缓存，最后才开放写端口 | 客户端写服务端状态；为补齐邻居而强加载区块 |
+| 已接入 | 服务端步骤、交互、自动化、控制和结构边沿回调；客户端只读视图及本地显示 | 将世界写操作调度到任意线程；让同一业务既由组件自动 tick 又由 BE 调用 |
+| `detach(UNLOAD)` | 先禁用访问、清缓存；按逆序解除订阅、暂停跟踪。仍可保存。复活后可重新接入 | 掉物、解包库存、把暂离当拆除或永久销毁结构所有权 |
+| 方块替换与 `detach(REMOVE)` | 原生替换/掉落路径按一次性拆卸策略完成结算，释放归属；拒绝旧引用和新操作 | 将一般的 `setRemoved` 当作掉落证明；重复掉落；让旧 BE 句柄指向同位置新 BE |
+
+- 接线层应兼容“先有 level 后 load”、全量重复读档和无 NBT 新放置。世界挂接不依赖是否有 ticker。重复通知幂等；接入失败逆序释放已成功接入者，保留原异常和机器/组件定位信息。卸载或移除中途被重入，先让查询看到关闭状态。不能靠静态集合长期持有 BE。
+- `serverTick` **只包住**线程/侧别/存活检查、拒绝重入、变更批处理和 `try/finally` 清理。它不替机器判定“允许工作”。显式调用处就是业务顺序。过载等回调可能在本次调用中移除 BE，下一步外部写操作和收尾通知都要重验。异常不能静默吞掉、自动重试或假装有跨世界回滚。
+- `changed(SAVE)` 只标记存档；`INVENTORY` 包含保存和库存/比较器通知；`TRACKING`、`MENU`、`SIGNAL` 只通知各自观察者。状态既要保存又要同步则显式标两项。嵌套操作最外层合并提交，外部管道写入等不依赖下一个 tick 才生效。缓存版本、关闭端口等**影响本次调用正确性**的变化立即可见，不跟着延迟。
+- 冻结后按需保留各生命周期的紧凑列表和直接字段引用。空机器不跑全局扫描；不在 tick 查字符串、排序、反射、生成全量 NBT 做差分或分配通用事件对象。管线/线网已有按世界调度的路径不改成逐 BE ticker。
+
+## 2. 工作流不是框架生命周期
+
+标准 `RecipeLine` 拟沿用 [BasicMachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) 的可观察时序，迁移时按同一输入逐 tick 对照：
+
+1. 更新相邻供能开关和本机前置逻辑，开始处理盖板。结构不成立时清工作指示、停止并刷新信号，不执行盖板工作；结构成立时先让自动开关读**上一 tick**完成位，再清除它。关机仍处理应运行的盖板和信号。
+2. 依规格处理 TU、按现有节奏轮询主副能源。若作业已完成但出口堵塞，在最低能量判断**之前**重试剩余产出。否则电力不足时按本机恒能策略处理进度，不能全局清空作业。
+3. 通过开工门、配方匹配、成本/并行和输入复核后，提交实际消耗，固定该批成本、启动欠费和**仅掷一次**的产物。支付启动费后才推进。产出可部分写入，已写部分立即从待交付量中扣掉。只有剩余为零才发完成通知、清作业；保持原先允许连续开工的条件。按原分支做自动 I/O、耗散、盖板、活动状态、信号与环境检查。
+4. 加工缓存是派生值，不是事实来源。库存、工具设置、配方发布或布局变更要使相关缓存失效。计算期间若已失效，旧计划不能覆盖新版本；消费前复核。重载后新作业查新表，已投入的批次保留自身记录，不从下批输入重算成本或重掷结果。
+
+保留 [RecipeProcessor](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeProcessor.java)、[MachineWorkOutputs](../../../minecraft/src/main/java/gregtech/engine/recipe/MachineWorkOutputs.java)、[MachineInventory](../../../minecraft/src/main/java/gregtech/engine/machine/MachineInventory.java) 已验证过的算法边界。逐步用不可变规格、直接库存引用和窄策略替换大段 Host 转发。**作业、待交付清单、启动欠费各有且只有一个保存者**；后两项可分别归作业和能源组件，但清除/取消必须由同一工作流协调，遵守原机器的工具复位规则。
+
+例：一单锁定 5 个产物，首次写入 3 个。卸载前库存增加 3，待交付为 2；重载、断电、重新开放出口时只能再写 2，不能再次消耗输入或触发两次完成。对 3,000,000,000 mB 的罐，`int` 快照上消耗 1000 后，真实剩余应为 2,999,999,000 mB，未参与的罐完全不改。
+
+不把标准作业抽象强加给其他机器。附属燃料机用 [FluidFuelBatch](../../../minecraft/src/main/java/gregtech/engine/recipe/FluidFuelBatch.java) 校验燃料和废气空间，按实收扣发电缓存；[旋转动能引擎](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/KineticRotationEngineBlockEntity.java) 按自身耗散规则排空 RU；聚变按周期发脉冲。三者不能偷偷共用“没人接收就暂停”。
+
+## 3. 从存储到端口
+
+**组件内的可变资源、同机可信调用、对外受限视图是三件不同的事。** 直接字段可协作，外部消费者只拿所需的操作，不拿数组、可写槽表或组件容器。本设计不是给任意模组 Java 代码提供沙箱；它让正常调用路径不会误授权限。
+
+```text
+世界面或无面查询 → 真实 BE / 已加载且有效的代理
+                 → 当前朝向、方向、结构角色和位置规则
+                 → 盖板、闸门、槽/罐、资源过滤与容量
+                 → 在同一路径模拟或执行 → 返回实际结果
+```
+
+- `TransferMode.SIMULATE / EXECUTE` 用于新接口。模拟不改资源、进度、脏位、随机数或世界，不保留额度；同一初态下与执行给出相同预测。执行重验。物品接口明确返回剩余栈或取出栈；流体注明 mB，内部大罐用 `long`，SDK 的 [AddonFluidStack](../../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonFluidStack.java) 单次传输量是 `int`。物品栈和带数据的流体不能因适配丢失身份；不能无损表达时拒绝该映射，不能只用流体名重建。
+- `HeatHandler` 的 `simulate`、`EnergyBlock` 的 `execute` 语义相反，在边界转换一次。GT 按有符号包大小和包数计费，沿用 [EnergyBlockDefaults](../../../minecraft/src/main/java/gregtech/engine/energy/EnergyBlockDefaults.java) 和 [EnergyGate](../../../core/src/main/java/gregtech/engine/energy/EnergyGate.java) 的拒绝、欠压吞包与抽取规则；设备自行处理过压、损耗和极性。接受包数不等于储量增量。检查负量、零、`Long.MIN_VALUE` 和乘加溢出，不能用 FE 替代 GT 语义。
+- 同机多资源提交先做无副作用计划，再核对版本、输入、容量并在禁止同一操作重入的短区间内变更；观察通知放到一致状态之后。面对**外部** handler，模拟成功不代表执行成功，不能假设能撤销邻居写入。先确保本地可保留未获接收的量，按实际回执记账，退回失败留在明确的可保存缓冲或按原机掉落规则处置。中继有访问防环和 `finally` 释放。
+- `null` 是独立的无面查询，不是内部权限。新端口默认拒绝未配置的无面操作；旧单机的无面视图按原契约保留，不能拿它绕开结构过滤。主动输出和外部抽取共用适用的面、角色、过滤与闸门；手持工具、传感、控制、菜单分别按自身规则，不把只读诊断变成运输授权。
+- 可缓存绑定宿主和世界面的**活视图**，不可缓存裸库存、转发目标或永久的权限判定。每次操作重验当前实体、加载、成型、朝向与规则；同一部件布局关闭后旧视图拒绝，恢复后同一视图也应恢复。宿主已被替换则旧视图永久拒绝。暴露面/拓扑变更先换规则再失效平台缓存，失效监听可能重入。库存数值、灯光和进度变化不全局失效。
+- `runtime.port` 只能守住取得视图的入口，无法拦截调用方以后对任意 Java 接口的调用。标准端口的每个写操作先检查 `PartContext.canMutate()`，再重验该操作的权限；自定义端口也要遵守并测试。它不是对离线解码、客户端渲染或特定配方能否启动的判定。
+- 复用 [GTBlockEntity](../../../minecraft/src/bridge/java/gregtech/bridge/blockentity/GTBlockEntity.java) 的 Forge 七槽 `LazyOptional` 与 [NeoContent](../../../minecraft/versions/1.21.1-neoforge/src/main/java/gregtech/platform/neoforge/registry/NeoContent.java) 的按位置失效和注册。后者只遍历本体 `GTBlockEntities.allTypes()` 并检查 `GTBlockEntity`。独立附属自己接原生 provider，不能把加载器类型带入 SDK。
+
+### 多方块和交互
+
+- [StructureTracking](../../../minecraft/src/main/java/gregtech/engine/multiblock/tracking/StructureTracking.java) 仍是成型权威。`StructureLink` 复用增量检查、声明与归属，失效立即关传输，重评成功后再开；不要每 tick 重新扫描。即使成型位没变，匹配单元被替换也要刷新绑定、设计和端口。区块卸载暂停和结构拆毁分别处理。不完整结构可有工具定位，不能因此放行物料。
+- [普通部件](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MultiblockPortBlockEntity.java)只代理主控资源，`StructurePorts` 只能在角色范围内收紧权限。[耗能条件部件](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/AddonEnergyPartBlockEntity.java)却有自己的输入缓存、扣费和保存，主控停机不能让它免费。沿用 [StructurePortHandlers](../../../minecraft/src/main/java/gregtech/engine/multiblock/StructurePortHandlers.java) 的按操作解析。
+- 标准交互按扳手旋转 → 面板/装拆/功能盖板 → 机器工具 → 手持流体容器 → 机器余下交互及菜单短路，只有 `PASS` 才继续。特机在明确位置直接插入 Java 分支。客户端可预测是否接管，消耗物品、改机、开窗只在服务端。控制信号、就绪、运行、活动、完成及显示灯不能折叠成一个布尔值。
+
+## 4. 存档、随物数据、同步分别设计
+
+| 通道 | 内容与所有者 | 示例约束 |
+| --- | --- | --- |
+| 世界保存 | 组件保存自己，BE 保存特机字段。完整读取先还原默认值并校验，再统一启用 | 规格决定槽数和容量；旧罐超额内容保留、限制继续灌入，不用客户端或 NBT 提高额定值 |
+| 方块随物与掉落 | 每机显式指定随物保留、单独掉落、丢弃或其他原机策略 | 同一份内容不能既带走又掉出。便携罐、模具刻型、ZPM 特例和盖板分别验收 |
+| 区块初始及跟踪更新 | 仅显示必需字段，完整快照、差量和显式清空分开 | 省略不等于清空，不将局部更新送入默认 `loadData`。基础机只需盖板/成型等，不能顺带广播库存 |
+| 容器与检查 | 菜单观察者按需获槽、进度、流体差量；Jade 和传感器读独立快照 | 不让只读观察触发运算、扣料或掷产物。客户端请求只表达意图，服务端重验目标、身份、距离、权限及范围 |
+| 运行时缓存 | 邻居、结构绑定、能力、负查找和监听令牌 | 不存档，不向客户端授权；重新接入后重建 |
+
+**兼容优先于统一格式。** 首轮组件化使用按机型指定的字段映射，不改已发布 NBT。例：焦炉 `ignition` 映射到 `gt.coke_ignition`；库存映射到 `gt.inventory`、`gt.tanks_inputN`、`gt.tanks_outputN`；作业保留 `gt.progress`、`gt.max_progress`、`gt.pending_outputs` 等；聚变继续读写 `gt.fusion`。保留焦炉旧 `gt.items` 和低温塔旧罐迁移。两个写入者认领同一字段应在校验时失败，不做新旧双写。
+
+全新机型可使用独立区域，示意如下；组件 ID 是完整字符串，不依赖类名、顺序或数组下标：
+
+```text
+gt.machine = {
+  version: 1,
+  body:  { ...机器私有字段... },
+  parts: { "demo:feed": { version: 1, data: {...} },
+           "demo:water": { version: 1, data: {...} } }
+}
+```
+
+按根版本和组件版本逐步迁移；缺失的新增可选项用显式默认值。键改名先迁移再解码，冲突拒绝。未知或未来版本、无法恢复的必需资源数据应保留原区并停机告警，禁止以空状态继续加工、覆写存档或自动掉落。恢复依赖或显式迁移后再开机。新格式不保证旧版可读，首次切换前备份，回退用原备份。
+
+`load` 是纯本地恢复，不允许通知邻居、扣费或操作世界。先迁移并校验输入树，再关闭对外读写、暂停观察通知，按依赖顺序载入组件，最后载入本机字段并校验组合约束。对 `/data` 等运行中完整重读，先保留上一次有效快照，失败按原快照恢复；初次加载或恢复失败则隔离。只有整机有效才重建派生缓存、重开端口并发一次必要通知。更新既有对象的内部数据，不换掉业务字段持有的组件实例。
+
+不因 Java 拆分类改动网络 ID、菜单 ID、现有包布局或字段尺度。保留 [MultiblockMenuAccess](../../../minecraft/src/main/java/gregtech/engine/inventory/MultiblockMenuAccess.java) 的服务器点击锚点、8 格范围、同一控制器与部件权限复核。新协议若确有需要，另做协议版本与升级方案。共享代码保持 Java 17，客户端类型不出客户端入口。
+
+## 5. 落地顺序与退出条件
+
+1. **先固定行为。** 为代表机器记录旧存档、输入输出、每 tick 进度/能量、状态灯、完成沿、盖板和菜单结果。补上同时覆盖放置、无世界构造、读档、重载及拆卸的测试。先把按 `BasicMachineBlockEntity` / `GTEnergyBlockEntity` 判断的菜单、掉落、Jade、环境等调用点改成等价窄契约。盖板原生托管和 fallback 在 tick、Mixin 拦截、保存、掉落、同步上只能各选一个所有者。
+2. **先在主库试验。** 在现有类内嵌入 runtime，先拆库存/罐与面端口、变更合并，随后抽取配方流程。用普通配方机 + 焦炉证明复用，用附属燃料机证明无配方基类也能复用罐和控制。新旧只在独立测试世界对照，同一 BE 不双跑，不保留永久转发壳。
+3. **用反例检验自由度。** 迁移蒸馏塔、聚变堆和大坩埚，分别检验执行顺序、完全替换与未成型工作。只有绑定、菜单、掉落和旧档均等价才移除对应旧基类/分支。保留 [配方机](../../../minecraft/src/main/java/gregtech/content/registry/GTBasicMachines.java) 的 `namespace:be_<id>` 与 [燃料机](../../../minecraft/src/main/java/gregtech/content/registry/FuelGeneratorRegistration.java) 将 `/` 替换成 `_` 的不同规则，不能擅自统一。
+4. **最后冻结 SDK。** 用独立附属 BE 验证自定义组件、双罐、能力与生命周期；另测老声明式附属不改源码即可工作。首版只加经验证的接入点，不改旧接口抽象方法、SPI 或服务文件，不恢复旧行为机。发布时独立评审源码/二进制兼容、双节点 SDK 和消费者，更新 [API 迁移记录](../../addon/migration.md)。内部类改父类不保证非 SDK 使用者兼容，应列替代入口。
+
+### 最小验收矩阵（计划，不是测试结果）
+
+| 范围 | 已有测试入口 | 还要证明 |
+| --- | --- | --- |
+| 装配与生命周期 | [GTBlockEntityCapabilityTest](../../../minecraft/src/test/java/gregtech/bridge/blockentity/GTBlockEntityCapabilityTest.java) | 双罐隔离、键冲突、缺依赖、冻结、失败退订、卸载再挂、过载中途移除、无双 tick、批处理与缓存重入 |
+| 配方与存档 | [RecipeProcessorJobStateTests](../../../minecraft/src/test/java/gregtech/gametest/RecipeProcessorJobStateTests.java)、[MachineRecipeExecutionTests](../../../minecraft/src/test/java/gregtech/gametest/MachineRecipeExecutionTests.java) | 旧档往返、缺能和恒能、催化剂、长罐、概率和互斥产物、部分提交后重载、同 tick 续火、未知版本保护 |
+| 结构与端口 | [MultiblockDeclarationTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockDeclarationTests.java)、[MultiblockStructureApiTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockStructureApiTests.java)、[MultiblockPortApiTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockPortApiTests.java) | 四向及无面、模拟无副作用、持有同一句柄禁用再恢复、跨区块暂停、条件部件、仅代理不复制、控件和运输分权 |
+| 特机与外部 | [EnergyDeviceBehaviorTests](../../../minecraft/src/test/java/gregtech/gametest/EnergyDeviceBehaviorTests.java)、[FilterCoverTests](../../../minecraft/src/test/java/gregtech/gametest/FilterCoverTests.java)、[LargeCrucibleCavityTests](../../../minecraft/src/test/java/gregtech/gametest/LargeCrucibleCavityTests.java) | 塔停机排液一次，聚变 LU 充能/连续反应/堵产物不重发 EU，坩埚未成型散热，GT/FE 分流、盖板不重复、权限和掉落守恒 |
+
+实施阶段按[验证路由](../../development/validation/README.md)执行 API 消费者、双节点编译、JUnit、GameTest 与专服/远程客户端验收。对比迁移前后相同场景的空闲、满载、堵塞机器实例数量、每 tick 时间/分配、能力失效次数、发包量及卸载后残留引用；不以静态代码行数代替性能或行为验证。

@@ -35,7 +35,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[LayoutPart](../../api/common/src/main/java/gregtech/api/addon/machine/LayoutPart.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)。
 
 - **机器声明**：通过 `recipeTables()` 提交配方表和燃料表，通过 `addonMachines()` 提交 [RecipeMachine](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeMachine.java)（标准加工或换皮）和 [FuelGenerator](../../api/common/src/main/java/gregtech/api/addon/machine/FuelGenerator.java)（标准燃料发电）。宿主负责注册和运行。声明阶段只返回数据，不注册方块、方块实体或菜单，也不扫描世界。
-- **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，按需接入[互操作协议](#互操作与查询)。宿主不提供机器或部件行为回调。
+- **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，按需接入[互操作协议](#互操作与查询)或嵌入[自有机器运行时](#自有机器运行时试验)。声明式机器不提供行为注入。
 - **内置机器调参**：`MachineTuningContributor` 仅覆盖内置机器变体（`machineName + tier`），在启动期重建规格且不写入存档；多个附属对同一字段提交不同值会直接启动失败，不可用于附属自有机器或运行期动态改参。
 - **显式多方块绑定**：配方机选择 `largeRecipe()`，燃料发电机选择 `multi()`，构建后通过 `controller.withStructure(layout)` 提交。多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
 - **结构部件**：`layoutParts()` 可提交普通外壳或耗能条件部件。后者须同时声明 `energyInput(input)` 和 `condition(perTick)`，指定输入面、包大小范围和容量。条件部件每 tick 从自己的缓冲扣能，不依赖主控是否运行。大型配方机要求所有条件部件均满足供能条件才能加工。
@@ -44,6 +44,15 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
   - `StructurePorts` 只能在 `StructureRole` 权限内收紧面（相对主控的 `MachineFace`）、槽位与资源过滤，不能让纯壁板获得传输能力或把主控输入槽变为输出槽。
   - 主动输出与被管道抽取共用同一套端口限制。缓存能力每次访问都会复验成型状态与规则，不能在结构失效或重载后沿用旧权限。
 - **预览、开窗与界面资源**：GuideME 多方块指南与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
+
+### 自有机器运行时（试验）
+
+入口：[Machines](../../api/minecraft/src/main/java/gregtech/api/platform/machine/Machines.java) · [MachineRuntime](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java) · [自有 BE 编译示例](../../api/minecraft/src/test/java/gregtech/api/contracts/MachineConsumerTest.java)。使用同一源码版本的 SDK 和主模组；这不是向已有 GT 机器注入行为的 SPI。
+
+1. 在自己的 BE 中私有持有 `Machines.open(this, effects)`。构造期用 `parts().add` 依次安装，每个工厂返回本机的新对象，依赖通过字段或 `require` 取已安装实例。只用 `expose` 公开受限协议；同一协议的多个来源由一个解析器按世界面路由，`null` 面不自动授权。最外层工厂在构造完成后调用 `seal()`。
+2. 如有存档，先 `load`，再在实体已是当前位置有效实例时 `attach()`；新放置可直接接入。只有 `LinkedPart` 自动建立与解除链接。宿主自己绑定 ticker，调用 `serverTick(level, step)`，组件没有隐式 tick。区块暂离传 `detach(UNLOAD)`，真正替换传 `detach(REMOVE)`；掉落由宿主另行处理。
+3. `port` 只负责取得视图；写操作每次重验 `PartContext.canMutate()` 及本机权限。宿主用 `runtime.context()` 获取相同上下文。`changed` 在步骤内合并，步骤外即时提交，只有 `INVENTORY` 隐含 `SAVE`。宿主实现 `MachineEffects`，对接存档、比较器、同步和原生缓存；调整端口规则后立即 `invalidatePorts()`。能力注册和 Java 接口身份仍由宿主提供。
+4. 用 `MachineStates.reader(tag)` / `writer(tag)` 适配 BE 的 NBT。完整存档 `gt.machine` 使用[第 1 版分区](../decisions/machine-system/runtime.md#4-存档随物数据同步分别设计)：按安装顺序读写 `StoredPart`，宿主也实现该接口时最后读写 `body`。仅支持基本值和子区，不提供物品或流体编解码。坏档重读尝试恢复上次有效快照，首次读取或恢复失败时保留原区并关闭访问；`isQuarantined()` 为真时禁止结算掉落，修正完整快照后重新读取、接入。客户端更新只走 `writeTracking/readTracking` 与 `TrackedPart` 的 `gt.tracking` 分区，省略的组件保持不变。
 
 ## 互操作与查询
 

@@ -10,6 +10,8 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.internal.InstalledService;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
+import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineRuntime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -36,6 +39,8 @@ public abstract class AddonPlatform {
     public static AddonPlatform get() {
         return HOST.get("GregTech addon platform API is not installed");
     }
+
+    public abstract MachineRuntime openMachine(BlockEntity owner, MachineEffects effects);
 
     public abstract void structureChanged(Level level, BlockPos pos);
     public abstract List<StructureProblem> diagnoseStructure(Level level, BlockPos pos);
