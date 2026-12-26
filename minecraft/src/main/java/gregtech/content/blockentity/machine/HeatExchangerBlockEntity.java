@@ -15,7 +15,6 @@ import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
@@ -150,14 +149,7 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity
         }
         if (GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
             if (!level.isClientSide) {
-                player.displayClientMessage(
-                        Component.literal("Input: ")
-                                .append(gregtech.engine.multiblock.MultiblockTools.tankContent(hot, "Empty")),
-                        false);
-                player.displayClientMessage(
-                        Component.literal("Output: ")
-                                .append(gregtech.engine.multiblock.MultiblockTools.tankContent(cold, "Empty")),
-                        false);
+                TankInspection.append(hot, cold, line -> player.displayClientMessage(line, false));
                 GTToolHelper.damageForUse(held, 1, player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

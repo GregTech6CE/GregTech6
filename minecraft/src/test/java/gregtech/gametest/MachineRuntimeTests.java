@@ -1,10 +1,19 @@
 package gregtech.gametest;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.MachineStates;
 import gregtech.api.platform.machine.Machines;
+import gregtech.api.platform.machine.PartKey;
+import gregtech.api.platform.machine.PlainFluidPort;
+import gregtech.api.platform.machine.PlainFluidTank;
 import gregtech.api.platform.machine.PortKey;
+import gregtech.api.platform.machine.StateReader;
+import gregtech.api.platform.machine.StateWriter;
+import gregtech.api.platform.machine.StoredPart;
+import gregtech.api.platform.machine.TransferMode;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -12,7 +21,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -25,6 +38,70 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class MachineRuntimeTests {
+    private static final class Stock implements StoredPart {
+        private ItemStack stack = ItemStack.EMPTY;
+
+        @Override public void save(StateWriter out) {
+            out.putItem("stack", stack);
+        }
+
+        @Override public void load(StateReader in) {
+            stack = in.getItem("stack");
+        }
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void sdkTanksAndItemsSurviveALiveReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
+        var batches = new ArrayList<Set<Change>>();
+        var runtime = Machines.open(level.getBlockEntity(pos), new MachineEffects() {
+            @Override public void flushChanges(Set<Change> changes) {
+                batches.add(changes);
+            }
+
+            @Override public void invalidatePorts() {}
+        });
+        var parts = runtime.parts();
+        var feed = parts.add(new PartKey<>("demo:feed", PlainFluidTank.class), c -> PlainFluidTank.create(c, 4000));
+        var water = parts.add(new PartKey<>("demo:water", PlainFluidTank.class), c -> PlainFluidTank.create(c, 1000));
+        var stock = parts.add(new PartKey<>("demo:stock", Stock.class), c -> new Stock());
+        var key = new PortKey<>("demo:fluid", PlainFluidPort.class);
+        parts.expose(key, PlainFluidPort.route(runtime.context(),
+                face -> face == Direction.UP ? feed : face == Direction.NORTH ? water : null,
+                face -> face == Direction.DOWN ? feed : null));
+        runtime.seal();
+        runtime.attach();
+
+        var top = runtime.port(key, Direction.UP);
+        var north = runtime.port(key, Direction.NORTH);
+        var bottom = runtime.port(key, Direction.DOWN);
+        var lava = AddonFluidStack.of(Fluids.LAVA, 2000);
+        helper.assertTrue(top.fill(lava, TransferMode.SIMULATE) == 2000 && batches.isEmpty(), "Simulation wrote state");
+        runtime.context().batch(() -> {
+            helper.assertTrue(top.fill(lava, TransferMode.EXECUTE) == 2000, "Missing feed input");
+            helper.assertTrue(north.fill(AddonFluidStack.of(Fluids.WATER, 1500), TransferMode.EXECUTE) == 1000,
+                    "Secondary tank ignored capacity");
+            stock.stack = new ItemStack(Items.IRON_PICKAXE, 257);
+            stock.stack.setDamageValue(5);
+            runtime.context().changed(Change.INVENTORY);
+        });
+        helper.assertTrue(batches.size() == 1 && batches.get(0).equals(Set.of(Change.INVENTORY, Change.SAVE)),
+                "Transfers were not batched");
+        var tag = new CompoundTag();
+        runtime.save(MachineStates.writer(tag, level.registryAccess()));
+        stock.stack.setDamageValue(10);
+        bottom.drain(2000, TransferMode.EXECUTE);
+        runtime.load(MachineStates.reader(tag, level.registryAccess()));
+        helper.assertTrue(stock.stack.is(Items.IRON_PICKAXE) && stock.stack.getDamageValue() == 5
+                && stock.stack.getCount() == 257, "Item identity, native data or full count lost");
+        helper.assertTrue(bottom.drain(3000, TransferMode.EXECUTE).equals(lava)
+                && water.contents().equals(AddonFluidStack.of(Fluids.WATER, 1000)), "Tank routing changed after reload");
+        runtime.detach(DetachReason.REMOVE);
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void replacingTheHostDuringAStepClosesItsPorts(GameTestHelper helper) {
         var level = helper.getLevel();

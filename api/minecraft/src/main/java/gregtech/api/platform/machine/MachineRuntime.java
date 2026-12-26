@@ -15,7 +15,10 @@ public interface MachineRuntime {
     /** Host access to the same mutation checks and notifications used by parts. */
     PartContext context();
 
-    /** Freeze the topology after construction, before any state I/O or world attachment. */
+    /**
+     * Freeze topology and storage versions after construction, before state I/O or world attachment.
+     * Discard the instance if validation fails. Repeated calls after success are harmless.
+     */
     void seal();
 
     /**
@@ -47,9 +50,12 @@ public interface MachineRuntime {
     void save(StateWriter out);
 
     /**
-     * Restores a full local snapshot, never a tracking update. Missing sections receive defaults.
+     * Restores a full local snapshot, never a tracking update. Migrates sections before applying any;
+     * missing sections receive defaults. Successful live server reloads call {@link MachineEffects#afterReload()}.
      * Invalid input is logged; an existing valid snapshot is restored when possible, otherwise the
      * original data is preserved in quarantine. Reattach after correcting a quarantined load.
+     * State I/O must not be re-entered. Never load in a server step, batch or notification callback.
+     * @throws IllegalArgumentException for a tracking-only update passed to this entry point
      */
     void load(StateReader in);
 

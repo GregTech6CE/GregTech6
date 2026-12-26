@@ -323,11 +323,6 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     }
 
     @Override
-    protected int efficiency() {
-        return spec().processingEfficiency();
-    }
-
-    @Override
     public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return usesTimeEnergy() ? 1 : 512;
     }

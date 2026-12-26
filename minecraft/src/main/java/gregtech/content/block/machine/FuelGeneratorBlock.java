@@ -2,7 +2,6 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.FuelGenerator;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
-import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
 import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -69,9 +68,14 @@ public class FuelGeneratorBlock extends GTFacingMachineBlock
     }
 
     public BlockEntity create(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        return declaration().multi()
-                ? new FuelTurbineBlockEntity(type, pos, state)
-                : new FuelGeneratorBlockEntity(type, pos, state);
+        return FuelGeneratorBlockEntity.create(type, pos, state);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
+            generator.replaced();
+        super.onRemove(state, level, pos, next, moving);
     }
 
     @Override

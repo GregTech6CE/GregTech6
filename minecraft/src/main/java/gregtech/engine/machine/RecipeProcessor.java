@@ -131,6 +131,7 @@ public final class RecipeProcessor {
     private @Nullable Evaluation cached;
     private long cachedAt = Long.MIN_VALUE;
     private boolean dirty = true;
+    private long cachedRevision;
     private final RecipeLookupCache lookupCache = new RecipeLookupCache();
     /** Bumped by {@link #invalidate()}; a negative lookup is only reused under the same version. */
     private long stateVersion;
@@ -216,12 +217,22 @@ public final class RecipeProcessor {
     public Evaluation evaluation() {
         Level level = io.level();
         long now = level == null ? Long.MIN_VALUE : level.getGameTime();
-        if (dirty || cachedAt != now) {
+        RecipeMap map = config.recipeMap();
+        if (map == null) return null;
+        long revision = map.lookupRevision();
+        if (dirty || cachedAt != now || cachedRevision != revision) {
             long version = stateVersion;
-            cached = computeEvaluation(now);
+            Evaluation result = computeEvaluation(now);
+            // A live predicate can invalidate inputs or publish recipes during a lookup.
+            if (version != stateVersion || map != config.recipeMap() || revision != map.lookupRevision()) {
+                invalidate();
+                return null;
+            }
+            cached = result;
             cachedAt = now;
-            // An invalidation during the computation must leave the result dirty, not clear it.
-            if (version == stateVersion) dirty = false;
+            cachedRevision = revision;
+            dirty = false;
+            if (result != null) displayFluidOutputs = result.recipe().fluidOutputs;
         }
         return cached;
     }
@@ -246,7 +257,6 @@ public final class RecipeProcessor {
             return null;
         }
         if (!exclusivePairOrPlain(match.recipe())) return null;
-        displayFluidOutputs = match.recipe().fluidOutputs;
         var fluids = match.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
         int parallel = computeParallel(match.recipe(), fluids);
         var cost = MachineWorkCost.calculate(
@@ -303,41 +313,34 @@ public final class RecipeProcessor {
         MachineInventory inventory = io.inventory();
         RecipeMap map = config.recipeMap();
         if (inventory == null || map == null || evaluation.cost() == null) return false;
-        minimumEnergy = evaluation.cost().minimumPower();
-        totalWork = evaluation.cost().totalWork();
-
+        long version = stateVersion;
+        long revision = map.lookupRevision();
         var fluids = evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
-        // Keep the snapshot each tank reported: a long tank above the int range reports a capped
-        // amount, so the amount to remove is the snapshot delta, never "current minus remainder".
-        var before = new int[fluids.size()];
-        for (int i = 0; i < before.length; i++) before[i] = fluids.get(i).amountInt();
         var remaining = RecipeInputs.consume(
                 evaluation.recipe(), inventory.matchingInputItems(), fluids, evaluation.parallel());
-        if (remaining == null || evaluation.parallel() < 1) {
+        if (remaining == null
+                || evaluation.parallel() < 1
+                || version != stateVersion
+                || revision != map.lookupRevision()) {
             totalWork = 0;
             recipeDetails = null;
             io.clearStartupEnergy();
             invalidate();
             return false;
         }
+        minimumEnergy = evaluation.cost().minimumPower();
+        totalWork = evaluation.cost().totalWork();
         displayFluidOutputs = evaluation.recipe().fluidOutputs;
         pendingOutputs = MachineWorkOutputs.roll(
                 evaluation.recipe(), evaluation.parallel(), io.level().random::nextInt, config.exclusiveOutputs());
         inventory.applyRemainingItems(remaining.items());
-        var drained = evaluation.outputTanks() ? inventory.tanksOutput() : inventory.tanksInput();
-        // Only the consumed difference reaches a real tank. Tanks the recipe did not touch keep
-        // their long contents instead of being overwritten by the truncated snapshot.
-        for (int i = 0; i < drained.length && i < remaining.fluids().size(); i++) {
-            int consumed = before[i] - remaining.fluids().get(i).amountInt();
-            if (consumed > 0) drained[i].remove(consumed);
-        }
-        io.markJobStarted();
-
+        inventory.consumeFluids(fluids, remaining.fluids(), evaluation.outputTanks());
         parallel = evaluation.parallel();
         recipeDetails = new RecipeDetails(evaluation.recipe().energyPerTick, evaluation.recipe().durationTicks);
         progress = 0;
         io.setStartupEnergy(config.startupEnergyFor(evaluation.recipe()));
         invalidate();
+        io.markJobStarted();
         return true;
     }
 
@@ -383,7 +386,6 @@ public final class RecipeProcessor {
         return finished;
     }
 
-    /** Clears the finished job's cost and progress; the host clears startup energy itself. */
     /** Soft-hammer reset discards the current job, including its rolled but unflushed products. */
     public void cancelJob() {
         pendingOutputs = null;
@@ -424,9 +426,9 @@ public final class RecipeProcessor {
 
     /** Reads the job; the caller clears startup energy after this, exactly like the original order. */
     public void load(CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        if (tag.contains(NBT_PROGRESS)) progress = tag.getLong(NBT_PROGRESS);
-        if (tag.contains(NBT_MAX_PROGRESS)) totalWork = tag.getLong(NBT_MAX_PROGRESS);
-        if (tag.contains(NBT_PARALLEL)) parallel = Math.max(1, tag.getInt(NBT_PARALLEL));
+        progress = tag.getLong(NBT_PROGRESS);
+        totalWork = tag.getLong(NBT_MAX_PROGRESS);
+        parallel = Math.max(1, tag.getInt(NBT_PARALLEL));
         minimumEnergy = tag.getLong(NBT_MIN_ENERGY);
         // Older jobs have no source snapshot. Leave the new details absent until their next job.
         recipeDetails = null;
@@ -435,8 +437,9 @@ public final class RecipeProcessor {
             long power = details.getLong("power"), duration = details.getLong("duration");
             if (power >= 0 && duration > 0) recipeDetails = new RecipeDetails(power, duration);
         }
-        if (tag.contains(NBT_PENDING_OUTPUTS))
-            pendingOutputs = MachineWorkOutputs.load(tag.getCompound(NBT_PENDING_OUTPUTS), lookup);
+        pendingOutputs = tag.contains(NBT_PENDING_OUTPUTS)
+                ? MachineWorkOutputs.load(tag.getCompound(NBT_PENDING_OUTPUTS), lookup)
+                : null;
         // Old saves never recorded their consumed job; do not invent outputs.
         if (totalWork > 0 && pendingOutputs == null) {
             progress = 0;

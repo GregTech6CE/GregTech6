@@ -51,8 +51,21 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 1. 在自己的 BE 中私有持有 `Machines.open(this, effects)`。构造期用 `parts().add` 依次安装，每个工厂返回本机的新对象，依赖通过字段或 `require` 取已安装实例。只用 `expose` 公开受限协议；同一协议的多个来源由一个解析器按世界面路由，`null` 面不自动授权。最外层工厂在构造完成后调用 `seal()`。
 2. 如有存档，先 `load`，再在实体已是当前位置有效实例时 `attach()`；新放置可直接接入。只有 `LinkedPart` 自动建立与解除链接。宿主自己绑定 ticker，调用 `serverTick(level, step)`，组件没有隐式 tick。区块暂离传 `detach(UNLOAD)`，真正替换传 `detach(REMOVE)`；掉落由宿主另行处理。
-3. `port` 只负责取得视图；写操作每次重验 `PartContext.canMutate()` 及本机权限。宿主用 `runtime.context()` 获取相同上下文。`changed` 在步骤内合并，步骤外即时提交，只有 `INVENTORY` 隐含 `SAVE`。宿主实现 `MachineEffects`，对接存档、比较器、同步和原生缓存；调整端口规则后立即 `invalidatePorts()`。能力注册和 Java 接口身份仍由宿主提供。
-4. 用 `MachineStates.reader(tag)` / `writer(tag)` 适配 BE 的 NBT。完整存档 `gt.machine` 使用[第 1 版分区](../decisions/machine-system/runtime.md#4-存档随物数据同步分别设计)：按安装顺序读写 `StoredPart`，宿主也实现该接口时最后读写 `body`。仅支持基本值和子区，不提供物品或流体编解码。坏档重读尝试恢复上次有效快照，首次读取或恢复失败时保留原区并关闭访问；`isQuarantined()` 为真时禁止结算掉落，修正完整快照后重新读取、接入。客户端更新只走 `writeTracking/readTracking` 与 `TrackedPart` 的 `gt.tracking` 分区，省略的组件保持不变。
+3. `port` 只负责取得视图。缓存的视图每次读取重验 `PartContext.canRead()`，模拟与执行都重验 `canMutate()` 及本机权限。前者允许客户端显示，后者限当前已加载宿主的服务端线程。宿主用 `runtime.context()` 获取相同上下文。调整端口规则后立即 `invalidatePorts()`，监听器可能同步查询。能力注册和 Java 接口身份仍由宿主提供。
+4. 实现 `MachineEffects` 对接存档、比较器、同步和原生缓存。`changed` 在服务端步骤和嵌套的 `context.batch(() -> ...)` 内合并到最外层退出，其他时候即时提交；只有 `INVENTORY` 隐含 `SAVE`。不可写时 `batch` 不执行，异常不回滚业务写入。世界回调后须重新检查宿主；不可在步骤、批处理、通知或状态读写回调中重新挂接或重载。
+5. 完整存档只操作 [`gt.machine` 第 1 版分区](../decisions/machine-system/runtime.md#4-存档随物数据同步分别设计)。`seal` 时固定各 `StoredPart.storageVersion()`（默认 1）；读档先在独立子区逐级执行 `migrate`，每步写出完整的下一版，再按装配顺序原地 `load`。宿主也实现 `StoredPart` 时最后读写 `body`，可做跨组件校验。缺失分区以空输入调用 `load`，不跑迁移。根或组件版本未知、组件键无法识别、数据非法都拒绝加载。运行中失败保留或恢复上次有效快照；首次读取或恢复失败时保留原区并关闭访问。`isQuarantined()` 为真时禁止结算掉落，修正完整快照后重新读取、接入。成功的在线服务端重读先失效端口，再回调一次 `afterReload()`，供宿主刷新必要观察者。
+6. 用 `MachineStates.reader(tag, lookup)` / `writer(tag, lookup)` 适配原生 NBT。1.21.1 使用物品时必须传原生回调的注册表查询对象（含重读前快照），1.20.1 可传 `null`；不涉及物品时可用单参数入口。`putItem/getItem` 将原生单件数据与完整正 `int` 数量分开，不可无损恢复时拒绝读取，空栈写为显式空子区。不承诺跨平台交换物品存档。`putFluidType/getFluidType` 只处理非空流体注册名，不包含数量或附加数据。客户端更新只走 `writeTracking/readTracking` 与 `TrackedPart` 的 `gt.tracking` 分区，省略的组件保持不变。四种状态读写不可重入，期间端口关闭。
+
+**无附加数据的流体**：[PlainFluidTank](../../api/minecraft/src/main/java/gregtech/api/platform/machine/PlainFluidTank.java) 持有单种流体与 `long` mB 数量；容量始终来自构造参数，旧存档超额时仍可排出，未降到额定值以下不能续灌。[PlainFluidPort.route](../../api/minecraft/src/main/java/gregtech/api/platform/machine/PlainFluidPort.java) 分开配置输入与输出，每次按当前世界面规则选罐，拒绝无面查询。只允许本机已注册的源流体；单次传输与 `contents()` 数量限 `int`，总量看 `amount()`。`fill` 返回实际接受量而非余量；`TransferMode.SIMULATE` 不预留额度或触发通知。适配原生能力时，带 NBT 或组件的流体必须在转成 `AddonFluidStack` **之前**拒绝。示例（在构造器装配期，`feed` 和 `water` 为私有字段）：
+
+```java
+var parts = machine.parts();
+feed = parts.add(FEED, c -> PlainFluidTank.create(c, 16_000));
+water = parts.add(WATER, c -> PlainFluidTank.create(c, 4_000));
+parts.expose(FLUID, PlainFluidPort.route(machine.context(),
+        face -> face == Direction.UP ? feed : face == Direction.NORTH ? water : null,
+        face -> face == Direction.DOWN ? feed : null));
+```
 
 ## 互操作与查询
 

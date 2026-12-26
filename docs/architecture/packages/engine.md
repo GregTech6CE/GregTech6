@@ -45,8 +45,8 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | 机器基类、配方状态机（`RecipeProcessor`、`RecipeLookup`）、控制和坩埚物品输入 |
-| `engine.machine.runtime` | `AddonPlatformServices` 为主动接入的 BE 创建 `DefaultMachineRuntime`，由 `PartTable` 管理私有装配与端口、`PartState` 隔离存档与跟踪。无全局实例表，不替宿主选择工作顺序或注册 ticker |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
+| `engine.machine.runtime` | `AddonPlatformServices` 创建 `DefaultMachineRuntime`；`PartTable` 管理私有装配与端口，`PartState` 负责分区迁移、回滚与跟踪，`DefaultPlainFluidTank` 复用长罐提供无附加数据的 SDK 存储。无全局实例表，不替宿主选择工作顺序或注册 ticker |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
 | `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查 |
@@ -81,11 +81,12 @@
 ## 自动化测试范围
 
 - JUnit
-  - `MachineRuntimeTest`、`MachineRuntimeStateTest` 验证装配冲突、挂接与释放、视图失效、服务端批处理、分区读写和异常恢复。
+  - `MachineRuntimeTest`、`MachineRuntimeStateTest` 验证装配冲突、挂接与释放、视图失效、服务端批处理、分区迁移和异常恢复；`PlainFluidTankTest` 验证双罐、长量与按面权限。
+  - `MachineEnergyPortTest`、`GeneratedEnergyTest`、`ControlPanelTest`、`MachineInfoTest` 覆盖主副输入和旧档、轮询与模拟、按回执扣账、过载移除、充能、外部信号与只读检查。
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。
   - `core/src/test` 覆盖配方、机器、能源、物流、流体与材料等规则；其余为待补范围。
 - GameTest
-  - `MachineRuntimeTests` 从平台 SDK 进入，验证真实宿主在步骤中被替换后，已发出的视图、查询和待发通知失效。
+  - `MachineRuntimeTests` 从平台 SDK 进入，验证双罐和带数据物品重读，以及真实宿主在步骤中被替换后，已发出的视图、查询和待发通知失效。
   - 机器 tick、配方执行、多方块、能源传输等运行时场景由 content 的 GameTest 覆盖；本包不重复建用例。

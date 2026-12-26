@@ -317,15 +317,8 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
         messages.add(
                 net.minecraft.network.chat.Component.literal(MultiblockToolRules.structureMessage(previous, formed)));
         if (!formed) MultiblockTools.appendDiagnosis(this, messages);
-        if (previous && formed) {
-            messages.add(tankMessage("Input: ", hot));
-            messages.add(tankMessage("Output: ", cold));
-        }
+        if (previous && formed) TankInspection.append(hot, cold, messages::add);
         return List.copyOf(messages);
-    }
-
-    private static net.minecraft.network.chat.Component tankMessage(String prefix, FluidTankGT tank) {
-        return net.minecraft.network.chat.Component.literal(prefix).append(MultiblockTools.tankContent(tank, "Empty"));
     }
 
     private void release(BlockPos pos) {

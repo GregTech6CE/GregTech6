@@ -5,6 +5,7 @@ import gregtech.content.block.machine.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.*;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureClaims;
@@ -21,7 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Dedicated GT6 fusion executor: input reservation, LU startup, timed EU output and retained products. */
 public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockEntity {
     private final PartBindings<BlockPos, MultiblockLayout.Role> fusionBindings = new PartBindings<>();
-    private long chargeRemaining, chargeTotal, progress, duration, outputEU;
+    private static final long MAX_LU_PACKET = 16384;
+    private final StartupCharge charge = new StartupCharge(MAX_LU_PACKET);
+    private long progress, duration, outputEU;
     private MachineWorkOutputs products;
 
     @Override
@@ -40,7 +43,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     private Recipe continuousRecipe;
-    private boolean running, passive, processing, completed;
+    private boolean running;
 
     public FusionReactorControllerBlockEntity(
             net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -104,33 +107,39 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, FusionReactorControllerBlockEntity be) {
-        be.tickFusion();
+        be.beginMachineChanges();
+        try {
+            be.tickFusion();
+        } finally {
+            be.endMachineChanges();
+        }
     }
 
     private void tickFusion() {
         if (level == null || level.isClientSide || isRemoved()) return;
-        boolean wasPassive = passive, wasProcessing = processing;
+        boolean wasPassive = activity.running(), wasProcessing = activity.active();
         beginCoverTick();
         boolean formed = structureOk();
-        // Switches inspect the previous processing state, including blocked completed work.
-        boolean allowed = formed && switchesAllowRunning();
-        running = passive = processing = completed = false;
+        boolean allowed = sampleControls(formed);
+        running = false;
+        activity.stop();
         try {
             if (!allowed) {
                 continuousRecipe = null;
                 return;
             }
-            passive = true;
+            activity.run(false);
             if (products == null && !startRecipe()) return;
-            if (chargeRemaining > 0) return;
-            processing = true;
+            if (!charge.ready()) return;
+            activity.run(true);
             if (progress < duration) {
                 running = true;
                 if (outputEU > 0) emitFusionEnergy();
+                if (isRemoved()) return;
                 progress++;
             }
             if (progress >= duration && products.flush(inventory(), inputSlots(), getTanksOutput())) {
-                completed = true;
+                activity.complete();
                 products = null;
                 duration = 0;
                 progress = 0;
@@ -140,57 +149,46 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
             }
             setChanged();
         } finally {
-            if (passive != wasPassive || processing != wasProcessing) setChanged();
-            updateActivity();
-            // Basic machines also run component covers while switched off, but not while unformed.
-            if (formed) tickCovers(level, worldPosition);
-            updateCoverSignals();
+            if (!isRemoved()) {
+                if (activity.running() != wasPassive || activity.active() != wasProcessing) setChanged();
+                updateActivity();
+                if (formed && !isRemoved()) tickCovers(level, worldPosition);
+                updateCoverSignals();
+            }
         }
     }
 
     private Recipe availableRecipe() {
-        var items = new ArrayList<ItemStack>();
-        for (int i = 0; i < inputSlots(); i++) items.add(inventory().getStackInSlot(i));
-        var fluids =
-                Arrays.stream(getTanksInput()).map(t -> t.getFluidInTank(0)).toList();
+        var items = inventoryStorage().inputItems();
+        var fluids = inventoryStorage().inputFluids();
         var recipe = recipeMap().findRecipe(items, fluids, false, inputSlots(), 0);
         return recipe != null && recipe.energyPerTick <= 0 && recipe.energyPerTick != Long.MIN_VALUE ? recipe : null;
     }
 
     @Override
     public gregtech.content.cover.MachineCoverSpec.State coverState() {
-        return new gregtech.content.cover.MachineCoverSpec.State(
-                products != null || level != null && availableRecipe() != null, passive, processing, completed);
-    }
-
-    @Override
-    protected boolean controlRunning() {
-        return passive;
-    }
-
-    @Override
-    protected boolean controlActive() {
-        return processing;
+        return activity.state(products != null || level != null && availableRecipe() != null);
     }
 
     @Override
     protected long controlProgress() {
-        return completed ? 1 : progress;
+        return progress;
     }
 
     @Override
     protected long controlProgressMax() {
-        return completed ? 1 : duration;
+        return duration;
     }
 
     @Override
     protected long controlProgressPerTick() {
-        return processing && products != null && chargeRemaining == 0 && progress < duration ? 1 : 0;
+        return products != null && charge.ready() && progress < duration ? 1 : 0;
     }
 
     @Override
     protected void onControlStopped() {
-        running = passive = processing = completed = false;
+        running = false;
+        activity.clearCompletion();
     }
 
     @Override
@@ -198,17 +196,17 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         super.resetProcessingWithTool();
         products = null;
         continuousRecipe = null;
-        chargeRemaining = chargeTotal = progress = duration = outputEU = 0;
-        running = passive = processing = completed = false;
+        charge.begin(0, false);
+        progress = duration = outputEU = 0;
+        running = false;
+        activity.clearCompletion();
         updateActivity();
     }
 
     private boolean startRecipe() {
         if (!toolModeAllowsStart()) return false;
-        var items = new ArrayList<ItemStack>();
-        for (int i = 0; i < inputSlots(); i++) items.add(inventory().getStackInSlot(i));
-        var fluids =
-                Arrays.stream(getTanksInput()).map(t -> t.getFluidInTank(0)).toList();
+        var items = inventoryStorage().inputItems();
+        var fluids = inventoryStorage().inputFluids();
         var recipe = recipeMap().findRecipe(items, fluids, false, inputSlots(), 0);
         if (recipe == null || recipe.energyPerTick > 0 || recipe.energyPerTick == Long.MIN_VALUE) {
             continuousRecipe = null;
@@ -222,10 +220,8 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
         products = MachineWorkOutputs.roll(recipe, 1, level.random::nextInt);
         for (int i = 0; i < items.size(); i++)
             inventory().setStackInSlot(i, remaining.items().get(i));
-        for (int i = 0; i < fluids.size(); i++)
-            getTanksInput()[i].setFluid(remaining.fluids().get(i));
-        chargeTotal = Math.max(0, recipe.specialValue);
-        chargeRemaining = continuousRecipe == recipe ? 0 : chargeTotal;
+        inventoryStorage().consumeFluids(fluids, remaining.fluids(), false);
+        charge.begin(recipe.specialValue, continuousRecipe == recipe);
         continuousRecipe = recipe;
         progress = 0;
         duration = recipe.durationTicks;
@@ -273,7 +269,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     public long chargeRemaining() {
-        return chargeRemaining;
+        return charge.remaining();
     }
 
     public long outputEU() {
@@ -344,44 +340,34 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
 
     @Override
     public long portEnergyInputMax(MultiblockLayout.Role role, EnergyType type) {
-        return 16384;
+        return MAX_LU_PACKET;
     }
 
     @Override
     public long portEnergyStored(MultiblockLayout.Role role, EnergyType type) {
-        return chargeTotal - chargeRemaining;
+        return charge.paid();
     }
 
     @Override
     public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
-        return chargeTotal;
+        return charge.required();
     }
 
     @Override
     public long portEnergyDemanded(MultiblockLayout.Role role, EnergyType type, long size) {
-        return role == MultiblockLayout.Role.ENERGY_INPUT
-                        && type == GregTechTags.Energy.LU
-                        && size > 0
-                        && size <= 16384
-                        && chargeRemaining > 0
-                ? 1 + (chargeRemaining - 1) / size
-                : 0;
+        return role == MultiblockLayout.Role.ENERGY_INPUT && type == GregTechTags.Energy.LU ? charge.demand(size) : 0;
     }
 
     @Override
     public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) {
-        if (role != MultiblockLayout.Role.ENERGY_INPUT
-                || type != GregTechTags.Energy.LU
-                || size < 1
-                || size > 16384
-                || amount < 1
-                || chargeRemaining < 1
+        if (amount < 1
+                || portEnergyDemanded(role, type, size) == 0
+                || isRemoved()
+                || level == null
+                || level.isClientSide
                 || !isStructureOk()) return 0;
-        long accepted = Math.min(amount, 1 + (chargeRemaining - 1) / size);
-        if (execute) {
-            chargeRemaining = accepted > chargeRemaining / size ? 0 : chargeRemaining - accepted * size;
-            setChanged();
-        }
+        long accepted = charge.accept(size, amount, execute);
+        if (execute && accepted > 0) setChanged();
         return accepted;
     }
 
@@ -389,13 +375,13 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
         var job = new CompoundTag();
-        job.putLong("charge", chargeRemaining);
-        job.putLong("totalCharge", chargeTotal);
+        job.putLong("charge", charge.remaining());
+        job.putLong("totalCharge", charge.required());
         job.putLong("progress", progress);
         job.putLong("duration", duration);
         job.putLong("outputEU", outputEU);
-        job.putBoolean("passive", passive);
-        job.putBoolean("processing", processing);
+        job.putBoolean("passive", activity.running());
+        job.putBoolean("processing", activity.active());
         if (products != null) job.put("products", products.save(lookup));
         tag.put("gt.fusion", job);
     }
@@ -404,18 +390,17 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         var job = tag.getCompound("gt.fusion");
-        chargeTotal = Math.max(0, job.getLong("totalCharge"));
-        chargeRemaining = Math.max(0, Math.min(chargeTotal, job.getLong("charge")));
+        charge.restore(job.getLong("totalCharge"), job.getLong("charge"));
         duration = Math.max(0, job.getLong("duration"));
         progress = Math.max(0, Math.min(duration, job.getLong("progress")));
         outputEU = Math.max(0, job.getLong("outputEU"));
         products = job.contains("products") ? MachineWorkOutputs.load(job.getCompound("products"), lookup) : null;
         continuousRecipe = null;
-        running = completed = false;
-        // Restore only an explicit saved latch, never infer processing from a waiting job.
-        // tickFusion validates the real structure before this latch can permit any work.
-        passive = machineControl(null).enabled() && products != null && duration > 0 && job.getBoolean("passive");
-        processing =
-                passive && products != null && duration > 0 && chargeRemaining == 0 && job.getBoolean("processing");
+        running = false;
+        activity.stop();
+        // Restore only an explicit saved latch. The next tick rechecks the actual structure.
+        if (machineControl(null).enabled() && products != null && duration > 0 && job.getBoolean("passive")) {
+            activity.run(charge.ready() && job.getBoolean("processing"));
+        }
     }
 }

@@ -1,5 +1,7 @@
 package gregtech.engine.machine.runtime;
 
+import static gregtech.api.platform.machine.MachineStates.reader;
+import static gregtech.api.platform.machine.MachineStates.writer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -24,6 +26,10 @@ import gregtech.api.platform.machine.MachineRuntime;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PartKey;
 import gregtech.api.platform.machine.PortKey;
+import gregtech.api.platform.machine.StateReader;
+import gregtech.api.platform.machine.StateWriter;
+import gregtech.api.platform.machine.StoredPart;
+import gregtech.api.platform.machine.TrackedPart;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +38,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -55,15 +62,25 @@ class MachineRuntimeTest {
     private final List<Set<Change>> changes = new ArrayList<>();
     private final List<BooleanSupplier> invalidations = new ArrayList<>();
     private final List<String> links = new ArrayList<>();
+    private Runnable onFlush = () -> {};
+    private Runnable onInvalidate = () -> {};
+    private int reloads;
     private final MachineRuntime runtime = new DefaultMachineRuntime(owner, new MachineEffects() {
         @Override
         public void flushChanges(Set<Change> batch) {
             changes.add(batch);
+            onFlush.run();
         }
 
         @Override
         public void invalidatePorts() {
             invalidations.add(runtime.port(PORT, Direction.UP));
+            onInvalidate.run();
+        }
+
+        @Override
+        public void afterReload() {
+            reloads++;
         }
     });
     private final MachineParts parts = runtime.parts();
@@ -117,6 +134,11 @@ class MachineRuntimeTest {
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void rejectsForwardReferencesRecursiveAssemblyAndInvalidResultsWithoutInstallingAnything() {
+        assertThrows(IllegalStateException.class, () -> parts.add(FEED, null));
+        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> {
+            runtime.seal();
+            return new Probe(c);
+        }));
         assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> parts.require(WATER)));
         assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> parts.add(WATER, Probe::new)));
         assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> {
@@ -133,6 +155,27 @@ class MachineRuntimeTest {
         assertTrue(error.getMessage().contains(FEED.id()));
         assertTrue(parts.find(FEED).isEmpty());
         assertTrue(parts.find(WATER).isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void reusedOwnersAndPartsAndInvalidPortsAreDiagnosedBeforeUse() {
+        serverLevel(owner);
+        Probe first = parts.add(FEED, Probe::new);
+        assertThrows(IllegalStateException.class, () -> parts.add(WATER, context -> first));
+        var body = new PartKey<>("demo:body", BlockEntity.class);
+        assertThrows(IllegalStateException.class, () -> parts.add(body, PartContext::owner));
+        var error = assertThrows(IllegalStateException.class, () -> parts.expose(PORT, null));
+        assertTrue(error.getMessage().contains(PORT.id()));
+        assertTrue(error.getMessage().contains("[assembly]"));
+        var bad = new PortKey<>("demo:bad", BooleanSupplier.class);
+        parts.expose((PortKey) bad, side -> "not a view");
+        runtime.seal();
+        runtime.attach();
+        var wrong = assertThrows(IllegalStateException.class, () -> runtime.port(bad, null));
+        assertTrue(wrong.getMessage().contains(bad.id()));
+        assertTrue(wrong.getMessage().contains(BooleanSupplier.class.getName()));
+        assertTrue(wrong.getMessage().contains(String.class.getName()));
     }
 
     @Test
@@ -205,6 +248,55 @@ class MachineRuntimeTest {
     }
 
     @Test
+    void invalidationFailureStillCleansUpAllLinksAndPreservesRemovalAndSuppressedErrors() {
+        serverLevel(owner);
+        link("first", () -> {});
+        var error = new IllegalStateException("unsubscribe");
+        parts.add(new PartKey<>("demo:broken", LinkedPart.class), context -> new LinkedPart() {
+            @Override
+            public void attach() {}
+
+            @Override
+            public void detach(DetachReason reason) {
+                runtime.detach(DetachReason.REMOVE);
+                throw error;
+            }
+        });
+        runtime.seal();
+        runtime.attach();
+        var failure = new IllegalArgumentException("invalidate");
+        onInvalidate = () -> {
+            throw failure;
+        };
+        assertSame(failure, assertThrows(IllegalArgumentException.class, () -> runtime.detach(DetachReason.UNLOAD)));
+        assertSame(error, failure.getSuppressed()[0].getCause());
+        runtime.attach();
+        assertFalse(runtime.context().canMutate());
+        assertEquals(List.of("+first", "first:REMOVE"), links);
+    }
+
+    @Test
+    void unloadingInReloadInvalidationCannotReopenOrNotifyWithinTheSameCallback() {
+        serverLevel(owner);
+        link("a", () -> {});
+        runtime.seal();
+        runtime.attach();
+        onInvalidate = () -> {
+            if (!runtime.context().canMutate()) return;
+            assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
+            runtime.detach(DetachReason.UNLOAD);
+            runtime.attach();
+            assertFalse(runtime.context().canMutate());
+        };
+        runtime.load(reader(new CompoundTag()));
+        assertEquals(0, reloads);
+        assertEquals(List.of("+a", "a:UNLOAD"), links);
+        onInvalidate = () -> {};
+        runtime.attach();
+        assertTrue(runtime.context().canMutate());
+    }
+
+    @Test
     void cachedViewAndReentrantInvalidationObserveTheCurrentLifecycle() {
         ServerLevel level = serverLevel(owner);
         PartContext context = parts.add(FEED, Probe::new).context();
@@ -254,6 +346,11 @@ class MachineRuntimeTest {
         runtime.serverTick(mock(ServerLevel.class), l -> fail());
         when(level.getServer().isSameThread()).thenReturn(false);
         runtime.serverTick(level, l -> fail());
+        context.batch(() -> fail());
+        assertThrows(IllegalStateException.class, () -> runtime.detach(DetachReason.UNLOAD));
+        assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
+        assertThrows(IllegalStateException.class, () -> runtime.save(writer(new CompoundTag())));
+        assertThrows(IllegalStateException.class, () -> runtime.writeTracking(writer(new CompoundTag())));
         assertFalse(context.canMutate());
         when(level.getServer().isSameThread()).thenReturn(true);
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(false);
@@ -265,7 +362,101 @@ class MachineRuntimeTest {
         BlockEntity replacement = mock(BlockEntity.class);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
         runtime.serverTick(level, l -> fail());
+        assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
         assertFalse(context.canMutate());
+    }
+
+    @Test
+    void nestedExternalBatchesFlushOnceAndDoNotWaitForATick() {
+        var level = serverLevel(owner);
+        var context = runtime.context();
+        runtime.seal();
+        context.batch(() -> fail());
+        runtime.attach();
+        context.batch(() -> {
+            context.changed(Change.TRACKING);
+            context.batch(() -> {
+                context.changed(Change.INVENTORY);
+                context.invalidatePorts();
+                assertThrows(IllegalStateException.class, () -> runtime.serverTick(level, l -> fail()));
+            });
+            assertEquals(2, invalidations.size());
+            assertTrue(changes.isEmpty());
+        });
+        assertEquals(List.of(Set.of(Change.TRACKING, Change.INVENTORY, Change.SAVE)), changes);
+        context.batch(() -> {
+            context.changed(Change.SAVE);
+            runtime.detach(DetachReason.UNLOAD);
+            runtime.attach();
+            context.batch(() -> fail());
+        });
+        assertEquals(1, changes.size());
+    }
+
+    @Test
+    void changesDuringFlushGoInTheNextBatchAndDoNotMaskTheOperationFailure() {
+        serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var context = runtime.context();
+        var operation = new IllegalArgumentException("operation");
+        var notification = new IllegalStateException("notify");
+        onFlush = () -> {
+            runtime.writeTracking(writer(new CompoundTag()));
+            if (changes.size() == 1) context.batch(() -> context.changed(Change.SIGNAL));
+            else throw notification;
+        };
+        var failure = assertThrows(IllegalArgumentException.class, () -> context.batch(() -> {
+            context.changed(Change.SAVE);
+            throw operation;
+        }));
+        assertSame(operation, failure);
+        assertSame(notification, failure.getSuppressed()[0]);
+        assertEquals(List.of(Set.of(Change.SAVE), Set.of(Change.SIGNAL)), changes);
+        onFlush = () -> {};
+        context.changed(Change.MENU);
+        assertEquals(Set.of(Change.MENU), changes.get(2));
+    }
+
+    @Test
+    void stateCallbacksCannotMutateOrRecursivelyObservePartialSnapshots() {
+        class StateProbe implements StoredPart, TrackedPart {
+            @Override
+            public void save(StateWriter out) {
+                assertFalse(runtime.context().canMutate());
+                assertThrows(IllegalStateException.class, () -> runtime.writeTracking(out));
+            }
+
+            @Override
+            public void load(StateReader in) {
+                assertThrows(IllegalStateException.class, () -> runtime.readTracking(in));
+            }
+
+            @Override
+            public void writeTracking(StateWriter out) {
+                runtime.context().changed(Change.TRACKING);
+                assertThrows(IllegalStateException.class, () -> runtime.save(out));
+            }
+
+            @Override
+            public void readTracking(StateReader in) {
+                assertThrows(IllegalStateException.class, () -> runtime.load(in));
+            }
+        }
+        parts.add(new PartKey<>("demo:state", StateProbe.class), context -> new StateProbe());
+        runtime.seal();
+        CompoundTag tag = new CompoundTag();
+        runtime.load(reader(tag));
+        serverLevel(owner);
+        runtime.attach();
+        runtime.save(writer(tag));
+        runtime.writeTracking(writer(tag));
+        assertTrue(changes.isEmpty());
+        assertTrue(runtime.context().canMutate());
+        runtime.detach(DetachReason.UNLOAD);
+        when(owner.getLevel()).thenReturn(null);
+        runtime.readTracking(reader(tag));
+        runtime.save(writer(tag));
     }
 
     @Test
@@ -278,7 +469,7 @@ class MachineRuntimeTest {
             assertSame(level, current);
             context.changed(Change.INVENTORY);
             context.changed(Change.INVENTORY);
-            runtime.context().changed(Change.MENU);
+            runtime.context().batch(() -> context.changed(Change.MENU));
             assertTrue(changes.isEmpty());
             assertThrows(IllegalStateException.class, () -> runtime.serverTick(level, l -> fail()));
         });

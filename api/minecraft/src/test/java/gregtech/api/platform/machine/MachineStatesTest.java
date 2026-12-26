@@ -29,6 +29,8 @@ class MachineStatesTest {
         assertEquals(7, in.getInt("count", -1));
         assertEquals(0, section.boundedInt("count", 0, 10, 1));
         assertEquals(3_000_000_000L, section.getLong("amount", 0));
+        assertEquals(3_000_000_000L, section.boundedLong("amount", 0, Long.MAX_VALUE, 0));
+        assertEquals(Long.MIN_VALUE, section.boundedLong("absent", Long.MIN_VALUE, 0, Long.MIN_VALUE));
         assertTrue(section.getBoolean("visible", false));
         assertEquals("", section.getString("name", "fallback"));
         assertEquals(10, section.boundedInt("missing", 0, 10, 10));
@@ -47,6 +49,10 @@ class MachineStatesTest {
         var in = MachineStates.reader(tag);
         assertThrows(IllegalArgumentException.class, () -> in.getInt("amount", 0));
         assertThrows(IllegalArgumentException.class, () -> in.getLong("count", 0L));
+        assertThrows(IllegalArgumentException.class, () -> in.boundedLong("amount", 0, Integer.MAX_VALUE, 0));
+        assertThrows(IllegalArgumentException.class, () -> in.boundedLong("absent", 0, Long.MAX_VALUE, -1));
+        assertThrows(IllegalArgumentException.class, () -> in.getItem("amount"));
+        assertThrows(IllegalArgumentException.class, () -> in.getFluidType("count"));
         assertThrows(IllegalArgumentException.class, () -> in.getBoolean("flag", false));
         assertThrows(IllegalArgumentException.class, () -> in.getString("count", ""));
         assertThrows(IllegalArgumentException.class, () -> in.child("count"));

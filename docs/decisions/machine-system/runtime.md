@@ -1,6 +1,26 @@
 # 运行契约、迁移和验收
 
-这是[机器组件与方块实体 OOP](README.md)提案的一部分。下列规则是目标契约，不是已完成清单。当前[试验实现](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java)只提供[基础接线](../../addon/contracts.md#自有机器运行时试验)，不接管现有机器。涉及的现状和源码入口见[基线分析](current.md)。
+这是[机器组件与方块实体 OOP](README.md)提案的一部分。下列编号章节是目标契约，不是已完成清单。涉及的现状和源码入口见[基线分析](current.md)。
+
+## 当前试点
+
+- [运行时](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java)同时服务 SDK 和主库。SDK 的版本、隔离、物品与流体限制见[接线契约](../../addon/contracts.md#自有机器运行时试验)。根版本固定为 1；组件和宿主数据分别支持逐版迁移，`bodyVersion` 为 1 时省略。组件改名或根格式升级尚无自动迁移入口。
+- 首个主库试点选择直接继承 `GTBlockEntity` 的[声明式燃料机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelGeneratorBlockEntity.java)和[涡轮](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelTurbineBlockEntity.java)。它们已有独立创建路径，不涉及配方机的菜单、Jade 和掉落类型判断。放置、读档和无世界校验走同一工厂完成装配与冻结；`onLoad` 接入，放置当 tick 的首次访问也可接入。区块卸载或 `setRemoved` 暂停后不可自行恢复，真正换块才永久关闭。
+- [FuelTanks](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelTanks.java) 复用保留原生数据的 `GTFluidTank`，按面能力、结构和工具共享同一组罐，保留原无面入口与龙头先尾气后燃料的顺序。沿用原注册 ID 与 `gt.*` 字段，不另写一份 `gt.machine`。超额流体保留至消耗或取出。涡轮在线工作与结构端口以跟踪器为准，旧档的 `gt.formed` 不授予工作权限，成型跟踪包不再进入全量读档。燃料机还装配下述发电、批次和开关组件。原生能源发送者、结构跟踪、覆盖板托管和掉落仍归宿主。
+
+### 主库内部组件
+
+以下是共享 Minecraft 层的实际入口，**不是新增 SDK 接口**。燃料机用 `runtime.parts().add`，原有配方机仍用普通字段、原有构造和 `setSpec` 接线。两条路径都由方块实体显式驱动，没有自动 tick。未替换基类、注册 ID、网络包或菜单；读写原有扁平键，无需转换存档。
+
+| 入口 | 交给组件 | 留给宿主 |
+| --- | --- | --- |
+| [MachineEnergyPort](../../../minecraft/src/main/java/gregtech/engine/machine/MachineEnergyPort.java) | 主副口按世界面分流、额定与过载、轮询、启动欠费、TU、消散与输入统计。主副同种时无面优先副口。保留 `gt.energy`、`gt.aux_energy`、`gt.startup_energy` | 实体持有 GT 协议身份，先过原生门控再调用裸注入；可改写结构供能路径。嵌套的 `StartupCharge` 供直接按包充能，不是另一个周期缓存 |
+| [GeneratedEnergy](../../../minecraft/src/main/java/gregtech/engine/machine/GeneratedEnergy.java)、[FuelCycle](../../../minecraft/src/main/java/gregtech/engine/machine/FuelCycle.java) | 复用 `FluidFuelBatch` 计划，复核燃料、尾气和缓存再提交。两包是燃料机的补充目标，不截断超过阈值的一整批；发送期间防重入，仅按实际接收包数扣账 | 先判成型和开关，再燃烧、发送、更新外观。出口用真实 BE 的方法引用。燃料机只写 `gt.energy`，不另存组件副本 |
+| [ControlPanel](../../../minecraft/src/main/java/gregtech/engine/machine/ControlPanel.java) | 区分开关意愿、可工作、被动运行、正在处理和刚完成。按面组合外部信号与邻居红石，最后一个控制面生效；先读上次完成位，再清除。对外仅给 `MachineControl` 视图 | 燃料机使用简易开关和 `gt.stopped`；配方机保留 `gt.control_stopped`、`gt.external_signals` 与 `gt.cover_ticks`。显式选入 `PanelCoverHost.Controlled` 的宿主自行采样和驱动附件，探测器、火把、中继器的红石输出统一由 `PanelCoverRuntime` 更新 |
+| [RecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeLine.java) | 绑定规格、库存与 `RecipeProcessor`；按需探测可工作，驱动能量预算、开工、进度、剩余交付、完成回调和自动 I/O。匹配结果还要核对同 tick 的配方修订和输入失效 | [基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java)控制前置、成型、盖板与环境检查。[焦炉](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/CokeOvenControllerBlockEntity.java)仅在开工时要求点火，交付后可在同 tick 续火开下一批 |
+| [MachineInfo](../../../minecraft/src/main/java/gregtech/engine/machine/MachineInfo.java) | `builder().line(...).lineWhen(...).include(...).build()` 冻结有序定义；`emit` 按传入的当次读数生成文本，隐藏行不求值 | [机器工具](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineTools.java)复用模式提示，两种热交换机复用[双罐读数](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/TankInspection.java)。何时检查、对谁显示由交互入口决定 |
+
+[聚变堆](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FusionReactorControllerBlockEntity.java)沿用独立执行器和 `gt.fusion`，不调用标准配方步进。成型且开关允许后可预留作业，欠 LU 时仅被动运行；只有充足时才进入处理，已达终点的重试只交余量，不再发 EU。火把与中继器按同一被动运行读数取值，发电脉冲和外观仍另算。与标准配方机一样，实际扣液只应用匹配快照的消耗差额，不将 int 匹配余数写回长罐。
 
 ## 1. 生命周期：先构造，后接世界
 
@@ -20,7 +40,7 @@
 
 ## 2. 工作流不是框架生命周期
 
-标准 `RecipeLine` 拟沿用 [BasicMachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) 的可观察时序，迁移时按同一输入逐 tick 对照：
+标准 `RecipeLine` 沿用 [BasicMachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) 的可观察时序，迁移时按同一输入逐 tick 对照：
 
 1. 更新相邻供能开关和本机前置逻辑，开始处理盖板。结构不成立时清工作指示、停止并刷新信号，不执行盖板工作；结构成立时先让自动开关读**上一 tick**完成位，再清除它。关机仍处理应运行的盖板和信号。
 2. 依规格处理 TU、按现有节奏轮询主副能源。若作业已完成但出口堵塞，在最低能量判断**之前**重试剩余产出。否则电力不足时按本机恒能策略处理进度，不能全局清空作业。

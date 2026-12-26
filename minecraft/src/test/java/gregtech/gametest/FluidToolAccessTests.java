@@ -1,18 +1,22 @@
 package gregtech.gametest;
 
+import gregtech.content.block.machine.FuelGeneratorBlock;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
+import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.world.GarbageData;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.GTFluidTank;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.BlockPos;
@@ -20,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -237,6 +242,166 @@ public final class FluidToolAccessTests {
         helper.assertTrue(fill.isFluidValid(0, diesel)
                         && fill.fill(diesel, GTFluidHandler.FluidAction.SIMULATE) > 0,
                 "The generator fill view did not reach the fuel tank");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void fuelCycleWaitsForExhaustAndSpendsOnlyDeliveredEnergy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "fuel_api_test"))
+                .defaultBlockState().setValue(FuelGeneratorBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var generator = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        var control = generator.machineControl(Direction.UP);
+        helper.assertTrue(generator.fill(GTFluids.amount("Diesel", 3), execute) == 3, "The generator rejected diesel");
+        generator.tick();
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.exhaustAmount() == 1
+                        && generator.storedEnergy() == 448 && control.running() && !control.active(),
+                "Output backpressure must retain a whole charge and prevent the next burn");
+
+        var lookup = level.registryAccess();
+        var saved = NbtCompat.saveWithoutMetadata(generator, lookup);
+        var full = new GTFluidTank(4000);
+        full.setFluid(generator.getFluidInTank(1).withAmount(4000));
+        saved.put("gt.exhaust0", NbtCompat.writeTank(full, new CompoundTag(), lookup));
+        saved.putLong("gt.energy", 0);
+        NbtCompat.loadBlockEntity(generator, saved, lookup);
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.exhaustAmount() == 4000
+                        && generator.storedEnergy() == 0 && !control.running(),
+                "A blocked exhaust consumed fuel or produced energy");
+
+        var receiver = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "ports_api_receiver"));
+        level.setBlockAndUpdate(pos.north(), receiver.defaultBlockState());
+        var sink = (BasicMachineBlockEntity) level.getBlockEntity(pos.north());
+        control.setEnabled(false);
+        helper.assertTrue(generator.drain(1, execute).amount() == 1, "Could not free space for one fuel charge");
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 2 && generator.storedEnergy() == 0 && sink.getEnergyTick() == 0,
+                "The disabled generator burned or emitted energy");
+        control.setEnabled(true);
+        generator.tick();
+        helper.assertTrue(generator.fuelAmount() == 1 && generator.exhaustAmount() == 4000
+                        && generator.storedEnergy() == 448 - 32 && sink.getEnergyTick() == 32 && control.active(),
+                "Reopening the exhaust did not burn once and pay for one delivered packet");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void generatorRetainsLegacyTanksAndClosesHeldViews(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "fuel_api_test"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var generator = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        var diesel = GTFluids.amount("Diesel", 2);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        var pipe = fluidCapability(level, pos, Direction.NORTH);
+        var tap = generator.fluidToolHandler(Direction.SOUTH, false);
+        var control = generator.machineControl(Direction.SOUTH);
+        helper.assertTrue(pipe != null && pipe.fill(diesel, execute) == 2, "No fuel intake on placement");
+        generator.tick();
+        control.setEnabled(false);
+        helper.assertTrue(generator.fuelAmount() == 1 && generator.exhaustAmount() == 1
+                        && generator.storedEnergy() == 64 * 7 && generator.isStopped(),
+                "The generator did not buffer one diesel charge");
+
+        generator.onChunkUnloaded();
+        control.setEnabled(true);
+        generator.tick();
+        helper.assertTrue(!control.available() && generator.isStopped() && pipe.fill(diesel, execute) == 0
+                        && generator.fill(diesel, execute) == 0 && tap.drain(1, execute).isEmpty()
+                        && fluidCapability(level, pos, Direction.NORTH) == null,
+                "An unloaded generator reopened a held view");
+        var lookup = level.registryAccess();
+        var saved = NbtCompat.saveWithoutMetadata(generator, lookup);
+        helper.assertTrue(saved.contains("gt.fuel") && saved.contains("gt.exhaust0") && saved.getBoolean("gt.formed")
+                        && saved.getBoolean("gt.stopped") && saved.getLong("gt.energy") == 64 * 7
+                        && !saved.contains("gt.machine"),
+                "The generator changed its published save format");
+        var restored = (FuelGeneratorBlockEntity) generator.getType().create(pos, generator.getBlockState());
+        NbtCompat.loadBlockEntity(restored, saved, lookup);
+        helper.assertTrue(restored.fuelAmount() == 1 && restored.exhaustAmount() == 1
+                        && restored.storedEnergy() == 64 * 7 && restored.isStopped() && restored.isFormed()
+                        && restored.fill(diesel, execute) == 0,
+                "Detached restore lost contents or allowed automation");
+
+        generator.onLoad();
+        helper.assertTrue(control.available() && tap.drain(1, execute).amount() == 1
+                        && generator.exhaustAmount() == 0 && generator.fuelAmount() == 1 && pipe.fill(diesel, execute) == 2,
+                "Reattachment did not restore the original views or tap priority");
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var replacement = (FuelGeneratorBlockEntity) level.getBlockEntity(pos);
+        control.setEnabled(true);
+        helper.assertTrue(replacement != generator && !control.available() && generator.isStopped()
+                        && pipe.fill(diesel, execute) == 0 && tap.drain(1, execute).isEmpty()
+                        && generator.fuelAmount() == 3 && replacement.fuelAmount() == 0,
+                "A replaced generator accepted work through its old handles");
+
+        var larger = new GTFluidTank(5000);
+        larger.setFluid(diesel.withAmount(5000));
+        var legacy = new CompoundTag();
+        legacy.put("gt.fuel", NbtCompat.writeTank(larger, new CompoundTag(), lookup));
+        NbtCompat.loadBlockEntity(replacement, legacy, lookup);
+        var recovery = replacement.fluidToolHandler(Direction.SOUTH, false);
+        helper.assertTrue(replacement.getTankCapacity(0) == 4000 && replacement.fuelAmount() == 5000
+                        && replacement.fill(diesel, execute) == 0 && recovery.drain(1001, execute).amount() == 1001
+                        && replacement.fill(diesel, execute) == 1 && replacement.fuelAmount() == 4000,
+                "A smaller capacity discarded saved fuel or allowed filling above the new rating");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void turbineRechecksWorldFacesAndOnlySyncsFormation(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "turbine_api_test"))
+                .defaultBlockState().setValue(FuelGeneratorBlock.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var turbine = (FuelTurbineBlockEntity) level.getBlockEntity(pos);
+        var north = fluidCapability(level, pos, Direction.NORTH);
+        var unsided = fluidCapability(level, pos, null);
+        var diesel = GTFluids.amount("Diesel", 2);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        helper.assertTrue(north != null && unsided != null && fluidCapability(level, pos, Direction.EAST) == null
+                        && north.fill(diesel, GTFluidHandler.FluidAction.SIMULATE) == 2 && turbine.fuelAmount() == 0,
+                "The turbine changed its intake faces or simulation mutated fuel");
+        level.setBlockAndUpdate(pos, state.setValue(FuelGeneratorBlock.FACING, Direction.EAST));
+        helper.assertTrue(fluidCapability(level, pos, Direction.NORTH) == null && north.fill(diesel, execute) == 0
+                        && fluidCapability(level, pos, Direction.EAST) != null && unsided.fill(diesel, execute) == 2,
+                "A cached port followed the rotation or the unsided intake was lost");
+        level.setBlockAndUpdate(pos, state);
+        helper.assertTrue(north.fill(diesel, execute) == 2 && turbine.fuelAmount() == 4,
+                "The original world-face view did not reopen");
+
+        var lookup = level.registryAccess();
+        var snapshot = NbtCompat.getUpdateTag(turbine, lookup);
+        helper.assertTrue(snapshot.contains("gt.formed_sync") && !snapshot.contains("gt.energy")
+                        && !snapshot.contains("gt.fuel"), "A turbine update exposed the persistent state");
+        var saved = NbtCompat.saveWithoutMetadata(turbine, lookup);
+        saved.putBoolean("gt.formed", true);
+        NbtCompat.loadBlockEntity(turbine, saved, lookup);
+        turbine.tick();
+        helper.assertTrue(!turbine.isFormed() && turbine.fuelAmount() == 4 && turbine.storedEnergy() == 0,
+                "The saved formed bit authorized work without a valid structure");
+        saved.putLong("gt.energy", 123);
+        saved.putBoolean("gt.stopped", true);
+        var replica = (FuelTurbineBlockEntity) turbine.getType().create(pos, state);
+        NbtCompat.loadBlockEntity(replica, saved, lookup);
+        var client = new ClientPreviewTestLevel(level);
+        client.attach(pos, state, replica);
+        ClientPreviewTestLevel.applyUpdateTag(replica, snapshot, lookup);
+        ClientPreviewTestLevel.applyDataPacket(replica, turbine.getUpdatePacket(), lookup);
+        var control = replica.machineControl(Direction.NORTH);
+        control.setEnabled(true);
+        helper.assertTrue(control.available() && !replica.isFormed()
+                        && replica.fill(diesel, execute) == 0 && replica.fuelAmount() == 4
+                        && replica.storedEnergy() == 123 && replica.isStopped(),
+                "Client tracking or control rewrote the generator's saved state");
         helper.succeed();
     }
 

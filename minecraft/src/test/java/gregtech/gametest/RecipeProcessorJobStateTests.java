@@ -178,6 +178,35 @@ public final class RecipeProcessorJobStateTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void sameTickPublicationAndEmptyReloadInvalidateTheRightJob(GameTestHelper helper) {
+        var map = map("gt6ce_test_processor_revision", 1, 1, 0, 0);
+        try {
+            var inventory = new MachineInventory(map, 1, () -> {});
+            var harness = new Harness(map, inventory, helper);
+            var processor = new RecipeProcessor(harness, harness, harness);
+            inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
+            var row = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+                    new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 20, 16, 0);
+            helper.assertTrue(map.addRecipe(row) == row && processor.evaluation() != null, "Probe did not match");
+            map.removeAll(java.util.List.of(row));
+            helper.assertTrue(processor.startJob() == RecipeProcessor.StartResult.NO_RECIPE
+                            && !inventory.items().getStackInSlot(0).isEmpty(),
+                    "A stale positive probe must not consume an input after its row was removed");
+            helper.assertTrue(map.addRecipe(row) == row && processor.startJob() == RecipeProcessor.StartResult.STARTED,
+                    "A stale negative lookup must not hide the republished row");
+            map.removeAll(java.util.List.of(row));
+            helper.assertTrue(processor.hasPendingOutputs() && processor.hasJob(), "Removal cancelled a paid job");
+            processor.load(new CompoundTag(), helper.getLevel().registryAccess());
+            processor.sanitize();
+            helper.assertTrue(!processor.hasPendingOutputs() && !processor.hasJob() && processor.minimumEnergy() == 0,
+                    "A full reload retained an absent job or its rolled output");
+        } finally {
+            RecipeMap.unregister(map);
+        }
+        helper.succeed();
+    }
+
     private static RecipeMap map(String name, int itemInputs, int itemOutputs, int fluidInputs, int fluidOutputs) {
         return new RecipeMap(RecipeMapSpec.builder(name, "Test", "textures/gui/test")
                 .items(itemInputs, itemOutputs, 0)

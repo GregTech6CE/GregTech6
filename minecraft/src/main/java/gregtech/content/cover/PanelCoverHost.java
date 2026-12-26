@@ -9,6 +9,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Small host boundary: storage and machine capabilities are independent of cover behavior. */
 public interface PanelCoverHost {
+    /** Owners that sample switches and run attachments themselves, on their own machine clock. */
+    interface Controlled extends PanelCoverHost {
+        MachineCoverSpec.State coverState();
+    }
+
     ItemStack getCover(Direction side);
 
     boolean attachCover(Direction side, ItemStack stack);

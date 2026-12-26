@@ -2,8 +2,12 @@ package gregtech.gametest;
 
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
+import gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
@@ -21,6 +25,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -125,6 +131,139 @@ public final class MachineRecipeExecutionTests {
             machine.setSpec(spec);
             RecipeMap.unregister(noItemSlots);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void cokeOvenRenewsIgnitionBeforeReservingTheNextBatch(GameTestHelper helper) {
+        var oven = (CokeOvenControllerBlockEntity) place(helper, "coke_oven_main");
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var map = oven.recipeMap();
+        var row = new Recipe(new ItemStack[] {new ItemStack(Items.ECHO_SHARD)},
+                new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 2, 1, 0).withPriority(40);
+        try {
+            helper.assertTrue(map.addRecipe(row) == row, "Oven fixture row rejected");
+            var detector = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
+                    "gt6ce", MachineCoverSpec.SUCCESS.id));
+            helper.assertTrue(oven.attachCover(Direction.UP, new ItemStack(detector)), "Missing success detector");
+            var slots = oven.inventory();
+            slots.setStackInSlot(0, new ItemStack(Items.ECHO_SHARD));
+            // Only drive the formed mirror. The structure tracker has its own integration tests.
+            oven.structureFormedChanged(true);
+            Runnable tick = () -> BasicMachineBlockEntity.serverTick(level, oven.getBlockPos(), oven.getBlockState(), oven);
+            tick.run();
+            helper.assertTrue(!slots.getStackInSlot(0).isEmpty() && oven.recipeDetails() == null,
+                    "A cold oven must not consume inputs");
+            var saved = NbtCompat.saveWithoutMetadata(oven, lookup);
+            saved.putInt("gt.coke_ignition", 2);
+            NbtCompat.loadBlockEntity(oven, saved, lookup);
+            tick.run();
+            helper.assertTrue(slots.getStackInSlot(0).isEmpty() && oven.recipeDetails() != null
+                            && oven.getRedstoneSignal(Direction.UP) == 0, "Expected the first paid TU step");
+            slots.setStackInSlot(0, new ItemStack(Items.ECHO_SHARD));
+            tick.run();
+            helper.assertTrue(oven.ignitionReady() && slots.getStackInSlot(oven.inputSlots()).is(Items.DIAMOND)
+                            && oven.getRedstoneSignal(Direction.UP) == 15 && oven.coverState().success()
+                            && oven.recipeDetails() != null && slots.getStackInSlot(0).isEmpty()
+                            && oven.getProgressPercent() == 0,
+                    "Completion should renew expired ignition, reserve the next job and spend no extra TU");
+            tick.run();
+            helper.assertTrue(!oven.coverState().success() && oven.getRedstoneSignal(Direction.UP) == 0
+                            && oven.getProgressPercent() > 0, "A completion pulse should last just one work interval");
+        } finally {
+            oven.structureFormedChanged(false);
+            map.removeAll(List.of(row));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void fusionWaitsForChargeAndFinishesOnlyAfterDelivery(GameTestHelper helper) {
+        var machine = (FusionReactorControllerBlockEntity) place(helper, "fusion_reactor_main");
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        var job = new CompoundTag();
+        job.putLong("totalCharge", 16);
+        job.putLong("charge", 8);
+        job.putLong("duration", 2);
+        job.putLong("outputEU", 32);
+        job.putBoolean("passive", true);
+        job.putBoolean("processing", true);
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(new ItemStack(Items.DIAMOND, 2), lookup));
+        var products = new CompoundTag();
+        products.put("items", items);
+        job.put("products", products);
+        saved.put("gt.fusion", job);
+        NbtCompat.loadBlockEntity(machine, saved, lookup);
+        var control = machine.machineControl(null);
+        helper.assertTrue(!control.active(), "A stale processing latch must not bypass unpaid startup energy");
+
+        // Drive the executor's formed mirror only. No ring, structure ports or external LU/EU transfers here.
+        machine.structureFormedChanged(true);
+        Runnable tick = () -> FusionReactorControllerBlockEntity.serverTick(
+                level, machine.getBlockPos(), machine.getBlockState(), machine);
+        tick.run();
+        helper.assertTrue(control.running() && !control.active() && !machine.isRunning()
+                        && control.progress() == 0 && control.progressMax() == 2 && control.progressPerTick() == 0
+                        && machine.chargeRemaining() == 8 && machine.inspectionPendingItemCount() == 1,
+                "Waiting for LU must keep the reserved job without advancing it");
+        control.setEnabled(false);
+        tick.run();
+        saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        NbtCompat.loadBlockEntity(machine, saved, lookup);
+        helper.assertTrue(!control.enabled() && !control.running() && !control.active()
+                        && machine.chargeRemaining() == 8 && control.progress() == 0,
+                "A stopped reactor must reload stopped with its charge debt intact");
+        helper.assertTrue(control.setEnabled(true), "The reactor refused to restart");
+        tick.run();
+        helper.assertTrue(control.running() && !control.active() && machine.chargeRemaining() == 8,
+                "Restart must resume the charging phase, not grant a free start");
+
+        var auto = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
+                "gt6ce", MachineCoverSpec.AUTO_REDSTONE.id));
+        helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(auto))
+                        && control.setExternalSignal(Direction.UP, 15), "Auto redstone switch was not installed");
+        saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        saved.getCompound("gt.fusion").putLong("charge", 0);
+        NbtCompat.loadBlockEntity(machine, saved, lookup);
+        var inventory = machine.inventory();
+        int first = machine.inputSlots();
+        helper.assertTrue(inventory.getSlots() >= first + 2, "Fusion fixture needs at least two output slots");
+        inventory.setStackInSlot(first, new ItemStack(Items.DIAMOND, 63));
+        for (int slot = first + 1; slot < inventory.getSlots(); slot++)
+            inventory.setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
+        tick.run();
+        helper.assertTrue(control.running() && control.active() && machine.isRunning()
+                        && control.progress() == 1 && control.progressPerTick() == 1,
+                "A paid job must advance one timed step without an EU receiver");
+        helper.assertTrue(control.setExternalSignal(Direction.UP, 0), "Could not remove the start pulse");
+        tick.run();
+        helper.assertTrue(control.progress() == 2 && machine.isRunning() && !machine.coverState().success()
+                        && inventory.getStackInSlot(first).getCount() == 64
+                        && machine.inspectionPendingItemCount() == 1
+                        && machine.inspectionPendingItems().get(0).getCount() == 1,
+                "The switch must let the last pulse run, but partial delivery is not completion");
+        saved = NbtCompat.saveWithoutMetadata(machine, lookup);
+        NbtCompat.loadBlockEntity(machine, saved, lookup);
+        inventory = machine.inventory();
+        tick.run();
+        helper.assertTrue(control.active() && !machine.isRunning() && control.progress() == 2
+                        && control.progressPerTick() == 0 && !machine.coverState().success()
+                        && inventory.getStackInSlot(first).getCount() == 64,
+                "A blocked retry after reload must not signal another generation pulse");
+        inventory.setStackInSlot(first + 1, ItemStack.EMPTY);
+        tick.run();
+        var delivered = inventory.getStackInSlot(first + 1);
+        helper.assertTrue(machine.coverState().success() && machine.inspectionPendingItemCount() == 0
+                        && delivered.is(Items.DIAMOND) && delivered.getCount() == 1,
+                "Opening an outlet must deliver only the retained remainder");
+        tick.run();
+        helper.assertTrue(!control.enabled() && !control.running() && !control.active() && !machine.coverState().success(),
+                "Auto redstone must sample the completion edge before the executor clears it");
+        machine.structureFormedChanged(false);
         helper.succeed();
     }
 

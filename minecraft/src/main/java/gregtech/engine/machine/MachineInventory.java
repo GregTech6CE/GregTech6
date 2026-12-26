@@ -98,6 +98,18 @@ public final class MachineInventory implements GTFluidHandler {
         if (potionInput != null) potionInput.setStackInSlot(0, remaining.get(inputCount));
     }
 
+    /**
+     * Recipe matching counts at most Integer.MAX_VALUE mB per tank. Apply only its delta to
+     * the real long store, including when the recipe sources its inputs from the output tanks.
+     */
+    public void consumeFluids(List<FluidAmount> before, List<FluidAmount> remaining, boolean fromOutputs) {
+        var tanks = fromOutputs ? tanksOutput : tanksInput;
+        for (int i = 0; i < tanks.length; i++) {
+            int consumed = before.get(i).amountInt() - remaining.get(i).amountInt();
+            if (consumed > 0) tanks[i].remove(consumed);
+        }
+    }
+
     public boolean hasItemInputSpace() {
         if (potionInput != null && potionInput.getStackInSlot(0).isEmpty()) return true;
         for (int i = 0; i < items.inputCount(); i++) {

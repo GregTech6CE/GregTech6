@@ -1,16 +1,26 @@
 package gregtech.gametest;
 
+import gregtech.api.energy.EnergyType;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.energy.EnergyNodeSpec;
+import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.recipe.Recipe;
+import gregtech.engine.recipe.RecipeMap;
 import gregtech.bridge.platform.Mc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.DirectionalBlock;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -24,6 +34,68 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class EnergyNodePortRulesTests {
     private EnergyNodePortRulesTests() {}
+
+    @GameTest(template = "test_empty")
+    public static void recipeInputsSeparateEqualTypesAndResumeStartupAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(Mc.gregtechId("compressor_bronze"));
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var original = machine.spec();
+        var map = new RecipeMap(RecipeMapSpec.builder("gt.test.energy.startup", "Test", "textures/gui/test")
+                .items(1, 1, 1).fluids(0, 0, 0).build());
+        try {
+            var row = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
+                    new ItemStack[] {new ItemStack(Items.COPPER_INGOT)}, null, null, null, 20, 16, 12);
+            helper.assertTrue(map.addRecipe(row) == row, "The startup recipe was refused");
+            var eu = EnergyType.EU;
+            var primary = new BasicMachineSpec.Energy(eu, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true));
+            var auxiliary = new BasicMachineSpec.AuxiliaryEnergy(eu, 4, 2, 8, 12, 1 << FaceConfig.BOTTOM, true);
+            var layout = original.layout();
+            var faces = FaceConfig.builder().energyIn(FaceConfig.TOP).build();
+            var ports = new BasicMachineSpec.Layout(layout.kind(), faces, layout.structureKeys(), layout.io(),
+                    layout.energySources(), layout.suppressSideAutoInput(), layout.unlimitedOutputTanks());
+            machine.setSpec(new BasicMachineSpec(original.id(), original.namespace(), original.machineName(),
+                    original.casing(), map, primary, original.processing(), ports, auxiliary));
+            helper.assertTrue(machine.getEnergyTypes(null).size() == 1
+                            && machine.getEnergySizeInputMin(eu, Direction.UP) == 8
+                            && machine.getEnergySizeInputMin(eu, Direction.DOWN) == 2
+                            && machine.getEnergySizeInputMax(eu, null) == 8
+                            && machine.doEnergyInjection(eu, Direction.NORTH, 4, 1, true) == 0,
+                    "Two equal types must retain separate ratings and faces");
+            helper.assertTrue(machine.doEnergyInjection(eu, Direction.UP, 4, 1, false) == 1
+                            && !machine.isEnergyInsufficient()
+                            && machine.doEnergyInjection(eu, Direction.DOWN, 1, 1, true) == 1
+                            && !machine.isEnergyInsufficient()
+                            && machine.doEnergyInjection(eu, Direction.UP, 4, 1, true) == 1
+                            && machine.isEnergyInsufficient() && machine.getEnergyTick() == 0,
+                    "Only real primary undervoltage should trigger inspection, without crediting storage");
+            machine.autoIOInventory().items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
+            helper.assertTrue(machine.doEnergyInjection(eu, Direction.DOWN, 4, 1, true) == 1
+                            && machine.doEnergyInjection(eu, Direction.UP, 16, 1, true) == 1,
+                    "Both inputs should accept their own packet size");
+            BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            var saved = NbtCompat.saveWithoutMetadata(machine, level.registryAccess());
+            helper.assertTrue(saved.getLong("gt.startup_energy") == 8 && saved.getLong("gt.aux_energy") == 0
+                            && saved.getLong("gt.energy") == 0 && saved.getLong("gt.progress") == 0
+                            && saved.contains("gt.pending_outputs"),
+                    "The job must hold its products and pay startup before advancing");
+            NbtCompat.loadBlockEntity(machine, saved, level.registryAccess());
+            helper.assertTrue(machine.doEnergyInjection(eu, null, 4, 2, true) == 2 && machine.getEnergyTick() == 0
+                            && machine.doEnergyInjection(eu, Direction.UP, 16, 1, true) == 1,
+                    "Legacy unsided packets should charge the auxiliary input, not the tick budget");
+            BasicMachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
+            var resumed = NbtCompat.saveWithoutMetadata(machine, level.registryAccess());
+            helper.assertTrue(resumed.getLong("gt.startup_energy") == 0 && resumed.getLong("gt.progress") > 0
+                            && machine.autoIOInventory().items().getStackInSlot(0).isEmpty(),
+                    "The restored job must advance after paying only the remaining cost");
+        } finally {
+            machine.setSpec(original);
+            RecipeMap.unregister(map);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty")
     public static void coolerReportsPrimaryPacketSizesAndEmitsRearHeat(GameTestHelper helper) {

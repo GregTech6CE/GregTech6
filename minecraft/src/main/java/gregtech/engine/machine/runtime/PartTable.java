@@ -8,7 +8,6 @@ import gregtech.api.platform.machine.SidedPort;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -31,6 +30,7 @@ final class PartTable implements MachineParts {
     @Override
     public <P> P add(PartKey<P> key, Function<PartContext, P> create) {
         checkInstall(key.id(), key.type(), parts.get(key.id()));
+        if (create == null) throw new IllegalStateException(error("missing factory for " + key));
         installing = key.id();
         try {
             Object part;
@@ -66,7 +66,8 @@ final class PartTable implements MachineParts {
     @Override
     public <A> void expose(PortKey<A> key, SidedPort<A> provider) {
         checkInstall(key.id(), key.type(), ports.get(key.id()));
-        ports.put(key.id(), new Binding<>(key.type(), Objects.requireNonNull(provider, "provider")));
+        if (provider == null) throw new IllegalStateException(error("missing provider for " + key));
+        ports.put(key.id(), new Binding<>(key.type(), provider));
     }
 
     @Nullable
@@ -82,6 +83,7 @@ final class PartTable implements MachineParts {
 
     void seal() {
         if (installing != null) throw new IllegalStateException(error("cannot seal from a factory"));
+        if (sealed) throw new IllegalStateException(error("recursive or failed seal"));
         sealed = true;
     }
 

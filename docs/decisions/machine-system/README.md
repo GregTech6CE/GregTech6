@@ -1,12 +1,14 @@
 # 机器组件与方块实体 OOP
 
-- 状态：**提议，基础 API 已试作**。2026-12-26，kuzuanpa / Codex，基线 `79823842e`。不替代现行 [SDK 契约](../../addon/README.md)。
+- 状态：**提议，SDK 试作与主库组件试点**。2026-12-26，kuzuanpa / Codex，基线 `79823842e`。不替代现行 [SDK 契约](../../addon/README.md)。
 - 阅读顺序：[现状与 13 个公开协议](current.md) → 本页的编写方式与 API → [运行契约、迁移和验收](runtime.md)。
-- 已试作 [装配与生命周期](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、按面端口、变更合并、基本值存档和跟踪分区，接线见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。下文是目标设计而非完整可编译示例；便利基类、注册工厂、标准组件、物品和流体编解码、旧机迁移均未落地。
+- 试验范围：[装配与生命周期](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、嵌套变更合并、按面端口、分区迁移与跟踪、物品栈、无附加数据的流体罐。可编译示例与限制见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。[附属燃料机](runtime.md#当前试点)已嵌入运行时，配方机、焦炉、聚变堆等已采用[主库内部组件](runtime.md#主库内部组件)。下文的便利基类、统一工厂、完整流体 SDK 和 `RecipeLine.install` 仍是目标写法，不是已发布接口。
 
 **机器就是那个真正放在世界里的 Java 方块实体。** 它拥有组件，决定何时做什么。组件封装可复用的状态、规则和操作，可以拿到真实宿主、调用宿主方法，也可以被宿主像普通字段一样调用。不再创建另一份“机器实体”，不以全局 ECS、事件总线或行为脚本解释器代替 Java 控制流。
 
-判断一个功能该放哪，看它能否独立复用：罐能解释容量、模拟和真实写入；它不该知道聚变堆何时排空。聚变堆知道何时排空；它不该重复实现罐。只用一次的 `chargeRemaining` 或 `ignitionTicks` 就是普通字段，不强制每个数字做成组件。
+判断一个功能该放哪，看它能否独立复用：罐能解释容量、模拟和真实写入；它不该知道聚变堆何时排空。聚变堆知道何时排空；它不该重复实现罐。点火倒计时可以是普通字段，不强制每个数字做成组件。
+
+**组件按作者需要独立选择的行为划分，不按字段或每种操作划分。** 默认把一起配置、一起结算的规则放在同一个入口。配方机给输入组件传主副能源规格、面和停机条件，不用分别装配容量、欠费、轮询和仪表。内部可以有小对象，不要求逐一注册、存档。只有当所有权或结算时机不同才拆开：发电缓存按接收回执扣费，聚变脉冲却与接收量无关。不要在同一个大类里为两者叠加互斥的标志位。
 
 ## 编写机器时的三种选择
 
@@ -159,7 +161,7 @@ parts.expose(FLUID, FluidPorts.route(feed, water, this::currentFaces));
 
 ### 谁负责生命周期
 
-拟议的平台 SDK 提供可嵌入的 `MachineRuntime`，主模组内部另有便利基类 `MachineBlockEntity extends GTBlockEntity`。两者共用同一实现，不给所有 `GTBlockEntity` 分配容器。下面是宿主需要接线的逻辑签名，非第二套原生生命周期：
+平台 SDK 提供可嵌入的 `MachineRuntime`，主模组内部拟另设便利基类 `MachineBlockEntity extends GTBlockEntity`。两者共用同一实现，不给所有 `GTBlockEntity` 分配容器。下面是宿主需要接线的逻辑签名，非第二套原生生命周期：
 
 ```java
 interface MachineRuntime {
@@ -223,7 +225,7 @@ interface WithControl extends MachineControl.Provider {
 | 机器自己的类 | 决定装配顺序、调用顺序、特殊状态、交互、对外协议和观察口径 | 再写一份平台适配 |
 
 - **`api/common`** 保留纯数据声明与现有协议。**`api/minecraft`** 候选包 `gregtech.api.platform.machine` 提供装配、驱动、状态读写、可选接口和可消费的标准组件契约。通过既有 [AddonPlatform](../../../api/minecraft/src/main/java/gregtech/api/addon/platform/internal/AddonPlatform.java) 绑定实现，附属只调公开门面。内部 `BasicMachineSpec`、`RecipeProcessor`、`GTFluidHandler`、`FluidAmount`、`TrackedMultiblock` 不进入 SDK。主库使用的具体组合包不必一开始全部承诺给附属。
-- 例如 SDK 可先提供 `PlainFluidPort.fill(AddonFluidStack, TransferMode)` 和 `drain(int, TransferMode)`，限无附加数据的流体、单次 `int` mB。遇到带数据的流体，在修改前拒绝，不能悄悄去掉标记。通用端口必须保留完整身份和 `long` 数量，见[内部流体值](../../../minecraft/src/main/java/gregtech/engine/fluid/FluidAmount.java)；在无损 SDK 契约落地前不将简化口充当通用口。
+- 试验 SDK 提供 `PlainFluidPort.fill(AddonFluidStack, TransferMode)` 和 `drain(int, TransferMode)`，限无附加数据的流体、单次 `int` mB。遇到带数据的流体，在修改前拒绝，不能悄悄去掉标记。通用端口必须保留完整身份和 `long` 数量，见[内部流体值](../../../minecraft/src/main/java/gregtech/engine/fluid/FluidAmount.java)；在无损 SDK 契约落地前不将简化口充当通用口。
 - **`core`** 保留纯运算。**共享 `engine`** 实现 runtime、存储、端口与流程；**`content`** 提供实际规格、机器、组合包及工厂。`MachineDefinition<S,E>` 在注册时把已冻结规格、方块/BE ID、实体类、工厂、是否有 ticker 和可选 `ControllerBinding` 绑定在一起；复用 `ControllerDeclaration`，不要再建平行注册表。放置、读档和启动校验调用同一 `create(type, pos, state, spec)`。跨版本差异仍归 [bridge 和节点](../../architecture/stonecutter/design.md)。
 - **不增加一个可以给任意第三方 BE 注入 tick 的 SPI。** 跨模组合作可通过机器作者公开的窄策略接口、组件库或明确开放的装配函数完成。只需互操作的附属连 runtime 都不用装。SDK 正式发布前，应有一个只依赖两个 API JAR 的自有 BE 消费者证明这些候选接口可独立使用。
 

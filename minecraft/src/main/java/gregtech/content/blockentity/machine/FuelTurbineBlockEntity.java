@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.multiblock.LargeMachineLayouts;
-import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
@@ -25,14 +24,23 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
                     () -> gregtech.content.registry.MultiblockRegistration.layout(this),
                     () -> declaration().casing().machineType());
 
-    public FuelTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    FuelTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         formed = false;
     }
 
     @Override
     protected boolean refreshStructure() {
-        return formed;
+        return isFormed();
+    }
+
+    @Override
+    public boolean isFormed() {
+        // The legacy field is a saved mirror, not proof that a reloaded layout is still valid.
+        if (level == null) return super.isFormed();
+        if (level.isClientSide) return gregtech.engine.multiblock.tracking.ClientFormedSync.get(this);
+        var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(this);
+        return tracker != null && tracker.formed();
     }
 
     @Override
@@ -136,8 +144,16 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
     @Override
     protected void readUpdateTag(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
+        // A formed-bit update is not a full save. The default bridge reader would also reset stored energy.
         gregtech.engine.multiblock.tracking.ClientFormedSync.read(this, tag);
+    }
+
+    @Override
+    protected void handleDataPacket(
+            net.minecraft.network.Connection net,
+            net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+            @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 
     @Override
@@ -150,7 +166,7 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
         boolean input = input(role);
         boolean output = output(role);
         if (!input && !output) return null;
-        return new FluidPort(this, input, output);
+        return portFuelTanks(input, output);
     }
 
     private static boolean input(MultiblockLayout.Role role) {

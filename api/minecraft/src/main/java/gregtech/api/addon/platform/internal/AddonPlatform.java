@@ -12,11 +12,15 @@ import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineRuntime;
+import gregtech.api.platform.machine.PartContext;
+import gregtech.api.platform.machine.PlainFluidTank;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -41,6 +45,9 @@ public abstract class AddonPlatform {
     }
 
     public abstract MachineRuntime openMachine(BlockEntity owner, MachineEffects effects);
+    public abstract PlainFluidTank plainFluidTank(PartContext context, long capacity);
+    public abstract CompoundTag saveMachineItem(ItemStack stack, HolderLookup.@Nullable Provider lookup);
+    public abstract ItemStack readMachineItem(CompoundTag tag, HolderLookup.@Nullable Provider lookup);
 
     public abstract void structureChanged(Level level, BlockPos pos);
     public abstract List<StructureProblem> diagnoseStructure(Level level, BlockPos pos);

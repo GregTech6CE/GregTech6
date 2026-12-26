@@ -70,6 +70,8 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
+声明式燃料机是[组合式机器试点](../../decisions/machine-system/runtime.md#当前试点)。`FuelGeneratorBlockEntity.create` 统一构造单方块与多方块涡轮，`FuelTanks` 承载旧罐和按操作重验的视图。宿主决定燃烧与发电顺序，注册、存档及原生能力不由组件自动生成。配方机、焦炉、聚变堆和热交换机的组合边界见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
+
 ## 从定义到可用内容
 
 先检查 core 目录是否已有定义，再定位游戏注册及 bootstrap。材料可能涉及前缀、形态、流体、配方和渲染；机器可能涉及 Block、BlockEntity、注册、结构、GUI、同步和资源。只补一张表通常不足以完成内容接入。
@@ -120,6 +122,8 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
 - GameTest
   - 配方加载、合成匹配、tag 成员、`RecipeMap` 注册与机器配方执行。
   - 方块实体 tick、输入消耗、输出阻塞、能量不足与错误流体；多方块成形、失效与恢复。
+  - `FluidToolAccessTests` 覆盖声明式燃料机旧档、超额保存、缓存视图、转向、卸载与恢复回调、同位替换，以及涡轮仅同步成型位。
+  - `EnergyNodePortRulesTests`、`FluidToolAccessTests` 检查同类主副口、启动欠费恢复、尾气堵塞和发电扣账。`MachineRecipeExecutionTests` 用成型回调夹具检查焦炉续火、聚变充能等待、自动开关与部分交付读档，不替代完整结构和能量环实测。`RecipeProcessorJobStateTests` 还检查同 tick 换表和完整重读。
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集

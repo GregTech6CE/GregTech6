@@ -5,6 +5,7 @@ import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.machine.MachineInfo;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineToolSettings;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
@@ -29,6 +30,30 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Tool interactions and automatic transfer settings of a basic machine. */
 final class BasicMachineTools {
+    private record Inspection(MachineToolSettings settings, FaceConfig faces) {}
+
+    private static final MachineInfo<MachineToolSettings> MODE = MachineInfo.<MachineToolSettings>builder()
+            .line(settings -> Component.translatable(
+                    settings.emptyOutputsOnly()
+                            ? "message.gt6ce.machine.output_empty"
+                            : "message.gt6ce.machine.output_space"))
+            .line(settings -> Component.translatable(
+                    settings.emptyInputsOnly()
+                            ? "message.gt6ce.machine.input_empty"
+                            : "message.gt6ce.machine.input_all"))
+            .build();
+    private static final MachineInfo<Inspection> INSPECTION = inspection();
+
+    private static MachineInfo<Inspection> inspection() {
+        var rows = MachineInfo.<Inspection>builder().include(Inspection::settings, MODE);
+        for (var transfer : Transfer.values())
+            rows.lineWhen(
+                    state -> FaceConfig.autoValid(transfer.side(state.faces())),
+                    state -> Component.translatable(
+                            transfer.message(state.settings().enabled(transfer))));
+        return rows.build();
+    }
+
     private final BasicMachineBlockEntity machine;
     private final Runnable markMachineDataChanged;
     private final MachineToolSettings settings = new MachineToolSettings();
@@ -126,7 +151,7 @@ final class BasicMachineTools {
         switch (tool) {
             case SCREWDRIVER -> {
                 settings.cycleMode();
-                appendProcessingMode(messages);
+                MODE.emit(settings, messages::add);
                 cost = 10000;
             }
             case MONKEY_WRENCH -> {
@@ -193,18 +218,6 @@ final class BasicMachineTools {
     }
 
     void appendInspection(List<Component> messages, FaceConfig faceConfig) {
-        appendProcessingMode(messages);
-        for (var transfer : Transfer.values())
-            if (FaceConfig.autoValid(transfer.side(faceConfig)))
-                messages.add(Component.translatable(transfer.message(settings.enabled(transfer))));
-    }
-
-    private void appendProcessingMode(List<Component> messages) {
-        messages.add(Component.translatable(
-                settings.emptyOutputsOnly()
-                        ? "message.gt6ce.machine.output_empty"
-                        : "message.gt6ce.machine.output_space"));
-        messages.add(Component.translatable(
-                settings.emptyInputsOnly() ? "message.gt6ce.machine.input_empty" : "message.gt6ce.machine.input_all"));
+        INSPECTION.emit(new Inspection(settings, faceConfig), messages::add);
     }
 }

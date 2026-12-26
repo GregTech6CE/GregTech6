@@ -3,6 +3,7 @@ package gregtech.api.contracts;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import gregtech.api.addon.platform.AddonFluidStack;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineRuntime;
@@ -10,8 +11,11 @@ import gregtech.api.platform.machine.MachineStates;
 import gregtech.api.platform.machine.Machines;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PartKey;
+import gregtech.api.platform.machine.PlainFluidPort;
+import gregtech.api.platform.machine.PlainFluidTank;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.ServerStep;
+import gregtech.api.platform.machine.TransferMode;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
@@ -41,6 +45,7 @@ class MachineConsumerTest {
     void openingRequiresThePlatformBeforeInspectingTheHost() {
         var failure = assertThrows(IllegalStateException.class, () -> Machines.open(null, null));
         assertEquals("GregTech addon platform API is not installed", failure.getMessage());
+        assertThrows(IllegalStateException.class, () -> PlainFluidTank.create(null, 1000));
     }
 
     private record Probe(PartContext context) {}
@@ -48,13 +53,22 @@ class MachineConsumerTest {
     // Compile-only addon consumer: no GT host classes, loader callbacks or game bootstrap.
     private static final class ProbeEntity extends BlockEntity {
         private static final PartKey<Probe> PROBE = new PartKey<>("example:probe", Probe.class);
+        private static final PartKey<PlainFluidTank> FEED = new PartKey<>("example:feed", PlainFluidTank.class);
+        private static final PartKey<PlainFluidTank> WATER = new PartKey<>("example:water", PlainFluidTank.class);
         private static final PortKey<BooleanSupplier> READY = new PortKey<>("example:ready", BooleanSupplier.class);
+        private static final PortKey<PlainFluidPort> FLUID = new PortKey<>("example:fluid", PlainFluidPort.class);
         private final MachineRuntime machine;
 
         private ProbeEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, MachineEffects effects) {
             super(type, pos, state);
             machine = Machines.open(this, effects);
             Probe probe = machine.parts().add(PROBE, Probe::new);
+            PlainFluidTank feed = machine.parts().add(FEED, c -> PlainFluidTank.create(c, 16_000));
+            PlainFluidTank water = machine.parts().add(WATER, c -> PlainFluidTank.create(c, 4_000));
+            machine.parts().expose(FLUID, PlainFluidPort.route(
+                    machine.context(),
+                    face -> face == Direction.UP ? feed : face == Direction.NORTH ? water : null,
+                    face -> face == Direction.DOWN ? feed : null));
             machine.parts().expose(READY, face -> face == null ? null : probe.context()::canMutate);
         }
 
@@ -75,6 +89,11 @@ class MachineConsumerTest {
         boolean ready(Direction face) {
             BooleanSupplier view = machine.port(READY, face);
             return view != null && view.getAsBoolean();
+        }
+
+        int fill(Direction face, AddonFluidStack offered, TransferMode mode) {
+            PlainFluidPort view = machine.port(FLUID, face);
+            return view == null ? 0 : view.fill(offered, mode);
         }
 
         void detached(DetachReason reason) {

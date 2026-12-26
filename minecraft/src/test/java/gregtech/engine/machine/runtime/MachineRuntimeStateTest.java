@@ -8,11 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.platform.machine.Change;
@@ -23,10 +27,14 @@ import gregtech.api.platform.machine.StateReader;
 import gregtech.api.platform.machine.StateWriter;
 import gregtech.api.platform.machine.StoredPart;
 import gregtech.api.platform.machine.TrackedPart;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MachineRuntimeStateTest {
@@ -34,6 +42,7 @@ class MachineRuntimeStateTest {
     private static final PartKey<Probe> SECOND = new PartKey<>("demo:second", Probe.class);
 
     private final BlockEntity owner = mock(BlockEntity.class, withSettings().extraInterfaces(StoredPart.class));
+    private final StoredPart body = (StoredPart) owner;
     private final MachineEffects effects = mock(MachineEffects.class);
     private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, effects);
     private final Probe first = runtime.parts().add(FIRST, Probe::new);
@@ -42,6 +51,11 @@ class MachineRuntimeStateTest {
     @BeforeAll
     static void bootstrapRegistries() {
         MachineRuntimeTest.bootstrapRegistries();
+    }
+
+    @BeforeEach
+    void configureBody() {
+        when(body.storageVersion()).thenReturn(1);
     }
 
     private static final class Probe implements StoredPart, TrackedPart {
@@ -87,7 +101,6 @@ class MachineRuntimeStateTest {
         runtime.seal();
         first.value = 1;
         second.value = 2;
-        StoredPart body = (StoredPart) owner;
         doAnswer(call -> {
                     call.<StateWriter>getArgument(0).putInt("value", first.value + second.value);
                     return null;
@@ -139,7 +152,132 @@ class MachineRuntimeStateTest {
         assertEquals(3, first.value);
         assertEquals(4, second.value);
         verify(effects).invalidatePorts();
+        verify(effects).afterReload();
         verifyNoMoreInteractions(effects);
+    }
+
+    @Test
+    void storageSchemaIsValidatedOnceAtSeal() {
+        when(body.storageVersion()).thenAnswer(call -> {
+            assertThrows(IllegalStateException.class, runtime::seal);
+            return 0;
+        });
+        var failure = assertThrows(IllegalStateException.class, runtime::seal);
+        assertTrue(failure.getMessage().contains("body"));
+        assertThrows(IllegalStateException.class, runtime::attach);
+        assertThrows(IllegalStateException.class, this::save);
+    }
+
+    @Test
+    void migrationsRunBeforeAnyLoadAndInheritTheRegistryLookup() {
+        var steps = new ArrayList<Integer>();
+        var lookup = mock(HolderLookup.Provider.class);
+        class Counter implements StoredPart {
+            int current;
+
+            @Override
+            public int storageVersion() {
+                return 3;
+            }
+
+            @Override
+            public void migrate(int fromVersion, StateReader oldData, StateWriter nextData) {
+                assertSame(lookup, oldData.lookup());
+                assertSame(lookup, nextData.lookup());
+                assertEquals(42, first.value);
+                steps.add(fromVersion);
+                if (fromVersion == 1) nextData.putInt("count", oldData.getInt("legacy", 0));
+                else nextData.putLong("count", oldData.getInt("count", 0));
+            }
+
+            @Override
+            public void save(StateWriter out) {
+                out.putLong("count", current);
+            }
+
+            @Override
+            public void load(StateReader in) {
+                current = (int) in.boundedLong("count", 0, 100, 0);
+            }
+        }
+        var counter = runtime.parts().add(new PartKey<>("demo:counter", Counter.class), c -> new Counter());
+        runtime.seal();
+        var tag = save();
+        var old = tag.getCompound("gt.machine").getCompound("parts").getCompound("demo:counter");
+        old.putInt("version", 1);
+        old.put("data", new CompoundTag());
+        old.getCompound("data").putInt("legacy", 17);
+        first.value = 42;
+        runtime.load(reader(tag, lookup));
+        assertEquals(List.of(1, 2), steps);
+        assertEquals(17, counter.current);
+        assertEquals(0, first.value);
+        assertEquals(1, old.getInt("version"));
+        var upgraded = reader(save()).child("gt.machine").child("parts").child("demo:counter");
+        assertEquals(3, upgraded.getInt("version", -1));
+        assertEquals(17L, upgraded.child("data").getLong("count", -1));
+        runtime.load(reader(new CompoundTag(), lookup));
+        assertEquals(0, counter.current);
+        assertEquals(List.of(1, 2), steps);
+    }
+
+    @Test
+    void rejectsBadSchemasAndFailedMigrationsBeforeMutatingLiveState() {
+        MachineRuntimeTest.serverLevel(owner);
+        when(body.storageVersion()).thenReturn(2);
+        runtime.seal();
+        runtime.attach();
+        var tag = save();
+        var root = tag.getCompound("gt.machine");
+        assertEquals(2, root.getInt("bodyVersion"));
+        first.value = 11;
+        clearInvocations(effects);
+        root.remove("bodyVersion");
+        doThrow(new IllegalArgumentException("incompatible")).when(body).migrate(anyInt(), any(), any());
+        runtime.load(reader(tag));
+        verify(body).migrate(anyInt(), any(), any());
+        root.putInt("bodyVersion", 2);
+        root.putInt("unknown", 1);
+        runtime.load(reader(tag));
+        root.remove("unknown");
+        root.getCompound("parts").getCompound(SECOND.id()).remove("version");
+        runtime.load(reader(tag));
+        assertFalse(runtime.isQuarantined());
+        assertEquals(11, first.value);
+        verify(body, never()).load(any(StateReader.class));
+        verifyNoMoreInteractions(effects);
+    }
+
+    @Test
+    void failedRollbackQuarantinesTheLastGoodSnapshotAndClosesAccess() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        first.value = 15;
+        var valid = save();
+        var incoming = valid.copy();
+        incoming.getCompound("gt.machine")
+                .getCompound("parts")
+                .getCompound(FIRST.id())
+                .getCompound("data")
+                .putInt("value", 42);
+        doThrow(new IllegalArgumentException("invalid combination")).when(body).load(any(StateReader.class));
+        runtime.load(reader(incoming));
+        assertTrue(runtime.isQuarantined());
+        assertFalse(runtime.context().canMutate());
+        assertEquals(valid, save());
+        verify(effects, never()).afterReload();
+    }
+
+    @Test
+    void lateWriterFailureDoesNotReplaceAnExistingSnapshot() {
+        runtime.seal();
+        var target = save();
+        var original = target.copy();
+        first.value = 22;
+        doThrow(new IllegalArgumentException("broken codec")).when(body).save(any(StateWriter.class));
+        assertThrows(IllegalArgumentException.class, () -> runtime.save(writer(target)));
+        assertEquals(original, target);
     }
 
     @Test
@@ -165,6 +303,21 @@ class MachineRuntimeStateTest {
         runtime.attach();
         assertFalse(runtime.isQuarantined());
         assertTrue(runtime.context().canMutate());
+    }
+
+    @Test
+    void trackingOnlyPayloadIsNeverTreatedAsAnEmptyFullSnapshot() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        first.value = 9;
+        clearInvocations(effects);
+        var update = new CompoundTag();
+        runtime.writeTracking(writer(update));
+        assertThrows(IllegalArgumentException.class, () -> runtime.load(reader(update)));
+        assertEquals(9, first.value);
+        assertTrue(runtime.context().canMutate());
+        verifyNoMoreInteractions(effects);
     }
 
     @Test

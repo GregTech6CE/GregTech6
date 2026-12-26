@@ -9,4 +9,10 @@ public interface MachineEffects {
 
     /** Immediately invalidate cached capability views. Listeners may query the new state synchronously. */
     void invalidatePorts();
+
+    /**
+     * Called once after a successful full reload on a live server host, with access reopened and
+     * ports invalidated. Refresh derived observers as needed; initial loads and rollbacks do not notify.
+     */
+    default void afterReload() {}
 }

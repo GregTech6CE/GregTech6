@@ -50,7 +50,7 @@ public final class DefaultMachineRuntime implements MachineRuntime {
     private DetachReason closing;
 
     private int linked;
-    private boolean ticking, flushing, restoring;
+    private boolean batching, flushing, notifying, stateIo;
 
     public DefaultMachineRuntime(BlockEntity owner, MachineEffects effects) {
         this.owner = Objects.requireNonNull(owner, "owner");
@@ -80,21 +80,30 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         if (phase == Phase.ASSEMBLY) throw new IllegalStateException(parts.host() + " is not sealed");
     }
 
+    private void requireAttachedThread() {
+        if (attached instanceof ServerLevel server && !server.getServer().isSameThread())
+            throw new IllegalStateException(parts.host() + " requires the server thread");
+    }
+
     private boolean current(@Nullable Level level) {
-        if (level == null || owner.getLevel() != level || owner.isRemoved()) return false;
         if (level instanceof ServerLevel server && !server.getServer().isSameThread()) return false;
+        if (level == null || owner.getLevel() != level || owner.isRemoved()) return false;
         var pos = owner.getBlockPos();
         return level.hasChunkAt(pos) && level.getBlockEntity(pos) == owner;
     }
 
     private boolean live() {
-        return phase == Phase.ACTIVE && !restoring && current(attached);
+        return phase == Phase.ACTIVE && !stateIo && current(attached);
+    }
+
+    private boolean busy() {
+        return batching || flushing || notifying || stateIo;
     }
 
     @Override
     public void attach() {
         requireSealed();
-        if (phase != Phase.DETACHED || restoring || state.quarantined()) return;
+        if (phase != Phase.DETACHED || busy() || state.quarantined()) return;
         Level level = owner.getLevel();
         if (!current(level)) return;
 
@@ -114,9 +123,12 @@ public final class DefaultMachineRuntime implements MachineRuntime {
                     return;
                 }
             }
-            state.acceptDefaults();
             phase = Phase.ACTIVE;
-            effects.invalidatePorts();
+            notifyPorts(false);
+            if (phase == Phase.ACTIVE) {
+                if (current(level)) state.acceptDefaults();
+                else close();
+            }
         } catch (RuntimeException | Error failure) {
             if (phase == Phase.ATTACHING || phase == Phase.ACTIVE) {
                 try {
@@ -132,6 +144,7 @@ public final class DefaultMachineRuntime implements MachineRuntime {
     @Override
     public void detach(DetachReason reason) {
         requireSealed();
+        requireAttachedThread();
         Objects.requireNonNull(reason, "reason");
         if (phase == Phase.REMOVED) return;
         if (phase == Phase.DETACHED) {
@@ -185,9 +198,13 @@ public final class DefaultMachineRuntime implements MachineRuntime {
 
     @Override
     public void serverTick(ServerLevel level, ServerStep step) {
-        if (ticking || flushing) throw new IllegalStateException(parts.host() + " reentrant server tick");
+        if (busy()) throw new IllegalStateException(parts.host() + " reentrant server tick");
         if (attached != level || !live()) return;
-        ticking = true;
+        runBatch(level, step);
+    }
+
+    private void runBatch(ServerLevel level, ServerStep step) {
+        batching = true;
         Throwable failure = null;
         try {
             step.run(level);
@@ -195,13 +212,25 @@ public final class DefaultMachineRuntime implements MachineRuntime {
             failure = cause;
             throw cause;
         } finally {
-            ticking = false;
+            batching = false;
             try {
                 flush();
             } catch (RuntimeException | Error notification) {
                 if (failure == null) throw notification;
                 if (failure != notification) failure.addSuppressed(notification);
             }
+        }
+    }
+
+    private void notifyPorts(boolean reloaded) {
+        // Native listeners may query the new routes, change them again or unload the host.
+        boolean outer = notifying;
+        notifying = true;
+        try {
+            effects.invalidatePorts();
+            if (reloaded && context.canMutate()) effects.afterReload();
+        } finally {
+            notifying = outer;
         }
     }
 
@@ -227,8 +256,20 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         }
 
         @Override
+        public boolean canRead() {
+            return live();
+        }
+
+        @Override
         public boolean canMutate() {
             return attached instanceof ServerLevel && live();
+        }
+
+        @Override
+        public void batch(Runnable action) {
+            if (!(attached instanceof ServerLevel level) || !live()) return;
+            if (batching || flushing) action.run();
+            else runBatch(level, ignored -> action.run());
         }
 
         @Override
@@ -236,12 +277,12 @@ public final class DefaultMachineRuntime implements MachineRuntime {
             if (!canMutate()) return;
             pending.add(change);
             if (change == Change.INVENTORY) pending.add(Change.SAVE);
-            if (!ticking && !flushing) flush();
+            if (!batching && !flushing) flush();
         }
 
         @Override
         public void invalidatePorts() {
-            if (canMutate()) effects.invalidatePorts();
+            if (canMutate()) notifyPorts(false);
         }
     }
 
@@ -250,39 +291,57 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         return state != null && state.quarantined();
     }
 
+    private void beginStateIo() {
+        requireSealed();
+        requireAttachedThread();
+        if (stateIo) throw new IllegalStateException(parts.host() + " reentrant state I/O");
+        stateIo = true;
+    }
+
     @Override
     public void save(StateWriter out) {
-        requireSealed();
-        if (restoring) throw new IllegalStateException(parts.host() + " save during restoration");
-        state.save(out);
+        beginStateIo();
+        try {
+            state.save(out);
+        } finally {
+            stateIo = false;
+        }
     }
 
     @Override
     public void load(StateReader in) {
-        requireSealed();
-        if (restoring || ticking || flushing || (phase != Phase.DETACHED && phase != Phase.ACTIVE))
+        if (busy() || (phase != Phase.DETACHED && !live()))
             throw new IllegalStateException(parts.host() + " cannot load during " + phase);
         boolean applied;
-        restoring = true;
+        beginStateIo();
         try {
             applied = state.load(in);
         } finally {
-            restoring = false;
+            stateIo = false;
         }
         if (state.quarantined()) detach(DetachReason.UNLOAD);
-        else if (applied && live()) effects.invalidatePorts();
+        else if (applied && live()) notifyPorts(true);
     }
 
     @Override
     public void writeTracking(StateWriter out) {
-        requireSealed();
-        if (!restoring) state.writeTracking(out);
+        beginStateIo();
+        try {
+            state.writeTracking(out);
+        } finally {
+            stateIo = false;
+        }
     }
 
     @Override
     public void readTracking(StateReader in) {
-        requireSealed();
-        if (owner.getLevel() instanceof ServerLevel) throw new IllegalStateException("Cannot apply tracking on server");
-        if (!restoring && phase != Phase.REMOVED) state.readTracking(in);
+        beginStateIo();
+        try {
+            if (attached instanceof ServerLevel || owner.getLevel() instanceof ServerLevel)
+                throw new IllegalStateException("Cannot apply tracking on server");
+            if (phase != Phase.REMOVED) state.readTracking(in);
+        } finally {
+            stateIo = false;
+        }
     }
 }
