@@ -264,6 +264,24 @@ public final class MultiblockStructureApiTests {
                         && "gt6ce_api_test:api_condition".equals(tc.getFallback())
                         && "gt6ce_api_test:api_condition".equals(partChoice.getString()),
                 "Untranslated registered part leaked raw translation key: " + partChoice.getString());
+        java.util.function.Function<ResourceLocation, net.minecraft.network.chat.Component> customNames =
+                id -> net.minecraft.network.chat.Component.literal("custom:" + id);
+        int apiPartId = gregtech.content.multiblock.SharedLargeMachineParts.idForName("api_condition");
+        helper.assertTrue(
+                gregtech.content.multiblock.LargeMachineParts.find(apiPartId) != null
+                        && "custom:gt6ce_api_test:api_condition"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatChoice(
+                                                apiPartId, null, customNames)
+                                        .getString())
+                        && "custom:gt6ce_api_test:api_condition"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatMatch(
+                                                gregtech.api.multiblock.CellMatch.part("api_condition"), customNames)
+                                        .getString())
+                        && "custom:gt6ce:steel_wall"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatMatch(
+                                                gregtech.api.multiblock.CellMatch.part("steel_wall"), customNames)
+                                        .getString()),
+                "Registered part formatting bypassed custom blockNames callback");
         helper.succeed();
     }
 }

@@ -581,21 +581,23 @@ final class LytMultiblockScene extends LytVBox {
             }
 
             for (OptionalGroup group : optionalGroups) {
-                LytParagraph groupLabel = new LytParagraph();
-                groupLabel.appendComponent(MultiblockSceneTooltip.formatOptionalGroup(group));
-                materialsBody.append(groupLabel);
-
                 LytItemGrid optionalGrid = new LytItemGrid();
                 optionalGrid.setPadding(2);
-                boolean hasOptionalItems = false;
+                int iconCount = 0;
                 for (String choice : group.choices()) {
                     Item item = resolveBlockItem(choice);
                     if (item != null) {
                         optionalGrid.addItem(new ItemStack(item, 1));
-                        hasOptionalItems = true;
+                        iconCount++;
                     }
                 }
-                if (hasOptionalItems) materialsBody.append(optionalGrid);
+                boolean allChoicesHaveIcons = !group.choices().isEmpty()
+                        && iconCount == group.choices().size();
+
+                LytParagraph groupLabel = new LytParagraph();
+                groupLabel.appendComponent(MultiblockSceneTooltip.formatOptionalGroup(group, allChoicesHaveIcons));
+                materialsBody.append(groupLabel);
+                if (iconCount > 0) materialsBody.append(optionalGrid);
             }
 
             if (!repeatNotes.isEmpty() || !aggregates.isEmpty()) {
@@ -622,8 +624,7 @@ final class LytMultiblockScene extends LytVBox {
     }
 
     private static @Nullable Item resolveBlockItem(@Nullable String key) {
-        if (key == null || key.startsWith("#") || key.startsWith("anyfluid#") || key.indexOf(':') < 0) return null;
-        ResourceLocation id = ResourceLocation.tryParse(key);
+        ResourceLocation id = MultiblockSceneTooltip.parseBlockChoiceId(key);
         if (id == null) return null;
         Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
         if (block == null) return null;
@@ -635,8 +636,6 @@ final class LytMultiblockScene extends LytVBox {
         SceneCell cell = cellsByPos.get(hit.getBlockPos());
         if (cell == null) return null;
         var box = InWorldBoxAnnotation.forBlock(hit.getBlockPos(), SymbolicColor.IN_WORLD_BLOCK_HIGHLIGHT);
-        Minecraft mc = Minecraft.getInstance();
-        int screenWidth = mc.screen != null ? mc.screen.width : mc.getWindow().getGuiScaledWidth();
         List<Component> lines = MultiblockSceneTooltip.buildCellTooltip(
                 cell.block(),
                 cell.pos(),
@@ -647,8 +646,7 @@ final class LytMultiblockScene extends LytVBox {
                 activeStructureName,
                 patternCells,
                 aggregates);
-        box.setTooltip(new TextTooltip(MultiblockSceneTooltip.wrapTooltipLines(
-                lines, mc.font.getSplitter(), MultiblockSceneTooltip.maxTooltipWidth(screenWidth))));
+        box.setTooltip(new TextTooltip(GuideMeTooltips.wrapForScreen(lines, MultiblockSceneTooltip.MAX_TOOLTIP_WIDTH)));
         return box;
     }
 
