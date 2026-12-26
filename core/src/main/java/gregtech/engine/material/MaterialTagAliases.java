@@ -9,9 +9,10 @@ public final class MaterialTagAliases {
 
     /**
      * Pairs copied onto Forge and common tags: aluminium/aluminum, quartz/nether_quartz,
-     * sulfur/sulphur, tungsten_steel/tungstensteel. The mod materials follow the spelling their
-     * own mod publishes, so both mods' items land in one tag: Botania's {@code elementium} and
-     * Twilight Forest's {@code fiery}.
+     * sulfur/sulphur, tungsten_steel/tungstensteel, wood_treated/treated_wood. The mod materials
+     * follow the spelling their own mod publishes, so both mods' items land in one tag: Botania's
+     * {@code elementium}, Twilight Forest's {@code fiery}, and Immersive Engineering's
+     * {@code treated_wood}.
      */
     public static final Map<String, String> ALTERNATE_SPELLINGS = Map.of(
             "osmium_elemental", "osmium",
@@ -20,6 +21,7 @@ public final class MaterialTagAliases {
             "quartz", "nether_quartz",
             "sulfur", "sulphur",
             "tungsten_steel", "tungstensteel",
+            "wood_treated", "treated_wood",
             "elven_elementium", "elementium",
             "fiery_steel", "fiery");
 

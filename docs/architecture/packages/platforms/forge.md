@@ -6,7 +6,7 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 
 - 节点源：`minecraft/versions/1.20.1-forge/src/main/java`
 - 平台包：`gregtech.platform.forge.*`
-- 节点包：`content`、`engine`、`mixin`、`compat.{common,jade,jei,emi,kubejs}`。纯 Forge 节点实现归入 `gregtech.platform.forge.*`；节点侧同名包只放共享引用异构实现、版本分离 Mixin 与第三方版本协议桥，共享业务仍在共享输入。
+- 节点包：`content`、`engine`、`mixin`、`compat.{jade,jei,emi,kubejs}`。纯 Forge 节点实现归入 `gregtech.platform.forge.*`；节点侧同名包只放共享引用异构实现、版本分离 Mixin 与第三方版本协议桥，共享业务仍在共享输入。
 
 | 包/入口 | 职责 | 对应 NeoForge 入口 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Forge 节点对齐 NeoForge 参考实现，以 NeoForge 行为定义共享门面
 | `content.recipe` | `CraftingDatapackTarget`（1.20.1 占位实现，拒绝数据包 JSON 写出） | NeoForge 节点 `content.recipe`（`CraftingDatapackTarget`、`CraftingFormPosition`） |
 | `engine.fluid` | 双节点 0-`//?` 同构 ABI 的 `FluidKey`（1.20.1 封装 Forge NBT 标签，供共享 `FluidAmount` 复用） | NeoForge 节点 `engine.fluid`（`FluidKey`） |
 | `mixin` | Forge 专属与版本分离 Mixin（含覆盖板掉落、表单配方放置、气体浸没、Polymorph 适配、`GTOptimizationMixinPlugin` 及 1.20.1 联机帧长/登录注册表上限保护 Mixin；若检测到 `packetfixer`/`xlpackets` 自动让位） | NeoForge 节点 `mixin` |
-| `compat.{common,jade,jei,emi,kubejs}` | 1.20.1 第三方模组与兼容数据包薄协议桥（`CompatCommonBridge`、`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2001 接入，0 `//?`） | NeoForge 节点 `compat.{common,jade,jei,emi,kubejs}` |
+| `compat.{jade,jei,emi,kubejs}` | 1.20.1 第三方模组薄协议桥（`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2001 接入，0 `//?`） | NeoForge 节点 `compat.{jade,jei,emi,kubejs}` |
 
 表中只表示职责对应，不表示文件一一对应。Forge 的原生实现还分布在节点其他包，见[平台边界](../platforms.md)。
 

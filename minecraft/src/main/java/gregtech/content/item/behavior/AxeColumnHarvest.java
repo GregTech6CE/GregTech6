@@ -3,15 +3,22 @@ package gregtech.content.item.behavior;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT_Tool_Axe: only the same block in the column above, with increasing wear. */
 public final class AxeColumnHarvest {
+    private static final TagKey<Block> DYNAMIC_TREES_BRANCHES =
+            BlockTags.create(ResourceLocation.fromNamespaceAndPath("dynamictrees", "branches"));
+    private static final TagKey<Block> DYNAMIC_TREES_STRIPPED_BRANCHES =
+            BlockTags.create(ResourceLocation.fromNamespaceAndPath("dynamictrees", "stripped_branches"));
     private static final ThreadLocal<Boolean> HARVESTING = ThreadLocal.withInitial(() -> false);
 
     private AxeColumnHarvest() {}
@@ -25,7 +32,8 @@ public final class AxeColumnHarvest {
         return (type == GTToolType.AXE || type == GTToolType.DOUBLE_AXE)
                 && GTToolHelper.isUsable(tool)
                 && !player.isShiftKeyDown()
-                && !state.getBlock().getClass().getName().startsWith("com.ferreusveritas.dynamictrees")
+                && !state.is(DYNAMIC_TREES_BRANCHES)
+                && !state.is(DYNAMIC_TREES_STRIPPED_BRANCHES)
                 && (state.is(BlockTags.LOGS) || state.getBlock() instanceof HugeMushroomBlock);
     }
 

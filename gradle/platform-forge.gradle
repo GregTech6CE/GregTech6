@@ -130,25 +130,9 @@ dependencies {
 
     modCompileOnly "maven.modrinth:jade:${jade_version}"
     modRuntimeOnly "maven.modrinth:jade:${jade_version}"
-    if (project.findProperty('compatRuntime') == 'ie') {
-        modRuntimeOnly "maven.modrinth:immersiveengineering:${ie_version}"
-    }
     // GuideME 1.20.1 :api is already Mojang-mapped; only the runtime mod jar is SRG-reobfuscated.
     compileOnly "org.appliedenergistics:guideme:${guideme_version}:api"
     modRuntimeOnly "maven.modrinth:guideme:${guideme_version}"
-    if (project.findProperty('compatRuntime') == 'ae') {
-        modRuntimeOnly "maven.modrinth:ae2:${ae_version}"
-    }
-    if (project.findProperty('compatRuntime') == 'pr') {
-        // 4.20.0 is the Forge 1.20.1 jar. 4.21.0 is also published for NeoForge 1.20.4 under the
-        // same Maven version, so this coordinate has to stay on 4.20.0. The jar is SRG and needs remapping.
-        modRuntimeOnly "maven.modrinth:project-red-core:${pr_version}"
-        modRuntimeOnly "maven.modrinth:codechicken-lib:${ccl_version}"
-        modRuntimeOnly "maven.modrinth:cb-multipart:${cbm_version}"
-    }
-    if (project.findProperty('compatRuntime') == 'hc') {
-        modRuntimeOnly "maven.modrinth:pams-harvestcraft-2-food-core:${hc_version}"
-    }
     // KubeJS stays off the production jar. The classes are loaded only when KubeJS reads kubejs.plugins.txt.
     modCompileOnly "dev.latvian.mods:kubejs-forge:${kubejs_forge_version}"
     modCompileOnly "dev.latvian.mods:rhino-forge:${rhino_forge_version}"

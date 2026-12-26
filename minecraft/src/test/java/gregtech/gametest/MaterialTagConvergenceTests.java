@@ -9,6 +9,7 @@ import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.content.data.MachineRecipeIngredients;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.behavior.AxeColumnHarvest;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
 import gregtech.content.registry.GTFluidItems;
@@ -16,6 +17,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolHelper;
@@ -23,6 +25,7 @@ import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestGameCompat;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -388,6 +391,145 @@ public final class MaterialTagConvergenceTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void realTagLoaderResolvesExternalPacksAndCyclesWithoutLeakingPublicTags(GameTestHelper helper) {
         assertExternalTagLoaderInvariants(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void ieTreatedWoodInteropBridgesPlanksSlabsAndRodsBidirectionally(GameTestHelper helper) {
+        var gtPlank = stack("planks_treated");
+        var gtSlab = stack("slab_treated");
+        var gtStick = stack("stick_woodtreated");
+
+        // Export GT treated wood planks, slabs, and sticks to IE / common tags (items & blocks).
+        for (var tagId : List.of(
+                ResourceLocation.fromNamespaceAndPath("immersiveengineering", "treated_wood"),
+                ResourceLocation.fromNamespaceAndPath("forge", "treated_wood"))) {
+            helper.assertTrue(gtPlank.is(ItemTags.create(tagId)), "gt6ce:planks_treated in item tag " + tagId);
+            helper.assertTrue(
+                    ((BlockItem) gtPlank.getItem()).getBlock().defaultBlockState().is(BlockTags.create(tagId)),
+                    "gt6ce:planks_treated in block tag " + tagId);
+        }
+        for (var tagId : List.of(
+                ResourceLocation.fromNamespaceAndPath("immersiveengineering", "treated_wood_slab"),
+                ResourceLocation.fromNamespaceAndPath("forge", "treated_wood_slab"))) {
+            helper.assertTrue(gtSlab.is(ItemTags.create(tagId)), "gt6ce:slab_treated in item tag " + tagId);
+            helper.assertTrue(
+                    ((BlockItem) gtSlab.getItem()).getBlock().defaultBlockState().is(BlockTags.create(tagId)),
+                    "gt6ce:slab_treated in block tag " + tagId);
+        }
+        helper.assertTrue(
+                gtStick.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "rods/treated_wood"))),
+                "gt6ce:stick_woodtreated exports to forge:rods/treated_wood");
+        helper.assertTrue(
+                gtStick.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "rods/treated_wood"))),
+                "gt6ce:stick_woodtreated exports to c:rods/treated_wood");
+
+        // Import IE treated wood planks (both 1.21.1 immersiveengineering:* and 1.20.1 forge:*) and sticks into GT.
+        var treatedPlateCommon = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "plates/wood_treated"));
+        var treatedPlateForge = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "plates/wood_treated"));
+        var treatedPlateConsumer =
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/plates/wood_treated"));
+        var treatedRodConsumer =
+                ItemTags.create(ResourceLocation.fromNamespaceAndPath("gt6ce", "crafting_inputs/rods/wood_treated"));
+
+        var saw = GTToolHelper.displayTool(GTToolType.SAW);
+        var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
+        var leadPlate = stack("plate_lead");
+        for (var extPlankId : List.of(
+                MaterialTagProbeFixture.EXT_IE_TREATED_PLANK, MaterialTagProbeFixture.EXT_IE_FORGE_TREATED_PLANK)) {
+            var extPlank = MaterialTagProbeFixture.stack(extPlankId);
+            helper.assertTrue(extPlank.is(treatedPlateCommon), extPlankId + " enters c:plates/wood_treated");
+            helper.assertTrue(extPlank.is(treatedPlateForge), extPlankId + " enters forge:plates/wood_treated");
+            helper.assertTrue(
+                    extPlank.is(treatedPlateConsumer), extPlankId + " enters gt6ce:crafting_inputs/plates/wood_treated");
+
+            ItemStack slabOut = craftViaRecipeManager(helper, grid(2, 1, saw.copy(), extPlank.copy()));
+            helper.assertTrue(
+                    slabOut.is(item("slab_treated")) && slabOut.getCount() == 2,
+                    extPlankId + " + saw crafts 2x gt6ce:slab_treated, got " + slabOut);
+
+            ItemStack wallOut = craftViaRecipeManager(
+                    helper,
+                    grid(
+                            3,
+                            3,
+                            extPlank.copy(),
+                            ItemStack.EMPTY,
+                            extPlank.copy(),
+                            saw.copy(),
+                            leadPlate.copy(),
+                            hammer.copy(),
+                            extPlank.copy(),
+                            ItemStack.EMPTY,
+                            extPlank.copy()));
+            helper.assertTrue(
+                    wallOut.is(item("wood_wall")) && wallOut.getCount() == 1,
+                    extPlankId + " crafts gt6ce:wood_wall, got " + wallOut);
+        }
+
+        var extStick = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_IE_TREATED_STICK);
+        helper.assertTrue(
+                extStick.is(treatedRodConsumer),
+                "external #c:rods/treated_wood enters gt6ce:crafting_inputs/rods/wood_treated");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void siliconOneWayExportDoesNotBackflowIntoGtMaterialForms(GameTestHelper helper) {
+        var plateSilicon = GTItems.getStack(MaterialPrefix.plate, Materials.Silicon, 1);
+        var plateGemSilicon = GTItems.getStack(MaterialPrefix.plateGem, Materials.Silicon, 1);
+        helper.assertTrue(!plateSilicon.isEmpty() && !plateGemSilicon.isEmpty(), "Silicon plate & plateGem exist");
+
+        var commonSilicon = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "silicon"));
+        var forgeSilicon = ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "silicon"));
+        helper.assertTrue(plateSilicon.is(commonSilicon), "plate/Silicon exports to c:silicon");
+        helper.assertTrue(plateSilicon.is(forgeSilicon), "plate/Silicon exports to forge:silicon");
+        helper.assertTrue(plateGemSilicon.is(commonSilicon), "plateGem/Silicon exports to c:silicon");
+        helper.assertTrue(plateGemSilicon.is(forgeSilicon), "plateGem/Silicon exports to forge:silicon");
+
+        // External #c:silicon / #forge:silicon item must NOT flow back into GT plate/plateGem/ingot Silicon forms.
+        var extSilicon = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_AE2_SILICON);
+        helper.assertTrue(extSilicon.is(commonSilicon) && extSilicon.is(forgeSilicon), "probe item has silicon tags");
+        for (String tag : List.of(
+                "gt6ce:plate/silicon",
+                "gt6ce:plate_gem/silicon",
+                "gt6ce:ingot/silicon",
+                "gt6ce:crafting_inputs/plates/silicon",
+                "gt6ce:crafting_inputs/ingots/silicon",
+                "forge:plates/silicon",
+                "c:plates/silicon",
+                "forge:ingots/silicon",
+                "c:ingots/silicon")) {
+            helper.assertFalse(
+                    extSilicon.is(ItemTags.create(ResourceLocation.parse(tag))),
+                    "external #c:silicon must not backflow into " + tag);
+        }
+        helper.assertTrue(
+                ItemMaterialForms.form(extSilicon) == null,
+                "external #c:silicon must not be inferred as a GT material form");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void axeColumnHarvestSkipsDynamicTreesBranches(GameTestHelper helper) {
+        var player = TestGameCompat.mockPlayer(helper);
+        var axe = GTToolHelper.displayTool(GTToolType.AXE);
+        var oakLog = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        var dtBranch = BuiltInRegistries.BLOCK.get(MaterialTagProbeFixture.EXT_DT_BRANCH_BLOCK).defaultBlockState();
+        var dtStripped =
+                BuiltInRegistries.BLOCK.get(MaterialTagProbeFixture.EXT_DT_STRIPPED_BRANCH_BLOCK).defaultBlockState();
+
+        helper.assertTrue(oakLog.is(BlockTags.LOGS), "oak_log is in minecraft:logs");
+        helper.assertTrue(dtBranch.is(BlockTags.LOGS), "probe DT branch is in minecraft:logs");
+        helper.assertTrue(dtStripped.is(BlockTags.LOGS), "probe DT stripped branch is in minecraft:logs");
+
+        helper.assertTrue(AxeColumnHarvest.eligible(player, axe, oakLog), "normal oak log stays eligible");
+        helper.assertFalse(
+                AxeColumnHarvest.eligible(player, axe, dtBranch),
+                "dynamictrees:branches block is skipped by AxeColumnHarvest");
+        helper.assertFalse(
+                AxeColumnHarvest.eligible(player, axe, dtStripped),
+                "dynamictrees:stripped_branches block is skipped by AxeColumnHarvest");
         helper.succeed();
     }
 

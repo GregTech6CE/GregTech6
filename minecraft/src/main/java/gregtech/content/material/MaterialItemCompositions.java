@@ -54,7 +54,6 @@ public final class MaterialItemCompositions {
 
     public static void registerVanillaBindings() {
         VanillaUnificationLoader.register();
-        ModMaterialUnificationLoader.register();
         VanillaCompositionLoader.register();
         VanillaMaterialCorrections.register();
     }

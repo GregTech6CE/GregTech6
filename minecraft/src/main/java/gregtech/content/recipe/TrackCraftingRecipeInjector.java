@@ -6,7 +6,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.transport.TrackRecipeCatalog;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +22,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 /**
- * Removes conflicting shaped vanilla/mod rail rows and registers GT6's track crafting recipes from
+ * Removes conflicting shaped vanilla rail rows and registers GT6's track crafting recipes from
  * {@link TrackRecipeCatalog}.
  */
 public final class TrackCraftingRecipeInjector {
@@ -40,11 +39,8 @@ public final class TrackCraftingRecipeInjector {
 
     static int apply(RuntimeRecipeBatch batch, RegistryAccess access) {
         REGISTERED.clear();
-        int removed = batch.removeIf((id, recipe) -> !id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
-                && (id.getNamespace().equals("minecraft")
-                                ? GregTechConfig.Rule.REPLACE_VANILLA_RECIPES
-                                : GregTechConfig.Rule.REPLACE_MOD_RECIPES)
-                        .enabled()
+        int removed = batch.removeIf((id, recipe) -> id.getNamespace().equals("minecraft")
+                && GregTechConfig.Rule.REPLACE_VANILLA_RECIPES.enabled()
                 && recipe instanceof ShapedRecipe
                 && REPLACED.contains(recipe.getResultItem(access).getItem()));
         if (removed > 0) {

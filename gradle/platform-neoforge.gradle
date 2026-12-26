@@ -48,22 +48,8 @@ dependencies {
     }
     compileOnly "maven.modrinth:jade:${rootProject.property('neoforge_jade_version')}"
     runtimeOnly "maven.modrinth:jade:${rootProject.property('neoforge_jade_version')}"
-    if (rootProject.findProperty('compatRuntime') == 'ie') {
-        runtimeOnly "maven.modrinth:immersiveengineering:${rootProject.property('neoforge_ie_version')}"
-    }
     compileOnly "org.appliedenergistics:guideme:${rootProject.property('neoforge_guideme_version')}:api"
     runtimeOnly "maven.modrinth:guideme:${rootProject.property('neoforge_guideme_version')}"
-    if (rootProject.findProperty('compatRuntime') == 'ae') {
-        runtimeOnly "maven.modrinth:ae2:${rootProject.property('neoforge_ae_version')}"
-    }
-    if (rootProject.findProperty('compatRuntime') == 'pr') {
-        runtimeOnly "maven.modrinth:project-red-core:${rootProject.property('neoforge_pr_version')}"
-        runtimeOnly "maven.modrinth:codechicken-lib:${rootProject.property('neoforge_ccl_version')}"
-        runtimeOnly "maven.modrinth:cb-multipart:${rootProject.property('neoforge_cbm_version')}"
-    }
-    if (rootProject.findProperty('compatRuntime') == 'hc') {
-        runtimeOnly "maven.modrinth:pams-harvestcraft-2-food-core:${rootProject.property('neoforge_hc_version')}"
-    }
     // KubeJS stays off the production jar. The classes are loaded only when KubeJS reads kubejs.plugins.txt.
     compileOnly "dev.latvian.mods:kubejs-neoforge:${rootProject.property('kubejs_neoforge_version')}"
     compileOnly "dev.latvian.mods:rhino:${rootProject.property('rhino_neoforge_version')}"

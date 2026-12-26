@@ -20,8 +20,6 @@ public final class CatalogVisibility {
         if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
                 && (id.getPath().startsWith("sapling_small_") || id.getPath().startsWith("sapling_large_")))
             return false;
-        // Original MicroBlocks controls third-party microblocks/facades, not GT slabs.
-        if (!Rule.MICROBLOCKS.enabled() && id.toString().equals("ae2:facade")) return false;
         if (item instanceof gregtech.content.block.misc.LegacyConstructionBlockItem) return false;
         if (item instanceof MaterialFormItem form) {
             if (!Rule.HIDDEN_MATERIALS.enabled() && form.getMaterial().has(MaterialProperty.HIDDEN)) return false;

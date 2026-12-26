@@ -5,7 +5,6 @@ import gregtech.bootstrap.registration.CreativeTabBootstrap;
 import gregtech.bridge.platform.EventBusBridge;
 import gregtech.bridge.platform.EventBusBridge.Priority;
 import gregtech.bridge.platform.ModBus;
-import gregtech.compat.common.CompatCraftingPack;
 import gregtech.content.block.misc.LongDistanceTopology;
 import gregtech.content.block.misc.PileItemExpireHandler;
 import gregtech.content.block.tool.CrankInteractionEvents;
@@ -161,10 +160,8 @@ public final class EventRegistrar {
         });
         EventBusBridge.onDatapackSync(Priority.LOWEST, ShapelessRecipeTooltipIndexEvents::onDatapackSync);
 
-        EventBusBridge.onAddReloadListeners((recipeManager, addListener) -> {
-            WorldgenDatapackLoader.addReloadListeners(addListener);
-            CompatCraftingPack.addReloadListeners(recipeManager, addListener);
-        });
+        EventBusBridge.onAddReloadListeners(
+                (recipeManager, addListener) -> WorldgenDatapackLoader.addReloadListeners(addListener));
         EventBusBridge.onRegisterCommands(WorldgenEvents::register);
 
         // Player interaction: RightClickBlock (separate listeners preserve cancel short-circuiting)

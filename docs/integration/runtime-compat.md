@@ -1,10 +1,10 @@
 # 现行运行期兼容与联动台账
 
-本页登记 GT6CE 当前源码中所有已落地的外部模组运行期集成、冲突避让与标签互通。核心生态 6 项（EMI、JEI、Jade、REMI、GuideME、KubeJS）的版本下界与清单声明见[跨模组兼容与联动](README.md)。
+本页登记 GT6CE 当前源码中所有已落地的外部模组运行期集成、冲突避让与纯标签互通。核心生态 6 项（EMI、JEI、Jade、REMI、GuideME、KubeJS）的版本下界与清单声明见[跨模组兼容与联动](README.md)。
 
 ## 软兼容与冲突避让（无清单依赖）
 
-以下模组仅通过 `@Pseudo`（`require = 0`）Mixin、Mixin 插件条件加载或类名检查实现低成本兼容，不构成运行期硬依赖。
+以下模组仅通过 `@Pseudo`（`require = 0`）Mixin、Mixin 插件条件加载、方块标签或纯字符串 ID 判定实现低成本兼容，不构成运行期硬依赖，也不修改或删除对方配方。
 
 ### Polymorph
 
@@ -23,44 +23,39 @@
 
 ### Dynamic Trees
 
-- 实现：`AxeColumnHarvest` 按方块类名前缀 `com.ferreusveritas.dynamictrees` 跳过整列砍树。
+- 实现：`AxeColumnHarvest` 通过静态 `TagKey<Block>`（`dynamictrees:branches` 与 `dynamictrees:stripped_branches`）跳过整列砍树（1.20.1 与 1.21.1 同名）。
 - 作用：防止 GT 斧整列砍伐破坏 Dynamic Trees 的动态树体结构。
 
-## 现行内容配方与标签联动（存量暂保留现状）
+## 纯标签与零依赖互通（无内容配方覆写）
 
-以下内容模组联动均为存量实现，当前暂保留现状、后续归属另行讨论；**不再向主模组新增其他外部内容模组联动**。
-
-4 个 `CompatSpecs` 模块由 `CompatRecipes` 按 `module.modernId()` 检测目标模组加载后生效；新增机器/合成配方随模块启用，删除他模组原配方统一受配置键 `recipes.recipereplacements.other_mods`（`GregTechConfig`，默认 `true`，生效点 `CompatCraftingPack`）控制。开发期可通过 `-PcompatRuntime=ie|ae|pr|hc` 拉起对应运行期依赖，不打入发行包、无清单声明。
-
-### Applied Energistics 2（`ae2`）
-
-- 实现：`AppliedEnergisticsCompat`、`CatalogVisibility`。
-- 内容：压印机（压印板作为不消耗催化剂）、线缆锚切割、赛特斯/福鲁伊克斯块压缩与锤/碎机拆解、2 条石英玻璃合成及对应 2 条原配方移除；目录隐藏 `ae2:facade`。
+主模组已移除旧版 4 个 `CompatSpecs` 内容模组配方/删除模块（`AppliedEnergisticsCompat`、`ImmersiveEngineeringCompat`、`ProjectRedCompat`、`HarvestCraftCompat`）、`ModMaterialUnification` 私有 Botania 绑定与 `CatalogVisibility` 中的 `ae2:facade` 特判；主模组不再向他模组注入机器/合成覆写或删除对方配方，以下均以纯标签、别名或纯字符串 ID 零依赖互通实现。
 
 ### Immersive Engineering（`immersiveengineering`）
 
-- 实现：`ImmersiveEngineeringCompat`。
-- 内容：木桶切割、防腐木双向互通与合成、焦煤压缩/粉碎、麻布织造、11×7×2 = 154 条木楼梯/台阶油浴防腐，以及移除 11 条 `immersiveengineering:crafting/plate_*_hammering` 配方。
+- 实现：`MaterialTagAliases`、`MaterialTagPack`、`wood_wall.json`、`slab_treated.json`。
+- 内容：
+  - `MaterialTagAliases` 登记 `wood_treated` ↔ `treated_wood`，自动双向打通 `forge:rods/treated_wood`、`c:rods/treated_wood` 与 `gt6ce:crafting_inputs/rods/wood_treated`；
+  - `MaterialTagPack` 将 `gt6ce:planks_treated` 导出至 `immersiveengineering:treated_wood`（1.21.1）与 `forge:treated_wood`（1.20.1）物品/方块标签，将 `gt6ce:slab_treated` 导出至 `immersiveengineering:treated_wood_slab` 与 `forge:treated_wood_slab` 物品/方块标签；
+  - `MaterialTagPack` 通过可选标签引用（`required: false`）将 `#immersiveengineering:treated_wood` 与 `#forge:treated_wood` 拉入 `c:plates/wood_treated` 与 `forge:plates/wood_treated`，`wood_wall.json` 与 `slab_treated.json` 统一消费 `#gt6ce:crafting_inputs/plates/wood_treated`。
 
-### Project Red（`projectred_core`）
+### Applied Energistics 2（`ae2`）
 
-- 实现：`ProjectRedCompat`。
-- 内容：硅晶棒切割、3 条红石合金/硅片工作台合成，以及移除 `projectred_core:red_iron_comp`。
-
-### Pam's HarvestCraft 2 Food Core（`pamhc2foodcore`）
-
-- 实现：`HarvestCraftCompat`。
-- 内容：11 条机器配方（向日葵籽、牛肉干、糖霜/巧克力甜甜圈、3 种水混面团）与 4 条原配方移除；仅面向 `pamhc2foodcore`，不含农作物与扩展食物包。
-
-### Botania（`botania`）
-
-- 实现：`ModMaterialUnification`（11 条 `ITEM_FORMS` + 10 条 `BINDINGS`）与 `MaterialTagPack`。
-- 已知缺陷：`ModReferences.BOTA` 仍使用 1.7.10 大写 modid `"Botania"`，导致 `ModMaterialUnification.isModLoaded("botania")` 在现代全小写 modid 环境下判定失败、10 条 Botania 命名空间标签不会发布（待独立 bugfix 修复）。
+- 实现：`MaterialTagPack`。
+- 内容：将 GT 的 `plate/Silicon` 与 `plateGem/Silicon` **单向导出**至 `#c:silicon` 与 `#forge:silicon`（使 AE2 压印机等配方可直接消费 GT 硅板/硅晶板），不将 `#c:silicon` / `#forge:silicon` 反向导入 GT 的 `plate/silicon` 或 `ingot/silicon`。其余赛特斯石英、福鲁伊克斯与金属均经标准 `c:`/`forge:` 标签自然互通。
 
 ### Twilight Forest（`twilightforest`）
 
-- 实现：双端可选实体标签 `were_creatures.json`（4 个条目，均 `required: false`）。
-- 内容：零 Java 联动代码，仅用于狼人/银器判定扩展。
+- 实现：双端可选实体标签 `were_creatures.json`、`MagicFieldAbsorberRules`、`SolarPanelNode`、`MaterialTagAliases`。
+- 内容：
+  - `were_creatures.json`（4 个条目，均 `required: false`）用于狼人/银器判定扩展；
+  - `MagicFieldAbsorberRules` 通过纯字符串方块 ID 为 9 组暮色森林 Boss 奖杯（`twilightforest:*_trophy` / `*_wall_trophy`）提供魔力场吸收能量输出；
+  - `SolarPanelNode` 通过纯字符串维度 ID（`twilightforest:twilight_forest`）执行暮色维度光照判定；
+  - 常规金属经标准 `c:`/`forge:` 标签与 `MaterialTagAliases`（`fiery_steel` → `fiery`）自然互通。
+
+### Botania（`botania`）
+
+- 实现：`MaterialTagAliases`。
+- 内容：无私有命名空间绑定与硬编码物品映射；金属与宝石经标准 `forge:`/`c:` 标签及 `MaterialTagAliases`（`elven_elementium` → `elementium`）自然互通。
 
 ### 自有伴生探测与防御性测试（非外部模组运行期联动）
 

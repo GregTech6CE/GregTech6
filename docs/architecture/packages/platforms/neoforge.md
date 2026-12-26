@@ -6,7 +6,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 
 - 节点源：`minecraft/versions/1.21.1-neoforge/src/main/java`
 - 平台包：`gregtech.platform.neoforge.*`
-- 节点包：`content`、`engine`、`mixin`、`compat.{common,jade,jei,emi,kubejs}`。纯 NeoForge 节点实现归入 `gregtech.platform.neoforge.*`；节点侧同名包只放共享引用异构实现、版本分离 Mixin 与第三方版本协议桥，共享业务仍在共享输入。
+- 节点包：`content`、`engine`、`mixin`、`compat.{jade,jei,emi,kubejs}`。纯 NeoForge 节点实现归入 `gregtech.platform.neoforge.*`；节点侧同名包只放共享引用异构实现、版本分离 Mixin 与第三方版本协议桥，共享业务仍在共享输入。
 
 | 包/入口 | 职责 |
 | --- | --- |
@@ -21,7 +21,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 | `content` | 共享引用节点契约：`content.recipe.CraftingDatapackTarget`（将共享 `GeneratedCraftingSink` 桥接到 `OriginalCraftingJson`）、`content.recipe.CraftingFormPosition` 与 `content.registry.GTFluidComponents` |
 | `engine.fluid` | 双节点 0-`//?` 同构 ABI 的 `FluidKey`（1.21.1 封装 `DataComponentPatch` 元数据，供共享 `FluidAmount` 复用） |
 | `mixin` | NeoForge 专属与版本分离 Mixin（含 `BlockCapability` 覆盖板拦截、表单配方放置、气体浸没、Polymorph 适配与 `GTOptimizationMixinPlugin`，0 `//?`） |
-| `compat.{common,jade,jei,emi,kubejs}` | 1.21.1 第三方模组与兼容数据包薄协议桥（`CompatCommonBridge`、`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2101 接入，0 `//?`） |
+| `compat.{jade,jei,emi,kubejs}` | 1.21.1 第三方模组薄协议桥（`JadeCompatIds`/`JadeBridge`、`JeiBridge`/`AdvancedCraftingTransferInfo`/`ToolCraftingDisplay`、`EmiBridge`/`EmiWidgetInputEvents` 及 KubeJS 2101 接入，0 `//?`） |
 
 共享门面契约见[共享门面](facade.md)；表中是代表入口，完整包列表以源码为准。方块实体块能力统一由共享薄基类 `GTBlockEntity` 声明式托管并经 `NeoContent.capabilities` 批量绑定，节点侧不再保留逐家族方块实体能力注册类。工具判定与损耗统一走 `GTToolHelper`（经 `ToolDamage`/`ToolAttributeCompat`/`ShearableCompat`），节点侧不再保留转发层；共享输入不得直接引用节点类，按[跨版本指南](../../versions.md)的“核心要求”处理。
 
