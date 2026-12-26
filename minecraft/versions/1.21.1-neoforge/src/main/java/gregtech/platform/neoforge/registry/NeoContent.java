@@ -29,7 +29,6 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void bind() {
         PacketTransport.bind(MachinePayloads.transport());
-        SpecialOreBlocks.bind(GTSpecialOreBlocks::all);
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         container.registerConfig(
@@ -39,17 +38,6 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void blocks(ContentRegistrar registrar) {
         FluidRegistries.register(registrar);
-        GTSpecialOreBlocks.registerAll(registrar);
-        GTPlants.registerAll(registrar);
-        GTBlackSands.initialize(registrar);
-        GTGrassSoils.initialize(registrar);
-        GTRemainingDecor.initialize(registrar);
-    }
-
-    @Override
-    public void remainingBlocks(ContentRegistrar registrar) {
-        // Last: fills the icon ids no earlier family claimed, so it must follow every block family.
-        GTRemainingIconBlocks.initialize(registrar);
     }
 
     @Override

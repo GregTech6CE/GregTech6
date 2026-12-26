@@ -42,6 +42,7 @@ public final class ContentRegistration {
         registerItems(registrar);
         registerBlocks(registrar, platform);
         registerMachines(registrar);
+        gregtech.content.registry.GTRemainingIconBlocks.initialize(registrar);
         platform.remainingBlocks(registrar);
         gregtech.content.registry.GTMultiblocks.registerAddonParts(registrar);
         gregtech.content.registry.GTMenuTypes.registerAll();
@@ -84,6 +85,12 @@ public final class ContentRegistration {
         gregtech.content.registry.GTLootChests.registerAll(registrar);
 
         platform.blocks(registrar);
+        gregtech.content.registry.GTSpecialOreBlocks.registerAll(registrar);
+        gregtech.content.registry.SpecialOreBlocks.bind(gregtech.content.registry.GTSpecialOreBlocks::all);
+        gregtech.content.registry.GTPlants.registerAll(registrar);
+        gregtech.content.registry.GTBlackSands.initialize(registrar);
+        gregtech.content.registry.GTGrassSoils.initialize(registrar);
+        gregtech.content.registry.GTPanels.initialize(registrar);
 
         gregtech.content.registry.GTSafes.initialize(registrar);
         gregtech.content.registry.GTCraftingTables.initialize(registrar);
