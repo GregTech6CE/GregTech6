@@ -40,6 +40,7 @@
 | 分层、系统原理与资源机制 | [architecture](../architecture/README.md) |
 | 包职责、边界与验收条件 | [architecture/packages](../architecture/packages/README.md) |
 | 跨模组兼容、联动内容与冲突结论 | [integration](../integration/README.md) |
+| GT6CE 自身存档/版本与加载器兼容策略及旧版垫片台账 | [compatibility](../compatibility/README.md) |
 | 系统设计、跨平台差异与长期取舍 | [decisions](../decisions/README.md) |
 | 分版本更新日志 | [changelog](../changelog/README.md) |
 | 单个开发工具的依赖、参数与输出 | 对应 `tools/<scope>/README.md` |

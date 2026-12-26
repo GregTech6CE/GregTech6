@@ -9,6 +9,7 @@
 | 开发流程与规范 | [开发指南](development/README.md) | 环境搭建、文件归属、Java 注释、本地化翻译（[翻译指南](development/localization-guide.md)）、GUI 制作与验证验收 |
 | 源码架构与跨版本 | [架构总览](architecture/README.md) | 源码分层、包职责边界、资源与 Stonecutter 跨版本维护 |
 | 跨模组兼容与联动 | [兼容与联动](integration/README.md) | 联动内容、配方协调与冲突审计结论 |
+| 版本与存档兼容 | [版本与存档兼容](compatibility/README.md) | GT6CE 自身存档/跨版本与加载器兼容边界及向后兼容垫片台账 |
 | 长期设计决策 | [长期决策](decisions/README.md) | 设计方针、科技演进路线、材料系统设计、跨平台边界与原版特性差异 |
 | 整合包与脚本扩展 | [整合包指南](modpack/README.md) | 机器配方数据包、多方块布局 JSON 与 KubeJS 集成 |
 | Java 附属开发 | [附属指南](addon/README.md) | 公共 API、SDK 构建、SPI 生命周期、跨类契约与迁移记录 |

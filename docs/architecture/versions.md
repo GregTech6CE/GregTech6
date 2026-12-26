@@ -12,6 +12,7 @@
 | 源码放置 | 业务规则、内容定义与共享运行时放在 `minecraft/src`；加载器专属入口放在 `minecraft/versions/<node>/src`，节点之间相互隔离。 |
 | 条件编译 | `//?` 仅写在 `minecraft/src/bridge/java` 与 `minecraft/src/test`，用于承载无法由门面吸收的平台 API 运行时差异；`minecraft/src/main`（Java 与资源）及 `api/minecraft/src/{main,test}/java` 保持 `0 //?` 且不经 Stonecutter 预处理；公开签名保持加载器类型中立（`GTBlocks`/`GTItems` 为已知例外）。 |
 | Java 版本 | Forge 使用 Java 17，NeoForge 使用 Java 21；共享代码遵循 Java 17 语言特性。 |
+| 加载器下界 | Forge 最低支持 `[47.4.20,)`，NeoForge 最低支持 `[21.1.243,)`；不维护更低版本加载器兼容分支，也不保证跨 MC 版本存档升级，详见[存档、旧版兼容与加载器版本策略](../compatibility/save-and-version.md)。 |
 | 事实来源 | 版本支持、依赖版本、任务入口与 `vcsVersion` 以仓库 Gradle 配置为准。 |
 
 ## 文档指引

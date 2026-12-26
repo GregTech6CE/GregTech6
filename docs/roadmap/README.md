@@ -23,6 +23,7 @@
 
 ### 决策与边界
 - [设计方针与项目管理](../decisions/policies.md)
+- [版本与存档兼容](../compatibility/README.md)
 - [科技演进路线](../decisions/progression.md)
 - [否决提案](out-of-scope.md)
 
