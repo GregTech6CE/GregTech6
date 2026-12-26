@@ -257,7 +257,7 @@ public final class GTToolHelper {
      * Gem pick uses {@code 0.25} multiplier (= quarter durability of the same gem as a normal pick).
      */
     public static int computeMaxDurability(GTToolType type, GTMaterial statMaterial) {
-        return gregtech.engine.machine.ManualToolRules.maximumDurability(statMaterial, type.durabilityMultiplier());
+        return gregtech.engine.machine.ManualToolRules.maximumDurability(statMaterial, type.definition());
     }
 
     public static int getHarvestLevel(ItemStack stack) {
