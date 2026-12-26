@@ -15,7 +15,8 @@ public final class CoverStackData {
         if (stack.isEmpty()) return ItemStack.EMPTY;
         var result = stack.copyWithCount(1);
         var tag = StackData.readOrEmpty(result);
-        boolean keepInverted = CoverUtilityBehaviors.isFilterCover(result) && tag.getBoolean("gt.cover.inverted");
+        CoverUtilityBehaviors.normalizeDetachedItemFilter(result, tag);
+        boolean keepInverted = tag.getBoolean("gt.cover.inverted") && CoverUtilityBehaviors.isFilterCover(result);
         for (String key : new String[] {
             ComponentCoverRuntime.VISUAL,
             ComponentCoverRuntime.SLOT,

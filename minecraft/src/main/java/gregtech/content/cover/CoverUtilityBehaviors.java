@@ -2,6 +2,8 @@ package gregtech.content.cover;
 
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.logistics.FilterRules;
@@ -276,9 +278,12 @@ public final class CoverUtilityBehaviors {
 
     /** The item stored under {@link #FILTER_ITEM_KEY}, or empty ({@code CoverFilterItem}). */
     public static ItemStack itemFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
-        CompoundTag tag = cover == null ? null : StackData.read(cover);
+        return readItemSample(cover == null ? null : StackData.read(cover), lookup);
+    }
+
+    private static ItemStack readItemSample(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
         if (tag == null || !tag.contains(FILTER_ITEM_KEY)) return ItemStack.EMPTY;
-        return gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
+        return NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
     }
 
     /**
@@ -288,7 +293,7 @@ public final class CoverUtilityBehaviors {
     public static FluidAmount fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidAmount.EMPTY;
-        FluidAmount stored = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
+        FluidAmount stored = NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
         return stored == null ? FluidAmount.EMPTY : stored;
     }
 
@@ -312,10 +317,22 @@ public final class CoverUtilityBehaviors {
             ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (!canSetItemFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        tag.remove(LEGACY_WILDCARD_KEY);
-        tag.put(FILTER_ITEM_KEY, gregtech.bridge.stack.NbtCompat.saveItem(new ItemStack(held.getItem()), lookup));
+        writeItemSample(tag, held, lookup);
         StackData.write(cover, tag);
         return true;
+    }
+
+    /** A legacy cover can be removed without ever changing its sample. Make it stack with a fresh one. */
+    static void normalizeDetachedItemFilter(ItemStack cover, CompoundTag tag) {
+        if (!isItemFilter(CoverItems.behavior(cover))) return;
+        var lookup = RegistryContext.current();
+        writeItemSample(tag, readItemSample(tag, lookup), lookup);
+    }
+
+    private static void writeItemSample(
+            CompoundTag tag, ItemStack sample, net.minecraft.core.HolderLookup.Provider lookup) {
+        tag.remove(LEGACY_WILDCARD_KEY);
+        if (!sample.isEmpty()) tag.put(FILTER_ITEM_KEY, NbtCompat.saveItem(new ItemStack(sample.getItem()), lookup));
     }
 
     /** Whether {@link #setItemFilter} would change the cover. */
@@ -332,7 +349,7 @@ public final class CoverUtilityBehaviors {
             ItemStack cover, FluidAmount held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (!canSetFluidFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        tag.put(FILTER_FLUID_KEY, gregtech.bridge.stack.NbtCompat.saveFluid(held, lookup));
+        tag.put(FILTER_FLUID_KEY, NbtCompat.saveFluid(held, lookup));
         StackData.write(cover, tag);
         return true;
     }
@@ -348,7 +365,11 @@ public final class CoverUtilityBehaviors {
     /** Whether {@code stack} is one of the standalone filter/retriever covers that carry whitelist/blacklist state. */
     public static boolean isFilterCover(ItemStack stack) {
         String id = CoverItems.behavior(stack);
-        return FILTER_ITEM.equals(id) || FILTER_FLUID.equals(id) || RETRIEVER_ITEM.equals(id);
+        return isItemFilter(id) || FILTER_FLUID.equals(id);
+    }
+
+    private static boolean isItemFilter(String id) {
+        return FILTER_ITEM.equals(id) || RETRIEVER_ITEM.equals(id);
     }
 
     /**
