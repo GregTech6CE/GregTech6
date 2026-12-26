@@ -449,9 +449,6 @@ block/tool/scaffold_efrine_3	gt6ce:block/tool/scaffold_template_3		particle=gt6c
 block/tool/scaffold_electrum	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_electrum_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_electrum_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_elven_elementium	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_elven_elementium_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_elven_elementium_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_germanium	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/copper/blocksolid
 block/tool/scaffold_germanium_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/copper/blocksolid
 block/tool/scaffold_germanium_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/copper/blocksolid
@@ -473,9 +470,6 @@ block/tool/scaffold_lead_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:
 block/tool/scaffold_lumium	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_lumium_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_lumium_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_manasteel	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_manasteel_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_manasteel_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_manganese	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/dull/blocksolid
 block/tool/scaffold_manganese_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/dull/blocksolid
 block/tool/scaffold_manganese_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/dull/blocksolid
@@ -506,9 +500,6 @@ block/tool/scaffold_stainless_steel_3	gt6ce:block/tool/scaffold_template_3		part
 block/tool/scaffold_steel_galvanized	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_steel_galvanized_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_steel_galvanized_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_terrasteel	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_terrasteel_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
-block/tool/scaffold_terrasteel_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_thaumium	gt6ce:block/tool/scaffold_template_0		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_thaumium_2	gt6ce:block/tool/scaffold_template_2		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
 block/tool/scaffold_thaumium_3	gt6ce:block/tool/scaffold_template_3		particle=gt6ce:block/iconsets/plate;plate=gt6ce:block/iconsets/plate;rod=gt6ce:block/material_icons/metallic/blocksolid
@@ -817,7 +808,6 @@ item/advanced_crafting_table_constantan	gt6ce:block/machine/storage/advanced_cra
 item/advanced_crafting_table_duranium	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_efrine	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_electrum	gt6ce:block/machine/storage/advanced_crafting_table_north		
-item/advanced_crafting_table_elven_elementium	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_germanium	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_gold	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_invar	gt6ce:block/machine/storage/advanced_crafting_table_north		
@@ -825,7 +815,6 @@ item/advanced_crafting_table_iridium	gt6ce:block/machine/storage/advanced_crafti
 item/advanced_crafting_table_knightmetal	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_lead	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_lumium	gt6ce:block/machine/storage/advanced_crafting_table_north		
-item/advanced_crafting_table_manasteel	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_manganese	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_molybdenum	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_netherite	gt6ce:block/machine/storage/advanced_crafting_table_north		
@@ -836,7 +825,6 @@ item/advanced_crafting_table_platinum	gt6ce:block/machine/storage/advanced_craft
 item/advanced_crafting_table_silver	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_stainless_steel	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_steel_galvanized	gt6ce:block/machine/storage/advanced_crafting_table_north		
-item/advanced_crafting_table_terrasteel	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_thaumium	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_tin_alloy	gt6ce:block/machine/storage/advanced_crafting_table_north		
 item/advanced_crafting_table_titanium	gt6ce:block/machine/storage/advanced_crafting_table_north		
@@ -904,17 +892,14 @@ item/anvil_bluesteel	gt6ce:block/tool/anvil
 item/anvil_bronze	gt6ce:block/tool/anvil		
 item/anvil_efrine	gt6ce:block/tool/anvil		
 item/anvil_fierysteel	gt6ce:block/tool/anvil		
-item/anvil_gaiaspirit	gt6ce:block/tool/anvil		
 item/anvil_graniteblack	gt6ce:block/tool/anvil		
 item/anvil_granitered	gt6ce:block/tool/anvil		
 item/anvil_iridium	gt6ce:block/tool/anvil		
 item/anvil_ironwood	gt6ce:block/tool/anvil		
 item/anvil_lead	gt6ce:block/tool/anvil		
-item/anvil_manasteel	gt6ce:block/tool/anvil		
 item/anvil_netherite	gt6ce:block/tool/anvil		
 item/anvil_redsteel	gt6ce:block/tool/anvil		
 item/anvil_stone	gt6ce:block/tool/anvil		
-item/anvil_terrasteel	gt6ce:block/tool/anvil		
 item/anvil_thaumium	gt6ce:block/tool/anvil		
 item/anvil_titanium	gt6ce:block/tool/anvil		
 item/anvil_tungsten	gt6ce:block/tool/anvil		
@@ -1105,7 +1090,6 @@ item/bookshelf_metal_constantan	gt6ce:block/bookshelf_metal_constantan
 item/bookshelf_metal_duranium	gt6ce:block/bookshelf_metal_duranium		
 item/bookshelf_metal_efrine	gt6ce:block/bookshelf_metal_efrine		
 item/bookshelf_metal_electrum	gt6ce:block/bookshelf_metal_electrum		
-item/bookshelf_metal_elven_elementium	gt6ce:block/bookshelf_metal_elven_elementium		
 item/bookshelf_metal_germanium	gt6ce:block/bookshelf_metal_germanium		
 item/bookshelf_metal_gold	gt6ce:block/bookshelf_metal_gold		
 item/bookshelf_metal_invar	gt6ce:block/bookshelf_metal_invar		
@@ -1113,7 +1097,6 @@ item/bookshelf_metal_iridium	gt6ce:block/bookshelf_metal_iridium
 item/bookshelf_metal_knightmetal	gt6ce:block/bookshelf_metal_knightmetal		
 item/bookshelf_metal_lead	gt6ce:block/bookshelf_metal_lead		
 item/bookshelf_metal_lumium	gt6ce:block/bookshelf_metal_lumium		
-item/bookshelf_metal_manasteel	gt6ce:block/bookshelf_metal_manasteel		
 item/bookshelf_metal_manganese	gt6ce:block/bookshelf_metal_manganese		
 item/bookshelf_metal_molybdenum	gt6ce:block/bookshelf_metal_molybdenum		
 item/bookshelf_metal_netherite	gt6ce:block/bookshelf_metal_netherite		
@@ -1125,7 +1108,6 @@ item/bookshelf_metal_silver	gt6ce:block/bookshelf_metal_silver
 item/bookshelf_metal_stainless_steel	gt6ce:block/bookshelf_metal_stainless_steel		
 item/bookshelf_metal_steel	gt6ce:block/bookshelf_metal_steel		
 item/bookshelf_metal_steel_galvanized	gt6ce:block/bookshelf_metal_steel_galvanized		
-item/bookshelf_metal_terrasteel	gt6ce:block/bookshelf_metal_terrasteel		
 item/bookshelf_metal_thaumium	gt6ce:block/bookshelf_metal_thaumium		
 item/bookshelf_metal_tin_alloy	gt6ce:block/bookshelf_metal_tin_alloy		
 item/bookshelf_metal_titanium	gt6ce:block/bookshelf_metal_titanium		
@@ -1436,7 +1418,6 @@ item/charging_crafting_table_constantan	gt6ce:block/machine/storage/charging_cra
 item/charging_crafting_table_duranium	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_efrine	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_electrum	gt6ce:block/machine/storage/charging_crafting_table_north		
-item/charging_crafting_table_elven_elementium	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_germanium	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_gold	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_invar	gt6ce:block/machine/storage/charging_crafting_table_north		
@@ -1444,7 +1425,6 @@ item/charging_crafting_table_iridium	gt6ce:block/machine/storage/charging_crafti
 item/charging_crafting_table_knightmetal	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_lead	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_lumium	gt6ce:block/machine/storage/charging_crafting_table_north		
-item/charging_crafting_table_manasteel	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_manganese	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_molybdenum	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_netherite	gt6ce:block/machine/storage/charging_crafting_table_north		
@@ -1455,7 +1435,6 @@ item/charging_crafting_table_platinum	gt6ce:block/machine/storage/charging_craft
 item/charging_crafting_table_silver	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_stainless_steel	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_steel_galvanized	gt6ce:block/machine/storage/charging_crafting_table_north		
-item/charging_crafting_table_terrasteel	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_thaumium	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_tin_alloy	gt6ce:block/machine/storage/charging_crafting_table_north		
 item/charging_crafting_table_titanium	gt6ce:block/machine/storage/charging_crafting_table_north		
@@ -1486,7 +1465,6 @@ item/chest_constantan	gt6ce:item/metal_chest
 item/chest_duranium	gt6ce:item/metal_chest		
 item/chest_efrine	gt6ce:item/metal_chest		
 item/chest_electrum	gt6ce:item/metal_chest		
-item/chest_elven_elementium	gt6ce:item/metal_chest		
 item/chest_germanium	gt6ce:item/metal_chest		
 item/chest_gold	gt6ce:item/metal_chest		
 item/chest_invar	gt6ce:item/metal_chest		
@@ -1494,7 +1472,6 @@ item/chest_iridium	gt6ce:item/metal_chest
 item/chest_knightmetal	gt6ce:item/metal_chest		
 item/chest_lead	gt6ce:item/metal_chest		
 item/chest_lumium	gt6ce:item/metal_chest		
-item/chest_manasteel	gt6ce:item/metal_chest		
 item/chest_manganese	gt6ce:item/metal_chest		
 item/chest_molybdenum	gt6ce:item/metal_chest		
 item/chest_netherite	gt6ce:item/metal_chest		
@@ -1506,7 +1483,6 @@ item/chest_silver	gt6ce:item/metal_chest
 item/chest_stainless_steel	gt6ce:item/metal_chest		
 item/chest_steel	gt6ce:item/metal_chest		
 item/chest_steel_galvanized	gt6ce:item/metal_chest		
-item/chest_terrasteel	gt6ce:item/metal_chest		
 item/chest_thaumium	gt6ce:item/metal_chest		
 item/chest_tin_alloy	gt6ce:item/metal_chest		
 item/chest_titanium	gt6ce:item/metal_chest		
@@ -1911,7 +1887,6 @@ item/drawer_quad_constantan	gt6ce:block/machine/storage/drawer_quad_north
 item/drawer_quad_duranium	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_efrine	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_electrum	gt6ce:block/machine/storage/drawer_quad_north		
-item/drawer_quad_elven_elementium	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_germanium	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_gold	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_invar	gt6ce:block/machine/storage/drawer_quad_north		
@@ -1919,7 +1894,6 @@ item/drawer_quad_iridium	gt6ce:block/machine/storage/drawer_quad_north
 item/drawer_quad_knightmetal	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_lead	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_lumium	gt6ce:block/machine/storage/drawer_quad_north		
-item/drawer_quad_manasteel	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_manganese	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_molybdenum	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_netherite	gt6ce:block/machine/storage/drawer_quad_north		
@@ -1930,7 +1904,6 @@ item/drawer_quad_platinum	gt6ce:block/machine/storage/drawer_quad_north
 item/drawer_quad_silver	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_steel	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_steel_galvanized	gt6ce:block/machine/storage/drawer_quad_north		
-item/drawer_quad_terrasteel	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_thaumium	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_tin_alloy	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_titanium	gt6ce:block/machine/storage/drawer_quad_north		
@@ -1943,9 +1916,7 @@ item/dressing	minecraft:item/generated		layer0=gt6ce:item/bottles/dressing
 item/drum_adamantium	gt6ce:block/machine/tank_drum_item		
 item/drum_bronze	gt6ce:block/machine/tank_drum_item		
 item/drum_efrine	gt6ce:block/machine/tank_drum_item		
-item/drum_gaia_spirit	gt6ce:block/machine/tank_drum_item		
 item/drum_invar	gt6ce:block/machine/tank_drum_item		
-item/drum_manasteel	gt6ce:block/machine/tank_drum_item		
 item/drum_netherite	gt6ce:block/machine/tank_drum_item		
 item/drum_stainless_steel	gt6ce:block/machine/tank_drum_item		
 item/drum_steel	gt6ce:block/machine/tank_drum_item		
@@ -2170,17 +2141,13 @@ item/fluid_cell_adamantium	gt6ce:block/machine/container/cell
 item/fluid_cell_aluminium	gt6ce:block/machine/container/cell		
 item/fluid_cell_duranium	gt6ce:block/machine/container/cell		
 item/fluid_cell_efrine	gt6ce:block/machine/container/cell		
-item/fluid_cell_elven_elementium	gt6ce:block/machine/container/cell		
-item/fluid_cell_gaia_spirit	gt6ce:block/machine/container/cell		
 item/fluid_cell_gold	gt6ce:block/machine/container/cell		
 item/fluid_cell_invar	gt6ce:block/machine/container/cell		
-item/fluid_cell_manasteel	gt6ce:block/machine/container/cell		
 item/fluid_cell_netherite	gt6ce:block/machine/container/cell		
 item/fluid_cell_palladium	gt6ce:block/machine/container/cell		
 item/fluid_cell_plastic	gt6ce:block/machine/container/cell		
 item/fluid_cell_stainless_steel	gt6ce:block/machine/container/cell		
 item/fluid_cell_tantalum_hafnium_carbide	gt6ce:block/machine/container/cell		
-item/fluid_cell_terrasteel	gt6ce:block/machine/container/cell		
 item/fluid_cell_thaumium	gt6ce:block/machine/container/cell		
 item/fluid_cell_tin	gt6ce:block/machine/container/cell		
 item/fluid_cell_tin_alloy	gt6ce:block/machine/container/cell		
@@ -2193,7 +2160,6 @@ item/fluid_cell_tungsten_steel	gt6ce:block/machine/container/cell
 item/fluid_cell_wax	gt6ce:block/machine/container/cell		
 item/fluid_cell_wax_bee	gt6ce:block/machine/container/cell		
 item/fluid_cell_wax_paraffin	gt6ce:block/machine/container/cell		
-item/fluid_cell_wax_plant	gt6ce:block/machine/container/cell		
 item/fluid_cup	gt6ce:block/machine/container/cup		
 item/fluid_funnel	gt6ce:block/tool/fluid_funnel		
 item/fluid_funnel_adamantium	gt6ce:block/tool/fluid_funnel		
@@ -2565,11 +2531,7 @@ item/inventory_extender	gt6ce:block/logistics/inventory_extender/north_south
 item/inventory_tank_bridge	gt6ce:block/logistics/inventory_tank_bridge		
 item/inventory_tank_extender	gt6ce:block/logistics/inventory_tank_extender/north_south		
 item/iron_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/iron_key
-item/item_barrel_dreamwood	gt6ce:block/machine/storage/item_barrel		
-item/item_barrel_greatwood	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_ironwood	gt6ce:block/machine/storage/item_barrel		
-item/item_barrel_livingwood	gt6ce:block/machine/storage/item_barrel		
-item/item_barrel_silverwood	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_wood_bismuth	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_wood_brass	gt6ce:block/machine/storage/item_barrel		
 item/item_barrel_wood_bronze	gt6ce:block/machine/storage/item_barrel		
@@ -2617,7 +2579,6 @@ item/key_safe_constantan	gt6ce:block/machine/storage/safe_keylocked
 item/key_safe_duranium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_efrine	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_electrum	gt6ce:block/machine/storage/safe_keylocked		
-item/key_safe_elven_elementium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_germanium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_gold	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_invar	gt6ce:block/machine/storage/safe_keylocked		
@@ -2625,7 +2586,6 @@ item/key_safe_iridium	gt6ce:block/machine/storage/safe_keylocked
 item/key_safe_knightmetal	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_lead	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_lumium	gt6ce:block/machine/storage/safe_keylocked		
-item/key_safe_manasteel	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_manganese	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_molybdenum	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_netherite	gt6ce:block/machine/storage/safe_keylocked		
@@ -2637,7 +2597,6 @@ item/key_safe_silver	gt6ce:block/machine/storage/safe_keylocked
 item/key_safe_stainless_steel	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_steel	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_steel_galvanized	gt6ce:block/machine/storage/safe_keylocked		
-item/key_safe_terrasteel	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_thaumium	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_tin_alloy	gt6ce:block/machine/storage/safe_keylocked		
 item/key_safe_titanium	gt6ce:block/machine/storage/safe_keylocked		
@@ -2770,7 +2729,6 @@ item/locker_constantan	gt6ce:block/machine/storage/locker
 item/locker_duranium	gt6ce:block/machine/storage/locker		
 item/locker_efrine	gt6ce:block/machine/storage/locker		
 item/locker_electrum	gt6ce:block/machine/storage/locker		
-item/locker_elven_elementium	gt6ce:block/machine/storage/locker		
 item/locker_germanium	gt6ce:block/machine/storage/locker		
 item/locker_gold	gt6ce:block/machine/storage/locker		
 item/locker_invar	gt6ce:block/machine/storage/locker		
@@ -2778,7 +2736,6 @@ item/locker_iridium	gt6ce:block/machine/storage/locker
 item/locker_knightmetal	gt6ce:block/machine/storage/locker		
 item/locker_lead	gt6ce:block/machine/storage/locker		
 item/locker_lumium	gt6ce:block/machine/storage/locker		
-item/locker_manasteel	gt6ce:block/machine/storage/locker		
 item/locker_manganese	gt6ce:block/machine/storage/locker		
 item/locker_molybdenum	gt6ce:block/machine/storage/locker		
 item/locker_netherite	gt6ce:block/machine/storage/locker		
@@ -2789,7 +2746,6 @@ item/locker_platinum	gt6ce:block/machine/storage/locker
 item/locker_silver	gt6ce:block/machine/storage/locker		
 item/locker_steel	gt6ce:block/machine/storage/locker		
 item/locker_steel_galvanized	gt6ce:block/machine/storage/locker		
-item/locker_terrasteel	gt6ce:block/machine/storage/locker		
 item/locker_thaumium	gt6ce:block/machine/storage/locker		
 item/locker_tin_alloy	gt6ce:block/machine/storage/locker		
 item/locker_titanium	gt6ce:block/machine/storage/locker		
@@ -2841,7 +2797,6 @@ item/logistics_mass_storage_draconium_awakened	gt6ce:block/machine/storage/logis
 item/logistics_mass_storage_duranium	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_efrine	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_electrum	gt6ce:block/machine/storage/logistics_mass_storage		
-item/logistics_mass_storage_elven_elementium	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_germanium	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_gold	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_infinity	gt6ce:block/machine/storage/logistics_mass_storage		
@@ -2850,7 +2805,6 @@ item/logistics_mass_storage_iridium	gt6ce:block/machine/storage/logistics_mass_s
 item/logistics_mass_storage_knightmetal	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_lead	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_lumium	gt6ce:block/machine/storage/logistics_mass_storage		
-item/logistics_mass_storage_manasteel	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_manganese	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_molybdenum	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_netherite	gt6ce:block/machine/storage/logistics_mass_storage		
@@ -2862,7 +2816,6 @@ item/logistics_mass_storage_silver	gt6ce:block/machine/storage/logistics_mass_st
 item/logistics_mass_storage_stainless_steel	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_steel	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_steel_galvanized	gt6ce:block/machine/storage/logistics_mass_storage		
-item/logistics_mass_storage_terrasteel	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_thaumium	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_tin_alloy	gt6ce:block/machine/storage/logistics_mass_storage		
 item/logistics_mass_storage_titanium	gt6ce:block/machine/storage/logistics_mass_storage		
@@ -3014,7 +2967,6 @@ item/mass_storage_draconium_awakened	gt6ce:block/machine/storage/mass_storage_st
 item/mass_storage_duranium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_efrine	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_electrum	gt6ce:block/machine/storage/mass_storage_stainless_steel		
-item/mass_storage_elven_elementium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_germanium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_gold	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_infinity	gt6ce:block/machine/storage/mass_storage_stainless_steel		
@@ -3023,7 +2975,6 @@ item/mass_storage_iridium	gt6ce:block/machine/storage/mass_storage_stainless_ste
 item/mass_storage_knightmetal	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_lead	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_lumium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
-item/mass_storage_manasteel	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_manganese	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_molybdenum	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_netherite	gt6ce:block/machine/storage/mass_storage_stainless_steel		
@@ -3035,7 +2986,6 @@ item/mass_storage_silver	gt6ce:block/machine/storage/mass_storage_stainless_stee
 item/mass_storage_stainless_steel	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_steel	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_steel_galvanized	gt6ce:block/machine/storage/mass_storage_stainless_steel		
-item/mass_storage_terrasteel	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_thaumium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_tin_alloy	gt6ce:block/machine/storage/mass_storage_stainless_steel		
 item/mass_storage_titanium	gt6ce:block/machine/storage/mass_storage_stainless_steel		
@@ -3362,7 +3312,6 @@ item/reactor_rod_9201	gt6ce:block/machine/container/reactor_rod
 item/reactor_rod_9202	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9203	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9204	gt6ce:block/machine/container/reactor_rod		
-item/reactor_rod_9219	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9222	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9230	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9231	gt6ce:block/machine/container/reactor_rod		
@@ -3371,7 +3320,6 @@ item/reactor_rod_9240	gt6ce:block/machine/container/reactor_rod
 item/reactor_rod_9260	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9261	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9310	gt6ce:block/machine/container/reactor_rod		
-item/reactor_rod_9319	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9320	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9321	gt6ce:block/machine/container/reactor_rod		
 item/reactor_rod_9322	gt6ce:block/machine/container/reactor_rod		
@@ -3419,7 +3367,6 @@ item/reinforced_wood_chest_constantan	gt6ce:item/reinforced_wood_chest
 item/reinforced_wood_chest_duranium	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_efrine	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_electrum	gt6ce:item/reinforced_wood_chest		
-item/reinforced_wood_chest_elven_elementium	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_germanium	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_gold	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_invar	gt6ce:item/reinforced_wood_chest		
@@ -3427,7 +3374,6 @@ item/reinforced_wood_chest_iridium	gt6ce:item/reinforced_wood_chest
 item/reinforced_wood_chest_knightmetal	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_lead	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_lumium	gt6ce:item/reinforced_wood_chest		
-item/reinforced_wood_chest_manasteel	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_manganese	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_molybdenum	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_netherite	gt6ce:item/reinforced_wood_chest		
@@ -3439,7 +3385,6 @@ item/reinforced_wood_chest_silver	gt6ce:item/reinforced_wood_chest
 item/reinforced_wood_chest_stainless_steel	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_steel	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_steel_galvanized	gt6ce:item/reinforced_wood_chest		
-item/reinforced_wood_chest_terrasteel	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_thaumium	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_tin_alloy	gt6ce:item/reinforced_wood_chest		
 item/reinforced_wood_chest_titanium	gt6ce:item/reinforced_wood_chest		
@@ -3527,7 +3472,6 @@ item/safe_constantan	gt6ce:block/machine/storage/safe_mechanical
 item/safe_duranium	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_efrine	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_electrum	gt6ce:block/machine/storage/safe_mechanical		
-item/safe_elven_elementium	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_germanium	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_gold	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_invar	gt6ce:block/machine/storage/safe_mechanical		
@@ -3535,7 +3479,6 @@ item/safe_iridium	gt6ce:block/machine/storage/safe_mechanical
 item/safe_knightmetal	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_lead	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_lumium	gt6ce:block/machine/storage/safe_mechanical		
-item/safe_manasteel	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_manganese	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_molybdenum	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_netherite	gt6ce:block/machine/storage/safe_mechanical		
@@ -3546,7 +3489,6 @@ item/safe_platinum	gt6ce:block/machine/storage/safe_mechanical
 item/safe_silver	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_stainless_steel	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_steel_galvanized	gt6ce:block/machine/storage/safe_mechanical		
-item/safe_terrasteel	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_thaumium	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_tin_alloy	gt6ce:block/machine/storage/safe_mechanical		
 item/safe_titanium	gt6ce:block/machine/storage/safe_mechanical		
@@ -3634,7 +3576,6 @@ item/scaffold_constantan	gt6ce:block/tool/scaffold_constantan_1
 item/scaffold_duranium	gt6ce:block/tool/scaffold_duranium_1		
 item/scaffold_efrine	gt6ce:block/tool/scaffold_efrine_1		
 item/scaffold_electrum	gt6ce:block/tool/scaffold_electrum_1		
-item/scaffold_elven_elementium	gt6ce:block/tool/scaffold_elven_elementium_1		
 item/scaffold_germanium	gt6ce:block/tool/scaffold_germanium_1		
 item/scaffold_gold	gt6ce:block/tool/scaffold_gold_1		
 item/scaffold_invar	gt6ce:block/tool/scaffold_invar_1		
@@ -3642,7 +3583,6 @@ item/scaffold_iridium	gt6ce:block/tool/scaffold_iridium_1
 item/scaffold_knightmetal	gt6ce:block/tool/scaffold_knightmetal_1		
 item/scaffold_lead	gt6ce:block/tool/scaffold_lead_1		
 item/scaffold_lumium	gt6ce:block/tool/scaffold_lumium_1		
-item/scaffold_manasteel	gt6ce:block/tool/scaffold_manasteel_1		
 item/scaffold_manganese	gt6ce:block/tool/scaffold_manganese_1		
 item/scaffold_molybdenum	gt6ce:block/tool/scaffold_molybdenum_1		
 item/scaffold_netherite	gt6ce:block/tool/scaffold_netherite_1		
@@ -3653,7 +3593,6 @@ item/scaffold_platinum	gt6ce:block/tool/scaffold_platinum_1
 item/scaffold_silver	gt6ce:block/tool/scaffold_silver_1		
 item/scaffold_stainless_steel	gt6ce:block/tool/scaffold_stainless_steel_1		
 item/scaffold_steel_galvanized	gt6ce:block/tool/scaffold_steel_galvanized_1		
-item/scaffold_terrasteel	gt6ce:block/tool/scaffold_terrasteel_1		
 item/scaffold_thaumium	gt6ce:block/tool/scaffold_thaumium_1		
 item/scaffold_tin_alloy	gt6ce:block/tool/scaffold_tin_alloy_1		
 item/scaffold_titanium	gt6ce:block/tool/scaffold_titanium_1		
@@ -4206,11 +4145,7 @@ item/wood_barrel	gt6ce:block/machine/tank_barrel
 item/wood_barrel_bismuth	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_brass	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_bronze	gt6ce:block/machine/tank_barrel		
-item/wood_barrel_dreamwood	gt6ce:block/machine/tank_barrel		
-item/wood_barrel_greatwood	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_ironwood	gt6ce:block/machine/tank_barrel		
-item/wood_barrel_livingwood	gt6ce:block/machine/tank_barrel		
-item/wood_barrel_silverwood	gt6ce:block/machine/tank_barrel		
 item/wood_barrel_treated	gt6ce:block/machine/tank_barrel		
 item/wood_pellet	minecraft:item/generated		layer0=gt6ce:item/randomtools/wood_pellet
 item/wood_tank_main_valve	gt6ce:block/machine/multiblock/wood_tank_main_valve		

@@ -132,7 +132,6 @@ public final class TagNameTranslations {
         return switch (part) {
             case "aluminum" -> "aluminium";
             case "sulphur" -> "sulfur";
-            case "elementium" -> "elven_elementium";
             case "osmium" -> "osmium_elemental";
             case "bolts" -> "bolt";
             case "dusts" -> "dust";

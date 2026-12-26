@@ -369,9 +369,7 @@ final class AlloyListCompilerTest {
                     assertFalse(cardText.contains("routes") || cardText.contains("条配方"));
 
                     String alloyName = group.alloy().getName();
-                    if ("Alumite".equals(alloyName)) {
-                        assertTrue(cardText.contains("1565 K") && cardText.contains("2011 K"), cardText);
-                    } else if ("Constantan".equals(alloyName)) {
+                    if ("Constantan".equals(alloyName)) {
                         assertTrue(cardText.contains("1542 K") && cardText.contains("1728 K"), cardText);
                     } else if ("YttriumBariumCuprate".equals(alloyName)) {
                         assertTrue(cardText.contains("1357 K") && cardText.contains("1799 K"), cardText);

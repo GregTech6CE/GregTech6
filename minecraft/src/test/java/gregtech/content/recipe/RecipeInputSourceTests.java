@@ -46,8 +46,8 @@ public final class RecipeInputSourceTests {
         helper.assertTrue(unwanted.isEmpty(), "unexpected global inputs " + unwanted);
         var piston = slot(helper, "minecraft:piston", 4);
         helper.assertTrue(piston.test(new ItemStack(Items.IRON_INGOT)) && piston.test(gt("ingot_bronze"))
-                        && !piston.test(gt("dust_iron")) && piston.getItems().length == 12,
-                "piston accepts the twelve registered, unified metals");
+                        && !piston.test(gt("dust_iron")) && piston.getItems().length == 9,
+                "piston accepts the nine registered, unified metals");
         var gear = slot(helper, "gt6ce:engines/engine_diesel_steel", 6);
         helper.assertTrue(gear.test(gt("gear_gt_steel")) && gear.test(gt("gear_gt_knightmetal"))
                         && !gear.test(gt("gear_gt_bronze")),

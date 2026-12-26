@@ -1509,17 +1509,17 @@ public final class FluidToolAccessTests {
                 "Wooden barrel fill must enforce simpleOnly and MAGIC");
 
         // Magic-proof wooden barrel accepts SIMPLE+MAGIC Rainbow Sap while still rejecting non-SIMPLE CFoam.
-        var livingBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
-        var livingBarrelBlock =
-                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_livingwood"));
-        level.setBlockAndUpdate(livingBarrelPos, livingBarrelBlock.defaultBlockState());
-        var livingBarrel = (TankBlockEntity) level.getBlockEntity(livingBarrelPos);
-        helper.assertTrue(livingBarrel != null, "Livingwood barrel fixture failed");
+        var magicBarrelPos = helper.absolutePos(new BlockPos(2, 1, 1));
+        var magicBarrelBlock =
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel_ironwood"));
+        level.setBlockAndUpdate(magicBarrelPos, magicBarrelBlock.defaultBlockState());
+        var magicBarrel = (TankBlockEntity) level.getBlockEntity(magicBarrelPos);
+        helper.assertTrue(magicBarrel != null, "Ironwood barrel fixture failed");
         helper.assertTrue(
-                livingBarrel.isFluidValid(0, rainbowSap)
-                        && livingBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
-                "Livingwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
-        helper.assertFalse(livingBarrel.isFluidValid(0, cfoam), "Livingwood barrel must still reject non-SIMPLE CFoam");
+                magicBarrel.isFluidValid(0, rainbowSap)
+                        && magicBarrel.fill(rainbowSap, GTFluidHandler.FluidAction.EXECUTE) == 250,
+                "Ironwood barrel must accept SIMPLE+MAGIC Rainbow Sap");
+        helper.assertFalse(magicBarrel.isFluidValid(0, cfoam), "Ironwood barrel must still reject non-SIMPLE CFoam");
 
         // Handheld PortableTankHandler enforces the same tank restrictions as its placed form.
         var cheapWoodItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "wood_barrel"));

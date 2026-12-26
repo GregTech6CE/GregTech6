@@ -112,10 +112,6 @@ public final class BathMaterialRecipes extends OriginalRecipeBatch {
         }
         for (GTMaterial material : group(MaterialGroups.Diamond))
             convert(material, "NetherizedDiamond", "molten.netherite", 36);
-
-        fiery("Steeleaf", "Fireleaf");
-
-        fiery("DamascusSteel", "FlamascusSteel");
     }
 
     /**

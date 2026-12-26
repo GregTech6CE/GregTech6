@@ -13,19 +13,20 @@
 | 闲置兼容酒类 | 停注未使用的 Binnie 啤酒、利口酒、白兰地等。 | 无配方用途的兼容占位不再注册；威士忌、葡萄酒和果酒链见类型D。 |
 | 其他闲置流体 | 停注 `ic2steam`、`ic2superheatedsteam`、`myst.ink.black`、`ooze`、`purelava`、`endergoo`。 | 无实际用途的兼容占位。 |
 | IndustrialCraft 2 流体 | 停注 `ic2uumatter`、`uuamplifier`、`uumatter`。 | 本端未接入该模组，UU 材料与对应流体一并停注。 |
-| 其他随材料停注的显式流体 | 停注 `indigo`、`peanutbutter`、`ricewater`、`ricevinegar`、`whaleoil`、`molten.hsla`、`molten.waxmagic`、`molten.waxrefractory`、`molten.waxamnesic`、`molten.waxsoulful`。 | 对应染料、作物、蜂蜡与合金材料停注，见[材料移除](material-removal.md)。 |
+| 其他随材料停注的显式流体 | 停注 `indigo`、`peanutbutter`、`ricewater`、`ricevinegar`、`whaleoil`、`molten.hsla`、`molten.waxmagic`、`molten.waxrefractory`、`molten.waxamnesic`、`molten.waxsoulful`、`molten.waxplant`。 | 对应染料、作物、蜂蜡、植物蜡与合金材料停注，见[材料移除](material-removal.md)。 |
 | GT6 自创材料生成流体 | 停注 `ectoplasm`、`martianvitriol`。 | 材料没有物品、配方或方块来源，随材料停注。 |
 | Metallurgy 熔融流体 | 停注 `molten.alduorite`、`molten.amordrine`、`molten.angmallen`、`molten.aredrite`、`molten.astralsilver`、`molten.atlarus`、`molten.celenegil`、`molten.ceruclase`、`molten.deepiron`、`molten.desichalkos`、`molten.eximite`、`molten.haderoth`、`molten.ignatius`、`molten.infuscolium`、`molten.inolashite`、`molten.kalendrite`、`molten.lemurite`、`molten.meutoite`、`molten.midasium`、`molten.oureclase`、`molten.prometheum`、`molten.rubracium`、`molten.sanguinite`、`molten.shadowiron`、`molten.shadowsteel`、`molten.tartarite`、`molten.vulcanite`、`molten.vyroxeres`。 | 本端未接入该模组，材料没有物品来源与配方。 |
-| Ender IO 熔融流体 | 停注 `molten.claycompound`、`molten.crystallinealloy`、`molten.endsteel`、`molten.energeticalloy`、`molten.energeticsilver`、`molten.melodicalloy`、`molten.pulsatingiron`、`molten.redstonealloy`、`molten.stellaralloy`、`molten.vividalloy`。 | 本端未接入该模组，材料没有物品来源与配方。 |
+| Ender IO 熔融流体 | 停注 `molten.claycompound`、`molten.conductiveiron`、`molten.crystallinealloy`、`molten.electricalsteel`、`molten.endsteel`、`molten.energeticalloy`、`molten.energeticsilver`、`molten.melodicalloy`、`molten.pulsatingiron`、`molten.redstonealloy`（后随材料恢复）、`molten.soularium`、`molten.stellaralloy`、`molten.vibrantalloy`、`molten.vividalloy`。 | 本端未接入该模组，停注材料没有物品来源与配方（`EnderiumBase` 与 `RedstoneAlloy` 保留）。 |
 | The Betweenlands 熔融流体 | 停注 `molten.octine`、`molten.syrmorite`。 | 本端未接入该模组，材料与方块没有来源。 |
 | Thaumcraft 熔融流体 | 停注 `molten.darkthaumium`、`molten.tallow`。 | 本端未接入该系列模组，材料没有物品来源与配方。 |
 | 太空类模组熔融流体 | 停注 `molten.desh`、`molten.frozeniron`、`molten.kreknorite`、`molten.marsstone`、`molten.moonstone`、`molten.spacestone`、`molten.glowstoneceres`、`molten.glowstoneenceladus`、`molten.glowstoneio`、`molten.glowstonepluto`、`molten.glowstoneproteus`。 | 本端没有对应天体、陨石与行星岩层，材料与方块没有来源。 |
 | AbyssalCraft 熔融流体 | 停注 `molten.abyssalnite`、`molten.coralium`、`molten.dreadium`、`molten.ethaxium`。 | 本端未接入该模组，材料没有物品来源。 |
 | Alfheim 熔融流体 | 停注 `molten.elvorium`、`molten.mauftrium`、`molten.muspelheimpower`、`molten.niflheimpower`。 | 本端未接入该模组，材料没有物品来源与配方。 |
 | Netherlicious 与 Enderlicious 熔融流体 | 停注 `molten.gloomstone`、`molten.voidmetal`。 | 原模组是高版本下界与末地内容的回移植，本端改用现代 MC 原版内容。 |
-| Big Reactors 熔融流体 | 停注 `molten.blutonium`、`molten.ludicrite`、`molten.yellorium`。 | 本端未接入该模组，材料没有物品来源；反应堆燃料棒一并停注。 |
-| Mekanism 熔融流体 | 停注 `molten.glowstonerefined`、`molten.obsidianrefined`。 | 机器配方仍接入该模组，但材料本身没有物品来源，停注。 |
-| Tinkers Construct 熔融流体 | 停注 `molten.ardite`、`molten.manyullyn`。 | 本端未接入该模组，材料没有物品来源。 |
+| Big Reactors 熔融流体 | 停注 `molten.blutonium`、`molten.cyanite`、`molten.ludicrite`、`molten.yellorium`。 | 本端未接入该模组，材料没有物品来源；反应堆燃料棒一并停注。 |
+| Mekanism 熔融流体 | 停注 `molten.glowstonerefined`、`molten.obsidianrefined`。 | 材料本身没有物品来源，停注。 |
+| Tinkers Construct 熔融流体 | 停注 `molten.alumite`、`molten.ardite`、`molten.manyullyn`。 | 本端未接入该模组，对应虚构合金随材料停注。 |
+| Botania 与 Twilight Forest A 组熔融流体 | 停注 `molten.manasteel`、`molten.terrasteel`、`molten.elvenelementium`、`molten.gaiaspirit`、`molten.fireleaf`、`molten.flamascussteel`。 | 对应跨模组材料于 [#626](https://github.com/GregTech6CE/GregTech6/issues/626) 停注；`fieryblood`、`fierytears` 与 TF B 组熔融流体暂保留另议（[#624](https://github.com/GregTech6CE/GregTech6/issues/624)）。 |
 | HBM's Nuclear Tech Mod 熔融流体 | 停注 `molten.mingrade`、`molten.workersalloy`。 | 本端未接入该模组，材料没有物品来源。 |
 | GT6 自有合金与钢种熔融流体 | 停注 `molten.bedrockhslaalloy`、`molten.electrumflux`、`molten.gildediron`、`molten.hepatizon`、`molten.hslaspringsteel`、`molten.hslasteel`、`molten.hslatungstenalloy`、`molten.obsidiansteel`、`molten.pigiron`、`molten.titaniumaluminide`、`molten.titaniumgold`。 | 本端未保留这些合金与钢种的方块、物品与配方，停注。 |
 | 陨铁与陨钢熔融流体 | 停注 `molten.meteoflameblacksteel`、`molten.meteoflamebluesteel`、`molten.meteoflameredsteel`、`molten.meteoflamesteel`、`molten.meteoricblacksteel`、`molten.meteoricbluesteel`、`molten.meteoriciron`、`molten.meteoricredsteel`、`molten.meteoricsteel`、`molten.meteorite`。 | 整条链依附太空类模组的陨石与陨铁，本端没有来源，随太空材料一并停注。 |
@@ -33,7 +34,7 @@
 | 外部作品熔融流体 | 停注 `molten.adamantite`、`molten.carmot`、`molten.mithril`、`molten.orichalcum`、`molten.oriharukon`。 | 名称取自《星际迷航》、托尔金作品与神话，相关模组未接入本端。 |
 | 现实名称化合物熔融流体 | 停注 `molten.ferrite`、`molten.niobiumnitride`。 | 本端未保留对应配方与物品形态，停注。 |
 | 药水系统（整套移除） | 停注全部 94 条带药水标志的流体，含基底、即时效果、时长效果及喷溅/滞留形态；注册名与数量见[药水系统移除](potion-removal.md)附录A。 | 药水身份改由原版药水物品承载，流体侧保持单一体系；该标志没有运行期读取者。 |
-| Draconic Evolution、Avaritia 熔融流体 | 停注 `molten.draconium`、`molten.draconiumawakened`、`molten.infinity`。 | 对应材料停注，见[材料移除](material-removal.md)。 |
+| Draconic Evolution、Avaritia 熔融流体 | 停注 `molten.cosmicneutronium`、`molten.crystalmatrix`、`molten.draconium`、`molten.draconiumawakened`、`molten.infinity`。 | 对应材料停注，见[材料移除](material-removal.md)。 |
 | 无来源/无消费端材料熔融流体 | 停注 `molten.bedrockium`、`molten.crystallinepinkslime`、`molten.unstable`。 | 对应材料停注，见[材料移除](material-removal.md)。 |
 | GT 水目录项（奥卡姆剃刀） | 删除 `Water` 目录项、`fluid_item_water` 物品与 `VANILLA_WATER` 贴图模式；配方中的 `Water` 字段改指 `minecraft:water`，材料 `Water` 不再生成 GT 流体。 | 原版已有水，GT 目录项只是原版水的别名；保留目录项会继续产生重复的流体物品与语言键。原版水的创造灌液由隐藏通用载体 `gt6ce:fluid_display`（`gt.display_fluid` 载荷）与创造水页、EMI 原生流体代理承担，因此不恢复 `FluidCatalog.Water` 与 `fluid_item_water`。 |
 | 河水、海水 | 停注 `riverwater`、`seawater`，删除海洋／河流水体替换特性 `gt_water_bodies`；世界生成保留原版水。旧存档的两种水方块映射为 `minecraft:water`，保留 `level`，对应源流体和流动流体也映射到原版水。残留的 9 种 `wooden_bucket_*_sea_water` 木桶及其模型、贴图、堆组与语言键一并移除。 | 普通水保持统一，避免删除注册后旧水域变成空气。Forge 使用缺失注册映射，NeoForge 使用注册别名，不恢复水行为 mixin。已经保存为空气的区块无法凭空恢复，需使用损坏前备份。海水流体停注后木桶变体失去流体来源，故补删。 |

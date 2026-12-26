@@ -39,7 +39,7 @@ class MaterialDecompositionPlannerTest {
             if (centrifuge || electrolyser)
                 assertFalse(declaration.info().composition().parts().isEmpty(), declaration.name());
         }
-        assertEquals(250, routed);
+        assertEquals(243, routed);
         assertEquals(11, phaseOnly);
     }
 

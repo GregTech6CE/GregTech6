@@ -33,8 +33,6 @@ public final class ItemPipeCatalog {
         new ItemPipeMat("osmium", gregtech.content.material.generated.ElementMaterials.OsmiumElemental, 4096, 8),
         new ItemPipeMat("enderium", gregtech.content.material.generated.CompoundMaterials.Enderium, 2048, 16),
         new ItemPipeMat("ultimet", gregtech.content.material.generated.CompoundMaterials.Ultimet, 2048, 16),
-        new ItemPipeMat(
-                "elven_elementium", gregtech.content.material.generated.CompoundMaterials.ElvenElementium, 2048, 16),
         new ItemPipeMat("osmiridium", gregtech.content.material.generated.CompoundMaterials.Osmiridium, 1024, 32),
         new ItemPipeMat(
                 "vibranium_silver", gregtech.content.material.generated.CompoundMaterials.VibraniumSilver, 64, 512),

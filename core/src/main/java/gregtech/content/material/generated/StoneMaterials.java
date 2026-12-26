@@ -15,9 +15,7 @@ public final class StoneMaterials {
     public static final GTMaterial Prismarine = GTMaterialRegistry.requireInstalled("Prismarine");
     public static final GTMaterial PrismarineDark = GTMaterialRegistry.requireInstalled("PrismarineDark");
     public static final GTMaterial Bluestone = GTMaterialRegistry.requireInstalled("Bluestone");
-    public static final GTMaterial MarsSand = GTMaterialRegistry.requireInstalled("MarsSand");
     public static final GTMaterial SkyStone = GTMaterialRegistry.requireInstalled("SkyStone");
-    public static final GTMaterial Livingrock = GTMaterialRegistry.requireInstalled("Livingrock");
     public static final GTMaterial Shale = GTMaterialRegistry.requireInstalled("Shale");
     public static final GTMaterial Komatiite = GTMaterialRegistry.requireInstalled("Komatiite");
     public static final GTMaterial Pumice = GTMaterialRegistry.requireInstalled("Pumice");

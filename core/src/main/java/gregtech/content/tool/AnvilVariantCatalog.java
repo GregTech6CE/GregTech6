@@ -20,7 +20,6 @@ public final class AnvilVariantCatalog {
             new Variant("anvil_ironwood", "Ironwood", 7500000L),
             new Variant("anvil", "Steel", 10000000L),
             new Variant("anvil_thaumium", "Thaumium", 25000000L),
-            new Variant("anvil_manasteel", "Manasteel", 25000000L),
             new Variant("anvil_blacksteel", "BlackSteel", 30000000L),
             new Variant("anvil_bluesteel", "BlueSteel", 40000000L),
             new Variant("anvil_redsteel", "RedSteel", 50000000L),
@@ -29,10 +28,8 @@ public final class AnvilVariantCatalog {
             new Variant("anvil_efrine", "Efrine", 20000000L),
             new Variant("anvil_titanium", "Titanium", 100000000L),
             new Variant("anvil_netherite", "Netherite", 150000000L),
-            new Variant("anvil_terrasteel", "Terrasteel", 200000000L),
             new Variant("anvil_tungstensteel", "Tungstensteel", 1000000000L),
             new Variant("anvil_tungsten", "Tungsten", 2000000000L),
             new Variant("anvil_iridium", "Iridium", 10000000000L),
-            new Variant("anvil_gaiaspirit", "GaiaSpirit", 100000000000L),
             new Variant("anvil_adamantium", "Adamantium", 1000000000000L));
 }

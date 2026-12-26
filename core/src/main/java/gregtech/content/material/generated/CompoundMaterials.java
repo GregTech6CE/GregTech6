@@ -153,12 +153,10 @@ public final class CompoundMaterials {
     public static final GTMaterial Ashes = GTMaterialRegistry.requireInstalled("Ashes");
     public static final GTMaterial DarkAshes = GTMaterialRegistry.requireInstalled("DarkAshes");
     public static final GTMaterial Bark = GTMaterialRegistry.requireInstalled("Bark");
-    public static final GTMaterial LiveRoot = GTMaterialRegistry.requireInstalled("LiveRoot");
     public static final GTMaterial PetrifiedWood = GTMaterialRegistry.requireInstalled("PetrifiedWood");
     public static final GTMaterial Wax = GTMaterialRegistry.requireInstalled("Wax");
     public static final GTMaterial WaxBee = GTMaterialRegistry.requireInstalled("WaxBee");
     public static final GTMaterial WaxParaffin = GTMaterialRegistry.requireInstalled("WaxParaffin");
-    public static final GTMaterial WaxPlant = GTMaterialRegistry.requireInstalled("WaxPlant");
     public static final GTMaterial Basalz = GTMaterialRegistry.requireInstalled("Basalz");
     public static final GTMaterial Blitz = GTMaterialRegistry.requireInstalled("Blitz");
     public static final GTMaterial Blizz = GTMaterialRegistry.requireInstalled("Blizz");
@@ -209,13 +207,8 @@ public final class CompoundMaterials {
     public static final GTMaterial Tea = GTMaterialRegistry.requireInstalled("Tea");
     public static final GTMaterial Mint = GTMaterialRegistry.requireInstalled("Mint");
     public static final GTMaterial Diamond = GTMaterialRegistry.requireInstalled("Diamond");
-    public static final GTMaterial BlueDiamond = GTMaterialRegistry.requireInstalled("BlueDiamond");
-    public static final GTMaterial GreenDiamond = GTMaterialRegistry.requireInstalled("GreenDiamond");
-    public static final GTMaterial RedDiamond = GTMaterialRegistry.requireInstalled("RedDiamond");
-    public static final GTMaterial YellowDiamond = GTMaterialRegistry.requireInstalled("YellowDiamond");
     public static final GTMaterial PinkDiamond = GTMaterialRegistry.requireInstalled("PinkDiamond");
     public static final GTMaterial DiamondIndustrial = GTMaterialRegistry.requireInstalled("DiamondIndustrial");
-    public static final GTMaterial ManaDiamond = GTMaterialRegistry.requireInstalled("ManaDiamond");
     public static final GTMaterial Emerald = GTMaterialRegistry.requireInstalled("Emerald");
     public static final GTMaterial Aquamarine = GTMaterialRegistry.requireInstalled("Aquamarine");
     public static final GTMaterial Morganite = GTMaterialRegistry.requireInstalled("Morganite");
@@ -266,7 +259,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Peridot = GTMaterialRegistry.requireInstalled("Peridot");
     public static final GTMaterial Amethyst = GTMaterialRegistry.requireInstalled("Amethyst");
     public static final GTMaterial Dioptase = GTMaterialRegistry.requireInstalled("Dioptase");
-    public static final GTMaterial Carminite = GTMaterialRegistry.requireInstalled("Carminite");
     public static final GTMaterial Amber = GTMaterialRegistry.requireInstalled("Amber");
     public static final GTMaterial Craponite = GTMaterialRegistry.requireInstalled("Craponite");
     public static final GTMaterial Jade = GTMaterialRegistry.requireInstalled("Jade");
@@ -290,11 +282,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Glowstone = GTMaterialRegistry.requireInstalled("Glowstone");
     public static final GTMaterial MilkyQuartz = GTMaterialRegistry.requireInstalled("MilkyQuartz");
     public static final GTMaterial NetherQuartz = GTMaterialRegistry.requireInstalled("NetherQuartz");
-    public static final GTMaterial SunnyQuartz = GTMaterialRegistry.requireInstalled("SunnyQuartz");
-    public static final GTMaterial RedQuartz = GTMaterialRegistry.requireInstalled("RedQuartz");
-    public static final GTMaterial BlazeQuartz = GTMaterialRegistry.requireInstalled("BlazeQuartz");
-    public static final GTMaterial SmokeyQuartz = GTMaterialRegistry.requireInstalled("SmokeyQuartz");
-    public static final GTMaterial ElvenQuartz = GTMaterialRegistry.requireInstalled("ElvenQuartz");
     public static final GTMaterial CertusQuartz = GTMaterialRegistry.requireInstalled("CertusQuartz");
     public static final GTMaterial ChargedCertusQuartz = GTMaterialRegistry.requireInstalled("ChargedCertusQuartz");
     public static final GTMaterial Fluix = GTMaterialRegistry.requireInstalled("Fluix");
@@ -343,7 +330,6 @@ public final class CompoundMaterials {
     public static final GTMaterial RedstoneAlloy = GTMaterialRegistry.requireInstalled("RedstoneAlloy");
     public static final GTMaterial NikolineAlloy = GTMaterialRegistry.requireInstalled("NikolineAlloy");
     public static final GTMaterial ElectrotineAlloy = GTMaterialRegistry.requireInstalled("ElectrotineAlloy");
-    public static final GTMaterial ConductiveIron = GTMaterialRegistry.requireInstalled("ConductiveIron");
     public static final GTMaterial Invar = GTMaterialRegistry.requireInstalled("Invar");
     public static final GTMaterial Constantan = GTMaterialRegistry.requireInstalled("Constantan");
     public static final GTMaterial Nichrome = GTMaterialRegistry.requireInstalled("Nichrome");
@@ -358,8 +344,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Steeleaf = GTMaterialRegistry.requireInstalled("Steeleaf");
     public static final GTMaterial Knightmetal = GTMaterialRegistry.requireInstalled("Knightmetal");
     public static final GTMaterial FierySteel = GTMaterialRegistry.requireInstalled("FierySteel");
-    public static final GTMaterial Fireleaf = GTMaterialRegistry.requireInstalled("Fireleaf");
-    public static final GTMaterial FlamascusSteel = GTMaterialRegistry.requireInstalled("FlamascusSteel");
     public static final GTMaterial Thaumium = GTMaterialRegistry.requireInstalled("Thaumium");
     public static final GTMaterial Osmiridium = GTMaterialRegistry.requireInstalled("Osmiridium");
     public static final GTMaterial ChromiumDioxide = GTMaterialRegistry.requireInstalled("ChromiumDioxide");
@@ -371,7 +355,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Eudialyte = GTMaterialRegistry.requireInstalled("Eudialyte");
     public static final GTMaterial HydratedCoal = GTMaterialRegistry.requireInstalled("HydratedCoal");
     public static final GTMaterial AluminiumBrass = GTMaterialRegistry.requireInstalled("AluminiumBrass");
-    public static final GTMaterial Alumite = GTMaterialRegistry.requireInstalled("Alumite");
     public static final GTMaterial VibraniumSteel = GTMaterialRegistry.requireInstalled("VibraniumSteel");
     public static final GTMaterial VibraniumSilver = GTMaterialRegistry.requireInstalled("VibraniumSilver");
     public static final GTMaterial Vibramantium = GTMaterialRegistry.requireInstalled("Vibramantium");
@@ -379,14 +362,6 @@ public final class CompoundMaterials {
     public static final GTMaterial Lumium = GTMaterialRegistry.requireInstalled("Lumium");
     public static final GTMaterial EnderiumBase = GTMaterialRegistry.requireInstalled("EnderiumBase");
     public static final GTMaterial Enderium = GTMaterialRegistry.requireInstalled("Enderium");
-    public static final GTMaterial Cyanite = GTMaterialRegistry.requireInstalled("Cyanite");
-    public static final GTMaterial VibrantAlloy = GTMaterialRegistry.requireInstalled("VibrantAlloy");
-    public static final GTMaterial ElectricalSteel = GTMaterialRegistry.requireInstalled("ElectricalSteel");
-    public static final GTMaterial Soularium = GTMaterialRegistry.requireInstalled("Soularium");
-    public static final GTMaterial Manasteel = GTMaterialRegistry.requireInstalled("Manasteel");
-    public static final GTMaterial Terrasteel = GTMaterialRegistry.requireInstalled("Terrasteel");
-    public static final GTMaterial ElvenElementium = GTMaterialRegistry.requireInstalled("ElvenElementium");
-    public static final GTMaterial GaiaSpirit = GTMaterialRegistry.requireInstalled("GaiaSpirit");
     public static final GTMaterial Netherite = GTMaterialRegistry.requireInstalled("Netherite");
     public static final GTMaterial NetherizedDiamond = GTMaterialRegistry.requireInstalled("NetherizedDiamond");
     public static final GTMaterial Duranium = GTMaterialRegistry.requireInstalled("Duranium");
@@ -395,8 +370,6 @@ public final class CompoundMaterials {
     public static final GTMaterial HSSG = GTMaterialRegistry.requireInstalled("HSSG");
     public static final GTMaterial HSSE = GTMaterialRegistry.requireInstalled("HSSE");
     public static final GTMaterial HSSS = GTMaterialRegistry.requireInstalled("HSSS");
-    public static final GTMaterial CrystalMatrix = GTMaterialRegistry.requireInstalled("CrystalMatrix");
-    public static final GTMaterial CosmicNeutronium = GTMaterialRegistry.requireInstalled("CosmicNeutronium");
     public static final GTMaterial Trinaquadalloy = GTMaterialRegistry.requireInstalled("Trinaquadalloy");
     public static final GTMaterial Trinitanium = GTMaterialRegistry.requireInstalled("Trinitanium");
     public static final GTMaterial TitaniumIridium = GTMaterialRegistry.requireInstalled("TitaniumIridium");

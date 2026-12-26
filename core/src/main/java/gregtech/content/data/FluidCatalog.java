@@ -1043,8 +1043,7 @@ public class FluidCatalog {
             Molten_Rubber = createMolten("Rubber"),
             Molten_Wax = createMolten("Wax"),
             Molten_WaxBee = createMolten("WaxBee"),
-            Molten_WaxParaffin = createMolten("WaxParaffin"),
-            Molten_WaxPlant = createMolten("WaxPlant");
+            Molten_WaxParaffin = createMolten("WaxParaffin");
 
     private static FluidEntry createMolten(String materialName) {
         MOLTEN_FACTORY_FIELDS.add("GenMolten_" + materialName);

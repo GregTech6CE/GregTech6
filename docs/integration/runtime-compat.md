@@ -52,11 +52,6 @@
   - `SolarPanelNode` 通过纯字符串维度 ID（`twilightforest:twilight_forest`）执行暮色维度光照判定；
   - 常规金属经标准 `c:`/`forge:` 标签与 `MaterialTagAliases`（`fiery_steel` → `fiery`）自然互通。
 
-### Botania（`botania`）
-
-- 实现：`MaterialTagAliases`。
-- 内容：无私有命名空间绑定与硬编码物品映射；金属与宝石经标准 `forge:`/`c:` 标签及 `MaterialTagAliases`（`elven_elementium` → `elementium`）自然互通。
-
 ### 自有伴生探测与防御性测试（非外部模组运行期联动）
 
 - `gt6food`：`DungeonDrinks` 对自有食物附属物品做存在性探测，缺失时回退本体或原版物品。

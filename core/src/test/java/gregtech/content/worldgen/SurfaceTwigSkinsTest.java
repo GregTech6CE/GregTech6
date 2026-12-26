@@ -48,14 +48,14 @@ class SurfaceTwigSkinsTest {
 
     @Test
     void crossModAndFallbackWoodsUseTintedWoodTexture() {
-        for (String name : Set.of("WoodTowerwood", "PetrifiedWood", "Livingwood", "Dreamwood", "WoodFutureAddon")) {
+        for (String name : Set.of("WoodTowerwood", "PetrifiedWood", "WoodFutureAddon")) {
             var skin = SurfaceTwigSkins.forMaterial(name);
             assertEquals(SurfaceTwigSkins.TINTED_WOOD_TEXTURE, skin.texture(), name);
             assertTrue(skin.tinted(), name + " should use tinted fallback");
             assertFalse(skin.isDefaultOak(), name);
         }
 
-        for (String builtInTinted : Set.of("PetrifiedWood", "Livingwood", "Dreamwood")) {
+        for (String builtInTinted : Set.of("PetrifiedWood")) {
             var material = GTMaterialRegistry.get(builtInTinted).resolve();
             assertTrue(material.isValid(), builtInTinted + " should be registered");
             assertNotEquals(0, material.getColor() & 0xFFFFFF, builtInTinted + " should have non-black color");

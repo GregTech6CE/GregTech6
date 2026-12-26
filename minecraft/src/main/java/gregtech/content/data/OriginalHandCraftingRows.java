@@ -434,7 +434,7 @@ public final class OriginalHandCraftingRows {
                     ? Ingredient.of(ItemTags.PLANKS)
                     : powerCellForm(MaterialPrefix.plate, spec.material());
             Ingredient bands = spec.band().equals("MagicIron")
-                    ? Ingredient.of(java.util.stream.Stream.of("Manasteel", "Thaumium", "FierySteel")
+                    ? Ingredient.of(java.util.stream.Stream.of("Thaumium", "FierySteel")
                             .map(name -> GTItems.getStack(
                                     MaterialPrefix.stickLong, gregtech.engine.material.GTMaterialRegistry.get(name)))
                             .filter(stack -> !stack.isEmpty()))

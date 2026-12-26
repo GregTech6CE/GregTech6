@@ -35,17 +35,17 @@ public final class DecompositionMaterials {
 
     // Canonical route authority; GTMaterial properties are compatibility mirrors created after freezing.
     private static final String CENTRIFUGE_MATERIALS =
-            "AluminiumAlloy AluminiumBrass Alumite AnnealedCopper AquaRegia ArsenicBronze ArsenicCopper Basalt "
+            "AluminiumAlloy AluminiumBrass AnnealedCopper AquaRegia ArsenicBronze ArsenicCopper Basalt "
                     + "BatteryAlloy BismuthBronze BlackBronze BlackSteel BlueAlloy BluePhosphorus BlueSapphire "
                     + "BlueSteel Brass Bronze CastIron CdInAgAlloy Chocolate Cinnabar CobaltBrass CobaltHexahydrate "
-                    + "Coltan ConductiveIron Constantan DamascusSteel Diatomite Duranium ElectricalSteel "
+                    + "Coltan Constantan DamascusSteel Diatomite Duranium "
                     + "ElectrotineAlloy Electrum EnderEye Enderium EnderiumBase EnergiumCyan EnergiumRed FierySteel "
-                    + "Fireleaf FlamascusSteel Flint GarnetSand Glass Glowstone GreenSapphire HSSE HSSG HSSS "
-                    + "HeliumNeon HydratedCoal Invar Kanthal Knightmetal Komatiite Lapis Limestone LiveRoot Lumium "
+                    + "Flint GarnetSand Glass Glowstone GreenSapphire HSSE HSSG HSSS "
+                    + "HeliumNeon HydratedCoal Invar Kanthal Knightmetal Komatiite Lapis Limestone Lumium "
                     + "Magnalium Marble MethaneIce Netherite Nichrome NikolineAlloy Nikolite NiobiumTitanium Niter "
                     + "OilShale OrangeSapphire Osmiridium Phosphorus Pitchblende Porcelain Pumice PurpleSapphire "
                     + "QuartzSand RedAlloy RedPhosphorus RedSteel Redstone RedstoneAlloy RoseGold Ruby Sapphire "
-                    + "Shale Signalum SolderingAlloy Soularium StainlessSteel SteelGalvanized Steeleaf SterlingSilver "
+                    + "Shale Signalum SolderingAlloy StainlessSteel SteelGalvanized Steeleaf SterlingSilver "
                     + "TantalumHafniumCarbide Thaumium TinAlloy TitaniumIridium Trinaquadalloy Trinitanium Tritanium "
                     + "TungstenCarbide Tungstensteel Ultimet VanadiumGallium VanadiumMagnetite VanadiumSteel "
                     + "Vibramantium VibraniumSilver VibraniumSteel WhitePhosphorus WroughtIron YellowSapphire";
@@ -118,9 +118,7 @@ public final class DecompositionMaterials {
                 "FierySteel",
                 "Thaumium",
                 "Osmiridium",
-                "FlamascusSteel",
                 "AluminiumBrass",
-                "Alumite",
                 "Signalum",
                 "Lumium",
                 "Enderium",
