@@ -1,33 +1,29 @@
 # 动态配方查看器框架（EMI / JEI 统一展示架构）
 
-本文档说明 GT6CE 在 EMI 与 JEI 之间统一展示动态工作台配方及非工作台焦点查询的四层架构、中立契约、转移与 AE2 样板编码规则、`EmiFocusHookMixin` 受控治理边界，以及新增动态配方家族的接入清单与迁移状态。
+本文档说明 GT6CE 在 EMI 与 JEI 之间统一展示动态工作台配方及非工作台焦点查询的四层架构、中立契约、转移与 AE2 样板编码规则、`EmiFocusHookMixin` 受控治理边界，以及新增动态配方家族的接入清单与已接入家族一览。
 
-按需阅读：[背景与双重分裂问题](#1-背景与双重分裂问题) · [四层架构与高版本演进](#2-四层架构与高版本演进) · [核心中立契约](#3-核心中立契约) · [EMI 与 JEI 薄适配层](#4-emi-与-jei-薄适配层) · [EmiFocusHookMixin 治理边界](#5-emifocushookmixin-受控治理边界) · [新增配方家族接入清单](#6-新增动态配方家族接入清单) · [迁移状态与后续规划](#7-迁移状态与后续规划)。
+按需阅读：[背景与设计动机](#1-背景与设计动机) · [四层架构与高版本演进](#2-四层架构与高版本演进) · [核心中立契约](#3-核心中立契约) · [EMI 与 JEI 薄适配层](#4-emi-与-jei-薄适配层) · [EmiFocusHookMixin 治理边界](#5-emifocushookmixin-受控治理边界) · [新增配方家族接入清单](#6-新增动态配方家族接入清单) · [已接入的动态配方家族](#7-已接入的动态配方家族)。
 
 ---
 
-## 1. 背景与双重分裂问题
+## 1. 背景与设计动机
 
 为控制启动/重载耗时、内存占用与数据包同步体积，GT6CE 将组合爆炸型工作台合成（以及部分机器/图鉴视图）拆分为**前后端分离架构**：服务端使用少量 `CustomRecipe`（`isSpecial() == true`）或规则化 `CraftingRecipe` 做权威匹配，客户端在 EMI / JEI 中按需展示配方。
 
-此前由于 EMI 原生缺少等价于 JEI `IRecipeManagerPlugin` 的查询焦点回调，各子系统在“零查看器 Mixin”约束下各自妥协，形成了**双重分裂**：
+统一动态配方查看器框架解决两类核心问题：
 
-1. **EMI 与 JEI 体验及架构分裂**
-   - **分类分裂**：手工工具头与一体式工具在 EMI 中曾部分并入原版 `minecraft:crafting`，而在 JEI 中长期留在独立 `gt6ce:tool_assembly` 分类，工作台页仅挂单条代表样本。
-   - **交互分裂**：电动工具与电弧焊机在 JEI 查具体材料时可精确锁定单条配方并支持 `+` 填充及 AE2/RS 样板编码；在 EMI 中却只能看聚合轮播页、无法 `+` 填格或编码合成样板。
-   - **索引策略分裂**：JEI 按焦点懒生成，而 EMI 被迫在重载期全量静态展开数千条工具头配方，抵消了后端动态化的内存与加载收益。
-2. **动态配方之间各自造轮子**
-   - 多套互不兼容的轮播实现（伪随机 `GeneratedSlotWidget` 步调漂移、绝对时间截断、`WeakHashMap` 状态、漏绑电池槽的焦点联动）。
-   - 转移与 AE2 编码口径不一（部分配方遗漏 `getBackingRecipe()`，部分拆分处理器仅覆盖 GT 高级工作台而遗漏原版工作台）。
-   - 9 格补空、2×2/3×3 `canFit`、余料边界检查与 `Comparison` / `ISubtypeInterpreter` 在双端重复手写，且普通 `GTToolItem` 缺少忽略耐久损耗的比较规则。
+1. **保持 EMI 与 JEI 体验及架构一致**
+   - 所有工作台动态配方双端统一并入原版 `CRAFTING` 分类，按焦点懒生成精确单解页面，支持工作台 `+` 填格与 AE2/RS 合成样板编码，避免 EMI 在重载期全量静态展开组合爆炸配方。
+2. **避免动态配方各自重复造轮子**
+   - 统一确定性多槽同步轮播（基于系统墙上时钟 1 秒步长）、9 格几何对齐与 2×2/3×3 `canFit`、余料边界检查、瞬态原版 `getBackingRecipe()`、以及双端语义比较键（`ViewerSubtypeSpecs`）。
 
 ### 组合爆炸型配方为何不做 EMI 静态全量展开与 BoM
 
-手工工具头、一体式工具、电动工具以及后续迁移的 `HandMaterialCraftingRecipes` 等组合爆炸家族不存在自动配方树（BoM）计算的实际价值。因此框架确立明确边界：
+手工工具头、一体式工具、电动工具、裸导线多分区合/拆等组合爆炸家族不存在自动配方树（BoM）计算的实际价值。因此框架确立明确边界：
 
 - 组合爆炸型配方默认 `allowBomTree == false`（`supportsRecipeTree() == false`），**不在 EMI 重载期全量静态展开**，仅静态注册极少量紧凑轮播摘要作为降级兜底；
 - 仅对确有自动树计算价值的高频基础转换（如 `FormConversion`）保留按家族可选的静态 BoM 支持；
-- 手工工具头、一体式工具与无序 `head + handle` 组装在 EMI 与 JEI 双端全部并入原版 `CRAFTING` 分类，退役独立 `gt6ce:tool_assembly` 分类及底部文字引导。
+- 所有动态工作台家族在 EMI 与 JEI 双端均归属原版 `CRAFTING` 分类，不额外拆分独立组装分类。
 
 ---
 
@@ -75,7 +71,7 @@
 
 每个动态工作台配方家族实现 `DynamicRecipeFamily`：
 
-- **`staticEmiSpecs(manager)`**：在 EMI 重载期注册极少量 `DISPLAY_ONLY` 紧凑轮播摘要，兼作关闭 `compat.emi_focus_lookup` 时的降级兜底；
+- **`staticEmiSpecs(manager)`**：在 EMI 重载期注册极少量 `DISPLAY_ONLY` 紧凑轮播摘要，兼作关闭 `compat.emi_focus_lookup` 时的降级兜底；对确需保留 EMI BoM 配方树的家族（如 `FormConversionRecipeFamily`），可预注册完整确定性规格并声明 `staticSpecsAreComplete() == true`，使 EMI 在运行期焦点查询时跳过该家族以保持静态 BoM 对象引用与资源包按 ID 过滤，同时 JEI 仍按焦点懒查询 `lookup`；
 - **`lookup(query, manager)`**：由 EMI 与 JEI 共享的按焦点懒查询入口，命中具体材料/产物时返回精确 `FULL_CRAFTING_AND_PATTERN` 规格，经 `LookupResult.exact(...)` 替换同家族静态摘要；
 - **`hidesNativeRecipe(id, manager)`**：仅当 `id` 属于本家族托管且 `manager` 中该 ID 仍为预期 GT 原生配方类时返回 `true`，防止隐藏被数据包同 ID 替换的自定义配方；
 - **`invalidateCache()`**：由 EMI/JEI 重载入口经 `DynamicLookupRegistry#invalidateCaches()` 统一调用（同步清理 `CraftingTools` 缓存并递增 `cacheEpoch`），避免客户端 `/reload` 同实例 `RecipeManager#replaceRecipes` 造成缓存陈旧。
@@ -91,7 +87,7 @@
 | 策略 | 适用场景 | `SyntheticRecipeFactory` | 工作台 `+` 填格 | AE2 合成样板 | BoM 树 |
 | --- | --- | --- | :---: | :---: | :---: |
 | `FULL_CRAFTING_AND_PATTERN` | 确定性单解精确配方 | `create(spec)` 返回瞬态原版 `ShapedRecipe` / `ShapelessRecipe` | 原版 3×3 / 2×2 / 高级工作台 / AE2 终端全支持 | 支持 | 仅当 `allowBomTree && exposeInOutputIndex` |
-| `DISPLAY_ONLY` | 聚合轮播/摘要兜底页 | `create(spec)` 返回 `null`；EMI 经 `createDisplayOnlyMarker(id)` 提供不可适配 3×3 标记配方阻断第三方转移 | 禁止（EMI 处理器与 JEI `WireTransferGuard` 均拦截） | 禁止（阻断 AE2 误降级为处理样板） | 禁止 |
+| `DISPLAY_ONLY` | 聚合轮播/摘要兜底页 | `create(spec)` 返回 `null`；EMI 经 `createDisplayOnlyMarker(id)` 提供不可适配 3×3 标记配方阻断第三方转移 | 禁止（EMI 处理器与 JEI `DynamicCraftingTransferGuard` 均拦截） | 禁止（阻断 AE2 误降级为处理样板） | 禁止 |
 
 **`CraftingDisplaySpec` 构造期与运行期硬不变量**：
 
@@ -104,6 +100,7 @@
 
 - 后端 `CustomRecipe#getIngredients()` 为空列表，不能直接作为 EMI `getBackingRecipe()` 返回（例如引导手册也须提供含书与小石子的瞬态 `ShapelessRecipe`），否则 AE2 会编出空九格样板或误降级为处理样板。
 - 对 `DISPLAY_ONLY` 轮播页，EMI `getBackingRecipe()` 返回 `SyntheticRecipeFactory.createDisplayOnlyMarker(id)`（`canCraftInDimensions(3, 3) == false`），使 AE2 样板编码终端与合成终端在转移入口直接拒绝，而非回落到处理样板编码。
+  - **AE2 上游已知提示限制**：AE2（19.2.18）的 `EmiUseCraftingRecipeHandler` / `EmiEncodePatternHandler` 对所有 `CRAFTING` 配方均渲染禁用态 `+` 按钮，且其 `AbstractRecipeHandler$Result$Error` 未重写 `getTooltip`，导致拒绝转移后悬停在禁用 `+` 上时回落显示 EMI 默认文案（“材料不足，无法填充配方”）。按钮本身处于禁用状态、无法转移或误编样板，属 AE2 上游缺陷。
 - `SyntheticRecipeFactory` 经 `RecipeLookupCompat.shaped` / `shapeless` 为确定性规格构造携带真实 `Ingredient` 与精确输出 `ItemStack` 的瞬态原版配方：`SlotSpec.Tag` 保留为 `Ingredient.of(tag)`（维持标签展示与 AE2 模糊匹配），`GridShape.Shaped#forceFullGrid` 保留完整 3×3 矩阵不做紧凑裁剪（防止位置敏感配方偏移回 `(0, 0)`）。
 - AE2 合成终端遇到客户端瞬态 ID 时会自动清空未知 `recipeId` 并按 `templateItems` 填格，实际合成仍由服务端 `RecipeManager` 命中真实后端 `CustomRecipe`。
 
@@ -154,7 +151,7 @@
 ### 4.2 JEI 薄适配（`gregtech.compat.jei`）
 
 - **`UnifiedDynamicJeiPlugin`**：经双节点 `JeiBridge.registerCraftingLookup` 注册单一 `JeiCraftingLookup` 到 `RecipeTypes.CRAFTING`，代理所有 `DynamicRecipeFamily`，并按 `(role, ingredient, manager, cacheEpoch)` 缓存最近一次查询结果，避免 JEI 连续调用 `isHandled*` 与 `getRecipesFor*` 时重复展开。确定性规格（`FULL_CRAFTING_AND_PATTERN`）直接经 `SyntheticRecipeFactory.create(spec)` 实体化为原版 `ShapedRecipe`/`ShapelessRecipe`，零扩展即获原生 `+` 填格与 AE2/RS 样板编码；`DISPLAY_ONLY` 与带轮播规格包装为 `DynamicSummaryJeiRecipe`。
-- **`DynamicSummaryJeiRecipe`**：纯客户端 `GTCustomCraftingRecipe` 空壳，`onMatches` 与 `canCraftInDimensions` 恒为 `false`、`onAssemble` 恒返回空栈，并由 `WireTransferGuard` 在原版 `CraftingMenu` 与 GT `AdvancedCraftingMenu` 中拦截 `+` 转移，杜绝空转移报错。
+- **`DynamicSummaryJeiRecipe`**：纯客户端 `GTCustomCraftingRecipe` 空壳，`onMatches` 与 `canCraftInDimensions` 恒为 `false`、`onAssemble` 恒返回空栈，并由 `UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard` 在原版 `CraftingMenu` 与 GT `AdvancedCraftingMenu` 中拦截 `+` 转移，杜绝空转移报错。
 - **`UnifiedCraftingJeiExtension`**：由双节点 `ToolCraftingDisplay` 注册到 `DynamicSummaryJeiRecipe`。严格遵循 `GridShape` 尺寸与无序布局；对 `DISPLAY_ONLY` 或带 `CycleSpec` 的规格将真实输入/输出槽置空，并经 `createDisplayOverrides()` 按系统墙上时钟 1 秒步长同步渲染所有联动槽与输出槽。
 - **隐藏样本与双装退让**：在 `GregTechJEIPlugin#onRuntimeAvailable` 中经 `JeiBridge.hideCraftingRecipes` 隐藏 `hidesNativeRecipe(id, manager) == true` 的原生代表样本（与 EMI `removeRecipes` 对称）；在 `registerRecipes` 时统一调用 `DynamicLookupRegistry.global().invalidateCaches()`；检测到 `emi` 已加载时跳过 JEI 侧动态插件注册，避免 JEMI 桥接重复显示。
 
@@ -186,7 +183,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 
 ## 6. 新增动态配方家族接入清单
 
-后续将 `HandMaterialCraftingRecipes`、`ClayMold` 压印、v1.1 手持工具断头换头、带箍木桶收敛等大户迁入框架时，按以下清单接入，无需复制任何 EMI/JEI 展示样板代码：
+新增动态工作台配方家族时，按以下清单接入中立层契约，无需复制任何 EMI/JEI 展示样板代码：
 
 1. **选定策略**
    - 确认是否属于组合爆炸型配方：默认关闭 `allowBomTree`，精确页用 `FULL_CRAFTING_AND_PATTERN`，摘要页用 `DISPLAY_ONLY`；
@@ -210,14 +207,23 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 
 ---
 
-## 7. 迁移状态与后续规划
+## 7. 已接入的动态配方家族
 
-| 阶段 | 范围 / 配方家族 | 分级 / 入口 | 核心变化与状态 |
-| --- | --- | --- | --- |
-| **Phase 0（已完成）** | 中立层与双端基础框架 | `compat.common.dynamic` · `EmiFocusHookMixin` · `UnifiedCraftingEmiRecipe` · `DynamicFillTransferHandler` · `SyncedCycleSlotWidget` · `UnifiedDynamicJeiPlugin` · `UnifiedCraftingJeiExtension` · `DynamicSummaryJeiRecipe` | 落地完整四层骨架、`ViewerSubtypeSpecs` 单一真源（含 `GTToolItem` 忽略材料与耐久比较）、`GTToolRecipes.Pattern` 值语义与余料/backing 防护 |
-| **Phase 1（已完成）** | 手工工具头、一体式工具与 `head + handle` 组装 | `ManualToolRecipeFamily` | 双端全部并入原版 `CRAFTING`、退役 `gt6ce:tool_assembly` 分类与底部提示文案；EMI 取消全量静态展开，按焦点返回精确页与 `+`/AE2 编码 |
-| **Phase 1（已完成）** | 电动工具模块化与 3×3 直装 | `ElectricToolRecipeFamily` | EMI 查具体材料工具/工具头恢复精确页与 `+`/AE2 编码；双端统一 `CycleSpec` 联动轮播（同步工具头、电池槽与输出） |
-| **Phase 1（已完成）** | 矿物图鉴 / 处理路线（`MaterialAtlas`） | `AtlasEmiFocusLookup` | 保留宿主岩矿石静态索引以原生支持热关闭配置与资源包过滤；EMI 按焦点将本矿石页面置顶；图鉴工具预览点击精准定位到当前结果列表的原配方实例 |
-| **Phase 1（已完成）** | 电弧焊机（`ArcWelder`） | `ArcWelderEmiFocusLookup` | 仅在聚合模板未被资源包过滤时，按具体待焊物品、产物、编程电路或保护气替换为单条精确机器配方（`supportsRecipeTree() == false`） |
-| **Phase 2（规划）** | 存量工作台动态配方收口 | `DynamicRecipeFamily` | 迁入 `WireMerge`/`WireSplit`、`FormConversion`、`WoodenBucketLookup` 与 `GTToolRepair`，退役各家族专用 EMI/JEI 轮播与局部转移护卫 |
-| **Phase 3（规划）** | 大户动态化即插即用 | `DynamicRecipeFamily` / `DynamicCategoryLookup` | 接入 `HandMaterialCraftingRecipes`、`ClayMold` 家族压印、v1.1 手持工具断头保柄换头、带箍木桶收敛及按需的石材/建筑方块规则配方 |
+### 7.1 动态工作台家族（`DynamicRecipeFamily`）
+
+| 配方家族 | 实现类 | 展示、转移与 BoM 策略 |
+| --- | --- | --- |
+| 手工工具头、一体式工具与 `head + handle` 组装 | `ManualToolRecipeFamily` | 双端归属原版 `CRAFTING`；EMI 仅预注册紧凑轮播摘要，按焦点返回精确单解页（支持 `+` 与 AE2 样板编码），`allowBomTree = false` |
+| 电动工具模块化与 3×3 直装 | `ElectricToolRecipeFamily` | 按具体材料工具或工具头返回精确单解页（支持 `+` 与 AE2 样板编码），按无材质部件返回 `CycleSpec` 联动轮播摘要，`allowBomTree = false` |
+| 裸导线合/拆（`WireMerge` / `WireSplit`） | `WireSizeRecipeFamily` | EMI 最多预注册 2 条紧凑摘要；确定性单解（如 `2x = 1x + 1x`、单源拆分、`>1x -> N × 1x` 拆分及唯一合并样本）支持 `+` 与 AE2 样板编码，多方案/多规格展示为 `DISPLAY_ONLY` 同步轮播，`allowBomTree = false` |
+| 材料形态转换（`FormConversion`） | `FormConversionRecipeFamily` | 声明 `staticSpecsAreComplete() == true`：EMI 预注册完整确定性规格并保留 `allowBomTree = true` 静态配方树与单条 ID 资源包过滤；JEI 按焦点懒查并实体化为原版 3×3 / 无序配方 |
+| 装液木桶查空桶合成（`WoodenBucketLookup`） | `WoodenBucketLookupFamily` | 双端对装液木桶 `R` 暂沿用对应箍的精确空木桶合成页（因未为 9 箍 × 13 种非空装液内容展开独立灌装机机器配方；保留工具余料、`+` 填格与 AE2 空桶样板，禁用 BoM），EMI 静态兜底为 1 条紧凑摘要 |
+| 可选手工工具合并修复（`GTToolRepair`） | `ToolRepairRecipeFamily` | 仅当 `recipes.allow_tool_merging` 开启且 `gt6ce:tools/repair` 存活时激活；双端按聚焦手工工具（`R`/`U`）展示精确同头同柄的 `+5%` 耐久合并页（`DISPLAY_ONLY`，禁用 `+` 与 BoM） |
+
+### 7.2 非工作台焦点处理器（`DynamicCategoryLookup`）
+
+| 视图类别 | 实现类 | 焦点增强行为 |
+| --- | --- | --- |
+| 有限流体容器工作台配方（`VesselCrafting`） | `VesselEmiFocusLookup` | 仅对当前结果中存活的 `VesselCraftingEmiRecipe`，在按具体装液容器查询用途（`U`）时将匹配的 `VesselEmiIngredient` 槽位锁定为所查容器（保留余料、工作台 `+` 填格与 AE2 样板编码，`supportsRecipeTree() == false`） |
+| 矿物图鉴 / 处理路线（`MaterialAtlas`） | `AtlasEmiFocusLookup` | 保留宿主岩矿石静态索引以支持热关闭配置与资源包过滤；EMI 按焦点将本矿石页面置顶，图鉴工具预览点击精准定位当前结果列表的原配方实例 |
+| 电弧焊机（`ArcWelder`） | `ArcWelderEmiFocusLookup` | 仅在聚合模板未被资源包过滤时，按具体待焊物品、产物、编程电路或保护气替换为单条精确机器配方（`supportsRecipeTree() == false`） |
