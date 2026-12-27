@@ -19,6 +19,8 @@ import gregtech.content.cover.PipeCoverHost;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.tool.ElectricWrenchHarvest;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.machine.PipeConnectionGeometry;
 import gregtech.engine.machine.PipeGeometry;
 import gregtech.engine.machine.PipeModelData;
@@ -51,13 +53,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -173,6 +179,46 @@ public final class PipePlacementTests {
         helper.assertTrue(PipeGeometry.pipeHalfOf(state) == pipe, "pipe half-width for " + state);
         helper.assertTrue(PipeGeometry.wireHalfOf(state) == wire, "wire half-width for " + state);
         helper.assertTrue(PipeGeometry.axleHalfOf(state) == axle, "axle half-width for " + state);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void fluidPipeCollisionTracksConnectionsAndCovers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = at(helper, 2, 1, 2);
+        var neighbor = pos.east();
+        var medium = block("pipe_medium_steel").defaultBlockState();
+        var open = medium.setValue(FluidPipeBlock.EAST, true);
+        level.setBlock(pos, open, Block.UPDATE_CLIENTS);
+        level.setBlock(neighbor, medium.setValue(FluidPipeBlock.WEST, true), Block.UPDATE_CLIENTS);
+        var pipe = (FluidPipeBlockEntity) level.getBlockEntity(pos);
+        var wide = open.getCollisionShape(level, pos);
+        // Inside the medium arm (4..12 px), outside the tiny arm (6..10 px) and beyond the core.
+        var edge = Block.box(13, 4, 7, 15, 5, 9);
+        helper.assertTrue(Shapes.joinIsNotEmpty(wide, edge, BooleanOp.AND), "the medium arm reaches its edge");
+        helper.assertTrue(pipe.fill(FluidAmount.of(Fluids.WATER, 80), FluidAction.EXECUTE) == 80, "fill the pipe");
+        helper.assertTrue(open.getCollisionShape(level, pos) == wide, "changing only the tank reuses the shape");
+        pipe.drain(80, FluidAction.EXECUTE);
+
+        var tiny = block("pipe_tiny_steel").defaultBlockState();
+        level.setBlock(neighbor, tiny.setValue(FluidPipeBlock.WEST, true), Block.UPDATE_CLIENTS);
+        var narrow = open.getCollisionShape(level, pos);
+        helper.assertTrue(level.getBlockState(pos) == open && narrow.max(Direction.Axis.X) == 1
+                        && !Shapes.joinIsNotEmpty(narrow, edge, BooleanOp.AND),
+                "replacing only the neighbor narrows the arm without disconnecting it");
+        level.setBlock(neighbor, tiny, Block.UPDATE_CLIENTS);
+        helper.assertTrue(Shapes.joinIsNotEmpty(open.getCollisionShape(level, pos), edge, BooleanOp.AND),
+                "closing only the opposite face restores the full-width open end");
+        level.setBlock(pos, medium, Block.UPDATE_CLIENTS);
+        var core = medium.getCollisionShape(level, pos);
+        helper.assertTrue(core.max(Direction.Axis.X) == .75, "closing our face removes the arm");
+
+        helper.assertTrue(pipe.attachCover(Direction.UP, new ItemStack(BuiltInRegistries.ITEM.get(id("fluid_filter")))),
+                "the top cover attaches");
+        helper.assertTrue(level.getBlockState(pos) == medium && medium.getCollisionShape(level, pos).max(Direction.Axis.Y) == 1,
+                "the cover extends collision without changing the block state");
+        helper.assertTrue(!pipe.removeCover(Direction.UP).isEmpty() && medium.getCollisionShape(level, pos) == core,
+                "removing the cover exposes the original cached core");
+        clear(helper, pos, neighbor);
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
