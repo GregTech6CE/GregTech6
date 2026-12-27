@@ -27,6 +27,17 @@ public interface DynamicRecipeFamily {
     /** Compact fallback summary/cycling specs registered statically during EMI reload. */
     List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager);
 
+    /**
+     * Returns {@code true} when {@link #staticEmiSpecs(RecipeManager)} already registers every
+     * exact recipe for this family (for example {@code FormConversion} keeping static EMI BoM
+     * trees). Viewers that preload {@code staticEmiSpecs} skip runtime focus lookups for complete
+     * static families so static BoM identity and resource-pack filters remain authoritative, while
+     * lazy viewers (such as JEI) continue querying {@link #lookup(FocusQuery, RecipeManager)}.
+     */
+    default boolean staticSpecsAreComplete() {
+        return false;
+    }
+
     /** Resolves focus-specific recipes on demand for both JEI and EMI focus lookups. */
     LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager);
 

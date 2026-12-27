@@ -1,18 +1,29 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
+import gregtech.content.item.ElectricToolItem;
+import gregtech.content.item.GTToolItem;
+import gregtech.content.recipe.CraftingToolIngredient;
+import gregtech.content.recipe.CraftingTools;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import org.jetbrains.annotations.Nullable;
 
-/** Shared helpers for tool-crafting {@code DynamicRecipeFamily} implementations. */
+/** Shared helpers for dynamic crafting {@code DynamicRecipeFamily} implementations. */
 final class ToolFamilySupport {
     private ToolFamilySupport() {}
 
@@ -50,6 +61,76 @@ final class ToolFamilySupport {
         return copies.size() == 1
                 ? new SlotSpec.Exact(copies.get(0), returnsRemainder)
                 : new SlotSpec.Candidates(copies, returnsRemainder);
+    }
+
+    /**
+     * Converts a vanilla or custom {@link Ingredient} into a viewer-neutral {@link SlotSpec},
+     * preserving single-tag identity for pattern fuzzy matching, normalizing GT crafting-tool
+     * previews, and filtering out empty/barrier placeholders.
+     */
+    static SlotSpec slotFromIngredient(@Nullable Ingredient ingredient, boolean forceRemainder) {
+        if (ingredient == null || ingredient == Ingredient.EMPTY || ingredient.isEmpty()) {
+            return SlotSpec.EMPTY;
+        }
+        boolean toolCustom = CraftingRecipeCompat.customIngredientOf(ingredient) instanceof CraftingToolIngredient;
+        if (toolCustom) {
+            var normalized = distinctValidStacks(ingredient.getItems(), true, true);
+            return slotOf(normalized, true);
+        }
+        var plainKind = CraftingRecipeCompat.inspectPlainIngredient(ingredient, id -> false);
+        if (plainKind instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag singleTag) {
+            var previews = distinctValidStacks(ingredient.getItems(), false, false);
+            return new SlotSpec.Tag(ItemTags.create(singleTag.tagId()), previews, forceRemainder);
+        }
+        var stacks = distinctValidStacks(ingredient.getItems(), true, false);
+        boolean returnsRemainder = forceRemainder || containsGtTool(stacks);
+        return slotOf(stacks, returnsRemainder);
+    }
+
+    /** Collects non-empty, non-barrier item stacks deduplicated by item (and monkey-wrench mode for tool slots). */
+    static List<ItemStack> distinctValidStacks(ItemStack[] raw, boolean normalizeTools, boolean preserveToolModes) {
+        if (raw == null || raw.length == 0) return List.of();
+        var stacks = new ArrayList<ItemStack>(raw.length);
+        var seenItems = new HashSet<Item>(raw.length);
+        var seenMonkeyWrenches = new HashSet<Item>(4);
+        for (ItemStack candidate : raw) {
+            if (candidate == null || candidate.isEmpty() || candidate.is(Items.BARRIER)) continue;
+            ItemStack normalized = normalizeTools ? CraftingTools.displayStackFor(candidate) : candidate.copy();
+            if (normalized.isEmpty() || normalized.is(Items.BARRIER)) continue;
+            Item item = normalized.getItem();
+            if (preserveToolModes
+                    && item instanceof ElectricToolItem electric
+                    && electric.monkeyWrenchMode(normalized)) {
+                if (seenMonkeyWrenches.add(item)) {
+                    stacks.add(normalized);
+                }
+                continue;
+            }
+            if (seenItems.add(item)) {
+                stacks.add(normalized);
+            }
+        }
+        return stacks;
+    }
+
+    private static boolean containsGtTool(List<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            if (stack.getItem() instanceof GTToolItem || stack.getItem() instanceof ElectricToolItem) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Safely reads {@code recipe.getResultItem} without requiring a client level or crashing on custom recipes. */
+    static ItemStack safeResultItem(@Nullable Recipe<?> recipe) {
+        if (recipe == null) return ItemStack.EMPTY;
+        try {
+            ItemStack out = RecipeLookupCompat.resultItem(recipe, null);
+            return out == null ? ItemStack.EMPTY : out;
+        } catch (RuntimeException ignored) {
+            return ItemStack.EMPTY;
+        }
     }
 
     /** Allocates a 9-cell row-major shaped grid pre-filled with {@link SlotSpec#EMPTY}. */

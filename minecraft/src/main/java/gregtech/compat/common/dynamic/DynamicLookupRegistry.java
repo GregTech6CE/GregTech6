@@ -196,6 +196,16 @@ public final class DynamicLookupRegistry {
 
     /** Dispatches a focus query across all registered crafting families in registration order. */
     public CraftingLookupBatch lookupCrafting(FocusQuery query, @Nullable RecipeManager manager) {
+        return lookupCrafting(query, manager, false);
+    }
+
+    /**
+     * Dispatches a focus query across registered crafting families, optionally skipping families
+     * whose {@link DynamicRecipeFamily#staticSpecsAreComplete()} is {@code true} (used by EMI
+     * focus hooks so complete static BoM registrations are never duplicated or overridden).
+     */
+    public CraftingLookupBatch lookupCrafting(
+            FocusQuery query, @Nullable RecipeManager manager, boolean skipCompleteStaticFamilies) {
         Objects.requireNonNull(query, "query");
         var current = snapshot.families();
         if (current.isEmpty() || query.isEmpty()) {
@@ -204,6 +214,9 @@ public final class DynamicLookupRegistry {
         var specs = new ArrayList<CraftingDisplaySpec>();
         var replaced = new LinkedHashSet<String>();
         for (DynamicRecipeFamily family : current) {
+            if (skipCompleteStaticFamilies && family.staticSpecsAreComplete()) {
+                continue;
+            }
             try {
                 var result = family.lookup(query, manager);
                 if (result == null || result.isEmpty()) {

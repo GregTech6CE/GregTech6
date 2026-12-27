@@ -1,6 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.GregTechConfig;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Optional vanilla-style grid repair, preserving GT head/handle and intrinsic enchantments. */
 public final class GTToolRepairRecipe extends GTCustomCraftingRecipe {
+    public static final ResourceLocation RECIPE_ID = Mc.gregtechId("tools/repair");
     public static final RecipeSerializer<GTToolRepairRecipe> SERIALIZER =
             CraftingRecipeCompat.simpleCustomSerializer(GTToolRepairRecipe::new);
 
