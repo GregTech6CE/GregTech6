@@ -242,13 +242,12 @@ final class ArcWelderEmiRecipe implements EmiRecipe {
             var p = baseLayout.point(false, false, i);
             final int outIdx = i;
             widgets.add(new FittedGeneratedSlot(
-                            random -> EmiStack.of(variants.get(activeIndex()).recipe().itemOutputs[outIdx]),
-                            unique,
-                            p.x() - 1,
-                            p.y() - 1,
-                            scale,
-                            offset))
-                    .recipeContext(this);
+                    random -> EmiStack.of(variants.get(activeIndex()).recipe().itemOutputs[outIdx]),
+                    unique,
+                    p.x() - 1,
+                    p.y() - 1,
+                    scale,
+                    offset));
         }
     }
 

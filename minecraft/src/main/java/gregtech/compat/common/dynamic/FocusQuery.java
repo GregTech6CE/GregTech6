@@ -91,11 +91,11 @@ public record FocusQuery(
     }
 
     public boolean isItem() {
-        return item != null && !item.isEmpty();
+        return item != null;
     }
 
     public boolean isFluid() {
-        return fluid != null && !fluid.isEmpty();
+        return fluid != null;
     }
 
     public boolean isEmpty() {

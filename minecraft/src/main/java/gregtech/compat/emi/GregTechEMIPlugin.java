@@ -95,12 +95,24 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         DynamicViewerFamilies.ensureRegistered();
         var dynamicRegistry = DynamicLookupRegistry.global();
-        for (var spec : dynamicRegistry.staticEmiSpecs(registry.getRecipeManager())) {
-            registry.addRecipe(UnifiedCraftingEmiRecipe.staticSummary(spec));
+        dynamicRegistry.invalidateCaches();
+        EmiDynamicLookupBridge.clearLastOutputRecipes();
+        var manager = registry.getRecipeManager();
+        var allAssemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
+        var activeAssemblies = allAssemblies.stream()
+                .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(row, manager))
+                .toList();
+        for (var family : dynamicRegistry.families()) {
+            var specs = family instanceof gregtech.compat.common.dynamic.families.ManualToolRecipeFamily manual
+                    ? manual.staticEmiSpecs(manager, activeAssemblies)
+                    : family.staticEmiSpecs(manager);
+            for (var spec : specs) {
+                registry.addRecipe(UnifiedCraftingEmiRecipe.staticSummary(spec));
+            }
         }
         registry.removeRecipes(recipe -> {
             if (recipe instanceof UnifiedCraftingEmiRecipe) return false;
-            return dynamicRegistry.hidesNativeRecipe(recipe.getId());
+            return dynamicRegistry.hidesNativeRecipe(recipe.getId(), manager);
         });
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
@@ -123,11 +135,10 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var candidates = new EmiItemCandidates();
         for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registry.setDefaultComparison(
-                    entry.item(), Comparison.compareData(stack -> entry.recipeKey(stack.getItemStack())));
+                    entry.item(), Comparison.compareData(stack -> entry.key(stack.getItemStack())));
         }
-        var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var machines = RecipeMachines.collectGroups();
-        var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
+        var materialAtlas = new gregtech.compat.common.MaterialAtlas(activeAssemblies, machines);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
@@ -180,8 +191,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                                 map.internalName,
                                 (System.nanoTime() - mapStarted) / 1_000_000);
         }
-        var atlasRecipes = AtlasEmiRecipe.register(registry, materialAtlas);
-        AtlasEmiFocusLookup.install(dynamicRegistry, materialAtlas, atlasRecipes);
+        AtlasEmiRecipe.register(registry, materialAtlas);
+        AtlasEmiFocusLookup.install(dynamicRegistry, materialAtlas);
         candidates.finish();
         Mc.logger()
                 .info(
@@ -217,10 +228,10 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var manager = registry.getRecipeManager();
         if (manager == null
                 || !(RecipeLookupCompat.byKey(manager, GuideBookCraftingRecipe.RECIPE_ID)
-                        instanceof GuideBookCraftingRecipe backingRecipe)) return;
-        var backing = new RecipeLookupCompat.CraftingEntry(GuideBookCraftingRecipe.RECIPE_ID, backingRecipe);
+                        instanceof GuideBookCraftingRecipe)) return;
         List<ItemStack> rocks = GuideBookCraftingRecipe.displayRocks();
         if (rocks.isEmpty()) return;
+        var backing = EmiDynamicSupport.guideBookBacking(rocks, GTBooks.guideStack());
         List<EmiStack> rockStacks = rocks.stream().map(EmiStack::of).toList();
         EmiIngredient rockIngredient = EmiIngredient.of(rockStacks);
         registry.addRecipe(

@@ -34,7 +34,7 @@ public record CraftingDisplaySpec(
         Objects.requireNonNull(shape, "shape");
         inputs = List.copyOf(Objects.requireNonNull(inputs, "inputs"));
         Objects.requireNonNull(output, "output");
-        indexOutputs = indexOutputs == null ? List.of() : List.copyOf(indexOutputs);
+        indexOutputs = List.copyOf(indexOutputs);
         Objects.requireNonNull(transferPolicy, "transferPolicy");
 
         if (shape instanceof GridShape.Shaped) {
@@ -70,8 +70,8 @@ public record CraftingDisplaySpec(
     }
 
     /**
-     * Hard BoM invariant: {@link TransferPolicy#DISPLAY_ONLY}, {@link TransferPolicy#FILL_ONLY_NO_BOM},
-     * and specs hidden from output indexing never enter the EMI recipe tree.
+     * Hard BoM invariant: {@link TransferPolicy#DISPLAY_ONLY} and specs hidden from output indexing
+     * never enter the EMI recipe tree.
      */
     public boolean effectiveSupportsRecipeTree() {
         return allowBomTree && transferPolicy == TransferPolicy.FULL_CRAFTING_AND_PATTERN && exposeInOutputIndex;

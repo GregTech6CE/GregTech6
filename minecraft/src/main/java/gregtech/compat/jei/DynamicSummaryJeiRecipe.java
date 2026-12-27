@@ -45,7 +45,7 @@ public final class DynamicSummaryJeiRecipe extends GTCustomCraftingRecipe {
 
     @Override
     public boolean canCraftInDimensions(int width, int height) {
-        return spec.shape().canFit(width, height);
+        return false;
     }
 
     @Override

@@ -26,10 +26,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
     private final List<EmiStack> outputs;
 
     private AtlasEmiRecipe(
-            MaterialAtlas.Page page,
-            EmiRecipeCategory category,
-            Map<OreBlock, List<EmiStack>> oreHosts,
-            boolean expandOreHosts) {
+            MaterialAtlas.Page page, EmiRecipeCategory category, Map<OreBlock, List<EmiStack>> oreHosts) {
         this.page = page;
         this.category = category;
         var stacks = new java.util.ArrayList<EmiStack>();
@@ -38,18 +35,14 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 : null;
         for (var stack : page.lookup()) {
             if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock ore) {
-                if (expandOreHosts) {
-                    // Fallback when EmiFocusHook is disabled: index every real host-rock block state statically.
-                    stacks.addAll(oreHosts.computeIfAbsent(
-                            ore,
-                            o -> o.getStateDefinition().getPossibleStates().stream()
-                                    .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
-                                    .toList()));
-                } else {
-                    // Keep only the canonical base ore block in static indices; arbitrary host-rock
-                    // variants are lazy-matched on focus by AtlasEmiFocusLookup.
-                    stacks.add(EmiStack.of(stack));
-                }
+                // Always index every real host-rock block state statically so disabling
+                // compat.emi_focus_lookup at runtime never drops host-rock ore lookups and
+                // resource-pack filters apply uniformly through EMI's recipe manager.
+                stacks.addAll(oreHosts.computeIfAbsent(
+                        ore,
+                        o -> o.getStateDefinition().getPossibleStates().stream()
+                                .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
+                                .toList()));
                 if (seenItems != null) seenItems.add(stack.getItem());
                 continue;
             }
@@ -93,10 +86,8 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 : new FluidDisplayEmiStack(MachineEmiRecipe.fluid(fluid), EmiStack.of(stack));
     }
 
-    static Map<MaterialAtlas.Page, AtlasEmiRecipe> register(EmiRegistry registry, MaterialAtlas atlas) {
-        boolean expandOreHosts = AtlasEmiFocusLookup.shouldExpandOreHosts();
-        var oreHosts = expandOreHosts ? new IdentityHashMap<OreBlock, List<EmiStack>>() : null;
-        var registered = new java.util.LinkedHashMap<MaterialAtlas.Page, AtlasEmiRecipe>();
+    static void register(EmiRegistry registry, MaterialAtlas atlas) {
+        var oreHosts = new IdentityHashMap<OreBlock, List<EmiStack>>();
         for (var kind : MaterialAtlas.Kind.values()) {
             var icon = EmiStack.of(kind.icon());
             var category =
@@ -112,12 +103,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                     };
             registry.addCategory(category);
             for (var page : atlas.pages(kind)) {
-                var recipe = new AtlasEmiRecipe(page, category, oreHosts, expandOreHosts);
-                registry.addRecipe(recipe);
-                registered.put(page, recipe);
+                registry.addRecipe(new AtlasEmiRecipe(page, category, oreHosts));
             }
         }
-        return Map.copyOf(registered);
     }
 
     @Override
@@ -163,6 +151,16 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         if (target == null && preview instanceof MaterialAtlas.Assembly assembly)
             target = EmiDynamicLookupBridge.resolveDynamicCrafting(assembly.id(), assembly.output());
         return target;
+    }
+
+    /**
+     * Resolves the exact {@link EmiRecipe} instance already present in the newly opened results
+     * screen so {@link EmiApi#focusRecipe} satisfies EMI's reference-equality check.
+     */
+    private static @org.jetbrains.annotations.Nullable EmiRecipe focusTargetRecipe(MaterialAtlas.Preview preview) {
+        var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+        if (target != null) return target;
+        return EmiDynamicLookupBridge.lastOutputRecipe(preview.id());
     }
 
     @Override
@@ -237,7 +235,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (net.minecraft.client.Minecraft.getInstance().screen == previousScreen) return;
                 var card = panel.card(mouseX, mouseY);
                 if (card == null) return;
-                var target = previewRecipe(card.preview());
+                var target = focusTargetRecipe(card.preview());
                 if (target != null) EmiApi.focusRecipe(target);
             }
 
@@ -269,7 +267,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (getStack().isEmpty()) return false;
                 var screen = net.minecraft.client.Minecraft.getInstance().screen;
                 boolean handled = super.mouseClicked(x, y, button);
-                if (handled) focusInResults(screen);
+                if (handled && button == 0) focusInResults(screen);
                 return handled;
             }
         }

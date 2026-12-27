@@ -1,13 +1,19 @@
 package gregtech.compat.common.dynamic;
 
+import gregtech.bridge.recipe.CraftingGridView;
+import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,8 +29,8 @@ public final class SyntheticRecipeFactory {
 
     /**
      * Builds a transient vanilla crafting recipe for {@link TransferPolicy#FULL_CRAFTING_AND_PATTERN}
-     * specs. Returns {@code null} for {@code FILL_ONLY_NO_BOM}, {@code DISPLAY_ONLY}, or specs that
-     * cannot produce a valid non-empty recipe.
+     * specs. Returns {@code null} for {@link TransferPolicy#DISPLAY_ONLY} or specs that cannot
+     * produce a valid non-empty recipe.
      */
     public static @Nullable CraftingRecipe create(@Nullable CraftingDisplaySpec spec) {
         if (spec == null || spec.transferPolicy() != TransferPolicy.FULL_CRAFTING_AND_PATTERN) {
@@ -34,15 +40,13 @@ public final class SyntheticRecipeFactory {
     }
 
     /**
-     * Builds a transient vanilla crafting recipe for deterministic transfer policies
-     * ({@link TransferPolicy#FULL_CRAFTING_AND_PATTERN} and {@link TransferPolicy#FILL_ONLY_NO_BOM}).
-     * Always returns {@code null} for {@link TransferPolicy#DISPLAY_ONLY} or cycled specs.
+     * Builds a non-transferable marker {@link CraftingRecipe} for {@link TransferPolicy#DISPLAY_ONLY}
+     * views. {@code canCraftInDimensions(3, 3)} returns {@code false} so pattern-encoding and
+     * crafting-terminal transfer handlers (including AE2) reject the recipe instead of falling back
+     * to processing-pattern encoding.
      */
-    public static @Nullable CraftingRecipe createForTransfer(@Nullable CraftingDisplaySpec spec) {
-        if (spec == null || spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY) {
-            return null;
-        }
-        return build(spec);
+    public static CraftingRecipe createDisplayOnlyMarker(ResourceLocation id) {
+        return new DisplayOnlyCraftingRecipe(id);
     }
 
     private static @Nullable CraftingRecipe build(CraftingDisplaySpec spec) {
@@ -55,10 +59,7 @@ public final class SyntheticRecipeFactory {
         if (shape instanceof GridShape.Shaped shaped) {
             return buildShaped(spec, shaped, group, result);
         }
-        if (shape instanceof GridShape.Shapeless) {
-            return buildShapeless(spec, group, result);
-        }
-        return null;
+        return buildShapeless(spec, group, result);
     }
 
     private static @Nullable CraftingRecipe buildShaped(
@@ -157,15 +158,38 @@ public final class SyntheticRecipeFactory {
         if (slot instanceof SlotSpec.Candidates candidates) {
             var stacks = new ArrayList<ItemStack>(candidates.stacks().size());
             for (ItemStack stack : candidates.stacks()) {
-                if (stack != null && !stack.isEmpty()) {
+                if (!stack.isEmpty()) {
                     stacks.add(stack.copyWithCount(1));
                 }
             }
             return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.toArray(ItemStack[]::new));
         }
-        if (slot instanceof SlotSpec.Cycled) {
-            return null;
+        return null;
+    }
+
+    private static final class DisplayOnlyCraftingRecipe extends GTCustomCraftingRecipe {
+        private DisplayOnlyCraftingRecipe(ResourceLocation id) {
+            super(id, CraftingBookCategory.MISC);
         }
-        return Ingredient.EMPTY;
+
+        @Override
+        protected boolean onMatches(CraftingGridView grid, Level level) {
+            return false;
+        }
+
+        @Override
+        protected ItemStack onAssemble(CraftingGridView grid, HolderLookup.Provider access) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean canCraftInDimensions(int width, int height) {
+            return false;
+        }
+
+        @Override
+        public RecipeSerializer<?> getSerializer() {
+            return RecipeSerializer.SHAPELESS_RECIPE;
+        }
     }
 }

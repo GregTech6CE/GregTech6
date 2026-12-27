@@ -15,8 +15,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Generic EMI crafting transfer handler for transferable non-BoM {@link UnifiedCraftingEmiRecipe}
- * specs ({@link TransferPolicy#FILL_ONLY_NO_BOM}, and {@link TransferPolicy#FULL_CRAFTING_AND_PATTERN}
- * specs whose {@code supportsRecipeTree()} is {@code false}).
+ * specs ({@link TransferPolicy#FULL_CRAFTING_AND_PATTERN} specs whose {@code supportsRecipeTree()}
+ * is {@code false}).
  *
  * <p>EMI's built-in {@code CraftingRecipeHandler} skips recipes where
  * {@link EmiRecipe#supportsRecipeTree()} is {@code false}; this handler restores {@code +} fill on
@@ -43,8 +43,7 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
 
     static boolean supportsDynamicFill(EmiRecipe recipe) {
         return recipe instanceof UnifiedCraftingEmiRecipe unified
-                && unified.spec().transferPolicy() != TransferPolicy.DISPLAY_ONLY
-                && !unified.supportsRecipeTree();
+                && EmiDynamicSupport.supportsDynamicFillSpec(unified.spec());
     }
 
     private boolean accepts(AbstractContainerMenu handler) {
@@ -71,24 +70,9 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
     @Override
     public List<Slot> getCraftingSlots(EmiRecipe recipe, T handler) {
         if (!accepts(handler)) return List.of();
-        if (gridSide == 2
-                && recipe instanceof UnifiedCraftingEmiRecipe unified
-                && !unified.spec().shape().shapeless()) {
-            // Shaped UnifiedCraftingEmiRecipe inputs are always 9-element row-major 3x3; pad the
-            // 2x2 player grid to match EMI's InventoryRecipeHandler slot alignment.
-            var slots = new ArrayList<Slot>(9);
-            slots.add(handler.getSlot(1));
-            slots.add(handler.getSlot(2));
-            slots.add(null);
-            slots.add(handler.getSlot(3));
-            slots.add(handler.getSlot(4));
-            slots.add(null);
-            slots.add(null);
-            slots.add(null);
-            slots.add(null);
-            return slots;
-        }
-        return getCraftingSlots(handler);
+        boolean shapeless = !(recipe instanceof UnifiedCraftingEmiRecipe unified)
+                || unified.spec().shape().shapeless();
+        return EmiDynamicSupport.alignCraftingSlots(gridSide, shapeless, getCraftingSlots(handler));
     }
 
     @Override
@@ -98,7 +82,8 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
 
     @Override
     public boolean supportsRecipe(EmiRecipe recipe) {
-        if (!supportsDynamicFill(recipe)) return false;
-        return ((UnifiedCraftingEmiRecipe) recipe).canFit(gridSide, gridSide);
+        return recipe instanceof UnifiedCraftingEmiRecipe unified
+                && supportsDynamicFill(unified)
+                && unified.canFit(gridSide, gridSide);
     }
 }

@@ -41,17 +41,13 @@ public sealed interface SlotSpec
         public static Exact of(ItemStack stack) {
             return new Exact(stack, false);
         }
-
-        public static Exact withRemainder(ItemStack stack) {
-            return new Exact(stack, true);
-        }
     }
 
     /** Item tag slot preserving tag identity for viewers and pattern encoders. */
     record Tag(TagKey<Item> tag, List<ItemStack> previewStacks, boolean returnsRemainder) implements SlotSpec {
         public Tag {
             Objects.requireNonNull(tag, "tag");
-            previewStacks = previewStacks == null ? List.of() : List.copyOf(previewStacks);
+            previewStacks = List.copyOf(previewStacks);
         }
     }
 
@@ -71,7 +67,7 @@ public sealed interface SlotSpec
             if (cycleSlotIndex < 0) {
                 throw new IllegalArgumentException("cycleSlotIndex must be >= 0, got " + cycleSlotIndex);
             }
-            indexStacks = indexStacks == null ? List.of() : List.copyOf(indexStacks);
+            indexStacks = List.copyOf(indexStacks);
         }
     }
 }
