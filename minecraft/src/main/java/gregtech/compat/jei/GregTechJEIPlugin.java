@@ -6,14 +6,14 @@ import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
-import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
-import gregtech.content.block.OreBlock;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.recipe.MachineRecipeOverlay;
@@ -22,10 +22,8 @@ import gregtech.content.registry.GTFluidItems;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -43,6 +41,7 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -56,7 +55,6 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -85,6 +83,11 @@ public final class GregTechJEIPlugin implements IModPlugin {
                         || !CatalogVisibility.visible(stack))
                 .toList();
         ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+        if (!LoaderHooks.isModLoaded("emi")
+                && !DynamicLookupRegistry.global().families().isEmpty()) {
+            JeiBridge.hideCraftingRecipes(
+                    runtime.getRecipeManager(), DynamicLookupRegistry.global()::hidesNativeRecipe);
+        }
     }
 
     @Override
@@ -200,6 +203,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
         if (!LoaderHooks.isModLoaded("emi")) {
+            UnifiedDynamicJeiPlugin.registerPlugin(registration);
             ElectricToolCraftingJeiPlugin.registerPlugin(registration);
             FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
@@ -324,24 +328,24 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        for (var item : UsbRecipeDisplayBinding.sticks())
-            registration.registerSubtypeInterpreter(item, (stack, context) -> UsbRecipeDisplayBinding.subtype(stack));
-
-        // Ore stacks share one block item; the host rock lives in the stack data.
-        for (var item : Mc.items())
-            if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
-                registration.registerSubtypeInterpreter(item, (stack, context) -> OreBlock.viewerSubtype(stack));
-
-        for (var entry : gregtech.content.registry.GTElectricItems.all())
+        for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registration.registerSubtypeInterpreter(
-                    entry.get(), (stack, context) -> ElectricToolModularCatalog.viewerSubtype(stack));
+                    entry.item(),
+                    (stack, context) -> entry.key(
+                            stack,
+                            context == UidContext.Recipe
+                                    ? ViewerSubtypeSpecs.Context.RECIPE
+                                    : ViewerSubtypeSpecs.Context.INGREDIENT));
+        }
 
-        for (var entry : GTFluidItems.allEntries())
-            if (entry.isPresent())
+        for (var entry : GTFluidItems.allEntries()) {
+            if (entry.isPresent()) {
                 registration.registerSubtypeInterpreter(entry.get(), (stack, context) -> {
                     var level = Minecraft.getInstance().level;
-                    return FluidDisplayBinding.subtype(stack, level == null ? null : level.registryAccess());
+                    return ViewerSubtypeSpecs.fluidDisplaySubtype(stack, level == null ? null : level.registryAccess());
                 });
+            }
+        }
     }
 
     @Override

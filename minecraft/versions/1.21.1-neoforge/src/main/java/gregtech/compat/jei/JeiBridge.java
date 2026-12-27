@@ -5,6 +5,7 @@ import gregtech.engine.fluid.FluidAmount;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -15,12 +16,14 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusFactory;
+import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -71,6 +74,16 @@ final class JeiBridge {
 
     static Object unwrapRecipe(Object recipe) {
         return recipe instanceof RecipeHolder<?> holder ? holder.value() : recipe;
+    }
+
+    static void hideCraftingRecipes(IRecipeManager manager, Predicate<ResourceLocation> shouldHide) {
+        var hidden = manager.createRecipeLookup(RecipeTypes.CRAFTING)
+                .get()
+                .filter(holder -> shouldHide.test(holder.id()))
+                .toList();
+        if (!hidden.isEmpty()) {
+            manager.hideRecipes(RecipeTypes.CRAFTING, hidden);
+        }
     }
 
     static void registerCraftingLookup(IAdvancedRegistration registration, JeiCraftingLookup lookup) {
