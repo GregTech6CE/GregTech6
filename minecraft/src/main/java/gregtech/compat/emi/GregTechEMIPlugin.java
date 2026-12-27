@@ -5,7 +5,6 @@ import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiInitRegistry;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
-import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiPatternCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -19,6 +18,7 @@ import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
@@ -226,18 +226,27 @@ public final class GregTechEMIPlugin implements EmiPlugin {
     }
 
     private static void registerGuideBookRecipe(EmiRegistry registry) {
-        if (!WireSizeEmiRecipes.isActiveRecipe(
-                registry.getRecipeManager(), GuideBookCraftingRecipe.RECIPE_ID, GuideBookCraftingRecipe.class)) return;
+        var manager = registry.getRecipeManager();
+        if (manager == null
+                || !(RecipeLookupCompat.byKey(manager, GuideBookCraftingRecipe.RECIPE_ID)
+                        instanceof GuideBookCraftingRecipe backingRecipe)) return;
+        var backing = new RecipeLookupCompat.CraftingEntry(GuideBookCraftingRecipe.RECIPE_ID, backingRecipe);
         List<ItemStack> rocks = GuideBookCraftingRecipe.displayRocks();
         if (rocks.isEmpty()) return;
         List<EmiStack> rockStacks = rocks.stream().map(EmiStack::of).toList();
         EmiIngredient rockIngredient = EmiIngredient.of(rockStacks);
         registry.addRecipe(
-                new EmiCraftingRecipe(
+                new EmiBridge.BackingCraftingRecipe(
                         List.of(EmiStack.of(Items.BOOK), rockIngredient),
                         EmiStack.of(GTBooks.guideStack()),
                         Mc.gregtechId("/guide_book"),
-                        true) {
+                        true,
+                        null) {
+                    @Override
+                    protected RecipeLookupCompat.CraftingEntry resolveBacking() {
+                        return backing;
+                    }
+
                     @Override
                     public void addWidgets(WidgetHolder widgets) {
                         widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
