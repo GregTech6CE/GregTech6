@@ -104,7 +104,7 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         return phase == Phase.ACTIVE && !stateIo && current(attached);
     }
 
-    private boolean busy() {
+    public boolean busy() {
         return batching || flushing || notifying || stateIo;
     }
 

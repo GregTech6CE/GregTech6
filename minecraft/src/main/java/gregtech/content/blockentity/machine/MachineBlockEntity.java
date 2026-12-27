@@ -4,7 +4,6 @@ import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineParts;
-import gregtech.api.platform.machine.MachineStates;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.ServerStep;
@@ -42,7 +41,6 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     /** Flat saves keep published keys. FLAT mirrors them to clients; FLAT_LOCAL has no implicit update. */
     protected enum StateFormat {
-        COMPONENTS,
         FLAT,
         FLAT_LOCAL
     }
@@ -72,10 +70,7 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     protected final PartContext context = runtime.context();
     private final ServerStep step = this::tickServer;
     private boolean suspended;
-
-    protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        this(type, pos, state, StateFormat.COMPONENTS);
-    }
+    private boolean resumeTracking;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, StateFormat format) {
         super(type, pos, state);
@@ -109,7 +104,18 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     // Placement can trigger a query before onLoad. Only onLoad may reverse a suspension.
     protected final void connect() {
-        if (!suspended) runtime.attach();
+        if (suspended) return;
+        runtime.attach();
+        // A nested load can arrive while the preceding publication still prevents attachment.
+        if (resumeTracking && !runtime.busy() && canMutate()) {
+            resumeTracking = false;
+            shell.attach();
+        }
+    }
+
+    /** A tracker may not exist yet when publication synchronously unloads the controller. */
+    public final boolean structureSuspended() {
+        return suspended || resumeTracking;
     }
 
     protected final boolean canRead() {
@@ -147,9 +153,11 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     public void onLoad() {
         super.onLoad();
         suspended = false;
+        resumeTracking = shell != null && level instanceof ServerLevel;
         connect();
-        // Publishing capabilities can synchronously unload us again.
-        if (shell != null && canMutate()) shell.attach();
+        // An unload followed by another onLoad inside the callback supersedes this publication.
+        // Give passive controllers one retry now; never loop on a listener that keeps unloading.
+        if (resumeTracking && !runtime.busy()) connect();
     }
 
     @Override
@@ -172,6 +180,7 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     private void suspend(boolean chunkUnloading) {
         suspended = true;
+        resumeTracking = false;
         try {
             runtime.detach(DetachReason.UNLOAD);
         } finally {
@@ -186,6 +195,7 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     /** Only the block replacement path proves removal, not a chunk lifecycle callback. */
     public final void replaced() {
         suspended = true;
+        resumeTracking = false;
         runtime.detach(DetachReason.REMOVE);
     }
 
@@ -228,24 +238,19 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     @Override
     protected final void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.COMPONENTS) readMachine(tag, lookup);
-        else runtime.loadFlat(() -> readMachine(tag, lookup));
+        runtime.loadFlat(() -> readMachine(tag, lookup));
     }
 
-    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.COMPONENTS) runtime.save(MachineStates.writer(tag, lookup));
-    }
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
 
-    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.COMPONENTS) runtime.load(MachineStates.reader(tag, lookup));
-    }
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (format == StateFormat.FLAT) {
             saveEntityAdditional(tag, lookup);
             ClientFormedSync.write(this, tag);
-        } else if (format == StateFormat.COMPONENTS) runtime.writeTracking(MachineStates.writer(tag, lookup));
+        }
     }
 
     @Override
@@ -253,7 +258,7 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
         if (format == StateFormat.FLAT) {
             super.readUpdateTag(tag, lookup);
             ClientFormedSync.read(this, tag);
-        } else if (format == StateFormat.COMPONENTS) runtime.readTracking(MachineStates.reader(tag, lookup));
+        }
     }
 
     @Override

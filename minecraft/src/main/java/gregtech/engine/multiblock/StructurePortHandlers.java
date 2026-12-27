@@ -86,7 +86,7 @@ public final class StructurePortHandlers {
     }
 
     public static GTItemHandler items(Supplier<View> current) {
-        return new GTItemHandler() {
+        return new GTItemHandler.Snapshot() {
             public int getSlots() {
                 var v = current.get();
                 var h = v == null ? null : v.items();
@@ -99,7 +99,7 @@ public final class StructurePortHandlers {
                 var v = current.get();
                 var h = v == null ? null : v.items();
                 return valid(h, slot) && (v.slot(PortChannel.ITEM_INPUT, slot) || v.slot(PortChannel.ITEM_OUTPUT, slot))
-                        ? h.getStackInSlot(slot).copy()
+                        ? GTItemHandler.snapshot(h, slot)
                         : ItemStack.EMPTY;
             }
 

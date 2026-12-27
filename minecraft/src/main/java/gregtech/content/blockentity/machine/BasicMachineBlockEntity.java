@@ -151,8 +151,14 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         autoIO = new MachineAutoIO(ioPorts, this::automaticTransferEnabled);
         routes = autoIO.adjacent();
 
-        energyPort = new MachineEnergyPort(context, this::facing, this::stopped, this::inputMaximum);
-        energyPort.configure(spec.energy(), faceConfig.energyInputs(), spec.auxiliaryEnergy());
+        energyPort = new MachineEnergyPort(
+                context,
+                this::facing,
+                this::stopped,
+                this::inputMaximum,
+                spec.energy(),
+                faceConfig.energyInputs(),
+                spec.auxiliaryEnergy());
         control = new ControlPanel(
                 context,
                 activity,

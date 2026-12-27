@@ -88,10 +88,10 @@ public final class MachineEnergyPort {
     private final BooleanSupplier stopped;
     private final LongSupplier maximum;
     private final PartContext context;
-    private Energy primary;
-    private int primaryFaces;
-    private AuxiliaryEnergy auxiliary;
-    private List<EnergyType> types = List.of();
+    private final Energy primary;
+    private final int primaryFaces;
+    private final AuxiliaryEnergy auxiliary;
+    private final List<EnergyType> types;
     private Direction adjacentFacing;
 
     private long stored;
@@ -103,7 +103,13 @@ public final class MachineEnergyPort {
     private long lastInsufficientTick = Long.MIN_VALUE;
 
     public MachineEnergyPort(
-            PartContext context, Supplier<Direction> facing, BooleanSupplier stopped, LongSupplier maximum) {
+            PartContext context,
+            Supplier<Direction> facing,
+            BooleanSupplier stopped,
+            LongSupplier maximum,
+            Energy primary,
+            int primaryFaces,
+            @Nullable AuxiliaryEnergy auxiliary) {
         this.context = context;
         this.owner = context.owner();
         if (!(owner instanceof EnergyBlock energy)) throw new IllegalArgumentException("Expected an EnergyBlock host");
@@ -111,16 +117,12 @@ public final class MachineEnergyPort {
         this.facing = facing;
         this.stopped = stopped;
         this.maximum = maximum;
-    }
-
-    public void configure(Energy primary, int primaryFaces, @Nullable AuxiliaryEnergy auxiliary) {
         this.primary = primary;
         this.primaryFaces = primaryFaces;
         this.auxiliary = auxiliary;
         types = auxiliary == null || primary.type() == auxiliary.type()
                 ? List.of(primary.type())
                 : List.of(primary.type(), auxiliary.type());
-        adjacentSourcesChanged();
     }
 
     /** One job owns both startup debt and per-tick dissipation, including across reloads. */
@@ -196,7 +198,7 @@ public final class MachineEnergyPort {
     }
 
     public long recommended(EnergyType type, @Nullable Direction side) {
-        return recommended(type, side, primary == null ? 1 : primary.inputPerTick());
+        return recommended(type, side, primary.inputPerTick());
     }
 
     public long recommended(EnergyType type, @Nullable Direction side, long primaryRating) {
@@ -205,12 +207,12 @@ public final class MachineEnergyPort {
 
     public long minimum(EnergyType type, @Nullable Direction side) {
         if (auxiliary(type, side)) return auxiliary.min();
-        return primary == null ? 1 : primary.range().min();
+        return primary.range().min();
     }
 
     public long maximum(EnergyType type, @Nullable Direction side) {
         if (auxiliary(type, side)) return auxiliary.max();
-        return primary == null ? 1 : maximum.getAsLong();
+        return maximum.getAsLong();
     }
 
     public long demanded(EnergyType type, @Nullable Direction side, long size) {
@@ -237,7 +239,7 @@ public final class MachineEnergyPort {
 
     /** A structure input has its own faces and always addresses the primary bank, not the unsided route. */
     public long injectPrimary(EnergyType type, long size, long amount, boolean execute) {
-        if (primary == null || type != primary.type() || !canInject(type, null, size, amount, execute)) return 0;
+        if (type != primary.type() || !canInject(type, null, size, amount, execute)) return 0;
         long minimum = primary.range().min();
         if (execute && !GregTechTags.Energy.isSizeIrrelevant(type) && Math.abs(size) < minimum)
             lastInsufficientTick = owner.getLevel().getGameTime();
@@ -293,7 +295,6 @@ public final class MachineEnergyPort {
     }
 
     public void updateAdjacentSources() {
-        if (primary == null) return;
         Level level = owner.getLevel();
         for (var side : Direction.values()) {
             if (!context.canMutate()) return;
@@ -307,8 +308,7 @@ public final class MachineEnergyPort {
 
     /** True admits the next local recipe step: check the host on entry and again after polling neighbours. */
     public boolean supply(Level level, boolean timeEnergy, boolean pollNow) {
-        if (owner.getLevel() != level || !context.canMutate() || primary == null || stopped.getAsBoolean())
-            return false;
+        if (owner.getLevel() != level || !context.canMutate() || stopped.getAsBoolean()) return false;
         if (timeEnergy) stored = BasicMachineEnergy.add(stored, maximum.getAsLong(), 1, 1);
         if (!pollNow && level.getGameTime() % 12 != 0) return true;
         if (primaryFaces != 0)
@@ -378,7 +378,7 @@ public final class MachineEnergyPort {
         adjacentSourcesChanged();
     }
 
-    /** Run after loading the job and binding the ratings; legacy saves may arrive before the spec. */
+    /** Clamp legacy balances after loading the job. */
     public void sanitize(boolean hasJob) {
         stored = Math.min(stored, maximum.getAsLong());
         auxStored = auxiliary == null ? 0 : Math.min(auxStored, auxiliary.capacity());

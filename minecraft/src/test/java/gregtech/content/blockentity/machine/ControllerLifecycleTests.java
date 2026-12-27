@@ -5,6 +5,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.multiblock.tracking.StructurePlan;
+import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,11 @@ public final class ControllerLifecycleTests {
                     second.onChunkUnloaded();
                     helper.assertTrue(!second.isStructureOk() && first.strikeCandidates() == 1,
                             "A suspended rod must not compete, even when its controller is still present");
+                    second.setRemoved();
+                    second.clearRemoved();
+                    StructureTracking.invalidate(second);
+                    helper.assertTrue(!second.isStructureOk() && StructureTracking.tracker(second) == null,
+                            "Clearing native removal must not let a query recreate a suspended tracker");
                     second.onLoad();
                     second.onLoad();
                 })

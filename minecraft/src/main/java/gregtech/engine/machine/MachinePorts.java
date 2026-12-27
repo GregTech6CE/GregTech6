@@ -176,7 +176,7 @@ public final class MachinePorts {
         return new Fluids(null, role, tank);
     }
 
-    private final class Items implements GTItemHandler {
+    private final class Items implements GTItemHandler.Snapshot {
         private final Direction side;
         private final Role role;
 

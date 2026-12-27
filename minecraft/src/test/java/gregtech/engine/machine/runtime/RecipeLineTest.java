@@ -39,8 +39,7 @@ class RecipeLineTest {
             new ControlPanel.Meters(() -> 8, () -> 64, () -> 16, () -> 0, () -> 32),
             () -> {},
             this::stop);
-    private final MachineEnergyPort energy =
-            new MachineEnergyPort(runtime.context(), () -> NORTH, control::stopped, () -> 32);
+    private final MachineEnergyPort energy = newEnergyPort();
     private final BasicMachineBlockEntity primary = mock(BasicMachineBlockEntity.class);
     private final BasicMachineBlockEntity auxiliary = mock(BasicMachineBlockEntity.class);
     private final Runnable autoIO = mock(Runnable.class);
@@ -51,6 +50,17 @@ class RecipeLineTest {
         MachineRuntimeTest.bootstrapRegistries();
     }
 
+    private MachineEnergyPort newEnergyPort() {
+        return new MachineEnergyPort(
+                runtime.context(),
+                () -> NORTH,
+                control::stopped,
+                () -> 32,
+                new BasicMachineSpec.Energy(EU, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true)),
+                1 << FaceConfig.FRONT,
+                new BasicMachineSpec.AuxiliaryEnergy(LU, 4, 1, 8, 12, 1 << FaceConfig.BACK, true));
+    }
+
     private void stop() {
         energy.clearStored();
         activity.stop();
@@ -58,10 +68,6 @@ class RecipeLineTest {
 
     @BeforeEach
     void runningJob() {
-        energy.configure(
-                new BasicMachineSpec.Energy(EU, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true)),
-                1 << FaceConfig.FRONT,
-                new BasicMachineSpec.AuxiliaryEnergy(LU, 4, 1, 8, 12, 1 << FaceConfig.BACK, true));
         when(machine.machineControl(null)).thenReturn(control.view());
         when(level.hasChunkAt(BlockPos.ZERO.north())).thenReturn(true);
         when(level.getBlockEntity(BlockPos.ZERO.north())).thenReturn(primary);
@@ -101,7 +107,7 @@ class RecipeLineTest {
         energy.load(tag);
         energy.sanitize(true);
         assertThrows(IllegalStateException.class, () -> anotherLine(energy));
-        var independent = new MachineEnergyPort(runtime.context(), () -> NORTH, control::stopped, () -> 32);
+        var independent = newEnergyPort();
         anotherLine(independent);
         independent.clearStartup();
         when(primary.doEnergyExtraction(EU, SOUTH, 16, 1, true)).thenReturn(1L);

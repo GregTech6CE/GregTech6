@@ -1,8 +1,21 @@
 # 机器组件 API 问题记录与修复交接
 
-2026-12-27 · Codex · 评审基线 `770880937`（`api(machine): simplify code`），对照组件化前的 `79823842e`。**仅记录问题，尚未修复。** 下列优先级和改法是建议，不替代[运行契约](runtime.md)或[试验 SDK 契约](../../addon/contracts.md#自有机器运行时试验)。
+2026-12-27 · Codex · 评审基线 `770880937`（`api(machine): simplify code`），对照组件化前的 `79823842e`。**以下复现、计数与行号均为评审基线，当前处理见下节。** 下列优先级和改法是建议，不替代[运行契约](runtime.md)或[试验 SDK 契约](../../addon/contracts.md#自有机器运行时试验)。
 
 **最明确的过度防御是同一次操作反复查世界，不是组件普遍加锁或靠异常控制流程。** 另有两个同步回调场景会破坏结算或生命周期。建议先为 MC-01、MC-02 补失败用例并分别修复，再用 MC-03、MC-04 的计数基线验证精简效果。锁和 SDK 接口单独决策，不与正确性修复捆绑。
+
+## 处理结果（2026-12-27）
+
+- **MC-01**：`318233bca` 修复了只出不进的来源拒退时抛错。后续补修在退款前重查同面处理器，入罐前重查方向、开关和盖板；待入量按流体身份分别重试。无法留在机器里的余量单独持久化，不参与普通垃圾的截断和淘汰。见[结算与存档契约](runtime.md#4-存档随物数据同步分别设计)。`MachineAutoIOTest` 覆盖 500 mB 中退回 125、回收 375（普通堆仅剩 100 容量）、回收堆满、长量存取、同实体换罐、转向、关闭输入和多罐阻塞；`GTBlockEntityCapabilityTest` 验证原生处理器重新包装时的身份。
+- **MC-02**：`318233bca` 修复了恢复中再卸载时外层继续接入的问题。后续补修使宿主暂停状态独立于跟踪器是否存在，查询和失效通知都不能唤醒已暂停的主控。发布期间收到的重载请求在运行时真正接入后恢复一次。`MachineBlockEntityTest` 区分首次放置、无跟踪器卸载和嵌套回载；`ControllerLifecycleTests` 用避雷针验证清除移除标志不等于回载。
+- **MC-03、04**：`318233bca` 已修补。双节点按下表口径复测：空闲 tick 6 次（盖板前处理 0）、检查快照 1 次、GT 模拟 / 执行 2 / 4 次、SDK 现取 / 已有视图 5 / 3 次、批次通知 3 次。仅为查询计数，不代表耗时。
+- **MC-05**：大型配方机由 `MachinePorts.Items` 复制一次。结构和原生视图按 `GTItemHandler.Snapshot` 契约转交，未声明的处理器仍复制。部件能源查询在单次调用内传递已解析的主控，不跨调用缓存。回归：`MachineAutoIOTest` 对照裸库存与已复制视图，`MultiblockPortApiTests` 通过实际部件修改返回栈并检查主控库存。
+- **MC-06**：`MachineEnergyPort` 构造时接收固定规格，不再有未配置状态。动态朝向、停机与上限仍由宿主提供。回归：`MachineEnergyPortTest`、`RecipeLineTest`、`LargeRecipeEnergyTest`。
+- **MC-07**：42 个直接子类均显式选择扁平格式，移除内部宿主三参构造器和分区接线。旧机键、局部同步及 SDK 的分区实现不变。回归：`MachineBlockEntityTest`、`MachineRuntimeTest`。直接依赖内部类的代码需改用显式扁平格式或自行接入 SDK 分区，并将能源规格移入构造调用后重编译。
+- **MC-08**：保留端点锁。已接入的服务端由运行时检查所属线程，无世界探测则仍走设备规则；`MachineEnvironmentalConfigAndChecksTest` 明确检查原始钩子持锁。没有竞争证据，不换锁，也不移除结算防重入。
+- **MC-09**：保留 SDK 默认方法兼容旧实现。主库 `DefaultMachineRuntime` 已由简写委托完整方法，不需要让外部实现为此新增抽象方法。
+
+MC-01、02 补修前，Forge 上新增的 9 个回调与结算用例均能复现问题。补修后 `compileBothPlatforms`、`checkFormat`、`spotlessCheck` 通过。Forge / NeoForge 主模组 JUnit 从 285 / 280 项增至 296 / 291 项，全部通过，无跳过；平台 API 测试任务复用缓存（各 13 项）。两端独立运行目录的 `runGameTestServer` 日志分别确认 419 / 434 项必测通过。仍未测真实跨区块回载、远程客户端、第三方管道或大规模性能。
 
 ## P1：两个已复现的回调问题
 
@@ -69,7 +82,7 @@
 | MC-08 · P3 | [WithMachineEnergy](../../../minecraft/src/main/java/gregtech/content/blockentity/WithMachineEnergy.java#L73) 的对象锁沿用旧 `GTEnergyBlockEntity`，结构输入还可能嵌套[主控锁](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java#L847)。Java 监视器可重入，不能阻止同线程回调。 | [现有测试](../../../minecraft/src/test/java/gregtech/engine/energy/MachineEnvironmentalConfigAndChecksTest.java#L262) 明确要求持锁。先核查线程、无世界调用与兼容要求，再决定是否缩小范围。结算期间的 `transferring`、`sending`、`pushing` 防重入不能用监视器代替。 |
 | MC-09 · P3 | [MachineRuntime](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java) 同时提供两种 `seal` 及 `load` / `loadWithResult`，部分默认方法抛 `UnsupportedOperationException`。仓库内唯一实现已覆盖这些方法。 | 这是[早期试验兼容取舍](../../addon/migration.md)，不是正常 tick 的异常来源。冻结前决定是否改为简写委托完整方法；若更改抽象方法或返回类型，须记录源码与二进制影响、重编译要求，并验证双节点 SDK 消费者。 |
 
-## 验证记录与交接
+## 评审基线验证记录与交接
 
 **执行且通过**：基线双节点定向 JUnit，每节点主模组 80 项、平台 SDK 6 项，共 172 项，未跳过。仓库根目录复跑命令如下，`--offline` 要求已有依赖缓存：
 

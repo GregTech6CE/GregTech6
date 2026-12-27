@@ -11,6 +11,14 @@ import org.jetbrains.annotations.NotNull;
  * future transactional {@code ResourceHandler<ItemResource>} implementations.</p>
  */
 public interface GTItemHandler {
+    /** A nonempty stack returned by getStackInSlot is already independent of storage. */
+    interface Snapshot extends GTItemHandler {}
+
+    static ItemStack snapshot(GTItemHandler handler, int slot) {
+        ItemStack stack = handler.getStackInSlot(slot);
+        return handler instanceof Snapshot ? stack : stack.copy();
+    }
+
     int getSlots();
 
     @NotNull

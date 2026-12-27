@@ -26,6 +26,7 @@ import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
 import gregtech.engine.multiblock.tracking.StructureLevelData;
+import gregtech.engine.multiblock.tracking.StructureScheduler;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -85,6 +86,11 @@ class MachineBlockEntityTest {
         public StructureDefinition structureDefinition() {
             return mock(StructureDefinition.Custom.class);
         }
+
+        @Override
+        public boolean scanStructure() {
+            return true;
+        }
     }
 
     @BeforeAll
@@ -100,8 +106,7 @@ class MachineBlockEntityTest {
         machine.onLoad();
     }
 
-    @Test
-    void unloadingDuringResumeLeavesTrackingAndPortsSuspendedUntilTheNextLoad() {
+    private static Controller controller() {
         var host = mock(Controller.class, withSettings().useConstructor().defaultAnswer(CALLS_REAL_METHODS));
         host.seal();
         var level = mock(ServerLevel.class, withSettings().extraInterfaces(StructureLevelData.class));
@@ -117,6 +122,12 @@ class MachineBlockEntityTest {
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(host);
         when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
         host.setLevel(level);
+        return host;
+    }
+
+    @Test
+    void unloadingDuringResumeLeavesTrackingAndPortsSuspendedUntilTheNextLoad() {
+        var host = controller();
         host.onLoad();
         var original = StructureTracking.tracker(host);
         var pipe = host.resolveGTFluidCapability(null);
@@ -144,6 +155,63 @@ class MachineBlockEntityTest {
         assertTrue(host.partContext().canMutate());
         assertEquals(1, pipe.getTanks());
         host.onLoad();
+        assertSame(resumed, StructureTracking.tracker(host));
+    }
+
+    @Test
+    void firstPlacementCanAttachLazilyButSuspensionWithoutATrackerCannot() {
+        var placed = controller();
+        assertFalse(StructureTracking.query(placed));
+        StructureScheduler.tick(placed.getLevel());
+        assertTrue(StructureTracking.query(placed));
+
+        var host = controller();
+        doAnswer(call -> {
+                    host.onChunkUnloaded();
+                    return null;
+                })
+                .doNothing()
+                .when(host)
+                .invalidateBlockCapabilities();
+        host.onLoad();
+        assertNull(StructureTracking.tracker(host));
+        assertFalse(StructureTracking.query(host));
+        StructureTracking.invalidate(host);
+        StructureScheduler.tick(host.getLevel());
+        assertNull(StructureTracking.tracker(host));
+        assertNull(host.resolveGTFluidCapability(null));
+        assertFalse(host.partContext().canMutate());
+
+        host.onLoad();
+        StructureScheduler.tick(host.getLevel());
+        assertTrue(StructureTracking.query(host));
+        assertTrue(host.partContext().canMutate());
+    }
+
+    @Test
+    void nestedLoadDuringPublicationResumesTheShellWithTheRuntimeOnlyOnce() {
+        var host = controller();
+        host.onLoad();
+        StructureScheduler.tick(host.getLevel());
+        var previous = StructureTracking.tracker(host);
+        host.onChunkUnloaded();
+        doAnswer(call -> {
+                    host.onChunkUnloaded();
+                    host.onLoad();
+                    assertFalse(StructureTracking.query(host));
+                    assertSame(previous, StructureTracking.tracker(host));
+                    return null;
+                })
+                .doNothing()
+                .when(host)
+                .invalidateBlockCapabilities();
+        host.onLoad();
+        StructureScheduler.tick(host.getLevel());
+        assertTrue(host.partContext().canMutate());
+        assertTrue(StructureTracking.query(host));
+        var resumed = StructureTracking.tracker(host);
+        assertNotSame(previous, resumed);
+        host.tick();
         assertSame(resumed, StructureTracking.tracker(host));
     }
 

@@ -6,6 +6,7 @@ import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import gregtech.api.platform.machine.Change;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.transport.ItemPipeTransferAdapter;
@@ -17,12 +18,16 @@ import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.BoundMachinePort;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -48,7 +53,7 @@ public final class MachineAutoIO {
     private final MachinePorts ports;
     private final AdjacentCapabilityCache<GTItemHandler> adjacentItems;
     private final AdjacentCapabilityCache<GTFluidHandler> adjacentFluids;
-    private FluidAmount pendingInput = FluidAmount.EMPTY;
+    private final List<FluidAmount> pendingInputs = new ArrayList<>(0);
     private boolean running;
     private boolean dropPending;
 
@@ -89,13 +94,28 @@ public final class MachineAutoIO {
     }
 
     public void save(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (!pendingInput.isEmpty()) tag.put(NBT_PENDING_INPUT, NbtCompat.saveFluid(pendingInput, lookup));
+        if (pendingInputs.isEmpty()) tag.remove(NBT_PENDING_INPUT);
+        else if (pendingInputs.size() == 1)
+            tag.put(NBT_PENDING_INPUT, NbtCompat.saveFluid(pendingInputs.get(0), lookup));
+        else {
+            var list = new ListTag();
+            for (var fluid : pendingInputs) list.add(NbtCompat.saveFluid(fluid, lookup));
+            tag.put(NBT_PENDING_INPUT, list);
+        }
     }
 
     public void load(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        pendingInput = tag.contains(NBT_PENDING_INPUT)
-                ? NbtCompat.readFluid(tag.getCompound(NBT_PENDING_INPUT), lookup)
-                : FluidAmount.EMPTY;
+        pendingInputs.clear();
+        var pending = tag.get(NBT_PENDING_INPUT);
+        if (pending instanceof ListTag list) {
+            for (Tag entry : list) loadInput(entry, lookup);
+        } else if (pending != null) loadInput(pending, lookup);
+    }
+
+    private void loadInput(Tag entry, @Nullable HolderLookup.Provider lookup) {
+        if (!(entry instanceof CompoundTag saved)) return;
+        var fluid = NbtCompat.readFluid(saved, lookup);
+        if (!fluid.isEmpty()) pendingInputs.add(fluid);
     }
 
     /** A neighbour may replace the machine before returning its receipt. */
@@ -104,9 +124,10 @@ public final class MachineAutoIO {
             dropPending = true;
             return;
         }
-        if (!pendingInput.isEmpty()) {
-            GarbageData.get(owner.getLevel()).trash(pendingInput);
-            pendingInput = FluidAmount.EMPTY;
+        if (!pendingInputs.isEmpty()) {
+            var recovery = GarbageData.get(owner.getLevel());
+            for (var fluid : pendingInputs) recovery.recoverInput(fluid);
+            pendingInputs.clear();
         }
         BlockContents.drop(owner, inventory.items());
     }
@@ -246,57 +267,104 @@ public final class MachineAutoIO {
         pullFluids(source, face);
     }
 
+    private boolean retryInput(boolean declared, Direction side) {
+        for (int i = 0; i < pendingInputs.size(); i++) {
+            var fluid = pendingInputs.get(i);
+            if (!declared && !ports.allowsFluidTraffic(side, fluid, true)) continue;
+            int filled = inventory.fill(fluid, EXECUTE);
+            if (filled == 0) continue;
+            var remaining = fluid.minus(filled);
+            if (remaining.isEmpty()) pendingInputs.remove(i);
+            else pendingInputs.set(i, remaining);
+            ports.context.changed(Change.SAVE);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean waitingFor(FluidAmount candidate) {
+        for (int i = 0; i < pendingInputs.size(); i++) if (pendingInputs.get(i).sameFluid(candidate)) return true;
+        return false;
+    }
+
+    private @Nullable GTFluidHandler fluidSource(BlockEntity entity, Direction face, boolean declared) {
+        return declared ? BlockCapabilities.fluidHandler(entity, face) : adjacentFluids.get(entity, face);
+    }
+
+    private boolean inputRouteOpen(@Nullable Direction declaredFront, Direction side) {
+        if (dropPending || !enabled.test(Transfer.FLUID_INPUT)) return false;
+        if (declaredFront != null) return declaredFront == ports.absolute(FaceConfig.FRONT);
+        int relative = ports.faces.fluidAutoInput();
+        return (!FaceConfig.autoValid(relative) || side == ports.absolute(relative)) && !ports.shuttered(side);
+    }
+
+    private @Nullable GTFluidHandler currentSource(
+            BlockEntity entity, Direction face, boolean declared, GTFluidHandler source) {
+        if (peer(entity.getBlockPos()) != entity) return null;
+        var current = fluidSource(entity, face, declared);
+        return FluidAdapters.sameHandler(source, current) ? current : null;
+    }
+
+    private void settleInput(Level level, @Nullable GTFluidHandler source, FluidAmount remainder, boolean expected) {
+        if (source != null) {
+            int returned = source.fill(remainder, EXECUTE);
+            if (returned < 0 || returned > remainder.amount())
+                throw new IllegalStateException("Invalid fluid refund amount: " + returned);
+            remainder = remainder.minus(returned);
+        }
+        if (remainder.isEmpty()) return;
+        // An output-only source need not accept a refund. Never write a detached host.
+        if (expected && !dropPending && ports.context.canMutate()) {
+            pendingInputs.add(remainder);
+            ports.context.changed(Change.SAVE);
+        } else GarbageData.get(level).recoverInput(remainder);
+    }
+
     /** A full tank must not hide the source's other fluids and starve the remaining inputs. */
-    private void pullFluids(@Nullable BlockPos declared, Direction face) {
+    private void pullFluids(@Nullable BlockPos position, Direction face) {
         if (!inventory.hasFluidInputSpace() || !ports.beginTransfer()) return;
+        boolean standalone = !running;
+        running = true;
         try {
             Direction side = face.getOpposite();
-            if (declared == null && ports.shuttered(side)) return;
-            // Retry under the current route and cover rules before asking any source for more.
-            if (!pendingInput.isEmpty()) {
-                if (declared != null || ports.allowsFluidTraffic(side, pendingInput, true))
-                    pendingInput = pendingInput.minus(inventory.fill(pendingInput, EXECUTE));
-                return;
-            }
-            var entity = peer(declared == null ? owner.getBlockPos().relative(side) : declared);
+            boolean declared = position != null;
+            // A declared position and receiving face are both relative to the controller's front.
+            var declaredFront = declared ? ports.absolute(FaceConfig.FRONT) : null;
+            if (!inputRouteOpen(declaredFront, side)) return;
+            // Reserve at most one receipt per input tank, never debit a waiting identity again.
+            if (retryInput(declared, side) || pendingInputs.size() >= inventory.tanksInput().length) return;
+            var entity = peer(declared ? position : owner.getBlockPos().relative(side));
             if (entity == null) return;
-            var source =
-                    declared == null ? adjacentFluids.get(entity, face) : BlockCapabilities.fluidHandler(entity, face);
+            var source = fluidSource(entity, face, declared);
             if (source == null) return;
             int tanks = source.getTanks();
             for (int tank = 0; tank < Math.max(1, tanks); tank++) {
                 var candidate = tanks > 0 ? source.getFluidInTank(tank) : source.drain(Integer.MAX_VALUE, SIMULATE);
-                if (candidate == null || candidate.isEmpty()) continue;
-                if (declared == null && !ports.allowsFluidTraffic(side, candidate, true)) continue;
+                if (candidate == null || candidate.isEmpty() || waitingFor(candidate)) continue;
+                if (!declared && !ports.allowsFluidTraffic(side, candidate, true)) continue;
                 int capacity = inventory.fill(candidate, SIMULATE);
                 if (capacity <= 0) continue;
-                if (!current(entity)) return;
+                if (currentSource(entity, face, declared, source) == null
+                        || !ports.canTransfer()
+                        || !inputRouteOpen(declaredFront, side)) return;
                 Level level = owner.getLevel();
                 var drained = source.drain(candidate.withAmount(capacity), EXECUTE);
                 if (drained.isEmpty()) continue;
                 boolean expected = drained.sameFluid(candidate) && drained.amount() <= capacity;
                 boolean allowed = expected
                         && ports.canTransfer()
-                        && (declared != null || ports.allowsFluidTraffic(side, drained, true));
+                        && inputRouteOpen(declaredFront, side)
+                        && (declared || ports.allowsFluidTraffic(side, drained, true));
                 var remainder = drained.minus(allowed ? inventory.fill(drained, EXECUTE) : 0);
-                if (!remainder.isEmpty() && peer(entity.getBlockPos()) == entity) {
-                    int returned = source.fill(remainder, EXECUTE);
-                    if (returned < 0 || returned > remainder.amount())
-                        throw new IllegalStateException("Invalid fluid refund amount: " + returned);
-                    remainder = remainder.minus(returned);
-                }
                 if (!remainder.isEmpty()) {
-                    // An output-only source need not accept a refund. Never write a detached host.
-                    if (expected && ports.context.canMutate()) {
-                        pendingInput = remainder;
-                        ports.context.changed(Change.SAVE);
-                    } else GarbageData.get(level).trash(remainder);
+                    settleInput(level, currentSource(entity, face, declared, source), remainder, expected);
                     return;
                 }
                 if (!current(entity)) return;
             }
         } finally {
             ports.endTransfer();
+            if (standalone) finish();
         }
     }
 

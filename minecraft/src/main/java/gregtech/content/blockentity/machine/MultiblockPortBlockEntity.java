@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.multiblock.PortChannel;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.WithMachineEnergy;
@@ -403,9 +404,8 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
                 : new StructurePortHandlers.View(host, role, portRules(host), portFace(host, side));
     }
 
-    private boolean portAllows(gregtech.api.multiblock.PortChannel channel, Direction side) {
-        var host = owner();
-        return host != null && portRules(host).rule(channel).allowsFace(portFace(host, side));
+    private boolean portAllows(MultiblockPortOwner host, PortChannel channel, Direction side) {
+        return portRules(host).rule(channel).allowsFace(portFace(host, side));
     }
 
     private static int sideIndex(Direction side) {
@@ -430,43 +430,40 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
         return o == null
                 ? List.of()
                 : o.portEnergyTypes(role).stream()
-                        .filter(t -> o.emitsPortEnergy(role, t)
-                                        && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side)
-                                || o.acceptsPortEnergy(role, t)
-                                        && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side))
+                        .filter(t -> emits(o, t, side) || accepts(o, t, side))
                         .toList();
+    }
+
+    private boolean accepts(MultiblockPortOwner host, EnergyType type, Direction side) {
+        return host.acceptsPortEnergy(role, type) && portAllows(host, PortChannel.ENERGY_INPUT, side);
+    }
+
+    private boolean emits(MultiblockPortOwner host, EnergyType type, Direction side) {
+        return host.emitsPortEnergy(role, type) && portAllows(host, PortChannel.ENERGY_OUTPUT, side);
     }
 
     @Override
     public boolean isEnergyType(EnergyType t, Direction side, boolean emitting) {
         var o = owner();
-        return o != null
-                && (emitting
-                        ? o.emitsPortEnergy(role, t)
-                                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side)
-                        : o.acceptsPortEnergy(role, t)
-                                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side));
+        return o != null && (emitting ? emits(o, t, side) : accepts(o, t, side));
     }
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
-        return isEnergyType(t, side, false) && o != null && o.isStructureOk();
+        return o != null && accepts(o, t, side) && o.isStructureOk();
     }
 
     @Override
     public boolean isEnergyEmittingTo(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
-        return o != null
-                && o.emitsPortEnergy(role, t)
-                && o.isStructureOk()
-                && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, side);
+        return o != null && emits(o, t, side) && o.isStructureOk();
     }
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType t, Direction side) {
         var o = owner();
-        return o != null && isEnergyType(t, side, false) ? o.portEnergyInputRecommended(role, t) : 0;
+        return o != null && accepts(o, t, side) ? o.portEnergyInputRecommended(role, t) : 0;
     }
 
     @Override
@@ -500,7 +497,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     @Override
     public long getEnergyDemanded(EnergyType t, Direction side, long size) {
         var o = owner();
-        return o != null && isEnergyAcceptingFrom(t, side, false) ? o.portEnergyDemanded(role, t, size) : 0;
+        return o != null && accepts(o, t, side) && o.isStructureOk() ? o.portEnergyDemanded(role, t, size) : 0;
     }
 
     @Override
@@ -518,7 +515,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     @Override
     public long doInject(EnergyType t, Direction side, long size, long amount, boolean execute) {
         var o = owner();
-        return o != null && o.isStructureOk() && portAllows(gregtech.api.multiblock.PortChannel.ENERGY_INPUT, side)
+        return o != null && o.isStructureOk() && portAllows(o, PortChannel.ENERGY_INPUT, side)
                 ? o.injectPortEnergy(role, t, portFace(o, side), size, amount, execute)
                 : 0;
     }

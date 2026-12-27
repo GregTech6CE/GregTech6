@@ -48,8 +48,7 @@ class MachineEnergyPortTest {
     private final ServerLevel level = MachineRuntimeTest.serverLevel(owner);
     private Direction facing = NORTH;
     private boolean stopped;
-    private final MachineEnergyPort port =
-            new MachineEnergyPort(runtime.context(), () -> facing, () -> stopped, () -> 32);
+    private MachineEnergyPort port;
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -58,7 +57,11 @@ class MachineEnergyPortTest {
 
     @BeforeEach
     void attach() {
-        port.configure(
+        port = new MachineEnergyPort(
+                runtime.context(),
+                () -> facing,
+                () -> stopped,
+                () -> 32,
                 new BasicMachineSpec.Energy(EU, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true)),
                 1 << FaceConfig.FRONT,
                 new BasicMachineSpec.AuxiliaryEnergy(LU, 4, 1, 8, 12, 1 << FaceConfig.BACK, true));
@@ -73,9 +76,12 @@ class MachineEnergyPortTest {
     void previewCanSimulateButNotWriteAndAReplacementNeverReceivesTheOldPortsEnergy() {
         var preview = mock(BasicMachineBlockEntity.class);
         var detached = new DefaultMachineRuntime(preview, effects);
-        var isolated = new MachineEnergyPort(detached.context(), () -> NORTH, () -> false, () -> 32);
         detached.seal();
-        isolated.configure(
+        var isolated = new MachineEnergyPort(
+                detached.context(),
+                () -> NORTH,
+                () -> false,
+                () -> 32,
                 new BasicMachineSpec.Energy(EU, 1, 16, 0, new BasicMachineSpec.InputRange(8, 32, true)),
                 1 << FaceConfig.FRONT,
                 null);
@@ -174,7 +180,11 @@ class MachineEnergyPortTest {
 
     @Test
     void aTimeMachineWithNoExternalPrimaryFacesCanStillPullItsStartupCharge() {
-        port.configure(
+        port = new MachineEnergyPort(
+                runtime.context(),
+                () -> facing,
+                () -> stopped,
+                () -> 32,
                 new BasicMachineSpec.Energy(TU, 1, 1, 0, new BasicMachineSpec.InputRange(1, 16, false)),
                 0,
                 new BasicMachineSpec.AuxiliaryEnergy(EU, 4, 1, 8, 12, 1 << FaceConfig.BACK, true));

@@ -226,6 +226,8 @@ public final class MultiblockPortApiTests {
                 helper.assertTrue(output.insertItem(1, iron, false).getCount() == 3, "Wrong face accepted items");
                 helper.assertTrue(items(level, portPos, null).insertItem(1, iron, false).getCount() == 3, "Unsided item bypass");
                 helper.assertTrue(input.insertItem(1, iron, false).isEmpty() && input.getStackInSlot(1).getCount() == 3, "Selected input slot failed");
+                input.getStackInSlot(1).shrink(1);
+                helper.assertTrue(machine[0].inventory().getStackInSlot(1).getCount() == 3, "Part leaked the controller stack");
                 helper.assertTrue(input.extractItem(1, 3, false).isEmpty() && input.extractItem(3, 1, false).isEmpty(), "Input face extracted contents");
                 helper.assertTrue(output.extractItem(2, 1, false).isEmpty(), "Non-selected output slot exposed");
                 helper.assertTrue(output.extractItem(3, 1, false).is(Items.COAL), "Selected output slot failed");
