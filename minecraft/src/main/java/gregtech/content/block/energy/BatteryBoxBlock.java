@@ -24,11 +24,6 @@ public final class BatteryBoxBlock extends EnergyNodeBlock {
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof EnergyNodeBlockEntity node

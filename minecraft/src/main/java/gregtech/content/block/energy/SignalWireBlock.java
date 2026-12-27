@@ -178,11 +178,6 @@ public final class SignalWireBlock extends CoveredBlock
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         if (side == null) return false;
         var face = side.getOpposite();

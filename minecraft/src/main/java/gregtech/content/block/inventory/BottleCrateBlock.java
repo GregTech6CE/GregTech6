@@ -182,6 +182,8 @@ public class BottleCrateBlock extends GTHorizontalDirectionalBlock
             BlockGetter level,
             BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         return box(0, 0, 0, 16, 6, 16);
     }
 

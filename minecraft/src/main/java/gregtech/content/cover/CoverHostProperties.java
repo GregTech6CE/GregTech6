@@ -26,7 +26,7 @@ public final class CoverHostProperties {
     }
 
     public static boolean isSolidShape(VoxelShape shape) {
-        if (shape == null || shape.isEmpty()) return false;
+        if (shape.isEmpty()) return false;
         AABB bounds = shape.bounds();
         return bounds.getSize() >= VANILLA_SOLID_SIZE_THRESHOLD || bounds.getYsize() >= 1.0D;
     }

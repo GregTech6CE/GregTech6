@@ -241,11 +241,6 @@ public final class LogisticsWireBlock extends CoveredBlock
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return gregtech.content.logistics.LogisticsCoverSignals.at(level, pos, side.getOpposite());
     }

@@ -70,7 +70,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
-覆盖板宿主在方块实体侧由 `content.blockentity.CoveredBlockEntity` 承接，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以原版虚方法承接轮廓、碰撞箱、支撑面、红石信号与踩踏交互，配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 进行不触发区块加载或方块实体懒创建的只读查询，不再依赖全局方块 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
+覆盖板宿主在方块实体侧由 `content.blockentity.CoveredBlockEntity` 承接，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以原版虚方法承接轮廓、碰撞箱、支撑面、红石信号与踩踏交互，配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建，不再依赖全局方块 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
 ## 从定义到可用内容
 

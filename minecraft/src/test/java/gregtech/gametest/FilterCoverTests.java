@@ -1262,6 +1262,11 @@ public final class FilterCoverTests {
                 world.sendBlockUpdated(foreignPos, chestState, chestState, Block.UPDATE_ALL);
                 chestState.getSignal(world, foreignPos, Direction.NORTH);
                 chestState.isFaceSturdy(world, foreignPos, Direction.UP);
+                // Assert inside setLevel before LevelChunk#setBlockEntity puts foreignBe into blockEntities:
+                // on unpatched global mixins, sendBlockUpdated lazily creates a second vanilla ChestBlockEntity here.
+                helper.assertFalse(
+                        foreignChunk.getBlockEntities().containsKey(foreignPos),
+                        "foreign sendBlockUpdated/signal query created a block entity during setLevel");
             }
         };
         foreignChunk.setBlockEntity(foreignBe);
@@ -1286,6 +1291,9 @@ public final class FilterCoverTests {
                 boilerState.getSignal(world, gtPos, Direction.NORTH);
                 boilerState.getDirectSignal(world, gtPos, Direction.NORTH);
                 boilerState.isFaceSturdy(world, gtPos, Direction.UP);
+                helper.assertFalse(
+                        gtChunk.getBlockEntities().containsKey(gtPos),
+                        "GT cover host sendBlockUpdated/signal query created a block entity during setLevel");
             }
         };
         gtChunk.setBlockEntity(gtBe);
@@ -1293,6 +1301,32 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 gtChunk.getBlockEntities().get(gtPos) == gtBe,
                 "GT cover host block entity was replaced during setLevel");
+
+        // 3. Read-only collision queries through Level and PathNavigationRegion must not promote pendingBlockEntities
+        gtChunk.removeBlockEntity(gtPos);
+        var pendingTag = new net.minecraft.nbt.CompoundTag();
+        pendingTag.putString("id", "DUMMY");
+        pendingTag.putInt("x", gtPos.getX());
+        pendingTag.putInt("y", gtPos.getY());
+        pendingTag.putInt("z", gtPos.getZ());
+        gtChunk.setBlockEntityNbt(pendingTag);
+        boilerState.getCollisionShape(level, gtPos);
+        helper.assertFalse(
+                gtChunk.getBlockEntities().containsKey(gtPos),
+                "Level collision query promoted pending block entity");
+        helper.assertTrue(
+                gtChunk.getBlockEntityNbt(gtPos) != null,
+                "Level collision query consumed pending block entity tag");
+
+        var navRegion = new net.minecraft.world.level.PathNavigationRegion(
+                level, gtPos.offset(-1, -1, -1), gtPos.offset(1, 1, 1));
+        net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getFloorLevel(navRegion, gtPos.above());
+        helper.assertFalse(
+                gtChunk.getBlockEntities().containsKey(gtPos),
+                "PathNavigationRegion collision query promoted pending block entity");
+        helper.assertTrue(
+                gtChunk.getBlockEntityNbt(gtPos) != null,
+                "PathNavigationRegion collision query consumed pending block entity tag");
 
         helper.succeed();
     }
@@ -1401,6 +1435,95 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 walker.getDeltaMovement().x > 0.1D,
                 "asphalt cover walk boost failed without CoverWalkMixin, dx=" + walker.getDeltaMovement().x);
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void bottleCrateAndCantileverScaffoldKeepWrenchFullSelection(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = mockPlayer(helper);
+        var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+
+        // 1. gt6ce:bottle_crate (default outline 0..6/16, collision 0..10/16)
+        var cratePos = place(helper, 1, 1, "bottle_crate");
+        var crateState = level.getBlockState(cratePos);
+        var crateFrom = new Vec3(cratePos.getX() - 0.5D, cratePos.getY() + 0.5D, cratePos.getZ() + 0.5D);
+        var crateTo = new Vec3(cratePos.getX() + 1.5D, cratePos.getY() + 0.5D, cratePos.getZ() + 0.5D);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bareCrateHit = level.clip(new net.minecraft.world.level.ClipContext(
+                crateFrom,
+                crateTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                bareCrateHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS,
+                "bare-hand mid-height ray must miss bottle_crate default outline");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        var wrenchCrateHit = level.clip(new net.minecraft.world.level.ClipContext(
+                crateFrom,
+                crateTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                wrenchCrateHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && wrenchCrateHit.getBlockPos().equals(cratePos),
+                "wrench mid-height ray must hit bottle_crate full selection");
+        helper.assertTrue(
+                crateState
+                                .getCollisionShape(
+                                        level,
+                                        cratePos,
+                                        net.minecraft.world.phys.shapes.CollisionContext.of(player))
+                                .max(Direction.Axis.Y)
+                        == 10.0D / 16.0D,
+                "bottle_crate physical collision must remain 10/16 high while holding wrench");
+
+        // 2. gt6ce:scaffold_lead[design=0] (cantilever ledge outline 10..16/16, collision 14..16/16)
+        var scaffoldPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        Block scaffoldBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "scaffold_lead"));
+        helper.assertTrue(
+                scaffoldBlock instanceof gregtech.content.block.tool.ScaffoldBlock,
+                "missing scaffold_lead fixture");
+        var scaffoldState = scaffoldBlock
+                .defaultBlockState()
+                .setValue(gregtech.content.block.tool.ScaffoldBlock.DESIGN, 0);
+        level.setBlockAndUpdate(scaffoldPos, scaffoldState);
+        var scaffoldFrom = new Vec3(scaffoldPos.getX() - 0.5D, scaffoldPos.getY() + 0.5D, scaffoldPos.getZ() + 0.5D);
+        var scaffoldTo = new Vec3(scaffoldPos.getX() + 1.5D, scaffoldPos.getY() + 0.5D, scaffoldPos.getZ() + 0.5D);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bareScaffoldHit = level.clip(new net.minecraft.world.level.ClipContext(
+                scaffoldFrom,
+                scaffoldTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                bareScaffoldHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS,
+                "bare-hand mid-height ray must miss cantilever scaffold default outline");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        var wrenchScaffoldHit = level.clip(new net.minecraft.world.level.ClipContext(
+                scaffoldFrom,
+                scaffoldTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                wrenchScaffoldHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && wrenchScaffoldHit.getBlockPos().equals(scaffoldPos),
+                "wrench mid-height ray must hit cantilever scaffold full selection");
+        var scaffoldCollision = scaffoldState.getCollisionShape(
+                level, scaffoldPos, net.minecraft.world.phys.shapes.CollisionContext.of(player));
+        helper.assertTrue(
+                scaffoldCollision.min(Direction.Axis.Y) == 14.0D / 16.0D
+                        && scaffoldCollision.max(Direction.Axis.Y) == 1.0D,
+                "cantilever scaffold physical collision must remain 14..16/16 while holding wrench");
 
         helper.succeed();
     }
