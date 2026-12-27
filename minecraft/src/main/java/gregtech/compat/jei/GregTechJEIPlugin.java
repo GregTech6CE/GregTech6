@@ -13,6 +13,7 @@ import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.DynamicViewerFamilies;
 import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
@@ -83,8 +84,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
                         || !CatalogVisibility.visible(stack))
                 .toList();
         ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
-        if (!LoaderHooks.isModLoaded("emi")
-                && !DynamicLookupRegistry.global().families().isEmpty()) {
+        if (!LoaderHooks.isModLoaded("emi")) {
+            DynamicViewerFamilies.ensureRegistered();
             JeiBridge.hideCraftingRecipes(
                     runtime.getRecipeManager(), DynamicLookupRegistry.global()::hidesNativeRecipe);
         }
@@ -203,8 +204,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
         if (!LoaderHooks.isModLoaded("emi")) {
+            DynamicViewerFamilies.ensureRegistered();
             UnifiedDynamicJeiPlugin.registerPlugin(registration);
-            ElectricToolCraftingJeiPlugin.registerPlugin(registration);
             FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
             ArcWelderJeiPlugin.registerPlugin(registration);
@@ -290,7 +291,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         }
         registration.addRecipeCategories(
                 new LootInfoCategories.Category(guiHelper, false), new LootInfoCategories.Category(guiHelper, true));
-        registration.addRecipeCategories(new ToolAssemblyCategory.Category(guiHelper));
         registration.addRecipeCategories(new MoldChiselCategory(guiHelper));
         registration.addRecipeCategories(
                 new WorldgenInfoCategories.VeinCategory(guiHelper),
@@ -366,9 +366,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var atlasKey = new AtlasKey(build.summary(), build.catalog());
             for (var pages : atlasPages) pages.register(registration, atlasKey);
             RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
-            var assemblies = ToolAssemblyCatalog.build();
-            registration.addRecipes(ToolAssemblyCategory.TYPE, assemblies);
-            atlas = new MaterialAtlas(assemblies, machines);
+            atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), machines);
             registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
             var unitSources = MaterialUnitSources.entries();
             for (var family : MaterialUnitCategory.FAMILIES)

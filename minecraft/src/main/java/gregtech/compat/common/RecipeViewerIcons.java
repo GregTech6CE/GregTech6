@@ -2,10 +2,7 @@ package gregtech.compat.common;
 
 import gregtech.content.block.OreBlock;
 import gregtech.content.data.MachineRecipeMaps;
-import gregtech.content.item.GTToolItem;
-import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.tool.GTToolType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -17,10 +14,6 @@ public final class RecipeViewerIcons {
 
     public static ItemStack item(String path) {
         return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path)));
-    }
-
-    public static ItemStack toolAssembly() {
-        return GTToolItem.create(GTToolType.SWORD, GTMaterialRegistry.get("Steel"), GTMaterialRegistry.get("Birch"));
     }
 
     public static ItemStack bedrockOre() {

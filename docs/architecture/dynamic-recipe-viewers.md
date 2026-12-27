@@ -189,7 +189,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
    - 联动轮播统一使用 `CycleSpec.CorrelatedFrames`；
    - 涉及工具损耗或容器返还时，绑定真实后端配方的 `RemainderSpec.ofBacking(recipe)`（或精确 `RemainderSpec.custom(...)`）并仅在真实返还槽位设置 `returnsRemainder = true`。
 4. **注册与子类型核对**
-   - 将家族注册到 `DynamicLookupRegistry.global()`（非工作台分类实现 `DynamicCategoryLookup` 并通过 `registerCategoryLookup` 挂入）；
+   - 在 [`DynamicViewerFamilies.ensureRegistered()`](../../minecraft/src/main/java/gregtech/compat/common/dynamic/DynamicViewerFamilies.java) 中将家族幂等注册到 `DynamicLookupRegistry.global()`（EMI 与 JEI 插件每次重载前均会调用）；非工作台分类实现 `DynamicCategoryLookup`，由对应查看器插件在注册分类时通过 `registerCategoryLookup` 挂入；
    - 若涉及带耐久、电量、流体或自定义状态数据的物品，在 `ViewerSubtypeSpecs` 补充语义键，不单独修改 EMI/JEI 插件的比较列表。
 5. **测试与四组合客户端验收**
    - 补齐中立层单元测试：覆盖精确命中、`SyntheticRecipeFactory.create(spec)` 非空且 `getIngredients()` 非空、`allowBomTree` 守卫、摘要页紧凑性与 `CycleSpec` 同步；
@@ -202,9 +202,9 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 | 阶段 | 范围 / 配方家族 | 分级 / 入口 | 核心变化与状态 |
 | --- | --- | --- | --- |
 | **Phase 0（已完成）** | 中立层与双端基础框架 | `compat.common.dynamic` · `EmiFocusHookMixin` · `UnifiedCraftingEmiRecipe` · `DynamicFillTransferHandler` · `SyncedCycleSlotWidget` · `UnifiedDynamicJeiPlugin` · `UnifiedCraftingJeiExtension` · `DynamicSummaryJeiRecipe` | 落地完整四层骨架、`ViewerSubtypeSpecs` 单一真源（含 `GTToolItem` 忽略耐久比较）、`GTToolRecipes.Pattern` 值语义与余料/backing 防护 |
-| **Phase 1** | 手工工具头、一体式工具与 `head + handle` 组装 | `TIER_2_FOCUS_EXACT`（`ManualToolRecipeFamily`） | 双端全部并入原版 `CRAFTING`、退役 `gt6ce:tool_assembly` 分类与底部提示文案；EMI 取消全量静态展开，按焦点返回精确页与 `+`/AE2 编码 |
-| **Phase 1** | 电动工具模块化与 3×3 直装 | `TIER_2_FOCUS_EXACT`（`ElectricToolRecipeFamily`） | EMI 查具体材料工具/工具头恢复精确页与 `+`/AE2 编码；双端统一 `CycleSpec` 联动轮播（同步工具头、电池槽与输出） |
-| **Phase 1** | 矿物图鉴 / 处理路线（`MaterialAtlas`） | 非工作台 `DynamicCategoryLookup` | EMI 按焦点将本矿石页面置顶，并按需懒匹配任意宿主岩矿石变体，取消重载期全量宿主岩状态展开 |
-| **Phase 1** | 电弧焊机（`ArcWelder`） | 非工作台 `DynamicCategoryLookup` | EMI 查具体待焊物品、产物、编程电路或保护气时返回单条精确机器配方并替换聚合轮播页 |
+| **Phase 1（已完成）** | 手工工具头、一体式工具与 `head + handle` 组装 | `TIER_2_FOCUS_EXACT`（`ManualToolRecipeFamily`） | 双端全部并入原版 `CRAFTING`、退役 `gt6ce:tool_assembly` 分类与底部提示文案；EMI 取消全量静态展开，按焦点返回精确页与 `+`/AE2 编码 |
+| **Phase 1（已完成）** | 电动工具模块化与 3×3 直装 | `TIER_2_FOCUS_EXACT`（`ElectricToolRecipeFamily`） | EMI 查具体材料工具/工具头恢复精确页与 `+`/AE2 编码；双端统一 `CycleSpec` 联动轮播（同步工具头、电池槽与输出） |
+| **Phase 1（已完成）** | 矿物图鉴 / 处理路线（`MaterialAtlas`） | 非工作台 `DynamicCategoryLookup` | EMI 按焦点将本矿石页面置顶，并按需懒匹配任意宿主岩矿石变体，取消重载期全量宿主岩状态展开；图鉴工具预览跳转经 `EmiDynamicLookupBridge` 按 ID 即时重建精确工作台页 |
+| **Phase 1（已完成）** | 电弧焊机（`ArcWelder`） | 非工作台 `DynamicCategoryLookup` | EMI 查具体待焊物品、产物、编程电路或保护气时返回单条精确机器配方并替换聚合轮播页 |
 | **Phase 2（规划）** | 存量工作台动态配方收口 | `TIER_1_BOM_CORE` / `TIER_3_RULE_INTERACTIVE` | 迁入 `WireMerge`/`WireSplit`、`FormConversion`、`WoodenBucketLookup` 与 `GTToolRepair`，退役各家族专用 EMI/JEI 轮播与局部转移护卫 |
 | **Phase 3（规划）** | 大户动态化即插即用 | `TIER_2_FOCUS_EXACT` / `TIER_3_RULE_INTERACTIVE` | 接入 `HandMaterialCraftingRecipes`、`ClayMold` 家族压印、v1.1 手持工具断头保柄换头、带箍木桶收敛及按需的石材/建筑方块规则配方 |

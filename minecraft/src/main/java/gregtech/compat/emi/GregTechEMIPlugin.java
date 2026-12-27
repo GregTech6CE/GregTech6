@@ -25,6 +25,7 @@ import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.DynamicViewerFamilies;
 import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.book.GTBooks;
 import gregtech.content.item.CatalogVisibility;
@@ -92,6 +93,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         registerGuideBookRecipe(registry);
         DynamicFillTransferHandler.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
+        DynamicViewerFamilies.ensureRegistered();
         var dynamicRegistry = DynamicLookupRegistry.global();
         for (var spec : dynamicRegistry.staticEmiSpecs(registry.getRecipeManager())) {
             registry.addRecipe(UnifiedCraftingEmiRecipe.staticSummary(spec));
@@ -126,8 +128,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var machines = RecipeMachines.collectGroups();
         var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
-        ToolAssemblyEmiRecipe.register(registry, candidates, assemblies);
-        ElectricToolCraftingEmiRecipe.register(registry);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
@@ -135,6 +135,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         var ingredients = new MachineEmiIngredients(candidates, unitPages);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
+        // Reinstalled below with this reload's category; drop the previous reload's instance first.
+        dynamicRegistry.unregisterCategoryLookup(ArcWelderEmiFocusLookup.LOOKUP_ID);
         for (RecipeMap map : RecipeMap.RECIPE_MAP_LIST) {
             boolean arcWelder = map == gregtech.content.data.MachineRecipeMaps.ArcWelder;
             if (!map.viewerAllowed
@@ -167,6 +169,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
             });
             if (arcWelder) {
                 rows += ArcWelderEmiRecipe.register(registry, category, ingredients);
+                ArcWelderEmiFocusLookup.install(dynamicRegistry, category, ingredients);
             }
             categories++;
             if (rows - before >= 1000)
@@ -177,7 +180,8 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                                 map.internalName,
                                 (System.nanoTime() - mapStarted) / 1_000_000);
         }
-        AtlasEmiRecipe.register(registry, materialAtlas);
+        var atlasRecipes = AtlasEmiRecipe.register(registry, materialAtlas);
+        AtlasEmiFocusLookup.install(dynamicRegistry, materialAtlas, atlasRecipes);
         candidates.finish();
         Mc.logger()
                 .info(

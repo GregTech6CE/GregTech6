@@ -20,6 +20,7 @@ import gregtech.content.recipe.ToolAssemblyCatalog.ToolAssemblyInfo;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -58,11 +59,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
 
     private record SummaryKey(GTToolType type, Kind kind, int index) {}
 
-    private record LookupKey(
-            FocusQuery.Role role,
-            Item item,
-            GTMaterial material,
-            @Nullable RecipeManager manager) {}
+    private record LookupKey(FocusQuery.Role role, Item item, GTMaterial material) {}
 
     private static volatile @Nullable Set<ResourceLocation> nativeIds;
     private static volatile @Nullable Set<MaterialPrefix> headPrefixes;
@@ -74,6 +71,9 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
                     return size() > LOOKUP_CACHE_SIZE;
                 }
             };
+
+    /** Recipe manager the cached rows were resolved against; held weakly so reloads can release it. */
+    private WeakReference<RecipeManager> cacheOwner = new WeakReference<>(null);
 
     @Override
     public String familyId() {
@@ -92,6 +92,10 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
 
     @Override
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+        synchronized (lookupCache) {
+            lookupCache.clear();
+            cacheOwner = new WeakReference<>(manager);
+        }
         var groups = new LinkedHashMap<SummaryKey, List<ToolAssemblyInfo>>();
         for (var row : ToolAssemblyCatalog.build()) {
             groups.computeIfAbsent(keyOf(row), key -> new ArrayList<>()).add(row);
@@ -229,15 +233,20 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
             FocusQuery.Role role, ItemStack focus, @Nullable GTMaterial material, @Nullable RecipeManager manager) {
         if (material == null || !material.isValid()) return LookupResult.EMPTY;
         GTMaterial body = material.resolve();
-        var key = new LookupKey(role, focus.getItem(), body, manager);
+        var key = new LookupKey(role, focus.getItem(), body);
         List<CraftingDisplaySpec> specs;
         synchronized (lookupCache) {
+            // Cached rows bind remainders to the owning manager's recipes; drop them after a reload.
+            if (cacheOwner.get() != manager) {
+                lookupCache.clear();
+                cacheOwner = new WeakReference<>(manager);
+            }
             specs = lookupCache.get(key);
         }
         if (specs == null) {
             specs = resolveExact(role, focus.getItem(), body, manager);
             synchronized (lookupCache) {
-                lookupCache.put(key, specs);
+                if (cacheOwner.get() == manager) lookupCache.put(key, specs);
             }
         }
         return LookupResult.exact(specs);

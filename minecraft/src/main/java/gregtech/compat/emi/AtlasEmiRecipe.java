@@ -157,13 +157,21 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         return net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
     }
 
+    /** Manual tool rows are resolved on focus rather than registered, so rebuild them by id. */
+    private static EmiRecipe previewRecipe(MaterialAtlas.Preview preview) {
+        var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+        if (target == null && preview instanceof MaterialAtlas.Assembly assembly)
+            target = EmiDynamicLookupBridge.resolveDynamicCrafting(assembly.id(), assembly.output());
+        return target;
+    }
+
     @Override
     public void addWidgets(WidgetHolder widgets) {
         var panel = new AtlasPanel(
                 page,
                 widgets.getHeight(),
                 preview -> {
-                    var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+                    var target = previewRecipe(preview);
                     if (target != null) EmiApi.displayRecipe(target);
                 },
                 () -> {
@@ -229,7 +237,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (net.minecraft.client.Minecraft.getInstance().screen == previousScreen) return;
                 var card = panel.card(mouseX, mouseY);
                 if (card == null) return;
-                var target = EmiApi.getRecipeManager().getRecipe(card.preview().id());
+                var target = previewRecipe(card.preview());
                 if (target != null) EmiApi.focusRecipe(target);
             }
 
