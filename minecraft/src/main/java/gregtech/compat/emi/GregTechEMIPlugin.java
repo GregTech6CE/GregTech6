@@ -16,38 +16,30 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
-import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
-import gregtech.bridge.stack.StackCompat;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
-import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
-import gregtech.content.block.OreBlock;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.book.GTBooks;
-import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
-import gregtech.content.item.PortableFluidContainerItem;
-import gregtech.content.item.WoodenBucketItem;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -98,7 +90,16 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         VesselCraftingEmiRecipe.register(registry);
         WireSizeEmiRecipes.register(registry);
         registerGuideBookRecipe(registry);
+        DynamicFillTransferHandler.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
+        var dynamicRegistry = DynamicLookupRegistry.global();
+        for (var spec : dynamicRegistry.staticEmiSpecs(registry.getRecipeManager())) {
+            registry.addRecipe(UnifiedCraftingEmiRecipe.staticSummary(spec));
+        }
+        registry.removeRecipes(recipe -> {
+            if (recipe instanceof UnifiedCraftingEmiRecipe) return false;
+            return dynamicRegistry.hidesNativeRecipe(recipe.getId());
+        });
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
         EmiCatalogRepair.apply(registry);
@@ -117,28 +118,11 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
         registry.removeRecipes(GregTechEMIPlugin::repairedGtTool);
-        for (var item : UsbRecipeDisplayBinding.sticks())
-            registry.setDefaultComparison(
-                    item, Comparison.compareData(stack -> UsbRecipeDisplayBinding.subtype(stack.getItemStack())));
         var candidates = new EmiItemCandidates();
-        // Cans of the same size/food share recipes even when packing gives them a flavour name.
-        for (var item : Mc.items())
-            if (item instanceof CannedFoodItem)
-                registry.setDefaultComparison(item, Comparison.compareData(stack -> ""));
-        // Ore stacks share one block item; the host rock lives in the stack data.
-        for (var item : Mc.items())
-            if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
-                registry.setDefaultComparison(
-                        item, Comparison.compareData(stack -> OreBlock.viewerSubtype(stack.getItemStack())));
-        // Filled vessels share one item; EMI's default comparison would otherwise fill a water
-        // vessel into a slot that asks for creosote.
-        for (var item : Mc.items())
-            if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem)
-                registry.setDefaultComparison(item, Comparison.compareData(GregTechEMIPlugin::vesselContents));
-        for (var entry : gregtech.content.registry.GTElectricItems.all())
+        for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registry.setDefaultComparison(
-                    entry.get(),
-                    Comparison.compareData(stack -> ElectricToolModularCatalog.viewerSubtype(stack.getItemStack())));
+                    entry.item(), Comparison.compareData(stack -> entry.recipeKey(stack.getItemStack())));
+        }
         var assemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var machines = RecipeMachines.collectGroups();
         var materialAtlas = new gregtech.compat.common.MaterialAtlas(assemblies, machines);
@@ -270,14 +254,6 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                         widgets.addSlot(output, 92, 14).large(true).recipeContext(this);
                     }
                 });
-    }
-
-    /** Fluid identity, amount and stack data: the contents a vessel ingredient actually matches. */
-    private static String vesselContents(EmiStack stack) {
-        var contents = StackCompat.fluidContained(stack.getItemStack());
-        if (contents.isEmpty()) return "";
-        return BuiltInRegistries.FLUID.getKey(contents.fluid()) + "/" + contents.amount() + "/"
-                + FluidCompat.metadataKey(contents);
     }
 
     /** Match EMI's built-in tool-repair pattern recipe through its public API contract. */
