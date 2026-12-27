@@ -1240,6 +1240,171 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
+    // ── Phase 1 zero-mixin cover host regressions (#633) ────────────────────────
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void setLevelSendBlockUpdatedDoesNotRecurseOnForeignOrGtHost(GameTestHelper helper) {
+        var level = helper.getLevel();
+
+        // 1. Foreign (non-GT) EntityBlock calling sendBlockUpdated inside setLevel before chunk.blockEntities.put
+        var foreignPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var chestState = Blocks.CHEST.defaultBlockState();
+        level.setBlockAndUpdate(foreignPos, chestState);
+        var foreignChunk = level.getChunkAt(foreignPos);
+        foreignChunk.removeBlockEntity(foreignPos);
+        var foreignDepth = new int[] {0};
+        var foreignBe = new net.minecraft.world.level.block.entity.ChestBlockEntity(foreignPos, chestState) {
+            @Override
+            public void setLevel(net.minecraft.world.level.Level world) {
+                super.setLevel(world);
+                foreignDepth[0]++;
+                if (foreignDepth[0] > 4) throw new AssertionError("re-entrant setLevel recursion on foreign block");
+                world.sendBlockUpdated(foreignPos, chestState, chestState, Block.UPDATE_ALL);
+                chestState.getSignal(world, foreignPos, Direction.NORTH);
+                chestState.isFaceSturdy(world, foreignPos, Direction.UP);
+            }
+        };
+        foreignChunk.setBlockEntity(foreignBe);
+        helper.assertTrue(foreignDepth[0] == 1, "foreign setLevel should run once, ran " + foreignDepth[0]);
+        helper.assertTrue(
+                foreignChunk.getBlockEntities().get(foreignPos) == foreignBe,
+                "foreign block entity was replaced during setLevel");
+
+        // 2. GT cover host calling sendBlockUpdated/getSignal/isFaceSturdy inside setLevel before put
+        var gtPos = place(helper, 3, 1, "steam_boiler_bronze");
+        var boilerState = level.getBlockState(gtPos);
+        var gtChunk = level.getChunkAt(gtPos);
+        gtChunk.removeBlockEntity(gtPos);
+        var gtDepth = new int[] {0};
+        var gtBe = new gregtech.content.blockentity.machine.BoilerTankBlockEntity(gtPos, boilerState) {
+            @Override
+            public void setLevel(net.minecraft.world.level.Level world) {
+                super.setLevel(world);
+                gtDepth[0]++;
+                if (gtDepth[0] > 4) throw new AssertionError("re-entrant setLevel recursion on GT cover host");
+                world.sendBlockUpdated(gtPos, boilerState, boilerState, Block.UPDATE_ALL);
+                boilerState.getSignal(world, gtPos, Direction.NORTH);
+                boilerState.getDirectSignal(world, gtPos, Direction.NORTH);
+                boilerState.isFaceSturdy(world, gtPos, Direction.UP);
+            }
+        };
+        gtChunk.setBlockEntity(gtBe);
+        helper.assertTrue(gtDepth[0] == 1, "GT cover host setLevel should run once, ran " + gtDepth[0]);
+        helper.assertTrue(
+                gtChunk.getBlockEntities().get(gtPos) == gtBe,
+                "GT cover host block entity was replaced during setLevel");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void everyAdmittedCoverHostImplementsCoverHostBlockWithDynamicShape(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var missingHost = new ArrayList<String>();
+        var missingDynamic = new ArrayList<String>();
+        for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
+            var id = entry.getKey().location();
+            if (!"gt6ce".equals(id.getNamespace())) continue;
+            Block block = entry.getValue();
+            if (!(block instanceof net.minecraft.world.level.block.EntityBlock entityBlock)) continue;
+            BlockState state = block.defaultBlockState();
+            BlockEntity be = entityBlock.newBlockEntity(pos, state);
+            if (be == null) continue;
+            boolean admitted = gregtech.content.cover.CoverAdmission.allowAnyCover(be)
+                    || be instanceof gregtech.content.blockentity.misc.PileBlockEntity
+                    || be instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+            if (!admitted) continue;
+            if (!(block instanceof gregtech.content.cover.CoverHostBlock)) missingHost.add(id.getPath());
+            if (!block.hasDynamicShape()) missingDynamic.add(id.getPath());
+        }
+        helper.assertTrue(missingHost.isEmpty(), "admitted cover hosts missing CoverHostBlock: " + missingHost);
+        helper.assertTrue(missingDynamic.isEmpty(), "admitted cover hosts missing dynamicShape(): " + missingDynamic);
+
+        // Verify solid hosts retain isSolid()/blocksMotion() after enabling dynamicShape()
+        for (var solidId : List.of("mixer_bronze", "steam_boiler_bronze", "canner_galvanized_steel")) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", solidId));
+            helper.assertTrue(block != Blocks.AIR, "missing expected solid fixture " + solidId);
+            BlockState state = block.defaultBlockState();
+            helper.assertTrue(state.isSolid(), solidId + " must stay solid after enabling dynamicShape()");
+            helper.assertTrue(state.blocksMotion(), solidId + " must block motion after enabling dynamicShape()");
+        }
+        // Verify non-solid pipe hosts stay non-solid
+        for (var nonSolidId : List.of("item_pipe_medium_brass", "pipe_medium_steel")) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", nonSolidId));
+            helper.assertTrue(block != Blocks.AIR, "missing expected non-solid fixture " + nonSolidId);
+            helper.assertFalse(block.defaultBlockState().isSolid(), nonSolidId + " should remain non-solid");
+        }
+        // Verify refused non-signal GT EntityBlocks are no longer forced to isSignalSource() == true
+        Block refusedBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "ender_garbage_dump"));
+        helper.assertTrue(refusedBlock != Blocks.AIR, "missing refused fixture ender_garbage_dump");
+        helper.assertFalse(
+                refusedBlock.defaultBlockState().isSignalSource(),
+                "ender_garbage_dump must not report isSignalSource() without cover support");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void coverHostCollisionSupportSignalAndWalkWorkWithoutGlobalMixins(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pipePos = place(helper, 1, 1, "item_pipe_medium_brass");
+        var pipeState = level.getBlockState(pipePos);
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pipePos);
+        helper.assertTrue(pipe != null, "missing pipe block entity");
+
+        helper.assertFalse(
+                pipeState.isFaceSturdy(level, pipePos, Direction.UP),
+                "bare item pipe top face should not be sturdy");
+        double bareMaxY = pipeState.getCollisionShape(level, pipePos).max(Direction.Axis.Y);
+        helper.assertTrue(bareMaxY < 1.0D, "bare item pipe collision should stay below y=1, got " + bareMaxY);
+
+        helper.assertTrue(
+                pipe.attachCover(Direction.UP, new ItemStack(item("shutter_cover"))),
+                "attaching shutter cover to pipe top failed");
+        helper.assertTrue(
+                pipeState.getCollisionShape(level, pipePos).max(Direction.Axis.Y) == 1.0D,
+                "2-arg getCollisionShape must include attached cover without CoverCollisionMixin");
+        helper.assertTrue(
+                pipeState.isFaceSturdy(level, pipePos, Direction.UP),
+                "isFaceSturdy must return true on solid-covered pipe face without CoverCollisionMixin");
+
+        // Redstone signal via PanelCover on non-BasicMachine cover host
+        var boilerPos = place(helper, 3, 2, "steam_boiler_bronze");
+        var boilerState = level.getBlockState(boilerPos);
+        var boiler = (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(boilerPos);
+        helper.assertTrue(boiler != null, "missing boiler block entity");
+        helper.assertTrue(boilerState.isSignalSource(), "cover host must report isSignalSource");
+        level.setBlockAndUpdate(boilerPos.south(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        helper.assertTrue(
+                boiler.attachCover(Direction.SOUTH, new ItemStack(item("redstone_conductor_cover_accept"))),
+                "attaching redstone accept cover failed");
+        helper.assertTrue(
+                boiler.attachCover(Direction.NORTH, new ItemStack(item("redstone_conductor_cover_emit"))),
+                "attaching redstone emit cover failed");
+        boiler.panels().afterTick();
+        helper.assertTrue(
+                boilerState.getSignal(level, boilerPos, Direction.SOUTH) == 15,
+                "weak redstone signal from cover failed without CoverSignalMixin");
+
+        // Asphalt cover walk boost via Block.stepOn without CoverWalkMixin
+        var asphaltPos = place(helper, 5, 2, "steam_boiler_bronze");
+        var asphaltState = level.getBlockState(asphaltPos);
+        var asphaltBoiler =
+                (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(asphaltPos);
+        helper.assertTrue(asphaltBoiler != null, "missing asphalt boiler");
+        helper.assertTrue(
+                asphaltBoiler.attachCover(Direction.UP, new ItemStack(item("panel_asphalt"))),
+                "attaching asphalt panel failed");
+        var walker = mockPlayer(helper);
+        walker.setOnGround(true);
+        walker.setDeltaMovement(0.1D, 0.0D, 0.0D);
+        asphaltState.getBlock().stepOn(level, asphaltPos, asphaltState, walker);
+        helper.assertTrue(
+                walker.getDeltaMovement().x > 0.1D,
+                "asphalt cover walk boost failed without CoverWalkMixin, dx=" + walker.getDeltaMovement().x);
+
+        helper.succeed();
+    }
+
     // ── Shared fixtures ─────────────────────────────────────────────────────────
 
     /** Places a GT block at a relative test position and returns its absolute position. */
