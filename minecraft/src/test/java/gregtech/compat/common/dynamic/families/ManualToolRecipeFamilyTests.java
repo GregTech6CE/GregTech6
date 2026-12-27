@@ -14,6 +14,7 @@ import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.ToolCraftingRecipeInjector;
 import gregtech.content.registry.GTItems;
+import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -167,7 +168,7 @@ public final class ManualToolRecipeFamilyTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void inputFocusResolvesAssembliesAndMaterialRowsButNotGenericCatalysts(GameTestHelper helper) {
+    public static void inputFocusResolvesExactRowsAndCompactSummaries(GameTestHelper helper) {
         var manager = helper.getLevel().getRecipeManager();
         var family = new ManualToolRecipeFamily();
         var bronze = GTMaterialRegistry.get("Bronze");
@@ -187,24 +188,84 @@ public final class ManualToolRecipeFamilyTests {
         for (var spec : plates.specs()) assertExact(helper, spec);
 
         var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
-        helper.assertTrue(family.lookup(FocusQuery.inputItem(hammer), manager).isEmpty(), "hammers stay generic");
-        var vanillaStick = new ItemStack(Items.STICK);
+        var hammerUses = family.lookup(FocusQuery.inputItem(hammer), manager);
+        helper.assertFalse(hammerUses.isEmpty(), "hammer catalyst U lookup resolves compact summaries");
         helper.assertTrue(
-                family.lookup(FocusQuery.inputItem(vanillaStick), manager).isEmpty(), "plain sticks stay generic");
+                hammerUses.specs().size() < 100, "hammer catalyst stays compact: " + hammerUses.specs().size());
+        for (var spec : hammerUses.specs()) {
+            helper.assertTrue(
+                    spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY,
+                    "hammer catalyst summaries stay display-only: " + spec.id());
+            helper.assertTrue(
+                    spec.inputs().stream()
+                            .anyMatch(slot -> slot instanceof SlotSpec.Exact e && e.stack().is(hammer.getItem())),
+                    "focused hammer catalyst slot is pinned to Exact: " + spec.id());
+        }
 
-        // Vanilla flint (not a MaterialFormItem) must resolve GT flint-and-tinder crafting rows (U lookup).
-        var flintUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.FLINT)), manager);
-        helper.assertFalse(flintUses.specs().isEmpty(), "flint U lookup must include GT flint-and-tinder rows");
+        // Empty electric tool chassis must never match manual tool catalyst slots.
+        var emptyElectricScrewdriver = ElectricToolAssembly.SCREWDRIVER.canonicalEmptyChassis();
         helper.assertTrue(
-                flintUses.specs().stream().anyMatch(spec -> {
-                    var recipe = SyntheticRecipeFactory.create(spec);
-                    return recipe != null
-                            && spec.inputs().stream().anyMatch(slot -> slot instanceof SlotSpec.Exact e
-                                    && e.stack().is(Items.FLINT));
-                }),
-                "flint U lookup resolves craftable flint-and-tinder rows containing flint");
-        for (var spec : flintUses.specs()) assertExact(helper, spec);
-        assertCraftsLikeNative(helper, "flint uses", List.of(flintUses.specs().get(0)), "tools/flint_and_tinder", 1);
+                family.lookup(FocusQuery.inputItem(emptyElectricScrewdriver), manager).isEmpty(),
+                "empty electric tool chassis must not resolve manual tool catalyst uses");
+
+        // Shared generic inputs (stick, blue dye) resolve compact summaries with the focused slot pinned.
+        var vanillaStick = new ItemStack(Items.STICK);
+        var stickUses = family.lookup(FocusQuery.inputItem(vanillaStick), manager);
+        helper.assertFalse(stickUses.isEmpty(), "stick U lookup must include tool assembly summaries");
+        helper.assertTrue(stickUses.specs().size() < 100, "stick uses stay compact: " + stickUses.specs().size());
+        var swordStickSummary = stickUses.specs().stream()
+                .filter(spec -> spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY
+                        && spec.id().getPath().equals("/tool_summary/sword/assembly/0"))
+                .findFirst()
+                .orElse(null);
+        helper.assertTrue(swordStickSummary != null, "stick U lookup includes sword assembly summary");
+        helper.assertTrue(
+                swordStickSummary.inputs().stream()
+                        .anyMatch(slot -> slot instanceof SlotSpec.Exact e && e.stack().is(Items.STICK)),
+                "stick U lookup pins the handle slot to Exact(stick) instead of cycling other rods");
+
+        var blueDyeUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.BLUE_DYE)), manager);
+        helper.assertTrue(blueDyeUses.specs().size() == 1, "blue dye resolves the single crowbar summary");
+        var crowbarDyeSpec = blueDyeUses.specs().get(0);
+        helper.assertTrue(
+                crowbarDyeSpec.transferPolicy() == TransferPolicy.DISPLAY_ONLY
+                        && crowbarDyeSpec.id().getPath().equals("/tool_summary/crowbar/shaped/0"),
+                "blue dye U lookup resolves display-only crowbar summary");
+        helper.assertTrue(
+                crowbarDyeSpec.inputs().stream()
+                                .filter(slot -> slot instanceof SlotSpec.Exact e && e.stack().is(Items.BLUE_DYE))
+                                .count()
+                        == 4,
+                "blue dye U lookup pins all 4 crowbar dye slots to Exact(blue_dye)");
+
+        // Unified vanilla concrete material items resolve exact craftable rows.
+        var goldNuggetUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
+        helper.assertTrue(goldNuggetUses.replaceStaticSummaries(), "gold nugget replaces summaries with exact row");
+        helper.assertTrue(
+                goldNuggetUses.specs().stream()
+                        .anyMatch(spec -> spec.id().getPath().startsWith("/tool_assembly/flint_and_tinder/")),
+                "gold nugget U lookup resolves exact gold flint-and-tinder row");
+        for (var spec : goldNuggetUses.specs()) assertExact(helper, spec);
+        assertCraftsLikeNative(helper, "gold nugget flint and tinder", goldNuggetUses.specs(), "tools/flint_and_tinder", 1);
+
+        var ironIngotUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.IRON_INGOT)), manager);
+        helper.assertFalse(ironIngotUses.isEmpty(), "iron ingot U lookup resolves exact iron tool/head rows");
+        for (var spec : ironIngotUses.specs()) assertExact(helper, spec);
+
+        // Vanilla flint resolves exact early flint tools plus compact flint-and-tinder and gun summaries.
+        var flintUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.FLINT)), manager);
+        helper.assertFalse(flintUses.isEmpty(), "flint U lookup must resolve flint tools and summaries");
+        helper.assertTrue(flintUses.specs().size() < 20, "flint uses stay compact: " + flintUses.specs().size());
+        helper.assertTrue(
+                flintUses.specs().stream()
+                        .anyMatch(spec -> spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY
+                                && spec.id().getPath().equals("/tool_summary/flint_and_tinder/shaped/0")),
+                "flint U lookup includes aggregated flint-and-tinder summary");
+        helper.assertTrue(
+                flintUses.specs().stream()
+                        .anyMatch(spec -> spec.transferPolicy() == TransferPolicy.FULL_CRAFTING_AND_PATTERN
+                                && SyntheticRecipeFactory.create(spec) != null),
+                "flint U lookup includes exact early flint tool rows");
 
         helper.assertTrue(
                 family.lookup(FocusQuery.inputItems(List.of(plate, blade)), manager).isEmpty(),
@@ -297,6 +358,12 @@ public final class ManualToolRecipeFamilyTests {
         helper.assertTrue(
                 family.lookup(FocusQuery.outputItem(bronzeSword), emptyManager).isEmpty(),
                 "disabled native tool recipes must not resolve in dynamic lookups");
+        helper.assertTrue(
+                family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), emptyManager).isEmpty(),
+                "disabled native tool recipes must not resolve in dynamic input lookups");
+        helper.assertTrue(
+                family.lookup(FocusQuery.inputItem(new ItemStack(Items.BLUE_DYE)), emptyManager).isEmpty(),
+                "disabled native tool recipes must not resolve summary input lookups");
 
         // Replacing gt6ce:tools/axe_assembly with a non-GT recipe of the exact same ID (datapack
         // override) must neither hide the replacement recipe nor emit stale axe assembly rows.
@@ -334,11 +401,17 @@ public final class ManualToolRecipeFamilyTests {
 
         // Cache invalidation works even when RecipeManager identity stays unchanged (client /reload).
         var beforeInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
+        var beforeInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
         helper.assertFalse(beforeInvalidate.isEmpty(), "live manager resolves bronze sword");
+        helper.assertFalse(beforeInputInvalidate.isEmpty(), "live manager resolves gold nugget input");
         family.invalidateCache();
         var afterInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
+        var afterInputInvalidate = family.lookup(FocusQuery.inputItem(new ItemStack(Items.GOLD_NUGGET)), manager);
         helper.assertTrue(
                 beforeInvalidate.specs().size() == afterInvalidate.specs().size(), "post-invalidate lookup");
+        helper.assertTrue(
+                beforeInputInvalidate.specs().size() == afterInputInvalidate.specs().size(),
+                "post-invalidate input lookup");
         helper.succeed();
     }
 

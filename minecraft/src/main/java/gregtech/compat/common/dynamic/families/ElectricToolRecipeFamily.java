@@ -15,6 +15,7 @@ import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.CraftingTools;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import java.util.ArrayList;
@@ -231,16 +232,21 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             return LookupResult.append(List.copyOf(found.values()));
         }
 
-        // Exact rows replace the family's static summaries; component summaries only add to them.
+        // Exact rows and narrowed summaries replace static summaries; unnarrowed component summaries append.
         var exact = new LinkedHashMap<ResourceLocation, CraftingDisplaySpec>();
         var components = new LinkedHashMap<ResourceLocation, CraftingDisplaySpec>();
+        boolean replaceSummaries = false;
         for (var assembly : ElectricToolAssembly.values()) {
             GTMaterial head = assembly.matchHeadInput(focus);
             if (head != null) collect(exact, exactPair(assembly, head, null, modular, direct, manager));
             ChemicalBatteryItem battery = assembly.matchBattery(focus);
             if (battery != null) collect(exact, summaries(assembly, battery, modular, direct));
             if (direct && assembly.matchesAnyFixedSlot(focus)) {
-                collect(components, summaries(assembly, null, false, true));
+                for (var spec : summaries(assembly, null, false, true)) {
+                    var pinned = ToolFamilySupport.pinFocusedSlot(spec, focus.getItem());
+                    if (pinned != spec) replaceSummaries = true;
+                    components.putIfAbsent(pinned.id(), pinned);
+                }
             }
         }
         if (!exact.isEmpty()) {
@@ -248,7 +254,9 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             exact.putAll(components);
             return new LookupResult(List.copyOf(exact.values()), true);
         }
-        return LookupResult.append(List.copyOf(components.values()));
+        return replaceSummaries
+                ? new LookupResult(List.copyOf(components.values()), true)
+                : LookupResult.append(List.copyOf(components.values()));
     }
 
     private static void collect(Map<ResourceLocation, CraftingDisplaySpec> into, List<CraftingDisplaySpec> specs) {
@@ -359,13 +367,26 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
                 if (!summary) slots.set(cell, batterySlot);
             } else {
                 // Crafting tools take wear in the direct recipe; the summaries never craft.
-                boolean remainder = !summary && assembly.isCraftingToolSymbol(symbol);
-                SlotSpec fixed = slotOf(assembly.fixedDisplayIngredient(symbol), null, remainder);
+                boolean toolSymbol = assembly.isCraftingToolSymbol(symbol);
+                boolean remainder = !summary && toolSymbol;
+                Ingredient fixedIngredient = assembly.fixedDisplayIngredient(symbol);
+                List<ItemStack> preview = toolSymbol ? displayTools(fixedIngredient) : null;
+                SlotSpec fixed = slotOf(fixedIngredient, preview, remainder);
                 if (fixed == null) return null;
                 slots.set(cell, fixed);
             }
         }
         return new DirectGrid(List.copyOf(slots), List.copyOf(headCells), List.copyOf(batteryCells));
+    }
+
+    private static List<ItemStack> displayTools(Ingredient ingredient) {
+        ItemStack[] raw = ingredient.getItems();
+        var display = new ArrayList<ItemStack>(raw.length);
+        for (ItemStack candidate : raw) {
+            ItemStack usable = CraftingTools.displayStackFor(candidate);
+            if (!usable.isEmpty()) display.add(usable);
+        }
+        return display;
     }
 
     /**

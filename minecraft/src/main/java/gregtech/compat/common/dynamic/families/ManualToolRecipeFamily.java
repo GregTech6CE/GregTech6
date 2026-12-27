@@ -13,6 +13,7 @@ import gregtech.compat.common.dynamic.RemainderSpec;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.GTFlintAndTinderRecipe;
 import gregtech.content.recipe.GTToolAssemblyRecipe;
@@ -21,12 +22,14 @@ import gregtech.content.recipe.GTToolHeadRecipe;
 import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.ToolAssemblyCatalog.ToolAssemblyInfo;
-import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.content.registry.GTItems;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -38,7 +41,6 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -49,10 +51,11 @@ import org.jetbrains.annotations.Nullable;
  * flint and tinder, and the shapeless {@code head + handle} assemblies.
  *
  * <p>EMI registers one compact synchronized summary per tool pattern or assembly instead of one
- * row per material. Focusing a concrete head, tool, material form, or flint resolves exact
- * deterministic rows on demand, shared by EMI and JEI. Focusing a generic catalyst (hammer, file,
- * saw) or a handle shared by hundreds of tools resolves nothing so the summaries stay the only
- * answer.</p>
+ * row per material. Focusing a concrete head, tool, or material-specific input (including unified
+ * vanilla items like gold/iron nuggets and ingots) resolves exact deterministic rows on demand,
+ * shared by EMI and JEI. Focusing a shared input (handles, dyes, wool, flint in multi-material
+ * patterns, or tool catalysts) resolves compact aggregated summaries per matching pattern group so
+ * JEI keeps full reverse-lookup coverage without expanding thousands of rows.</p>
  */
 public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     public static final String FAMILY_ID = "manual_tools";
@@ -70,19 +73,32 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     private record LookupKey(
             FocusQuery.Role role, Item item, @Nullable GTMaterial material) {}
 
+    private sealed interface GroupHit permits GroupHit.Exact, GroupHit.FullSummary, GroupHit.SubsetSummary {
+        record Exact(ToolAssemblyInfo row) implements GroupHit {}
+
+        record FullSummary(SummaryKey key) implements GroupHit {}
+
+        record SubsetSummary(SummaryKey key, List<ToolAssemblyInfo> rows) implements GroupHit {}
+    }
+
+    private record InputIndex(Map<SummaryKey, CraftingDisplaySpec> summaries, Map<Item, List<GroupHit>> byItem) {}
+
     private static volatile @Nullable Map<ResourceLocation, Class<? extends Recipe<?>>> nativeRecipeTypes;
     private static volatile @Nullable Set<MaterialPrefix> headPrefixes;
 
-    private final Map<LookupKey, List<CraftingDisplaySpec>> lookupCache =
-            new LinkedHashMap<>(LOOKUP_CACHE_SIZE, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<LookupKey, List<CraftingDisplaySpec>> eldest) {
-                    return size() > LOOKUP_CACHE_SIZE;
-                }
-            };
+    private final Map<LookupKey, LookupResult> lookupCache = new LinkedHashMap<>(LOOKUP_CACHE_SIZE, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<LookupKey, LookupResult> eldest) {
+            return size() > LOOKUP_CACHE_SIZE;
+        }
+    };
 
-    /** Recipe manager the cached rows were resolved against; held weakly so reloads can release it. */
+    /** Recipe manager the cached rows and input index were resolved against; held weakly across reloads. */
+    private int cacheGeneration;
+
+    private boolean cacheOwnerBound;
     private WeakReference<RecipeManager> cacheOwner = new WeakReference<>(null);
+    private @Nullable InputIndex inputIndex;
 
     @Override
     public String familyId() {
@@ -97,7 +113,10 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     @Override
     public void invalidateCache() {
         synchronized (lookupCache) {
+            cacheGeneration++;
             lookupCache.clear();
+            inputIndex = null;
+            cacheOwnerBound = false;
             cacheOwner = new WeakReference<>(null);
         }
     }
@@ -109,24 +128,99 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
 
     /**
      * Builds compact static EMI summaries from a pre-built {@link ToolAssemblyCatalog} snapshot so
-     * EMI reload does not construct the full catalog twice.
+     * EMI reload does not construct the full catalog twice, and seeds the shared input index.
      */
     public List<CraftingDisplaySpec> staticEmiSpecs(
             @Nullable RecipeManager manager, List<ToolAssemblyInfo> assemblies) {
+        InputIndex built = buildInputIndex(manager, assemblies);
         synchronized (lookupCache) {
+            cacheGeneration++;
             lookupCache.clear();
+            cacheOwnerBound = true;
             cacheOwner = new WeakReference<>(manager);
+            inputIndex = built;
         }
+        return List.copyOf(built.summaries().values());
+    }
+
+    private static InputIndex buildInputIndex(@Nullable RecipeManager manager, List<ToolAssemblyInfo> assemblies) {
         var groups = new LinkedHashMap<SummaryKey, List<ToolAssemblyInfo>>();
         for (var row : assemblies) {
             if (!isNativeActive(nativeIdOf(row), manager)) continue;
             groups.computeIfAbsent(keyOf(row), key -> new ArrayList<>()).add(row);
         }
-        var specs = new ArrayList<CraftingDisplaySpec>(groups.size());
-        for (var group : groups.entrySet()) {
-            specs.add(summary(group.getKey(), group.getValue()));
+        var summaries = new LinkedHashMap<SummaryKey, CraftingDisplaySpec>(groups.size());
+        var byItemMutable = new HashMap<Item, List<GroupHit>>();
+        var rowItems = new HashSet<Item>();
+        for (var entry : groups.entrySet()) {
+            SummaryKey key = entry.getKey();
+            List<ToolAssemblyInfo> groupRows = entry.getValue();
+            summaries.put(key, summary(key, groupRows));
+
+            var perGroup = new LinkedHashMap<Item, List<ToolAssemblyInfo>>();
+            for (var row : groupRows) {
+                rowItems.clear();
+                for (var options : row.inputs()) {
+                    for (var stack : options) {
+                        if (!stack.isEmpty()) rowItems.add(stack.getItem());
+                    }
+                }
+                for (Item item : rowItems) {
+                    perGroup.computeIfAbsent(item, ignored -> new ArrayList<>()).add(row);
+                }
+            }
+            for (var itemEntry : perGroup.entrySet()) {
+                List<ToolAssemblyInfo> matched = itemEntry.getValue();
+                GroupHit hit;
+                if (matched.size() == 1) {
+                    hit = new GroupHit.Exact(matched.get(0));
+                } else if (matched.size() == groupRows.size()) {
+                    hit = new GroupHit.FullSummary(key);
+                } else {
+                    hit = new GroupHit.SubsetSummary(key, List.copyOf(matched));
+                }
+                byItemMutable
+                        .computeIfAbsent(itemEntry.getKey(), ignored -> new ArrayList<>())
+                        .add(hit);
+            }
         }
-        return List.copyOf(specs);
+        var frozenByItem = new HashMap<Item, List<GroupHit>>(byItemMutable.size());
+        for (var entry : byItemMutable.entrySet()) {
+            frozenByItem.put(entry.getKey(), List.copyOf(entry.getValue()));
+        }
+        return new InputIndex(Collections.unmodifiableMap(summaries), Map.copyOf(frozenByItem));
+    }
+
+    private InputIndex inputIndex(@Nullable RecipeManager manager) {
+        int generation;
+        synchronized (lookupCache) {
+            if (isSameOwnerLocked(manager) && inputIndex != null) {
+                return inputIndex;
+            }
+            generation = cacheGeneration;
+        }
+        InputIndex built = buildInputIndex(manager, ToolAssemblyCatalog.build());
+        synchronized (lookupCache) {
+            if (cacheGeneration != generation) {
+                return built;
+            }
+            if (!isSameOwnerLocked(manager)) {
+                cacheGeneration++;
+                lookupCache.clear();
+                cacheOwnerBound = true;
+                cacheOwner = new WeakReference<>(manager);
+                inputIndex = built;
+                return built;
+            }
+            if (inputIndex == null) {
+                inputIndex = built;
+            }
+            return inputIndex;
+        }
+    }
+
+    private boolean isSameOwnerLocked(@Nullable RecipeManager manager) {
+        return cacheOwnerBound && cacheOwner.get() == manager;
     }
 
     /** Returns {@code true} when {@code row}'s backing GT tool recipe is active in {@code manager}. */
@@ -240,86 +334,114 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         } else {
             return LookupResult.EMPTY;
         }
-        return exact(FocusQuery.Role.OUTPUT, focus, material, manager);
+        if (material == null || !material.isValid()) return LookupResult.EMPTY;
+        GTMaterial body = material.resolve();
+        var key = new LookupKey(FocusQuery.Role.OUTPUT, focus.getItem(), body);
+        return cached(key, manager, () -> LookupResult.exact(resolveExactOutput(focus.getItem(), body, manager)));
     }
 
     private LookupResult lookupInput(ItemStack focus, @Nullable RecipeManager manager) {
-        if (focus.is(Items.FLINT)) {
-            return lookupFlintUses(manager);
+        // Empty/unpowered electric tools cannot act as crafting catalysts for manual tools.
+        if (focus.getItem() instanceof ElectricToolItem electric && !electric.isPoweredUsable(focus)) {
+            return LookupResult.EMPTY;
         }
-        // Specific tools are only ever catalysts; their rows live on the summaries.
-        if (!(focus.getItem() instanceof MaterialFormItem form)) return LookupResult.EMPTY;
-        return exact(FocusQuery.Role.INPUT, focus, form.getMaterial(), manager);
+        InputIndex index = inputIndex(manager);
+        Item resolvedItem = resolveIndexedItem(focus, index);
+        if (resolvedItem == null) return LookupResult.EMPTY;
+        List<GroupHit> hits = index.byItem().get(resolvedItem);
+        if (hits == null || hits.isEmpty()) return LookupResult.EMPTY;
+        var key = new LookupKey(FocusQuery.Role.INPUT, resolvedItem, null);
+        return cached(key, manager, () -> buildInputResult(resolvedItem, hits, index, manager));
     }
 
-    private LookupResult lookupFlintUses(@Nullable RecipeManager manager) {
-        var key = new LookupKey(FocusQuery.Role.INPUT, Items.FLINT, GTMaterialRegistry.get("Flint"));
-        List<CraftingDisplaySpec> specs = cached(key, manager, () -> {
-            ResourceLocation flintRecipeId = Mc.gregtechId("tools/" + GTToolType.FLINT_AND_TINDER.id());
-            if (!isNativeActive(flintRecipeId, manager)) return List.of();
-            var resolved = new ArrayList<CraftingDisplaySpec>();
-            var seen = new HashSet<ResourceLocation>();
-            for (var row : ToolAssemblyCatalog.flintAndTinder()) {
-                var spec = exactSpec(row, manager);
-                if (seen.add(spec.id())) resolved.add(spec);
+    private static @Nullable Item resolveIndexedItem(ItemStack focus, InputIndex index) {
+        Item item = focus.getItem();
+        if (index.byItem().containsKey(item)) {
+            return item;
+        }
+        var form = MaterialEquivalence.form(focus);
+        if (form == null) {
+            return null;
+        }
+        ItemStack canonical = GTItems.getStack(form.prefix(), form.material(), 1);
+        if (!canonical.isEmpty() && index.byItem().containsKey(canonical.getItem())) {
+            return canonical.getItem();
+        }
+        ItemStack registered = GTItems.getCreativeStack(form.prefix(), form.material());
+        if (!registered.isEmpty() && index.byItem().containsKey(registered.getItem())) {
+            return registered.getItem();
+        }
+        return null;
+    }
+
+    private static LookupResult buildInputResult(
+            Item focusItem, List<GroupHit> hits, InputIndex index, @Nullable RecipeManager manager) {
+        var exact = new ArrayList<CraftingDisplaySpec>();
+        var summaries = new ArrayList<CraftingDisplaySpec>();
+        var seen = new HashSet<ResourceLocation>();
+        boolean replaceSummaries = false;
+        for (var hit : hits) {
+            if (hit instanceof GroupHit.Exact exactHit) {
+                replaceSummaries = true;
+                var spec = exactSpec(exactHit.row(), manager);
+                if (seen.add(spec.id())) exact.add(spec);
+            } else if (hit instanceof GroupHit.FullSummary full) {
+                var base = index.summaries().get(full.key());
+                if (base != null) {
+                    var pinned = ToolFamilySupport.pinFocusedSlot(base, focusItem);
+                    if (pinned != base) replaceSummaries = true;
+                    if (seen.add(pinned.id())) summaries.add(pinned);
+                }
+            } else if (hit instanceof GroupHit.SubsetSummary subset) {
+                replaceSummaries = true;
+                var spec = ToolFamilySupport.pinFocusedSlot(summary(subset.key(), subset.rows()), focusItem);
+                if (seen.add(spec.id())) summaries.add(spec);
             }
-            return List.copyOf(resolved);
-        });
-        return LookupResult.exact(specs);
+        }
+        if (replaceSummaries) {
+            exact.addAll(summaries);
+            return exact.isEmpty() ? LookupResult.EMPTY : new LookupResult(List.copyOf(exact), true);
+        }
+        return LookupResult.append(List.copyOf(summaries));
     }
 
-    private LookupResult exact(
-            FocusQuery.Role role, ItemStack focus, @Nullable GTMaterial material, @Nullable RecipeManager manager) {
-        if (material == null || !material.isValid()) return LookupResult.EMPTY;
-        GTMaterial body = material.resolve();
-        var key = new LookupKey(role, focus.getItem(), body);
-        List<CraftingDisplaySpec> specs =
-                cached(key, manager, () -> resolveExact(role, focus.getItem(), body, manager));
-        return LookupResult.exact(specs);
-    }
-
-    private List<CraftingDisplaySpec> cached(
-            LookupKey key,
-            @Nullable RecipeManager manager,
-            java.util.function.Supplier<List<CraftingDisplaySpec>> loader) {
-        List<CraftingDisplaySpec> specs;
+    private LookupResult cached(
+            LookupKey key, @Nullable RecipeManager manager, java.util.function.Supplier<LookupResult> loader) {
+        LookupResult result;
+        int generation;
         synchronized (lookupCache) {
-            if (cacheOwner.get() != manager) {
+            if (!isSameOwnerLocked(manager)) {
+                cacheGeneration++;
                 lookupCache.clear();
+                inputIndex = null;
+                cacheOwnerBound = true;
                 cacheOwner = new WeakReference<>(manager);
             }
-            specs = lookupCache.get(key);
+            generation = cacheGeneration;
+            result = lookupCache.get(key);
         }
-        if (specs == null) {
-            specs = loader.get();
+        if (result == null) {
+            result = loader.get();
             synchronized (lookupCache) {
-                if (cacheOwner.get() == manager) lookupCache.put(key, specs);
+                if (cacheGeneration == generation && isSameOwnerLocked(manager)) {
+                    lookupCache.put(key, result);
+                }
             }
         }
-        return specs;
+        return result;
     }
 
-    private static List<CraftingDisplaySpec> resolveExact(
-            FocusQuery.Role role, Item focus, GTMaterial body, @Nullable RecipeManager manager) {
+    private static List<CraftingDisplaySpec> resolveExactOutput(
+            Item focus, GTMaterial body, @Nullable RecipeManager manager) {
         var specs = new ArrayList<CraftingDisplaySpec>();
         var seen = new HashSet<ResourceLocation>();
         for (var row : ToolAssemblyCatalog.build(candidate -> candidate.resolve() == body)) {
             if (!isNativeActive(nativeIdOf(row), manager)) continue;
-            boolean matches = role == FocusQuery.Role.OUTPUT ? row.output().getItem() == focus : usesItem(row, focus);
-            if (!matches) continue;
+            if (row.output().getItem() != focus) continue;
             var spec = exactSpec(row, manager);
             if (seen.add(spec.id())) specs.add(spec);
         }
         return List.copyOf(specs);
-    }
-
-    private static boolean usesItem(ToolAssemblyInfo row, Item item) {
-        for (var options : row.inputs()) {
-            for (var stack : options) {
-                if (stack.getItem() == item) return true;
-            }
-        }
-        return false;
     }
 
     /** One deterministic row: a transient vanilla recipe can back it for transfer and pattern encoding. */
