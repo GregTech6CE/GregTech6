@@ -1,33 +1,40 @@
 package gregtech.gametest;
 
+import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.Change;
+import gregtech.api.platform.machine.MachineEffects;
+import gregtech.api.platform.machine.Machines;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.block.machine.CokeOvenControllerBlock;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineItemStore;
 import gregtech.engine.machine.MachineTanks;
+import gregtech.engine.machine.RecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -213,8 +220,7 @@ public final class RecipeProcessorJobStateTests {
             var inventory = new MachineInventory(map, 1, () -> {});
             inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
 
@@ -239,8 +245,7 @@ public final class RecipeProcessorJobStateTests {
             var inventory = new MachineInventory(map, 1, () -> {});
             inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), 600);
             inventory.tanksInput()[1].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
 
@@ -263,8 +268,7 @@ public final class RecipeProcessorJobStateTests {
             var inventory = new MachineInventory(map, 1, () -> {});
             inventory.tanksOutput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
             inventory.tanksOutput()[1].setFluid(FluidAmount.of(Fluids.LAVA, 1), LONG_TANK_AMOUNT);
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             var recipe = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0);
             var evaluation = new RecipeProcessor.Evaluation(recipe, true, 1, new MachineWorkCost.Cost(16, 320));
@@ -286,8 +290,7 @@ public final class RecipeProcessorJobStateTests {
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
             inventory.tanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 1), LONG_TANK_AMOUNT);
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             var catalyst = new Recipe(null, null, null, new FluidAmount[] {FluidAmount.of(Fluids.WATER, 1000)}, null,
                     20, 16, 0).withCatalystFluidInputs(0);
 
@@ -314,8 +317,7 @@ public final class RecipeProcessorJobStateTests {
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             var started = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
                     new ItemStack[] {new ItemStack(Items.COPPER_INGOT)}, null, null, null, 20, 16, 0);
             helper.assertTrue(processor.start(costed(started)), "The fixture job did not start");
@@ -327,13 +329,13 @@ public final class RecipeProcessorJobStateTests {
                     new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 5, 32, 0);
             helper.assertTrue(map.addRecipe(next) == next, "The next-batch row was rejected");
             inventory.items().setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
-            var repriced = new RecipeProcessor(harness, harness, harness).evaluation();
+            var repriced = processor(helper, map, inventory, false).evaluation();
             helper.assertTrue(repriced != null && repriced.cost() != null && repriced.cost().totalWork() == 160,
                     "The fixture cannot tell a repriced job from the saved one");
 
             var tag = new CompoundTag();
             processor.save(tag, helper.getLevel().registryAccess());
-            var loaded = new RecipeProcessor(harness, harness, harness);
+            var loaded = processor(helper, map, inventory, false);
             loaded.load(tag, helper.getLevel().registryAccess());
             loaded.sanitize();
 
@@ -354,8 +356,7 @@ public final class RecipeProcessorJobStateTests {
         var map = map("gt6ce_test_processor_revision", 1, 1, 0, 0);
         try {
             var inventory = new MachineInventory(map, 1, () -> {});
-            var harness = new Harness(map, inventory, helper);
-            var processor = new RecipeProcessor(harness, harness, harness);
+            var processor = processor(helper, map, inventory, false);
             inventory.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
             var row = new Recipe(new ItemStack[] {new ItemStack(Items.IRON_INGOT)},
                     new ItemStack[] {new ItemStack(Items.DIAMOND)}, null, null, null, 20, 16, 0);
@@ -389,46 +390,23 @@ public final class RecipeProcessorJobStateTests {
         return new RecipeProcessor.Evaluation(recipe, false, 1, new MachineWorkCost.Cost(16, 320));
     }
 
-    /** Minimal host for the processor: a scratch map, its inventory, the test level and an owner. */
-    private static final class Harness
-            implements RecipeProcessor.Config, RecipeProcessor.IO, RecipeProcessor.Gate {
-        private final RecipeMap map;
-        private final MachineInventory inventory;
-        private final Level level;
-        private final BlockEntity owner;
-
-        Harness(RecipeMap map, MachineInventory inventory, GameTestHelper helper) {
-            this.map = map;
-            this.inventory = inventory;
-            this.level = helper.getLevel();
-            this.owner = new FurnaceBlockEntity(helper.absolutePos(BlockPos.ZERO), Blocks.FURNACE.defaultBlockState());
-            this.owner.setLevel(level);
-        }
-
-        public RecipeMap recipeMap() { return map; }
-        public boolean searchOutputTanks() { return false; }
-        public boolean exclusiveOutputs() { return false; }
-        public int parallelLimit() { return 1; }
-        public boolean parallelScalesDuration() { return false; }
-        public boolean cheapOverclocking() { return false; }
-        public boolean usesTimeEnergy() { return false; }
-        public int efficiency() { return 10000; }
-        public long inputMinimum() { return 1; }
-        public long inputMaximum() { return 32; }
-        public long nominalEnergyInput() { return 16; }
-        public long startupEnergyFor(Recipe recipe) { return 0; }
-
-        public MachineInventory inventory() { return inventory; }
-        public Level level() { return level; }
-        public BlockEntity owner() { return owner; }
-        public ItemStack autocraftingProgram() { return ItemStack.EMPTY; }
-        public void setStartupEnergy(long value) {}
-        public void clearStartupEnergy() {}
-        public void markJobStarted() {}
-
-        public boolean structureComplete() { return true; }
-        public boolean switchesAllowRunning() { return true; }
-        public boolean recipeStartAllowed() { return true; }
-        public boolean lightAllowsStart() { return true; }
+    /** Use the same line assembly as production, with a scratch map and no world effects. */
+    static RecipeProcessor processor(GameTestHelper helper, RecipeMap map, MachineInventory inventory, boolean limitFluids) {
+        var owner = new AddonEnergyPort(helper.absolutePos(BlockPos.ZERO), 16);
+        owner.setLevel(helper.getLevel());
+        var runtime = Machines.open(owner, new MachineEffects() {
+            @Override public void flushChanges(Set<Change> changes) {}
+            @Override public void invalidatePorts() {}
+        });
+        var base = CokeOvenControllerBlock.makeSpec();
+        var input = new BasicMachineSpec.Energy(EnergyType.EU, 1, 16, 0, new BasicMachineSpec.InputRange(1, 32, true));
+        var processing = new BasicMachineSpec.Processing(1, 10000, false, false, false, false, 0, false, false);
+        var spec = new BasicMachineSpec("test", "gt6ce", "test", base.casing(), map, input, processing, base.layout(), null);
+        var energy = new MachineEnergyPort(runtime.context(), () -> Direction.NORTH, () -> false, spec::energyInMax,
+                input, 0, null);
+        var line = new RecipeLine(runtime.context(), spec, inventory, energy, new ControlPanel.Activity(),
+                RecipeLine.Rules.standard(), limitFluids, () -> {});
+        runtime.seal();
+        return line.processor();
     }
 }

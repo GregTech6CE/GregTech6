@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.MachineParts;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.ServerStep;
@@ -34,8 +33,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Native lifecycle only. The concrete machine owns its protocols, work order and drop policy. */
 public abstract class MachineBlockEntity extends GTBlockEntity {
-    protected static final PortKey<GTItemHandler> ITEMS = new PortKey<>("gt6ce:items", GTItemHandler.class);
-    protected static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
+    private static final PortKey<GTItemHandler> ITEMS = new PortKey<>("gt6ce:items", GTItemHandler.class);
+    private static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
 
     private static final PortKey<GTEnergyStorage> ENERGY = new PortKey<>("gt6ce:flux", GTEnergyStorage.class);
 
@@ -66,7 +65,6 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
             invalidateBlockCapabilities();
         }
     });
-    protected final MachineParts parts = runtime.parts();
     protected final PartContext context = runtime.context();
     private final ServerStep step = this::tickServer;
     private boolean suspended;
@@ -85,16 +83,25 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
         return shell;
     }
 
+    /** Already guarded views (e.g. recipe ports) check the host and routing on every operation. */
+    protected final void exposeGuardedItems(SidedPort<GTItemHandler> route) {
+        runtime.parts().expose(ITEMS, route);
+    }
+
+    protected final void exposeGuardedFluids(SidedPort<GTFluidHandler> route) {
+        runtime.parts().expose(FLUIDS, route);
+    }
+
     protected final void exposeItems(SidedPort<GTItemHandler> route) {
-        parts.expose(ITEMS, NativeMachinePorts.items(this::canRead, this::canMutate, route));
+        exposeGuardedItems(NativeMachinePorts.items(this::canRead, this::canMutate, route));
     }
 
     protected final void exposeFluids(SidedPort<GTFluidHandler> route) {
-        parts.expose(FLUIDS, NativeMachinePorts.fluids(this::canRead, this::canMutate, route));
+        exposeGuardedFluids(NativeMachinePorts.fluids(this::canRead, this::canMutate, route));
     }
 
     protected final void exposeEnergy(SidedPort<GTEnergyStorage> route) {
-        parts.expose(ENERGY, NativeMachinePorts.energy(this::canRead, this::canMutate, route));
+        runtime.parts().expose(ENERGY, NativeMachinePorts.energy(this::canRead, this::canMutate, route));
     }
 
     /** Called by the outer factory, never by a superclass constructor. */
@@ -266,10 +273,20 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
         return format == StateFormat.FLAT_LOCAL ? null : ClientboundBlockEntityDataPacket.create(this);
     }
 
-    /** Some machines also need an immediate packet within 64 blocks, not just a chunk tracking update. */
     protected final void syncMachineToClient() {
         if (!(level instanceof ServerLevel server)) return;
         setChanged();
+        sendMachineUpdate(server);
+    }
+
+    protected final void syncMachineConfigToClient() {
+        if (!(level instanceof ServerLevel server)) return;
+        changed(Change.SAVE);
+        sendMachineUpdate(server);
+    }
+
+    /** Some machines also need an immediate packet within 64 blocks, not just a chunk tracking update. */
+    private void sendMachineUpdate(ServerLevel server) {
         if (!canMutate()) return;
         BlockState state = getBlockState();
         server.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);

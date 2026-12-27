@@ -156,7 +156,6 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     protected void sync() {
         updateDisplayState();
-        setChanged();
         syncMachineToClient();
     }
 

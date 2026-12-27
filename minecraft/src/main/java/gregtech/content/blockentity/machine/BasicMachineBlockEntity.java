@@ -5,6 +5,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.api.platform.machine.ServerStep;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.block.machine.BasicMachineBlock;
@@ -16,7 +17,6 @@ import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
-import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.item.behavior.ItemBehaviors;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
@@ -92,12 +92,6 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
                 CompressionSensorSource {
     private static final String NBT_AUTOCRAFTING_PROGRAM = "gt.autocrafting.program";
 
-    protected enum Workflow {
-        SINGLE,
-        STRUCTURED,
-        DEDICATED
-    }
-
     private final BasicMachineSpec spec;
     private final RecipeMap recipeMap;
     private final FaceConfig faceConfig;
@@ -120,45 +114,32 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         }
     };
     private final BasicMachineTools tools = new BasicMachineTools(this, this::markMachineDataChanged);
-    private final MachineEnergyPort energyPort;
     protected final ControlPanel.Activity activity = new ControlPanel.Activity();
 
     @Nullable
     private final RecipeLine line;
 
+    private final ServerStep processing;
     private final ControlPanel control;
     private final BasicMachineCovers covers;
     private int ignitionTicks;
 
     public BasicMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
-        this(type, pos, state, spec, Workflow.SINGLE);
-    }
-
-    protected BasicMachineBlockEntity(
-            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec, Workflow workflow) {
         super(type, pos, state, StateFormat.FLAT_LOCAL);
         this.spec = spec;
         recipeMap = spec.recipeMap();
         faceConfig = spec.faceConfig();
-        standalone = workflow == Workflow.SINGLE;
+        standalone = !(this instanceof TrackedMultiblock);
 
         inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
         inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
         ioPorts = new MachinePorts(
                 context, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this);
-        parts.expose(ITEMS, ioPorts::itemCapability);
-        parts.expose(FLUIDS, ioPorts::fluidCapability);
+        exposeGuardedItems(ioPorts::itemCapability);
+        exposeGuardedFluids(ioPorts::fluidCapability);
         autoIO = new MachineAutoIO(ioPorts, this::automaticTransferEnabled);
         routes = autoIO.adjacent();
 
-        energyPort = new MachineEnergyPort(
-                context,
-                this::facing,
-                this::stopped,
-                this::inputMaximum,
-                spec.energy(),
-                faceConfig.energyInputs(),
-                spec.auxiliaryEnergy());
         control = new ControlPanel(
                 context,
                 activity,
@@ -166,30 +147,51 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
                         this::controlProgress,
                         this::controlProgressMax,
                         this::controlProgressPerTick,
-                        energyPort::stored,
-                        this::inputMaximum),
+                        this::getEnergyTick,
+                        () -> hasRecipeLine() ? inputMaximum() : 0),
                 this::switchChanged,
                 this::stopImmediately);
         covers = new BasicMachineCovers(this, control);
 
-        // Dedicated controllers own their job and persistence; there is no dormant second processor.
-        line = workflow == Workflow.DEDICATED
-                ? null
-                : new RecipeLine(
-                        context,
-                        spec,
-                        inventory,
-                        energyPort,
-                        activity,
-                        new RecipeLine.Rules(
-                                this::structureComplete,
-                                this::switchesAllowRunning,
-                                this::recipeStartAllowed,
-                                this::onProcessFinished,
-                                tools::emptyOutputsOnly,
-                                () -> autocraftingProgram.getStackInSlot(0)),
-                        !standalone && "gt6ce".equals(spec.namespace()),
-                        () -> autoIO.run(routes));
+        ServerStep dedicated = dedicatedStep();
+        line = dedicated == null ? createRecipeLine() : null;
+        processing = dedicated == null ? this::tickRecipe : dedicated;
+    }
+
+    /** Called during construction: bind a method only. A dedicated job owns its energy accounting. */
+    @Nullable
+    ServerStep dedicatedStep() {
+        return null;
+    }
+
+    private RecipeLine createRecipeLine() {
+        var energy = new MachineEnergyPort(
+                context,
+                this::facing,
+                this::stopped,
+                this::inputMaximum,
+                spec.energy(),
+                faceConfig.energyInputs(),
+                spec.auxiliaryEnergy());
+        return new RecipeLine(
+                context,
+                spec,
+                inventory,
+                energy,
+                activity,
+                new RecipeLine.Rules(
+                        this::structureComplete,
+                        this::switchesAllowRunning,
+                        this::recipeStartAllowed,
+                        this::onProcessFinished,
+                        tools::emptyOutputsOnly,
+                        () -> autocraftingProgram.getStackInSlot(0)),
+                !standalone && "gt6ce".equals(spec.namespace()),
+                () -> autoIO.run(routes));
+    }
+
+    protected final boolean hasRecipeLine() {
+        return line != null;
     }
 
     protected final void markMachineDataChanged() {
@@ -238,7 +240,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     public long getEnergyTick() {
-        return energyPort.stored();
+        return line == null ? 0 : line.energy().stored();
     }
 
     /** Per-tick cost of the current job, or zero when idle. */
@@ -257,20 +259,20 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     public double averageEnergyInput() {
-        return energyPort.average(level);
+        return line == null ? 0 : line.energy().average(level);
     }
 
     public boolean isEnergyOverloaded() {
-        return energyPort.overloaded(level);
+        return line != null && line.energy().overloaded(level);
     }
 
     public boolean isEnergyInsufficient() {
-        return energyPort.insufficient(level);
+        return line != null && line.energy().insufficient(level);
     }
 
     @Override
     public void onInsufficientEnergy(EnergyType type, @Nullable Direction side) {
-        energyPort.recordInsufficient(type, side);
+        if (line != null) line.energy().recordInsufficient(type, side);
     }
 
     public boolean isRunning() {
@@ -320,7 +322,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     protected boolean usesTimeEnergy() {
-        return spec.energyTag() == GregTechTags.Energy.TU;
+        return spec.usesTimeEnergy();
     }
 
     protected long inputRecommended() {
@@ -385,8 +387,11 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     // Server tick
 
     @Override
-    protected void tickServer(ServerLevel level) {
-        if (line == null) throw new IllegalStateException("Dedicated controller requires its own server step");
+    protected final void tickServer(ServerLevel level) {
+        processing.run(level);
+    }
+
+    private void tickRecipe(ServerLevel level) {
         var pos = worldPosition;
         refreshAdjacentEnergySources();
         if (!canMutate()) return;
@@ -419,7 +424,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         boolean formed = structureComplete();
         line.refreshPossible(formed && covers.needsWorkProbe(), inventoryDirty);
         if (sampleControls(formed)) return true;
-        if (formed) energyPort.clearStored();
+        if (formed) line.energy().clearStored();
         activity.stop();
         updateBlockStates(false, false);
         if (formed && canMutate()) tickCovers(level, pos);
@@ -450,27 +455,27 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     // Adjacent energy sources
 
     public void adjacentEnergySourcesChanged() {
-        energyPort.adjacentSourcesChanged();
+        if (line != null) line.energy().adjacentSourcesChanged();
     }
 
     protected void updateAdjacentToggleableEnergySources() {
-        energyPort.updateAdjacentSources();
+        line.energy().updateAdjacentSources();
     }
 
     private void refreshAdjacentEnergySources() {
-        if (energyPort.needsSourceRefresh()) updateAdjacentToggleableEnergySources();
+        if (line.energy().needsSourceRefresh()) updateAdjacentToggleableEnergySources();
     }
 
     // Machine control
 
     private void switchChanged() {
         inventoryDirty = true;
-        updateAdjacentToggleableEnergySources();
+        if (line != null) updateAdjacentToggleableEnergySources();
         setChanged();
     }
 
     private void stopImmediately() {
-        energyPort.clearStored();
+        if (line != null) line.energy().clearStored();
         activity.stop();
         onControlStopped();
         updateBlockStates(false, false);
@@ -491,7 +496,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     protected long controlProgressPerTick() {
-        return Math.min(inputMaximum(), energyPort.stored());
+        return Math.min(inputMaximum(), getEnergyTick());
     }
 
     protected void onControlStopped() {}
@@ -830,21 +835,22 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean isEnergyType(EnergyType energyType, @Nullable Direction side, boolean emitting) {
-        return energyPort.supports(energyType);
+        return line != null && line.energy().supports(energyType);
     }
 
     @Override
     public Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
-        return energyPort.types();
+        return line == null ? List.of() : line.energy().types();
     }
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
+        if (line == null) return false;
         if (!theoretical) {
             if (level != null) connect();
             else if (!permitsTransfer(true)) return false;
         }
-        return energyPort.accepts(energyType, side, theoretical);
+        return line.energy().accepts(energyType, side, theoretical);
     }
 
     @Override
@@ -861,16 +867,16 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public long doInject(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
-        return energyPort.inject(energyType, side, size, amount, doInject);
+        return line == null ? 0 : line.energy().inject(energyType, side, size, amount, doInject);
     }
 
     protected final synchronized long injectPrimaryEnergy(EnergyType type, long size, long amount, boolean execute) {
-        return energyPort.injectPrimary(type, size, amount, execute);
+        return line == null ? 0 : line.energy().injectPrimary(type, size, amount, execute);
     }
 
     @Override
     public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
-        return energyPort.demanded(energyType, side, size);
+        return line == null ? 0 : line.energy().demanded(energyType, side, size);
     }
 
     @Override
@@ -880,17 +886,17 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return energyPort.recommended(energyType, side, inputRecommended());
+        return line == null ? 0 : line.energy().recommended(energyType, side, inputRecommended());
     }
 
     @Override
     public long getEnergySizeInputMin(EnergyType energyType, @Nullable Direction side) {
-        return energyPort.minimum(energyType, side);
+        return line == null ? 0 : line.energy().minimum(energyType, side);
     }
 
     @Override
     public long getEnergySizeInputMax(EnergyType energyType, @Nullable Direction side) {
-        return energyPort.maximum(energyType, side);
+        return line == null ? 0 : line.energy().maximum(energyType, side);
     }
 
     @Override
@@ -936,8 +942,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
             tag.put(NBT_AUTOCRAFTING_PROGRAM, HandlerNbt.save(autocraftingProgram, lookup));
         }
 
-        energyPort.save(tag);
-        if (line != null) line.processor().save(tag, lookup);
+        if (line != null) line.save(tag, lookup);
 
         covers.save(tag, lookup);
     }
@@ -954,19 +959,10 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         activity.stop();
         inventoryDirty = true;
 
-        energyPort.load(tag);
-        if (line != null) {
-            line.refreshPossible(false, false);
-            line.processor().load(tag, lookup);
-        }
-
         inventory.load(tag, lookup);
         autoIO.load(tag, lookup);
         covers.load(tag, lookup);
-        if (line != null) line.processor().sanitize();
-        energyPort.sanitize(line != null
-                && line.processor().hasPendingOutputs()
-                && line.processor().hasJob());
+        if (line != null) line.load(tag, lookup);
     }
 
     @Override

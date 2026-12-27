@@ -17,7 +17,11 @@ import static org.mockito.Mockito.when;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
+import gregtech.content.machine.OriginalBasicMachineRules;
+import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -25,6 +29,12 @@ import gregtech.engine.machine.RecipeInspection;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,7 +42,7 @@ import org.junit.jupiter.api.Test;
 
 /** Exercise the native packet gate as well as the controller's direct structure entry. */
 class LargeRecipeEnergyTest {
-    private static final class Controller extends LargeRecipeMachineBlockEntity {
+    static final class Controller extends LargeRecipeMachineBlockEntity {
         boolean formed = true;
 
         Controller(BasicMachineSpec spec) {
@@ -62,9 +72,12 @@ class LargeRecipeEnergyTest {
         MachineRuntimeTest.bootstrapRegistries();
     }
 
-    private static Controller controller(EnergyType auxiliary, boolean declared) {
+    static Controller controller(EnergyType auxiliary, boolean declared) {
+        return controller(auxiliary, declared, mock(RecipeMap.class));
+    }
+
+    private static Controller controller(EnergyType auxiliary, boolean declared, RecipeMap recipes) {
         var spec = mock(BasicMachineSpec.class);
-        var recipes = mock(RecipeMap.class);
         when(spec.recipeMap()).thenReturn(recipes);
         when(spec.namespace()).thenReturn("example");
         when(spec.faceConfig()).thenReturn(new FaceConfig(0, 0, 0, 0, 1 << FaceConfig.FRONT, 0, -1, -1, -1, -1));
@@ -186,5 +199,62 @@ class LargeRecipeEnergyTest {
         when(machine.getLevel().getBlockEntity(BlockPos.ZERO)).thenReturn(mock(BlockEntity.class));
         assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, EU, 512, 1, true));
         assertEquals(512, machine.getEnergyTick());
+    }
+
+    @Test
+    void pollingMayLoseTheShellBeforeProgressOrDelivery() {
+        var map = new RecipeMap(RecipeMapSpec.builder("test_poll", "Test", "textures/gui/test")
+                .items(0, 1, 0)
+                .build());
+        try (var ignored = mockStatic(OriginalBasicMachineRules.class)) {
+            pollWithJob(map, 8, false);
+            pollWithJob(map, 8, true);
+            pollWithJob(map, 1024, true);
+        } finally {
+            RecipeMap.unregister(map);
+        }
+    }
+
+    private static void pollWithJob(RecipeMap map, long progress, boolean breakShell) {
+        var machine = controller(null, true, map);
+        var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var items = new ListTag();
+        items.add(NbtCompat.saveItem(new ItemStack(Items.IRON_INGOT), lookup));
+        var pending = new CompoundTag();
+        pending.put("items", items);
+        var job = new CompoundTag();
+        job.putLong("gt.progress", progress);
+        job.putLong("gt.max_progress", 1024);
+        job.put("gt.pending_outputs", pending);
+        NbtCompat.loadBlockEntity(machine, job, lookup);
+        machine.structureFormedChanged(true);
+        var source = mock(BasicMachineBlockEntity.class);
+        var level = machine.getLevel();
+        when(level.hasChunkAt(BlockPos.ZERO.north())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.north())).thenReturn(source);
+        when(source.isEnergyEmittingTo(EU, SOUTH, false)).thenReturn(true);
+        when(source.getEnergyOffered(EU, SOUTH, 256)).thenReturn(1L);
+        when(source.doEnergyExtraction(EU, SOUTH, 256, 1, true)).thenAnswer(call -> {
+            if (breakShell) {
+                machine.structureFormedChanged(false);
+                machine.onStructureBroken();
+            }
+            return 1L;
+        });
+
+        machine.tick();
+        verify(source).doEnergyExtraction(EU, SOUTH, 256, 1, true);
+        assertEquals(new RecipeInspection.Status(true, !breakShell, breakShell ? progress : 264, 1024),
+                machine.inspectionStatus());
+        assertEquals(0, machine.getEnergyTick());
+        assertTrue(machine.inventory().getStackInSlot(0).isEmpty());
+        assertTrue(machine.inspectionPendingItems().get(0).is(Items.IRON_INGOT));
+        if (breakShell && progress == 1024) {
+            when(source.getEnergyOffered(EU, SOUTH, 256)).thenReturn(0L);
+            machine.structureFormedChanged(true);
+            machine.tick();
+            assertTrue(machine.inventory().getStackInSlot(0).is(Items.IRON_INGOT));
+            assertEquals(0, machine.inspectionPendingItemCount());
+        }
     }
 }

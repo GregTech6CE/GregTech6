@@ -433,7 +433,6 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         progress = tag.getInt("gt.progress");
         stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
-        outputs.clear();
         NbtCompat.loadAllItems(tag, outputs, lookup);
         work = tag.contains("gt.work") ? NbtCompat.readItem(tag.getCompound("gt.work"), lookup) : ItemStack.EMPTY;
     }

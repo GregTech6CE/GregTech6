@@ -24,13 +24,17 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
+import gregtech.api.multiblock.StructurePorts;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.CapabilityRelayBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -49,7 +53,10 @@ import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.machine.NativeMachinePorts;
 import gregtech.engine.multiblock.BoundMachinePort;
+import gregtech.engine.multiblock.MultiblockLayout;
+import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.StructureOutputs;
+import gregtech.engine.multiblock.StructurePortHandlers;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.util.GTItemDrops;
@@ -65,13 +72,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -97,6 +107,8 @@ class MachineAutoIOTest {
     private final GTFluidHandler fluids = mock(GTFluidHandler.class);
     private GTFluidHandler source = fluids;
     private final GTItemHandler stacks = mock(GTItemHandler.class);
+    private GTItemHandler itemSource = stacks;
+    private Direction facing = NORTH;
     private final EnumSet<Transfer> enabled = EnumSet.allOf(Transfer.class);
     private MachineAutoIO io;
 
@@ -106,21 +118,61 @@ class MachineAutoIOTest {
     }
 
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void configure() {
         runtime.seal();
         runtime.attach();
         when(level.hasChunkAt(pos)).thenReturn(true);
         when(level.getBlockEntity(pos)).thenReturn(neighbor);
         when(neighbor.getBlockPos()).thenReturn(pos);
+        configureIO(ports);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void configureIO(MachinePorts configured) {
         AdjacentCapabilityCache<GTItemHandler> adjacentItems = mock(AdjacentCapabilityCache.class);
         AdjacentCapabilityCache<GTFluidHandler> adjacentFluids = mock(AdjacentCapabilityCache.class);
-        when(adjacentItems.get(neighbor, WEST)).thenReturn(stacks);
+        when(adjacentItems.get(neighbor, WEST)).thenAnswer(call -> itemSource);
+        when(adjacentItems.get(neighbor, UP)).thenAnswer(call -> itemSource);
         when(adjacentFluids.get(neighbor, WEST)).thenAnswer(call -> source);
         try (var caches = mockStatic(AdjacentCapabilityCache.class)) {
             caches.when(() -> AdjacentCapabilityCache.items(owner)).thenReturn(adjacentItems);
             caches.when(() -> AdjacentCapabilityCache.fluids(owner)).thenReturn(adjacentFluids);
-            io = new MachineAutoIO(ports, enabled::contains);
+            io = new MachineAutoIO(configured, enabled::contains);
+        }
+    }
+
+    private CapabilityRelayBlockEntity relayToNeighbor() {
+        var state = Blocks.BARREL.defaultBlockState();
+        var relay = new CapabilityRelayBlockEntity(BlockEntityType.BARREL, pos.east(), state) {
+            @Override
+            protected Target target(Direction side) {
+                return new Target(pos, WEST);
+            }
+        };
+        when(level.hasChunkAt(pos.east())).thenReturn(true);
+        when(level.getBlockEntity(pos.east())).thenReturn(relay);
+        relay.seal();
+        relay.setLevel(level);
+        relay.onLoad();
+        return relay;
+    }
+
+    @Test
+    void itemRelayCopiesRawStorageButForwardsAnIndependentSnapshotAsIs() {
+        var view = relayToNeighbor().resolveItemCapability(EAST);
+        var raw = new GTItemStackHandler();
+        raw.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        var snapshots = mock(GTItemHandler.Snapshot.class);
+        var snapshot = raw.getStackInSlot(0).copy();
+        when(snapshots.getSlots()).thenReturn(1);
+        when(snapshots.getStackInSlot(0)).thenReturn(snapshot);
+        try (var capabilities = mockStatic(BlockCapabilities.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.itemHandler(neighbor, WEST))
+                    .thenReturn(raw, snapshots);
+            view.getStackInSlot(0).shrink(1);
+            assertEquals(3, raw.getStackInSlot(0).getCount());
+            org.junit.jupiter.api.Assertions.assertSame(snapshot, view.getStackInSlot(0));
         }
     }
 
@@ -495,34 +547,180 @@ class MachineAutoIOTest {
         assertEquals(water, tanks.inputs()[0].getFluid());
     }
 
+    private static final class SourcePort {
+        final MultiblockPortOwner first = mock(MultiblockPortOwner.class);
+        final MultiblockPortOwner second = mock(MultiblockPortOwner.class);
+        MultiblockPortOwner current = first;
+
+        StructurePortHandlers.View view() {
+            return new StructurePortHandlers.View(
+                    current, MultiblockLayout.Role.ITEM_FLUID_IO, StructurePorts.DEFAULT, MachineFace.FRONT);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "true, false", "false, true", "true, true"})
+    void fluidRefundRequiresTheOriginalControllerBehindThePort(boolean declared, boolean rebind) {
+        var port = new SourcePort();
+        var water = taggedWater("feed");
+        var first = new FluidTankGT(1000);
+        var second = new FluidTankGT(1000);
+        when(port.first.portFluids(any(), any())).thenReturn(first);
+        when(port.second.portFluids(any(), any())).thenReturn(second);
+        first.setFluid(water);
+        first.setOnChanged(() -> {
+            formed = false;
+            if (rebind) port.current = port.second;
+        });
+        var proxy = StructurePortHandlers.fluids(port::view);
+        if (declared) {
+            var nativeView = NativeMachinePorts.fluids(() -> true, () -> true, side -> proxy)
+                    .view(UP);
+            try (var capabilities = mockStatic(BlockCapabilities.class)) {
+                capabilities
+                        .when(() -> BlockCapabilities.fluidHandler(neighbor, UP))
+                        .thenReturn(nativeView);
+                io.inputFluidsAt(pos, UP);
+            }
+        } else {
+            source = proxy;
+            io.inputFluids(EAST);
+        }
+        assertTrue(second.isEmpty());
+        assertEquals(rebind ? FluidAmount.EMPTY : water, first.getFluid());
+        assertTrue(tanks.inputs()[0].isEmpty());
+        if (rebind) {
+            formed = true;
+            io.inputFluids(EAST);
+            assertEquals(water, tanks.inputs()[0].getFluid());
+        }
+    }
+
+    @Test
+    void relayedPullKeepsTheReceiptButDoesNotDrainTheNextControllersTank() {
+        var port = new SourcePort();
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var first = new MachineTanks(0, 2, 1000, 1000, fluid -> true, () -> {});
+        var second = new MachineTanks(0, 2, 1000, 1000, fluid -> true, () -> {});
+        first.outputs()[0].setFluid(water);
+        second.outputs()[1].setFluid(water);
+        first.outputs()[0].setOnChanged(() -> port.current = port.second);
+        when(port.first.portFluids(any(), any())).thenReturn(first.port());
+        when(port.second.portFluids(any(), any())).thenReturn(second.port());
+        source = relayToNeighbor().resolveGTFluidCapability(EAST);
+        try (var capabilities = mockStatic(BlockCapabilities.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.fluidHandler(neighbor, WEST))
+                    .thenReturn(StructurePortHandlers.fluids(port::view));
+            io.inputFluids(EAST);
+            assertTrue(first.outputs()[0].isEmpty());
+            assertEquals(water, second.outputs()[1].getFluid());
+            assertEquals(water, tanks.inputs()[0].getFluid());
+            io.inputFluids(EAST);
+            assertTrue(second.outputs()[1].isEmpty());
+            assertEquals(1000, tanks.inputs()[0].getAmount());
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    @SuppressWarnings("unchecked")
-    void changingRouteDuringDrainDefersTheReceiptUntilAuthorized(boolean rotate) {
-        var water = FluidAmount.of(Fluids.WATER, 500);
-        var faces = FaceConfig.builder()
-                .fluidIn(FaceConfig.LEFT)
-                .fluidAutoIn(FaceConfig.LEFT)
-                .build();
-        Direction[] facing = {NORTH};
-        var routed = new MachinePorts(
+    void relayedItemRefundRechecksTheControllerAfterSimulation(boolean rebind) {
+        var port = new SourcePort();
+        var first = new GTItemStackHandler() {
+            @Override
+            protected void onContentsChanged(int slot) {
+                if (getStackInSlot(slot).isEmpty()) enabled.remove(Transfer.ITEM_INPUT);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                if (simulate && rebind) port.current = port.second;
+                return super.insertItem(slot, stack, simulate);
+            }
+        };
+        first.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        when(port.first.portItems(any(), any())).thenReturn(first);
+        when(port.second.portItems(any(), any())).thenReturn(stacks);
+        itemSource = ItemHandlerAdapters.fromNative(relayToNeighbor().resolveItemCapability(EAST));
+        try (var capabilities = mockStatic(BlockCapabilities.class);
+                var drops = mockStatic(Block.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.itemHandler(neighbor, WEST))
+                    .thenReturn(StructurePortHandlers.items(port::view));
+            io.inputItems(EAST);
+            assertEquals(rebind ? 0 : 3, first.getStackInSlot(0).getCount());
+            assertTrue(items.items().getStackInSlot(0).isEmpty());
+            verifyNoInteractions(stacks);
+            if (rebind)
+                drops.verify(() -> Block.popResource(
+                        eq(level),
+                        eq(BlockPos.ZERO),
+                        argThat(stack -> stack.is(Items.IRON_INGOT) && stack.getCount() == 3)));
+            drops.verifyNoMoreInteractions();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "true, false", "false, true", "true, true"})
+    void reboundItemPortCannotReceiveARefundOrSupplyAnotherSlot(boolean declared, boolean disable) {
+        var port = new SourcePort();
+        var first = new GTItemStackHandler(2) {
+            @Override
+            protected void onContentsChanged(int slot) {
+                if (!getStackInSlot(slot).isEmpty()) return;
+                port.current = port.second;
+                if (disable) enabled.remove(Transfer.ITEM_INPUT);
+            }
+        };
+        var second = new GTItemStackHandler(2);
+        first.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        second.setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 5));
+        when(port.first.portItems(any(), any())).thenReturn(first);
+        when(port.second.portItems(any(), any())).thenReturn(second);
+        var proxy = StructurePortHandlers.items(port::view);
+        itemSource = declared
+                ? NativeMachinePorts.items(() -> true, () -> true, side -> proxy)
+                        .view(UP)
+                : proxy;
+        try (var drops = mockStatic(Block.class)) {
+            if (declared) io.inputItemsAt(pos, UP);
+            else io.inputItems(EAST);
+            assertTrue(first.getStackInSlot(0).isEmpty());
+            assertTrue(second.getStackInSlot(0).isEmpty());
+            assertEquals(5, second.getStackInSlot(1).getCount());
+            assertEquals(disable ? 0 : 3, items.items().getStackInSlot(0).getCount());
+            if (disable)
+                drops.verify(() -> Block.popResource(
+                        eq(level),
+                        eq(BlockPos.ZERO),
+                        argThat(stack -> stack.is(Items.IRON_INGOT) && stack.getCount() == 3)));
+            drops.verifyNoMoreInteractions();
+        }
+    }
+
+    private void routeInputs(FaceConfig faces) {
+        configureIO(new MachinePorts(
                 runtime.context(),
                 new MachineInventory(items, tanks),
                 faces,
-                () -> facing[0],
+                () -> facing,
                 stack -> true,
                 () -> formed,
-                null);
-        AdjacentCapabilityCache<GTFluidHandler> cache = mock(AdjacentCapabilityCache.class);
-        when(cache.get(neighbor, WEST)).thenReturn(fluids);
-        try (var caches = mockStatic(AdjacentCapabilityCache.class)) {
-            caches.when(() -> AdjacentCapabilityCache.fluids(owner)).thenReturn(cache);
-            io = new MachineAutoIO(routed, enabled::contains);
-        }
+                null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void changingRouteDuringDrainDefersTheReceiptUntilAuthorized(boolean rotate) {
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        routeInputs(FaceConfig.builder()
+                .fluidIn(FaceConfig.LEFT)
+                .fluidAutoIn(FaceConfig.LEFT)
+                .build());
         when(fluids.getTanks()).thenReturn(1);
         when(fluids.getFluidInTank(0)).thenReturn(water);
         when(fluids.drain(water, EXECUTE)).thenAnswer(call -> {
-            if (rotate) facing[0] = Direction.SOUTH;
+            if (rotate) facing = Direction.SOUTH;
             else enabled.remove(Transfer.FLUID_INPUT);
             return water;
         });
@@ -554,19 +752,88 @@ class MachineAutoIOTest {
         assertEquals(lava.withAmount(120), tanks.inputs()[1].getFluid());
     }
 
-    @Test
-    void declaredInputUsesTheSourceFaceAndTheSamePotionAndOrdinarySlots() {
-        var source = new GTItemStackHandler(2);
+    private enum ItemCallback {
+        UNCHANGED,
+        DISABLE,
+        ROTATE,
+        REBIND,
+        REBIND_EMPTY
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "false, UNCHANGED",
+        "true, UNCHANGED",
+        "false, DISABLE",
+        "true, DISABLE",
+        "false, ROTATE",
+        "true, ROTATE",
+        "false, REBIND",
+        "true, REBIND",
+        "false, REBIND_EMPTY",
+        "true, REBIND_EMPTY"
+    })
+    void itemInputRequiresTheOriginalRouteAndSourceForEachDebit(boolean declared, ItemCallback callback) {
+        routeInputs(
+                declared
+                        ? FaceConfig.ALL_SIDES
+                        : FaceConfig.builder().itemAutoIn(FaceConfig.LEFT).build());
+        var source = new GTItemStackHandler(2) {
+            @Override
+            protected void onContentsChanged(int slot) {
+                if (slot != 0 || !getStackInSlot(slot).isEmpty()) return;
+                switch (callback) {
+                    case DISABLE -> enabled.remove(Transfer.ITEM_INPUT);
+                    case ROTATE -> facing = Direction.SOUTH;
+                    case REBIND -> itemSource = MachineAutoIOTest.this.stacks;
+                }
+            }
+
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                if (slot == 0 && callback == ItemCallback.REBIND_EMPTY) {
+                    itemSource = MachineAutoIOTest.this.stacks;
+                    return ItemStack.EMPTY;
+                }
+                return super.extractItem(slot, amount, simulate);
+            }
+        };
         source.setStackInSlot(0, new ItemStack(Items.POTION));
         source.setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 8));
-        try (var capabilities = mockStatic(BlockCapabilities.class)) {
-            capabilities.when(() -> BlockCapabilities.itemHandler(neighbor, UP)).thenReturn(source);
-            io.inputItemsAt(pos, UP);
+        itemSource = source;
+        if (declared) io.inputItemsAt(pos, UP);
+        else io.run(io.adjacent());
+        int accepted = callback == ItemCallback.UNCHANGED ? 8 : 0;
+        assertEquals(8 - accepted, source.getStackInSlot(1).getCount());
+        assertEquals(accepted, items.items().getStackInSlot(0).getCount());
+        boolean received = callback == ItemCallback.UNCHANGED || callback == ItemCallback.REBIND;
+        assertEquals(!received, source.getStackInSlot(0).is(Items.POTION));
+        assertEquals(received, items.potionInput().getStackInSlot(0).is(Items.POTION));
+        verifyNoInteractions(stacks);
+    }
+
+    @Test
+    void itemInputDropsTheReceiptRatherThanRefundingARetiredSourceOrItsReplacement() {
+        var retired = new GTItemStackHandler() {
+            @Override
+            protected void onContentsChanged(int slot) {
+                if (getStackInSlot(slot).getCount() != 5) return;
+                enabled.remove(Transfer.ITEM_INPUT);
+                itemSource = MachineAutoIOTest.this.stacks;
+            }
+        };
+        retired.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 8));
+        itemSource = retired;
+        items.items().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 61));
+        try (var drops = mockStatic(Block.class)) {
+            io.inputItems(EAST);
+            drops.verify(() -> Block.popResource(
+                    eq(level),
+                    eq(BlockPos.ZERO),
+                    argThat(stack -> stack.is(Items.IRON_INGOT) && stack.getCount() == 3)));
         }
-        assertTrue(source.getStackInSlot(0).isEmpty());
-        assertTrue(source.getStackInSlot(1).isEmpty());
-        assertTrue(items.potionInput().getStackInSlot(0).is(Items.POTION));
-        assertEquals(8, items.items().getStackInSlot(0).getCount());
+        assertEquals(5, retired.getStackInSlot(0).getCount());
+        assertEquals(61, items.items().getStackInSlot(0).getCount());
         verifyNoInteractions(stacks);
     }
 

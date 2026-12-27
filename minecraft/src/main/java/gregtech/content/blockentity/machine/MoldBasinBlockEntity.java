@@ -117,7 +117,6 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
             contentMaterial = null;
             contentAmount = 0;
             SmelteryBlockEntityHelper.vaporize(level, worldPosition);
-            setChanged();
             syncMachineToClient();
             return;
         }
@@ -209,7 +208,6 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
                 if (contentAmount == 0) contentMaterial = null;
             }
             solidOutput.shrink(extracted.getCount());
-            setChanged();
             syncMachineToClient();
         }
         return extracted;

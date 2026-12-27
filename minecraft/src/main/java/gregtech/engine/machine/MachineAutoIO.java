@@ -6,9 +6,9 @@ import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import gregtech.api.platform.machine.Change;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
-import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.transport.ItemPipeTransferAdapter;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.FaceConfig;
@@ -20,8 +20,10 @@ import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.multiblock.BoundMachinePort;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -157,6 +159,14 @@ public final class MachineAutoIO {
         return ports.canTransfer() && peer(entity.getBlockPos()) == entity;
     }
 
+    private boolean inputRouteOpen(Transfer transfer, @Nullable Direction declaredFront, Direction side) {
+        if (dropPending || !enabled.test(transfer)) return false;
+        // A declared position and receiving face are both relative to the controller's front.
+        if (declaredFront != null) return declaredFront == ports.absolute(FaceConfig.FRONT);
+        int relative = transfer.side(ports.faces);
+        return (!FaceConfig.autoValid(relative) || side == ports.absolute(relative)) && !ports.shuttered(side);
+    }
+
     public void inputItems(Direction side) {
         pullItems(null, side.getOpposite());
     }
@@ -166,38 +176,67 @@ public final class MachineAutoIO {
         pullItems(source, face);
     }
 
-    private void pullItems(@Nullable BlockPos declared, Direction face) {
+    /** Pin one owner for the entire pull, but never retain its permissions or bypass the live port. */
+    private <T> @Nullable Supplier<T> bindSource(
+            BlockEntity entity, T source, Supplier<T> lookup, BiPredicate<T, T> samePort) {
+        var origin = TransferSource.ownerOf(source, entity);
+        if (origin == null) return null;
+        return () -> {
+            if (peer(entity.getBlockPos()) != entity) return null;
+            var current = lookup.get();
+            if (current == null || !samePort.test(source, current)) return null;
+            return TransferSource.ownerOf(current, entity) == origin ? current : null;
+        };
+    }
+
+    private void pullItems(@Nullable BlockPos position, Direction face) {
         if (!inventory.hasItemInputSpace() || !ports.beginTransfer()) return;
         try {
             Direction side = face.getOpposite();
-            if (declared == null && ports.shuttered(side)) return;
-            var entity = peer(declared == null ? owner.getBlockPos().relative(side) : declared);
+            boolean declared = position != null;
+            var declaredFront = declared ? ports.absolute(FaceConfig.FRONT) : null;
+            if (!inputRouteOpen(Transfer.ITEM_INPUT, declaredFront, side)) return;
+            var entity = peer(declared ? position : owner.getBlockPos().relative(side));
             if (entity == null) return;
-            var source =
-                    declared == null ? adjacentItems.get(entity, face) : BlockCapabilities.itemHandler(entity, face);
+            // Cache by entity and face even at a declared position: vanilla may wrap the same inventory
+            // on every native lookup. Loader invalidation, not a fresh wrapper, changes the binding.
+            var source = adjacentItems.get(entity, face);
             if (source == null) return;
+            var original = bindSource(entity, source, () -> adjacentItems.get(entity, face), (a, b) -> a == b);
+            if (original == null) return;
             GTItemHandler target = inventory.itemView();
             int inputs = inventory.itemStore().visibleInputs();
             for (int src = 0; src < source.getSlots(); src++) {
                 var stack = source.getStackInSlot(src);
                 for (int slot = 0; slot < inputs && !stack.isEmpty(); slot++) {
-                    if (declared == null && !ports.allowsItemTraffic(side, stack, true)) break;
+                    if (!declared && !ports.allowsItemTraffic(side, stack, true)) break;
                     if (!ports.canInsertAutomatically(slot, stack)) continue;
                     var offer = stack.copy();
                     int count = offer.getCount()
                             - target.insertItem(slot, offer, true).getCount();
                     if (count <= 0) continue;
-                    if (!current(entity)) return;
-                    var taken = source.extractItem(src, count, false);
-                    if (taken.isEmpty()) continue;
+                    var current = original.get();
+                    if (current == null
+                            || !ports.canTransfer()
+                            || !inputRouteOpen(Transfer.ITEM_INPUT, declaredFront, side)) return;
+                    var taken = current.extractItem(src, count, false);
+                    if (taken.isEmpty()) {
+                        if (original.get() == null) return;
+                        continue;
+                    }
                     // A source can change during extraction. Never authorize a different stack with the old probe.
                     boolean allowed = ports.canTransfer()
                             && taken.getCount() <= count
                             && StackCompat.sameItem(taken, offer)
-                            && (declared != null || ports.allowsItemTraffic(side, taken, true))
+                            && inputRouteOpen(Transfer.ITEM_INPUT, declaredFront, side)
+                            && (declared || ports.allowsItemTraffic(side, taken, true))
                             && ports.canInsertAutomatically(slot, taken);
-                    returnOrDrop(allowed ? target.insertItem(slot, taken, false) : taken, source, entity);
-                    if (!current(entity)) return;
+                    var remainder = allowed ? target.insertItem(slot, taken, false) : taken;
+                    if (!remainder.isEmpty()) {
+                        returnOrDrop(remainder, original);
+                        return;
+                    }
+                    if (!ports.canTransfer() || original.get() == null) return;
                     stack = source.getStackInSlot(src);
                 }
             }
@@ -206,9 +245,8 @@ public final class MachineAutoIO {
         }
     }
 
-    private void returnOrDrop(ItemStack leftover, GTItemHandler source, BlockEntity entity) {
-        if (leftover.isEmpty()) return;
-        var returned = ItemPipeTransferAdapter.transfer(leftover, () -> current(entity) ? source : null);
+    private void returnOrDrop(ItemStack leftover, Supplier<GTItemHandler> source) {
+        var returned = ItemPipeTransferAdapter.transfer(leftover, source, () -> source.get() != null);
         var remainder = leftover.copyWithCount(leftover.getCount() - returned.accepted());
         if (!remainder.isEmpty()) Block.popResource(owner.getLevel(), owner.getBlockPos(), remainder);
     }
@@ -291,20 +329,6 @@ public final class MachineAutoIO {
         return declared ? BlockCapabilities.fluidHandler(entity, face) : adjacentFluids.get(entity, face);
     }
 
-    private boolean inputRouteOpen(@Nullable Direction declaredFront, Direction side) {
-        if (dropPending || !enabled.test(Transfer.FLUID_INPUT)) return false;
-        if (declaredFront != null) return declaredFront == ports.absolute(FaceConfig.FRONT);
-        int relative = ports.faces.fluidAutoInput();
-        return (!FaceConfig.autoValid(relative) || side == ports.absolute(relative)) && !ports.shuttered(side);
-    }
-
-    private @Nullable GTFluidHandler currentSource(
-            BlockEntity entity, Direction face, boolean declared, GTFluidHandler source) {
-        if (peer(entity.getBlockPos()) != entity) return null;
-        var current = fluidSource(entity, face, declared);
-        return FluidAdapters.sameHandler(source, current) ? current : null;
-    }
-
     private void settleInput(Level level, @Nullable GTFluidHandler source, FluidAmount remainder, boolean expected) {
         if (source != null) {
             int returned = source.fill(remainder, EXECUTE);
@@ -328,15 +352,17 @@ public final class MachineAutoIO {
         try {
             Direction side = face.getOpposite();
             boolean declared = position != null;
-            // A declared position and receiving face are both relative to the controller's front.
             var declaredFront = declared ? ports.absolute(FaceConfig.FRONT) : null;
-            if (!inputRouteOpen(declaredFront, side)) return;
+            if (!inputRouteOpen(Transfer.FLUID_INPUT, declaredFront, side)) return;
             // Reserve at most one receipt per input tank, never debit a waiting identity again.
             if (retryInput(declared, side) || pendingInputs.size() >= inventory.tanksInput().length) return;
             var entity = peer(declared ? position : owner.getBlockPos().relative(side));
             if (entity == null) return;
             var source = fluidSource(entity, face, declared);
             if (source == null) return;
+            var original = bindSource(
+                    entity, source, () -> fluidSource(entity, face, declared), ComponentCoverAccess::sameFluidPort);
+            if (original == null) return;
             int tanks = source.getTanks();
             for (int tank = 0; tank < Math.max(1, tanks); tank++) {
                 var candidate = tanks > 0 ? source.getFluidInTank(tank) : source.drain(Integer.MAX_VALUE, SIMULATE);
@@ -344,23 +370,27 @@ public final class MachineAutoIO {
                 if (!declared && !ports.allowsFluidTraffic(side, candidate, true)) continue;
                 int capacity = inventory.fill(candidate, SIMULATE);
                 if (capacity <= 0) continue;
-                if (currentSource(entity, face, declared, source) == null
+                var current = original.get();
+                if (current == null
                         || !ports.canTransfer()
-                        || !inputRouteOpen(declaredFront, side)) return;
+                        || !inputRouteOpen(Transfer.FLUID_INPUT, declaredFront, side)) return;
                 Level level = owner.getLevel();
-                var drained = source.drain(candidate.withAmount(capacity), EXECUTE);
-                if (drained.isEmpty()) continue;
+                var drained = current.drain(candidate.withAmount(capacity), EXECUTE);
+                if (drained.isEmpty()) {
+                    if (original.get() == null) return;
+                    continue;
+                }
                 boolean expected = drained.sameFluid(candidate) && drained.amount() <= capacity;
                 boolean allowed = expected
                         && ports.canTransfer()
-                        && inputRouteOpen(declaredFront, side)
+                        && inputRouteOpen(Transfer.FLUID_INPUT, declaredFront, side)
                         && (declared || ports.allowsFluidTraffic(side, drained, true));
                 var remainder = drained.minus(allowed ? inventory.fill(drained, EXECUTE) : 0);
                 if (!remainder.isEmpty()) {
-                    settleInput(level, currentSource(entity, face, declared, source), remainder, expected);
+                    settleInput(level, original.get(), remainder, expected);
                     return;
                 }
-                if (!current(entity)) return;
+                if (!ports.canTransfer() || original.get() == null) return;
             }
         } finally {
             ports.endTransfer();

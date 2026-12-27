@@ -26,7 +26,7 @@ public class ImplosionCompressorControllerBlockEntity extends BasicMachineBlockE
 
     public ImplosionCompressorControllerBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
-        super(type, pos, state, spec, Workflow.STRUCTURED);
+        super(type, pos, state, spec);
     }
 
     private boolean structureFormed;

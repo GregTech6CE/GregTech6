@@ -63,7 +63,7 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
         super.onLoad();
         // Older port saves had horizontal fronts. Original GT6 accepts only SIDE_BOTTOM.
         var facing = gregtech.content.block.machine.LargeHeatExchangerControllerBlock.FACING;
-        if (level != null && !level.isClientSide && getBlockState().getValue(facing) != Direction.DOWN)
+        if (canMutate() && getBlockState().getValue(facing) != Direction.DOWN)
             level.setBlock(worldPosition, getBlockState().setValue(facing, Direction.DOWN), 3);
     }
 

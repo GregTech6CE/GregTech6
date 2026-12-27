@@ -1,5 +1,7 @@
 package gregtech.engine.machine;
 
+import gregtech.api.platform.machine.Change;
+import gregtech.api.platform.machine.PartContext;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -18,82 +20,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Recipe job state and transitions for a basic machine.
  *
- * <p>Owns the current job's cost, progress and rolled outputs, the parallel search and the cached
- * evaluation that {@code refreshWorkPossible} and the job start share. Host behaviour arrives
- * through three narrow interfaces — {@link Config}, {@link IO} and {@link Gate} — so the processor
- * does not reach into the block entity's fields. Pure arithmetic stays in
- * {@link MachineWorkCost} and the other {@code core} helpers.</p>
+ * <p>The work probe and job start share one evaluation of the line's fixed spec and inventory.
+ * Dynamic gates are sampled only at their original decision points.</p>
  */
 public final class RecipeProcessor {
-    /** Static machine settings the processor reads instead of the host's spec. */
-    public interface Config {
-        @Nullable
-        RecipeMap recipeMap();
-
-        boolean searchOutputTanks();
-
-        boolean exclusiveOutputs();
-
-        default boolean requireEmptyOutputs() {
-            return false;
-        }
-
-        int parallelLimit();
-
-        default boolean limitFluidOutputAccumulation() {
-            return false;
-        }
-
-        boolean parallelScalesDuration();
-
-        boolean cheapOverclocking();
-
-        boolean usesTimeEnergy();
-
-        int efficiency();
-
-        long inputMinimum();
-
-        long inputMaximum();
-
-        /** Nominal rating the parallel cap derives from; {@code spec.energyIn()}. */
-        long nominalEnergyInput();
-
-        long startupEnergyFor(Recipe recipe);
-    }
-
-    /** Inventory, world and job side effects. */
-    public interface IO {
-        @Nullable
-        MachineInventory inventory();
-
-        @Nullable
-        Level level();
-
-        ItemStack autocraftingProgram();
-
-        void setStartupEnergy(long value);
-
-        void clearStartupEnergy();
-
-        void markJobStarted();
-
-        default BlockEntity owner() {
-            return (BlockEntity) this;
-        }
-    }
-
-    /** Start gates, asked only where the original machine asked them. */
-    public interface Gate {
-        boolean structureComplete();
-
-        boolean switchesAllowRunning();
-
-        boolean recipeStartAllowed();
-
-        boolean lightAllowsStart();
-    }
-
     /**
      * A looked-up recipe with its fluid side, parallel batch and cost. A null {@code cost} mirrors
      * the original early return after a refused cost calculation; a null evaluation means no recipe
@@ -116,9 +46,14 @@ public final class RecipeProcessor {
     private static final String NBT_RECIPE_DETAILS = "gt.recipe_details";
     private static final long MAX_SAVED_WORK = Long.MAX_VALUE / 2;
 
-    private final Config config;
-    private final IO io;
-    private final Gate gate;
+    private final PartContext context;
+    private final BlockEntity owner;
+    private final BasicMachineSpec spec;
+    private final RecipeMap map;
+    private final MachineInventory inventory;
+    private final MachineEnergyPort energy;
+    private final RecipeLine.Rules rules;
+    private final boolean limitFluidOutputs;
     private long minimumEnergy;
     private long totalWork;
     private int parallel = 1;
@@ -138,10 +73,21 @@ public final class RecipeProcessor {
     /** Bumped by {@link #invalidate()}; a negative lookup is only reused under the same version. */
     private long stateVersion;
 
-    public RecipeProcessor(Config config, IO io, Gate gate) {
-        this.config = config;
-        this.io = io;
-        this.gate = gate;
+    RecipeProcessor(
+            PartContext context,
+            BasicMachineSpec spec,
+            MachineInventory inventory,
+            MachineEnergyPort energy,
+            RecipeLine.Rules rules,
+            boolean limitFluidOutputs) {
+        this.context = context;
+        this.owner = context.owner();
+        this.spec = spec;
+        this.map = spec.recipeMap();
+        this.inventory = inventory;
+        this.energy = energy;
+        this.rules = rules;
+        this.limitFluidOutputs = limitFluidOutputs;
     }
 
     public long progress() {
@@ -183,7 +129,7 @@ public final class RecipeProcessor {
      * batch may exceed this value; neither the actual tank nor its saved contents are clamped.
      */
     public long fluidOutputDisplayCapacity(int tankIndex) {
-        return fluidOutputDisplayCapacity(io.inventory(), tankIndex, config.parallelLimit(), displayFluidOutputs);
+        return fluidOutputDisplayCapacity(inventory, tankIndex, spec.parallelLimit(), displayFluidOutputs);
     }
 
     /** A dedicated process has no standard recipe selected for the display. */
@@ -227,16 +173,14 @@ public final class RecipeProcessor {
     /** The evaluation used by both the work-possible probe and the job start; cached per tick. */
     @Nullable
     public Evaluation evaluation() {
-        Level level = io.level();
+        Level level = owner.getLevel();
         long now = level == null ? Long.MIN_VALUE : level.getGameTime();
-        RecipeMap map = config.recipeMap();
-        if (map == null) return null;
         long revision = map.lookupRevision();
         if (dirty || cachedAt != now || cachedRevision != revision) {
             long version = stateVersion;
             Evaluation result = computeEvaluation(now);
             // A live predicate can invalidate inputs or publish recipes during a lookup.
-            if (version != stateVersion || map != config.recipeMap() || revision != map.lookupRevision()) {
+            if (version != stateVersion || revision != map.lookupRevision()) {
                 invalidate();
                 return null;
             }
@@ -251,13 +195,10 @@ public final class RecipeProcessor {
 
     @Nullable
     private Evaluation computeEvaluation(long now) {
-        RecipeMap map = config.recipeMap();
-        MachineInventory inventory = io.inventory();
-        if (map == null || inventory == null) return null;
         if (lookupCache.hit(map, now, stateVersion)) return null;
         long version = stateVersion;
         RecipeLookupCache.countLookup();
-        var match = RecipeLookup.find(io.owner(), map, inventory, io.autocraftingProgram(), config.searchOutputTanks());
+        var match = RecipeLookup.find(owner, map, inventory, rules.program().get(), spec.searchOutputTanks());
         if (match == null) {
             // Only a static no-answer may be reused. A found row refused by cost, parallel or
             // output capacity returns null too, and a row that needs empty outputs is skipped
@@ -271,23 +212,35 @@ public final class RecipeProcessor {
         if (!exclusivePairOrPlain(match.recipe())) return null;
         var fluids = match.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
         int parallel = computeParallel(match.recipe(), fluids);
-        var cost = MachineWorkCost.calculate(
-                match.recipe().energyPerTick,
-                match.recipe().durationTicks,
-                parallel,
-                config.parallelScalesDuration(),
-                config.efficiency(),
-                config.inputMinimum(),
-                config.inputMaximum(),
-                config.cheapOverclocking(),
-                config.usesTimeEnergy());
+        var cost = cost(match.recipe().energyPerTick, match.recipe().durationTicks, parallel);
         return new Evaluation(match.recipe(), match.outputTanks(), parallel, cost);
+    }
+
+    @Nullable
+    private MachineWorkCost.Cost cost(long power, long duration, int batch) {
+        return MachineWorkCost.calculate(
+                power,
+                duration,
+                batch,
+                spec.parallelScalesDuration(),
+                spec.processingEfficiency(),
+                spec.energyInMin(),
+                spec.energyInMax(),
+                spec.cheapOverclocking(),
+                spec.usesTimeEnergy());
     }
 
     /** Stable per-machine offset so idle machines do not all recheck the same tick. */
     private long recheckSeed() {
-        BlockEntity owner = io.owner();
-        return owner == null ? 0L : owner.getBlockPos().asLong();
+        return owner.getBlockPos().asLong();
+    }
+
+    /** Ignore nighttime sky darkening, without loading the neighbouring chunk. */
+    private boolean lightAllowsStart() {
+        Level level = owner.getLevel();
+        if (spec.minimumLightAbove() <= 0 || level == null) return true;
+        var above = owner.getBlockPos().above();
+        return level.hasChunkAt(above) && level.getRawBrightness(above, 0) >= spec.minimumLightAbove();
     }
 
     public enum StartResult {
@@ -303,11 +256,10 @@ public final class RecipeProcessor {
      * consumption clears the job like the original did.
      */
     public StartResult startJob() {
-        if (!gate.recipeStartAllowed()) return StartResult.REFUSED;
-        if (!gate.lightAllowsStart()) return StartResult.REFUSED;
-        if (config.recipeMap() == null) return StartResult.REFUSED;
-        if (!gate.switchesAllowRunning()) return StartResult.REFUSED;
-        if (!gate.structureComplete()) return StartResult.REFUSED;
+        if (!rules.startWhen().getAsBoolean()) return StartResult.REFUSED;
+        if (!lightAllowsStart()) return StartResult.REFUSED;
+        if (!rules.enabled().getAsBoolean()) return StartResult.REFUSED;
+        if (!rules.formed().getAsBoolean()) return StartResult.REFUSED;
         Evaluation evaluation = evaluation();
         if (evaluation == null) {
             abandon();
@@ -322,9 +274,7 @@ public final class RecipeProcessor {
      * consumption clears the job exactly like the original path did.
      */
     public boolean start(Evaluation evaluation) {
-        MachineInventory inventory = io.inventory();
-        RecipeMap map = config.recipeMap();
-        if (inventory == null || map == null || evaluation.cost() == null) return false;
+        if (evaluation.cost() == null) return false;
         long version = stateVersion;
         long revision = map.lookupRevision();
         var fluids = evaluation.outputTanks() ? inventory.outputTankFluids() : inventory.inputFluids();
@@ -336,7 +286,7 @@ public final class RecipeProcessor {
                 || revision != map.lookupRevision()) {
             totalWork = 0;
             recipeDetails = null;
-            io.clearStartupEnergy();
+            energy.clearStartup();
             invalidate();
             return false;
         }
@@ -344,23 +294,22 @@ public final class RecipeProcessor {
         totalWork = evaluation.cost().totalWork();
         displayFluidOutputs = evaluation.recipe().fluidOutputs;
         pendingOutputs = MachineWorkOutputs.roll(
-                evaluation.recipe(), evaluation.parallel(), io.level().random::nextInt, config.exclusiveOutputs());
+                evaluation.recipe(), evaluation.parallel(), owner.getLevel().random::nextInt, spec.exclusiveOutputs());
         inventory.applyRemainingItems(remaining.items());
         inventory.consumeFluids(fluids, remaining.fluids(), evaluation.outputTanks());
         parallel = evaluation.parallel();
         recipeDetails = new RecipeDetails(evaluation.recipe().energyPerTick, evaluation.recipe().durationTicks);
         progress = 0;
-        io.setStartupEnergy(config.startupEnergyFor(evaluation.recipe()));
+        var auxiliary = spec.auxiliaryEnergy();
+        energy.setStartup(auxiliary != null && auxiliary.startup() ? evaluation.recipe().specialValue : 0);
         invalidate();
-        io.markJobStarted();
+        context.changed(Change.INVENTORY);
         return true;
     }
 
-    /**
-     * No recipe matched: the original path cleared the work total and let the host clear startup.
-     * The static negative answer for unchanged inputs stays valid; only the job is dropped.
-     */
-    public void abandon() {
+    /** Keep the static negative answer for unchanged inputs; only the job is dropped. */
+    private void abandon() {
+        energy.clearStartup();
         totalWork = 0;
         recipeDetails = null;
         cached = null;
@@ -387,9 +336,6 @@ public final class RecipeProcessor {
     /** Delivers rolled outputs; false while any output still lacks space. */
     public boolean flushOutputs() {
         if (pendingOutputs == null) return true;
-        MachineInventory inventory = io.inventory();
-        RecipeMap map = config.recipeMap();
-        if (inventory == null || map == null) return false;
         boolean finished = pendingOutputs.flush(inventory.items(), map.itemInputSlots, inventory.tanksOutput());
         if (finished) {
             pendingOutputs = null;
@@ -403,10 +349,10 @@ public final class RecipeProcessor {
         pendingOutputs = null;
         parallel = 1;
         reset();
-        io.clearStartupEnergy();
     }
 
     public void reset() {
+        energy.clearStartup();
         progress = 0;
         totalWork = 0;
         minimumEnergy = 0;
@@ -414,10 +360,7 @@ public final class RecipeProcessor {
         invalidate();
     }
 
-    /**
-     * Writes the job under its unchanged flat keys. {@code lookup} is the 1.21 registry provider
-     * (typed as {@link Object} because that type does not exist on 1.20.1) and may be null.
-     */
+    /** Writes the job under its unchanged flat keys. */
     public void save(CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         tag.putLong(NBT_PROGRESS, progress);
         tag.putLong(NBT_MAX_PROGRESS, totalWork);
@@ -436,7 +379,7 @@ public final class RecipeProcessor {
         }
     }
 
-    /** Reads the job; the caller clears startup energy after this, exactly like the original order. */
+    /** The line validates the job before reconciling its startup charge. */
     public void load(CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
         progress = tag.getLong(NBT_PROGRESS);
         totalWork = tag.getLong(NBT_MAX_PROGRESS);
@@ -468,7 +411,7 @@ public final class RecipeProcessor {
 
     /** Re-derive or bound every saved value that a save or {@code /data merge block} could forge. */
     public void sanitize() {
-        parallel = (int) clamp(parallel, 1, Math.max(1, config.parallelLimit()));
+        parallel = (int) clamp(parallel, 1, Math.max(1, spec.parallelLimit()));
         if (pendingOutputs == null) {
             progress = 0;
             totalWork = 0;
@@ -478,20 +421,11 @@ public final class RecipeProcessor {
         }
         // The inputs of an in-progress job are already consumed, so a fresh lookup would price the
         // *next* batch instead. Keep the cost the job recorded, bounded instead of re-derived.
-        minimumEnergy = clamp(minimumEnergy, 0, config.inputMaximum());
+        minimumEnergy = clamp(minimumEnergy, 0, spec.energyInMax());
         totalWork = clamp(totalWork, 0, MAX_SAVED_WORK);
         progress = clamp(progress, 0, totalWork);
         if (recipeDetails != null) {
-            var cost = MachineWorkCost.calculate(
-                    recipeDetails.power(),
-                    recipeDetails.duration(),
-                    parallel,
-                    config.parallelScalesDuration(),
-                    config.efficiency(),
-                    config.inputMinimum(),
-                    config.inputMaximum(),
-                    config.cheapOverclocking(),
-                    config.usesTimeEnergy());
+            var cost = cost(recipeDetails.power(), recipeDetails.duration(), parallel);
             if (cost == null || cost.totalWork() != totalWork || cost.minimumPower() != minimumEnergy)
                 recipeDetails = null;
         }
@@ -499,7 +433,7 @@ public final class RecipeProcessor {
 
     /** A plain machine accepts any row. An exclusive machine accepts only a pair, and skips the rest. */
     private boolean exclusivePairOrPlain(Recipe recipe) {
-        if (!config.exclusiveOutputs()) return true;
+        if (!spec.exclusiveOutputs()) return true;
         int declared = recipe.itemOutputs == null ? 0 : recipe.itemOutputs.length;
         return gregtech.engine.addon.ExclusiveOutputRules.isPair(
                 declared, gregtech.engine.addon.ExclusiveOutputMaps.nonEmptyItems(recipe.itemOutputs));
@@ -510,14 +444,14 @@ public final class RecipeProcessor {
         // GT6's {@code MultiTileEntityBasicMachine} and {@code MultiTileEntityBasicMachine} cap
         // power-scaled parallel batches at the nominal input.
         int high = ParallelFit.powerCap(
-                config.parallelLimit(),
-                config.nominalEnergyInput(),
+                spec.parallelLimit(),
+                spec.energyIn(),
                 recipe.energyPerTick,
-                config.parallelScalesDuration(),
-                config.usesTimeEnergy());
+                spec.parallelScalesDuration(),
+                spec.usesTimeEnergy());
         for (var fluid : recipe.fluidOutputs)
             if (fluid != null && !fluid.isEmpty()) high = ParallelFit.amountCap(high, fluid.amountInt());
-        var items = io.inventory().matchingInputItems();
+        var items = inventory.matchingInputItems();
         var matcher = new RecipeInputs.Matcher(items, fluids);
         while (low < high) {
             int mid = low + (high - low + 1) / 2;
@@ -537,10 +471,9 @@ public final class RecipeProcessor {
      * declare a single item output slot.</p>
      */
     private int outputLimitedParallel(Recipe recipe, int maxParallel) {
-        MachineInventory inventory = io.inventory();
-        RecipeMap map = config.recipeMap();
-        if (maxParallel <= 0 || map == null || inventory == null) return maxParallel;
-        if (config.requireEmptyOutputs() && (inventory.hasItemOutput() || inventory.hasFluidOutput())) return 0;
+        if (maxParallel <= 0) return maxParallel;
+        if (rules.emptyOutputsOnly().getAsBoolean() && (inventory.hasItemOutput() || inventory.hasFluidOutput()))
+            return 0;
 
         // Items: simulate the output section using the same slot rules as MachineWorkOutputs#flush.
         int firstOutput = map.itemInputSlots;
@@ -554,7 +487,7 @@ public final class RecipeProcessor {
 
         // Fluids: free capacity of the output tanks, filled the same way flush() does.
         if (recipe.fluidOutputs.length > 0) {
-            if (config.limitFluidOutputAccumulation() && fluidOutputBackedUp(recipe)) return 0;
+            if (limitFluidOutputs && fluidOutputBackedUp(recipe)) return 0;
             maxParallel = Math.min(
                     maxParallel,
                     FluidOutputs.of(recipe.fluidOutputs).largestFitting(inventory.tanksOutput(), maxParallel));
@@ -563,7 +496,7 @@ public final class RecipeProcessor {
     }
 
     private boolean fluidOutputBackedUp(Recipe recipe) {
-        var tanks = io.inventory().tanksOutput();
+        var tanks = inventory.tanksOutput();
         if (recipe.needsEmptyOutput) {
             for (var tank : tanks) if (!tank.isEmpty()) return true;
         }
@@ -571,7 +504,7 @@ public final class RecipeProcessor {
         // keeps accepting the same product and the original accumulation stop never takes effect.
         for (var output : recipe.fluidOutputs) {
             if (output == null || output.isEmpty()) continue;
-            long limit = fluidOutputLimit(output, output.amountInt(), config.parallelLimit());
+            long limit = fluidOutputLimit(output, output.amountInt(), spec.parallelLimit());
             if (limit == Long.MAX_VALUE) continue;
             for (var tank : tanks) {
                 if (!tank.isEmpty() && StackCompat.sameFluid(tank.getFluid(), output)) {

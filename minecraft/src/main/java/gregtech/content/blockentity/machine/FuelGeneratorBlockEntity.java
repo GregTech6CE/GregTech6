@@ -55,7 +55,7 @@ public class FuelGeneratorBlockEntity extends MachineBlockEntity
                 context, declaration.output().perTick(), declaration.amperes(), 2, this::emitGeneratedEnergy);
         cycle = new FuelCycle(context, recipes, declaration.efficiency(), tanks.fuel, tanks.exhaust, output);
         control = new ControlPanel(context, () -> output.stored() > 0, () -> emitted);
-        parts.expose(FLUIDS, tanks::face);
+        exposeGuardedFluids(tanks::face);
     }
 
     public FuelGenerator declaration() {

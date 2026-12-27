@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.BasicMachineBlock;
@@ -273,6 +274,13 @@ public final class MachineRecipeExecutionTests {
         NbtCompat.loadBlockEntity(machine, saved, lookup);
         var control = machine.machineControl(null);
         helper.assertTrue(!control.active(), "A stale processing latch must not bypass unpaid startup energy");
+        helper.assertTrue(machine.getEnergyTypes(null).isEmpty()
+                        && !machine.isEnergyAcceptingFrom(EnergyType.LU, null, true)
+                        && machine.doInject(EnergyType.LU, null, 8, 1, true) == 0
+                        && machine.doEnergyInjection(EnergyType.TU, Direction.UP, 1, 1, true) == 0
+                        && machine.getEnergyDemanded(EnergyType.TU, null, 1) == 0
+                        && control.energy() == 0 && control.energyCapacity() == 0 && machine.chargeRemaining() == 8,
+                "The controller must not offer a second input alongside its LU structure ports");
 
         // Drive the executor's formed mirror only. No ring, structure ports or external LU/EU transfers here.
         machine.structureFormedChanged(true);
@@ -286,7 +294,8 @@ public final class MachineRecipeExecutionTests {
         control.setEnabled(false);
         tick.run();
         saved = NbtCompat.saveWithoutMetadata(machine, lookup);
-        helper.assertTrue(saved.contains("gt.fusion") && !saved.contains("gt.machine")
+        helper.assertTrue(saved.contains("gt.fusion") && saved.contains("gt.energy") && saved.getLong("gt.energy") == 0
+                        && !saved.contains("gt.machine")
                         && !saved.contains("gt.progress") && !saved.contains("gt.pending_outputs"),
                 "Only the fusion executor may own the reserved job");
         NbtCompat.loadBlockEntity(machine, saved, lookup);

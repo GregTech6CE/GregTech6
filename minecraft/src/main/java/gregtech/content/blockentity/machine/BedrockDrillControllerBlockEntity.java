@@ -108,7 +108,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
     public BedrockDrillControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.BEDROCK_DRILL.get(), pos, state, StateFormat.FLAT);
         exposeFluids(side -> lubricant);
-        parts.expose(ITEMS, output.port(context));
+        exposeGuardedItems(output.port(context));
     }
 
     public static MultiblockLayout.Role role(int x, int y, int z) {

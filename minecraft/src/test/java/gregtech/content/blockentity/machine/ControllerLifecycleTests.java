@@ -1,17 +1,31 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.multiblock.VonDaGraaggSpawnInhibitor;
 import gregtech.content.registry.GTMultiblocks;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.tracking.StructurePlan;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
+import gregtech.engine.recipe.Recipe;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -23,6 +37,114 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class ControllerLifecycleTests {
+    @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 40)
+    public static void declaredItemSourceKeepsTheVanillaInventoryBinding(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var source = pos.east(2);
+        level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("compressor_bronze")).defaultBlockState());
+        level.setBlockAndUpdate(source, Blocks.BARREL.defaultBlockState());
+        var barrel = (BarrelBlockEntity) level.getBlockEntity(source);
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        machine.connect();
+        var row = new Recipe(new ItemStack[]{new ItemStack(Items.ECHO_SHARD)},
+                new ItemStack[]{new ItemStack(Items.DIAMOND)}, null, null, null, 1, 1, 0);
+        try {
+            helper.assertTrue(machine.recipeMap().addRecipe(row) == row, "Compressor fixture row rejected");
+            barrel.setItem(0, new ItemStack(Items.ECHO_SHARD, 3));
+            barrel.setItem(1, new ItemStack(Items.ECHO_SHARD, 5));
+            machine.autoIO.inputItemsAt(source, Direction.UP);
+            var received = machine.autoIOInventory().items().getStackInSlot(0);
+            helper.assertTrue(barrel.isEmpty() && received.is(Items.ECHO_SHARD) && received.getCount() == 8,
+                    "Repeated native queries must not retire an unchanged barrel between debits");
+        } finally {
+            machine.recipeMap().removeAll(List.of(row));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 100)
+    public static void declaredFluidSourceCannotRefundThroughAReboundWall(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var firstPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var secondPos = firstPos.south(2);
+        var controller = Mc.block(Mc.id("gt6ce_api_test", "ports_api_test")).defaultBlockState();
+        var steel = LargeMachineParts.block(18009).defaultBlockState();
+        for (var pos : List.of(firstPos, secondPos)) {
+            level.setBlockAndUpdate(pos, controller);
+            for (var cell : List.of(pos.east(), pos.east().above(), pos.east(2), pos.south()))
+                level.setBlockAndUpdate(cell, steel);
+        }
+        // A separate wall lets the callback change its claim without dismantling either shell.
+        var source = firstPos.east(3);
+        var target = secondPos.east(3);
+        level.setBlockAndUpdate(source, steel);
+        level.setBlockAndUpdate(target, Mc.block(Mc.id("gt6ce_api_test", "ports_api_receiver")).defaultBlockState());
+        var first = (LargeRecipeMachineBlockEntity) level.getBlockEntity(firstPos);
+        var second = (LargeRecipeMachineBlockEntity) level.getBlockEntity(secondPos);
+        var wall = (MultiblockPortBlockEntity) level.getBlockEntity(source);
+        var receiver = (BasicMachineBlockEntity) level.getBlockEntity(target);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(first.isStructureOk() && second.isStructureOk(),
+                        "Both fluid controllers must form"))
+                .thenExecute(() -> {
+                    var water = FluidAmount.of(Fluids.WATER, 500);
+                    var output = first.getTanksOutput()[0];
+                    var state = receiver.getBlockState();
+                    var rotated = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+                    receiver.connect();
+                    wall.bind(firstPos, Role.FLUID_IO);
+                    output.setFluid(water);
+                    output.setOnChanged(() -> {
+                        wall.release(firstPos);
+                        wall.bind(secondPos, Role.FLUID_IO);
+                        level.setBlockAndUpdate(target, rotated);
+                    });
+                    try {
+                        var cached = BlockCapabilities.fluidHandler(wall, Direction.UP);
+                        helper.assertTrue(cached != null && water.equals(cached.drain(water, FluidAction.SIMULATE)),
+                                "The wall must expose the first controller's water");
+                        receiver.autoIO.inputFluidsAt(source, Direction.UP);
+                        helper.assertTrue(output.isEmpty() && wall.isBoundTo(secondPos),
+                                "Draining the first controller must rebind the wall");
+                        helper.assertTrue(first.getFluidInTank(0).isEmpty() && second.getFluidInTank(0).isEmpty()
+                                        && receiver.getFluidInTank(0).isEmpty(),
+                                "A rotated receiver must hold the receipt rather than refunding either controller");
+                        level.setBlockAndUpdate(target, state);
+                        receiver.autoIO.inputFluidsAt(source, Direction.UP);
+                        helper.assertTrue(water.equals(receiver.getFluidInTank(0)), "The pending water was lost");
+                        var probe = water.withAmount(1);
+                        helper.assertTrue(cached.fill(probe, FluidAction.EXECUTE) == 1
+                                        && probe.equals(second.getFluidInTank(0)),
+                                "The retained wall capability must now write to the second controller");
+                    } finally {
+                        output.setOnChanged(first::inventoryChanged);
+                        wall.release(firstPos);
+                        wall.release(secondPos);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 40)
+    public static void onlyTheCurrentHeatExchangerRepairsItsLegacyFacing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = GTMultiblocks.HEAT_EXCHANGER_MAIN.get().defaultBlockState();
+        var old = state.setValue(BlockStateProperties.FACING, Direction.NORTH);
+        level.setBlockAndUpdate(pos, state);
+        var machine = (LargeHeatExchangerControllerBlockEntity) level.getBlockEntity(pos);
+        machine.onChunkUnloaded();
+        level.setBlockAndUpdate(pos, old);
+        machine.onLoad();
+        helper.assertTrue(level.getBlockState(pos) == state, "The resumed exchanger did not restore its bottom face");
+        level.setBlockAndUpdate(pos, old);
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        machine.onLoad();
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.STONE), "The old exchanger overwrote its replacement");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = "controller_lifecycle", timeoutTicks = 100)
     public static void lightningRodsShareStrikesOnlyWhileLoaded(GameTestHelper helper) {
         var first = (LightningRodControllerBlockEntity) build(helper, 17998, 1);

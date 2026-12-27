@@ -24,6 +24,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
 import gregtech.engine.multiblock.tracking.StructureLevelData;
 import gregtech.engine.multiblock.tracking.StructureScheduler;
@@ -74,6 +75,14 @@ class MachineBlockEntityTest {
 
         void reload() {
             loadData(new CompoundTag(), null);
+        }
+
+        void installItems(GTItemHandler view) {
+            exposeGuardedItems(side -> view);
+        }
+
+        GTItemHandler items() {
+            return getItemCapability(null);
         }
     }
 
@@ -213,6 +222,18 @@ class MachineBlockEntityTest {
         assertNotSame(previous, resumed);
         host.tick();
         assertSame(resumed, StructureTracking.tracker(host));
+    }
+
+    @Test
+    void flatHostsPublishGuardedViewsDirectlyAndFreezeRoutesAtSeal() {
+        var host = new Host();
+        var view = mock(GTItemHandler.Snapshot.class);
+        host.installItems(view);
+        attach(host);
+        assertSame(view, host.items());
+        assertThrows(IllegalStateException.class, () -> host.installItems(view));
+        host.onChunkUnloaded();
+        assertNull(host.items());
     }
 
     @Test

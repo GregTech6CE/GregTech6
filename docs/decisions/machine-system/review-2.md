@@ -1,6 +1,6 @@
 # 机器组件 API 第二轮复审与修复交接
 
-2026-12-27 · Codex · 评审基线 `ff51b3119`，对照组件化前的 `79823842e`。**原评审只做了临时复现，首批修复和正式回归见[接手表](#接手顺序与状态)。** [第一轮处理结果](review.md)记录了 MC-01～09 的修复和保留项；本文接着编号。建议与验收目标不替代[运行契约](runtime.md)或[试验 SDK 契约](../../addon/contracts.md#自有机器运行时试验)。下文反例的源码行号和观测值以评审基线为准，接手时按符号核对当前版本。
+2026-12-27 · Codex · 评审基线 `ff51b3119`，对照组件化前的 `79823842e`。**原评审只做了临时复现，修复状态和正式回归见[接手表](#接手顺序与状态)。** [第一轮处理结果](review.md)记录了 MC-01～09 的修复和保留项；本文接着编号。建议与验收目标不替代[运行契约](runtime.md)或[试验 SDK 契约](../../addon/contracts.md#自有机器运行时试验)。下文反例的源码行号和观测值以评审基线为准，接手时按符号核对当前版本。
 
 **结论：保留运行时，缩小它向不同使用者暴露的能力。** 主库和附属共用 [DefaultMachineRuntime](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java#L27)，没有发现旧、新两套 ticker 同时推进同一台机器。重复主要发生在能源准入、输入结算、发通知和配方适配。最严重的问题不能靠再查一次“宿主还在吗”解决：还需要知道本次交付的量是否仍可取、是否仍在向原对象结账、机器是否仍允许工作。
 
@@ -8,16 +8,19 @@
 
 先修重复交付、扣错资源或越权操作，再简化接口。MC-10～16 在基线上均已用临时探针复现。下表跟踪后续修复与正式回归，保留下文的基线反例。
 
-| 顺序 | 状态 | 下一步与完成判据 |
+| 顺序 | 状态 | 修复证据或下一步 |
 | --- | --- | --- |
 | 1a · MC-10 | 已修复 | [EnergyDeviceBehaviorTests](../../../minecraft/src/test/java/gregtech/gametest/EnergyDeviceBehaviorTests.java) 用已注册的致密殷钢换热器（额定 64 HU，初始 32 HU）走真实 tick。两端 GT 实收 / 同步抽热 / 剩余从 `32 / 32 / 0` 变为 `32 / 0 / 0`。另验 80 HU 时为 `64 / 16 / 0`、无人接收、部分接收、卸载与恢复回调、交付中换块。 |
 | 1b · MC-11 | 已修复 | [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java) 走 `serverTick`，目标水 / 普通熔岩 / 回收水（mB）：两端修前全收时 t=0 为 `500 / 0 / 500`，t=10 为 `1000 / 0 / 0`；部分接收时为 `125 / 375 / 500`。改为在原堆预留、按实收扣量后，两个时点全收均为 `500 / 500 / 0`，部分接收均为 `125 / 500 / 375`。另验同身份跨池、重入抽取与追加、满堆淘汰、异常释放、读档。 |
-| 2 · MC-12、13 | 待补测试并修复；12 涉及契约取舍 | 在 [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java#L372) 追加代理改绑、邻面和定点失效。B 不得收到 A 的退款，失效后不再取下一槽。保留部分退款、待入、卸载和拆机语义；若要调整退款优先级，先确认。 |
-| 3 · MC-14 | 待补测试并修复 | 用 [LargeRecipeEnergyTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/LargeRecipeEnergyTest.java) 和 [MultiblockPortApiTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockPortApiTests.java) 对比真实墙和结构主口：停机都拒收，开机欠压标记一致，需求与模拟一致。查询计数单独评估。 |
-| 4 · MC-15 | 待补测试并修复 | 对照 [RecipeLineTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/RecipeLineTest.java)，用主动取能的主控走完整 tick。对照进度 264，回调失去成型时应保留 8，不交付、不丢作业。 |
-| 5 · MC-16 | 待补测试并修复 | 参考 [MachineBlockEntityTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineBlockEntityTest.java) 和 [ControllerLifecycleTests](../../../minecraft/src/test/java/gregtech/content/blockentity/machine/ControllerLifecycleTests.java)。外观需清除时，正常加载与回调替换两组的旧实体写世界次数应分别为 1、0。 |
-| 6 · MC-17、18 | 待收窄入口、补回归 | 扁平宿主不再暗示分区会自动保存，SDK 分区仍能往返。漏斗分别测显式清空、缺键、标脏与客户端同步，回归 [HopperOutputTests](../../../minecraft/src/test/java/gregtech/gametest/HopperOutputTests.java)。 |
-| 7 · MC-19、20 | 待评估，不是必须合并所有实现 | 分开评估配方适配、专机装配、快照复制、流体解码。以删掉的重复决策和保住的外部行为为准，不以类数、行数或查询次数代替收益。 |
+| 2a · MC-12 | 已修复 | [MachineAutoIO](../../../minecraft/src/main/java/gregtech/engine/machine/MachineAutoIO.java) 每轮核对原端口和主控实例。抽液回调中 A 改绑 B、接收机失去成型时，500 mB 全部待入，B 收到 0；仍绑定 A 时照常先尝试退款。保留部分退款、待入、卸载与拆机语义。 |
+| 2b · MC-13 | 已修复，含同代理改绑 | [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java)：邻面、定点每次扣物前复核路线和同面绑定。停用、转向、同 BE 换处理器、空提取后换源均留下第二槽 8 铁锭，不变组取完。同一代理从 A 改绑 B 后，关闭输入则掉落 3 件，保持开启则只收已取的 3 件，B 的 5 件不动。定点使用加载器能力缓存，[真实木桶](../../../minecraft/src/test/java/gregtech/content/blockentity/machine/ControllerLifecycleTests.java)的两个槽能连续取到 3 + 5 件。 |
+| 3 · MC-14 | 已修复 | [MultiblockPortTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MultiblockPortTest.java)、[MultiblockPortApiTests](../../../minecraft/src/test/java/gregtech/gametest/MultiblockPortApiTests.java)：标准配方墙由主口判包，停机拒收 4 EU，开机仅实收记欠压；384/512 时对 256 EU 的需求、模拟与执行均为 1。保留过载双锁、方向限制、专机和条件部件计费。 |
+| 4 · MC-15 | 已修复 | [LargeRecipeEnergyTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/LargeRecipeEnergyTest.java) 走整次 tick。供能后只复查工作条件，正常从 8 推到 264，断开时保留 8/1024；已到终点也等恢复才交付原产物，不重掷。 |
+| 5 · MC-16 | 已修复 | [MultiblockPortTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MultiblockPortTest.java) 检查正常清外观 1 次，发布中替换的旧墙 0 次，嵌套卸载保留暂停语义。[ControllerLifecycleTests](../../../minecraft/src/test/java/gregtech/content/blockentity/machine/ControllerLifecycleTests.java) 验证大换热器只在仍可写时修正旧朝向。 |
+| 6a · MC-17 | 已修复 | [MachineBlockEntityTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineBlockEntityTest.java)：扁平宿主只提供端口登记，区分自守卫视图和裸处理器，保留冻结和暂停。SDK 的分区往返仍由 [MachineRuntimeTests](../../../minecraft/src/test/java/gregtech/gametest/MachineRuntimeTests.java) 覆盖。 |
+| 6b · MC-18 | 已修复 | [HopperStateTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/HopperStateTest.java)：普通、队列漏斗全量读档替换库存，跟踪包缺键保留、显式空清零。模式切换只标脏一次，不通知比较器，保留跟踪与近距直发；移除五类机器相邻的重复标脏。 |
+| 7a · MC-19 | 已修复 | [RecipeProcessorJobStateTests](../../../minecraft/src/test/java/gregtech/gametest/RecipeProcessorJobStateTests.java)、[MachineRecipeExecutionTests](../../../minecraft/src/test/java/gregtech/gametest/MachineRecipeExecutionTests.java)：删除 `Binding` 和三组转发接口，处理器直接用规格和库存，作业与供能共同装配和读档。聚变堆只绑定专用步骤，主控不再模拟 16 TU 容量；保留结构 LU、`gt.fusion` 与兼容键 `gt.energy=0`。 |
+| 7b · MC-20 | 已修复 | [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java) 验证中继复用独立快照、仍隔离裸栈；[GTFluidCoreTest](../../../minecraft/src/test/java/gregtech/engine/fluid/GTFluidCoreTest.java) 验证 int 罐值解码与容量策略分离。燃料罐直接恢复超额旧值，不构造伪大罐，不合并长量罐格式。 |
 | SDK · 冻结前独立处理 | 待独立消费者验证 | 先用仅依赖两份项目 API JAR 的自有 BE 验证完整接线，再决定是否改签名。见[下游体验](#三下游开发者是否好用)。 |
 
 ### 首批修复验收（2026-12-27）
@@ -27,6 +30,22 @@
 - **执行且通过**：`compileBothPlatforms`、双端主模组及平台 API 的 `compileJava`、`checkFormat`、`spotlessCheck`。主模组 `test` 实跑 302 / 297 项，含 [MachineAutoIOTest](../../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineAutoIOTest.java) 的 6 项 `dump*` 回归；平台 API 各 13 项命中缓存，公共 API、core、buildtools、worldgen-tools 任务为 `UP-TO-DATE`。JUnit XML 无失败或跳过。MC-10 修后 `runGameTestServer` 全套 420 / 435 项通过；两项合并验收的游戏日志确认 421 / 436 项必测通过（Forge 为重跑结果）。
 - **执行但失败或阻塞**：两端修前 GameTest 均只有 MC-10 新用例失败。MC-11 修前定向 `test --tests 'gregtech.engine.machine.runtime.MachineAutoIOTest.dump*'` 两端各 4 项失败，修后复测均通过，再补满堆回调淘汰和异常释放。合并验收时 Forge 首次运行仅[裸变压器顶部进水断言](../../../minecraft/src/test/java/gregtech/gametest/MachineEnvironmentalHazardTests.java#L505)失败，早于两个新增用例所在批次；仅换全新运行目录重跑未复现，原因未定，未修改该场景。
 - **尚未执行**：独立客户端连接专服、真实跨区块卸载回载、第三方管道与性能测试。MC-11 的两个调度时点用模拟世界接真实 `FluidTankGT`；[FluidToolAccessTests](../../../minecraft/src/test/java/gregtech/gametest/FluidToolAccessTests.java) 用独立 `GarbageData` 接游戏内青铜储罐的顶部端口，检查卸载、恢复和收水回调，不依赖测试世界全局堆的初始内容。
+
+### MC-13～20 验收（2026-12-27）
+
+从 `cf35520f8` 接手。保留注册 ID、旧存档键、网络协议、SDK 与既有主控继承关系。主库内部接线有变化：依赖旧 `parts` 字段的派生类需改用[端口登记方法](runtime.md#主库内部组件)，依赖 `Workflow` 或手写 `RecipeProcessor.Config/IO/Gate` 的代码改用[标准作业线或专用步骤](README.md#标准配方机与焦炉)并重编译。未改变 SDK 的分区登记方式。
+
+- **执行且通过**：`route.py check` 与改动路由（content、engine、platforms）、`git diff --check`，离线运行 `compileBothPlatforms`、两端主模组与平台 API 的 `compileJava`、`checkFormat`、`spotlessCheck`。按 Forge 1.20.1 / NeoForge 1.21.1 排列：主模组 JUnit 实跑 328 / 323 项；平台 API、公共 API、core、buildtools、worldgen-tools 的 `test` 均为 `UP-TO-DATE`，全部 XML 无失败、错误或跳过。分别在全新目录运行 `runGameTestServer`，日志确认 423 / 438 项必测全过，含原版木桶连续取物、旧档重读、焦炉同 tick 续批、聚变等待与交付。
+- **执行但失败或阻塞**：修前两端定向 JUnit 各复现 MC-13 的 9 项、MC-14 的 3 项、MC-15 的 1 项、MC-16 的 2 项、MC-18 的 5 项、MC-20 的中继快照 1 项。首次本地 Gradle 缓存锁只读，授权后恢复；测试夹具同名字段和 MC-15 恢复 tick 重复触发断开的问题已修正。MC-17、19 及罐解码按结构约束和行为回归验收，不将设计问题计作修前运行失败。
+- **尚未执行**：独立客户端连接专服、真实跨区块卸载回载、第三方管道、独立附属与性能或查询次数对比。同步改绑、卸载与直接发包使用可控夹具；不据此推断游戏内触发频率或客户端收包次数。
+
+### MC-12 与 MC-13 同代理改绑验收（2026-12-27）
+
+主控实例只在单次拉取内用于核对归属，退款和扣取仍走当前受限端口。原生包装、盖板和中继不截断归属检查；不更改注册、存档、网络协议或 SDK。见[自动输入结算](runtime.md#主库内部组件)。
+
+- **执行且通过**：`route.py check`、`git diff --check`；Forge 1.20.1 / NeoForge 1.21.1 离线执行 `compileBothPlatforms`、双端主模组和平台 API 的 `compileJava`、`checkFormat`、`spotlessCheck`。主模组 JUnit 实跑 339 / 334 项，含 `MachineAutoIOTest` 各 49 项；其他模块 `test` 为 `UP-TO-DATE`，全部 XML 无失败、错误或跳过。另验中继退物模拟后改绑、下一轮才可从新主控抽液。`runGameTestServer` 日志确认 424 / 439 项必测通过。[真实钢墙用例](../../../minecraft/src/test/java/gregtech/content/blockentity/machine/ControllerLifecycleTests.java)让两台主控成型，在扣液回调中改绑一块额外的墙并转动接收机。恢复后接收机收到全部待入量，旧墙句柄另写的 1 mB 进入 B，证明退款没有被误送给可写的新主控。
+- **执行但失败或阻塞**：修前定向 JUnit 两端各 8 项中 6 项失败、同主控退款对照 2 项通过。临时探针的模拟世界缺少掉落所需的随机源，改在副本记录 `Block.popResource` 参数后双端均确认掉落 3 个铁锭。正式 JUnit 同样检查掉落调用，不以虚拟世界代替实体生成。首次 Gradle 缓存锁只读和 Spotless 换行问题均已处理并复验。
+- **尚未执行**：手动客户端连接专服、真实跨区块卸载回载、第三方不透明代理及独立 SDK 附属接线。不推断结构自然改绑的触发频率。
 
 ## 新上下文提示词
 

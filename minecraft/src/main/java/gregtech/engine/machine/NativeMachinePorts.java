@@ -32,6 +32,11 @@ public final class NativeMachinePorts {
         boolean transfer(boolean simulate) {
             return simulate ? read() : writable.getAsBoolean() && route.view(face) == handler;
         }
+
+        @Nullable
+        Object transferOwner() {
+            return read() ? TransferSource.ownerOf(handler, this) : null;
+        }
     }
 
     private static <A> SidedPort<A> guarded(
@@ -57,7 +62,12 @@ public final class NativeMachinePorts {
 
     public static SidedPort<GTItemHandler> items(
             BooleanSupplier read, BooleanSupplier write, SidedPort<GTItemHandler> route) {
-        return guarded(read, write, route, access -> new GTItemHandler.Snapshot() {
+        return guarded(read, write, route, access -> new TransferSource.Snapshot() {
+            @Override
+            public Object transferOwner() {
+                return access.transferOwner();
+            }
+
             @Override
             public int getSlots() {
                 return access.read() ? access.handler.getSlots() : 0;
@@ -92,7 +102,12 @@ public final class NativeMachinePorts {
 
     public static SidedPort<GTFluidHandler> fluids(
             BooleanSupplier read, BooleanSupplier write, SidedPort<GTFluidHandler> route) {
-        return guarded(read, write, route, access -> new GTFluidHandler() {
+        return guarded(read, write, route, access -> new TransferSource.Fluids() {
+            @Override
+            public Object transferOwner() {
+                return access.transferOwner();
+            }
+
             @Override
             public int getTanks() {
                 return access.read() ? access.handler.getTanks() : 0;

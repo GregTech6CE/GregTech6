@@ -200,7 +200,6 @@ public class MoldBlockEntity extends MachineBlockEntity
         contentAmount = 0;
         contentSolidified = false;
         SmelteryBlockEntityHelper.vaporize(level, worldPosition);
-        setChanged();
         syncMachineToClient();
     }
 
@@ -328,7 +327,6 @@ public class MoldBlockEntity extends MachineBlockEntity
             ItemStack stored = solidOutputs.get(slot);
             stored.shrink(extracted.getCount());
             if (stored.isEmpty()) solidOutputs.set(slot, ItemStack.EMPTY);
-            setChanged();
             syncMachineToClient();
         }
         return extracted;
@@ -353,7 +351,6 @@ public class MoldBlockEntity extends MachineBlockEntity
             }
         }
         if (!results.isEmpty()) {
-            setChanged();
             syncMachineToClient();
         }
         return results;
@@ -423,8 +420,7 @@ public class MoldBlockEntity extends MachineBlockEntity
         // GT6: bit=1 = carved away, bit=0 = solid. Re-chiseling a carved cell reports no change.
         if ((moldShape & bit) != 0) return false;
         moldShape |= bit;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
         return true;
     }
 
@@ -469,8 +465,7 @@ public class MoldBlockEntity extends MachineBlockEntity
         if (!side.getAxis().isHorizontal()) return false;
         byte bit = directionToBit(side);
         autoPullDirections ^= bit;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
         return true;
     }
 
@@ -479,8 +474,7 @@ public class MoldBlockEntity extends MachineBlockEntity
      */
     public void toggleRedstoneControl() {
         useRedstone = !useRedstone;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     /**
@@ -489,8 +483,7 @@ public class MoldBlockEntity extends MachineBlockEntity
     public void resetSettings() {
         useRedstone = false;
         autoPullDirections = 0;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     /**
@@ -530,7 +523,6 @@ public class MoldBlockEntity extends MachineBlockEntity
             contentAmount = 0;
             contentSolidified = false;
             temperature = environmentTemperature();
-            setChanged();
             syncMachineToClient();
             playPickupSound();
             return true;

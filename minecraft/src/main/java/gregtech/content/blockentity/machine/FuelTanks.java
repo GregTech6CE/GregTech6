@@ -82,18 +82,10 @@ final class FuelTanks {
     }
 
     void read(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        readTank(fuel, tag.getCompound("gt.fuel"), lookup);
-        for (int i = 0; i < exhaust.size(); i++) {
-            String key = "gt.exhaust" + i;
-            readTank(exhaust.get(i), tag.getCompound(key), lookup);
-        }
-    }
-
-    private static void readTank(GTFluidTank tank, CompoundTag data, @Nullable HolderLookup.Provider lookup) {
-        // Native decoders may clamp to capacity. A smaller new declaration must only limit future fills.
-        var decoded = new GTFluidTank(Integer.MAX_VALUE);
-        NbtCompat.readTank(decoded, data, lookup);
-        tank.setFluid(decoded.getFluid());
+        // A smaller new declaration limits future fills, not recovery of stored fuel or exhaust.
+        fuel.setFluid(NbtCompat.readTankContents(tag.getCompound("gt.fuel"), lookup));
+        for (int i = 0; i < exhaust.size(); i++)
+            exhaust.get(i).setFluid(NbtCompat.readTankContents(tag.getCompound("gt.exhaust" + i), lookup));
     }
 
     /** These are views of the same tanks, not snapshots of the permissions at query time. */

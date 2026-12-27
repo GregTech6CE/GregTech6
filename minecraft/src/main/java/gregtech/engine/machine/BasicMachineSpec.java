@@ -319,6 +319,10 @@ public record BasicMachineSpec(
         return energy.type();
     }
 
+    public boolean usesTimeEnergy() {
+        return energyTag() == GregTechTags.Energy.TU;
+    }
+
     public int parallelLimit() {
         return processing.parallelLimit();
     }

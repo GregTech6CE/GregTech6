@@ -5,6 +5,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidTank;
+import gregtech.engine.fluid.LongFluidStorage;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -171,30 +172,28 @@ public final class NbtCompat {
 //?}
     }
 
-    /** Restores a {@link GTFluidTank} from {@code tag}, supporting both native and nested {@code Fluid}/{@code Amount} formats. */
-    public static void readTank(
-            GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    /** Decodes the int-sized contents of a {@link GTFluidTank} independently of its current capacity. */
+    public static FluidAmount readTankContents(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
 /*        Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
-        var fluid = readFluid(tag.contains("Fluid") ? tag.getCompound("Fluid") : tag, lookup);
-        long amount = tag.contains("Fluid") && tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
-        tank.setFluid(fluid.isEmpty()
-                ? FluidAmount.EMPTY
-                : fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
-*///?} else {
-        if (tag.contains("Fluid")) {
-            var fluid = readFluid(tag.getCompound("Fluid"), lookup);
-            if (fluid.isEmpty()) {
-                tank.setFluid(FluidAmount.EMPTY);
-                return;
-            }
-            long amount = tag.contains("Amount") ? tag.getLong("Amount") : fluid.amount();
-            tank.setFluid(fluid.withAmount(Math.max(0L, Math.min(tank.getCapacity(), amount))));
-        } else {
-            var fluid = readFluid(tag, lookup);
-            tank.setFluid(fluid.isEmpty() ? FluidAmount.EMPTY : fluid);
+*///?}
+        if (!tag.contains("Fluid")) return readFluid(tag, lookup);
+        var fluid = readFluid(tag.getCompound("Fluid"), lookup);
+        return tag.contains("Amount") ? fluid.withAmount(LongFluidStorage.bindInt(tag.getLong("Amount"))) : fluid;
+    }
+
+    /** Restores the native tank format, including the nested {@code Fluid}/{@code Amount} form. */
+    public static void readTank(
+            GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        var fluid = readTankContents(tag, lookup);
+//? if <1.21.1 {
+        // The flat Forge format loads the entire native stack, even above the current rating.
+        if (!tag.contains("Fluid")) {
+            tank.setFluid(fluid);
+            return;
         }
 //?}
+        tank.setFluid(fluid.withAmount(Math.min(tank.getCapacity(), fluid.amount())));
     }
 
     public static void writeTank(FluidTankGT tank, CompoundTag tag, HolderLookup.Provider lookup) {
@@ -216,9 +215,10 @@ public final class NbtCompat {
 //?}
     }
 
-    /** Loads {@link NonNullList} items via {@link ContainerHelper}; 1.20.1 ignores the lookup. */
+    /** Replaces a fixed-size inventory; {@link ContainerHelper} writes only the listed slots. */
     public static void loadAllItems(
             CompoundTag tag, NonNullList<ItemStack> items, @Nullable HolderLookup.Provider lookup) {
+        items.clear();
 //? if >=1.21.1 {
 /*        ContainerHelper.loadAllItems(
                 tag, items, Objects.requireNonNull(lookup, "container codec needs the registry lookup"));

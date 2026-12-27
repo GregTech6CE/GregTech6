@@ -3,7 +3,7 @@
 - 状态：**提议，主库已统一机器宿主，SDK 仍在试验**。2026-12-27，kuzuanpa / Codex，基线 `79823842e`。不替代现行 [SDK 契约](../../addon/README.md)。
 - 阅读顺序：[现状与 13 个公开协议](current.md) → 本页的编写方式与 API → [运行契约、迁移和验收](runtime.md)。
 - [组件 API 问题记录与修复交接](review.md)：`770880937` 的回调异常复现、宿主查询计数、锁与生命周期评审，以及后续验收条件。
-- [第二轮复审与修复交接](review-2.md)：`ff51b3119` 上的 MC-10～20、下游 SDK 体验、首批回归设计与[新上下文提示词](review-2.md#新上下文提示词)。
+- [第二轮复审与修复交接](review-2.md)：`ff51b3119` 上的 MC-10～20、处理状态、下游 SDK 体验与[新上下文提示词](review-2.md#新上下文提示词)。
 - SDK 试验范围：[宿主接入与状态装配](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、嵌套变更合并、按面端口、分区迁移与跟踪、物品栈、无附加数据的流体罐。可编译示例与限制见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。
 - 主库进度：[配方机、发电机、能源转换器、引擎、热机、专用主控和被动端口](runtime.md#当前试点)共用 `MachineDefinition` 和 `MachineBlockEntity`。标准配方机直接构造 `RecipeLine`，聚变堆只跑自己的执行器。实际入口见[主库内部组件](runtime.md#主库内部组件)。
 - 下文区分主库写法和设计示意，不是可复制的 SDK 示例。内部基类、工厂与配方线不向附属发布，带附加数据的无损流体 SDK 仍未落地。
@@ -26,29 +26,33 @@
 
 ### 标准配方机与焦炉
 
-[基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java)在构造器中显式选择单机、结构机或专用工艺。库存、端口、供能和控制是普通字段；只有对外协议需要登记。以下简化示例展示同一份库存如何交给端口和配方线：
+[基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java)按是否参与结构跟踪区分单机和结构机。标准作业线与它的供能口一起装配；库存、端口和控制仍归宿主。以下简化示例展示同一份库存如何交给端口和配方线：
 
 ```java
 inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
 ioPorts = new MachinePorts(
         context, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this);
-parts.expose(ITEMS, ioPorts::itemCapability);
-parts.expose(FLUIDS, ioPorts::fluidCapability);
+exposeGuardedItems(ioPorts::itemCapability);
+exposeGuardedFluids(ioPorts::fluidCapability);
 
 // 标准流程，省略供能、规则和自动输送的构造
 line = new RecipeLine(context, spec, inventory, energyPort, activity, rules, limitFluidOutputs, autoTransfer);
 ```
 
-宿主采样控制后调用 `line.step(...)`。[RecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeLine.java) 复用 `RecipeProcessor`，不另存库存或重复结算。专用工艺可以跳过整条线。
+宿主采样控制后调用 `line.step(...)`。[RecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeLine.java) 把同一份规格与库存交给 `RecipeProcessor`，动态开工条件由 `Rules` 提供。作业和能源一起读写，不另存库存或重复结算。
 
 [焦炉](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/CokeOvenControllerBlockEntity.java)把点火倒计时留在 BE，仍写 `gt.coke_ignition`。`recipeStartAllowed` 只追加开工条件，不取代结构、光照、开关等校验，不暂停已开工作业。全部产物交付后、同 tick 尝试下一单前，`onProcessFinished` 续火一次；出口堵塞时不触发。焦炉替换排液路线并关闭物品输出。[蒸馏塔](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/DistillationTowerControllerBlockEntity.java)则在常规处理前分层排液，关闭常规排液路线，停机仍排液。
 
 ### 聚变堆：完全接管工作顺序
 
-聚变堆只装结构、存储、端口、控制和覆盖板。`reaction` 是这台机器的私有 Java 状态机，也可直接写成字段和私有方法；**不构造 `RecipeLine`**。以下为流程示意，充能入口是结构上的 LU 端口，不是主控每 tick 虚构的供能。
+聚变堆只装结构、存储、端口、控制和覆盖板。`reaction` 是这台机器的私有 Java 状态机，也可直接写成字段和私有方法；**不构造 `RecipeLine` 或标准能源口**。构造时 `dedicatedStep()` 只绑定方法引用，不读取子类字段；服务端仍由宿主运行时调用这一步。以下为流程示意，充能入口是结构上的 LU 端口，不是主控每 tick 虚构的供能。
 
 ```java
-@Override protected void tickServer(ServerLevel level) {
+@Override ServerStep dedicatedStep() {
+    return this::tickFusion;
+}
+
+private void tickFusion(ServerLevel level) {
     boolean formed = shell.formed();
     panels.begin();
     try {
@@ -90,7 +94,7 @@ line = new RecipeLine(context, spec, inventory, energyPort, activity, rules, lim
 | --- | --- | --- |
 | 同机协作，包括自己处理旧存档的组件 | 直接 `new` 或调用普通工厂，依赖用构造参数和方法引用 | 无需键，也不提供按键查依赖 |
 | SDK 分区存档或跟踪 | `parts.add(key, factory)`，保留返回值；按需实现 `StoredPart`、`TrackedPart` | `PartKey` 标识本机分区，改名要考虑旧档 |
-| 对外的受限视图 | `parts.expose(key, provider)`，由 `runtime.port(key, face)` 查询 | `PortKey` 标识公开协议，与私有分区无关 |
+| SDK 对外的受限视图 | `parts.expose(key, provider)`，由 `runtime.port(key, face)` 查询 | `PortKey` 标识公开协议，与私有分区无关 |
 
 - 定义、工厂可共享，实例与缓存归各自的 BE。先构造库存，再把库存传给加工和端口。相互协作可用更小的共享状态或延后调用的方法引用；不要在构造期执行回调。没有隐式排序、自动扫描或运行期反射。
 - [PartContext](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/PartContext.java) 的 `owner()` 返回真实 BE。专用行为优先传 `this::canVent`、`this::overheat` 或窄接口。同族约束明确时也可直接传有类型的 `this`，无需继承公共组件基类。

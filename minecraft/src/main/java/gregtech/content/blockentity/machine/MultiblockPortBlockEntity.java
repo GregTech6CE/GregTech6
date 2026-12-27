@@ -7,6 +7,7 @@ import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.logistics.LogisticsCovers;
+import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineControls;
@@ -242,10 +243,11 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     @Override
     public void onLoad() {
         super.onLoad();
+        if (!canMutate()) return;
         chunkUnloading = false;
         // Bindings are rebuilt by the controller; never keep a saved invisible orphan wall.
         updateCrucibleVisual(false);
-        if (level != null && !level.isClientSide) restoreStructureDesign();
+        if (designHeld && canMutate()) restoreStructureDesign();
     }
 
     @Override
@@ -451,7 +453,9 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
-        return o != null && accepts(o, t, side) && o.isStructureOk();
+        if (o == null || !accepts(o, t, side) || !o.isStructureOk()) return false;
+        return !(o instanceof LargeRecipeMachineBlockEntity machine && machine.hasRecipeLine())
+                || machine.isEnergyAcceptingFrom(t, null, theoretical);
     }
 
     @Override
@@ -476,11 +480,6 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     public long getEnergySizeInputMax(EnergyType t, Direction side) {
         var o = owner();
         return o == null ? 0 : o.portEnergyInputMax(role, t);
-    }
-
-    @Override
-    public void onInsufficientEnergy(EnergyType type, Direction side) {
-        if (owner() instanceof gregtech.engine.energy.IEnergyBlock target) target.onInsufficientEnergy(type, null);
     }
 
     @Override
@@ -510,6 +509,20 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     public long getEnergyCapacity(EnergyType t, Direction side) {
         var o = owner();
         return o == null ? 0 : o.portEnergyCapacity(role, t);
+    }
+
+    @Override
+    public synchronized long doEnergyInjection(
+            EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
+        var o = owner();
+        if (!(o instanceof LargeRecipeMachineBlockEntity machine && machine.hasRecipeLine()))
+            return EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute);
+        // The controller's structure entry already gates the primary bank, including undersized packets.
+        return EnergyBlockDefaults.validPacket(type, size, amount)
+                        && portAllows(machine, PortChannel.ENERGY_INPUT, side)
+                ? machine.injectPortEnergy(role, type, portFace(machine, side), size, amount, execute)
+                : 0;
     }
 
     @Override

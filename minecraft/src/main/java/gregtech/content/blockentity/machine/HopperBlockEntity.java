@@ -50,7 +50,6 @@ public class HopperBlockEntity extends MachineBlockEntity
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_EXACT = "gt.exact";
     private static final String NBT_CHECK = "gt.check";
-    private static final String NBT_ITEMS = "gt.items";
 
     private final HopperSpec spec;
     private final NonNullList<ItemStack> inventory;
@@ -573,21 +572,18 @@ public class HopperBlockEntity extends MachineBlockEntity
 
     public void cycleMode(boolean sneak) {
         mMode = gregtech.content.transport.HopperControlRules.cycle(mMode, sneak, false);
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     public void toggleExactMode() {
         mExactMode = !mExactMode;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     public void resetMode() {
         mExactMode = false;
         mMode = 0;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     public byte getMode() {
@@ -645,7 +641,7 @@ public class HopperBlockEntity extends MachineBlockEntity
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains(NBT_MODE)) mMode = tag.getByte(NBT_MODE);
         if (tag.contains(NBT_EXACT)) mExactMode = tag.getBoolean(NBT_EXACT);
-        gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
+        if (tag.contains("Items")) gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     // ── GUI ──────────────────────────────────────────────────────────────

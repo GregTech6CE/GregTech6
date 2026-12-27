@@ -5,6 +5,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.content.block.machine.AddonEnergyPartBlock;
 import gregtech.engine.addon.PartEnergyRules;
+import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.machine.BasicMachineEnergy;
 import gregtech.engine.machine.MachineDirections;
 import gregtech.engine.multiblock.tracking.StructureLink;
@@ -121,6 +122,15 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity implem
     @Override
     public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
         return 0;
+    }
+
+    @Override
+    public synchronized long doEnergyInjection(
+            EnergyType type, Direction side, long size, long amount, boolean execute) {
+        // A condition part is itself the endpoint, even when bound to a recipe controller.
+        return permitsTransfer(execute)
+                ? EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute)
+                : 0;
     }
 
     @Override

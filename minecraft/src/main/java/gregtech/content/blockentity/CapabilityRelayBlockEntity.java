@@ -5,6 +5,7 @@ import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -116,11 +117,25 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
         return forward(side, BlockCapabilities::fluidHandler, unavailable, operation);
     }
 
-    private final class ItemRelay implements GTItemHandler {
+    private Object transferOwner(Direction side, BiFunction<BlockEntity, Direction, ?> lookup) {
+        // Resolve through the same cycle guard as the transfer. Native inventories can be rewrapped per lookup.
+        return forward(
+                side,
+                (entity, face) -> TransferSource.ownerOf(lookup.apply(entity, face), entity),
+                null,
+                Function.identity());
+    }
+
+    private final class ItemRelay implements TransferSource.Snapshot {
         private final Direction side;
 
         ItemRelay(Direction side) {
             this.side = side;
+        }
+
+        @Override
+        public Object transferOwner() {
+            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::itemHandler);
         }
 
         @Override
@@ -134,7 +149,7 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
                     side,
                     ItemStack.EMPTY,
                     targetHandler -> slot >= 0 && slot < targetHandler.getSlots()
-                            ? targetHandler.getStackInSlot(slot).copy()
+                            ? GTItemHandler.snapshot(targetHandler, slot)
                             : ItemStack.EMPTY);
         }
 
@@ -183,11 +198,16 @@ public abstract class CapabilityRelayBlockEntity extends MachineBlockEntity {
         }
     }
 
-    private final class FluidRelay implements GTFluidHandler {
+    private final class FluidRelay implements TransferSource.Fluids {
         private final Direction side;
 
         FluidRelay(Direction side) {
             this.side = side;
+        }
+
+        @Override
+        public Object transferOwner() {
+            return CapabilityRelayBlockEntity.this.transferOwner(side, BlockCapabilities::fluidHandler);
         }
 
         @Override

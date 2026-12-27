@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.api.platform.machine.ServerStep;
 import gregtech.content.block.machine.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.*;
@@ -36,7 +37,7 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
 
     public FusionReactorControllerBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
-        super(type, pos, state, spec, Workflow.DEDICATED);
+        super(type, pos, state, spec);
     }
 
     @Override
@@ -45,7 +46,11 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     @Override
-    protected void tickServer(ServerLevel level) {
+    ServerStep dedicatedStep() {
+        return this::tickFusion;
+    }
+
+    private void tickFusion(ServerLevel level) {
         boolean wasPassive = activity.running(), wasProcessing = activity.active();
         beginCoverTick();
         boolean formed = structureOk();
@@ -207,31 +212,6 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     }
 
     @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return List.of();
-    }
-
-    @Override
-    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
-        return false;
-    }
-
-    @Override
-    public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
-        return false;
-    }
-
-    @Override
-    public boolean isEnergyEmittingTo(EnergyType type, Direction side, boolean theoretical) {
-        return false;
-    }
-
-    @Override
-    public long doInject(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        return 0;
-    }
-
-    @Override
     public Collection<EnergyType> portEnergyTypes(MultiblockLayout.Role role) {
         return role == MultiblockLayout.Role.ENERGY_INPUT
                 ? List.of(GregTechTags.Energy.LU)
@@ -246,16 +226,6 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     @Override
     public long portEnergyOutputSize(MultiblockLayout.Role role, EnergyType type) {
         return emitsPortEnergy(role, type) ? 8192 : 0;
-    }
-    /** Recipe acceptance stays on the TU rule. The spec maximum is the port and tooltip cap. */
-    @Override
-    protected long inputMinimum() {
-        return 1;
-    }
-
-    @Override
-    protected long inputMaximum() {
-        return 16;
     }
 
     @Override
@@ -300,6 +270,8 @@ public class FusionReactorControllerBlockEntity extends LargeRecipeMachineBlockE
     @Override
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeMachine(tag, lookup);
+        // Preserve the legacy empty balance. Only the LU charge in gt.fusion funds a reaction.
+        tag.putLong("gt.energy", 0);
         var job = new CompoundTag();
         job.putLong("charge", charge.remaining());
         job.putLong("totalCharge", charge.required());

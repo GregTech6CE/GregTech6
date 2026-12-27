@@ -356,6 +356,28 @@ class GTFluidCoreTest {
     }
 
     @Test
+    void decodingIntTankContentsKeepsMetadataAndDoesNotImposeANewCapacity() {
+        var water = FluidCompat.fromNative(taggedNativeFluid(Fluids.WATER, 5000, "stored"));
+        var original = new GTFluidTank(5000);
+        original.setFluid(water);
+        var saved = NbtCompat.writeTank(original, new CompoundTag(), lookup);
+        assertEquals(water, NbtCompat.readTankContents(saved, lookup));
+        var smaller = new GTFluidTank(750);
+        NbtCompat.readTank(smaller, saved, lookup);
+        // The flat Forge format restores its native amount; nested formats apply the tank capacity.
+        assertEquals(saved.contains("Fluid") ? water.withAmount(750) : water, smaller.getFluid());
+
+        var nested = new CompoundTag();
+        nested.put("Fluid", NbtCompat.saveFluid(water.withAmount(1), lookup));
+        nested.putLong("Amount", 5000);
+        assertEquals(water, NbtCompat.readTankContents(nested, lookup));
+        nested.putLong("Amount", Long.MAX_VALUE);
+        assertEquals(water.withAmount(Integer.MAX_VALUE), NbtCompat.readTankContents(nested, lookup));
+        nested.putLong("Amount", -1);
+        assertTrue(NbtCompat.readTankContents(nested, lookup).isEmpty());
+    }
+
+    @Test
     void fluidAdaptersSymmetricIdentityAndItemHandlerPreservation() {
         assertNull(FluidAdapters.toNative(null));
         assertNull(FluidAdapters.fromNative(null));

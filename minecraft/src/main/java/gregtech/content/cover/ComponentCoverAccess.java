@@ -18,9 +18,11 @@
  */
 package gregtech.content.cover;
 
+import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -69,7 +71,11 @@ public final class ComponentCoverAccess {
     }
 
     public static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner) {
-        return new GTItemHandler() {
+        return new TransferSource.Items() {
+            public Object transferOwner() {
+                return TransferSource.ownerOf(inner, host.coverOwner());
+            }
+
             public int getSlots() {
                 return inner.getSlots();
             }
@@ -99,41 +105,55 @@ public final class ComponentCoverAccess {
     }
 
     public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
-        return new GTFluidHandler() {
-            public int getTanks() {
-                return inner.getTanks();
-            }
+        return new CoveredFluids(host, side, inner);
+    }
 
-            public FluidAmount getFluidInTank(int tank) {
-                return inner.getFluidInTank(tank);
-            }
+    /** NeoForge may recreate the cover on a fresh lookup of the same sided capability. */
+    public static boolean sameFluidPort(GTFluidHandler original, GTFluidHandler current) {
+        if (original instanceof CoveredFluids a && current instanceof CoveredFluids b)
+            return a.host == b.host && a.side == b.side && FluidAdapters.sameHandler(a.inner, b.inner);
+        return FluidAdapters.sameHandler(original, current);
+    }
 
-            public int getTankCapacity(int tank) {
-                return inner.getTankCapacity(tank);
-            }
+    private record CoveredFluids(PanelCoverHost host, Direction side, GTFluidHandler inner)
+            implements TransferSource.Fluids {
+        public Object transferOwner() {
+            return TransferSource.ownerOf(inner, host.coverOwner());
+        }
 
-            public long getTankCapacityLong(int tank) {
-                return inner.getTankCapacityLong(tank);
-            }
+        public int getTanks() {
+            return inner.getTanks();
+        }
 
-            public boolean isFluidValid(int tank, FluidAmount stack) {
-                return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
-            }
+        public FluidAmount getFluidInTank(int tank) {
+            return inner.getFluidInTank(tank);
+        }
 
-            public int fill(FluidAmount stack, FluidAction action) {
-                return allowsFluid(host, side, stack, true) ? inner.fill(stack, action) : 0;
-            }
+        public int getTankCapacity(int tank) {
+            return inner.getTankCapacity(tank);
+        }
 
-            public FluidAmount drain(FluidAmount stack, FluidAction action) {
-                return allowsFluid(host, side, stack, false) ? inner.drain(stack, action) : FluidAmount.EMPTY;
-            }
+        public long getTankCapacityLong(int tank) {
+            return inner.getTankCapacityLong(tank);
+        }
 
-            public FluidAmount drain(int amount, FluidAction action) {
-                if (!fluidOpen(host, side, false)) return FluidAmount.EMPTY;
-                var sample = inner.drain(amount, FluidAction.SIMULATE);
-                if (!fluidFilter(host, side, sample)) return FluidAmount.EMPTY;
-                return action.execute() ? inner.drain(amount, action) : sample;
-            }
-        };
+        public boolean isFluidValid(int tank, FluidAmount stack) {
+            return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
+        }
+
+        public int fill(FluidAmount stack, FluidAction action) {
+            return allowsFluid(host, side, stack, true) ? inner.fill(stack, action) : 0;
+        }
+
+        public FluidAmount drain(FluidAmount stack, FluidAction action) {
+            return allowsFluid(host, side, stack, false) ? inner.drain(stack, action) : FluidAmount.EMPTY;
+        }
+
+        public FluidAmount drain(int amount, FluidAction action) {
+            if (!fluidOpen(host, side, false)) return FluidAmount.EMPTY;
+            var sample = inner.drain(amount, FluidAction.SIMULATE);
+            if (!fluidFilter(host, side, sample)) return FluidAmount.EMPTY;
+            return action.execute() ? inner.drain(amount, action) : sample;
+        }
     }
 }

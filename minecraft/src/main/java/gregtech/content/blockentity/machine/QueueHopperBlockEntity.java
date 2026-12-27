@@ -48,7 +48,6 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
         implements GTItemHandlerModifiable, MenuProvider, gregtech.api.transport.ItemPipeConnectable {
     private static final String NBT_MODE = "gt.mode";
     private static final String NBT_CHECK = "gt.check";
-    private static final String NBT_ITEMS = "gt.items";
 
     private final HopperSpec spec;
     private final NonNullList<ItemStack> inventory;
@@ -554,14 +553,12 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
 
     public void cycleMode(boolean sneak) {
         mMode = gregtech.content.transport.HopperControlRules.cycle(mMode, sneak, true);
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     public void resetMode() {
         mMode = 64;
-        setChanged();
-        syncMachineToClient();
+        syncMachineConfigToClient();
     }
 
     public byte getMode() {
@@ -601,8 +598,7 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains(NBT_MODE)) mMode = tag.getByte(NBT_MODE);
-        inventory.clear();
-        gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
+        if (tag.contains("Items")) gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 
     // ── GUI ──────────────────────────────────────────────────────────────
@@ -665,7 +661,6 @@ public class QueueHopperBlockEntity extends MachineBlockEntity
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         mMode = tag.contains(NBT_MODE) ? tag.getByte(NBT_MODE) : 64;
         mCheck = tag.contains(NBT_CHECK) ? tag.getByte(NBT_CHECK) : 3;
-        inventory.clear();
         gregtech.bridge.stack.NbtCompat.loadAllItems(tag, inventory, lookup);
     }
 

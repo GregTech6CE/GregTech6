@@ -7,6 +7,7 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.BasicMachineEnergy;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineAutoIO.Routes;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
@@ -35,12 +36,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     public LargeRecipeMachineBlockEntity(
             BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec) {
-        this(type, pos, state, spec, Workflow.STRUCTURED);
-    }
-
-    protected LargeRecipeMachineBlockEntity(
-            BlockEntityType<?> type, BlockPos pos, BlockState state, BasicMachineSpec spec, Workflow workflow) {
-        super(type, pos, state, spec, workflow);
+        super(type, pos, state, spec);
         earlyFluidOutput =
                 spec.fluidOutputTarget() == null ? null : outlet(PortChannel.FLUID_OUTPUT, spec.fluidOutputTarget());
         routes = structureRoutes(spec);
@@ -372,6 +368,13 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     @Override
     public long portEnergyCapacity(MultiblockLayout.Role role, EnergyType type) {
         return portEnergyTypes(role).contains(type) ? inputMaximum() : 0;
+    }
+
+    @Override
+    public long portEnergyDemanded(MultiblockLayout.Role role, EnergyType type, long size) {
+        return acceptsPortEnergy(role, type) && isStructureOk() && isEnergyAcceptingFrom(type, null, false)
+                ? BasicMachineEnergy.demanded(getEnergyTick(), inputMaximum(), size)
+                : 0;
     }
 
     @Override
