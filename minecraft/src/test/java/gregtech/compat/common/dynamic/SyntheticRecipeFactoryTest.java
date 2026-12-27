@@ -68,7 +68,7 @@ final class SyntheticRecipeFactoryTest {
         var pinnedSpec = new CraftingDisplaySpec(
                 Mc.gregtechId("test/pinned_1toy"),
                 "form_conversion",
-                new GridShape.Shaped(1, 1, false, true),
+                new GridShape.Shaped(1, 1, true),
                 pinnedGrid,
                 new ItemStack(Items.IRON_INGOT, 9),
                 List.of(),
@@ -87,7 +87,7 @@ final class SyntheticRecipeFactoryTest {
     }
 
     @Test
-    void respectsTransferPoliciesForCreateAndCreateForTransfer() {
+    void respectsTransferPoliciesAndDisplayOnlyMarkerContract() {
         var shapelessFull = new CraftingDisplaySpec(
                 Mc.gregtechId("test/shapeless_full"),
                 "manual_tools",
@@ -105,21 +105,6 @@ final class SyntheticRecipeFactoryTest {
         var shapeless = assertInstanceOf(ShapelessRecipe.class, SyntheticRecipeFactory.create(shapelessFull));
         assertEquals(2, shapeless.getIngredients().size());
 
-        var fillOnly = new CraftingDisplaySpec(
-                Mc.gregtechId("test/fill_only"),
-                "wire_size",
-                GridShape.shapeless(1),
-                List.of(SlotSpec.Exact.of(new ItemStack(Items.COPPER_INGOT))),
-                new ItemStack(Items.COPPER_INGOT, 2),
-                List.of(),
-                TransferPolicy.FILL_ONLY_NO_BOM,
-                false,
-                false,
-                null,
-                null);
-        assertNull(SyntheticRecipeFactory.create(fillOnly));
-        assertNotNull(SyntheticRecipeFactory.createForTransfer(fillOnly));
-
         var displayOnly = new CraftingDisplaySpec(
                 Mc.gregtechId("test/display_only"),
                 "electric_tools",
@@ -133,7 +118,12 @@ final class SyntheticRecipeFactoryTest {
                 null,
                 null);
         assertNull(SyntheticRecipeFactory.create(displayOnly));
-        assertNull(SyntheticRecipeFactory.createForTransfer(displayOnly));
+
+        var marker = SyntheticRecipeFactory.createDisplayOnlyMarker(displayOnly.id());
+        assertNotNull(marker);
+        assertFalse(marker.canCraftInDimensions(3, 3));
+        assertFalse(marker.canCraftInDimensions(2, 2));
+        assertTrue(marker.getIngredients().isEmpty());
     }
 
     @Test

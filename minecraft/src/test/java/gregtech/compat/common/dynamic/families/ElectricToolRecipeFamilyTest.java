@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import gregtech.compat.common.dynamic.DynamicRecipeFamily;
 import gregtech.compat.common.dynamic.FocusQuery;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +18,6 @@ final class ElectricToolRecipeFamilyTest {
     void identifiesAsFocusExactElectricToolFamily() {
         assertEquals("electric_tools", family.familyId());
         assertEquals(ElectricToolRecipeFamily.FAMILY_ID, family.familyId());
-        assertEquals(DynamicRecipeFamily.Tier.TIER_2_FOCUS_EXACT, family.tier());
     }
 
     @Test

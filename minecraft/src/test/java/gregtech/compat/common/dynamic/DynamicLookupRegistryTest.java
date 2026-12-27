@@ -8,6 +8,7 @@ import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -41,7 +42,8 @@ final class DynamicLookupRegistryTest {
             String id,
             @Nullable ResourceLocation hiddenId,
             List<CraftingDisplaySpec> statics,
-            DynamicRecipeFamily.LookupResult lookupResult) {
+            DynamicRecipeFamily.LookupResult lookupResult,
+            @Nullable AtomicInteger invalidations) {
         return new DynamicRecipeFamily() {
             @Override
             public String familyId() {
@@ -49,13 +51,13 @@ final class DynamicLookupRegistryTest {
             }
 
             @Override
-            public Tier tier() {
-                return Tier.TIER_2_FOCUS_EXACT;
+            public boolean hidesNativeRecipe(ResourceLocation recipeId, @Nullable RecipeManager manager) {
+                return hiddenId != null && hiddenId.equals(recipeId);
             }
 
             @Override
-            public boolean hidesNativeRecipe(ResourceLocation recipeId) {
-                return hiddenId != null && hiddenId.equals(recipeId);
+            public void invalidateCache() {
+                if (invalidations != null) invalidations.incrementAndGet();
             }
 
             @Override
@@ -71,25 +73,32 @@ final class DynamicLookupRegistryTest {
     }
 
     @Test
-    void craftingDispatchAggregatesSpecsAndReplaceStaticSummaries() {
+    void craftingDispatchAggregatesSpecsReplaceSummariesAndInvalidatesCaches() {
         var registry = new DynamicLookupRegistry();
         var s1 = spec("family_a/exact", "family_a");
         var s2 = spec("family_b/append", "family_b");
         var hiddenNative = Mc.gregtechId("tool_heads/axe");
+        var invalidations = new AtomicInteger();
 
         registry.registerFamily(stubFamily(
                 "family_a",
                 hiddenNative,
                 List.of(spec("family_a/summary", "family_a")),
-                DynamicRecipeFamily.LookupResult.exact(List.of(s1))));
+                DynamicRecipeFamily.LookupResult.exact(List.of(s1)),
+                invalidations));
         registry.registerFamily(
-                stubFamily("family_b", null, List.of(), DynamicRecipeFamily.LookupResult.append(List.of(s2))));
+                stubFamily("family_b", null, List.of(), DynamicRecipeFamily.LookupResult.append(List.of(s2)), null));
         registry.registerFamily(
-                stubFamily("family_c", null, List.of(), new DynamicRecipeFamily.LookupResult(List.of(), true)));
+                stubFamily("family_c", null, List.of(), new DynamicRecipeFamily.LookupResult(List.of(), true), null));
 
-        assertTrue(registry.hidesNativeRecipe(hiddenNative));
-        assertFalse(registry.hidesNativeRecipe(Mc.gregtechId("other")));
+        assertTrue(registry.hidesNativeRecipe(hiddenNative, null));
+        assertFalse(registry.hidesNativeRecipe(Mc.gregtechId("other"), null));
         assertEquals(1, registry.staticEmiSpecs(null).size());
+
+        long epochBefore = registry.cacheEpoch();
+        registry.invalidateCaches();
+        assertEquals(1, invalidations.get());
+        assertTrue(registry.cacheEpoch() > epochBefore);
 
         var emptyBatch = registry.lookupCrafting(FocusQuery.empty(FocusQuery.Role.OUTPUT), null);
         assertTrue(emptyBatch.isEmpty());
@@ -99,7 +108,7 @@ final class DynamicLookupRegistryTest {
         assertEquals(Set.of("family_a"), batch.replacedFamilyIds());
 
         assertTrue(registry.unregisterFamily("family_a"));
-        assertFalse(registry.hidesNativeRecipe(hiddenNative));
+        assertFalse(registry.hidesNativeRecipe(hiddenNative, null));
     }
 
     @Test
@@ -107,7 +116,7 @@ final class DynamicLookupRegistryTest {
         var registry = new DynamicLookupRegistry();
         var log = new ArrayList<String>();
 
-        registry.registerCategoryLookup(new DynamicCategoryLookup() {
+        registry.registerCategoryLookup(new DynamicCategoryLookup<String>() {
             @Override
             public String lookupId() {
                 return "late_default";
@@ -119,8 +128,13 @@ final class DynamicLookupRegistryTest {
             }
 
             @Override
-            public <R> List<R> transform(
-                    FocusQuery query, @Nullable RecipeManager manager, ViewerKind viewerKind, List<R> currentRecipes) {
+            public Class<String> recipeType() {
+                return String.class;
+            }
+
+            @Override
+            public List<String> transform(
+                    FocusQuery query, @Nullable RecipeManager manager, List<String> currentRecipes) {
                 log.add("late_default");
                 var copy = new ArrayList<>(currentRecipes);
                 java.util.Collections.reverse(copy);
@@ -128,7 +142,7 @@ final class DynamicLookupRegistryTest {
             }
         });
 
-        registry.registerCategoryLookup(new DynamicCategoryLookup() {
+        registry.registerCategoryLookup(new DynamicCategoryLookup<String>() {
             @Override
             public String lookupId() {
                 return "early_high_priority";
@@ -140,14 +154,19 @@ final class DynamicLookupRegistryTest {
             }
 
             @Override
-            public <R> List<R> transform(
-                    FocusQuery query, @Nullable RecipeManager manager, ViewerKind viewerKind, List<R> currentRecipes) {
+            public Class<String> recipeType() {
+                return String.class;
+            }
+
+            @Override
+            public List<String> transform(
+                    FocusQuery query, @Nullable RecipeManager manager, List<String> currentRecipes) {
                 log.add("early_high_priority");
                 return currentRecipes;
             }
         });
 
-        registry.registerCategoryLookup(new DynamicCategoryLookup() {
+        registry.registerCategoryLookup(new DynamicCategoryLookup<String>() {
             @Override
             public String lookupId() {
                 return "broken_hook";
@@ -159,8 +178,13 @@ final class DynamicLookupRegistryTest {
             }
 
             @Override
-            public <R> List<R> transform(
-                    FocusQuery query, @Nullable RecipeManager manager, ViewerKind viewerKind, List<R> currentRecipes) {
+            public Class<String> recipeType() {
+                return String.class;
+            }
+
+            @Override
+            public List<String> transform(
+                    FocusQuery query, @Nullable RecipeManager manager, List<String> currentRecipes) {
                 log.add("broken_hook");
                 throw new IllegalStateException("simulated failure");
             }
@@ -169,7 +193,7 @@ final class DynamicLookupRegistryTest {
         var result = registry.applyCategoryLookups(
                 FocusQuery.outputItem(new ItemStack(Items.REDSTONE)),
                 null,
-                DynamicCategoryLookup.ViewerKind.EMI,
+                String.class,
                 List.of("cinnabar", "redstone"));
 
         assertEquals(List.of("early_high_priority", "broken_hook", "late_default"), log);

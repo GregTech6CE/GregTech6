@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
-import gregtech.compat.common.dynamic.DynamicCategoryLookup;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.engine.fluid.FluidAmount;
@@ -26,7 +25,7 @@ import org.junit.jupiter.api.Test;
 import net.minecraftforge.network.NetworkHooks;
 //?}
 
-/** Unit tests for {@link ArcWelderEmiFocusLookup} concrete recipe replacement and fallback semantics. */
+/** Unit tests for {@link ArcWelderEmiFocusLookup} concrete recipe replacement and filter respect. */
 final class ArcWelderEmiFocusLookupTest {
     private static volatile boolean bootstrapped;
 
@@ -68,13 +67,14 @@ final class ArcWelderEmiFocusLookupTest {
     }
 
     @Test
-    void concreteWeldableFocusReplacesCyclingTemplatesAndPreservesOtherRecipes() {
+    void concreteWeldableFocusReplacesCyclingTemplatesAndRespectsFilteredCategories() {
         Recipe ironCo2 = weldRecipe(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_BLOCK), 160, 16);
         Recipe ironInert = weldRecipe(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_BLOCK), 80, 16);
         Recipe copperCo2 =
                 weldRecipe(new ItemStack(Items.COPPER_INGOT, 2), new ItemStack(Items.COPPER_BLOCK), 120, 16);
 
-        var lookup = new ArcWelderEmiFocusLookup(
+        var lookup = new ArcWelderEmiFocusLookup<>(
+                FakeRecipe.class,
                 query -> ArcWelderEmiFocusLookup.resolveQuery(
                         query,
                         out -> out.is(Items.IRON_BLOCK) ? List.of(ironCo2, ironInert) : List.of(),
@@ -84,7 +84,7 @@ final class ArcWelderEmiFocusLookupTest {
                             return List.of();
                         },
                         fluid -> fluid.fluid() == Fluids.WATER ? List.of(ironCo2) : List.of()),
-                recipe -> ((FakeRecipe) recipe).template(),
+                FakeRecipe::template,
                 (recipe, idx) -> new FakeRecipe(
                         "concrete:" + recipe.durationTicks + "t@" + recipe.energyPerTick + "#" + idx, false));
 
@@ -100,10 +100,7 @@ final class ArcWelderEmiFocusLookupTest {
 
         // Focused weldable output replaces cycling templates at first template slot while keeping static wall & others.
         List<FakeRecipe> onOutput = registry.applyCategoryLookups(
-                FocusQuery.outputItem(new ItemStack(Items.IRON_BLOCK)),
-                null,
-                DynamicCategoryLookup.ViewerKind.EMI,
-                current);
+                FocusQuery.outputItem(new ItemStack(Items.IRON_BLOCK)), null, FakeRecipe.class, current);
         assertEquals(
                 List.of(
                         crafting,
@@ -115,29 +112,30 @@ final class ArcWelderEmiFocusLookupTest {
 
         // Focused weldable input replaces cycling templates cleanly too.
         List<FakeRecipe> onInput = registry.applyCategoryLookups(
-                FocusQuery.inputItem(new ItemStack(Items.IRON_INGOT)),
-                null,
-                DynamicCategoryLookup.ViewerKind.EMI,
-                current);
+                FocusQuery.inputItem(new ItemStack(Items.IRON_INGOT)), null, FakeRecipe.class, current);
         assertEquals(onOutput, onInput);
 
         // Focused shielding gas fluid replaces cycling templates with matching gas recipes.
         List<FakeRecipe> onFluid = registry.applyCategoryLookups(
-                FocusQuery.inputFluid(FluidAmount.of(Fluids.WATER, 1000)),
-                null,
-                DynamicCategoryLookup.ViewerKind.EMI,
-                current);
+                FocusQuery.inputFluid(FluidAmount.of(Fluids.WATER, 1000)), null, FakeRecipe.class, current);
         assertEquals(
                 List.of(crafting, staticWall, new FakeRecipe("concrete:160t@16#0", false), furnace), onFluid);
+
+        // Resource pack filtered out all Arc Welder templates: must NOT re-inject dynamic pages.
+        List<FakeRecipe> templatesFilteredOut = List.of(crafting, staticWall, furnace);
+        assertSame(
+                templatesFilteredOut,
+                registry.applyCategoryLookups(
+                        FocusQuery.outputItem(new ItemStack(Items.IRON_BLOCK)),
+                        null,
+                        FakeRecipe.class,
+                        templatesFilteredOut));
 
         // Unrelated focus leaves the cycling templates and list completely intact.
         assertSame(
                 current,
                 registry.applyCategoryLookups(
-                        FocusQuery.outputItem(new ItemStack(Items.DIRT)),
-                        null,
-                        DynamicCategoryLookup.ViewerKind.EMI,
-                        current));
+                        FocusQuery.outputItem(new ItemStack(Items.DIRT)), null, FakeRecipe.class, current));
 
         // Broad multi-material input focus does not narrow to one material -> leaves cycling templates intact.
         assertSame(
@@ -146,32 +144,22 @@ final class ArcWelderEmiFocusLookupTest {
                         FocusQuery.inputItems(
                                 List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT))),
                         null,
-                        DynamicCategoryLookup.ViewerKind.EMI,
+                        FakeRecipe.class,
                         current));
 
         // Aliased multi-item focus resolving to the same recipe set narrows and deduplicates cleanly.
         List<FakeRecipe> onAliases = registry.applyCategoryLookups(
                 FocusQuery.inputItems(List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT))),
                 null,
-                DynamicCategoryLookup.ViewerKind.EMI,
+                FakeRecipe.class,
                 current);
         assertEquals(onOutput, onAliases);
 
-        // Non-EMI viewer kind and empty focus leave list untouched.
+        // Empty focus leaves list untouched.
         assertSame(
                 current,
                 registry.applyCategoryLookups(
-                        FocusQuery.outputItem(new ItemStack(Items.IRON_BLOCK)),
-                        null,
-                        DynamicCategoryLookup.ViewerKind.JEI,
-                        current));
-        assertSame(
-                current,
-                registry.applyCategoryLookups(
-                        FocusQuery.empty(FocusQuery.Role.INPUT),
-                        null,
-                        DynamicCategoryLookup.ViewerKind.EMI,
-                        current));
+                        FocusQuery.empty(FocusQuery.Role.INPUT), null, FakeRecipe.class, current));
     }
 
     @Test

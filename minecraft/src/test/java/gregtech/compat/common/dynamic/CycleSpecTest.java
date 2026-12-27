@@ -16,41 +16,31 @@ final class CycleSpecTest {
         DynamicTestBootstrap.ensureBootstrapped();
     }
 
-    private static CycleSpec.CorrelatedFrames sampleCycle(CycleSpec.Mode mode) {
-        return new CycleSpec.CorrelatedFrames(
-                mode,
-                List.of(
-                        new CycleSpec.CorrelatedFrames.Frame(
-                                List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.STICK)),
-                                new ItemStack(Items.IRON_SWORD)),
-                        new CycleSpec.CorrelatedFrames.Frame(
-                                List.of(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.STICK)),
-                                new ItemStack(Items.GOLDEN_SWORD)),
-                        new CycleSpec.CorrelatedFrames.Frame(
-                                List.of(new ItemStack(Items.DIAMOND), new ItemStack(Items.STICK)),
-                                new ItemStack(Items.DIAMOND_SWORD))));
+    private static CycleSpec.CorrelatedFrames sampleCycle() {
+        return new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(
+                        List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.STICK)),
+                        new ItemStack(Items.IRON_SWORD)),
+                new CycleSpec.CorrelatedFrames.Frame(
+                        List.of(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.STICK)),
+                        new ItemStack(Items.GOLDEN_SWORD)),
+                new CycleSpec.CorrelatedFrames.Frame(
+                        List.of(new ItemStack(Items.DIAMOND), new ItemStack(Items.STICK)),
+                        new ItemStack(Items.DIAMOND_SWORD))));
     }
 
     @Test
-    void sequentialModeAdvancesInOrderAndIgnoresSeed() {
-        var cycle = sampleCycle(CycleSpec.Mode.SEQUENTIAL);
+    void rotatingCycleIsDeterministicAndSafeForNegativeSeedsAndExtremeSteps() {
+        var cycle = sampleCycle();
         assertEquals(3, cycle.frameCount());
         assertEquals(2, cycle.slotCount());
 
         assertEquals(0, cycle.frameIndex(0, 0));
-        assertEquals(1, cycle.frameIndex(99, 1));
-        assertEquals(2, cycle.frameIndex(-42, 2));
-        assertEquals(0, cycle.frameIndex(Integer.MIN_VALUE, 3));
+        assertEquals(1, cycle.frameIndex(0, 1));
         assertEquals(2, cycle.frameIndex(0, -1));
-
-        var frame = cycle.frame(12345, 4);
-        assertTrue(frame.inputAt(0).is(Items.GOLD_INGOT));
-        assertTrue(frame.output().is(Items.GOLDEN_SWORD));
-    }
-
-    @Test
-    void rotatingModeIsDeterministicAndSafeForNegativeSeedsAndExtremeSteps() {
-        var cycle = sampleCycle(CycleSpec.Mode.ROTATING);
+        var zeroFrame = cycle.frame(0, 4);
+        assertTrue(zeroFrame.inputAt(0).is(Items.GOLD_INGOT));
+        assertTrue(zeroFrame.output().is(Items.GOLDEN_SWORD));
 
         int seed = -123456789;
         int start = cycle.frameIndex(seed, 0);
@@ -71,13 +61,11 @@ final class CycleSpecTest {
 
     @Test
     void singleAndEmptyFrameCyclesAndArityMismatchAreHandledSafely() {
-        var single = new CycleSpec.CorrelatedFrames(
-                CycleSpec.Mode.ROTATING,
-                List.of(new CycleSpec.CorrelatedFrames.Frame(
-                        List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET))));
+        var single = new CycleSpec.CorrelatedFrames(List.of(new CycleSpec.CorrelatedFrames.Frame(
+                List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET))));
         assertEquals(0, single.frameIndex(-999, 777));
 
-        var empty = new CycleSpec.CorrelatedFrames(CycleSpec.Mode.SEQUENTIAL, List.of());
+        var empty = new CycleSpec.CorrelatedFrames(List.of());
         assertEquals(0, empty.frameCount());
         assertEquals(0, empty.slotCount());
         assertEquals(0, empty.frameIndex(10, 5));
@@ -85,13 +73,11 @@ final class CycleSpecTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new CycleSpec.CorrelatedFrames(
-                        CycleSpec.Mode.SEQUENTIAL,
-                        List.of(
-                                new CycleSpec.CorrelatedFrames.Frame(
-                                        List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET)),
-                                new CycleSpec.CorrelatedFrames.Frame(
-                                        List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.STICK)),
-                                        new ItemStack(Items.IRON_SWORD)))));
+                () -> new CycleSpec.CorrelatedFrames(List.of(
+                        new CycleSpec.CorrelatedFrames.Frame(
+                                List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET)),
+                        new CycleSpec.CorrelatedFrames.Frame(
+                                List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.STICK)),
+                                new ItemStack(Items.IRON_SWORD)))));
     }
 }

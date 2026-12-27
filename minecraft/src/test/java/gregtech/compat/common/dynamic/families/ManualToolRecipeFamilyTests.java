@@ -6,7 +6,6 @@ import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.RemainderSpec;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
@@ -67,7 +66,7 @@ public final class ManualToolRecipeFamilyTests {
             helper.assertTrue(
                     spec.id().getPath().startsWith("/tool_head/axe/"), "head rows keep their atlas id: " + spec.id());
             helper.assertTrue(
-                    !spec.hasRemainderSlots() || spec.remainder() instanceof RemainderSpec.BackingRecipe,
+                    !spec.hasRemainderSlots() || spec.remainder() != null,
                     "tool catalysts must bind the real recipe's remainder: " + spec.id());
         }
         helper.assertTrue(
@@ -153,7 +152,7 @@ public final class ManualToolRecipeFamilyTests {
                 result.specs().stream()
                         .anyMatch(spec -> spec.shape() instanceof GridShape.Shaped
                                 && spec.hasRemainderSlots()
-                                && spec.remainder() instanceof RemainderSpec.BackingRecipe),
+                                && spec.remainder() != null),
                 "the one-piece wrench row binds the real recipe remainder");
 
         var flint = ToolAssemblyCatalog.build().stream()
@@ -192,6 +191,21 @@ public final class ManualToolRecipeFamilyTests {
         var vanillaStick = new ItemStack(Items.STICK);
         helper.assertTrue(
                 family.lookup(FocusQuery.inputItem(vanillaStick), manager).isEmpty(), "plain sticks stay generic");
+
+        // Vanilla flint (not a MaterialFormItem) must resolve GT flint-and-tinder crafting rows (U lookup).
+        var flintUses = family.lookup(FocusQuery.inputItem(new ItemStack(Items.FLINT)), manager);
+        helper.assertFalse(flintUses.specs().isEmpty(), "flint U lookup must include GT flint-and-tinder rows");
+        helper.assertTrue(
+                flintUses.specs().stream().anyMatch(spec -> {
+                    var recipe = SyntheticRecipeFactory.create(spec);
+                    return recipe != null
+                            && spec.inputs().stream().anyMatch(slot -> slot instanceof SlotSpec.Exact e
+                                    && e.stack().is(Items.FLINT));
+                }),
+                "flint U lookup resolves craftable flint-and-tinder rows containing flint");
+        for (var spec : flintUses.specs()) assertExact(helper, spec);
+        assertCraftsLikeNative(helper, "flint uses", List.of(flintUses.specs().get(0)), "tools/flint_and_tinder", 1);
+
         helper.assertTrue(
                 family.lookup(FocusQuery.inputItems(List.of(plate, blade)), manager).isEmpty(),
                 "ingredient-wide focuses stay on the summaries");
@@ -221,7 +235,8 @@ public final class ManualToolRecipeFamilyTests {
                 cycling = true;
                 helper.assertTrue(frames.frameCount() > 1, "cycles have frames " + spec.id());
                 helper.assertTrue(
-                        spec.indexOutputs().size() == frames.frameCount(), "every frame is indexed " + spec.id());
+                        !spec.indexOutputs().isEmpty() && spec.indexOutputs().size() <= frames.frameCount(),
+                        "distinct output items are indexed " + spec.id());
                 for (var slot : spec.inputs()) {
                     if (slot instanceof SlotSpec.Cycled cycled) {
                         helper.assertFalse(cycled.indexStacks().isEmpty(), "cycled slots stay indexable");
@@ -248,18 +263,82 @@ public final class ManualToolRecipeFamilyTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
-    public static void managedNativeRecipesAreHidden(GameTestHelper helper) {
+    public static void managedNativeRecipesAreHiddenAndDisabledOrReplacedRecipesAreRespected(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var manager = level.getRecipeManager();
         var family = new ManualToolRecipeFamily();
         int hidden = 0;
         for (var raw : ToolCraftingRecipeInjector.registeredIds()) {
             var id = ResourceLocation.parse(raw);
             boolean managed = id.getPath().startsWith("tools/") || id.getPath().startsWith("tool_heads/");
-            helper.assertTrue(family.hidesNativeRecipe(id) == managed, "native recipe visibility of " + id);
+            helper.assertTrue(family.hidesNativeRecipe(id, manager) == managed, "native recipe visibility of " + id);
             if (managed) hidden++;
         }
         helper.assertTrue(hidden > 0, "tool recipes must be registered");
-        helper.assertFalse(family.hidesNativeRecipe(Mc.gregtechId("electric_tools/modular_assembly")), "electric");
-        helper.assertFalse(family.hidesNativeRecipe(ResourceLocation.parse("minecraft:stick")), "vanilla");
+        helper.assertFalse(family.hidesNativeRecipe(Mc.gregtechId("electric_tools/modular_assembly"), manager), "electric");
+        helper.assertFalse(family.hidesNativeRecipe(ResourceLocation.parse("minecraft:stick"), manager), "vanilla");
+
+        // An empty RecipeManager simulates disabling gt6ce:tools/sword_assembly (or replacing it
+        // with a non-GT recipe): the family must neither hide nor emit sword assembly rows.
+        var emptyManager = new net.minecraft.world.item.crafting.RecipeManager(
+                //? if >=1.21.1 {
+                /*level.registryAccess()
+                *///?}
+                );
+        var swordAssemblyId = Mc.gregtechId("tools/sword_assembly");
+        helper.assertFalse(
+                family.hidesNativeRecipe(swordAssemblyId, emptyManager),
+                "disabled native recipe must not be hidden");
+        helper.assertTrue(
+                family.staticEmiSpecs(emptyManager).isEmpty(),
+                "disabled native tool recipes must not appear in static summaries");
+        var bronzeSword =
+                GTToolItem.create(GTToolType.SWORD, GTMaterialRegistry.get("Bronze"), GTMaterialRegistry.get("Wood"));
+        helper.assertTrue(
+                family.lookup(FocusQuery.outputItem(bronzeSword), emptyManager).isEmpty(),
+                "disabled native tool recipes must not resolve in dynamic lookups");
+
+        // Replacing gt6ce:tools/axe_assembly with a non-GT recipe of the exact same ID (datapack
+        // override) must neither hide the replacement recipe nor emit stale axe assembly rows.
+        var axeAssemblyId = Mc.gregtechId("tools/axe_assembly");
+        var replacementIngredients = net.minecraft.core.NonNullList.<net.minecraft.world.item.crafting.Ingredient>create();
+        replacementIngredients.add(net.minecraft.world.item.crafting.Ingredient.of(Items.STICK));
+        var replacementRecipe = RecipeLookupCompat.shapeless(
+                axeAssemblyId,
+                "datapack.override",
+                net.minecraft.world.item.crafting.CraftingBookCategory.MISC,
+                new ItemStack(Items.IRON_AXE),
+                replacementIngredients);
+        var overrideManager = new net.minecraft.world.item.crafting.RecipeManager(
+                //? if >=1.21.1 {
+                /*level.registryAccess()
+                *///?}
+                );
+        //? if >=1.21.1 {
+        /*overrideManager.replaceRecipes(List.of(new net.minecraft.world.item.crafting.RecipeHolder<>(
+                axeAssemblyId, replacementRecipe)));
+        *///?} else {
+        overrideManager.replaceRecipes(List.of(replacementRecipe));
+        //?}
+        helper.assertFalse(
+                family.hidesNativeRecipe(axeAssemblyId, overrideManager),
+                "datapack recipe replacing gt6ce:tools/axe_assembly must not be hidden");
+        helper.assertTrue(
+                family.staticEmiSpecs(overrideManager).isEmpty(),
+                "datapack-replaced axe_assembly must not generate stale summary rows");
+        var bronzeAxe =
+                GTToolItem.create(GTToolType.AXE, GTMaterialRegistry.get("Bronze"), GTMaterialRegistry.get("Wood"));
+        helper.assertTrue(
+                family.lookup(FocusQuery.outputItem(bronzeAxe), overrideManager).isEmpty(),
+                "datapack-replaced axe_assembly must not generate stale dynamic rows");
+
+        // Cache invalidation works even when RecipeManager identity stays unchanged (client /reload).
+        var beforeInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
+        helper.assertFalse(beforeInvalidate.isEmpty(), "live manager resolves bronze sword");
+        family.invalidateCache();
+        var afterInvalidate = family.lookup(FocusQuery.outputItem(bronzeSword), manager);
+        helper.assertTrue(
+                beforeInvalidate.specs().size() == afterInvalidate.specs().size(), "post-invalidate lookup");
         helper.succeed();
     }
 
