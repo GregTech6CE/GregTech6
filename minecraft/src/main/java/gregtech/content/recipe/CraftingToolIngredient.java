@@ -6,10 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.GTToolItem;
-import gregtech.content.material.Materials;
-import gregtech.content.tool.ElectricToolAssembly;
-import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -50,19 +46,11 @@ public final class CraftingToolIngredient extends GTCustomIngredient {
     public record Entry(Item item, boolean monkeyWrench) {
         ItemStack displayStack() {
             if (item instanceof ElectricToolItem electric) {
-                var assembly = ElectricToolAssembly.byItem(electric);
-                if (assembly != null && assembly.supportsMaterial(Materials.Steel)) {
-                    var stack = electric.assembledCharged(Materials.Steel, assembly.defaultBattery());
-                    if (monkeyWrench) StackData.putBoolean(stack, "gt.monkey_wrench", true);
-                    return stack;
-                }
-                return electric.emptyChassis();
+                var stack = CraftingTools.displayStackFor(electric);
+                if (monkeyWrench && electric.hasHead(stack)) StackData.putBoolean(stack, "gt.monkey_wrench", true);
+                return stack;
             }
-            if (item instanceof GTToolItem tool) {
-                var displayed = GTToolHelper.displayTool(tool.toolType());
-                return displayed.is(item) ? displayed : new ItemStack(item);
-            }
-            return new ItemStack(item);
+            return CraftingTools.displayStackFor(item);
         }
     }
 

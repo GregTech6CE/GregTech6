@@ -3,7 +3,6 @@ package gregtech.compat.common.dynamic;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.content.block.OreBlock;
 import gregtech.content.item.CannedFoodItem;
@@ -13,15 +12,11 @@ import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
 import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
-import gregtech.engine.tool.GTToolHelper;
-import gregtech.engine.tool.GTToolType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -33,9 +28,6 @@ import org.jetbrains.annotations.Nullable;
  * families that require semantic identity rather than raw NBT/component comparison.
  */
 public final class ViewerSubtypeSpecs {
-    private static final String KEY_HEAD = "head";
-    private static final String KEY_HANDLE = "handle";
-
     private ViewerSubtypeSpecs() {}
 
     /** Lookup context differentiating recipe-slot matching from ingredient/catalog listing. */
@@ -75,8 +67,8 @@ public final class ViewerSubtypeSpecs {
      *   <li>Portable fluid vessels and wooden buckets ({@link PortableFluidContainerItem},
      *       {@link WoodenBucketItem})</li>
      *   <li>Electric tools ({@link ElectricToolItem})</li>
-     *   <li>Manual GT tools keyed by tool type, head material, and handle material while ignoring
-     *       durability wear ({@link GTToolItem})</li>
+     *   <li>Manual GT tools keyed only by item identity so any material and durability wear level
+     *       satisfies crafting-tool catalyst slots ({@link GTToolItem})</li>
      * </ul>
      */
     public static List<Entry> allEntries() {
@@ -118,34 +110,14 @@ public final class ViewerSubtypeSpecs {
     }
 
     /**
-     * Semantic identity for a manual {@link GTToolItem}: {@code toolType + headMaterial + handleMaterial},
-     * ignoring durability wear, enchantments, custom names, and other transient stack data.
+     * Viewer subtype for manual {@link GTToolItem} stacks: intentionally material- and wear-agnostic
+     * (analogous to {@link ElectricToolModularCatalog#viewerSubtype}) so any material and
+     * durability of a hammer, file, wrench, or screwdriver matches crafting-tool catalyst slots in
+     * EMI and JEI {@code +} transfers. Exact material {@code R}/{@code U} lookups inspect the
+     * focused {@link ItemStack}'s {@code GT.ToolStats} directly.
      */
     public static String manualToolSubtype(@Nullable ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            return "";
-        }
-        if (!(stack.getItem() instanceof GTToolItem tool)) {
-            return "";
-        }
-        return manualToolSubtype(tool.toolType(), StackData.read(stack));
-    }
-
-    /** Pure tag-based extraction for manual tool identity, independent of durability fields. */
-    public static String manualToolSubtype(GTToolType toolType, @Nullable CompoundTag customData) {
-        Objects.requireNonNull(toolType, "toolType");
-        if (customData == null || !customData.contains(GTToolHelper.ROOT, Tag.TAG_COMPOUND)) {
-            return formatManualToolKey(toolType.id(), null, null);
-        }
-        CompoundTag stats = customData.getCompound(GTToolHelper.ROOT);
-        return formatManualToolKey(toolType.id(), stats.getString(KEY_HEAD), stats.getString(KEY_HANDLE));
-    }
-
-    /** Formats the canonical manual tool subtype key from tool type id, head, and handle names. */
-    public static String formatManualToolKey(
-            String toolTypeId, @Nullable String headMaterial, @Nullable String handleMaterial) {
-        Objects.requireNonNull(toolTypeId, "toolTypeId");
-        return toolTypeId + "|" + normalizeMaterialName(headMaterial) + "|" + normalizeMaterialName(handleMaterial);
+        return "";
     }
 
     /** Semantic identity for modular {@link ElectricToolItem} stacks. */
@@ -184,12 +156,5 @@ public final class ViewerSubtypeSpecs {
             return "";
         }
         return FluidDisplayBinding.subtype(stack, lookup);
-    }
-
-    private static String normalizeMaterialName(@Nullable String name) {
-        if (name == null || name.isBlank() || "NULL".equals(name)) {
-            return "";
-        }
-        return name;
     }
 }

@@ -124,7 +124,7 @@ final class UnifiedCraftingJeiExtension {
     }
 
     static long currentStepSeconds() {
-        return System.nanoTime() / 1_000_000_000L;
+        return Math.floorDiv(System.currentTimeMillis(), 1000L);
     }
 
     private static boolean usesDisplayOverrides(CraftingDisplaySpec spec) {

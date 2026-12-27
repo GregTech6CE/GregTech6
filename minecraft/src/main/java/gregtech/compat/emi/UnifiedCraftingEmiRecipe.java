@@ -270,7 +270,9 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         if (emiStacks.isEmpty()) {
             return EmiStack.EMPTY;
         }
-        return emiStacks.size() == 1 ? emiStacks.get(0) : EmiIngredient.of(emiStacks);
+        // Use MachineEmiIngredient instead of EmiIngredient.of(List) so EMI does not silently fold
+        // multi-item tool/handle lists into a static, non-cycling TagEmiIngredient.
+        return emiStacks.size() == 1 ? emiStacks.get(0) : new MachineEmiIngredient(emiStacks, 1);
     }
 
     private static List<EmiStack> buildExposedOutputs(CraftingDisplaySpec spec) {
