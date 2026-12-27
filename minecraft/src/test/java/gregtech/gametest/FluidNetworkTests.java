@@ -1,0 +1,359 @@
+package gregtech.gametest;
+
+import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
+import static net.minecraft.core.Direction.EAST;
+import static net.minecraft.core.Direction.NORTH;
+import static net.minecraft.core.Direction.SOUTH;
+import static net.minecraft.core.Direction.WEST;
+
+import gregtech.GregTechConfig;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
+import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
+import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.material.Fluids;
+//? if >=1.21.1 {
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+*///?} else {
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+//?}
+
+/** Observe real level ticks after the initially empty pipes have had time to connect and sleep. */
+@GameTestHolder("gt6ce")
+@PrefixGameTestTemplate(false)
+public final class FluidNetworkTests {
+    private static final String BATCH = "network_fluid_pipes";
+    private static final String MEDIUM = "pipe_medium_steel";
+    private static final String TINY = "pipe_tiny_steel";
+    private static final String QUAD = "pipe_quadruple_bronze";
+
+    private FluidNetworkTests() {}
+
+    @BeforeBatch(batch = BATCH)
+    public static void enableNetwork(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.NETWORK);
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void restoreDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(null);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkCrossesSleepingPipesAtTheNarrowestRate(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var narrow = pipe(helper, 1, TINY, WEST, EAST);
+        var last = pipe(helper, 2, MEDIUM, WEST, EAST);
+        var sink = drum(helper, last.getBlockPos().east());
+        long rate = narrow.spec().bandwidthPerTank();
+        helper.runAfterDelay(3, () -> fill(helper, source, water(2 * rate)));
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(sink) == rate && amount(source) == rate,
+                    "a single level tick must deliver one bottleneck allowance across the whole line");
+            helper.assertTrue(amount(narrow) == 0 && amount(last) == 0,
+                    "transit must not leave fluid in intermediate tanks");
+            helper.assertTrue(narrow.progressValue(null) == rate && last.progressValue(null) == rate,
+                    "each intermediate sensor counts only the fluid actually delivered");
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(sink) == 2 * rate && source.gibblValue(null) == 0,
+                    "the next tick renews the allowance and drains the remaining supply");
+            helper.assertTrue(narrow.progressValue(null) == rate, "the counter must not accumulate across ticks");
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(narrow.progressValue(null) == 0 && last.progressValue(null) == 0,
+                    "the first idle tick clears transit progress");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void hazardousTransitMustRunTheHostPipesLeakCheck(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var unsealed = pipe(helper, 1, "pipe_medium_wood", WEST, EAST);
+        var sink = drum(helper, unsealed.getBlockPos().east());
+        var gas = GTFluids.amount("Nitrogen", 100);
+        helper.runAfterDelay(3, () -> fill(helper, source, gas));
+        helper.runAfterDelay(4, () -> helper.assertTrue(amount(source) == 0
+                        && unsealed.getFluidInTank(0).equals(gas) && amount(sink) == 0,
+                "gas must enter the unsealed segment instead of bypassing it"));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(unsealed) == 0 && sink.getFluidInTank(0).equals(gas.minus(8)),
+                    "the ordinary gas leak runs before the remaining nitrogen reaches the drum");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkSharesAndRedistributesLimitedDemand(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var fork = pipe(helper, 1, TINY, WEST, NORTH, SOUTH);
+        var north = drum(helper, fork.getBlockPos().north());
+        var south = drum(helper, fork.getBlockPos().south());
+        long rate = fork.spec().bandwidthPerTank();
+        int capacity = north.getTankCapacity(0);
+        helper.runAfterDelay(3, () -> fill(helper, source, water(3 * rate)));
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(north) == rate / 2 && amount(south) == rate / 2,
+                    "equal branches must share the same bottleneck rather than each using its full rate");
+            fill(helper, north, water(capacity - amount(north) - 7));
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(north) == capacity && amount(south) == rate / 2 + rate - 7,
+                    "unused capacity from the almost-full branch goes to the other branch in the same tick");
+            helper.assertTrue(amount(source) == rate, "only accepted volume leaves the source");
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(amount(north) == capacity && amount(south) == rate / 2 + 2 * rate - 7
+                            && amount(source) == 0 && amount(fork) == 0,
+                    "a completely full endpoint cannot consume its share or strand fluid");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkSharesByConsumerInsteadOfByFork(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, NORTH, EAST);
+        var middle = pipe(helper, 1, MEDIUM, NORTH, WEST, EAST);
+        var last = pipe(helper, 2, MEDIUM, NORTH, WEST);
+        var nearDrum = drum(helper, source.getBlockPos().north());
+        var middleDrum = drum(helper, middle.getBlockPos().north());
+        var farDrum = drum(helper, last.getBlockPos().north());
+        helper.runAfterDelay(3, () -> fill(helper, source, water(1200)));
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(nearDrum) == 200 && amount(middleDrum) == 200 && amount(farDrum) == 200,
+                    "three equal consumers share 600 mB equally, not 300/150/150 by distance");
+            helper.assertTrue(amount(source) == 600 && amount(middle) == 0 && amount(last) == 0,
+                    "the line spends one source allowance without staging water in transit");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkGathersThreeSuppliesWithoutStarvingTheFarDrum(GameTestHelper helper) {
+        var a = pipe(helper, 0, MEDIUM, EAST);
+        var b = pipe(helper, 1, MEDIUM, WEST, EAST);
+        var c = pipe(helper, 2, MEDIUM, WEST, EAST);
+        var fork = pipe(helper, 3, MEDIUM, WEST, NORTH, EAST);
+        var last = pipe(helper, 4, MEDIUM, WEST, NORTH);
+        var nearDrum = drum(helper, fork.getBlockPos().north());
+        var farDrum = drum(helper, last.getBlockPos().north());
+        helper.runAfterDelay(3, () -> {
+            fill(helper, a, water(600));
+            fill(helper, b, water(600));
+            fill(helper, c, water(600));
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(nearDrum) == 300 && amount(farDrum) == 300,
+                    "a shared trunk must serve both consumers even when more sources than outlets are active");
+            helper.assertTrue(amount(a) == 400 && amount(b) == 400 && amount(c) == 400,
+                    "all three suppliers contribute to the same 600 mB delivery");
+            helper.assertTrue(fork.progressValue(null) == 600 && last.progressValue(null) == 300,
+                    "the fork and final segment report only the flow crossing each one");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkRechecksDemandFiltersAndBothConnectionFaces(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var relay = pipe(helper, 1, TINY, WEST, EAST);
+        var end = relay.getBlockPos().east();
+        long rate = relay.spec().bandwidthPerTank();
+        helper.runAfterDelay(3, () -> fill(helper, source, water(3 * rate)));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(source) == 3 * rate && amount(relay) == 0 && source.progressValue(null) == 0,
+                    "without demand all fluid must stay at its original location");
+            drum(helper, end);
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(amount(source) == 2 * rate, "a newly placed receiver starts drawing immediately");
+            var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "fluid_filter")));
+            helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, FluidAmount.of(Fluids.LAVA, 1),
+                                    helper.getLevel().registryAccess()) && relay.attachCover(WEST, filter),
+                    "attach a lava-only filter to the incoming face of the relay");
+        });
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(amount(source) == 2 * rate && amount(relay) == 0,
+                    "a filter on a previously used route must block water");
+            relay.removeCover(WEST);
+        });
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(amount(source) == rate, "removing the filter reopens the route");
+            relay.setFaceManuallyDisconnected(WEST, true);
+            helper.getLevel().setBlock(relay.getBlockPos(), relay.getBlockState().setValue(FluidPipeBlock.WEST, false),
+                    Block.UPDATE_CLIENTS);
+        });
+        helper.runAfterDelay(9, () -> {
+            helper.assertTrue(source.getBlockState().getValue(FluidPipeBlock.EAST) && amount(source) == rate,
+                    "one open face does not make a traversable pipe edge");
+            relay.setFaceManuallyDisconnected(WEST, false);
+            helper.getLevel().setBlockAndUpdate(relay.getBlockPos(),
+                    relay.getBlockState().setValue(FluidPipeBlock.WEST, true));
+        });
+        helper.runAfterDelay(10, () -> {
+            var sink = (TankBlockEntity) helper.getLevel().getBlockEntity(end);
+            helper.assertTrue(amount(source) == 0 && amount(relay) == 0 && amount(sink) == 3 * rate,
+                    "reconnecting delivers the remainder without losing or duplicating fluid");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkHonorsTheEntryFaceForOnePass(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var sink = drum(helper, source.getBlockPos().east());
+        helper.runAfterDelay(3, () -> fill(helper, BlockCapabilities.fluidHandler(source, EAST), water(50)));
+        helper.runAfterDelay(4, () -> helper.assertTrue(amount(source) == 50 && amount(sink) == 0,
+                "a sided fill cannot be pushed straight back into the supplying face"));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(source) == 0 && amount(sink) == 50,
+                    "the receiving mask expires after one pipe pass");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkRoutesWaterToANonEntityCauldron(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, EAST);
+        var relay = pipe(helper, 1, MEDIUM, WEST, EAST);
+        var pos = relay.getBlockPos().east();
+        helper.getLevel().setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());
+        helper.runAfterDelay(3, () -> fill(helper, source, water(334)));
+        helper.runAfterDelay(4, () -> {
+            var state = helper.getLevel().getBlockState(pos);
+            helper.assertTrue(state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) == 1
+                            && amount(source) == 0 && amount(relay) == 0,
+                    "one cauldron level costs exactly 334 mB across multiple pipes");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkAlternatesIndivisibleCauldronFills(GameTestHelper helper) {
+        var source = pipe(helper, 0, MEDIUM, NORTH, SOUTH);
+        var north = source.getBlockPos().north();
+        var south = source.getBlockPos().south();
+        var empty = Blocks.CAULDRON.defaultBlockState();
+        var oneLevel = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 1);
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(north, empty);
+        level.setBlockAndUpdate(south, empty);
+        helper.runAfterDelay(3, () -> fill(helper, source, water(1200)));
+        helper.runAfterDelay(4, () -> {
+            var first = level.getBlockState(north);
+            var second = level.getBlockState(south);
+            helper.assertTrue((first == oneLevel && second == empty) || (first == empty && second == oneLevel),
+                    "one cauldron must receive a full level instead of both rejecting a 300 mB split");
+            helper.assertTrue(amount(source) == 1200 - 334, "only one level was paid for on the first tick");
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(level.getBlockState(north) == oneLevel && level.getBlockState(south) == oneLevel,
+                    "the other cauldron must receive the next indivisible share");
+            helper.assertTrue(amount(source) == 1200 - 2 * 334, "each completed level costs exactly 334 mB");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkUsesIndependentChannelsForDistinctWaterVariants(GameTestHelper helper) {
+        var source = pipe(helper, 0, QUAD, EAST);
+        var fork = pipe(helper, 1, QUAD, WEST, NORTH, SOUTH);
+        var north = drum(helper, fork.getBlockPos().north());
+        var south = drum(helper, fork.getBlockPos().south());
+        long rate = fork.spec().bandwidthPerTank();
+        var marked = TransportSchedulingTests.markedWater(helper, 1);
+        fill(helper, north, water(1));
+        fill(helper, south, marked);
+        helper.runAfterDelay(3, () -> {
+            fill(helper, source, water(rate));
+            fill(helper, source, marked.withAmount(rate));
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(north.getFluidInTank(0).equals(water(rate + 1))
+                            && south.getFluidInTank(0).equals(marked.withAmount(rate + 1))
+                            && source.gibblValue(null) == 0 && fork.gibblValue(null) == 0,
+                    "each variant gets its own channel allowance and retains its full identity");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkRotatesVariantsCompetingForOneChannel(GameTestHelper helper) {
+        var source = pipe(helper, 0, QUAD, EAST);
+        var fork = pipe(helper, 1, TINY, WEST, NORTH, SOUTH);
+        var north = drum(helper, fork.getBlockPos().north());
+        var south = drum(helper, fork.getBlockPos().south());
+        long rate = fork.spec().bandwidthPerTank();
+        var marked = TransportSchedulingTests.markedWater(helper, 1);
+        fill(helper, north, water(1));
+        fill(helper, south, marked);
+        helper.runAfterDelay(3, () -> {
+            fill(helper, source, water(2 * rate));
+            fill(helper, source, marked.withAmount(2 * rate));
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(north) + amount(south) == rate + 2
+                            && Math.min(amount(north), amount(south)) == 1,
+                    "a single transit channel carries only one variant during a tick");
+            helper.assertTrue(helper.getLevel().setBlockAndUpdate(
+                                    fork.getBlockPos().above(), Blocks.STONE.defaultBlockState())
+                            && !fork.getBlockState().getValue(FluidPipeBlock.UP),
+                    "the neighboring stone changes an unconnected face only");
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(north.getFluidInTank(0).equals(water(rate + 1))
+                            && south.getFluidInTank(0).equals(marked.withAmount(rate + 1))
+                            && source.getFluidInTank(0).equals(water(rate))
+                            && source.getFluidInTank(1).equals(marked.withAmount(rate)) && amount(fork) == 0,
+                    "an unrelated neighbor update cannot reset priority while both variants still have supply");
+            helper.succeed();
+        });
+    }
+
+    private static FluidPipeBlockEntity pipe(GameTestHelper helper, int x, String id, Direction... faces) {
+        var pos = helper.absolutePos(new BlockPos(x, 2, 2));
+        var state = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", id)).defaultBlockState();
+        for (Direction face : faces) state = state.setValue(FluidPipeBlock.propFor(face), true);
+        helper.getLevel().setBlockAndUpdate(pos, state);
+        return (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
+    }
+
+    private static TankBlockEntity drum(GameTestHelper helper, BlockPos pos) {
+        var drum = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "drum_bronze"));
+        helper.getLevel().setBlockAndUpdate(pos, drum.defaultBlockState());
+        return (TankBlockEntity) helper.getLevel().getBlockEntity(pos);
+    }
+
+    private static FluidAmount water(long amount) {
+        return FluidAmount.of(Fluids.WATER, amount);
+    }
+
+    private static void fill(GameTestHelper helper, GTFluidHandler handler, FluidAmount fluid) {
+        helper.assertTrue(handler != null && !fluid.isEmpty() && handler.fill(fluid, EXECUTE) == fluid.amount(),
+                "the native tank must accept the entire fixture amount");
+    }
+
+    private static long amount(GTFluidHandler handler) {
+        return handler.getFluidInTank(0).amount();
+    }
+}

@@ -6,6 +6,7 @@ import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
@@ -26,6 +27,8 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.PipeIgnition;
 import gregtech.engine.machine.PipeSpec;
 import gregtech.util.GTEntityHelper;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -114,8 +117,13 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     private long schedulerGeneration = -1;
 
     private long schedulerRank;
-    /** Shared-pool snapshot membership; null until the first pool operation. */
+    /** Physical snapshot membership. No network inventory is persisted. */
     private FluidPipeNetwork.Membership membership;
+
+    private boolean networkTickOpen;
+    private boolean observedFluid;
+    private long previousTemperature;
+    private long previousTransferred;
 
     private static final String NBT_TEMPERATURE = "gt.temperature";
     private static final String NBT_TRANSFERRED = "gt.transferred";
@@ -167,23 +175,38 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     private void tickServer(BlockState state) {
+        long temperatureBefore = temperature;
+        boolean transferredBefore = transferredAmount != 0;
+        boolean receivedBefore = hasInputMask();
+        if (!tickChannels(state, false)) return;
+        if (!observedFluid) temperature = FluidPipeSafety.emptyTemperature(temperature, environmentTemperature());
+        if (coverStore.hasCovers()) tickCovers();
+        if (gregtech.GregTechConfig.fluidDistribution() == gregtech.GregTechConfig.FluidDistribution.BALANCED
+                && level.getGameTime() >= balanceDue) {
+            FluidPipeBalancer.balanceComponent(level, this);
+        }
+        if (temperature != temperatureBefore || transferredAmount != 0 || transferredBefore || receivedBefore)
+            setChanged();
+    }
+
+    private boolean hasInputMask() {
+        for (byte mask : lastReceivedFrom) if (mask != 0) return true;
+        return false;
+    }
+
+    private boolean tickChannels(BlockState state, boolean network) {
         if (reconnectPending) {
             reconnectPending = false;
             autoConnectOnPlace(null);
         }
-        long temperatureBefore = temperature;
-        boolean transferredBefore = transferredAmount != 0;
-        boolean receivedBefore = false;
         transferredAmount = 0;
-        boolean firstFluid = true;
+        observedFluid = false;
         for (int i = 0; i < tanks.length; i++) {
             FluidAmount fluid = tanks[i].getFluid();
             if (!fluid.isEmpty()) {
-                var entry = GTFluids.entryForFluid(fluid.fluid());
-                long fluidTemperature = entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
-                temperature = FluidPipeSafety.observeTemperature(temperature, fluidTemperature, firstFluid);
-                firstFluid = false;
-                if (!checkSafety(fluid, i)) return;
+                temperature = FluidPipeSafety.observeTemperature(temperature, fluidTemperature(fluid), !observedFluid);
+                observedFluid = true;
+                if (!checkSafety(fluid, i)) return false;
             }
             // Original checks each channel, even an empty one retaining heat from the previous tick.
             if (temperature > spec.maxTemperature()) {
@@ -191,27 +214,66 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
                 if (overheatDestroysPipe()) {
                     for (FluidTankGT tank : tanks) tank.setEmpty();
                     level.setBlock(worldPosition, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), 3);
-                    return;
+                    return false;
                 }
             }
             // GT6 processes safety and distribution channel by channel, then clears that channel's mask.
-            if (!tanks[i].isEmpty()) distributeChannel(state, tanks[i], i);
-            receivedBefore |= lastReceivedFrom[i] != 0;
-            lastReceivedFrom[i] = 0;
+            if (!network) {
+                if (!tanks[i].isEmpty()) distributeChannel(state, tanks[i], i);
+                lastReceivedFrom[i] = 0;
+            }
         }
-        if (firstFluid) temperature = FluidPipeSafety.emptyTemperature(temperature, environmentTemperature());
-        // Zero cost when unused: `hasCovers` is false for every coverless pipe, so this is a single
-        // field read and returns — no face is walked, nothing is allocated, nothing is dispatched.
+        return true;
+    }
+
+    static long fluidTemperature(FluidAmount fluid) {
+        var entry = GTFluids.entryForFluid(fluid.fluid());
+        return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
+    }
+
+    boolean beginNetworkTick() {
+        previousTemperature = temperature;
+        previousTransferred = transferredAmount;
+        networkTickOpen = tickChannels(getBlockState(), true);
+        return networkTickOpen;
+    }
+
+    boolean networkSupply() {
+        return networkTickOpen && observedFluid;
+    }
+
+    boolean permitsFlow(Direction face, boolean incoming, FluidAmount fluid) {
+        return !hasCovers()
+                || ComponentCoverRuntime.allowsFluid(getCover(face), incoming) && coverFluidFilterPermits(face, fluid);
+    }
+
+    int receivedMask(int channel) {
+        return lastReceivedFrom[channel];
+    }
+
+    /** The scheduler need not wake or mutate a cold intermediate tank just to account for transit. */
+    void recordFlow(long amount, long kelvin, List<FluidPipeBlockEntity> ready) {
+        if (!networkTickOpen) {
+            previousTemperature = temperature;
+            previousTransferred = transferredAmount;
+            transferredAmount = 0;
+            observedFluid = false;
+            networkTickOpen = true;
+            ready.add(this);
+        }
+        transferredAmount += amount;
+        temperature = FluidPipeSafety.observeTemperature(temperature, kelvin, !observedFluid);
+        observedFluid = true;
+    }
+
+    void finishNetworkTick() {
+        networkTickOpen = false;
+        if (!observedFluid) temperature = FluidPipeSafety.emptyTemperature(temperature, environmentTemperature());
+        boolean received = hasInputMask();
+        if (received) Arrays.fill(lastReceivedFrom, (byte) 0);
         if (coverStore.hasCovers()) tickCovers();
-        if (gregtech.GregTechConfig.fluidDistribution() == gregtech.GregTechConfig.FluidDistribution.BALANCED
-                && level.getGameTime() >= balanceDue) {
-            FluidPipeBalancer.balanceComponent(level, this);
-        }
-        // Every tank mutation already marks the pipe through its change callback. Marking an idle pipe
-        // every tick would dirty its chunk and run the comparator neighbour update for nothing, so only
-        // the state this method derives itself is checked here.
-        if (temperature != temperatureBefore || transferredAmount != 0 || transferredBefore || receivedBefore)
-            setChanged();
+        // Tank changes already notify. Steady transit has no new persisted state to publish.
+        if (temperature != previousTemperature || transferredAmount != previousTransferred || received) setChanged();
     }
 
     /** Stored fluid, backflow state, covers, reconnect and residual heat all keep a pipe awake. */
@@ -298,7 +360,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             if (id == null) continue;
             switch (id) {
                 case CoverItems.PUMP, CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
-                    gregtech.content.cover.ComponentCoverRuntime.tick(this, side, level.getGameTime());
+                    ComponentCoverRuntime.tick(this, side, level.getGameTime());
                 case CoverUtilityBehaviors.PRESSURE_VALVE -> {
                     // CoverPressureValve.onTickPost disconnects even an empty tank before release.
                     if (coverTicks > 2) gregtech.content.cover.CoverConnections.update(this, side, false);
@@ -467,16 +529,14 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         for (Direction side : Direction.values()) {
             if ((lastReceivedFrom[channel] & (1 << side.ordinal())) != 0
                     || !state.getValue(FluidPipeBlock.propFor(side))
-                    || !gregtech.content.cover.ComponentCoverRuntime.allowsFluid(getCover(side), false)
-                    || !coverFluidFilterPermits(side, fluid)) continue;
+                    || !permitsFlow(side, false, fluid)) continue;
             BlockPos neighborPos = worldPosition.relative(side);
             if (!level.hasChunkAt(neighborPos)) continue;
             BlockEntity be = level.getBlockEntity(neighborPos);
             if (be instanceof FluidPipeBlockEntity neighbor) {
                 Direction incoming = side.getOpposite();
                 if (!neighbor.getBlockState().getValue(FluidPipeBlock.propFor(incoming))
-                        || !gregtech.content.cover.ComponentCoverRuntime.allowsFluid(neighbor.getCover(incoming), true)
-                        || !neighbor.coverFluidFilterPermits(incoming, fluid)) continue;
+                        || !neighbor.permitsFlow(incoming, true, fluid)) continue;
                 int targetChannel = neighbor.fillableChannel(fluid);
                 if (targetChannel < 0) continue;
                 FluidTankGT target = neighbor.tanks[targetChannel];
@@ -525,31 +585,37 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return amount;
     }
 
+    static boolean isWater(FluidAmount fluid) {
+        var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
+        return fluid.fluid() == net.minecraft.world.level.material.Fluids.WATER
+                || entry != null && (entry.flags() & gregtech.content.data.FluidCatalog.FluidFlags.WATER) != 0;
+    }
+
     private void fillCauldrons(BlockState state, FluidTankGT tank) {
         FluidAmount fluid = tank.getFluid();
-        var entry = gregtech.content.registry.GTFluids.entryForFluid(fluid.fluid());
-        boolean water = fluid.fluid() == net.minecraft.world.level.material.Fluids.WATER
-                || entry != null && (entry.flags() & gregtech.content.data.FluidCatalog.FluidFlags.WATER) != 0;
-        if (!water) return;
+        if (!isWater(fluid)) return;
         for (Direction side : Direction.values()) {
-            if (!state.getValue(FluidPipeBlock.propFor(side))
-                    || !gregtech.content.cover.ComponentCoverRuntime.allowsFluid(getCover(side), false)
-                    || !coverFluidFilterPermits(side, fluid)) continue;
+            if (!state.getValue(FluidPipeBlock.propFor(side)) || !permitsFlow(side, false, fluid)) continue;
             BlockPos pos = worldPosition.relative(side);
             if (!level.hasChunkAt(pos)) continue;
-            BlockState cauldron = level.getBlockState(pos);
-            int current;
-            if (cauldron.is(net.minecraft.world.level.block.Blocks.CAULDRON)) current = 0;
-            else if (cauldron.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON))
-                current = cauldron.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
-            else continue;
-            int cost = FluidPipeChannels.cauldronCost(current, tank.getAmount());
-            if (cost == 0) continue;
-            BlockState filled = net.minecraft.world.level.block.Blocks.WATER_CAULDRON
-                    .defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, current + cost * 3 / 1000);
-            if (level.setBlockAndUpdate(pos, filled)) tank.remove(cost);
+            int paid = fillCauldron(level, pos, tank.getAmount(), FluidAction.EXECUTE);
+            if (paid > 0) tank.remove(paid);
         }
+    }
+
+    static int fillCauldron(Level level, BlockPos pos, long available, FluidAction action) {
+        BlockState cauldron = level.getBlockState(pos);
+        int current;
+        if (cauldron.is(net.minecraft.world.level.block.Blocks.CAULDRON)) current = 0;
+        else if (cauldron.is(net.minecraft.world.level.block.Blocks.WATER_CAULDRON))
+            current = cauldron.getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL);
+        else return 0;
+        int cost = FluidPipeChannels.cauldronCost(current, available);
+        if (cost == 0 || action.simulate()) return cost;
+        BlockState filled = net.minecraft.world.level.block.Blocks.WATER_CAULDRON
+                .defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, current + cost * 3 / 1000);
+        return level.setBlockAndUpdate(pos, filled) ? cost : 0;
     }
 
     /**
@@ -642,14 +708,15 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     /** GT6 and the wolfram port both reserve an existing fluid channel before any empty one. */
     final int fillableChannel(FluidAmount resource) {
+        return fillableChannel(resource, 0);
+    }
+
+    final int fillableChannel(FluidAmount resource, int occupied) {
         if (resource.isEmpty()) return -1;
         return FluidPipeChannels.select(
                 tanks.length,
-                i -> {
-                    FluidAmount existing = tanks[i].getFluid();
-                    return !existing.isEmpty() && StackCompat.sameFluid(existing, resource);
-                },
-                i -> tanks[i].isEmpty());
+                i -> !tanks[i].isEmpty() && tanks[i].getFluidKey().equals(resource.key()),
+                i -> (occupied & (1 << i)) == 0 && tanks[i].isEmpty());
     }
 
     @NotNull

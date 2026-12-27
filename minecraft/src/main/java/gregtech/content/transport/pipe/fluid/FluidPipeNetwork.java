@@ -8,10 +8,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * A snapshot of one connected, loaded fluid pipe network. It exists only for the shared-pool mode:
- * storage stays in each pipe's own tanks, and the pool is this snapshot's derived view.
+ * A snapshot of one connected, loaded fluid pipe network. NETWORK and SHARED reuse the same
+ * physical membership; only NETWORK needs a routing workspace. Storage stays in the local tanks.
  *
- * <p>Any layout change invalidates the whole snapshot; the next pool operation rebuilds it.</p>
+ * <p>Any layout change invalidates the whole snapshot; the next operation rebuilds it.</p>
  */
 public final class FluidPipeNetwork {
     /** Shared by all members, so invalidation detaches the snapshot without visiting every pipe. */
@@ -31,6 +31,7 @@ public final class FluidPipeNetwork {
     private long availabilityEpoch;
     private final Membership membership = new Membership();
     private boolean valid = true;
+    private FluidNetworkTransfer transfer;
 
     private FluidPipeNetwork(Level level, FluidPipeTopology topology, int[] pipeChunks, BlockPos[] chunkPositions) {
         this.level = level;
@@ -87,6 +88,15 @@ public final class FluidPipeNetwork {
 
     FluidPipeBlockEntity pipe(int index) {
         return topology.pipe(index);
+    }
+
+    FluidPipeTopology topology() {
+        return topology;
+    }
+
+    void route(long generation, List<FluidPipeBlockEntity> ready) {
+        if (transfer == null) transfer = new FluidNetworkTransfer(level, this);
+        transfer.route(generation, ready);
     }
 
     /** Start one pool pass; chunk liveness is checked once per touched chunk per pass. */

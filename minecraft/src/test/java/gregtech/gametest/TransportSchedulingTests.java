@@ -65,6 +65,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class TransportSchedulingTests {
     private static final String BATCH = "transport_scheduling";
+    private static final String LOCAL_BATCH = "local_fluid_pipes";
     private static final String BALANCED_BATCH = "balanced_fluid_pipes";
 
     private TransportSchedulingTests() {}
@@ -234,8 +235,9 @@ public final class TransportSchedulingTests {
         });
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
     public static void idleFluidPipeWakesOnExternalFill(GameTestHelper helper) {
+        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
         FluidPipeBlockEntity lower = placePipe(helper, 2);
         FluidPipeBlockEntity upper = placePipe(helper, 3);
         helper.runAfterDelay(3, () -> {
@@ -243,11 +245,15 @@ public final class TransportSchedulingTests {
                     "external fill is accepted");
             helper.assertFalse(lower.isIdle(), "the filled pipe leaves idle state");
         });
-        // Long enough for BALANCED's 10-tick component pass; LOCAL distributes sooner.
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(upper.gibblValue(null) > 0, "the woken pipe distributes into the network");
             finish(helper);
         });
+    }
+
+    @AfterBatch(batch = LOCAL_BATCH)
+    public static void restoreLocalFluidDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(null);
     }
 
     @GameTest(template = "test_empty", batch = BALANCED_BATCH, timeoutTicks = 100)
@@ -431,7 +437,7 @@ public final class TransportSchedulingTests {
         NbtCompat.loadBlockEntity(pipe, tag, lookup);
     }
 
-    private static FluidAmount markedWater(GameTestHelper helper, int amount) {
+    static FluidAmount markedWater(GameTestHelper helper, int amount) {
         var tag = new CompoundTag();
         tag.putString("FluidName", "minecraft:water");
         tag.putInt("Amount", amount);

@@ -56,7 +56,9 @@ public final class GregTechConfig {
         /** Level each component's per-channel fill over a spanning tree. */
         BALANCED,
         /** Treat each component's per-channel tanks as one virtual pool for endpoint fill/drain. */
-        SHARED
+        SHARED,
+        /** Route stored fluid to consumers on demand, respecting each pipe channel's bandwidth. */
+        NETWORK
     }
 
     public enum Worldgen {
@@ -139,9 +141,10 @@ public final class GregTechConfig {
             "Skip the server tick for fluid pipes that are completely idle: no stored fluid, no backflow mask, no covers and no residual heat. Distribution math and timing are unchanged; disable to tick every loaded pipe for comparison and diagnosis.");
     private static final Supplier<FluidDistribution> FLUID_DISTRIBUTION = COMMON.defineEnum(
             "fluid.distribution",
-            FluidDistribution.LOCAL,
+            FluidDistribution.NETWORK,
             "How fluid moves between the pipes of one component.",
-            "LOCAL (default): original GT6 per-tick six-neighbour diffusion. Each pipe moves fluid one hop toward its local target level and pressure share.",
+            "NETWORK (default): route fluid on demand across multiple pipes in one tick to connected machines and cauldrons. Consumers share the available flow fairly, limited by each pipe channel's rated bandwidth. Fluid stays stored in individual pipes.",
+            "LOCAL: original GT6 per-tick six-neighbour diffusion. Each pipe moves fluid one hop toward its local target level and pressure share.",
             "BALANCED: every 10 ticks, level the component per fluid over a spanning tree. Filters, shutters and either blocked pump direction cut the component; pressure valve, drain and air vent hosts are excluded. Machine and cauldron pushes stay per tick, and pressureShare is not used.",
             "SHARED: endpoint fill/drain acts on the whole component while each pipe tank remains the only storage. Local diffusion stays for machine pushes. Pressure valve hosts are excluded.",
             "Changing this mode affects runtime distribution only; stored fluids are not migrated.");

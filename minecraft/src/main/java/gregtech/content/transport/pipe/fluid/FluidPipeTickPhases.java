@@ -30,6 +30,10 @@ public final class FluidPipeTickPhases {
         final Set<FluidPipeBlockEntity> joined = new LinkedHashSet<>();
         /** Sleeping pipes woken during the first phase, still due in this tick's second phase. */
         final Set<FluidPipeBlockEntity> woken = new LinkedHashSet<>();
+        /** NETWORK stages all sources before routing; cold transit-only pipes join only on delivery. */
+        final List<FluidPipeBlockEntity> ready = new ArrayList<>();
+
+        final Set<FluidPipeNetwork> components = new LinkedHashSet<>();
         /** The queue being iterated, so a wake does not add the running pipe again. */
         Set<FluidPipeBlockEntity> current;
 
@@ -174,6 +178,10 @@ public final class FluidPipeTickPhases {
             if (queued.isEmpty()) return;
             boolean scheduling = GregTechConfig.fluidIdleScheduling();
             long now = level.getGameTime();
+            if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK) {
+                tickNetworks(queue, queued, scheduling, now);
+                return;
+            }
             // Original WD.even counts even coordinates: its first phase is odd sum parity. Every
             // adjacent pair has opposite parity, and a rotation cannot reverse their ordering.
             for (queue.phase = 0; queue.phase < 2; queue.phase++) {
@@ -195,11 +203,35 @@ public final class FluidPipeTickPhases {
                 }
             }
         } finally {
+            queue.ready.clear();
+            queue.components.clear();
             queue.ticking = false;
             queue.phase = 2;
             queue.current = null;
             queue.woken.clear();
             queue.expectPass = true;
+        }
+    }
+
+    private static void tickNetworks(State queue, Set<FluidPipeBlockEntity> queued, boolean scheduling, long now) {
+        // Repair connections and run every source's safety checks before taking any routing snapshot.
+        for (FluidPipeBlockEntity pipe : queued) {
+            if (eligible(queue.level, queue, pipe, scheduling, now) && pipe.beginNetworkTick()) {
+                queue.ready.add(pipe);
+            }
+        }
+        for (FluidPipeBlockEntity pipe : queue.ready) {
+            if (!pipe.networkSupply() || pipe.isRemoved()) continue;
+            FluidPipeNetwork component = FluidPipeNetworks.networkOf(pipe);
+            if (component != null) queue.components.add(component);
+        }
+        for (FluidPipeNetwork component : queue.components) {
+            if (component.valid()) component.route(queue.generation, queue.ready);
+        }
+        for (FluidPipeBlockEntity pipe : queue.ready) {
+            if (pipe.isRemoved()) continue;
+            pipe.finishNetworkTick();
+            if (scheduling) updateActivity(queue, pipe, now);
         }
     }
 
@@ -215,14 +247,20 @@ public final class FluidPipeTickPhases {
     }
 
     private static void tickPipe(Level level, State queue, FluidPipeBlockEntity pipe, boolean scheduling, long now) {
+        if (!eligible(level, queue, pipe, scheduling, now)) return;
+        FluidPipeBlockEntity.serverTick(level, pipe.getBlockPos(), pipe.getBlockState(), pipe);
+        if (scheduling) updateActivity(queue, pipe, now);
+    }
+
+    private static boolean eligible(Level level, State queue, FluidPipeBlockEntity pipe, boolean scheduling, long now) {
         BlockPos pos = pipe.getBlockPos();
-        if (pipe.isRemoved() || !level.hasChunkAt(pos) || level.getBlockEntity(pos) != pipe) return;
-        if (scheduling) {
-            Long due = queue.sleeping.get(pipe);
-            if (!queue.active.contains(pipe) && due != null && now < due) return;
-        }
-        FluidPipeBlockEntity.serverTick(level, pos, pipe.getBlockState(), pipe);
-        if (!scheduling) return;
+        if (pipe.isRemoved() || !level.hasChunkAt(pos) || level.getBlockEntity(pos) != pipe) return false;
+        if (!scheduling || queue.active.contains(pipe)) return true;
+        Long due = queue.sleeping.get(pipe);
+        return due == null || now >= due;
+    }
+
+    private static void updateActivity(State queue, FluidPipeBlockEntity pipe, long now) {
         if (pipe.isRemoved()) {
             queue.active.remove(pipe);
             queue.sleeping.remove(pipe);
@@ -230,7 +268,7 @@ public final class FluidPipeTickPhases {
         }
         // Keep a pipe that moved anything awake one more tick, so the tick that resets its
         // transfer counter still runs and the progress sensor sees the same value as before.
-        if (pipe.isIdle() && pipe.getTransferredAmount() == 0) {
+        if (pipe.getTransferredAmount() == 0 && pipe.isIdle()) {
             queue.active.remove(pipe);
             queue.sleeping.put(pipe, now + HEARTBEAT_TICKS);
         } else {
