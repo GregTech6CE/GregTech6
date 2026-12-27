@@ -1,9 +1,9 @@
 package gregtech.content.block.energy;
 
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ReactorCore2x2BlockEntity;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.content.nuclear.ReactorPorts;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Four-rod core with a directional hot-fluid outlet. */
-public class ReactorCore2x2Block extends GTHorizontalDirectionalBlock
+public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override

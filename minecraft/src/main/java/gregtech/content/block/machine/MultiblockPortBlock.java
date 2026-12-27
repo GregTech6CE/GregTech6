@@ -2,13 +2,14 @@ package gregtech.content.block.machine;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.cover.CoveredBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class MultiblockPortBlock extends Block implements EntityBlock, TooltipBlock, InteractableBlock {
+public final class MultiblockPortBlock extends CoveredBlock implements EntityBlock, TooltipBlock, InteractableBlock {
     @Override
     public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
@@ -24,7 +25,7 @@ public final class MultiblockPortBlock extends Block implements EntityBlock, Too
     }
 
     @Override
-    public void stepOn(
+    protected void baseStepOn(
             net.minecraft.world.level.Level level,
             BlockPos pos,
             BlockState state,
@@ -38,7 +39,7 @@ public final class MultiblockPortBlock extends Block implements EntityBlock, Too
             if (crucible != null)
                 gregtech.util.GTEntityHelper.applyTemperatureDamage(entity, crucible.getCrucibleTemperature());
         }
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     @Override
@@ -133,12 +134,12 @@ public final class MultiblockPortBlock extends Block implements EntityBlock, Too
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    public int getSignal(
+    protected int baseSignal(
             BlockState state,
             net.minecraft.world.level.BlockGetter level,
             BlockPos pos,
@@ -147,11 +148,11 @@ public final class MultiblockPortBlock extends Block implements EntityBlock, Too
     }
 
     @Override
-    public int getDirectSignal(
+    protected int baseDirectSignal(
             BlockState state,
             net.minecraft.world.level.BlockGetter level,
             BlockPos pos,
             net.minecraft.core.Direction side) {
-        return getSignal(state, level, pos, side);
+        return baseSignal(state, level, pos, side);
     }
 }

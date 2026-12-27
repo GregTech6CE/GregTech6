@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.AxleBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.AxleConnectionRules;
 import gregtech.engine.energy.AxleSpec;
@@ -44,7 +45,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 rotational axle block — RU conductor with pipe-style 6-way connections. */
-public class AxleBlock extends Block
+public class AxleBlock extends CoveredBlock
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.machine.PipeGeometry.AxleConnectorGeometry,
@@ -81,7 +82,7 @@ public class AxleBlock extends Block
     private final AxleSpec spec;
 
     public AxleBlock(AxleSpec spec, Properties properties) {
-        super(properties);
+        super(properties, false);
         this.spec = spec;
         BlockState def = defaultBlockState();
         for (BooleanProperty prop : CONNECTIONS) def = def.setValue(prop, false);
@@ -135,7 +136,7 @@ public class AxleBlock extends Block
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (ctx instanceof EntityCollisionContext entityCtx
                 && entityCtx.getEntity() instanceof Player player
                 && (GTToolHelper.isMachineWrench(player.getMainHandItem())
@@ -146,7 +147,7 @@ public class AxleBlock extends Block
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return shapeFor(state, level, pos);
     }
 

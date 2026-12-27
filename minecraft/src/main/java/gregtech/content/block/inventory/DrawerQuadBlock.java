@@ -1,10 +1,10 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.DrawerQuadBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -31,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** GT6 Quad Drawer block — front-face quadrants address the four compartments. */
-public class DrawerQuadBlock extends GTDirectionalBlock
+public class DrawerQuadBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.tool.ToolInteractionTarget,

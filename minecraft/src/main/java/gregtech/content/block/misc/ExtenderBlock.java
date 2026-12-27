@@ -1,7 +1,7 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 Extender block — sided inventory/fluid interface extension. */
-public class ExtenderBlock extends GTDirectionalBlock
+public class ExtenderBlock extends CoveredDirectionalBlock
         implements net.minecraft.world.level.block.EntityBlock,
                 gregtech.engine.tool.ToolInteractionTarget,
                 InteractableBlock {

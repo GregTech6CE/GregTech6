@@ -2,6 +2,7 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ZpmModuleBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.ZpmEnergy;
 import gregtech.engine.GTWaterloggable;
 import net.minecraft.core.BlockPos;
@@ -17,12 +18,12 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ZpmModuleBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
+public final class ZpmModuleBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, TooltipBlock {
     public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 15);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(4, 0, 4, 12, 4, 12), Block.box(5, 4, 5, 11, 12, 11));
 
     public ZpmModuleBlock(Properties properties) {
-        super(properties.noOcclusion().lightLevel(s -> s.getValue(CHARGE)));
+        super(properties.noOcclusion().lightLevel(s -> s.getValue(CHARGE)), false);
         registerDefaultState(defaultBlockState().setValue(CHARGE, 0).setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
@@ -33,7 +34,7 @@ public final class ZpmModuleBlock extends Block implements EntityBlock, SimpleWa
     }
 
     @Override
-    public VoxelShape getShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext c) {
+    protected VoxelShape baseShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext c) {
         return SHAPE;
     }
 

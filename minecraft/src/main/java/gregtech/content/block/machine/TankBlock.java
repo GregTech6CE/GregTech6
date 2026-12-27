@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.client.TankTooltips;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSounds;
 import gregtech.engine.machine.TankSpec;
@@ -16,7 +17,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 fluid container block — wood barrel, plastic canister, or metal drum. */
-public class TankBlock extends Block implements EntityBlock, InteractableBlock {
+public class TankBlock extends CoveredBlock implements EntityBlock, InteractableBlock {
     private final TankSpec spec;
 
     @Override

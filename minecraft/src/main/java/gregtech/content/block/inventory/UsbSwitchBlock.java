@@ -1,9 +1,9 @@
 package gregtech.content.block.inventory;
 
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.UsbSwitchBlockEntity;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.registry.GTBlockEntities;
@@ -31,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** Two GT6 data switches: 19000 selects one of 16 sticks; 19001 selects one file on a HDD. */
-public class UsbSwitchBlock extends GTHorizontalDirectionalBlock
+public class UsbSwitchBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, TooltipBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(

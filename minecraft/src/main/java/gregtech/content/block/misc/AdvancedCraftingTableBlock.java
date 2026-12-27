@@ -1,10 +1,10 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.*;
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /** GT6 Advanced Crafting Table — crafting with inventory cache and recipe memory. */
-public class AdvancedCraftingTableBlock extends GTHorizontalDirectionalBlock
+public class AdvancedCraftingTableBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     private final gregtech.api.material.GTMaterial material;
 

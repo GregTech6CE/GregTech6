@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.QueueHopperBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.HopperSpec;
@@ -41,7 +41,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 queuehopper block ({@code MultiTileEntityQueueHopper}). FIFO queue inventory with 6-way facing output. */
-public class QueueHopperBlock extends GTDirectionalBlock
+public class QueueHopperBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 ToolInteractionTarget,
                 gregtech.engine.tool.ScrewdriverUseTarget,
@@ -177,7 +177,7 @@ public class QueueHopperBlock extends GTDirectionalBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // ClientShapeHooks is only classloaded behind the isClientSide check (dist safety).
         if (level instanceof Level world
                 && world.isClientSide()
@@ -188,7 +188,8 @@ public class QueueHopperBlock extends GTDirectionalBlock
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.getOrDefault(state.getValue(FACING), SHAPE_UP);
     }
 
@@ -237,14 +238,14 @@ public class QueueHopperBlock extends GTDirectionalBlock
 
     /** GT6: snow golem walking over collects a snowball into the last slot. */
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide && entity instanceof SnowGolem) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof QueueHopperBlockEntity qhopper) {
                 qhopper.collectSnowball();
             }
         }
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     @Override

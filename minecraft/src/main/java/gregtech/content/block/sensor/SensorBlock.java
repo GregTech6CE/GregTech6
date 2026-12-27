@@ -119,6 +119,8 @@ public class SensorBlock extends GTDirectionalBlock
             BlockGetter level,
             BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         int[] b = gregtech.engine.sensor.SensorPanelGeometry.bounds(state.getValue(FACING));
         return Block.box(b[0], b[1], b[2], b[3], b[4], b[5]);
     }

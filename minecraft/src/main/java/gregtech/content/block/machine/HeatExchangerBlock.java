@@ -1,9 +1,9 @@
 /* Gregorius Techneticies / GregTech-6 Team; LGPL-3.0-or-later. */
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.energy.HeatExchangerCatalog;
 import gregtech.engine.tool.*;
 import net.minecraft.core.*;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class HeatExchangerBlock extends GTDirectionalBlock
+public final class HeatExchangerBlock extends CoveredDirectionalBlock
         implements EntityBlock, ToolInteractionTarget, InteractableBlock {
     public static final BooleanProperty ACTIVE = BlockStateProperties.LIT;
     private static final VoxelShape COLLISION = Shapes.box(0, 0, 0, 1, 0.875, 1);
@@ -75,7 +75,8 @@ public final class HeatExchangerBlock extends GTDirectionalBlock
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return COLLISION;
     }
 
@@ -99,9 +100,9 @@ public final class HeatExchangerBlock extends GTDirectionalBlock
     }
 
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         entityInside(state, level, pos, entity);
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     @Override

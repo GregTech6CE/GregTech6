@@ -1,10 +1,10 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.LockerBlockEntity;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -30,7 +30,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Native locker interaction: a main-hand click swaps the stored and worn armor sets. */
-public class LockerBlock extends GTHorizontalDirectionalBlock
+public class LockerBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.tool.ToolInteractionTarget,

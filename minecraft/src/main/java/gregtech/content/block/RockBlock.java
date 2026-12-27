@@ -3,6 +3,7 @@ package gregtech.content.block;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.RockBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.generated.StoneMaterials;
 import gregtech.engine.GTWaterloggable;
@@ -42,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * material. Its stored material chooses the surface texture, while
  * ordinary pebbles retain their position-dependent shape.
  */
-public class RockBlock extends Block implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public class RockBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     /** Right-click picks the rock up (rockGt item, or only raw ore when marking a bedrock deposit). */
     @Override
     public InteractionResult useBlock(
@@ -76,7 +77,7 @@ public class RockBlock extends Block implements EntityBlock, SimpleWaterloggedBl
     public static final EnumProperty<Appearance> APPEARANCE = EnumProperty.create("appearance", Appearance.class);
 
     public RockBlock(Properties properties) {
-        super(properties);
+        super(properties, false);
         registerDefaultState(stateDefinition
                 .any()
                 .setValue(APPEARANCE, Appearance.MATERIAL)
@@ -105,7 +106,7 @@ public class RockBlock extends Block implements EntityBlock, SimpleWaterloggedBl
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 

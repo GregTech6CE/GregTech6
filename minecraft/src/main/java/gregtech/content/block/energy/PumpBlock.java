@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.PumpBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.machine.PumpSpec;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -29,7 +30,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 rotational pump — drains fluid blocks using RU power. */
-public class PumpBlock extends Block
+public class PumpBlock extends CoveredBlock
         implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(

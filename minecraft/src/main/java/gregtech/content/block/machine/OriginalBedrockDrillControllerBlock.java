@@ -1,10 +1,10 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /** GT6 numeric ID 17999: real top-center drilling controller, output on its upper side. */
-public final class OriginalBedrockDrillControllerBlock extends GTBlock
+public final class OriginalBedrockDrillControllerBlock extends CoveredBlock
         implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(

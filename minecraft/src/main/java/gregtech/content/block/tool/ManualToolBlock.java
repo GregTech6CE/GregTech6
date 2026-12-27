@@ -114,6 +114,8 @@ public class ManualToolBlock extends GTHorizontalDirectionalBlock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, ctx))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         return shape;
     }
 

@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.engine.machine.GTMachineBlock;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -32,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Horizontal machine shell (GT6 {@code TileEntityBase09FacingSingle} placement).
  */
-public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
+public abstract class GTFacingMachineBlock extends CoveredHorizontalDirectionalBlock
         implements GTMachineBlock, ToolInteractionTarget, InteractableBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final VoxelShape SHAPE = Shapes.block();
@@ -83,12 +83,13 @@ public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 

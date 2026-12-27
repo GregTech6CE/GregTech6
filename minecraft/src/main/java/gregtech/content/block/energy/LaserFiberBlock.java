@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.cover.CoverConnections;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.*;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Optical cable connections share the cutter interaction and overlay used by other connectors. */
-public final class LaserFiberBlock extends Block
+public final class LaserFiberBlock extends CoveredBlock
         implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(
@@ -37,7 +38,7 @@ public final class LaserFiberBlock extends Block
     }
 
     public LaserFiberBlock(Properties properties) {
-        super(properties.noOcclusion());
+        super(properties.noOcclusion(), false);
         var state = defaultBlockState();
         for (var property : ElectricWireBlock.CONNECTIONS) state = state.setValue(property, false);
         registerDefaultState(state.setValue(GTWaterloggable.WATERLOGGED, false));
@@ -132,7 +133,7 @@ public final class LaserFiberBlock extends Block
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entity
                 && entity.getEntity() instanceof Player player
                 && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
@@ -152,8 +153,9 @@ public final class LaserFiberBlock extends Block
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-        return getShape(state, world, pos, CollisionContext.empty());
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        return baseShape(state, world, pos, CollisionContext.empty());
     }
 
     @Override

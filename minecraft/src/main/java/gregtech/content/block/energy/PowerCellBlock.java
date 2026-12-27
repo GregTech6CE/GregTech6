@@ -1,8 +1,9 @@
 package gregtech.content.block.energy;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.energy.PowerCellBlockEntity;
+import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.PowerCellSpec;
 import gregtech.content.item.PowerCellItem;
 import gregtech.engine.GTWaterloggable;
@@ -24,7 +25,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class PowerCellBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public final class PowerCellBlock extends CoveredBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     @Override
     public net.minecraft.world.InteractionResult useBlock(
             BlockState state,
@@ -58,12 +60,15 @@ public final class PowerCellBlock extends GTBlock implements EntityBlock, Simple
     private final VoxelShape shape;
 
     public PowerCellBlock(PowerCellSpec spec) {
-        super(Properties.of()
-                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
-                .strength(0.5f, 1f)
-                .sound(SoundType.METAL)
-                .noOcclusion()
-                .lightLevel(state -> state.getValue(CHARGE_LEVEL)));
+        super(
+                Properties.of()
+                        .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                        .strength(0.5f, 1f)
+                        .sound(SoundType.METAL)
+                        .noOcclusion()
+                        .lightLevel(state -> state.getValue(CHARGE_LEVEL)),
+                CoverHostProperties.isSolidBox(
+                        spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset()));
         this.spec = spec;
         shape = Block.box(spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset());
         registerDefaultState(defaultBlockState()
@@ -83,7 +88,7 @@ public final class PowerCellBlock extends GTBlock implements EntityBlock, Simple
     }
 
     @Override
-    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+    protected VoxelShape baseShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
         return shape;
     }
 

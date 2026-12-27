@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /** GT6 Filter block — pipe-insertable item/fluid filter. */
-public class FilterBlock extends GTDirectionalBlock
+public class FilterBlock extends CoveredDirectionalBlock
         implements net.minecraft.world.level.block.EntityBlock,
                 gregtech.engine.tool.ToolInteractionTarget,
                 TooltipBlock,

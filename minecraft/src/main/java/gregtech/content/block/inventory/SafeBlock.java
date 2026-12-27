@@ -1,10 +1,10 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.*;
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 15-slot mechanical or key-controlled safe, with front-only GUI access. */
-public class SafeBlock extends GTDirectionalBlock
+public class SafeBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.tool.ToolInteractionTarget,

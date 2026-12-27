@@ -38,7 +38,7 @@ public final class OriginalMotorBlock extends RotaryConverterBlock {
     }
 
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (state.getValue(FACING) == Direction.UP
                 && state.getValue(ACTIVITY) > 0
                 && entity instanceof LivingEntity living) {
@@ -46,6 +46,6 @@ public final class OriginalMotorBlock extends RotaryConverterBlock {
             living.setYRot(living.getYRot() + angle);
             living.yHeadRot += angle;
         }
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 }

@@ -1,8 +1,8 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LightningRodControllerBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 
 /** GT6 numeric ID 17998: the controller occupies the bottom-center tungsten wall. */
-public final class OriginalLightningRodControllerBlock extends GTBlock
+public final class OriginalLightningRodControllerBlock extends CoveredBlock
         implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock {
     public OriginalLightningRodControllerBlock(Properties properties) {
         super(properties);

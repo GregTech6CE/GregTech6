@@ -1,9 +1,9 @@
 package gregtech.content.block.energy;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.energy.EnergyNodeSpecProvider;
@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 energy-net node block (motor/dynamo/transformer/turbine/solar/storage). */
-public class EnergyNodeBlock extends GTDirectionalBlock
+public class EnergyNodeBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 EnergyNodeSpecProvider,
                 ToolInteractionTarget,

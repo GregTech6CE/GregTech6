@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
 import gregtech.content.cover.CoverConnections;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsHost;
 import gregtech.engine.GTWaterloggable;
@@ -42,7 +43,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 24901: six-way cuttable logistics connector, 6/16 block diameter. */
-public final class LogisticsWireBlock extends Block
+public final class LogisticsWireBlock extends CoveredBlock
         implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(
@@ -121,7 +122,7 @@ public final class LogisticsWireBlock extends Block
     }
 
     public LogisticsWireBlock(Properties properties) {
-        super(properties.noOcclusion());
+        super(properties.noOcclusion(), false);
         var initial = defaultBlockState();
         for (var property : PipeConnections.CONNECTIONS) initial = initial.setValue(property, false);
         registerDefaultState(initial.setValue(GTWaterloggable.WATERLOGGED, false));
@@ -208,7 +209,7 @@ public final class LogisticsWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof Player player
                 && GTToolHelper.isWireCutter(player.getMainHandItem())) return Shapes.block();
@@ -228,8 +229,9 @@ public final class LogisticsWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getShape(state, level, pos, CollisionContext.empty());
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return baseShape(state, level, pos, CollisionContext.empty());
     }
 
     @Override
@@ -239,18 +241,18 @@ public final class LogisticsWireBlock extends Block
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return gregtech.content.logistics.LogisticsCoverSignals.at(level, pos, side.getOpposite());
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return getSignal(state, level, pos, side);
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return baseSignal(state, level, pos, side);
     }
 
     @Override

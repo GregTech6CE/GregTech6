@@ -9,7 +9,8 @@ public final class LogisticsCoverSignals {
     private LogisticsCoverSignals() {}
 
     public static int at(BlockGetter level, BlockPos pos, Direction face) {
-        return level.getBlockEntity(pos) instanceof LogisticsCoverHost host
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof LogisticsCoverHost host
                 ? host.logisticsCovers().displaySignal(face)
                 : 0;
     }

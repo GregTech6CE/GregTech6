@@ -1,8 +1,9 @@
 package gregtech.content.block.energy;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.energy.ChemicalBatteryBlockEntity;
+import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.energy.PortableBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.engine.GTWaterloggable;
@@ -25,7 +26,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.*;
 
-public final class ChemicalBatteryBlock extends GTBlock
+public final class ChemicalBatteryBlock extends CoveredBlock
         implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     @Override
     public net.minecraft.world.InteractionResult useBlock(
@@ -61,11 +62,14 @@ public final class ChemicalBatteryBlock extends GTBlock
     private final VoxelShape shape;
 
     public ChemicalBatteryBlock(PortableBatterySpec spec) {
-        super(Properties.of()
-                .mapColor(net.minecraft.world.level.material.MapColor.METAL)
-                .strength(0.5f, 3f)
-                .sound(SoundType.METAL)
-                .noOcclusion());
+        super(
+                Properties.of()
+                        .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                        .strength(0.5f, 3f)
+                        .sound(SoundType.METAL)
+                        .noOcclusion(),
+                CoverHostProperties.isSolidBox(
+                        spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset()));
         registerDefaultState(defaultBlockState().setValue(GTWaterloggable.WATERLOGGED, false));
         this.spec = spec;
         shape = Block.box(spec.inset(), 0, spec.inset(), 16 - spec.inset(), spec.height(), 16 - spec.inset());
@@ -81,7 +85,7 @@ public final class ChemicalBatteryBlock extends GTBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+    protected VoxelShape baseShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
         return shape;
     }
 
