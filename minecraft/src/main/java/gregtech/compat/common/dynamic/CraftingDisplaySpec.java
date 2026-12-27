@@ -1,0 +1,100 @@
+package gregtech.compat.common.dynamic;
+
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Immutable viewer-neutral description of one dynamic crafting recipe display.
+ *
+ * <p>Consumed by both EMI and JEI thin adapters and convertible to transient vanilla
+ * {@code ShapedRecipe}/{@code ShapelessRecipe} instances via {@link SyntheticRecipeFactory}.</p>
+ */
+public record CraftingDisplaySpec(
+        ResourceLocation id,
+        String familyId,
+        GridShape shape,
+        List<SlotSpec> inputs,
+        ItemStack output,
+        List<ItemStack> indexOutputs,
+        TransferPolicy transferPolicy,
+        boolean allowBomTree,
+        boolean exposeInOutputIndex,
+        @Nullable CycleSpec cycle,
+        @Nullable RemainderSpec remainder) {
+
+    public CraftingDisplaySpec {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(familyId, "familyId");
+        if (familyId.isBlank()) {
+            throw new IllegalArgumentException("familyId must not be blank");
+        }
+        Objects.requireNonNull(shape, "shape");
+        inputs = List.copyOf(Objects.requireNonNull(inputs, "inputs"));
+        Objects.requireNonNull(output, "output");
+        indexOutputs = indexOutputs == null ? List.of() : List.copyOf(indexOutputs);
+        Objects.requireNonNull(transferPolicy, "transferPolicy");
+
+        if (shape instanceof GridShape.Shaped) {
+            if (inputs.size() != 9) {
+                throw new IllegalArgumentException(
+                        "Shaped CraftingDisplaySpec requires exactly 9 row-major input slots, got " + inputs.size());
+            }
+        } else if (shape instanceof GridShape.Shapeless shapeless) {
+            if (inputs.size() != shapeless.slotCount()) {
+                throw new IllegalArgumentException("Shapeless CraftingDisplaySpec expected " + shapeless.slotCount()
+                        + " input slots, got " + inputs.size());
+            }
+        }
+
+        int cycleArity = cycle instanceof CycleSpec.CorrelatedFrames correlated ? correlated.slotCount() : -1;
+        for (int i = 0; i < inputs.size(); i++) {
+            SlotSpec slot = Objects.requireNonNull(inputs.get(i), "input slot");
+            if (slot instanceof SlotSpec.Cycled cycled) {
+                if (cycle == null) {
+                    throw new IllegalArgumentException(
+                            "Slot " + i + " is SlotSpec.Cycled but CraftingDisplaySpec.cycle is null");
+                }
+                if (transferPolicy == TransferPolicy.FULL_CRAFTING_AND_PATTERN) {
+                    throw new IllegalArgumentException(
+                            "FULL_CRAFTING_AND_PATTERN spec must not contain SlotSpec.Cycled at slot " + i);
+                }
+                if (cycleArity > 0 && cycled.cycleSlotIndex() >= cycleArity) {
+                    throw new IllegalArgumentException("Slot " + i + " references cycleSlotIndex "
+                            + cycled.cycleSlotIndex() + " out of bounds for cycle arity " + cycleArity);
+                }
+            }
+        }
+    }
+
+    /**
+     * Hard BoM invariant: {@link TransferPolicy#DISPLAY_ONLY}, {@link TransferPolicy#FILL_ONLY_NO_BOM},
+     * and specs hidden from output indexing never enter the EMI recipe tree.
+     */
+    public boolean effectiveSupportsRecipeTree() {
+        return allowBomTree && transferPolicy == TransferPolicy.FULL_CRAFTING_AND_PATTERN && exposeInOutputIndex;
+    }
+
+    /** True when at least one input slot declares a crafting remainder. */
+    public boolean hasRemainderSlots() {
+        for (SlotSpec slot : inputs) {
+            if (slot.returnsRemainder()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Output stacks exposed to viewer output indexes. Returns an empty list when
+     * {@link #exposeInOutputIndex()} is {@code false}.
+     */
+    public List<ItemStack> effectiveIndexOutputs() {
+        if (!exposeInOutputIndex) {
+            return List.of();
+        }
+        return indexOutputs.isEmpty() ? List.of(output) : indexOutputs;
+    }
+}

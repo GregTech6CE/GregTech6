@@ -1,0 +1,259 @@
+package gregtech.compat.common.dynamic;
+
+import gregtech.bridge.platform.Mc;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeManager;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Thread-safe, reload-safe registry and focus dispatch bus for both crafting
+ * {@link DynamicRecipeFamily} implementations and non-crafting {@link DynamicCategoryLookup} hooks.
+ */
+public final class DynamicLookupRegistry {
+    private static final DynamicLookupRegistry GLOBAL = new DynamicLookupRegistry();
+
+    private record OrderedCategoryLookup(long order, DynamicCategoryLookup lookup) {}
+
+    private record Snapshot(
+            List<DynamicRecipeFamily> families,
+            Map<String, DynamicRecipeFamily> familiesById,
+            List<DynamicCategoryLookup> categoryLookups) {
+        static final Snapshot EMPTY = new Snapshot(List.of(), Map.of(), List.of());
+    }
+
+    /** Aggregated crafting lookup output paired with the families whose static summaries should be replaced. */
+    public record CraftingLookupBatch(List<CraftingDisplaySpec> specs, Set<String> replacedFamilyIds) {
+        public static final CraftingLookupBatch EMPTY = new CraftingLookupBatch(List.of(), Set.of());
+
+        public CraftingLookupBatch {
+            specs = specs == null ? List.of() : List.copyOf(specs);
+            replacedFamilyIds = replacedFamilyIds == null ? Set.of() : Set.copyOf(replacedFamilyIds);
+        }
+
+        public boolean isEmpty() {
+            return specs.isEmpty() && replacedFamilyIds.isEmpty();
+        }
+    }
+
+    private final Object lock = new Object();
+    private final Map<String, DynamicRecipeFamily> mutableFamilies = new LinkedHashMap<>();
+    private final Map<String, OrderedCategoryLookup> mutableCategoryLookups = new LinkedHashMap<>();
+    private long nextCategoryOrder;
+    private volatile Snapshot snapshot = Snapshot.EMPTY;
+
+    public DynamicLookupRegistry() {}
+
+    /** Global registry shared by runtime EMI and JEI adapters. */
+    public static DynamicLookupRegistry global() {
+        return GLOBAL;
+    }
+
+    /** Registers or replaces a crafting recipe family keyed by {@link DynamicRecipeFamily#familyId()}. */
+    public void registerFamily(DynamicRecipeFamily family) {
+        Objects.requireNonNull(family, "family");
+        String id = Objects.requireNonNull(family.familyId(), "familyId");
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("familyId must not be blank");
+        }
+        synchronized (lock) {
+            mutableFamilies.put(id, family);
+            rebuildSnapshotLocked();
+        }
+    }
+
+    /** Removes a previously registered crafting recipe family, if present. */
+    public boolean unregisterFamily(String familyId) {
+        Objects.requireNonNull(familyId, "familyId");
+        synchronized (lock) {
+            boolean removed = mutableFamilies.remove(familyId) != null;
+            if (removed) {
+                rebuildSnapshotLocked();
+            }
+            return removed;
+        }
+    }
+
+    /** Registers or replaces a non-crafting category focus hook keyed by {@link DynamicCategoryLookup#lookupId()}. */
+    public void registerCategoryLookup(DynamicCategoryLookup lookup) {
+        Objects.requireNonNull(lookup, "lookup");
+        String id = Objects.requireNonNull(lookup.lookupId(), "lookupId");
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("lookupId must not be blank");
+        }
+        synchronized (lock) {
+            OrderedCategoryLookup existing = mutableCategoryLookups.get(id);
+            long order = existing != null ? existing.order() : nextCategoryOrder++;
+            mutableCategoryLookups.put(id, new OrderedCategoryLookup(order, lookup));
+            rebuildSnapshotLocked();
+        }
+    }
+
+    /** Removes a previously registered non-crafting category focus hook, if present. */
+    public boolean unregisterCategoryLookup(String lookupId) {
+        Objects.requireNonNull(lookupId, "lookupId");
+        synchronized (lock) {
+            boolean removed = mutableCategoryLookups.remove(lookupId) != null;
+            if (removed) {
+                rebuildSnapshotLocked();
+            }
+            return removed;
+        }
+    }
+
+    /** Clears all registered families and category lookups. */
+    public void clear() {
+        synchronized (lock) {
+            mutableFamilies.clear();
+            mutableCategoryLookups.clear();
+            nextCategoryOrder = 0L;
+            snapshot = Snapshot.EMPTY;
+        }
+    }
+
+    public List<DynamicRecipeFamily> families() {
+        return snapshot.families();
+    }
+
+    public @Nullable DynamicRecipeFamily family(String familyId) {
+        return snapshot.familiesById().get(familyId);
+    }
+
+    public List<DynamicCategoryLookup> categoryLookups() {
+        return snapshot.categoryLookups();
+    }
+
+    /** Returns {@code true} if any registered family requests hiding {@code recipeId}. */
+    public boolean hidesNativeRecipe(@Nullable ResourceLocation recipeId) {
+        if (recipeId == null) {
+            return false;
+        }
+        for (DynamicRecipeFamily family : snapshot.families()) {
+            try {
+                if (family.hidesNativeRecipe(recipeId)) {
+                    return true;
+                }
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn(
+                                "[gregtech] DynamicRecipeFamily '{}' failed hidesNativeRecipe({})",
+                                family.familyId(),
+                                recipeId,
+                                failure);
+            }
+        }
+        return false;
+    }
+
+    /** Collects all static EMI fallback/core specs across registered crafting families. */
+    public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+        var current = snapshot.families();
+        if (current.isEmpty()) {
+            return List.of();
+        }
+        var collected = new ArrayList<CraftingDisplaySpec>();
+        for (DynamicRecipeFamily family : current) {
+            try {
+                var specs = family.staticEmiSpecs(manager);
+                if (specs != null && !specs.isEmpty()) {
+                    collected.addAll(specs);
+                }
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn("[gregtech] DynamicRecipeFamily '{}' failed staticEmiSpecs", family.familyId(), failure);
+            }
+        }
+        return collected.isEmpty() ? List.of() : List.copyOf(collected);
+    }
+
+    /** Dispatches a focus query across all registered crafting families in registration order. */
+    public CraftingLookupBatch lookupCrafting(FocusQuery query, @Nullable RecipeManager manager) {
+        Objects.requireNonNull(query, "query");
+        var current = snapshot.families();
+        if (current.isEmpty() || query.isEmpty()) {
+            return CraftingLookupBatch.EMPTY;
+        }
+        var specs = new ArrayList<CraftingDisplaySpec>();
+        var replaced = new LinkedHashSet<String>();
+        for (DynamicRecipeFamily family : current) {
+            try {
+                var result = family.lookup(query, manager);
+                if (result == null || result.isEmpty()) {
+                    continue;
+                }
+                specs.addAll(result.specs());
+                if (result.replaceStaticSummaries()) {
+                    replaced.add(family.familyId());
+                }
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn(
+                                "[gregtech] DynamicRecipeFamily '{}' failed focus lookup ({})",
+                                family.familyId(),
+                                query.role(),
+                                failure);
+            }
+        }
+        if (specs.isEmpty()) {
+            return CraftingLookupBatch.EMPTY;
+        }
+        return new CraftingLookupBatch(specs, replaced);
+    }
+
+    /**
+     * Applies all registered non-crafting {@link DynamicCategoryLookup} hooks in priority order
+     * (ties broken by registration order). Failures in an individual hook are logged and skipped.
+     */
+    public <R> List<R> applyCategoryLookups(
+            FocusQuery query,
+            @Nullable RecipeManager manager,
+            DynamicCategoryLookup.ViewerKind viewerKind,
+            List<R> currentRecipes) {
+        Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(viewerKind, "viewerKind");
+        Objects.requireNonNull(currentRecipes, "currentRecipes");
+        var hooks = snapshot.categoryLookups();
+        if (hooks.isEmpty()) {
+            return currentRecipes;
+        }
+        List<R> working = currentRecipes;
+        for (DynamicCategoryLookup hook : hooks) {
+            try {
+                List<R> next = hook.transform(query, manager, viewerKind, working);
+                if (next != null) {
+                    working = next;
+                }
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn(
+                                "[gregtech] DynamicCategoryLookup '{}' failed ({}/{})",
+                                hook.lookupId(),
+                                viewerKind,
+                                query.role(),
+                                failure);
+            }
+        }
+        return working;
+    }
+
+    private void rebuildSnapshotLocked() {
+        var familiesCopy = List.copyOf(mutableFamilies.values());
+        var familiesMap = Map.copyOf(mutableFamilies);
+        var ordered = new ArrayList<>(mutableCategoryLookups.values());
+        ordered.sort(Comparator.comparingInt(
+                        (OrderedCategoryLookup entry) -> entry.lookup().priority())
+                .thenComparingLong(OrderedCategoryLookup::order));
+        var hooksCopy = new ArrayList<DynamicCategoryLookup>(ordered.size());
+        for (OrderedCategoryLookup entry : ordered) {
+            hooksCopy.add(entry.lookup());
+        }
+        snapshot = new Snapshot(familiesCopy, familiesMap, List.copyOf(hooksCopy));
+    }
+}
