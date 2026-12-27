@@ -150,7 +150,7 @@ public final class EmiDynamicLookupBridge {
             @Nullable RecipeManager manager,
             List<EmiRecipe> current) {
         List<EmiRecipe> working = current;
-        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager);
+        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager, true);
         if (!batch.isEmpty()) {
             working = applyCraftingBatch(working, batch);
         }

@@ -1,16 +1,19 @@
 package gregtech.compat.emi;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -169,6 +172,18 @@ final class EmiDynamicSupport {
             }
         }
         return merged;
+    }
+
+    /** Matches two finite fluid-vessel stacks by item identity and semantic subtype key. */
+    static boolean matchesVesselStack(ItemStack candidate, ItemStack focused) {
+        if (candidate.isEmpty() || focused.isEmpty() || candidate.getItem() != focused.getItem()) {
+            return false;
+        }
+        var extractor = ViewerSubtypeSpecs.extractorFor(candidate.getItem());
+        if (extractor != null) {
+            return Objects.equals(extractor.extract(candidate), extractor.extract(focused));
+        }
+        return Objects.equals(StackData.read(candidate), StackData.read(focused));
     }
 
     /**

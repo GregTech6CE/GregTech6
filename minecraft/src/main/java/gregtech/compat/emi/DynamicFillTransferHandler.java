@@ -42,8 +42,10 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
     }
 
     static boolean supportsDynamicFill(EmiRecipe recipe) {
-        return recipe instanceof UnifiedCraftingEmiRecipe unified
-                && EmiDynamicSupport.supportsDynamicFillSpec(unified.spec());
+        if (recipe instanceof UnifiedCraftingEmiRecipe unified) {
+            return EmiDynamicSupport.supportsDynamicFillSpec(unified.spec());
+        }
+        return recipe instanceof VesselCraftingEmiRecipe vessel && vessel.isFocusedCopy();
     }
 
     private boolean accepts(AbstractContainerMenu handler) {
@@ -70,8 +72,14 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
     @Override
     public List<Slot> getCraftingSlots(EmiRecipe recipe, T handler) {
         if (!accepts(handler)) return List.of();
-        boolean shapeless = !(recipe instanceof UnifiedCraftingEmiRecipe unified)
-                || unified.spec().shape().shapeless();
+        boolean shapeless;
+        if (recipe instanceof UnifiedCraftingEmiRecipe unified) {
+            shapeless = unified.spec().shape().shapeless();
+        } else if (recipe instanceof VesselCraftingEmiRecipe vessel) {
+            shapeless = vessel.isShapeless();
+        } else {
+            shapeless = true;
+        }
         return EmiDynamicSupport.alignCraftingSlots(gridSide, shapeless, getCraftingSlots(handler));
     }
 
@@ -82,8 +90,12 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
 
     @Override
     public boolean supportsRecipe(EmiRecipe recipe) {
-        return recipe instanceof UnifiedCraftingEmiRecipe unified
-                && supportsDynamicFill(unified)
-                && unified.canFit(gridSide, gridSide);
+        if (recipe instanceof UnifiedCraftingEmiRecipe unified) {
+            return supportsDynamicFill(unified) && unified.canFit(gridSide, gridSide);
+        }
+        if (recipe instanceof VesselCraftingEmiRecipe vessel) {
+            return vessel.isFocusedCopy() && vessel.canFit(gridSide, gridSide);
+        }
+        return false;
     }
 }

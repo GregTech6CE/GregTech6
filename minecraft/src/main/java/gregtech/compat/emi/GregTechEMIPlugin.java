@@ -86,16 +86,14 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         FluidContainerDisplayBinding.invalidate();
         FluidScreenStackProvider.register(registry);
-        WoodenBucketLookupRecipe.register(registry);
-        FormConversionEmiRecipe.register(registry);
         VesselCraftingEmiRecipe.register(registry);
-        WireSizeEmiRecipes.register(registry);
         registerGuideBookRecipe(registry);
         DynamicFillTransferHandler.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         DynamicViewerFamilies.ensureRegistered();
         var dynamicRegistry = DynamicLookupRegistry.global();
         dynamicRegistry.invalidateCaches();
+        VesselEmiFocusLookup.install(dynamicRegistry);
         EmiDynamicLookupBridge.clearLastOutputRecipes();
         var manager = registry.getRecipeManager();
         var allAssemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();

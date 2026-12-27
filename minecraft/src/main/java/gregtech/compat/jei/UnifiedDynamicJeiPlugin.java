@@ -12,12 +12,24 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
+import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
+import mezz.jei.api.recipe.transfer.IRecipeTransferError;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.registration.IAdvancedRegistration;
+import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -31,13 +43,86 @@ import org.jetbrains.annotations.Nullable;
  * into vanilla {@code ShapedRecipe}/{@code ShapelessRecipe} instances via
  * {@link SyntheticRecipeFactory} so native JEI {@code +} transfer and AE2/RS pattern encoding work
  * without extra extensions. {@link TransferPolicy#DISPLAY_ONLY} and cycled summary specs wrap in
- * {@link DynamicSummaryJeiRecipe}.</p>
+ * {@link DynamicSummaryJeiRecipe} and are guarded from transfer by
+ * {@link DynamicCraftingTransferGuard}.</p>
  */
 public final class UnifiedDynamicJeiPlugin {
     private UnifiedDynamicJeiPlugin() {}
 
     static void registerPlugin(IAdvancedRegistration registration) {
         JeiBridge.registerCraftingLookup(registration, new Lookup(DynamicLookupRegistry.global()));
+    }
+
+    /**
+     * Wraps GT's {@link AdvancedCraftingTransferInfo} and vanilla {@code CraftingMenu} transfer
+     * handlers so deterministic recipes transfer normally while {@link DynamicSummaryJeiRecipe}
+     * previews disable {@code +} instead of submitting empty transfers.
+     */
+    static void registerTransferHandlers(IRecipeTransferRegistration registration) {
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(
+                new DynamicCraftingTransferGuard<>(
+                        helper, helper.createUnregisteredRecipeTransferHandler(new AdvancedCraftingTransferInfo())),
+                RecipeTypes.CRAFTING);
+        registration.addRecipeTransferHandler(
+                new DynamicCraftingTransferGuard<>(
+                        helper,
+                        helper.createUnregisteredRecipeTransferHandler(JeiBridge.vanillaCraftingTransferInfo())),
+                RecipeTypes.CRAFTING);
+    }
+
+    static boolean isRejectedDynamicTransfer(Object recipe) {
+        return JeiBridge.unwrapRecipe(recipe) instanceof DynamicSummaryJeiRecipe;
+    }
+
+    /** Hides/disables {@code +} on {@link DynamicSummaryJeiRecipe} display-only previews. */
+    static final class DynamicCraftingTransferGuard<C extends AbstractContainerMenu, R>
+            implements IRecipeTransferHandler<C, R> {
+        private final IRecipeTransferHandlerHelper helper;
+        private final IRecipeTransferHandler<C, R> delegate;
+
+        DynamicCraftingTransferGuard(IRecipeTransferHandlerHelper helper, IRecipeTransferHandler<C, R> delegate) {
+            this.helper = helper;
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Class<? extends C> getContainerClass() {
+            return delegate.getContainerClass();
+        }
+
+        @Override
+        public Optional<MenuType<C>> getMenuType() {
+            return delegate.getMenuType();
+        }
+
+        @Override
+        public RecipeType<R> getRecipeType() {
+            return delegate.getRecipeType();
+        }
+
+        @Override
+        @SuppressWarnings("removal")
+        public IRecipeTransferError transferRecipe(
+                C container,
+                R recipe,
+                IRecipeSlotsView recipeSlots,
+                Player player,
+                boolean maxTransfer,
+                boolean doTransfer) {
+            if (isRejectedDynamicTransfer(recipe)) {
+                return helper.createInternalError();
+            }
+            return delegate.transferRecipe(container, recipe, recipeSlots, player, maxTransfer, doTransfer);
+        }
+
+        @Override
+        public IRecipeTransferError transferRecipe(IRecipeTransferContext<R, C> context, boolean doTransfer) {
+            if (isRejectedDynamicTransfer(context.getRecipe())) {
+                return helper.createInternalError();
+            }
+            return delegate.transferRecipe(context, doTransfer);
+        }
     }
 
     static FocusQuery toFocusQuery(FocusQuery.Role role, @Nullable ITypedIngredient<?> ingredient) {

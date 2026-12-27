@@ -208,8 +208,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         if (!LoaderHooks.isModLoaded("emi")) {
             DynamicViewerFamilies.ensureRegistered();
             UnifiedDynamicJeiPlugin.registerPlugin(registration);
-            FormConversionJeiPlugin.registerPlugin(registration);
-            WireSizeJeiPlugin.registerPlugin(registration);
             ArcWelderJeiPlugin.registerPlugin(registration);
         }
     }
@@ -325,7 +323,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
-        WireSizeJeiPlugin.registerTransferHandlers(registration);
+        UnifiedDynamicJeiPlugin.registerTransferHandlers(registration);
     }
 
     @Override
