@@ -7,16 +7,23 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Select state storage before applying mixins, without loading optional mod or game classes. */
+/** Select optional mixins before applying them, without loading optional mod or game classes. */
 public final class GTOptimizationMixinPlugin implements IMixinConfigPlugin {
+    private static final String EMI_FOCUS_MIXIN = "gregtech.mixin.EmiFocusHookMixin";
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (!mixinClassName.equals("gregtech.mixin.GTStateTransitionsMixin")) return true;
-        // FerriteCore replaces both initialization and state lookup. Cancelling its initializer
-        // leaves its lookup uninitialized; adjusting injection priority cannot make them coexist.
-        // Defer the entire mixin when FerriteCore is present, including if its options are disabled.
         var mods = LoadingModList.get();
-        return mods != null && mods.getModFileById("ferritecore") == null;
+        if (mixinClassName.equals("gregtech.mixin.GTStateTransitionsMixin")) {
+            // FerriteCore replaces both initialization and state lookup. Cancelling its initializer
+            // leaves its lookup uninitialized; adjusting injection priority cannot make them coexist.
+            // Defer the entire mixin when FerriteCore is present, including if its options are disabled.
+            return mods != null && mods.getModFileById("ferritecore") == null;
+        }
+        if (EMI_FOCUS_MIXIN.equals(mixinClassName)) {
+            return mods != null && mods.getModFileById("emi") != null;
+        }
+        return true;
     }
 
     @Override
@@ -39,5 +46,9 @@ public final class GTOptimizationMixinPlugin implements IMixinConfigPlugin {
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 
     @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (EMI_FOCUS_MIXIN.equals(mixinClassName)) {
+            gregtech.compat.emi.EmiFocusHook.markHookInstalled();
+        }
+    }
 }

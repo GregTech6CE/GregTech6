@@ -56,6 +56,7 @@
   },
   "client": [
     "CreativeModeInventoryScreenMixin",
+    "EmiFocusHookMixin",
     "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",
