@@ -25,7 +25,7 @@ final class CraftingDisplaySpecTest {
                 GridShape.shapeless(2),
                 List.of(
                         SlotSpec.Exact.of(new ItemStack(Items.IRON_INGOT)),
-                        SlotSpec.Exact.withRemainder(new ItemStack(Items.STICK))),
+                        new SlotSpec.Exact(new ItemStack(Items.STICK), true)),
                 new ItemStack(Items.IRON_SWORD),
                 List.of(),
                 policy,
@@ -43,7 +43,6 @@ final class CraftingDisplaySpecTest {
                 .effectiveSupportsRecipeTree());
         assertFalse(buildShapeless(TransferPolicy.FULL_CRAFTING_AND_PATTERN, true, false)
                 .effectiveSupportsRecipeTree());
-        assertFalse(buildShapeless(TransferPolicy.FILL_ONLY_NO_BOM, true, true).effectiveSupportsRecipeTree());
         assertFalse(buildShapeless(TransferPolicy.DISPLAY_ONLY, true, true).effectiveSupportsRecipeTree());
     }
 
@@ -54,7 +53,7 @@ final class CraftingDisplaySpecTest {
         assertTrue(visible.effectiveIndexOutputs().get(0).is(Items.IRON_SWORD));
         assertTrue(visible.hasRemainderSlots());
 
-        var hidden = buildShapeless(TransferPolicy.FILL_ONLY_NO_BOM, false, false);
+        var hidden = buildShapeless(TransferPolicy.DISPLAY_ONLY, false, false);
         assertTrue(hidden.effectiveIndexOutputs().isEmpty());
     }
 
@@ -108,10 +107,8 @@ final class CraftingDisplaySpecTest {
                         null,
                         null));
 
-        var cycle = new CycleSpec.CorrelatedFrames(
-                CycleSpec.Mode.SEQUENTIAL,
-                List.of(new CycleSpec.CorrelatedFrames.Frame(
-                        List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET))));
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(new CycleSpec.CorrelatedFrames.Frame(
+                List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET))));
 
         // FULL_CRAFTING_AND_PATTERN rejects Cycled slots.
         assertThrows(

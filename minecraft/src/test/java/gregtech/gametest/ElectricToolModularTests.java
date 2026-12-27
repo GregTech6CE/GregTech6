@@ -735,8 +735,40 @@ public final class ElectricToolModularTests {
                 "empty".equals(ElectricToolModularCatalog.viewerSubtype(drill.emptyChassis())),
                 "empty chassis subtype is 'empty'");
         helper.assertTrue(
-                "headed".equals(ElectricToolModularCatalog.viewerSubtype(assembledDrill)),
-                "default viewer subtype distinguishes headed tools without locking crafting slots to Steel");
+                "headed_unpowered".equals(ElectricToolModularCatalog.viewerSubtype(assembledDrill)),
+                "0 EU headed tool gets unpowered subtype so EMI '+' will not fill dead tools into crafting grids");
+        helper.assertTrue(
+                "headed_powered".equals(
+                        ElectricToolModularCatalog.viewerSubtype(drill.assembledCharged(Materials.Steel, 32_000L))),
+                "powered headed tool gets usable subtype matching crafting-tool catalyst slots across materials");
+
+        // Unpowered headed tools resolve a full-charge lookup twin for R/U queries while keeping
+        // their "headed_unpowered" subtype so '+' transfer never fills dead tools into grids.
+        var chargedLookup = ElectricToolModularCatalog.chargedLookupStack(assembledDrill);
+        helper.assertTrue(
+                !chargedLookup.isEmpty()
+                        && drill.isPoweredUsable(chargedLookup)
+                        && "headed_powered".equals(ElectricToolModularCatalog.viewerSubtype(chargedLookup))
+                        && drill.headMaterial(chargedLookup) == Materials.Steel,
+                "0 EU headed tool resolves a full-charge lookup twin");
+        helper.assertTrue(
+                ElectricToolModularCatalog.chargedLookupStack(drill.emptyChassis()).isEmpty(),
+                "empty chassis does not redirect to a charged headed tool");
+        helper.assertTrue(
+                ElectricToolModularCatalog.chargedLookupStack(drill.assembledCharged(Materials.Steel, 32_000L))
+                        .isEmpty(),
+                "already-powered tool does not need a lookup twin");
+
+        // Unpowered electric wrench in monkey-wrench mode preserves gt.monkey_wrench on its lookup twin.
+        var electricWrench = ElectricToolAssembly.WRENCH.item();
+        var unpoweredMonkey = electricWrench.assembled(Materials.Steel, 32_000L);
+        gregtech.bridge.stack.StackData.putBoolean(unpoweredMonkey, "gt.monkey_wrench", true);
+        var chargedMonkey = ElectricToolModularCatalog.chargedLookupStack(unpoweredMonkey);
+        helper.assertTrue(
+                !chargedMonkey.isEmpty()
+                        && electricWrench.isPoweredUsable(chargedMonkey)
+                        && electricWrench.monkeyWrenchMode(chargedMonkey),
+                "0 EU monkey-wrench electric wrench preserves monkey-wrench mode on charged lookup twin");
 
         // Bar visibility & color contract: brand-new uncharged or full-charge tools hide bars (so
         // creative/EMI/REMI group icons stay clean); partial-charge or worn tools show green durability

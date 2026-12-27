@@ -6,7 +6,6 @@ import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
-import gregtech.compat.common.dynamic.RemainderSpec;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
@@ -66,7 +65,6 @@ public final class ElectricToolRecipeFamilyTests {
         helper.assertTrue(modular.shape() instanceof GridShape.Shapeless, "modular assembly is shapeless");
         helper.assertTrue(
                 direct.shape() instanceof GridShape.Shaped shaped
-                        && !shaped.allowMirror()
                         && shaped.forceFullGrid()
                         && direct.inputs().size() == 9,
                 "direct assembly is a pinned 3x3 grid");
@@ -78,7 +76,7 @@ public final class ElectricToolRecipeFamilyTests {
                         && shapedRecipe.getHeight() == 3,
                 "direct backing keeps the full 3x3 grid");
         helper.assertTrue(
-                direct.hasRemainderSlots() && direct.remainder() instanceof RemainderSpec.BackingRecipe,
+                direct.hasRemainderSlots() && direct.remainder() != null,
                 "direct assembly binds the real recipe's tool remainders");
         helper.assertTrue(modular.remainder() == null && !modular.hasRemainderSlots(), "modular has no remainders");
 
@@ -148,7 +146,15 @@ public final class ElectricToolRecipeFamilyTests {
         helper.assertTrue(batteries.replaceStaticSummaries(), "a specific battery narrows the summaries");
         helper.assertFalse(batteries.specs().isEmpty(), "battery summaries");
         for (var spec : batteries.specs()) {
-            assertSummary(helper, spec);
+            assertSummary(helper, spec, true);
+            helper.assertTrue(
+                    spec.indexOutputs().isEmpty(),
+                    "dynamic battery-focused summary must not pack 100+ index outputs into getOutputs(): " + spec.id());
+            helper.assertTrue(
+                    spec.inputs().stream()
+                            .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
+                                    && exact.stack().getItem() == battery),
+                    "focused battery uses an exact static slot without cycling badge: " + spec.id());
             var frames = (CycleSpec.CorrelatedFrames) spec.cycle();
             for (var frame : frames.frames()) {
                 helper.assertTrue(frame.inputAt(1).getItem() == battery, "battery column holds only " + battery);
@@ -188,6 +194,9 @@ public final class ElectricToolRecipeFamilyTests {
         for (var spec : specs) {
             helper.assertTrue(ids.add(spec.id()), "duplicate summary id " + spec.id());
             assertSummary(helper, spec);
+            helper.assertTrue(
+                    spec.indexOutputs().size() == 2,
+                    "static electric summary indexes only unpowered + powered representative subtypes: " + spec.id());
             var frames = (CycleSpec.CorrelatedFrames) spec.cycle();
             var electric = (gregtech.content.item.ElectricToolItem) spec.output().getItem();
             for (var frame : frames.frames()) {
@@ -215,11 +224,12 @@ public final class ElectricToolRecipeFamilyTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
     public static void onlyTheDynamicNativeRecipesAreHidden(GameTestHelper helper) {
+        var manager = helper.getLevel().getRecipeManager();
         var family = new ElectricToolRecipeFamily();
-        helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.MODULAR_RECIPE_ID), "modular sample");
-        helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.DIRECT_RECIPE_ID), "direct sample");
+        helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.MODULAR_RECIPE_ID, manager), "modular sample");
+        helper.assertTrue(family.hidesNativeRecipe(ElectricToolAssembly.DIRECT_RECIPE_ID, manager), "direct sample");
         helper.assertFalse(
-                family.hidesNativeRecipe(ElectricToolAssembly.MINING_DRILL.chassisRecipeId()),
+                family.hidesNativeRecipe(ElectricToolAssembly.MINING_DRILL.chassisRecipeId(), manager),
                 "static chassis recipes stay visible");
         helper.succeed();
     }
@@ -244,6 +254,10 @@ public final class ElectricToolRecipeFamilyTests {
     }
 
     private static void assertSummary(GameTestHelper helper, CraftingDisplaySpec spec) {
+        assertSummary(helper, spec, false);
+    }
+
+    private static void assertSummary(GameTestHelper helper, CraftingDisplaySpec spec, boolean fixedBattery) {
         helper.assertTrue(spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY, "display only " + spec.id());
         helper.assertFalse(spec.allowBomTree(), "no BoM tree " + spec.id());
         helper.assertFalse(spec.effectiveSupportsRecipeTree(), "no recipe tree " + spec.id());
@@ -259,7 +273,10 @@ public final class ElectricToolRecipeFamilyTests {
                 helper.assertFalse(cycled.indexStacks().isEmpty(), "cycled slots stay indexable " + spec.id());
             }
         }
-        helper.assertTrue(columns.equals(Set.of(0, 1)), "head and battery are both cycled in " + spec.id());
+        Set<Integer> expected = fixedBattery ? Set.of(0) : Set.of(0, 1);
+        helper.assertTrue(
+                columns.equals(expected),
+                "expected cycled columns " + expected + " but got " + columns + " in " + spec.id());
     }
 
     /** The first candidate of every slot, laid out like the 3x3 crafting grid. */
