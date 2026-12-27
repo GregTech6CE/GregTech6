@@ -26,7 +26,10 @@ public final class AtlasEmiRecipe implements EmiRecipe {
     private final List<EmiStack> outputs;
 
     private AtlasEmiRecipe(
-            MaterialAtlas.Page page, EmiRecipeCategory category, Map<OreBlock, List<EmiStack>> oreHosts) {
+            MaterialAtlas.Page page,
+            EmiRecipeCategory category,
+            Map<OreBlock, List<EmiStack>> oreHosts,
+            boolean expandOreHosts) {
         this.page = page;
         this.category = category;
         var stacks = new java.util.ArrayList<EmiStack>();
@@ -35,12 +38,18 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 : null;
         for (var stack : page.lookup()) {
             if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock ore) {
-                // EMI compares the query's host too. Only atlas lookups include all of the block's real states.
-                stacks.addAll(oreHosts.computeIfAbsent(
-                        ore,
-                        o -> o.getStateDefinition().getPossibleStates().stream()
-                                .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
-                                .toList()));
+                if (expandOreHosts) {
+                    // Fallback when EmiFocusHook is disabled: index every real host-rock block state statically.
+                    stacks.addAll(oreHosts.computeIfAbsent(
+                            ore,
+                            o -> o.getStateDefinition().getPossibleStates().stream()
+                                    .map(state -> EmiStack.of(OreBlock.withStone(new ItemStack(o), state)))
+                                    .toList()));
+                } else {
+                    // Keep only the canonical base ore block in static indices; arbitrary host-rock
+                    // variants are lazy-matched on focus by AtlasEmiFocusLookup.
+                    stacks.add(EmiStack.of(stack));
+                }
                 if (seenItems != null) seenItems.add(stack.getItem());
                 continue;
             }
@@ -69,6 +78,10 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         }
     }
 
+    public MaterialAtlas.Page page() {
+        return page;
+    }
+
     public boolean isOreChart() {
         return page.kind() == MaterialAtlas.Kind.ORE;
     }
@@ -80,8 +93,10 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 : new FluidDisplayEmiStack(MachineEmiRecipe.fluid(fluid), EmiStack.of(stack));
     }
 
-    static void register(EmiRegistry registry, MaterialAtlas atlas) {
-        var oreHosts = new IdentityHashMap<OreBlock, List<EmiStack>>();
+    static Map<MaterialAtlas.Page, AtlasEmiRecipe> register(EmiRegistry registry, MaterialAtlas atlas) {
+        boolean expandOreHosts = AtlasEmiFocusLookup.shouldExpandOreHosts();
+        var oreHosts = expandOreHosts ? new IdentityHashMap<OreBlock, List<EmiStack>>() : null;
+        var registered = new java.util.LinkedHashMap<MaterialAtlas.Page, AtlasEmiRecipe>();
         for (var kind : MaterialAtlas.Kind.values()) {
             var icon = EmiStack.of(kind.icon());
             var category =
@@ -96,8 +111,13 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                         }
                     };
             registry.addCategory(category);
-            for (var page : atlas.pages(kind)) registry.addRecipe(new AtlasEmiRecipe(page, category, oreHosts));
+            for (var page : atlas.pages(kind)) {
+                var recipe = new AtlasEmiRecipe(page, category, oreHosts, expandOreHosts);
+                registry.addRecipe(recipe);
+                registered.put(page, recipe);
+            }
         }
+        return Map.copyOf(registered);
     }
 
     @Override
