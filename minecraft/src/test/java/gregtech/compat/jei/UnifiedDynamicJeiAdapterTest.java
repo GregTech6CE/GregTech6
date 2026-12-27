@@ -188,13 +188,13 @@ final class UnifiedDynamicJeiAdapterTest {
         lookup.getRecipesForOutput(swordFocus);
         assertEquals(2, lookupCalls.get());
 
-        // WireTransferGuard rejects DynamicSummaryJeiRecipe before delegating to vanilla/advanced crafting transfer.
+        // DynamicCraftingTransferGuard rejects DynamicSummaryJeiRecipe before delegating to crafting transfer.
         var helper = mock(IRecipeTransferHandlerHelper.class);
         var internalError = mock(IRecipeTransferError.class);
         when(helper.createInternalError()).thenReturn(internalError);
         @SuppressWarnings("unchecked")
         IRecipeTransferHandler<CraftingMenu, Object> delegate = mock(IRecipeTransferHandler.class);
-        var guard = new WireSizeJeiPlugin.WireTransferGuard<>(helper, delegate);
+        var guard = new UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard<>(helper, delegate);
         var slotsView = mock(IRecipeSlotsView.class);
         assertEquals(
                 internalError,

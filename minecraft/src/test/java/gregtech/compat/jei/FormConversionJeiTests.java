@@ -1,8 +1,13 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.recipe.CraftingRecipeCompat;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
-import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -15,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
@@ -25,7 +31,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
-/** GameTests for lazy JEI lookup and deterministic crafting layouts of dynamic form conversions. */
+/** GameTests for lazy JEI lookup and static EMI BoM specs of {@link FormConversionRecipeFamily}. */
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class FormConversionJeiTests {
@@ -39,11 +45,26 @@ public final class FormConversionJeiTests {
         var manager = level.getRecipeManager();
         var access = level.registryAccess();
 
+        var family = new FormConversionRecipeFamily();
+        var registry = new DynamicLookupRegistry();
+        registry.registerFamily(family);
+
+        helper.assertTrue(
+                family.staticSpecsAreComplete(),
+                "FormConversionRecipeFamily declares staticSpecsAreComplete for EMI BoM preservation");
+        helper.assertTrue(
+                family.hidesNativeRecipe(FormConversionRules.RECIPE_ID, manager),
+                "FormConversionRecipeFamily hides native gt6ce:form_conversion custom recipe");
+        helper.assertTrue(
+                registry.lookupCrafting(FocusQuery.outputItem(new ItemStack(Items.IRON_INGOT)), manager, true)
+                        .isEmpty(),
+                "EMI focus dispatch skips complete static form conversion family");
+
         // Iron dust: 2 positioned 1ToY (slot 0 -> dustTiny, slot 1 -> dustSmall) + 1 XToY (9 -> blockDust).
         var ironDust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
         var ironTiny = GTItems.getStack(MaterialPrefix.dustTiny, Materials.Iron, 1);
         var ironSmall = GTItems.getStack(MaterialPrefix.dustSmall, Materials.Iron, 1);
-        var byInput = FormConversionJeiPlugin.recipesForInput(manager, ironDust);
+        var byInput = lookupInput(registry, manager, ironDust);
         helper.assertTrue(byInput.size() >= 3, "iron dust has 1ToY and XToY JEI entries, got " + byInput.size());
 
         boolean sawTinyAtSlot0 = false;
@@ -79,7 +100,7 @@ public final class FormConversionJeiTests {
                 "iron dust JEI input lookup covers dustTiny@0, dustSmall@1, and 9x -> blockDust");
 
         // Output lookup for iron ingot finds 9 nuggets, 4 chunks, 3 billets, and 1 iron block.
-        var byOutput = FormConversionJeiPlugin.recipesForOutput(manager, new ItemStack(Items.IRON_INGOT));
+        var byOutput = lookupOutput(registry, manager, new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(
                 byOutput.stream().anyMatch(r -> r instanceof ShapelessRecipe && r.getIngredients().size() == 9),
                 "iron ingot output lookup includes 9x nugget shapeless conversion");
@@ -92,9 +113,18 @@ public final class FormConversionJeiTests {
                                 && r.getResultItem(access).getCount() == 9),
                 "iron ingot output lookup includes iron_block@0 -> 9x iron_ingot shaped conversion");
 
+        // Static EMI specs preserve BoM support for deterministic conversions.
+        var ironOutputSpecs = family.lookup(FocusQuery.outputItem(new ItemStack(Items.IRON_INGOT)), manager).specs();
+        helper.assertTrue(!ironOutputSpecs.isEmpty(), "iron ingot has form conversion display specs");
+        for (CraftingDisplaySpec spec : ironOutputSpecs) {
+            helper.assertTrue(
+                    spec.effectiveSupportsRecipeTree(),
+                    "form conversion spec must preserve BoM recipe-tree support: " + spec.id());
+        }
+
         // Prefix alias lookup: GT6 casingSmall is registered as itemCasing in the port.
         var ironCasing = GTItems.getStack(MaterialPrefix.itemCasing, Materials.Iron, 1);
-        var casingRecipes = FormConversionJeiPlugin.recipesForOutput(manager, ironCasing);
+        var casingRecipes = lookupOutput(registry, manager, ironCasing);
         helper.assertTrue(
                 casingRecipes.stream()
                         .anyMatch(r -> r instanceof ShapelessRecipe
@@ -112,7 +142,7 @@ public final class FormConversionJeiTests {
         var clayDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Clay"), 1);
         var clayBrownDust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("ClayBrown"), 1);
         var clayTiny = GTItems.getStack(MaterialPrefix.dustTiny, GTMaterialRegistry.get("Clay"), 1);
-        var clayRecipes = FormConversionJeiPlugin.recipesForOutput(manager, clayTiny);
+        var clayRecipes = lookupOutput(registry, manager, clayTiny);
         var clayUnpack = clayRecipes.stream()
                 .filter(r -> r instanceof ShapedRecipe && r.getResultItem(access).getCount() == 9)
                 .findFirst()
@@ -120,19 +150,20 @@ public final class FormConversionJeiTests {
         var claySlot = clayUnpack.getIngredients().get(0);
         helper.assertTrue(claySlot.test(clayDust) && !claySlot.test(clayBrownDust), "clay JEI slot excludes ClayBrown");
 
-        // Inactive RecipeManager (e.g. gt6ce:form_conversion disabled) yields zero JEI pages.
+        // Inactive RecipeManager (e.g. gt6ce:form_conversion disabled) yields zero JEI and EMI pages.
         var emptyManager = CraftingRecipeCompat.newScratchRecipeManager(access);
         emptyManager.replaceRecipes(List.of());
         helper.assertTrue(
-                FormConversionJeiPlugin.recipesForInput(emptyManager, ironDust).isEmpty()
-                        && FormConversionJeiPlugin.recipesForOutput(emptyManager, ironTiny).isEmpty(),
-                "inactive RecipeManager suppresses JEI form conversion pages");
+                lookupInput(registry, emptyManager, ironDust).isEmpty()
+                        && lookupOutput(registry, emptyManager, ironTiny).isEmpty()
+                        && family.staticEmiSpecs(emptyManager).isEmpty(),
+                "inactive RecipeManager suppresses form conversion pages");
 
         // Rule filter removes matching JEI pages immediately.
         try (var ignored = FormConversionRules.addFilter(
                 (in, out, mat, count) -> !(in.equals("dust") && out.equals("dustSmall") && mat.equals("Iron")))) {
             helper.assertTrue(
-                    FormConversionJeiPlugin.recipesForOutput(manager, ironSmall).stream()
+                    lookupOutput(registry, manager, ironSmall).stream()
                             .noneMatch(r -> r.getResultItem(access).getCount() == 4),
                     "filtered dust -> dustSmall disappears from JEI output lookup");
         } catch (Exception failure) {
@@ -140,6 +171,20 @@ public final class FormConversionJeiTests {
         }
 
         helper.succeed();
+    }
+
+    private static List<CraftingRecipe> lookupInput(
+            DynamicLookupRegistry registry, RecipeManager manager, ItemStack stack) {
+        return UnifiedDynamicJeiPlugin.lookup(registry, FocusQuery.inputItem(stack), manager).stream()
+                .map(RecipeLookupCompat.CraftingEntry::recipe)
+                .toList();
+    }
+
+    private static List<CraftingRecipe> lookupOutput(
+            DynamicLookupRegistry registry, RecipeManager manager, ItemStack stack) {
+        return UnifiedDynamicJeiPlugin.lookup(registry, FocusQuery.outputItem(stack), manager).stream()
+                .map(RecipeLookupCompat.CraftingEntry::recipe)
+                .toList();
     }
 
     private static void assertValidIngredients(GameTestHelper helper, CraftingRecipe recipe) {
