@@ -3,10 +3,13 @@ package gregtech.engine.machine;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 
+import gregtech.api.platform.machine.Change;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.transport.ItemPipeTransferAdapter;
+import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -18,6 +21,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -27,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** The host calls individual transfers or runs the four standard routes at its chosen point in the tick. */
 public final class MachineAutoIO {
+    private static final String NBT_PENDING_INPUT = "gt.pending_fluid_input";
+
     public record Routes(Runnable itemInput, Runnable itemOutput, Runnable fluidInput, Runnable fluidOutput) {
         public static final Runnable NONE = () -> {};
 
@@ -41,6 +48,7 @@ public final class MachineAutoIO {
     private final MachinePorts ports;
     private final AdjacentCapabilityCache<GTItemHandler> adjacentItems;
     private final AdjacentCapabilityCache<GTFluidHandler> adjacentFluids;
+    private FluidAmount pendingInput = FluidAmount.EMPTY;
     private boolean running;
     private boolean dropPending;
 
@@ -80,17 +88,34 @@ public final class MachineAutoIO {
         }
     }
 
-    /** A receiver may replace the machine before returning the number of items it accepted. */
-    public void dropItems() {
-        if (running) dropPending = true;
-        else BlockContents.drop(owner, inventory.items());
+    public void save(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        if (!pendingInput.isEmpty()) tag.put(NBT_PENDING_INPUT, NbtCompat.saveFluid(pendingInput, lookup));
+    }
+
+    public void load(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        pendingInput = tag.contains(NBT_PENDING_INPUT)
+                ? NbtCompat.readFluid(tag.getCompound(NBT_PENDING_INPUT), lookup)
+                : FluidAmount.EMPTY;
+    }
+
+    /** A neighbour may replace the machine before returning its receipt. */
+    public void dropContents() {
+        if (running) {
+            dropPending = true;
+            return;
+        }
+        if (!pendingInput.isEmpty()) {
+            GarbageData.get(owner.getLevel()).trash(pendingInput);
+            pendingInput = FluidAmount.EMPTY;
+        }
+        BlockContents.drop(owner, inventory.items());
     }
 
     private void finish() {
         running = false;
         if (dropPending) {
             dropPending = false;
-            dropItems();
+            dropContents();
         }
     }
 
@@ -227,6 +252,12 @@ public final class MachineAutoIO {
         try {
             Direction side = face.getOpposite();
             if (declared == null && ports.shuttered(side)) return;
+            // Retry under the current route and cover rules before asking any source for more.
+            if (!pendingInput.isEmpty()) {
+                if (declared != null || ports.allowsFluidTraffic(side, pendingInput, true))
+                    pendingInput = pendingInput.minus(inventory.fill(pendingInput, EXECUTE));
+                return;
+            }
             var entity = peer(declared == null ? owner.getBlockPos().relative(side) : declared);
             if (entity == null) return;
             var source =
@@ -240,17 +271,28 @@ public final class MachineAutoIO {
                 int capacity = inventory.fill(candidate, SIMULATE);
                 if (capacity <= 0) continue;
                 if (!current(entity)) return;
+                Level level = owner.getLevel();
                 var drained = source.drain(candidate.withAmount(capacity), EXECUTE);
                 if (drained.isEmpty()) continue;
-                boolean allowed = ports.canTransfer()
-                        && drained.sameFluid(candidate)
-                        && drained.amount() <= capacity
+                boolean expected = drained.sameFluid(candidate) && drained.amount() <= capacity;
+                boolean allowed = expected
+                        && ports.canTransfer()
                         && (declared != null || ports.allowsFluidTraffic(side, drained, true));
                 var remainder = drained.minus(allowed ? inventory.fill(drained, EXECUTE) : 0);
-                if (!remainder.isEmpty()
-                        && (peer(entity.getBlockPos()) != entity
-                                || source.fill(remainder, EXECUTE) != remainder.amount()))
-                    throw new IllegalStateException("Fluid source rejected return of uncommitted input: " + remainder);
+                if (!remainder.isEmpty() && peer(entity.getBlockPos()) == entity) {
+                    int returned = source.fill(remainder, EXECUTE);
+                    if (returned < 0 || returned > remainder.amount())
+                        throw new IllegalStateException("Invalid fluid refund amount: " + returned);
+                    remainder = remainder.minus(returned);
+                }
+                if (!remainder.isEmpty()) {
+                    // An output-only source need not accept a refund. Never write a detached host.
+                    if (expected && ports.context.canMutate()) {
+                        pendingInput = remainder;
+                        ports.context.changed(Change.SAVE);
+                    } else GarbageData.get(level).trash(remainder);
+                    return;
+                }
                 if (!current(entity)) return;
             }
         } finally {

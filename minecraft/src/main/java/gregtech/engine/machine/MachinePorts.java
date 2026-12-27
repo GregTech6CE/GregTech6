@@ -40,7 +40,7 @@ public final class MachinePorts {
     private final GTFluidHandler[] fluidSides = new GTFluidHandler[7];
     private EnumMap<Role, GTItemHandler> itemRoles;
     private EnumMap<Role, GTFluidHandler> fluidRoles;
-    private final PartContext context;
+    final PartContext context;
     private boolean transferring;
 
     public MachinePorts(

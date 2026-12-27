@@ -1,6 +1,5 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.MachineControl;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.GTItemHandler;
 import java.util.ArrayList;
@@ -10,11 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** On-demand observations only: no mutable slots, control handles or recipe lookup. */
 public interface RecipeInspection extends RecipeDisplay {
-    record Status(boolean enabled, boolean active, long progress, long progressMax) {
-        public static Status read(MachineControl control) {
-            return new Status(control.enabled(), control.active(), control.progress(), control.progressMax());
-        }
-    }
+    record Status(boolean enabled, boolean active, long progress, long progressMax) {}
 
     /** The visible input count includes potion slots. Only nonempty stacks are sent. */
     record Items(int slots, List<ItemStack> inputs, List<ItemStack> outputs, List<ItemStack> program) {

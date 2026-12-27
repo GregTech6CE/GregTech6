@@ -2,6 +2,7 @@
 
 - 状态：**提议，主库已统一机器宿主，SDK 仍在试验**。2026-12-27，kuzuanpa / Codex，基线 `79823842e`。不替代现行 [SDK 契约](../../addon/README.md)。
 - 阅读顺序：[现状与 13 个公开协议](current.md) → 本页的编写方式与 API → [运行契约、迁移和验收](runtime.md)。
+- [组件 API 问题记录与修复交接](review.md)：`770880937` 的回调异常复现、宿主查询计数、锁与生命周期评审，以及后续验收条件。
 - SDK 试验范围：[宿主接入与状态装配](../../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java)、嵌套变更合并、按面端口、分区迁移与跟踪、物品栈、无附加数据的流体罐。可编译示例与限制见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验)。
 - 主库进度：[配方机、发电机、能源转换器、引擎、热机、专用主控和被动端口](runtime.md#当前试点)共用 `MachineDefinition` 和 `MachineBlockEntity`。标准配方机直接构造 `RecipeLine`，聚变堆只跑自己的执行器。实际入口见[主库内部组件](runtime.md#主库内部组件)。
 - 下文区分主库写法和设计示意，不是可复制的 SDK 示例。内部基类、工厂与配方线不向附属发布，带附加数据的无损流体 SDK 仍未落地。

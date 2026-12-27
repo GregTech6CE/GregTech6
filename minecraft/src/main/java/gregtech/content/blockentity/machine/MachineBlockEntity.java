@@ -148,7 +148,8 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
         super.onLoad();
         suspended = false;
         connect();
-        if (shell != null) shell.attach();
+        // Publishing capabilities can synchronously unload us again.
+        if (shell != null && canMutate()) shell.attach();
     }
 
     @Override

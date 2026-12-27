@@ -22,6 +22,7 @@ import gregtech.content.item.behavior.ItemBehaviors;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.machine.OriginalBasicMachineRules;
 import gregtech.content.recipe.AutocraftingRecipes;
+import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineEnvironmentalChecks;
 import gregtech.engine.fluid.FluidAmount;
@@ -286,7 +287,10 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public RecipeInspection.Status inspectionStatus() {
-        return RecipeInspection.Status.read(machineControl(null));
+        if (!machineControl(null).available()) return new RecipeInspection.Status(false, false, 0, 0);
+        boolean completed = activity.completed();
+        return new RecipeInspection.Status(
+                !stopped(), activity.active(), completed ? 1 : controlProgress(), completed ? 1 : controlProgressMax());
     }
 
     @Nullable
@@ -753,7 +757,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        autoIO.dropItems();
+        autoIO.dropContents();
         if (inventory.potionInput() != null) {
             BlockContents.drop(this, inventory.potionInput());
         }
@@ -830,7 +834,10 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType energyType, @Nullable Direction side, boolean theoretical) {
-        if (!theoretical && level != null) connect();
+        if (!theoretical) {
+            if (level != null) connect();
+            else if (!permitsTransfer(true)) return false;
+        }
         return energyPort.accepts(energyType, side, theoretical);
     }
 
@@ -840,12 +847,19 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public synchronized long doEnergyInjection(
+            EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+        // The gate asks isEnergyAcceptingFrom, which already checks the host even for undersized packets.
+        return EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute);
+    }
+
+    @Override
     public long doInject(EnergyType energyType, @Nullable Direction side, long size, long amount, boolean doInject) {
         return energyPort.inject(energyType, side, size, amount, doInject);
     }
 
     protected final synchronized long injectPrimaryEnergy(EnergyType type, long size, long amount, boolean execute) {
-        return permitsTransfer(execute) ? energyPort.injectPrimary(type, size, amount, execute) : 0;
+        return energyPort.injectPrimary(type, size, amount, execute);
     }
 
     @Override
@@ -910,6 +924,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         control.save(tag);
 
         inventory.save(tag, lookup);
+        autoIO.save(tag, lookup);
         if (recipeMap == MachineRecipeMaps.Autocrafter
                 || !autocraftingProgram.getStackInSlot(0).isEmpty()) {
             tag.put(NBT_AUTOCRAFTING_PROGRAM, HandlerNbt.save(autocraftingProgram, lookup));
@@ -940,6 +955,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         }
 
         inventory.load(tag, lookup);
+        autoIO.load(tag, lookup);
         covers.load(tag, lookup);
         if (line != null) line.processor().sanitize();
         energyPort.sanitize(line != null

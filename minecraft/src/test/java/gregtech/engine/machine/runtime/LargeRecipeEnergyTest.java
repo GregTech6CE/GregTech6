@@ -8,8 +8,11 @@ import static net.minecraft.core.Direction.SOUTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.energy.EnergyType;
@@ -18,6 +21,7 @@ import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.machine.RecipeInspection;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.core.BlockPos;
@@ -46,6 +50,10 @@ class LargeRecipeEnergyTest {
         @Override
         public boolean isStructureOk() {
             return formed;
+        }
+
+        void finishJob() {
+            activity.complete();
         }
     }
 
@@ -79,6 +87,44 @@ class LargeRecipeEnergyTest {
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(machine);
         machine.setLevel(level);
         return machine;
+    }
+
+    @Test
+    void emptyFacesDoNotResolveControlsAndInspectionSamplesTheCompletedJobOnce() {
+        var machine = controller(null, true);
+        var control = machine.machineControl(null);
+        var level = machine.getLevel();
+        clearInvocations(level);
+        machine.panels().beforeTick();
+        verify(level, never()).getBlockEntity(BlockPos.ZERO);
+        machine.finishJob();
+        assertEquals(new RecipeInspection.Status(true, false, 1, 1), machine.inspectionStatus());
+        verify(level).getBlockEntity(BlockPos.ZERO);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+        assertEquals(new RecipeInspection.Status(false, false, 0, 0), machine.inspectionStatus());
+        assertFalse(control.available());
+        assertEquals(0, control.progress());
+    }
+
+    @Test
+    void replacementDuringOverloadClosesTheNativeGateIncludingUndersizedPackets() {
+        var machine = controller(null, true);
+        var level = machine.getLevel();
+        assertEquals(0, machine.doEnergyInjection(EU, SOUTH, 256, 1, true));
+        assertEquals(1, machine.doEnergyInjection(EU, NORTH, 256, 1, false));
+        assertEquals(0, machine.getEnergyTick());
+        try (var overload = mockStatic(MachineOverload.class)) {
+            overload.when(() -> MachineOverload.apply(machine, 513, EU)).thenAnswer(call -> {
+                assertTrue(Thread.holdsLock(machine));
+                when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+                return null;
+            });
+            assertEquals(1, machine.doEnergyInjection(EU, NORTH, 513, 1, true));
+        }
+        assertEquals(0, machine.doEnergyInjection(EU, NORTH, 4, 1, true));
+        assertFalse(machine.isEnergyInsufficient());
+        assertEquals(0, machine.doInject(EU, NORTH, 256, 1, true));
+        assertEquals(0, machine.getEnergyTick());
     }
 
     @Test

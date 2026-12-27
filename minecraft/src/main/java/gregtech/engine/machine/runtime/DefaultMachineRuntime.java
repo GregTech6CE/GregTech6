@@ -175,7 +175,7 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         } finally {
             batching = false;
             try {
-                flush();
+                flush(false);
             } catch (RuntimeException | Error notification) {
                 if (failure == null) throw notification;
                 if (failure != notification) failure.addSuppressed(notification);
@@ -195,11 +195,13 @@ public final class DefaultMachineRuntime implements MachineRuntime {
         }
     }
 
-    private void flush() {
+    private void flush(boolean justValidated) {
         if (pending.isEmpty()) return;
         flushing = true;
         try {
-            while (!pending.isEmpty() && context.canMutate()) {
+            // Only an immediate change is already checked. Each listener can replace the host.
+            while (!pending.isEmpty() && (justValidated || context.canMutate())) {
+                justValidated = false;
                 Set<Change> batch = Set.copyOf(pending);
                 pending.clear();
                 effects.flushChanges(batch);
@@ -235,10 +237,10 @@ public final class DefaultMachineRuntime implements MachineRuntime {
 
         @Override
         public void changed(Change change) {
-            if (!canMutate()) return;
+            if (pending.contains(change) || !canMutate()) return;
             pending.add(change);
             if (change == Change.INVENTORY) pending.add(Change.SAVE);
-            if (!batching && !flushing) flush();
+            if (!batching && !flushing) flush(true);
         }
 
         @Override

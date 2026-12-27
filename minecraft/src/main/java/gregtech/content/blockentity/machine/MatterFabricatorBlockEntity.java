@@ -27,7 +27,7 @@ public final class MatterFabricatorBlockEntity extends LargeRecipeMachineBlockEn
     @Override
     public boolean isEnergyAcceptingFrom(EnergyType type, Direction side, boolean theoretical) {
         return type == GregTechTags.Energy.QU
-                && isStructureOk()
-                && super.isEnergyAcceptingFrom(type, side, theoretical);
+                && super.isEnergyAcceptingFrom(type, side, theoretical)
+                && isStructureOk();
     }
 }

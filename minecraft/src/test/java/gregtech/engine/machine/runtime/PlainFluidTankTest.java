@@ -129,6 +129,8 @@ class PlainFluidTankTest {
         runtime.detach(DetachReason.UNLOAD);
         int before = resolutions;
         assertEquals(0, top.fill(stack, EXECUTE));
+        assertEquals(0, water.fill(stack, EXECUTE));
+        assertEquals(0, water.amount());
         assertEquals(before, resolutions);
         runtime.attach();
         assertEquals(4_000, top.fill(stack, EXECUTE));

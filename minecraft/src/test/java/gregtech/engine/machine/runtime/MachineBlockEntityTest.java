@@ -2,11 +2,13 @@ package gregtech.engine.machine.runtime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -22,18 +24,28 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLevelData;
+import gregtech.engine.multiblock.tracking.StructureTracking;
+import gregtech.engine.multiblock.tracking.StructureWatchIndex;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Native callbacks on an actual flat host, with a mocked world. */
 class MachineBlockEntityTest {
-    private static final class Host extends MachineBlockEntity {
+    private static class Host extends MachineBlockEntity {
         Runnable onRead = () -> {};
 
         Host() {
@@ -41,7 +53,6 @@ class MachineBlockEntityTest {
             var handler = mock(GTFluidHandler.class);
             when(handler.getTanks()).thenReturn(1);
             exposeFluids(side -> handler);
-            seal();
         }
 
 //? if >=1.21.1 {
@@ -65,16 +76,75 @@ class MachineBlockEntityTest {
         }
     }
 
+    private static final class Controller extends Host implements TrackedMultiblock {
+        Controller() {
+            installStructure(this);
+        }
+
+        @Override
+        public StructureDefinition structureDefinition() {
+            return mock(StructureDefinition.Custom.class);
+        }
+    }
+
     @BeforeAll
     static void bootstrapRegistries() {
         MachineRuntimeTest.bootstrapRegistries();
     }
 
     private static void attach(Host machine) {
+        machine.seal();
         var level = MachineRuntimeTest.serverLevel(mock(BlockEntity.class));
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(machine);
         machine.setLevel(level);
         machine.onLoad();
+    }
+
+    @Test
+    void unloadingDuringResumeLeavesTrackingAndPortsSuspendedUntilTheNextLoad() {
+        var host = mock(Controller.class, withSettings().useConstructor().defaultAnswer(CALLS_REAL_METHODS));
+        host.seal();
+        var level = mock(ServerLevel.class, withSettings().extraInterfaces(StructureLevelData.class));
+        var server = mock(MinecraftServer.class);
+        when(level.getServer()).thenReturn(server);
+        when(server.isSameThread()).thenReturn(true);
+        var source = mock(ServerChunkCache.class);
+        var chunk = mock(LevelChunk.class);
+        when(level.getChunkSource()).thenReturn(source);
+        when(source.getChunkNow(0, 0)).thenReturn(chunk);
+        when(chunk.getBlockEntities()).thenReturn(Map.of(BlockPos.ZERO, host));
+        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(host);
+        when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
+        host.setLevel(level);
+        host.onLoad();
+        var original = StructureTracking.tracker(host);
+        var pipe = host.resolveGTFluidCapability(null);
+        host.onChunkUnloaded();
+        assertTrue(original.unloading());
+
+        doAnswer(call -> {
+                    host.onChunkUnloaded();
+                    return null;
+                })
+                .doNothing()
+                .when(host)
+                .invalidateBlockCapabilities();
+        host.onLoad();
+        assertFalse(host.partContext().canMutate());
+        assertNull(host.resolveGTFluidCapability(null));
+        assertEquals(0, pipe.getTanks());
+        assertSame(original, StructureTracking.tracker(host));
+        assertTrue(original.unloading());
+
+        host.onLoad();
+        var resumed = StructureTracking.tracker(host);
+        assertNotSame(original, resumed);
+        assertFalse(resumed.unloading());
+        assertTrue(host.partContext().canMutate());
+        assertEquals(1, pipe.getTanks());
+        host.onLoad();
+        assertSame(resumed, StructureTracking.tracker(host));
     }
 
     @Test

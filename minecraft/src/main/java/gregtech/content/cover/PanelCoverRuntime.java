@@ -238,13 +238,16 @@ public final class PanelCoverRuntime {
                     CoverConnections.update(host, face, !shuttered(face));
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
-            var c = control(side);
-            if (c == null) continue;
-            // Original fixed selector tags set their mode even while covers are stopped.
-            if (CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack)) && c.supportsMode() && !stopped)
-                c.setMode(CoverItems.selectorTag(stack));
+            if (stack.isEmpty()) continue;
+            if (!stopped && CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack))) {
+                var c = control(side);
+                if (c != null && c.supportsMode()) c.setMode(CoverItems.selectorTag(stack));
+            }
+            if (host instanceof PanelCoverHost.Controlled) continue;
             var spec = MachineCoverSpec.of(stack);
-            if (spec != null && !spec.detector() && !(host instanceof PanelCoverHost.Controlled))
+            if (spec == null || spec.detector()) continue;
+            var c = control(side);
+            if (c != null)
                 c.setEnabled(spec.allows(
                         new MachineCoverSpec.State(
                                 host.coverPossible(side), c.running(), c.active(), host.coverSuccess(side)),
@@ -255,9 +258,9 @@ public final class PanelCoverRuntime {
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
             var panel = PanelCover.of(stack);
-            if (panel == null || !panel.selector()) continue;
+            if (stopped || panel == null || !panel.selector()) continue;
             var c = control(side);
-            if (c == null || !c.supportsMode() || stopped) continue;
+            if (c == null || !c.supportsMode()) continue;
             if (panel == PanelCover.REDSTONE) c.setMode(incoming(side));
             else if (restore) c.setMode(value(stack) & 15);
             if (panel == PanelCover.BUTTONS && StackData.hasAnyData(stack)) {
@@ -293,7 +296,6 @@ public final class PanelCoverRuntime {
             int signal = 0;
             boolean power = false;
             if (panel != null) {
-                var c = panel == PanelCover.PROGRESS ? null : control(side);
                 int value = value(stack);
                 switch (panel) {
                     case PROGRESS -> {
@@ -305,6 +307,7 @@ public final class PanelCoverRuntime {
                         value = energy == null ? 0 : scale(energy[0], energy[1], panel == PanelCover.ENERGY ? 15 : 10);
                     }
                     case STATUS -> {
+                        var c = control(side);
                         value = 0;
                         if (host.coverSupportsPossible()) value |= 32 | (host.coverPossible(side) ? 1 : 0);
                         if (c != null)

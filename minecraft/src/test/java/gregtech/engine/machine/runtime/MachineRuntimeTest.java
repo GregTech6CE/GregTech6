@@ -381,6 +381,27 @@ class MachineRuntimeTest {
     }
 
     @Test
+    void redundantSaveSkipsTheWorldButEachSubsequentNotificationRechecksTheHost() {
+        var level = serverLevel(owner);
+        var context = runtime.context();
+        runtime.seal();
+        runtime.attach();
+        context.batch(() -> {
+            context.changed(Change.INVENTORY);
+            clearInvocations(level);
+            context.changed(Change.SAVE);
+            verifyNoInteractions(level);
+        });
+        verify(level).getBlockEntity(BlockPos.ZERO);
+        onFlush = () -> {
+            context.changed(Change.TRACKING);
+            when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+        };
+        context.changed(Change.SAVE);
+        assertEquals(List.of(Set.of(Change.INVENTORY, Change.SAVE), Set.of(Change.SAVE)), changes);
+    }
+
+    @Test
     void changesDuringFlushGoInTheNextBatchAndDoNotMaskTheOperationFailure() {
         serverLevel(owner);
         runtime.seal();

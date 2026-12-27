@@ -317,6 +317,31 @@ public final class FilterCoverTests {
     // ── Fluid filter ────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
+    public static void cannerRetriesSavedInputOnlyWhenItsFilterAllowsIt(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = place(helper, 2, 2, "canner_galvanized_steel");
+        var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
+        var water = FluidAmount.of(Fluids.WATER, 375);
+        var tag = NbtCompat.saveWithoutMetadata(machine, lookup);
+        tag.put("gt.pending_fluid_input", NbtCompat.saveFluid(water, lookup));
+        NbtCompat.loadBlockEntity(machine, tag, lookup);
+        helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))), "attach filter");
+        tickCanner(machine);
+        var waiting = NbtCompat.saveWithoutMetadata(machine, lookup);
+        helper.assertTrue(machine.getTanksInput()[0].isEmpty()
+                        && water.equals(NbtCompat.readFluid(waiting.getCompound("gt.pending_fluid_input"), lookup)),
+                "Closed input must retain the receipt outside the working tanks");
+        machine.clickFilterCover(Direction.UP, new ItemStack(Items.WATER_BUCKET));
+        tickCanner(machine);
+        tickCanner(machine);
+        helper.assertTrue(water.equals(machine.getTanksInput()[0].getFluid())
+                        && !NbtCompat.saveWithoutMetadata(machine, lookup).contains("gt.pending_fluid_input"),
+                "Reopening the filter must settle the saved receipt exactly once without a source");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 20)
     public static void cannerChecksBothFacesBeforeMovingWater(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = place(helper, 2, 2, "canner_galvanized_steel");
