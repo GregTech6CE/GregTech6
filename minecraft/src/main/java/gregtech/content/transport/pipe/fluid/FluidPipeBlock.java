@@ -14,6 +14,7 @@ import gregtech.engine.tool.ToolInteractions;
 import gregtech.engine.transport.PlacementClickContext;
 import gregtech.util.GTEntityHelper;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -59,6 +60,15 @@ public class FluidPipeBlock extends MaterialPipeBlock
     public static final BooleanProperty EAST = gregtech.engine.transport.PipeConnections.EAST;
 
     private static final BooleanProperty[] CONNECTIONS = {DOWN, UP, NORTH, SOUTH, WEST, EAST};
+
+    // Shape queries also run off the server thread. Share by geometry, never by world or position.
+    private static final ThreadLocal<Map<ShapeKey, VoxelShape>> BASE_SHAPES =
+            ThreadLocal.withInitial(() -> new LinkedHashMap<>(64, .75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<ShapeKey, VoxelShape> eldest) {
+                    return size() > 1024;
+                }
+            });
 
     private final PipeSpec spec;
 
@@ -210,20 +220,41 @@ public class FluidPipeBlock extends MaterialPipeBlock
         }
     }
 
-    /** Core plus this cell's share of each connection, including incoming thinner pipes. */
+    /** The block state adds covers after this query; only cache the core and its local arms. */
     private VoxelShape shapeFor(BlockState state, BlockGetter level, BlockPos pos) {
-        double half = Math.max(1.0, spec.diameter() * 8.0);
-        double min = (8.0 - half) / 16.0;
-        double max = (8.0 + half) / 16.0;
-        VoxelShape shape = Shapes.box(min, min, min, max, max, max);
-        for (Direction dir : Direction.values()) {
-            if (!state.getValue(propFor(dir))) continue;
-            double n = gregtech.engine.machine.PipeGeometry.connectedFluidNeighborHalf(
-                    level.getBlockState(pos.relative(dir)), dir);
-            double[] box = gregtech.engine.machine.PipeGeometry.localArmBox(dir, half, n);
-            if (box != null) shape = Shapes.or(shape, gregtech.engine.machine.PipeGeometry.boxShape(box));
+        double half = pipeHalfThickness();
+        if (half == 8.0) return Shapes.block();
+        var key = new ShapeKey(
+                half,
+                neighborHalf(state, level, pos, Direction.DOWN),
+                neighborHalf(state, level, pos, Direction.UP),
+                neighborHalf(state, level, pos, Direction.NORTH),
+                neighborHalf(state, level, pos, Direction.SOUTH),
+                neighborHalf(state, level, pos, Direction.WEST),
+                neighborHalf(state, level, pos, Direction.EAST));
+        return BASE_SHAPES.get().computeIfAbsent(key, ShapeKey::build);
+    }
+
+    private static double neighborHalf(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        // Zero means no arm. NONE means our face is open but the neighbour does not connect back.
+        if (!state.getValue(propFor(side))) return 0;
+        return PipeGeometry.connectedFluidNeighborHalf(level.getBlockState(pos.relative(side)), side);
+    }
+
+    private record ShapeKey(double half, double down, double up, double north, double south, double west, double east) {
+        VoxelShape build() {
+            double min = (8.0 - half) / 16.0;
+            double max = (8.0 + half) / 16.0;
+            VoxelShape shape = Shapes.box(min, min, min, max, max, max);
+            double[] neighbors = {down, up, north, south, west, east};
+            for (Direction side : Direction.values()) {
+                double neighbor = neighbors[side.ordinal()];
+                if (neighbor == 0) continue;
+                double[] box = PipeGeometry.localArmBox(side, half, neighbor);
+                if (box != null) shape = Shapes.or(shape, PipeGeometry.boxShape(box));
+            }
+            return shape;
         }
-        return shape;
     }
 
     @Nullable
