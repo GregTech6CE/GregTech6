@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 
 /** Material-specific viewer rows for manual tools, their heads and head + handle assemblies. */
 public final class ToolAssemblyCatalog {
@@ -176,11 +177,21 @@ public final class ToolAssemblyCatalog {
             for (char letter : letters) {
                 var special = GTToolPatternRecipe.specialIngredient(type, pattern, letter);
                 if (special != null) fixed.put(letter, List.of(special.getItems()));
-                else if (pattern.tools().containsKey(letter))
-                    fixed.put(
-                            letter,
-                            List.of(GTToolHelper.displayTool(pattern.tools().get(letter))));
-                else if (pattern.gate().items().containsKey(letter))
+                else if (pattern.tools().containsKey(letter)) {
+                    var sample = GTToolHelper.displayTool(pattern.tools().get(letter));
+                    if (sample.isEmpty()) {
+                        fixed.put(letter, List.of());
+                    } else {
+                        var expanded =
+                                CraftingTools.expand(Ingredient.of(sample)).getItems();
+                        var display = new ArrayList<ItemStack>(expanded.length);
+                        for (var candidate : expanded) {
+                            var usable = CraftingTools.displayStackFor(candidate);
+                            if (!usable.isEmpty()) display.add(usable);
+                        }
+                        fixed.put(letter, List.copyOf(display));
+                    }
+                } else if (pattern.gate().items().containsKey(letter))
                     fixed.put(
                             letter, List.of(new ItemStack(pattern.gate().items().get(letter))));
             }

@@ -11,13 +11,14 @@ import java.util.function.LongSupplier;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Synchronized cycling EMI slot widget backed by {@link CycleSpec} and a monotonic 1-second clock.
+ * Synchronized cycling EMI slot widget backed by {@link CycleSpec} and a 1-second wall clock.
  *
- * <p>All correlated input slots and the output slot of one recipe share the same {@link CycleSpec}
- * and {@code recipeSeed}, guaranteeing lockstep frame playback with zero RNG drift.</p>
+ * <p>Uses {@code System.currentTimeMillis() / 1000L} to stay phase-aligned with EMI's built-in
+ * {@code ListEmiIngredient} cycling so correlated slots and multi-option fixed slots (such as
+ * expanded crafting tools) flip on the exact same frame with zero RNG drift.</p>
  */
 final class SyncedCycleSlotWidget extends SlotWidget {
-    static final LongSupplier MONOTONIC_SECONDS = () -> Math.floorDiv(System.nanoTime(), 1_000_000_000L);
+    static final LongSupplier WALL_CLOCK_SECONDS = () -> Math.floorDiv(System.currentTimeMillis(), 1000L);
 
     private final CycleSpec cycle;
     private final int recipeSeed;
@@ -27,7 +28,7 @@ final class SyncedCycleSlotWidget extends SlotWidget {
     private EmiIngredient activeFrame = EmiStack.EMPTY;
 
     SyncedCycleSlotWidget(CycleSpec cycle, int recipeSeed, List<EmiIngredient> frames, int x, int y) {
-        this(cycle, recipeSeed, frames, x, y, MONOTONIC_SECONDS);
+        this(cycle, recipeSeed, frames, x, y, WALL_CLOCK_SECONDS);
     }
 
     SyncedCycleSlotWidget(

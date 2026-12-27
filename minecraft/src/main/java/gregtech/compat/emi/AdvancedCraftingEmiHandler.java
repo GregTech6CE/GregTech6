@@ -29,7 +29,7 @@ public final class AdvancedCraftingEmiHandler implements StandardRecipeHandler<A
         return recipe.getCategory() == VanillaEmiRecipeCategories.CRAFTING
                 && (recipe.supportsRecipeTree()
                         || WireSizeEmiRecipes.isSplitTransferRecipe(recipe)
-                        || DynamicFillTransferHandler.supportsFillOnlyRecipe(recipe))
+                        || DynamicFillTransferHandler.supportsDynamicFill(recipe))
                 && recipe.getInputs().size() <= 9;
     }
 }

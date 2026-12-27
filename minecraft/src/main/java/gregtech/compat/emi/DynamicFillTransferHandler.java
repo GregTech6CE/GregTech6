@@ -14,10 +14,14 @@ import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Generic EMI crafting transfer handler for {@link TransferPolicy#FILL_ONLY_NO_BOM} recipes.
+ * Generic EMI crafting transfer handler for transferable non-BoM {@link UnifiedCraftingEmiRecipe}
+ * specs ({@link TransferPolicy#FILL_ONLY_NO_BOM}, and {@link TransferPolicy#FULL_CRAFTING_AND_PATTERN}
+ * specs whose {@code supportsRecipeTree()} is {@code false}).
  *
- * <p>Allows {@code +} fill on vanilla crafting tables and 2x2 player inventory grids (when
- * {@code canFit(2, 2)} holds) without enabling {@link EmiRecipe#supportsRecipeTree()}.</p>
+ * <p>EMI's built-in {@code CraftingRecipeHandler} skips recipes where
+ * {@link EmiRecipe#supportsRecipeTree()} is {@code false}; this handler restores {@code +} fill on
+ * vanilla crafting tables and 2x2 player inventory grids (when {@code canFit(2, 2)} holds) while
+ * keeping {@link TransferPolicy#DISPLAY_ONLY} summaries non-transferable and BoM trees disabled.</p>
  */
 final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implements StandardRecipeHandler<T> {
     private final Class<T> menuClass;
@@ -37,9 +41,10 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
         registry.addRecipeHandler(null, new DynamicFillTransferHandler<>(InventoryMenu.class, 4, 2, 9));
     }
 
-    static boolean supportsFillOnlyRecipe(EmiRecipe recipe) {
+    static boolean supportsDynamicFill(EmiRecipe recipe) {
         return recipe instanceof UnifiedCraftingEmiRecipe unified
-                && unified.spec().transferPolicy() == TransferPolicy.FILL_ONLY_NO_BOM;
+                && unified.spec().transferPolicy() != TransferPolicy.DISPLAY_ONLY
+                && !unified.supportsRecipeTree();
     }
 
     private boolean accepts(AbstractContainerMenu handler) {
@@ -64,13 +69,36 @@ final class DynamicFillTransferHandler<T extends AbstractContainerMenu> implemen
     }
 
     @Override
+    public List<Slot> getCraftingSlots(EmiRecipe recipe, T handler) {
+        if (!accepts(handler)) return List.of();
+        if (gridSide == 2
+                && recipe instanceof UnifiedCraftingEmiRecipe unified
+                && !unified.spec().shape().shapeless()) {
+            // Shaped UnifiedCraftingEmiRecipe inputs are always 9-element row-major 3x3; pad the
+            // 2x2 player grid to match EMI's InventoryRecipeHandler slot alignment.
+            var slots = new ArrayList<Slot>(9);
+            slots.add(handler.getSlot(1));
+            slots.add(handler.getSlot(2));
+            slots.add(null);
+            slots.add(handler.getSlot(3));
+            slots.add(handler.getSlot(4));
+            slots.add(null);
+            slots.add(null);
+            slots.add(null);
+            slots.add(null);
+            return slots;
+        }
+        return getCraftingSlots(handler);
+    }
+
+    @Override
     public @Nullable Slot getOutputSlot(T handler) {
         return accepts(handler) ? handler.getSlot(0) : null;
     }
 
     @Override
     public boolean supportsRecipe(EmiRecipe recipe) {
-        if (!supportsFillOnlyRecipe(recipe)) return false;
+        if (!supportsDynamicFill(recipe)) return false;
         return ((UnifiedCraftingEmiRecipe) recipe).canFit(gridSide, gridSide);
     }
 }

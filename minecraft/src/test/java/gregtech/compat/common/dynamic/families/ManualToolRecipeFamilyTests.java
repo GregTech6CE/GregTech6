@@ -73,6 +73,24 @@ public final class ManualToolRecipeFamilyTests {
         helper.assertTrue(
                 result.specs().stream().anyMatch(spec -> spec.hasRemainderSlots()),
                 "the axe head rows use file/hammer catalysts");
+        for (var spec : result.specs()) {
+            for (var slot : spec.inputs()) {
+                if (slot.returnsRemainder()) {
+                    helper.assertTrue(
+                            slot instanceof SlotSpec.Candidates candidates && candidates.stacks().size() > 1,
+                            "crafting-tool catalysts must expand beyond a single display tool: " + spec.id());
+                    if (slot instanceof SlotSpec.Candidates candidates) {
+                        for (var stack : candidates.stacks()) {
+                            if (stack.getItem() instanceof GTToolItem) {
+                                helper.assertTrue(
+                                        GTToolHelper.isUsable(stack),
+                                        "expanded GT tool display stack must carry valid GT.ToolStats: " + stack);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         assertCraftsLikeNative(helper, "bronze axe head", result.specs(), "tool_heads/axe", 2);
         helper.succeed();
     }

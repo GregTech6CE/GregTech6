@@ -1,6 +1,7 @@
 package gregtech.compat.emi;
 
 import dev.emi.emi.api.render.EmiRender;
+import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import java.util.ArrayList;
@@ -69,7 +70,8 @@ class MachineEmiIngredient implements EmiIngredient {
     }
 
     EmiStack current() {
-        return alternatives.get((int) (System.currentTimeMillis() / 1000 % alternatives.size()));
+        long seconds = Math.floorDiv(System.currentTimeMillis(), 1000L);
+        return alternatives.get((int) Math.floorMod(seconds, (long) alternatives.size()));
     }
 
     @Override
@@ -81,8 +83,10 @@ class MachineEmiIngredient implements EmiIngredient {
     @Override
     public List<ClientTooltipComponent> getTooltip() {
         var tooltip = new ArrayList<ClientTooltipComponent>();
-        tooltip.add(ClientTooltipComponent.create(
-                Component.translatable("tooltip.emi.accepts").getVisualOrderText()));
+        tooltip.add(EmiTooltipComponents.of(Component.translatable("tooltip.emi.accepts")));
+        if (alternatives.size() > 1) {
+            tooltip.add(EmiTooltipComponents.getIngredientTooltipComponent(alternatives));
+        }
         tooltip.addAll(decorated().getTooltip());
         return tooltip;
     }

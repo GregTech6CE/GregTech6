@@ -112,13 +112,13 @@
   - `GridShape.Shaped(width, height, allowMirror, forceFullGrid)` 与 `GridShape.Shapeless(slotCount, force3x3)` 统一提供 `canFit(width, height)`、`effectiveWidth()`、`effectiveHeight()` 及 `toNineGrid` / `padToNineGrid` 映射，消除手工补空与 2×2/3×3 判定分叉。
 - **`CycleSpec`（确定性多槽同步轮播）**：
   - `CycleSpec.CorrelatedFrames(mode, frames)` 将所有联动输入槽与输出槽绑定到同一组有序 `Frame(inputs, output)` 序列，支持 `Mode.SEQUENTIAL`（顺序步进）与 `Mode.ROTATING`（基于 `Integer.toUnsignedLong(recipeSeed)` 偏移的确定性步进）。
-  - `frameIndex(recipeSeed, step)` 使用 `Math.floorMod` 避免负数种子与长运行溢出；EMI 与 JEI 均以单调 1 秒时钟驱动，彻底消灭伪随机 RNG 漂移与槽位失步。
+  - `frameIndex(recipeSeed, step)` 使用 `Math.floorMod` 避免负数种子与长运行溢出；EMI 与 JEI 均以系统墙上时钟（`System.currentTimeMillis() / 1000L`）1 秒步长驱动，彻底消灭伪随机 RNG 漂移与槽位失步。
 - **`ViewerSubtypeSpecs`（双端 Comparison / Subtype 单一真源）**：
   - 统一向 `GregTechEMIPlugin`（`Comparison.compareData`）与 `GregTechJEIPlugin`（`ISubtypeRegistration`，区分 `Context.RECIPE` / `Context.INGREDIENT`）注册语义身份键，严禁使用裸 `Comparison.compareNbt()`：
 
 | 物品家族 | 语义键口径 | 解决的问题 |
 | --- | --- | --- |
-| `GTToolItem` | `toolType\|head\|handle`（`manualToolSubtype`，忽略耐久损耗、附魔与重命名） | 背包中已磨损的手工工具在 EMI/JEI 点 `+` 填格时不再因耐久差异失配 |
+| `GTToolItem` | 常量 `""`（按物品本身比较，忽略材料与耐久，同 `ElectricToolModularCatalog.viewerSubtype` 口径） | 保证任意材质与磨损状态的手工工具均可匹配工作台催化剂槽位；具体材料的 `R`/`U` 焦点查询直接读取 `ItemStack` 的 `GT.ToolStats` |
 | `ElectricToolItem` | `ElectricToolModularCatalog.viewerSubtype`（空机身或工具头材料，忽略当前电量与磨损） | 避免耗电/磨损导致电动工具在合成与工具槽失配 |
 | `PortableFluidContainerItem` / `WoodenBucketItem` | `fluidId/amount/metadataKey`（`vesselSubtype`） | 精准区分不同流体与装量容器 |
 | `OreBlock` | `OreBlock.viewerSubtype`（宿主岩身份） | 区分不同宿主岩矿石变体 |
@@ -135,14 +135,14 @@
 
 - **`EmiFocusHook`**：保存 Mixin 安装状态（`markHookInstalled()` / `isHookInstalled()`）与配置门控（`isEnabled()` = `hookInstalled && GregTechConfig.emiFocusLookup()`），**零 `dev.emi.*` import**，保证 Mixin 插件记录状态时不提前加载 EMI 类。
 - **`EmiDynamicLookupBridge`**：承接 `EmiFocusHookMixin` 的 `onLookupOutputs`（`R`）与 `onLookupInputs`（`U`）。转换 `FocusQuery` 时优先识别流体键（防止 `FluidDisplayEmiStack` 与作弊态 `NativeFluidEmiStack` 误走物品分支），随后调用 `DynamicLookupRegistry#lookupCrafting` 将命中的动态 `UnifiedCraftingEmiRecipe.dynamic(spec)` 替换同 `familyId` 的静态摘要页，再顺序执行 `applyCategoryLookups(..., ViewerKind.EMI, ...)`。所有单家族及桥接层异常均被捕获并按错误键限流告警（上限 128 条），失败时原样回退当前列表。
-- **`UnifiedCraftingEmiRecipe`**：继承 `EmiBridge.BackingCraftingRecipe`，固定归属 `VanillaEmiRecipeCategories.CRAFTING`；委托 `GridShape#canFit`；经 `EmiCraftingRemainders` 按显式索引越界检查写入余料；轮播槽与输出槽使用基于 `SyncedCycleSlotWidget.MONOTONIC_SECONDS`（`System.nanoTime()`）的 `SyncedCycleSlotWidget`；仅对 `FULL_CRAFTING_AND_PATTERN` 经 `SyntheticRecipeFactory.create(spec)` 提供 `resolveBacking()`。
-- **`DynamicFillTransferHandler` 与 `AdvancedCraftingEmiHandler`**：为 `FILL_ONLY_NO_BOM` 配方统一注册 `MenuType.CRAFTING`、2×2 `InventoryMenu` 与 GT `AdvancedCraftingMenu` 的 `+` 填格支持，而无需开启 `supportsRecipeTree()`。
+- **`UnifiedCraftingEmiRecipe`**：继承 `EmiBridge.BackingCraftingRecipe`，固定归属 `VanillaEmiRecipeCategories.CRAFTING`；委托 `GridShape#canFit`；经 `EmiCraftingRemainders` 按显式索引越界检查写入余料；轮播槽与输出槽使用基于 `SyncedCycleSlotWidget.WALL_CLOCK_SECONDS`（`System.currentTimeMillis() / 1000L`，与 EMI 内置 `ListEmiIngredient` 同相）的 `SyncedCycleSlotWidget`；仅对 `FULL_CRAFTING_AND_PATTERN` 经 `SyntheticRecipeFactory.create(spec)` 提供 `resolveBacking()`。
+- **`DynamicFillTransferHandler` 与 `AdvancedCraftingEmiHandler`**：为所有可填格但关闭 `supportsRecipeTree()` 的 `UnifiedCraftingEmiRecipe`（含 `FILL_ONLY_NO_BOM` 与关闭 BoM 的 `FULL_CRAFTING_AND_PATTERN` 精确配方）统一注册 `MenuType.CRAFTING`、2×2 `InventoryMenu` 与 GT `AdvancedCraftingMenu` 的 `+` 填格支持，而无需开启 `supportsRecipeTree()`。
 
 ### 4.2 JEI 薄适配（`gregtech.compat.jei`）
 
 - **`UnifiedDynamicJeiPlugin`**：经双节点 `JeiBridge.registerCraftingLookup` 注册单一 `JeiCraftingLookup` 到 `RecipeTypes.CRAFTING`，代理所有 `DynamicRecipeFamily`。确定性规格（`FULL_CRAFTING_AND_PATTERN` / `FILL_ONLY_NO_BOM`）直接经 `SyntheticRecipeFactory.createForTransfer(spec)` 实体化为原版 `ShapedRecipe`/`ShapelessRecipe`，零扩展即获原生 `+` 填格与 AE2/RS 样板编码；`DISPLAY_ONLY` 与带轮播规格包装为 `DynamicSummaryJeiRecipe`。
 - **`DynamicSummaryJeiRecipe`**：纯客户端 `GTCustomCraftingRecipe` 空壳，`onMatches` 恒为 `false`、`onAssemble` 恒返回空栈，绝不干扰服务端真实合成。
-- **`UnifiedCraftingJeiExtension`**：由双节点 `ToolCraftingDisplay` 注册到 `DynamicSummaryJeiRecipe`。严格遵循 `GridShape` 尺寸与无序布局；对 `DISPLAY_ONLY` 或带 `CycleSpec` 的规格将真实输入/输出槽置空，并经 `createDisplayOverrides()` 按单调 1 秒步长同步渲染所有联动槽与输出槽，从根源阻断原版工作台与 GT 高级工作台拉取占位符。
+- **`UnifiedCraftingJeiExtension`**：由双节点 `ToolCraftingDisplay` 注册到 `DynamicSummaryJeiRecipe`。严格遵循 `GridShape` 尺寸与无序布局；对 `DISPLAY_ONLY` 或带 `CycleSpec` 的规格将真实输入/输出槽置空，并经 `createDisplayOverrides()` 按系统墙上时钟 1 秒步长同步渲染所有联动槽与输出槽，从根源阻断原版工作台与 GT 高级工作台拉取占位符。
 - **隐藏样本与双装退让**：在 `GregTechJEIPlugin#onRuntimeAvailable` 中经 `JeiBridge.hideCraftingRecipes` 隐藏 `hidesNativeRecipe(id) == true` 的原生代表样本（与 EMI `removeRecipes` 对称）；检测到 `emi` 已加载时跳过 JEI 侧动态插件注册，避免 JEMI 桥接重复显示。
 
 ---
@@ -201,7 +201,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 
 | 阶段 | 范围 / 配方家族 | 分级 / 入口 | 核心变化与状态 |
 | --- | --- | --- | --- |
-| **Phase 0（已完成）** | 中立层与双端基础框架 | `compat.common.dynamic` · `EmiFocusHookMixin` · `UnifiedCraftingEmiRecipe` · `DynamicFillTransferHandler` · `SyncedCycleSlotWidget` · `UnifiedDynamicJeiPlugin` · `UnifiedCraftingJeiExtension` · `DynamicSummaryJeiRecipe` | 落地完整四层骨架、`ViewerSubtypeSpecs` 单一真源（含 `GTToolItem` 忽略耐久比较）、`GTToolRecipes.Pattern` 值语义与余料/backing 防护 |
+| **Phase 0（已完成）** | 中立层与双端基础框架 | `compat.common.dynamic` · `EmiFocusHookMixin` · `UnifiedCraftingEmiRecipe` · `DynamicFillTransferHandler` · `SyncedCycleSlotWidget` · `UnifiedDynamicJeiPlugin` · `UnifiedCraftingJeiExtension` · `DynamicSummaryJeiRecipe` | 落地完整四层骨架、`ViewerSubtypeSpecs` 单一真源（含 `GTToolItem` 忽略材料与耐久比较）、`GTToolRecipes.Pattern` 值语义与余料/backing 防护 |
 | **Phase 1（已完成）** | 手工工具头、一体式工具与 `head + handle` 组装 | `TIER_2_FOCUS_EXACT`（`ManualToolRecipeFamily`） | 双端全部并入原版 `CRAFTING`、退役 `gt6ce:tool_assembly` 分类与底部提示文案；EMI 取消全量静态展开，按焦点返回精确页与 `+`/AE2 编码 |
 | **Phase 1（已完成）** | 电动工具模块化与 3×3 直装 | `TIER_2_FOCUS_EXACT`（`ElectricToolRecipeFamily`） | EMI 查具体材料工具/工具头恢复精确页与 `+`/AE2 编码；双端统一 `CycleSpec` 联动轮播（同步工具头、电池槽与输出） |
 | **Phase 1（已完成）** | 矿物图鉴 / 处理路线（`MaterialAtlas`） | 非工作台 `DynamicCategoryLookup` | EMI 按焦点将本矿石页面置顶，并按需懒匹配任意宿主岩矿石变体，取消重载期全量宿主岩状态展开；图鉴工具预览跳转经 `EmiDynamicLookupBridge` 按 ID 即时重建精确工作台页 |
