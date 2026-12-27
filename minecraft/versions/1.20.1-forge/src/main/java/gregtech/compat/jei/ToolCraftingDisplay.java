@@ -66,29 +66,6 @@ final class ToolCraftingDisplay {
         registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
         registration
                 .getCraftingCategory()
-                .addCategoryExtension(ElectricToolSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
-                    @Override
-                    public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                        ElectricToolCraftingJeiPlugin.layoutSummary(recipe, builder, grid, focuses);
-                    }
-
-                    @Override
-                    public ResourceLocation getRegistryName() {
-                        return recipe.getId();
-                    }
-
-                    @Override
-                    public int getWidth() {
-                        return recipe.modular() ? 0 : 3;
-                    }
-
-                    @Override
-                    public int getHeight() {
-                        return recipe.modular() ? 0 : 3;
-                    }
-                });
-        registration
-                .getCraftingCategory()
                 .addCategoryExtension(DynamicSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
                     @Override
                     public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {

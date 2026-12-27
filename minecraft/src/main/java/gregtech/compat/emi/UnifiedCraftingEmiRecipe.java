@@ -36,6 +36,8 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
     private final List<EmiStack> exposedOutputs;
     private final EmiStack displayOutput;
     private final int recipeSeed;
+    private @Nullable RemainderSpec resolvedRemainder;
+    private @Nullable List<List<EmiIngredient>> remainderFrames;
 
     private UnifiedCraftingEmiRecipe(CraftingDisplaySpec spec, boolean staticSummary) {
         super(
@@ -124,7 +126,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             SlotSpec slotSpec = slotSpecs.get(source);
             if (correlated != null && slotSpec instanceof SlotSpec.Cycled cycled) {
                 widgets.add(new SyncedCycleSlotWidget(
-                        correlated, recipeSeed, buildCycledInputFrames(correlated, cycled.cycleSlotIndex()), x, y));
+                        correlated, recipeSeed, cycledInputFrames(correlated, source, cycled), x, y));
             } else {
                 widgets.addSlot(input.get(source), x, y);
             }
@@ -160,6 +162,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         if (remainder == null) {
             return;
         }
+        resolvedRemainder = remainder;
         List<SlotSpec> slotSpecs = spec.inputs();
         EmiCraftingRemainders.apply(
                 remainder,
@@ -282,6 +285,50 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             }
         }
         return result.isEmpty() ? List.of() : List.copyOf(result);
+    }
+
+    /** Cycled frames for one grid slot, carrying per-frame remainders when the slot returns an item. */
+    private List<EmiIngredient> cycledInputFrames(
+            CycleSpec.CorrelatedFrames correlated, int source, SlotSpec.Cycled cycled) {
+        if (!cycled.returnsRemainder() || resolvedRemainder == null) {
+            return buildCycledInputFrames(correlated, cycled.cycleSlotIndex());
+        }
+        var frames = remainderFrames(correlated);
+        var result = new ArrayList<EmiIngredient>(frames.size());
+        for (var frame : frames) {
+            result.add(frame.get(source));
+        }
+        return List.copyOf(result);
+    }
+
+    /** Resolve remainders frame by frame, with every correlated slot showing that frame's stack. */
+    private List<List<EmiIngredient>> remainderFrames(CycleSpec.CorrelatedFrames correlated) {
+        if (remainderFrames != null) {
+            return remainderFrames;
+        }
+        List<SlotSpec> slotSpecs = spec.inputs();
+        var all = new ArrayList<List<EmiIngredient>>(correlated.frameCount());
+        for (var frame : correlated.frames()) {
+            var grid = new ArrayList<EmiIngredient>(slotSpecs.size());
+            for (int slot = 0; slot < slotSpecs.size(); slot++) {
+                if (slotSpecs.get(slot) instanceof SlotSpec.Cycled cycled) {
+                    ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
+                    grid.add(stack == null || stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
+                } else {
+                    grid.add(input.get(slot));
+                }
+            }
+            EmiCraftingRemainders.apply(
+                    resolvedRemainder,
+                    grid,
+                    slot -> slot >= 0
+                            && slot < slotSpecs.size()
+                            && slotSpecs.get(slot) instanceof SlotSpec.Cycled cycled
+                            && cycled.returnsRemainder());
+            all.add(List.copyOf(grid));
+        }
+        remainderFrames = List.copyOf(all);
+        return remainderFrames;
     }
 
     private static List<EmiIngredient> buildCycledInputFrames(

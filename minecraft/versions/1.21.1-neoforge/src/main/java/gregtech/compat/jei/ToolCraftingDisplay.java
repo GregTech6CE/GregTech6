@@ -66,30 +66,6 @@ final class ToolCraftingDisplay {
                 });
         registration
                 .getCraftingCategory()
-                .addExtension(
-                        ElectricToolSummaryJeiRecipe.class,
-                        new ICraftingCategoryExtension<ElectricToolSummaryJeiRecipe>() {
-                            @Override
-                            public void setRecipe(
-                                    RecipeHolder<ElectricToolSummaryJeiRecipe> holder,
-                                    IRecipeLayoutBuilder builder,
-                                    ICraftingGridHelper grid,
-                                    IFocusGroup focuses) {
-                                ElectricToolCraftingJeiPlugin.layoutSummary(holder.value(), builder, grid, focuses);
-                            }
-
-                            @Override
-                            public int getWidth(RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
-                                return holder.value().modular() ? 0 : 3;
-                            }
-
-                            @Override
-                            public int getHeight(RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
-                                return holder.value().modular() ? 0 : 3;
-                            }
-                        });
-        registration
-                .getCraftingCategory()
                 .addExtension(DynamicSummaryJeiRecipe.class, new ICraftingCategoryExtension<DynamicSummaryJeiRecipe>() {
                     @Override
                     public void setRecipe(

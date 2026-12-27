@@ -214,6 +214,29 @@ public final class EmiDynamicLookupBridge {
         return merged;
     }
 
+    /**
+     * Rebuilds one exact dynamic crafting row by id for callers that link to rows EMI never
+     * registered statically (for example Material Atlas tool previews). Works with or without the
+     * focus hook; returns {@code null} when no family resolves {@code id} for {@code output}.
+     */
+    static @Nullable EmiRecipe resolveDynamicCrafting(@Nullable ResourceLocation id, @Nullable ItemStack output) {
+        if (id == null || output == null || output.isEmpty()) {
+            return null;
+        }
+        try {
+            var batch = DynamicLookupRegistry.global()
+                    .lookupCrafting(FocusQuery.outputItem(output), currentRecipeManager());
+            for (CraftingDisplaySpec spec : batch.specs()) {
+                if (id.equals(spec.id())) {
+                    return UnifiedCraftingEmiRecipe.dynamic(spec);
+                }
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            logFailureOnce("resolve", id, failure);
+        }
+        return null;
+    }
+
     private static @Nullable RecipeManager currentRecipeManager() {
         var level = Minecraft.getInstance().level;
         return level == null ? null : level.getRecipeManager();
