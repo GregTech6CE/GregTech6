@@ -1,9 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.LinkedPart;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
@@ -28,24 +25,30 @@ public class LightningRodControllerBlockEntity extends MachineBlockEntity
     public static final long PACKET = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_PACKET,
             ENERGY_CAPACITY = gregtech.engine.multiblock.AdvancedControllerRules.LIGHTNING_CAPACITY;
     private static final Set<LightningRodControllerBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final PartKey<LinkedPart> STORM_INDEX = new PartKey<>("gt6ce:storm_index", LinkedPart.class);
     private final StructureLink structure = installStructure(this);
     private long energy;
     private int rodLength;
 
     public LightningRodControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LIGHTNING_ROD.get(), pos, state, StateFormat.FLAT);
-        parts.add(STORM_INDEX, context -> new LinkedPart() {
-            @Override
-            public void attach() {
-                if (level instanceof ServerLevel) LOADED.add(LightningRodControllerBlockEntity.this);
-            }
+    }
 
-            @Override
-            public void detach(DetachReason reason) {
-                if (level instanceof ServerLevel) LOADED.remove(LightningRodControllerBlockEntity.this);
-            }
-        });
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (canMutate()) LOADED.add(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (level instanceof ServerLevel) LOADED.remove(this);
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel) LOADED.remove(this);
+        super.setRemoved();
     }
 
     public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
@@ -126,17 +129,20 @@ public class LightningRodControllerBlockEntity extends MachineBlockEntity
         }
         if (rodLength > 0
                 && level.random.nextInt(1000000) < Math.min(100, rodLength)
-                && (level.isThundering() || level.isRaining() && level.random.nextInt(10) == 0)) {
-            int neighbors = 1;
-            for (var rod : LOADED)
-                if (rod != this
-                        && !rod.isRemoved()
-                        && rod.level == level
-                        && rod.rodLength > 0
-                        && Math.abs(rod.worldPosition.getX() - worldPosition.getX()) < 256
-                        && Math.abs(rod.worldPosition.getZ() - worldPosition.getZ()) < 256) neighbors++;
-            if (level.random.nextInt(neighbors) == 0) captureStrike();
-        }
+                && (level.isThundering() || level.isRaining() && level.random.nextInt(10) == 0)
+                && level.random.nextInt(strikeCandidates()) == 0) captureStrike();
+    }
+
+    int strikeCandidates() {
+        int candidates = 1;
+        for (var rod : LOADED)
+            if (rod != this
+                    && !rod.isRemoved()
+                    && rod.level == level
+                    && rod.rodLength > 0
+                    && Math.abs(rod.worldPosition.getX() - worldPosition.getX()) < 256
+                    && Math.abs(rod.worldPosition.getZ() - worldPosition.getZ()) < 256) candidates++;
+        return candidates;
     }
 
     @Override

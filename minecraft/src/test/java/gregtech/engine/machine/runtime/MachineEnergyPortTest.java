@@ -2,6 +2,7 @@ package gregtech.engine.machine.runtime;
 
 import static gregtech.api.energy.EnergyType.EU;
 import static gregtech.api.energy.EnergyType.LU;
+import static gregtech.api.energy.EnergyType.TU;
 import static net.minecraft.core.Direction.EAST;
 import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.core.Direction.SOUTH;
@@ -24,7 +25,6 @@ import static org.mockito.Mockito.withSettings;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
@@ -48,10 +48,8 @@ class MachineEnergyPortTest {
     private final ServerLevel level = MachineRuntimeTest.serverLevel(owner);
     private Direction facing = NORTH;
     private boolean stopped;
-    private final MachineEnergyPort port = runtime.parts()
-            .add(
-                    new PartKey<>("test:energy", MachineEnergyPort.class),
-                    context -> new MachineEnergyPort(context, () -> facing, () -> stopped, () -> 32));
+    private final MachineEnergyPort port =
+            new MachineEnergyPort(runtime.context(), () -> facing, () -> stopped, () -> 32);
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -172,6 +170,26 @@ class MachineEnergyPortTest {
         verify((BoundMachinePort) bound).isBoundTo(BlockPos.ZERO);
         verify(bound, never()).isEnergyEmittingTo(LU, NORTH, false);
         assertEquals(16, port.stored());
+    }
+
+    @Test
+    void aTimeMachineWithNoExternalPrimaryFacesCanStillPullItsStartupCharge() {
+        port.configure(
+                new BasicMachineSpec.Energy(TU, 1, 1, 0, new BasicMachineSpec.InputRange(1, 16, false)),
+                0,
+                new BasicMachineSpec.AuxiliaryEnergy(EU, 4, 1, 8, 12, 1 << FaceConfig.BACK, true));
+        port.setStartup(4);
+        var source = mock(BasicMachineBlockEntity.class);
+        when(level.hasChunkAt(BlockPos.ZERO.south())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.south())).thenReturn(source);
+        when(source.isEnergyEmittingTo(EU, NORTH, false)).thenReturn(true);
+        when(source.getEnergyOffered(EU, NORTH, 4)).thenReturn(2L);
+        when(source.doEnergyExtraction(EU, NORTH, 4, 2, true)).thenReturn(2L);
+        assertTrue(port.supply(level, true, true));
+        assertEquals(1, port.stored());
+        assertEquals(0, port.startup());
+        assertEquals(4, port.auxStored());
+        verify(source).doEnergyExtraction(EU, NORTH, 4, 2, true);
     }
 
     @Test

@@ -6,13 +6,14 @@ import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.core.Direction.SOUTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -72,9 +73,8 @@ class RecipeLineTest {
         when(spec.energyTag()).thenReturn(EU);
         when(spec.energyInMin()).thenReturn(8L);
         when(spec.energyInMax()).thenReturn(32L);
-        line = RecipeLine.installProcess(
-                runtime.parts(),
-                new PartKey<>("test:line", RecipeLine.class),
+        line = new RecipeLine(
+                runtime.context(),
                 spec,
                 mock(MachineInventory.class),
                 energy,
@@ -90,6 +90,48 @@ class RecipeLineTest {
         line.processor().load(job, null);
         runtime.attach();
         activity.run(true);
+    }
+
+    @Test
+    void aSecondLineCannotClaimAnExistingJobBudgetEvenAfterReload() {
+        energy.setStartup(4);
+        var tag = new CompoundTag();
+        energy.save(tag);
+        assertThrows(IllegalStateException.class, () -> anotherLine(energy));
+        energy.load(tag);
+        energy.sanitize(true);
+        assertThrows(IllegalStateException.class, () -> anotherLine(energy));
+        var independent = new MachineEnergyPort(runtime.context(), () -> NORTH, control::stopped, () -> 32);
+        anotherLine(independent);
+        independent.clearStartup();
+        when(primary.doEnergyExtraction(EU, SOUTH, 16, 1, true)).thenReturn(1L);
+        runtime.serverTick(level, server -> line.step(server, true, true));
+        assertEquals(4, energy.startup());
+        assertEquals(8, line.processor().progress());
+    }
+
+    private RecipeLine anotherLine(MachineEnergyPort port) {
+        return new RecipeLine(
+                runtime.context(),
+                mock(BasicMachineSpec.class),
+                mock(MachineInventory.class),
+                port,
+                new ControlPanel.Activity(),
+                RecipeLine.Rules.standard(),
+                false,
+                () -> {});
+    }
+
+    @Test
+    void idleLocalStepChecksTheHostOnceWithoutPolling() {
+        activity.stop();
+        when(level.getGameTime()).thenReturn(5L);
+        clearInvocations(level);
+        line.step(level, false, false);
+        verify(level).hasChunkAt(BlockPos.ZERO);
+        verify(level).getBlockEntity(BlockPos.ZERO);
+        verifyNoInteractions(primary, auxiliary, autoIO);
+        assertEquals(8, line.processor().progress());
     }
 
     private long stopAndDeliver() {

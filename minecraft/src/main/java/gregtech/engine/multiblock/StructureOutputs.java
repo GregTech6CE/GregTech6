@@ -130,7 +130,10 @@ public final class StructureOutputs {
         return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
-    /** The supplied tank is the controller's physical tank; the index is in its port's index space. */
+    /**
+     * Supply the physical tank and its index in the port view. The caller must block reentrant writes
+     * through all ports and tools for this entire call and defer removal drops until settlement.
+     */
     public static int fluid(
             TrackedMultiblock machine, StructureOutput output, int tankIndex, GTFluidHandler tank, int maximum) {
         if (output.channel() != PortChannel.FLUID_OUTPUT) throw new IllegalArgumentException("Not a fluid outlet");
@@ -163,6 +166,10 @@ public final class StructureOutputs {
         return accepted;
     }
 
+    /**
+     * Supply an inventory that can still debit physical slots after removal. The caller must block
+     * reentrant writes through all ports and tools and defer dropping stock until this call returns.
+     */
     public static int items(TrackedMultiblock machine, StructureOutput output, GTItemHandler source, int firstSlot) {
         if (output.channel() != PortChannel.ITEM_OUTPUT) throw new IllegalArgumentException("Not an item outlet");
         Outlet outlet = resolve(machine, output);

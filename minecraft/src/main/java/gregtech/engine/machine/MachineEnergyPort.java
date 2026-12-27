@@ -4,7 +4,9 @@ import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.PartContext;
+import gregtech.content.data.GregTechTags;
 import gregtech.content.machine.MachineInputAverage;
+import gregtech.engine.energy.EnergyGate;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec.AuxiliaryEnergy;
@@ -95,6 +97,7 @@ public final class MachineEnergyPort {
     private long stored;
     private long auxStored;
     private long startup;
+    private boolean boundToLine;
     private final MachineInputAverage inputAverage = new MachineInputAverage();
     private long lastOverloadTick = Long.MIN_VALUE;
     private long lastInsufficientTick = Long.MIN_VALUE;
@@ -118,6 +121,13 @@ public final class MachineEnergyPort {
                 ? List.of(primary.type())
                 : List.of(primary.type(), auxiliary.type());
         adjacentSourcesChanged();
+    }
+
+    /** One job owns both startup debt and per-tick dissipation, including across reloads. */
+    void bindRecipeLine(BlockEntity host) {
+        if (host != owner) throw new IllegalArgumentException("Energy port belongs to another machine");
+        if (boundToLine) throw new IllegalStateException("Each RecipeLine needs its own MachineEnergyPort");
+        boundToLine = true;
     }
 
     public long stored() {
@@ -186,8 +196,11 @@ public final class MachineEnergyPort {
     }
 
     public long recommended(EnergyType type, @Nullable Direction side) {
-        if (auxiliary(type, side)) return auxiliary.inputPerTick();
-        return primary == null ? 1 : primary.inputPerTick();
+        return recommended(type, side, primary == null ? 1 : primary.inputPerTick());
+    }
+
+    public long recommended(EnergyType type, @Nullable Direction side, long primaryRating) {
+        return auxiliary(type, side) ? auxiliary.inputPerTick() : primaryRating;
     }
 
     public long minimum(EnergyType type, @Nullable Direction side) {
@@ -207,13 +220,32 @@ public final class MachineEnergyPort {
                 : BasicMachineEnergy.demanded(stored, maximum.getAsLong(), size);
     }
 
-    public long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+    private boolean canInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         // Consult the actual endpoint: e.g. a matter fabricator also requires a formed structure.
-        if (amount <= 0 || size == 0 || size == Long.MIN_VALUE || !endpoint.isEnergyAcceptingFrom(type, side, false))
-            return 0;
         // A worldless preview can ask about capacity, but cannot pay a job or trigger an overload.
-        if (execute && !context.canMutate()) return 0;
-        boolean aux = auxiliary(type, side);
+        return amount > 0
+                && size != 0
+                && size != Long.MIN_VALUE
+                && endpoint.isEnergyAcceptingFrom(type, side, false)
+                && (!execute || context.canMutate());
+    }
+
+    public long inject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
+        if (!canInject(type, side, size, amount, execute)) return 0;
+        return injectPacket(type, size, amount, execute, auxiliary(type, side));
+    }
+
+    /** A structure input has its own faces and always addresses the primary bank, not the unsided route. */
+    public long injectPrimary(EnergyType type, long size, long amount, boolean execute) {
+        if (primary == null || type != primary.type() || !canInject(type, null, size, amount, execute)) return 0;
+        long minimum = primary.range().min();
+        if (execute && !GregTechTags.Energy.isSizeIrrelevant(type) && Math.abs(size) < minimum)
+            lastInsufficientTick = owner.getLevel().getGameTime();
+        return EnergyGate.gateInjection(
+                type, true, size, minimum, amount, () -> injectPacket(type, size, amount, execute, false));
+    }
+
+    private long injectPacket(EnergyType type, long size, long amount, boolean execute, boolean aux) {
         long magnitude = Math.abs(size);
         if (aux && magnitude < auxiliary.min()) return 0;
         long limit = aux ? auxiliary.max() : maximum.getAsLong();
@@ -273,13 +305,14 @@ public final class MachineEnergyPort {
         }
     }
 
-    /** False interrupts the work step, not merely a tick without input. Never resample cover controls here. */
+    /** True admits the next local recipe step: check the host on entry and again after polling neighbours. */
     public boolean supply(Level level, boolean timeEnergy, boolean pollNow) {
         if (owner.getLevel() != level || !context.canMutate() || primary == null || stopped.getAsBoolean())
             return false;
         if (timeEnergy) stored = BasicMachineEnergy.add(stored, maximum.getAsLong(), 1, 1);
-        if (primaryFaces == 0 || (!pollNow && level.getGameTime() % 12 != 0)) return true;
-        poll(level, primaryFaces, primary.type(), primary.inputPerTick(), maximum.getAsLong(), false);
+        if (!pollNow && level.getGameTime() % 12 != 0) return true;
+        if (primaryFaces != 0)
+            poll(level, primaryFaces, primary.type(), primary.inputPerTick(), maximum.getAsLong(), false);
         if (auxiliary != null)
             poll(level, auxiliary.faceMask(), auxiliary.type(), auxiliary.inputPerTick(), auxiliary.capacity(), true);
         return !stopped.getAsBoolean() && context.canMutate();

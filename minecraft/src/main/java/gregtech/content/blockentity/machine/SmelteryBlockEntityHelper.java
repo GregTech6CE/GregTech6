@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.content.data.GregTechConstants;
+import gregtech.engine.machine.ITileEntityMold;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,10 +28,20 @@ public final class SmelteryBlockEntityHelper {
         return GregTechConstants.C + Math.round(biomeTemp * 20.0F);
     }
 
+    /** Direct pours bypass the native capability wrappers. A previous portion may have melted the target. */
+    static boolean canPourInto(ITileEntityMold mold) {
+        if (!(mold instanceof MachineBlockEntity machine)) return mold != null;
+        machine.connect();
+        return machine.canMutate();
+    }
+
     /** GT6 meltdown: replace block with flowing lava, damage nearby entities with heat. */
-    public static void meltdown(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) return;
+    static void meltdown(MachineBlockEntity machine) {
+        if (!machine.canMutate()) return;
+        Level level = machine.getLevel();
+        BlockPos pos = machine.getBlockPos();
         level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
+        if (!machine.canMutate()) return;
         level.setBlock(pos, Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 4), Block.UPDATE_ALL);
         AABB area = new AABB(pos).inflate(0.5);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area)) {

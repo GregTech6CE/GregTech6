@@ -99,6 +99,21 @@ class PlainFluidTankTest {
     }
 
     @Test
+    void anEmptyTrackingUpdateCannotResetStorageOnlyParts() {
+        runtime.attach();
+        assertEquals(1_000, feed.fill(AddonFluidStack.of(Fluids.WATER, 1_000), EXECUTE));
+        var update = new CompoundTag();
+        runtime.writeTracking(writer(update));
+        assertEquals(Set.of("gt.tracking"), update.getAllKeys());
+        assertTrue(update.getCompound("gt.tracking").isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> runtime.load(reader(update)));
+        assertEquals(1_000, feed.amount());
+        assertTrue(runtime.context().canMutate());
+        runtime.load(reader(new CompoundTag()));
+        assertEquals(0, feed.amount());
+    }
+
+    @Test
     void cachedFaceFollowsReroutingAndHostLifetimeWithoutExposingEitherTank() {
         runtime.attach();
         var top = runtime.port(FLUID, Direction.UP);

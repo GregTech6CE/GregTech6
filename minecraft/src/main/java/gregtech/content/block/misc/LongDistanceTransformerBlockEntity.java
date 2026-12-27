@@ -20,7 +20,6 @@ package gregtech.content.block.misc;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.CoverDrops;
@@ -50,14 +49,12 @@ public class LongDistanceTransformerBlockEntity extends MachineBlockEntity
         return getBlockState().getValue(LongDistanceTransformerBlock.FACING);
     }
 
-    private final LongDistanceRouteWatch routeWatch = parts.add(
-            new PartKey<>("gt6ce:route", LongDistanceRouteWatch.class), context -> new LongDistanceRouteWatch());
+    private final LongDistanceRouteWatch routeWatch = new LongDistanceRouteWatch();
     private boolean stopped;
     private final gregtech.content.logistics.LongDistanceLink<BlockPos, LongDistanceTransformerBlockEntity> link;
-    private final gregtech.api.platform.machine.MachineControl control = parts.add(
-            new PartKey<>("gt6ce:control", gregtech.api.platform.machine.MachineControl.class),
-            context -> gregtech.engine.machine.MachineControls.switchable(
-                    context, () -> !stopped, value -> setStopped(!value), () -> active, () -> active));
+    private final gregtech.api.platform.machine.MachineControl control =
+            gregtech.engine.machine.MachineControls.switchable(
+                    context, () -> !stopped, value -> setStopped(!value), () -> active, () -> active);
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {

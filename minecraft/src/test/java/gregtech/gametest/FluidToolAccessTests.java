@@ -211,6 +211,15 @@ public final class FluidToolAccessTests {
         helper.assertTrue(fill.isFluidValid(0, distilled)
                         && !fill.isFluidValid(0, FluidAmount.of(Fluids.WATER, 100)),
                 "The reactor fill view did not restrict itself to coolant");
+        var control = reactor.machineControl(null);
+        reactor.onChunkUnloaded();
+        control.setEnabled(true);
+        helper.assertTrue(!control.available() && reactor.stopped && tap.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty()
+                        && fill.fill(distilled, GTFluidHandler.FluidAction.EXECUTE) == 0 && reactor.input.getAmount() == 900,
+                "An unloaded reactor accepted a held tool or control operation");
+        reactor.onLoad();
+        helper.assertTrue(control.available() && tap.drain(100, GTFluidHandler.FluidAction.EXECUTE).amount() == 100,
+                "Held tools did not resume with the reactor");
         helper.succeed();
     }
 

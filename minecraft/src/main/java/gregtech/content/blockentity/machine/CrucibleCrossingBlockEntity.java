@@ -76,7 +76,8 @@ public class CrucibleCrossingBlockEntity extends MachineBlockEntity implements I
 
     @Override
     public boolean fillMoldAtSide(ITileEntityMold mold, int crucibleSide, int moldSide) {
-        if (level == null || redstonePowered) return false;
+        connect();
+        if (!canMutate() || redstonePowered) return false;
 
         // Start a new routing wave if this is the outermost call
         boolean startedRouting = !sLockActive;
@@ -96,11 +97,15 @@ public class CrucibleCrossingBlockEntity extends MachineBlockEntity implements I
                 if (dir == Direction.UP || dir == Direction.DOWN) continue;
                 if (dir.ordinal() == crucibleSide) continue;
 
-                BlockEntity be = level.getBlockEntity(worldPosition.relative(dir));
+                BlockPos next = worldPosition.relative(dir);
+                if (!level.hasChunkAt(next)) continue;
+                BlockEntity be = level.getBlockEntity(next);
                 if (be instanceof ITileEntityCrucible crucible) {
+                    if (!SmelteryBlockEntityHelper.canPourInto(mold) || !canMutate()) break;
                     if (crucible.fillMoldAtSide(mold, dir.getOpposite().ordinal(), moldSide)) {
                         result = true;
                     }
+                    if (!canMutate()) break;
                 }
             }
 

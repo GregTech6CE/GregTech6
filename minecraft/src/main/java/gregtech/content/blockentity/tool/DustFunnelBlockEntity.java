@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.tool;
 
 import gregtech.api.material.*;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
@@ -37,24 +36,23 @@ public class DustFunnelBlockEntity extends MachineBlockEntity {
     /** NBT mode from a save written before the block state carried it; applied on the next server tick. */
     private int pendingModeSync = -1;
 
-    private final GTItemStackHandler buffer =
-            parts.add(new PartKey<>("gt6ce:inventory", GTItemStackHandler.class), context -> new GTItemStackHandler(2) {
-                @Override
-                protected void onContentsChanged(int slot) {
-                    inventoryChanged = true;
-                    setChanged();
-                }
+    private final GTItemStackHandler buffer = new GTItemStackHandler(2) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            inventoryChanged = true;
+            setChanged();
+        }
 
-                @Override
-                public boolean isItemValid(int slot, ItemStack stack) {
-                    return slot == 0 && accepts(stack);
-                }
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot == 0 && accepts(stack);
+        }
 
-                @Override
-                public ItemStack extractItem(int slot, int count, boolean simulate) {
-                    return slot == 1 ? super.extractItem(slot, count, simulate) : ItemStack.EMPTY;
-                }
-            });
+        @Override
+        public ItemStack extractItem(int slot, int count, boolean simulate) {
+            return slot == 1 ? super.extractItem(slot, count, simulate) : ItemStack.EMPTY;
+        }
+    };
 
     public DustFunnelBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.DUST_FUNNEL.get(), pos, state, StateFormat.FLAT_LOCAL);

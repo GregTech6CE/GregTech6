@@ -2,7 +2,6 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.energy.LaserConverterBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -24,8 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Packet-preserving conversion, with the original 50% EU/LU and 8:1 RF/LU ratios. */
 public final class LaserConverterBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider {
-    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
-    private static final PartKey<LaserConversion> CONVERSION = new PartKey<>("gt6ce:laser", LaserConversion.class);
     private final ControlPanel control;
     private final LaserConversion conversion;
     private final LaserSpec spec;
@@ -52,10 +49,8 @@ public final class LaserConverterBlockEntity extends MachineBlockEntity
     public LaserConverterBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LASER_CONVERTER.get(), pos, state, StateFormat.FLAT);
         spec = ((LaserConverterBlock) state.getBlock()).spec();
-        control = parts.add(
-                CONTROL,
-                c -> new ControlPanel(c, () -> getBlockState().getValue(LaserConverterBlock.ACTIVE), () -> emitted));
-        conversion = parts.add(CONVERSION, c -> new LaserConversion(c, spec, control));
+        control = new ControlPanel(context, () -> getBlockState().getValue(LaserConverterBlock.ACTIVE), () -> emitted);
+        conversion = new LaserConversion(context, spec, control);
         if (spec.kind() == LaserSpec.Kind.FLUX)
             exposeEnergy(side -> side == null || side != front() ? conversion : null);
     }

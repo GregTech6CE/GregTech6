@@ -124,11 +124,13 @@ public class MoldBlockEntity extends MachineBlockEntity
             if (!needsRedstone) {
                 for (Direction side : Direction.values()) {
                     if ((autoPullDirections & directionToBit(side)) != 0) {
+                        if (!level.hasChunkAt(worldPosition.relative(side))) continue;
                         BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
                         if (be instanceof ITileEntityCrucible crucible) {
-                            if (crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side))) {
-                                break;
-                            }
+                            boolean filled = crucible.fillMoldAtSide(
+                                    this, side.getOpposite().ordinal(), getInputSideFor(side));
+                            if (!canMutate()) return;
+                            if (filled) break;
                         }
                     }
                 }
@@ -304,6 +306,8 @@ public class MoldBlockEntity extends MachineBlockEntity
 
     @Override
     public ItemStack extractAutomaticOutput(int slot, int count, boolean simulate) {
+        connect();
+        if (!canMutate()) return ItemStack.EMPTY;
         if (slot < 0 || slot >= MAX_OUTPUT_SLOTS || count <= 0) return ItemStack.EMPTY;
         ItemStack output = automaticOutput(slot);
         if (output.isEmpty()) return ItemStack.EMPTY;
@@ -380,7 +384,7 @@ public class MoldBlockEntity extends MachineBlockEntity
     }
 
     private void meltdown() {
-        SmelteryBlockEntityHelper.meltdown(level, worldPosition);
+        SmelteryBlockEntityHelper.meltdown(this);
         contentMaterial = null;
         contentAmount = 0;
         contentSolidified = false;
@@ -619,6 +623,8 @@ public class MoldBlockEntity extends MachineBlockEntity
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temperature, int side, boolean execute) {
+        connect();
+        if (!canMutate()) return 0;
         if (!MoldCastingRules.canCast(material)) return 0;
         if (!isMoldInputSide(side)) return 0;
         // GT6: acid melts reject non-acid-proof molds

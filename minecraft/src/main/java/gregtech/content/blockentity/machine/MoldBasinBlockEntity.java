@@ -94,11 +94,13 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
         if (auto) {
             for (Direction side : Direction.values()) {
                 if ((autoPullDirections & directionToBit(side)) != 0) {
+                    if (!level.hasChunkAt(worldPosition.relative(side))) continue;
                     BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
                     if (be instanceof ITileEntityCrucible crucible) {
-                        if (crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side))) {
-                            break;
-                        }
+                        boolean filled =
+                                crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side));
+                        if (!canMutate()) return;
+                        if (filled) break;
                     }
                 }
             }
@@ -194,6 +196,8 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
 
     @Override
     public ItemStack extractAutomaticOutput(int count, boolean simulate) {
+        connect();
+        if (!canMutate()) return ItemStack.EMPTY;
         if (count <= 0) return ItemStack.EMPTY;
         ItemStack output = automaticOutput();
         if (output.isEmpty()) return ItemStack.EMPTY;
@@ -238,7 +242,7 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
     }
 
     private void meltdown() {
-        SmelteryBlockEntityHelper.meltdown(level, worldPosition);
+        SmelteryBlockEntityHelper.meltdown(this);
         contentMaterial = null;
         contentAmount = 0;
     }
@@ -345,6 +349,7 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
         if (contentMaterial != null || !solidOutput.isEmpty()) return InteractionResult.PASS;
 
         for (Direction side : Direction.values()) {
+            if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be instanceof ITileEntityCrucible crucible) {
                 if (crucible.fillMoldAtSide(this, side.getOpposite().ordinal(), getInputSideFor(side))) {
@@ -403,6 +408,8 @@ public class MoldBasinBlockEntity extends MachineBlockEntity implements MoldAuto
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temp, int side, boolean execute) {
+        connect();
+        if (!canMutate()) return 0;
         if (!isMoldInputSide(side)) return 0;
         long required = getMoldRequiredMaterialUnits();
         long accepted = MoldCastingRules.acceptedAmount(

@@ -49,12 +49,14 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 入口：[Machines](../../api/minecraft/src/main/java/gregtech/api/platform/machine/Machines.java) · [MachineRuntime](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineRuntime.java) · [自有 BE 编译示例](../../api/minecraft/src/test/java/gregtech/api/contracts/MachineConsumerTest.java)。使用同一源码版本的 SDK 和主模组；这不是向已有 GT 机器注入行为的 SPI。
 
-1. 在自己的 BE 中私有持有 `Machines.open(this, effects)`。构造期用 `parts().add` 依次安装，每个工厂返回本机的新对象，依赖通过字段或 `require` 取已安装实例。只用 `expose` 公开受限协议；同一协议的多个来源由一个解析器按世界面路由，`null` 面不自动授权。最外层工厂在构造完成后调用 `seal()`。
-2. 如有存档，先 `load`，再在实体已是当前位置有效实例时 `attach()`；新放置可直接接入。只有 `LinkedPart` 自动建立与解除链接。宿主自己绑定 ticker，调用 `serverTick(level, step)`，组件没有隐式 tick。区块暂离传 `detach(UNLOAD)`，真正替换传 `detach(REMOVE)`；掉落由宿主另行处理。
+1. 在自己的 BE 中私有持有 `Machines.open(this, effects)`。普通组件直接构造，依赖用字段或构造参数传入。只有需要独立存档或跟踪分区的 `StoredPart` / `TrackedPart` 才用 `parts().add` 登记，每个工厂返回本机的新对象。用 `parts().expose` 公开受限协议；同一协议的多个来源由一个解析器按世界面路由，`null` 面不自动授权。最外层工厂在构造完成后调用 `seal()`。
+2. 如有分区存档，先 `load`，再在实体已是当前位置有效实例时 `attach()`；新放置可直接接入。宿主自己绑定 ticker，调用 `serverTick(level, step)`。组件没有自动挂接、卸载或 tick。区块暂离传 `detach(UNLOAD)`，真正替换传 `detach(REMOVE)`；掉落由宿主另行处理。世界订阅在宿主原生回调中显式建立和解除；即使能力失效回调抛错，也要完成清理和原生卸载。
 3. `port` 只负责取得视图。缓存的视图每次读取重验 `PartContext.canRead()`，模拟与执行都重验 `canMutate()` 及本机权限。前者允许客户端显示，后者限当前已加载宿主的服务端线程。宿主用 `runtime.context()` 获取相同上下文。调整端口规则后立即 `invalidatePorts()`，监听器可能同步查询。能力注册和 Java 接口身份仍由宿主提供。
-4. 实现 `MachineEffects` 对接存档、比较器、同步和原生缓存。`changed` 在服务端步骤和嵌套的 `context.batch(() -> ...)` 内合并到最外层退出，其他时候即时提交；只有 `INVENTORY` 隐含 `SAVE`。不可写时 `batch` 不执行，异常不回滚业务写入。世界回调后须重新检查宿主；不可在步骤、批处理、通知或状态读写回调中重新挂接或重载。
+4. 实现 `MachineEffects` 对接存档、比较器、同步和原生缓存。`changed` 在服务端步骤和嵌套的 `context.batch(() -> ...)` 内合并到最外层退出，其他时候即时提交；`INVENTORY` 隐含 `SAVE`，`TRACKING` 独立。菜单与红石更新由宿主按需处理。不可写时 `batch` 不执行，异常不回滚业务写入。世界回调后须重新检查宿主；不可在步骤、批处理、通知或状态读写回调中重新挂接或重载。
 5. 完整存档只操作 [`gt.machine` 分区](../decisions/machine-system/runtime.md#4-存档随物数据同步分别设计)。`seal` 时固定根版本与各 `StoredPart.storageVersion()`（默认均为 1）。读档先按根版本迁移组件键，再在独立子区逐级执行 `migrate`，每步写出完整的下一版，最后按装配顺序原地 `load`。宿主也实现 `StoredPart` 时最后读写 `body`，可做跨组件校验。缺失分区以空输入调用 `load`，不跑分区迁移。版本未知、组件键无法识别、数据非法都拒绝加载。运行中失败保留或恢复上次有效快照；首次读取或恢复失败时保留原区并关闭访问。`isQuarantined()` 为真时禁止结算掉落，修正完整快照后重新读取、接入。成功的在线服务端重读先失效端口，再回调一次 `afterReload()`，供宿主刷新必要观察者。
-6. 用 `MachineStates.reader(tag, lookup)` / `writer(tag, lookup)` 适配原生 NBT。1.21.1 使用物品时必须传原生回调的注册表查询对象（含重读前快照），1.20.1 可传 `null`；不涉及物品时可用单参数入口。`putItem/getItem` 将原生单件数据与完整正 `int` 数量分开，不可无损恢复时拒绝读取，空栈写为显式空子区。不承诺跨平台交换物品存档。`putFluidType/getFluidType` 只处理非空流体注册名，不包含数量或附加数据。客户端更新只走 `writeTracking/readTracking` 与 `TrackedPart` 的 `gt.tracking` 分区，省略的组件保持不变。四种状态读写不可重入，期间端口关闭。
+6. 用 `MachineStates.reader(tag, lookup)` / `writer(tag, lookup)` 适配原生 NBT。1.21.1 使用物品时必须传原生回调的注册表查询对象（含重读前快照），1.20.1 可传 `null`；不涉及物品时可用单参数入口。`putItem/getItem` 将原生单件数据与完整正 `int` 数量分开，不可无损恢复时拒绝读取，空栈写为显式空子区。不承诺跨平台交换物品存档。`putFluidType/getFluidType` 只处理非空流体注册名，不包含数量或附加数据。客户端更新只走 `writeTracking/readTracking` 与 `TrackedPart` 的 `gt.tracking` 分区，省略的组件保持不变。即使没有跟踪组件，`writeTracking` 也写入空的 `gt.tracking`，以区别于合法的新机空存档。所有状态读写都不可重入，期间端口关闭。
+
+**需要判断读档结果时**，用 `loadWithResult(reader)` 代替 `load(reader)`，不要连续调用两次。`MachineRuntime.LoadResult` 的 `APPLIED` 表示已应用，`REJECTED` 表示输入无效但原状态已保留或恢复，`QUARANTINED` 表示已隔离。若状态已提交，端口失效或 `afterReload()` 却抛出运行时异常，两个入口都会关闭访问并抛出 `MachineRuntime.ReloadNotificationException`。此时监听器可能已看到新值，不能按解码失败处理。修正监听器后，对仍有效的实体重新 `attach()` 并主动刷新派生观察者，不自动重放读档或 `afterReload()`。
 
 **修改组件存档键**：在最外层工厂用以下调用**代替** `seal()`，传入该机从第 1 版开始的完整 [MachineMigration](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineMigration.java) 列表。下面的机器在第 2 版将 `example:input` 改为当前键 `FEED.id()`：
 
@@ -80,7 +82,7 @@ parts.expose(FLUID, PlainFluidPort.route(machine.context(),
 核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
 
 - **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
-- **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。
+- **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。大型配方机主控按面区分主、副输入及各自额定范围。同种能源的输入面不能重叠；旧式无面请求优先副口，结构的 `ENERGY_INPUT` 则明确进入主口。
 - **能源传输**：附属自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。向 GT 机器或线缆供能时，调用目标的 `doEnergyInjection`，传入**接收方的面**，按实际接受的包数扣能。模拟不预留容量；`null` 面表示无方向调用，电线要求指定已连接的面。
   - 平台服务绑定后，[AddonEnergy](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonEnergy.java) 的 `inject`、`extract` 和 `EnergyBlock` 的默认注入、抽取在能源类型未知或为 `null` 时返回 `0`，不调用存储逻辑。
   - 对内置能源，`AddonEnergy` 调用 GT 原生端点自身的传输入口；对附属端点，按默认能量包规则判断是否调用 `doInject` 或 `doExtract`。附属若自行覆写注入或抽取入口，直接调用该入口时由覆写实现负责校验。

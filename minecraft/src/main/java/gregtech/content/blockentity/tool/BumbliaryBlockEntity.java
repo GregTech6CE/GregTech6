@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.BumbliaryBlock;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -214,25 +213,23 @@ public class BumbliaryBlockEntity extends MachineBlockEntity
         super(gregtech.content.registry.GTBlockEntities.BUMBLIARY.get(), pos, state, StateFormat.FLAT_LOCAL);
         exposeItems(this::itemPort);
         this.layout = state.getBlock() instanceof BumbliaryBlock block && block.advanced() ? ADVANCED_LAYOUT : LAYOUT;
-        this.inventory = parts.add(
-                new PartKey<>("gt6ce:inventory", GTItemStackHandler.class),
-                context -> new GTItemStackHandler(layout.slots()) {
-                    @Override
-                    public boolean isItemValid(int slot, ItemStack stack) {
-                        return BumbliaryBlockEntity.this.isItemValidForSlot(slot, stack);
-                    }
+        this.inventory = new GTItemStackHandler(layout.slots()) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return BumbliaryBlockEntity.this.isItemValidForSlot(slot, stack);
+            }
 
-                    @Override
-                    public int getSlotLimit(int slot) {
-                        // GT6's getInventoryStackLimitGUI: the royal slot holds one bee.
-                        return slot == layout.royal() ? 1 : 64;
-                    }
+            @Override
+            public int getSlotLimit(int slot) {
+                // GT6's getInventoryStackLimitGUI: the royal slot holds one bee.
+                return slot == layout.royal() ? 1 : 64;
+            }
 
-                    @Override
-                    protected void onContentsChanged(int slot) {
-                        setChanged();
-                    }
-                });
+            @Override
+            protected void onContentsChanged(int slot) {
+                setChanged();
+            }
+        };
         this.automation = new AutomationHandler();
     }
 

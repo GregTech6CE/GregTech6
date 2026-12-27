@@ -69,7 +69,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private final ProcessTanks tanks;
     private final FluidTankGT water, steam;
-    private final HeatBuffer heat = parts.add(HeatBuffer.KEY, HeatBuffer::new);
+    private final HeatBuffer heat = new HeatBuffer(context);
     private int efficiency = 10_000;
     private int cooldown = 128;
     private int barometer;
@@ -78,10 +78,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state, StateFormat.FLAT);
         variant = ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant();
-        tanks = parts.add(
-                ProcessTanks.KEY,
-                context -> new ProcessTanks(
-                        context, OriginalLargeBoilerParameters.WATER_CAPACITY, variant.steamCapacity()));
+        tanks = new ProcessTanks(context, OriginalLargeBoilerParameters.WATER_CAPACITY, variant.steamCapacity());
         water = tanks.input;
         steam = tanks.output;
         exposeFluids(side -> controllerFluids);
@@ -374,7 +371,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
     }
 
     private int moveSteam(gregtech.engine.multiblock.StructureOutput output, int offered) {
-        return gregtech.engine.multiblock.StructureOutputs.fluid(this, output, 0, steam, offered);
+        return tanks.pushStructure(this, output, 0, offered);
     }
 
     /** No heat survives destruction. The source's pressure-dependent blast scales with steam. */
@@ -404,6 +401,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         }
         if (GTToolHelper.matchesTool(held, GTToolType.PLUNGER)) {
             if (!level.isClientSide) {
+                if (!tanks.allowed(GTFluidHandler.FluidAction.EXECUTE)) return InteractionResult.PASS;
                 if (!water.isEmpty()) water.setEmpty();
                 else steam.setEmpty();
                 GTToolHelper.damageForToolClickReturn(held, 100L, player);
@@ -412,6 +410,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
         }
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL) && efficiency < 10_000) {
             if (!level.isClientSide) {
+                if (!tanks.allowed(GTFluidHandler.FluidAction.EXECUTE)) return InteractionResult.PASS;
                 if (barometer > 15) explode();
                 else {
                     long hot = heat.stored() + steam.getAmount() / 2;
@@ -570,17 +569,17 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
 
         @Override
         public int fill(FluidAmount stack, FluidAction action) {
-            return isStructureOk() && boilerWater(stack) ? water.fill(stack, action) : 0;
+            return tanks.allowed(action) && isStructureOk() && boilerWater(stack) ? water.fill(stack, action) : 0;
         }
 
         @Override
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
-            return isStructureOk() ? steam.drain(stack, action) : FluidAmount.EMPTY;
+            return tanks.allowed(action) && isStructureOk() ? steam.drain(stack, action) : FluidAmount.EMPTY;
         }
 
         @Override
         public FluidAmount drain(int amount, FluidAction action) {
-            return isStructureOk() ? steam.drain(amount, action) : FluidAmount.EMPTY;
+            return tanks.allowed(action) && isStructureOk() ? steam.drain(amount, action) : FluidAmount.EMPTY;
         }
     };
 
@@ -608,17 +607,17 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
 
             @Override
             public int fill(FluidAmount stack, FluidAction action) {
-                return input && isStructureOk() && boilerWater(stack) ? water.fill(stack, action) : 0;
+                return input ? controllerFluids.fill(stack, action) : 0;
             }
 
             @Override
             public FluidAmount drain(FluidAmount stack, FluidAction action) {
-                return !input && isStructureOk() ? steam.drain(stack, action) : FluidAmount.EMPTY;
+                return input ? FluidAmount.EMPTY : controllerFluids.drain(stack, action);
             }
 
             @Override
             public FluidAmount drain(int amount, FluidAction action) {
-                return !input && isStructureOk() ? steam.drain(amount, action) : FluidAmount.EMPTY;
+                return input ? FluidAmount.EMPTY : controllerFluids.drain(amount, action);
             }
         };
     }

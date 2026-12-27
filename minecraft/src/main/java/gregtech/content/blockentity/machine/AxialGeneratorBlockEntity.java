@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
@@ -37,24 +36,21 @@ public abstract class AxialGeneratorBlockEntity extends MachineBlockEntity
     protected long energy;
     protected boolean stopped, overloaded;
     private boolean converting, emitted;
-    protected final ShaftOutput shaft = ShaftOutput.install(parts, this, this::syncMachineToClient);
+    protected final ShaftOutput shaft = new ShaftOutput(context, this, this::syncMachineToClient);
 
     public EnergyConversionMeter conversionMeter() {
         return shaft.meter();
     }
 
-    private static final PartKey<MachineControl> CONTROL = new PartKey<>("gt6ce:control", MachineControl.class);
-    private final MachineControl control = parts.add(
-            CONTROL,
-            context -> MachineControls.switchable(
-                    context,
-                    () -> !this.stopped,
-                    value -> {
-                        this.stopped = !value || this.overloaded;
-                        setChanged();
-                    },
-                    () -> this.converting && !this.overloaded && isStructureOk(),
-                    () -> this.emitted && !this.overloaded && isStructureOk()));
+    private final MachineControl control = MachineControls.switchable(
+            context,
+            () -> !this.stopped,
+            value -> {
+                this.stopped = !value || this.overloaded;
+                setChanged();
+            },
+            () -> this.converting && !this.overloaded && isStructureOk(),
+            () -> this.emitted && !this.overloaded && isStructureOk());
 
     @Override
     public MachineControl machineControl(Direction side) {

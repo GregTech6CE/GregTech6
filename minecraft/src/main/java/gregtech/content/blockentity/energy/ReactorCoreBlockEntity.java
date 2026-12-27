@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -24,36 +23,32 @@ public class ReactorCoreBlockEntity extends MachineBlockEntity
         implements BlockContents,
                 gregtech.engine.fluid.FluidToolTarget,
                 gregtech.api.platform.machine.MachineControl.Provider {
-    private static final PartKey<FluidTankGT> INPUT = new PartKey<>("gt6ce:coolant", FluidTankGT.class);
-    private static final PartKey<FluidTankGT> OUTPUT = new PartKey<>("gt6ce:hot_coolant", FluidTankGT.class);
     public final ItemStack[] rods;
     public final int[] neutrons;
     private final List<ItemStack> legacyOverflow = new ArrayList<>();
-    public final FluidTankGT input = parts.add(INPUT, c -> new FluidTankGT(64000).setOnChanged(this::coolantChanged));
-    public final FluidTankGT output = parts.add(
-            OUTPUT,
-            c -> new FluidTankGT(64000) {
+    public final FluidTankGT input = new FluidTankGT(64000).setOnChanged(this::coolantChanged);
+    public final FluidTankGT output = new FluidTankGT(64000) {
 
-                @Override
-                public long capacity() {
-                    return capacity(getFluid());
-                }
+        @Override
+        public long capacity() {
+            return capacity(getFluid());
+        }
 
-                @Override
-                public long capacity(FluidAmount stack) {
-                    var steam = gregtech.content.registry.GTFluids.still("Steam");
-                    return !stack.isEmpty() && steam != null && stack.fluid() == steam.get()
-                            ? Math.max(getAmount(), 10240000L)
-                            : super.capacity(stack);
-                }
-            }.setOnChanged(this::setChanged));
+        @Override
+        public long capacity(FluidAmount stack) {
+            var steam = gregtech.content.registry.GTFluids.still("Steam");
+            return !stack.isEmpty() && steam != null && stack.fluid() == steam.get()
+                    ? Math.max(getAmount(), 10240000L)
+                    : super.capacity(stack);
+        }
+    }.setOnChanged(this::setChanged);
     public long storedHeat, lastHeat;
     public boolean stopped = true, failed;
     private FluidAmount displayedCoolant = FluidAmount.EMPTY;
     private int disabledSlots;
     private final gregtech.api.platform.machine.MachineControl control =
             gregtech.engine.machine.MachineControls.switchable(
-                    this,
+                    context,
                     () -> !this.stopped,
                     value -> setStopped(!value),
                     () -> this.lastHeat > 0,
@@ -63,6 +58,7 @@ public class ReactorCoreBlockEntity extends MachineBlockEntity
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
@@ -386,7 +382,10 @@ public class ReactorCoreBlockEntity extends MachineBlockEntity
     /** Funnels fill coolant into the input tank; taps and nozzles drain output first, then input. */
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        return isRemoved() ? null : filling ? new gregtech.engine.fluid.FluidPort(fluids, true, false) : handFluids;
+        connect();
+        if (!canRead()) return null;
+        var port = filling ? new gregtech.engine.fluid.FluidPort(fluids, true, false) : handFluids;
+        return gregtech.engine.fluid.FluidToolTarget.relay(() -> canMutate() ? port : null);
     }
 
     public void restorePersistentState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

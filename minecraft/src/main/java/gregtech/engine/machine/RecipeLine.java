@@ -1,9 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.MachineParts;
 import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -15,7 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * A standard powered recipe workflow. The owner samples controls before calling {@link #step},
- * and handles cover work and visuals afterwards. No second inventory, job or startup ledger.
+ * and handles cover work and visuals afterwards. Lines may share an inventory, but each needs
+ * its own energy port because the port owns this job's startup debt and per-tick budget.
  */
 public final class RecipeLine {
     public record Rules(
@@ -44,24 +43,7 @@ public final class RecipeLine {
     private boolean stepping;
     private boolean possible;
 
-    /** Install just this job. The host chooses any shared stores, energy budget and tick order. */
-    public static RecipeLine installProcess(
-            MachineParts parts,
-            PartKey<RecipeLine> key,
-            BasicMachineSpec spec,
-            MachineInventory inventory,
-            MachineEnergyPort energy,
-            ControlPanel.Activity activity,
-            Rules rules,
-            boolean limitFluidOutputs,
-            Runnable autoIO) {
-        return parts.add(
-                key,
-                context ->
-                        new RecipeLine(context, spec, inventory, energy, activity, rules, limitFluidOutputs, autoIO));
-    }
-
-    private RecipeLine(
+    public RecipeLine(
             PartContext context,
             BasicMachineSpec spec,
             MachineInventory inventory,
@@ -72,6 +54,7 @@ public final class RecipeLine {
             Runnable autoIO) {
         this.context = context;
         this.owner = context.owner();
+        energy.bindRecipeLine(owner);
         this.spec = spec;
         this.inventory = inventory;
         this.energy = energy;
@@ -102,12 +85,10 @@ public final class RecipeLine {
 
     /** Called once for an enabled line; the primary budget dissipates even on an idle tick. */
     public void step(Level level, boolean inventoryChanged, boolean constantEnergy) {
-        if (owner.getLevel() != level || !context.canMutate()) return;
         if (stepping) throw new IllegalStateException("Reentrant recipe step");
         stepping = true;
         try {
-            if (!energy.supply(level, binding.usesTimeEnergy(), activity.running() || inventoryChanged)
-                    || !context.canMutate()) return;
+            if (!energy.supply(level, binding.usesTimeEnergy(), activity.running() || inventoryChanged)) return;
             process(constantEnergy);
             energy.drain(spec.energyInMax());
         } finally {

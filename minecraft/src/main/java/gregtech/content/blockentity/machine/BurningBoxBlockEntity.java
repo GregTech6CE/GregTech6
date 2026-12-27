@@ -5,7 +5,6 @@ import static gregtech.content.data.FuelRecipeMaps.*;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.*;
 import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.inventory.ItemHandlerCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.BurningBoxBlock;
@@ -48,7 +47,6 @@ public class BurningBoxBlockEntity extends BurningBoxBaseBlockEntity
         implements gregtech.content.item.behavior.ManualToolBehaviorAccess.Ignitable,
                 gregtech.engine.tool.PoweredToolTarget {
 
-    private static final PartKey<FluidTankGT> FUEL = new PartKey<>("gt6ce:fuel", FluidTankGT.class);
     private final BurningBoxFuelType fuelType;
     private final RecipeMap recipeMap;
     private final FluidTankGT fuelTank;
@@ -98,7 +96,7 @@ public class BurningBoxBlockEntity extends BurningBoxBaseBlockEntity
         };
         fuelTank = fuelType == BurningBoxFuelType.SOLID
                 ? null
-                : parts.add(FUEL, c -> new FluidTankGT(fuelCapacity()).setOnChanged(this::setChanged));
+                : new FluidTankGT(fuelCapacity()).setOnChanged(this::setChanged);
         exposeFluids(side -> fuelTank);
     }
 

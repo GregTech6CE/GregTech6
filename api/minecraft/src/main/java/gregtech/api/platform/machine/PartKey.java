@@ -1,7 +1,7 @@
 package gregtech.api.platform.machine;
 
 /**
- * Stable private identity of one component within a host, also used for storage. The declared type
+ * Stable private identity of a storage or tracking section within a host. The declared type
  * checks the binding; changing it does not create a second slot. Not a public port.
  *
  * @param id explicit, lower-case resource identifier such as {@code example:line/feed}

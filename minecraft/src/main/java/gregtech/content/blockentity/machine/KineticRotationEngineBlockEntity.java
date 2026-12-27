@@ -45,10 +45,8 @@ public class KineticRotationEngineBlockEntity extends EngineBaseBlockEntity {
     private int overvoltagePrevention;
     private int overvoltageTicks;
 
-    private final MachineControl control = parts.add(
-            CONTROL,
-            c -> MachineControls.switchable(
-                    c, () -> !isStopped(), value -> setStopped(!value), this::isActive, this::isEmitting));
+    private final MachineControl control = MachineControls.switchable(
+            context, () -> !isStopped(), value -> setStopped(!value), this::isActive, this::isEmitting);
 
     @Override
     public MachineControl machineControl(Direction side) {

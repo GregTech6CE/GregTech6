@@ -83,7 +83,8 @@ public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITi
      * {@code fillMoldAtSide} → {@code fillMold} → {@code pushMaterialToMold} handles the full transfer chain.
      */
     public boolean pullFromCrucible() {
-        if (level == null) return false;
+        connect();
+        if (!canMutate() || !level.hasChunkAt(worldPosition.relative(facing))) return false;
 
         BlockEntity adjacent = level.getBlockEntity(worldPosition.relative(facing));
         if (!(adjacent instanceof ITileEntityCrucible crucible)) {
@@ -151,12 +152,14 @@ public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITi
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temperature, int side) {
+        connect();
+        if (!canMutate()) return 0;
         if (side != facing.ordinal()) return 0;
         if (material == null) return 0;
         // GT6: acid melts reject non-acid-proof faucets
         if (!spec().acidProof() && material.has(gregtech.api.material.MaterialProperty.ACID)) return 0;
         if (temperature > getMoldMaxTemperature()) {
-            meltdown();
+            SmelteryBlockEntityHelper.meltdown(this);
             return 0;
         }
 
@@ -200,7 +203,7 @@ public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITi
         GTFluidHandler sink = fluidHandlerBelow(pos);
         if (sink == null) return 0;
         // GT6's FL.fillAll accepts the whole portion or nothing, so no material is lost.
-        if (sink.fill(pour, GTFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
+        if (sink.fill(pour, GTFluidHandler.FluidAction.SIMULATE) != millibuckets || !canMutate()) return 0;
         int filled = sink.fill(pour, GTFluidHandler.FluidAction.EXECUTE);
         return Math.min(units, MoltenFluidPlans.toUnits(filled, ratio));
     }
@@ -218,10 +221,6 @@ public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITi
     @Override
     public GTMaterial getMoldContentMaterial() {
         return null;
-    }
-
-    private void meltdown() {
-        SmelteryBlockEntityHelper.meltdown(level, worldPosition);
     }
 
     // === NBT ===

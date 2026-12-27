@@ -70,11 +70,11 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
-配方机、燃料机、各类转换器、引擎、热机、专用主控和被动端口共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 将规格注入或方块自带规格的创建路径收口，在构造完成后冻结。`MachineBlockEntity` 接入运行时和原生生命周期；主动机器只覆写 `tickServer`，被动机器不注册 ticker。新机不要为“带能源”“有结构”增加父类，按需实现 `WithMachineEnergy` 或装配 `StructureLink`。共用宿主不自动授予覆盖板权限。
+配方机、燃料机、各类转换器、引擎、热机、专用主控和被动端口共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 将规格注入或方块自带规格的创建路径收口，在构造完成后冻结。`MachineBlockEntity` 把原生加载与卸载转交宿主运行时；具体 BE 自行维护世界索引。普通组件直接构造为字段，需要访问宿主时传入 `context`。主动机器在 `tickServer` 里显式调用组件，被动机器不注册 ticker。新机不要为“带能源”“有结构”增加父类，按需实现 `WithMachineEnergy` 或装配 `StructureLink`。共用宿主不自动授予覆盖板权限。
 
 燃料单机与涡轮通过 `FuelTanks` 共享罐视图；引擎与换热器按需使用 `ProcessTanks`，转换设备通过 `EnergyDeviceSlot` 选择行为。机器仍负责自己的工作顺序、旧存档键和跟踪数据；线网和管道不改用机器逐块调度。
 
-`BasicMachineBlockEntity` 在构造器中装配库存、端口、自动输送、能源与控制，标准工作流用 `RecipeLine.installProcess` 安装；聚变堆直接管理自己的作业。菜单与加工共用槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机选择定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。协议与掉落的显式选择见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
+`BasicMachineBlockEntity` 在构造器中装配库存、端口、自动输送、能源与控制，标准工作流直接构造 `new RecipeLine(context, ...)`；聚变堆直接管理自己的作业。菜单与加工共用槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机选择定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。协议与掉落的显式选择见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
 
 ## 从定义到可用内容
 

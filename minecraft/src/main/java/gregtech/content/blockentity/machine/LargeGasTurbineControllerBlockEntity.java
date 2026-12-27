@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
@@ -45,16 +44,14 @@ public class LargeGasTurbineControllerBlockEntity extends MachineBlockEntity
     }
 
     private long fuelEnergy, ruStored;
-    private final ShaftOutput shaft = ShaftOutput.install(parts, this, this::syncMachineToClient);
+    private final ShaftOutput shaft = new ShaftOutput(context, this, this::syncMachineToClient);
 
     public EnergyConversionMeter conversionMeter() {
         return shaft.meter();
     }
 
-    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
     private boolean converting, emitted;
-    private final ControlPanel control =
-            parts.add(CONTROL, context -> new ControlPanel(context, () -> converting, () -> emitted));
+    private final ControlPanel control = new ControlPanel(context, () -> converting, () -> emitted);
 
     @Override
     public MachineControl machineControl(Direction side) {

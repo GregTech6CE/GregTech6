@@ -32,7 +32,7 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
     private final ProcessTanks tanks;
     private final ProcessTanks.Ports ports;
     private final FluidTankGT hot, cold;
-    private final HeatBuffer heat = parts.add(HeatBuffer.KEY, HeatBuffer::new);
+    private final HeatBuffer heat = new HeatBuffer(context);
     private long history;
     private boolean active;
     private Recipe lastRecipe;
@@ -40,7 +40,7 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
     public HeatExchangerBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.HEAT_EXCHANGER.get(), pos, state, StateFormat.FLAT);
         settings = ((HeatExchangerBlock) state.getBlock()).spec().settings();
-        tanks = parts.add(ProcessTanks.KEY, c -> new ProcessTanks(c, settings.inputCapacity(), Long.MAX_VALUE));
+        tanks = new ProcessTanks(context, settings.inputCapacity(), Long.MAX_VALUE);
         hot = tanks.input;
         cold = tanks.output;
         ports = tanks.ports(stack -> FuelRecipeMaps.Hot.containsInput(stack));

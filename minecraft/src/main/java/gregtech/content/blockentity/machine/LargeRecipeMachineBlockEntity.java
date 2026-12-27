@@ -193,18 +193,10 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     }
 
     @Override
-    public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
+    protected long inputRecommended() {
+        // Large machines without a declared range keep their fixed packet recommendation.
+        if (spec().energy().range().declared()) return super.inputRecommended();
         return usesTimeEnergy() ? 1 : 512;
-    }
-
-    @Override
-    public long getEnergySizeInputMin(EnergyType type, Direction side) {
-        return inputMinimum();
-    }
-
-    @Override
-    public long getEnergySizeInputMax(EnergyType type, Direction side) {
-        return inputMaximum();
     }
 
     @Override
@@ -351,6 +343,11 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     }
 
     @Override
+    public long portEnergyInputRecommended(MultiblockLayout.Role role, EnergyType type) {
+        return inputRecommended();
+    }
+
+    @Override
     public long portEnergyInputMin(MultiblockLayout.Role role, EnergyType type) {
         return inputMinimum();
     }
@@ -380,7 +377,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
     @Override
     public long injectPortEnergy(MultiblockLayout.Role role, EnergyType type, long size, long amount, boolean execute) {
         return portEnergyTypes(role).contains(type) && isStructureOk()
-                ? doEnergyInjection(type, null, size, amount, execute)
+                ? injectPrimaryEnergy(type, size, amount, execute)
                 : 0;
     }
 }

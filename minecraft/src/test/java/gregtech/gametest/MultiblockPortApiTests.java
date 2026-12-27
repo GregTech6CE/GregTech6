@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.api.multiblock.*;
+import gregtech.content.block.misc.ExtenderBlockEntity;
 import gregtech.content.blockentity.machine.*;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.multiblock.LargeMachineLayouts;
@@ -317,6 +318,41 @@ public final class MultiblockPortApiTests {
                 .thenExecute(() -> helper.assertTrue(cached[0].fill(FluidAmount.of(Fluids.WATER, 1), GTFluidHandler.FluidAction.EXECUTE) == 1,
                         "Cached capability did not recover with baseline policy"))
                 .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void heldControlsRespectRelaySuspension(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var controller = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "condition_api_test"));
+        var condition = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition"));
+        var bridge = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "universal_bridge"));
+        level.setBlockAndUpdate(origin, controller.defaultBlockState());
+        level.setBlockAndUpdate(origin.east(), condition.defaultBlockState());
+        level.setBlockAndUpdate(origin.west(), bridge.defaultBlockState());
+        var machine = (LargeRecipeMachineBlockEntity) level.getBlockEntity(origin);
+        var part = (MultiblockPortBlockEntity) level.getBlockEntity(origin.east());
+        var extender = (ExtenderBlockEntity) level.getBlockEntity(origin.west());
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk(), "Control fixture did not form"))
+                .thenExecute(() -> {
+                    var direct = machine.machineControl(null);
+                    var viaPart = part.machineControl(Direction.EAST);
+                    var viaBridge = extender.machineControl(Direction.WEST);
+                    helper.assertTrue(viaPart != null && viaPart.enabled() && viaBridge != null && viaBridge.enabled(),
+                            "Both relays should reach the enabled controller");
+                    extender.onChunkUnloaded();
+                    viaBridge.setEnabled(false);
+                    helper.assertTrue(!viaBridge.available() && direct.enabled(), "Suspended bridge still controlled the machine");
+                    extender.onLoad();
+                    viaBridge.setEnabled(false);
+                    helper.assertTrue(viaBridge.available() && !direct.enabled(), "Reloaded bridge did not resume control");
+                    viaPart.setEnabled(true);
+                    helper.assertTrue(direct.enabled(), "Formed part could not re-enable the controller");
+                    part.onChunkUnloaded();
+                    viaPart.setEnabled(false);
+                    helper.assertTrue(!viaPart.available() && direct.enabled(), "Suspended part still controlled the machine");
+                    part.onLoad();
+                }).thenSucceed();
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)

@@ -289,13 +289,17 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             boolean moving) {
 
         if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine) {
+            Runnable remove = () -> super.onRemove(state, level, pos, next, moving);
             // Release adjacent sources before disabling the machine's ports and settling its contents.
-            if (!level.isClientSide) machine.machineControl(null).setEnabled(true);
-            machine.replaced();
-            if (!level.isClientSide) {
-                machine.dropContents();
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
+            if (level.isClientSide) finishRemoval(machine::replaced, remove);
+            else
+                finishRemoval(
+                        () -> machine.machineControl(null).setEnabled(true),
+                        machine::replaced,
+                        machine::dropContents,
+                        () -> level.updateNeighbourForOutputSignal(pos, this),
+                        remove);
+            return;
         }
 
         super.onRemove(state, level, pos, next, moving);

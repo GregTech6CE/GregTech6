@@ -36,17 +36,15 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
     boolean enabled = true;
     boolean shutdown;
     private boolean emitted, working;
-    private final MachineControl control = parts.add(
-            CONTROL,
-            c -> MachineControls.switchable(
-                    c,
-                    this::isEnabled,
-                    value -> {
-                        this.enabled = value;
-                        setChanged();
-                    },
-                    () -> working,
-                    () -> emitted));
+    private final MachineControl control = MachineControls.switchable(
+            context,
+            this::isEnabled,
+            value -> {
+                this.enabled = value;
+                setChanged();
+            },
+            () -> working,
+            () -> emitted);
 
     @Override
     public MachineControl machineControl(Direction side) {
@@ -74,7 +72,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity {
             BlockEntityType<?> type, BlockPos pos, BlockState state, SteamEngineData spec) {
         super(type, pos, state, spec.outputRate(), FACES);
         this.spec = spec;
-        tanks = parts.add(ProcessTanks.KEY, c -> new ProcessTanks(c, spec.steamCapacity(), spec.steamCapacity()));
+        tanks = new ProcessTanks(context, spec.steamCapacity(), spec.steamCapacity());
         steamTank = tanks.input;
         distilledWaterTank = tanks.output;
         steamInputHandler = steamInput();

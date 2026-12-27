@@ -74,7 +74,6 @@ class MachineConsumerTest {
 
     // Compile-only addon consumer: no GT host classes, loader callbacks or game bootstrap.
     private static final class ProbeEntity extends BlockEntity {
-        private static final PartKey<Probe> PROBE = new PartKey<>("example:probe", Probe.class);
         private static final PartKey<PlainFluidTank> FEED = new PartKey<>("example:feed", PlainFluidTank.class);
         private static final PartKey<PlainFluidTank> WATER = new PartKey<>("example:water", PlainFluidTank.class);
         private static final List<MachineMigration> HISTORY =
@@ -86,7 +85,7 @@ class MachineConsumerTest {
         private ProbeEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, MachineEffects effects) {
             super(type, pos, state);
             machine = Machines.open(this, effects);
-            Probe probe = machine.parts().add(PROBE, Probe::new);
+            Probe probe = new Probe(machine.context());
             PlainFluidTank feed = machine.parts().add(FEED, c -> PlainFluidTank.create(c, 16_000));
             PlainFluidTank water = machine.parts().add(WATER, c -> PlainFluidTank.create(c, 4_000));
             machine.parts().expose(FLUID, PlainFluidPort.route(
@@ -130,6 +129,10 @@ class MachineConsumerTest {
 
         void loadMachine(CompoundTag tag) {
             machine.load(MachineStates.reader(tag));
+        }
+
+        MachineRuntime.LoadResult reloadMachine(CompoundTag tag) {
+            return machine.loadWithResult(MachineStates.reader(tag));
         }
     }
 }

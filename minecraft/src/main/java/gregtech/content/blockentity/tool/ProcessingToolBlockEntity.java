@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.tool.ProcessingToolBlock;
@@ -57,20 +56,18 @@ public final class ProcessingToolBlockEntity extends MachineBlockEntity implemen
         wooden = profile.wooden();
         bowl = profile.bowl();
         recipes = MachineRecipeMaps.forOpenVessel(profile);
-        items = parts.add(
-                new PartKey<>("gt6ce:inventory", GTItemStackHandler.class),
-                context -> new GTItemStackHandler(recipes.itemInputSlots + recipes.itemOutputSlots) {
+        items = new GTItemStackHandler(recipes.itemInputSlots + recipes.itemOutputSlots) {
 
-                    @Override
-                    public boolean isItemValid(int slot, ItemStack stack) {
-                        return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty() && isRecipeInput(stack);
-                    }
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return slot >= 0 && slot < recipes.itemInputSlots && !stack.isEmpty() && isRecipeInput(stack);
+            }
 
-                    @Override
-                    protected void onContentsChanged(int slot) {
-                        changed();
-                    }
-                });
+            @Override
+            protected void onContentsChanged(int slot) {
+                changed();
+            }
+        };
         inputs = tanks(recipes.fluidInputTanks, gregtech.content.tool.OpenVesselRules.inputCapacity(wooden));
         outputs = tanks(recipes.fluidOutputTanks, gregtech.content.tool.OpenVesselRules.outputCapacity(juicer, wooden));
         itemHandler = new GTItemHandler() {

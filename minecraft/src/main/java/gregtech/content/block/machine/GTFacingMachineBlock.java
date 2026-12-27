@@ -60,6 +60,21 @@ public abstract class GTFacingMachineBlock extends GTHorizontalDirectionalBlock
         return spec;
     }
 
+    /** A failing capability listener must not skip drops or native removal. */
+    static void finishRemoval(Runnable... steps) {
+        Throwable failure = null;
+        for (var step : steps) {
+            try {
+                step.run();
+            } catch (RuntimeException | Error cause) {
+                if (failure == null) failure = cause;
+                else if (failure != cause) failure.addSuppressed(cause);
+            }
+        }
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
+    }
+
     public Direction getFrontFacing(BlockState state) {
         return state.getValue(FACING);
     }

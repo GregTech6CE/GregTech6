@@ -23,10 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         implements gregtech.engine.fluid.FluidToolTarget {
     protected boolean emitted;
-    private final MachineControl control = parts.add(
-            CONTROL,
-            c -> MachineControls.switchable(
-                    c, () -> !isStopped(), value -> setStopped(!value), this::isActive, () -> emitted));
+    private final MachineControl control = MachineControls.switchable(
+            context, () -> !isStopped(), value -> setStopped(!value), this::isActive, () -> emitted);
 
     @Override
     public MachineControl machineControl(Direction side) {
@@ -48,7 +46,7 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         super(type, pos, state, spec.outputRate(), FACES);
         this.spec = spec;
         long capacity = spec.outputRate() * 10;
-        tanks = parts.add(ProcessTanks.KEY, c -> new ProcessTanks(c, capacity, capacity));
+        tanks = new ProcessTanks(context, capacity, capacity);
         fuelTank = tanks.input;
         exhaustTank = tanks.output;
         ports = tanks.ports(stack -> FuelRecipeMaps.Engine.containsInput(stack));

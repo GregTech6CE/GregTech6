@@ -2,15 +2,12 @@ package gregtech.engine.machine;
 
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PartKey;
 
 /**
  * Nonnegative HU with signed transfers. A boiler's rated limit triggers a hazard in its own
  * step, not an admission cap. Only the numeric bound limits positive transfers here.
  */
 public final class HeatBuffer {
-    public static final PartKey<HeatBuffer> KEY = new PartKey<>("gt6ce:heat", HeatBuffer.class);
-
     private final PartContext context;
     private long stored;
 

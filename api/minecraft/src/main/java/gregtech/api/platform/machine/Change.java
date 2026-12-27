@@ -7,9 +7,5 @@ public enum Change {
     /** Inventory and comparator update; also includes {@link #SAVE}. */
     INVENTORY,
     /** Update clients tracking the block. */
-    TRACKING,
-    /** Refresh open menus. */
-    MENU,
-    /** Refresh signal observers. */
-    SIGNAL
+    TRACKING
 }

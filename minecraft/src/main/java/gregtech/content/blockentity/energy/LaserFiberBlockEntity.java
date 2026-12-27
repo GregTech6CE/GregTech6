@@ -2,7 +2,6 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -17,9 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Lossless LU packet routing. Iterative traversal prevents stack overflow and revisiting cycles. */
 public final class LaserFiberBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
-    private static final PartKey<FiberNetwork> NETWORK = new PartKey<>("gt6ce:laser_network", FiberNetwork.class);
     private static final Direction[] SIDES = Direction.values();
-    private final FiberNetwork network = parts.add(NETWORK, c -> new FiberNetwork());
+    private final FiberNetwork network = new FiberNetwork();
 
     /** GT6 MultiTileEntityWireLaser.mTransferred / mTransferredLast: LU sent through this fiber. */
     private long transferred;

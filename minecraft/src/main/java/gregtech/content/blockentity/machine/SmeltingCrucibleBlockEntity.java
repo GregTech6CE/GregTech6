@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.blockentity.WithMachineEnergy;
@@ -82,13 +81,12 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     private int displayedMaterialId = -1;
     private boolean displayedMolten;
-    private final GTItemStackHandler cache =
-            parts.add(new PartKey<>("gt6ce:inventory", GTItemStackHandler.class), context -> new GTItemStackHandler(1) {
-                @Override
-                protected void onContentsChanged(int slot) {
-                    setChanged();
-                }
-            });
+    private final GTItemStackHandler cache = new GTItemStackHandler(1) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
     private final GTItemHandler itemInput = new CrucibleAutomationInput(cache);
     private final GTFluidHandler moltenFluidHandler = new gregtech.engine.fluid.MoltenFluidHandler(this);
 
@@ -338,7 +336,8 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             long incomingTemperature,
             boolean execute,
             gregtech.engine.fluid.MoltenMaterialUnits.Ratio ratio) {
-        if (level == null || level.isClientSide) return 0;
+        connect();
+        if (!canMutate()) return 0;
         int accepted = gregtech.engine.fluid.MoltenFluidPlans.fillAmount(
                 content, maxMaterialAmount(), material, requested, incomingTemperature, ratio);
         if (accepted <= 0) return 0;
@@ -375,7 +374,8 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
             int requested,
             boolean execute,
             gregtech.engine.fluid.MoltenMaterialUnits.Ratio ratio) {
-        if (level == null || level.isClientSide) return 0;
+        connect();
+        if (!canMutate()) return 0;
         int amount = gregtech.engine.fluid.MoltenFluidPlans.drainAmount(
                 content, material, requested, getTemperature(), ratio);
         if (execute && amount > 0) {
@@ -554,10 +554,12 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean fillMoldAtSide(gregtech.engine.machine.ITileEntityMold mold, int crucibleSide, int moldSide) {
-        if (mold == null) return false;
+        connect();
+        if (!canMutate() || mold == null) return false;
         boolean transferred = false;
         for (var stack : content) {
             if (stack.amount <= 0 || getTemperature() < stack.material.getMeltingPoint()) continue;
+            if (!SmelteryBlockEntityHelper.canPourInto(mold) || !canMutate()) break;
             long consumed = mold.fillMold(stack.material, stack.amount, getTemperature(), moldSide);
             if (consumed > 0) {
                 stack.amount -= consumed;
@@ -567,7 +569,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
         content.removeIf(stack -> stack.amount <= 0);
         if (transferred) {
             CrucibleMaterialStack.consolidate(content);
-            sync();
+            if (canMutate()) sync();
         }
         return transferred;
     }

@@ -5,7 +5,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.content.block.machine.BasicMachineBlock;
@@ -92,12 +91,6 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
                 CompressionSensorSource {
     private static final String NBT_AUTOCRAFTING_PROGRAM = "gt.autocrafting.program";
 
-    private static final PartKey<MachineInventory> STORAGE = new PartKey<>("gt6ce:inventory", MachineInventory.class);
-    private static final PartKey<MachinePorts> PORTS = new PartKey<>("gt6ce:ports", MachinePorts.class);
-    private static final PartKey<MachineEnergyPort> POWER = new PartKey<>("gt6ce:power", MachineEnergyPort.class);
-    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
-    private static final PartKey<RecipeLine> PROCESS = new PartKey<>("gt6ce:process", RecipeLine.class);
-
     protected enum Workflow {
         SINGLE,
         STRUCTURED,
@@ -148,41 +141,35 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         faceConfig = spec.faceConfig();
         standalone = workflow == Workflow.SINGLE;
 
-        inventory =
-                parts.add(STORAGE, c -> new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged));
+        inventory = new MachineInventory(recipeMap, spec.parallelLimit(), this::inventoryChanged);
         inventory.items().setEmptyInputsOnly(tools::emptyInputsOnly);
-        ioPorts = parts.add(
-                PORTS,
-                c -> new MachinePorts(
-                        c, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this));
+        ioPorts = new MachinePorts(
+                context, inventory, faceConfig, this::facing, this::acceptsAutomaticInput, this::structureOk, this);
         parts.expose(ITEMS, ioPorts::itemCapability);
         parts.expose(FLUIDS, ioPorts::fluidCapability);
         autoIO = new MachineAutoIO(ioPorts, this::automaticTransferEnabled);
         routes = autoIO.adjacent();
 
-        energyPort = parts.add(POWER, c -> new MachineEnergyPort(c, this::facing, this::stopped, this::inputMaximum));
+        energyPort = new MachineEnergyPort(context, this::facing, this::stopped, this::inputMaximum);
         energyPort.configure(spec.energy(), faceConfig.energyInputs(), spec.auxiliaryEnergy());
-        control = parts.add(
-                CONTROL,
-                c -> new ControlPanel(
-                        c,
-                        activity,
-                        new ControlPanel.Meters(
-                                this::controlProgress,
-                                this::controlProgressMax,
-                                this::controlProgressPerTick,
-                                energyPort::stored,
-                                this::inputMaximum),
-                        this::switchChanged,
-                        this::stopImmediately));
+        control = new ControlPanel(
+                context,
+                activity,
+                new ControlPanel.Meters(
+                        this::controlProgress,
+                        this::controlProgressMax,
+                        this::controlProgressPerTick,
+                        energyPort::stored,
+                        this::inputMaximum),
+                this::switchChanged,
+                this::stopImmediately);
         covers = new BasicMachineCovers(this, control);
 
         // Dedicated controllers own their job and persistence; there is no dormant second processor.
         line = workflow == Workflow.DEDICATED
                 ? null
-                : RecipeLine.installProcess(
-                        parts,
-                        PROCESS,
+                : new RecipeLine(
+                        context,
                         spec,
                         inventory,
                         energyPort,
@@ -324,6 +311,10 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     protected boolean usesTimeEnergy() {
         return spec.energyTag() == GregTechTags.Energy.TU;
+    }
+
+    protected long inputRecommended() {
+        return spec.energy().inputPerTick();
     }
 
     protected long inputMinimum() {
@@ -853,6 +844,10 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         return energyPort.inject(energyType, side, size, amount, doInject);
     }
 
+    protected final synchronized long injectPrimaryEnergy(EnergyType type, long size, long amount, boolean execute) {
+        return permitsTransfer(execute) ? energyPort.injectPrimary(type, size, amount, execute) : 0;
+    }
+
     @Override
     public long getEnergyDemanded(EnergyType energyType, @Nullable Direction side, long size) {
         return energyPort.demanded(energyType, side, size);
@@ -865,7 +860,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public long getEnergySizeInputRecommended(EnergyType energyType, @Nullable Direction side) {
-        return energyPort.recommended(energyType, side);
+        return energyPort.recommended(energyType, side, inputRecommended());
     }
 
     @Override

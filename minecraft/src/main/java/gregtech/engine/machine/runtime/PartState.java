@@ -30,7 +30,7 @@ final class PartState {
     private final PartTable table;
     private final List<MachineMigration> migrations;
     private final Map<String, Section> stored = new LinkedHashMap<>();
-    private final Map<String, TrackedPart> tracked;
+    private final Map<String, TrackedPart> tracked = new LinkedHashMap<>();
 
     @Nullable
     private final Section body;
@@ -38,15 +38,19 @@ final class PartState {
     @Nullable
     private StateReader rejected;
 
-    private boolean initialized;
-
-    PartState(PartTable table, @Nullable StoredPart body, List<MachineMigration> migrations) {
+    PartState(
+            PartTable table,
+            Map<String, Object> sections,
+            @Nullable StoredPart body,
+            List<MachineMigration> migrations) {
         this.table = table;
         this.migrations = List.copyOf(migrations);
-        table.roles(StoredPart.class).forEach((id, part) -> stored.put(id, section(id, part)));
+        sections.forEach((id, part) -> {
+            if (part instanceof StoredPart storage) stored.put(id, section(id, storage));
+            if (part instanceof TrackedPart tracking) tracked.put(id, tracking);
+        });
         if (!this.migrations.isEmpty()) validateHistory();
         this.body = body == null ? null : section("body", body);
-        tracked = table.roles(TrackedPart.class);
     }
 
     private void validateHistory() {
@@ -123,11 +127,7 @@ final class PartState {
         return MachineStates.reader(tag, lookup);
     }
 
-    void acceptDefaults() {
-        initialized = true;
-    }
-
-    boolean load(StateReader in) {
+    boolean load(StateReader in, boolean initialized) {
         // A miswired update packet is not a new machine with missing optional fields.
         if (!in.contains(ROOT) && in.contains(TRACKING))
             throw new IllegalArgumentException("Use readTracking for a machine tracking update");
@@ -149,7 +149,6 @@ final class PartState {
         StateReader previous = initialized && !quarantined() ? snapshot(in.lookup()) : null;
         try {
             plan.forEach(Restore::apply);
-            initialized = true;
             rejected = null;
             return true;
         } catch (RuntimeException failure) {
@@ -229,8 +228,9 @@ final class PartState {
     }
 
     void writeTracking(StateWriter out) {
-        if (quarantined() || tracked.isEmpty()) return;
+        // Even an empty projection must remain distinguishable from a fresh host's empty full snapshot.
         StateWriter updates = out.child(TRACKING);
+        if (quarantined()) return;
         tracked.forEach((id, part) -> part.writeTracking(updates.child(id)));
     }
 

@@ -72,8 +72,10 @@ public class FuelGeneratorBlock extends GTFacingMachineBlock
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator)
-            generator.replaced();
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof FuelGeneratorBlockEntity generator) {
+            finishRemoval(generator::replaced, () -> super.onRemove(state, level, pos, next, moving));
+            return;
+        }
         super.onRemove(state, level, pos, next, moving);
     }
 

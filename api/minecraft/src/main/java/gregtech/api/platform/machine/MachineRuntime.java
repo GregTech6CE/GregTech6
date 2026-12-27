@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
  * thread. The runtime is not a ticker, a block entity factory or a network transport.
  */
 public interface MachineRuntime {
-    /** Private assembly and dependency lookup, not an external discovery API. */
+    /** Private declarations for optional state sections and exposed ports. */
     MachineParts parts();
 
     /** Host access to the same mutation checks and notifications used by parts. */
@@ -40,11 +40,11 @@ public interface MachineRuntime {
     /**
      * Attach once the host is the current loaded entity, after the initial load if one exists.
      * Attaching a new host accepts its defaults. Repeated or inapplicable notifications are
-     * ignored. Failed attachment unwinds successful links and throws {@link IllegalStateException}.
+     * ignored. The host owns any world subscriptions and their cleanup.
      */
     void attach();
 
-    /** Close access before unlinking. Repeated notifications are harmless; removal is permanent. */
+    /** Close access before invalidating ports. Repeated notifications are harmless; removal is permanent. */
     void detach(DetachReason reason);
 
     /**
@@ -65,6 +65,28 @@ public interface MachineRuntime {
      */
     void save(StateWriter out);
 
+    /** Outcome of reading a complete local snapshot, independent of whether the host is attached. */
+    enum LoadResult {
+        /** The requested state was committed, including defaults for omitted sections. */
+        APPLIED,
+        /** Invalid input was rejected and the previous valid state was retained or restored. */
+        REJECTED,
+        /** No usable state could be restored. See {@link MachineRuntime#isQuarantined()}. */
+        QUARANTINED
+    }
+
+    /**
+     * The new snapshot was committed, but publishing it failed. Access is closed, not rolled back:
+     * listeners may already have observed the new state. Repair the listener, reattach a still-current
+     * host and refresh derived observers. Neither the load nor the callback is retried automatically.
+     */
+    final class ReloadNotificationException extends IllegalStateException {
+        /** Wraps the failed notification, retaining any suppressed cleanup failures on its cause. */
+        public ReloadNotificationException(RuntimeException cause) {
+            super("Machine state was applied but reload notification failed", cause);
+        }
+    }
+
     /**
      * Restores a full local snapshot, never a tracking update. Resolves the root version and part IDs
      * before migrating individual sections. Migrates all sections before applying any;
@@ -72,14 +94,26 @@ public interface MachineRuntime {
      * Invalid input is logged; an existing valid snapshot is restored when possible, otherwise the
      * original data is preserved in quarantine. Reattach after correcting a quarantined load.
      * State I/O must not be re-entered. Never load in a server step, batch or notification callback.
+     * Use {@link #loadWithResult} to distinguish successful application from a recovered rejection.
      * @throws IllegalArgumentException for a tracking-only update passed to this entry point
+     * @throws ReloadNotificationException if a runtime exception interrupts publication after commit
      */
     void load(StateReader in);
+
+    /**
+     * Reads a snapshot with the same requirements and exceptions as {@link #load}, reporting its outcome.
+     * @return the result of this load, not a cached result of any previous load
+     * @throws UnsupportedOperationException if the implementation cannot distinguish rejection from success;
+     *         in that case the snapshot is not read
+     */
+    default LoadResult loadWithResult(StateReader in) {
+        throw new UnsupportedOperationException("Machine load results are not supported");
+    }
 
     /** True when state could not be restored. Do not run, drop or export contents in this state. */
     boolean isQuarantined();
 
-    /** Writes only explicitly tracked part views to {@code gt.tracking}. */
+    /** Writes {@code gt.tracking} even when empty. Only explicitly tracked part views are included. */
     void writeTracking(StateWriter out);
 
     /** Applies present tracking sections on the receiving side only; omitted parts stay untouched. */

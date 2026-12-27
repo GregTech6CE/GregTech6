@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
@@ -24,10 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Push-only engines. Each process owns its input, conversion losses and stroke timing. */
 public abstract class EngineBaseBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider, AdjacentEnergyControl.Provider {
-    protected static final PartKey<MachineControl> CONTROL = new PartKey<>("gt6ce:control", MachineControl.class);
-    private static final PartKey<EnergyConversionMeter> METER =
-            new PartKey<>("gt6ce:conversion", EnergyConversionMeter.class);
-    protected final EnergyConversionMeter conversionMeter = parts.add(METER, c -> new EnergyConversionMeter());
+    protected final EnergyConversionMeter conversionMeter = new EnergyConversionMeter();
     private final AdjacentEnergyControl adjacent = enabled -> {
         MachineControl control = machineControl(null);
         return control.enabled() == enabled ? enabled : control.setEnabled(enabled);

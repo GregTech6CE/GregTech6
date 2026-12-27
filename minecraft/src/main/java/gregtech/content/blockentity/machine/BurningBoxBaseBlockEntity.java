@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.GTFacingMachineBlock;
@@ -26,8 +25,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Burning boxes share a front hatch, fuel/ash slots and an upward, lossy HU outlet. */
 abstract class BurningBoxBaseBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
-    private static final PartKey<GTItemStackHandler> INVENTORY =
-            new PartKey<>("gt6ce:inventory", GTItemStackHandler.class);
     protected final MachineSpec spec;
     protected final GTItemStackHandler inventory;
     protected long energy;
@@ -39,12 +36,12 @@ abstract class BurningBoxBaseBlockEntity extends MachineBlockEntity implements W
     protected BurningBoxBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slots) {
         super(type, pos, state, StateFormat.FLAT);
         spec = ((GTFacingMachineBlock) state.getBlock()).spec();
-        inventory = parts.add(INVENTORY, c -> new GTItemStackHandler(slots) {
+        inventory = new GTItemStackHandler(slots) {
             @Override
             protected void onContentsChanged(int slot) {
                 BurningBoxBaseBlockEntity.this.setChanged();
             }
-        });
+        };
         exposeItems(side -> side == getFrontFacing() ? null : automation);
     }
 

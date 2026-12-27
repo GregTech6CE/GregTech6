@@ -2,7 +2,6 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.RegistryContext;
@@ -38,11 +37,6 @@ public final class ZpmDischargerBlockEntity extends MachineBlockEntity
     public boolean keepsMachineItemField(String key) {
         return INVENTORY_KEY.equals(key);
     }
-
-    private static final PartKey<GeneratedEnergy> OUTPUT =
-            new PartKey<>("gt6ce:generated_energy", GeneratedEnergy.class);
-    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
-    private static final PartKey<GTItemStackHandler> MODULE = new PartKey<>("gt6ce:module", GTItemStackHandler.class);
 
     private final GeneratedEnergy output;
     private final ControlPanel panel;
@@ -91,7 +85,7 @@ public final class ZpmDischargerBlockEntity extends MachineBlockEntity
     }
 
     private int tick;
-    private final GTItemStackHandler inventory = parts.add(MODULE, c -> new GTItemStackHandler(1) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(1) {
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return isRemoved() ? stack : super.insertItem(slot, stack, simulate);
@@ -116,22 +110,17 @@ public final class ZpmDischargerBlockEntity extends MachineBlockEntity
         protected void onContentsChanged(int slot) {
             setChanged();
         }
-    });
+    };
 
     public ZpmDischargerBlockEntity(BlockPos p, BlockState s) {
         super(gregtech.content.registry.GTBlockEntities.ZPM_DISCHARGER.get(), p, s, StateFormat.FLAT);
-        output = parts.add(
-                OUTPUT,
-                c -> new GeneratedEnergy(
-                        c,
-                        ZpmEnergy.PACKET,
-                        1,
-                        80,
-                        (size, packets) ->
-                                EnergyTransfer.emitEnergyToSide(outputType(), front(), size, packets, this)));
-        panel = parts.add(
-                CONTROL,
-                c -> new ControlPanel(c, () -> getBlockState().getValue(ZpmDischargerBlock.ACTIVE), () -> emitted));
+        output = new GeneratedEnergy(
+                context,
+                ZpmEnergy.PACKET,
+                1,
+                80,
+                (size, packets) -> EnergyTransfer.emitEnergyToSide(outputType(), front(), size, packets, this));
+        panel = new ControlPanel(context, () -> getBlockState().getValue(ZpmDischargerBlock.ACTIVE), () -> emitted);
         exposeItems(side -> inventory);
     }
 

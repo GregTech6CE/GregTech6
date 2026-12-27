@@ -1,25 +1,19 @@
 package gregtech.api.platform.machine;
 
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * A single host's private assembly table. Keep the returned parts as ordinary fields. Lookups
- * use IDs and check the exact declared type; conflicting types throw {@link IllegalStateException}.
+ * A host's private state and port declarations. Construct ordinary helpers directly and pass
+ * dependencies as fields or constructor arguments. No component is attached or ticked automatically.
  */
 public interface MachineParts {
     /**
-     * Calls the factory once. It must return a new, non-null part of the declared type and may
-     * only look up earlier parts. Do not access the world or invoke host behaviour during assembly.
-     * @throws IllegalStateException for duplicate, invalid, recursive or late installation
+     * Registers a {@link StoredPart} or {@link TrackedPart} under a stable ID, returning it for
+     * the host to keep. The factory must return a fresh instance without accessing the world.
+     * @throws IllegalStateException for duplicate, invalid, recursive or late installation,
+     *         including an object implementing neither state interface
      */
     <P> P add(PartKey<P> key, Function<PartContext, P> create);
-
-    /** Returns an installed part or throws {@link IllegalStateException} for a missing dependency. */
-    <P> P require(PartKey<P> key);
-
-    /** Empty only for a missing ID. Never constructs or resolves a dependency lazily. */
-    <P> Optional<P> find(PartKey<P> key);
 
     /**
      * Installs the sole side resolver for this protocol. Does not register a native capability.

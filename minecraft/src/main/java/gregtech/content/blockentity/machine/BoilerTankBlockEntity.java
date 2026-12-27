@@ -54,7 +54,7 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
             gregtech.bridge.capability.AdjacentCapabilityCache.fluids(this);
 
     private final BoilerSpec spec;
-    private final HeatBuffer heat = parts.add(HeatBuffer.KEY, HeatBuffer::new);
+    private final HeatBuffer heat = new HeatBuffer(context);
     private int cooldown = 128;
     private short efficiency = 10000;
     private int sentBarometer = -1, clientBarometer = -1;
@@ -68,7 +68,7 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
     public BoilerTankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state, StateFormat.FLAT);
         spec = ((BoilerTankBlock) state.getBlock()).spec();
-        tanks = parts.add(ProcessTanks.KEY, c -> new ProcessTanks(c, 4_000, spec.steamCapacity()));
+        tanks = new ProcessTanks(context, 4_000, spec.steamCapacity());
         waterTank = tanks.input;
         steamTank = tanks.output;
         exposeFluids(side -> side == Direction.UP ? topFluids : fluids);

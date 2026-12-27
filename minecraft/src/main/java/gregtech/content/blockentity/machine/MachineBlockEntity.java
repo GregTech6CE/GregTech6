@@ -4,10 +4,8 @@ import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineParts;
-import gregtech.api.platform.machine.MachineRuntime;
 import gregtech.api.platform.machine.MachineStates;
-import gregtech.api.platform.machine.Machines;
-import gregtech.api.platform.machine.PartKey;
+import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.ServerStep;
 import gregtech.api.platform.machine.SidedPort;
@@ -16,6 +14,7 @@ import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.NativeMachinePorts;
+import gregtech.engine.machine.runtime.DefaultMachineRuntime;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.multiblock.tracking.StructureLink;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -40,7 +39,6 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     protected static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
 
     private static final PortKey<GTEnergyStorage> ENERGY = new PortKey<>("gt6ce:flux", GTEnergyStorage.class);
-    private static final PartKey<StructureLink> STRUCTURE = new PartKey<>("gt6ce:structure", StructureLink.class);
 
     /** Flat saves keep published keys. FLAT mirrors them to clients; FLAT_LOCAL has no implicit update. */
     protected enum StateFormat {
@@ -54,20 +52,15 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     @Nullable
     private StructureLink shell;
 
-    private final MachineRuntime runtime = Machines.open(this, new MachineEffects() {
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(this, new MachineEffects() {
         @Override
         public void flushChanges(Set<Change> changes) {
-            // Flat decoders may restore a component through a setter that normally notifies its context.
-            if (loading) return;
             if (changes.contains(Change.INVENTORY)) MachineBlockEntity.super.setChanged();
             else if (changes.contains(Change.SAVE)) level.blockEntityChanged(worldPosition);
             if (changes.contains(Change.TRACKING) && canMutate()) {
                 BlockState state = getBlockState();
                 level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
             }
-            if (changes.contains(Change.SIGNAL) && canMutate())
-                level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
-            // Open menus already poll their own slot and progress deltas.
         }
 
         @Override
@@ -76,9 +69,9 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
         }
     });
     protected final MachineParts parts = runtime.parts();
+    protected final PartContext context = runtime.context();
     private final ServerStep step = this::tickServer;
     private boolean suspended;
-    private boolean loading;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         this(type, pos, state, StateFormat.COMPONENTS);
@@ -92,7 +85,8 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     /** Structure tracking distinguishes a chunk suspension from the subsequent native removal. */
     protected final StructureLink installStructure(TrackedMultiblock controller) {
         if (controller != this) throw new IllegalArgumentException("Structure must belong to its host");
-        shell = parts.add(STRUCTURE, context -> new StructureLink(controller));
+        if (shell != null) throw new IllegalStateException("Structure already installed");
+        shell = new StructureLink(controller);
         return shell;
     }
 
@@ -115,29 +109,29 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     // Placement can trigger a query before onLoad. Only onLoad may reverse a suspension.
     protected final void connect() {
-        if (!suspended && !loading) runtime.attach();
+        if (!suspended) runtime.attach();
     }
 
     protected final boolean canRead() {
-        return !loading && runtime.context().canRead();
+        return context.canRead();
     }
 
     protected final boolean canMutate() {
-        return !loading && runtime.context().canMutate();
+        return context.canMutate();
     }
 
     /** Worldless GT probes keep their per-device rules, but never expose a native capability. */
     public final boolean permitsTransfer(boolean execute) {
-        if (loading || suspended || isRemoved()) return false;
-        if (level == null) return true;
+        if (suspended || isRemoved()) return false;
+        if (level == null) return !runtime.inStateIo();
         connect();
         return execute ? canMutate() : canRead();
     }
 
     protected final void changed(Change change) {
-        if (loading || level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide) return;
         connect();
-        runtime.context().changed(change);
+        context.changed(change);
     }
 
     @Override
@@ -159,18 +153,33 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     @Override
     public void onChunkUnloaded() {
-        suspended = true;
-        runtime.detach(DetachReason.UNLOAD);
-        if (shell != null) shell.unload();
-        super.onChunkUnloaded();
+        try {
+            suspend(true);
+        } finally {
+            super.onChunkUnloaded();
+        }
     }
 
     @Override
     public void setRemoved() {
+        try {
+            suspend(false);
+        } finally {
+            super.setRemoved();
+        }
+    }
+
+    private void suspend(boolean chunkUnloading) {
         suspended = true;
-        runtime.detach(DetachReason.UNLOAD);
-        if (shell != null) shell.remove();
-        super.setRemoved();
+        try {
+            runtime.detach(DetachReason.UNLOAD);
+        } finally {
+            // Failure in a capability listener must not strand the tracker or skip native teardown.
+            if (shell != null) {
+                if (chunkUnloading) shell.unload();
+                else shell.remove();
+            }
+        }
     }
 
     /** Only the block replacement path proves removal, not a chunk lifecycle callback. */
@@ -195,19 +204,19 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
     @Override
     protected final @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
         connect();
-        return loading ? null : runtime.port(ENERGY, side);
+        return runtime.port(ENERGY, side);
     }
 
     @Override
     protected final @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
         connect();
-        return loading ? null : runtime.port(ITEMS, side);
+        return runtime.port(ITEMS, side);
     }
 
     @Override
     protected final @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
         connect();
-        return loading ? null : runtime.port(FLUIDS, side);
+        return runtime.port(FLUIDS, side);
     }
 
     // Existing machines override both hooks to keep their published flat keys, never dual-write.
@@ -218,20 +227,8 @@ public abstract class MachineBlockEntity extends GTBlockEntity {
 
     @Override
     protected final void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.COMPONENTS) {
-            // Runtime state I/O already isolates readers and invalidates ports after a successful reload.
-            readMachine(tag, lookup);
-            return;
-        }
-        if (loading) throw new IllegalStateException("Reentrant machine load at " + worldPosition);
-        loading = true;
-        try {
-            readMachine(tag, lookup);
-        } finally {
-            loading = false;
-        }
-        // A full live reload can reassign a face. Re-entrant listeners must see the new route, not null.
-        if (canMutate()) runtime.context().invalidatePorts();
+        if (format == StateFormat.COMPONENTS) readMachine(tag, lookup);
+        else runtime.loadFlat(() -> readMachine(tag, lookup));
     }
 
     protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

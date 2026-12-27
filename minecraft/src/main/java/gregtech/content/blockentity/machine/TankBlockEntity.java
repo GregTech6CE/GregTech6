@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.machine.BlockFace;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.TankBlock;
@@ -12,7 +11,9 @@ import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.TankSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -37,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 /** GT6 fluid container tile entity. Handles wood barrels, plastic canisters, and metal drums. */
 public class TankBlockEntity extends MachineBlockEntity
         implements GTFluidHandler,
-                gregtech.engine.fluid.FluidToolTarget,
+                FluidToolTarget,
                 gregtech.content.cover.PanelCoverHost,
                 gregtech.api.sensor.ProgressSensorSource {
     private final gregtech.content.cover.ComponentCoverStorage componentCovers =
@@ -96,11 +97,9 @@ public class TankBlockEntity extends MachineBlockEntity
         super(type, pos, state, StateFormat.FLAT);
         exposeFluids(this::fluidPort);
         this.spec = specFromState(state);
-        this.tank = parts.add(
-                new PartKey<>("gt6ce:tank", FluidTankGT.class),
-                context -> new FluidTankGT(spec.capacity())
-                        .setOnChanged(this::onContentsChanged)
-                        .setMaxTemperature(spec.maxTemperature()));
+        this.tank = new FluidTankGT(spec.capacity())
+                .setOnChanged(this::onContentsChanged)
+                .setMaxTemperature(spec.maxTemperature());
     }
 
     public TankBlockEntity(BlockPos pos, BlockState state) {
@@ -134,7 +133,7 @@ public class TankBlockEntity extends MachineBlockEntity
             // ambient temperature of the block entity. This also handles an over-hot fluid
             // restored from NBT or inserted through a nonstandard integration.
             if (fluidTemperature(fluid) >= spec.maxTemperature()) {
-                SmelteryBlockEntityHelper.meltdown(level, worldPosition);
+                SmelteryBlockEntityHelper.meltdown(this);
                 tank.setFluid(FluidAmount.EMPTY);
                 return;
             }
@@ -315,10 +314,10 @@ public class TankBlockEntity extends MachineBlockEntity
     /** Attachments bypass the facing capability, which covers and auto-output faces can close. */
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        if (isRemoved()) return null;
-        return filling
-                ? new gregtech.engine.fluid.FluidPort(this, true, false)
-                : new gregtech.engine.fluid.FluidPort(this, false, true);
+        connect();
+        if (!canRead()) return null;
+        var port = new FluidPort(this, filling, !filling);
+        return FluidToolTarget.relay(() -> canMutate() ? port : null);
     }
 
     // === Capability ===

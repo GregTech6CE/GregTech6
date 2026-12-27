@@ -39,7 +39,7 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
                 gregtech.api.platform.machine.MachineControl.Provider,
                 TrackedMultiblock {
     public static final int RATE = gregtech.content.multiblock.OriginalGeneratorParameters.HEAT_EXCHANGER_RATE;
-    private final HeatBuffer heat = parts.add(HeatBuffer.KEY, HeatBuffer::new);
+    private final HeatBuffer heat = new HeatBuffer(context);
     private long activityHistory;
     private boolean active, structureOkay;
     private HeatExchangerRules.Settings settings = HeatExchangerRules.DEFAULTS;
@@ -47,8 +47,7 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     private final StructureLink structure = installStructure(this);
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
-    private final ProcessTanks tanks =
-            parts.add(ProcessTanks.KEY, context -> new ProcessTanks(context, settings.inputCapacity(), Long.MAX_VALUE));
+    private final ProcessTanks tanks = new ProcessTanks(context, settings.inputCapacity(), Long.MAX_VALUE);
     private final FluidTankGT hot = tanks.input, cold = tanks.output;
     private final ProcessTanks.Ports ports =
             tanks.ports(stack -> recipes() != null && recipes().containsInput(stack));
@@ -274,11 +273,10 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
         activityHistory = (activityHistory << 1) | (active ? 1 : 0);
         if (previousHeat != heat.stored() || previousHistory != activityHistory || previousActive != active)
             setChanged();
-        gregtech.engine.multiblock.StructureOutputs.fluid(
+        tanks.pushStructure(
                 this,
                 gregtech.content.multiblock.OriginalMultiblockOutputRules.HEAT_EXCHANGER_FLUID,
                 1,
-                cold,
                 Integer.MAX_VALUE);
     }
 
@@ -300,7 +298,7 @@ public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
         if (role == null || tank < 0 || tank >= getTanks()) return null;
         return new gregtech.engine.fluid.FluidPort(
-                tank == 0 ? hot : cold,
+                tank == 0 ? hot : tanks.outputPort(),
                 tank == 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
                 tank > 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
     }

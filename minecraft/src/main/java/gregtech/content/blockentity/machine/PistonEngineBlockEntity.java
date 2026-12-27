@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.EngineBlock;
 import gregtech.content.data.GregTechTags;
 import gregtech.engine.energy.EnergyTransfer;
@@ -24,31 +23,28 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 electric/flux piston engine: back input, front signed output, 32 power settings. */
 public final class PistonEngineBlockEntity extends EngineBaseBlockEntity {
-    private static final PartKey<PistonEngineState> PISTON = new PartKey<>("gt6ce:piston", PistonEngineState.class);
     private static final FaceConfig FACES = FaceConfig.builder()
             .energyIn(FaceConfig.BACK)
             .energyOut(FaceConfig.FRONT)
             .build();
     private final EnergyType input;
     private final long inputRate;
-    private final PistonEngineState pistonState = parts.add(PISTON, c -> new PistonEngineState());
+    private final PistonEngineState pistonState = new PistonEngineState();
     private boolean emitted;
-    private final MachineControl control = parts.add(
-            CONTROL,
-            c -> MachineControls.switchable(
-                    c,
-                    () -> !pistonState.stopped(),
-                    value -> {
-                        pistonState.setStopped(!value);
-                        syncMachineToClient();
-                    },
-                    () -> pistonState.active(),
-                    () -> emitted,
-                    () -> pistonState.controlMode(),
-                    value -> {
-                        pistonState.setControlMode(value);
-                        syncMachineToClient();
-                    }));
+    private final MachineControl control = MachineControls.switchable(
+            context,
+            () -> !pistonState.stopped(),
+            value -> {
+                pistonState.setStopped(!value);
+                syncMachineToClient();
+            },
+            () -> pistonState.active(),
+            () -> emitted,
+            () -> pistonState.controlMode(),
+            value -> {
+                pistonState.setControlMode(value);
+                syncMachineToClient();
+            });
 
     @Override
     public MachineControl machineControl(Direction side) {

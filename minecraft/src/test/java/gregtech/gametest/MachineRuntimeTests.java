@@ -5,6 +5,7 @@ import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineMigration;
+import gregtech.api.platform.machine.MachineRuntime;
 import gregtech.api.platform.machine.MachineStates;
 import gregtech.api.platform.machine.Machines;
 import gregtech.api.platform.machine.PartKey;
@@ -89,6 +90,8 @@ public final class MachineRuntimeTests {
         level.setBlockAndUpdate(pos, state);
         var drum = (TankBlockEntity) level.getBlockEntity(pos);
         var bottom = BlockCapabilities.fluidHandler(drum, Direction.DOWN);
+        var tap = drum.fluidToolHandler(Direction.DOWN, false);
+        var funnel = drum.fluidToolHandler(Direction.UP, true);
         var water = FluidAmount.of(Fluids.WATER, 250);
         helper.assertTrue(bottom != null && bottom.fill(water, FluidAction.SIMULATE) == 250 && drum.getFluidTank().isEmpty()
                         && bottom.fill(water, FluidAction.EXECUTE) == 250, "The drum must fill once");
@@ -100,8 +103,13 @@ public final class MachineRuntimeTests {
         helper.assertTrue(bottom.drain(250, FluidAction.SIMULATE).amount() == 250, "Opening the face must restore access");
         drum.onChunkUnloaded();
         helper.assertTrue(bottom.getTanks() == 0 && bottom.fill(water, FluidAction.EXECUTE) == 0, "Suspended drum still accessible");
+        helper.assertTrue(tap.drain(250, FluidAction.SIMULATE).isEmpty() && tap.drain(250, FluidAction.EXECUTE).isEmpty()
+                        && funnel.fill(water, FluidAction.EXECUTE) == 0 && drum.fluidToolHandler(Direction.UP, true) == null,
+                "Suspended drum still accessible through a tool");
         drum.onLoad();
         helper.assertTrue(bottom.getFluidInTank(0).amount() == 250, "Unloading lost the stored water");
+        helper.assertTrue(tap.drain(250, FluidAction.SIMULATE).amount() == 250 && funnel.fill(water, FluidAction.SIMULATE) == 250,
+                "A retained tool did not resume on reload");
         NbtCompat.loadBlockEntity(drum, new CompoundTag(), level.registryAccess());
         helper.assertTrue(bottom.getFluidInTank(0).isEmpty(), "A missing tank on full reload retained old fluid");
         saved.getCompound("gt.tank").putLong("Capacity", Long.MAX_VALUE);
@@ -110,7 +118,8 @@ public final class MachineRuntimeTests {
                         && bottom.drain(250, FluidAction.EXECUTE).amount() == 250, "Reload must restore only the contents");
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(pos, state);
-        helper.assertTrue(bottom.fill(water, FluidAction.EXECUTE) == 0
+        helper.assertTrue(bottom.fill(water, FluidAction.EXECUTE) == 0 && funnel.fill(water, FluidAction.EXECUTE) == 0
+                        && drum.getFluidTank().isEmpty()
                         && ((TankBlockEntity) level.getBlockEntity(pos)).getFluidTank().isEmpty(),
                 "A retired port must not address a replacement");
         helper.succeed();
@@ -167,6 +176,17 @@ public final class MachineRuntimeTests {
         });
         helper.assertTrue(batches.size() == 1 && batches.get(0).equals(Set.of(Change.INVENTORY, Change.SAVE)),
                 "Transfers were not batched");
+        var update = new CompoundTag();
+        runtime.writeTracking(MachineStates.writer(update, level.registryAccess()));
+        helper.assertTrue(update.getAllKeys().equals(Set.of("gt.tracking")) && update.getCompound("gt.tracking").isEmpty(),
+                "Storage-only parts must produce an explicit empty projection");
+        try {
+            runtime.load(MachineStates.reader(update, level.registryAccess()));
+            helper.fail("Accepted a tracking-only update as a full save");
+        } catch (IllegalArgumentException expected) {
+            helper.assertTrue(feed.contents().equals(lava) && stock.stack.getCount() == 257,
+                    "Rejected update damaged the live inventory");
+        }
         var tag = new CompoundTag();
         runtime.save(MachineStates.writer(tag, level.registryAccess()));
         var legacy = tag.copy();
@@ -179,7 +199,8 @@ public final class MachineRuntimeTests {
         entries.remove("demo:stock");
         stock.stack.setDamageValue(10);
         bottom.drain(2000, TransferMode.EXECUTE);
-        runtime.load(MachineStates.reader(legacy, level.registryAccess()));
+        helper.assertTrue(runtime.loadWithResult(MachineStates.reader(legacy, level.registryAccess()))
+                == MachineRuntime.LoadResult.APPLIED, "Migration did not commit");
         var upgraded = new CompoundTag();
         runtime.save(MachineStates.writer(upgraded, level.registryAccess()));
         helper.assertTrue(upgraded.equals(tag), "Migrated sections failed to round-trip under the new keys");

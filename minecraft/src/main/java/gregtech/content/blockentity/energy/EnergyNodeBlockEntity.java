@@ -2,7 +2,6 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
@@ -59,17 +58,10 @@ public class EnergyNodeBlockEntity extends MachineBlockEntity
                 BlockContents,
                 MachineControl.Provider,
                 PanelCoverHost {
-    private static final PartKey<EnergyDeviceSlot> DEVICE =
-            new PartKey<>("gt6ce:energy_device", EnergyDeviceSlot.class);
-    private static final PartKey<EnergyConversionMeter> METER =
-            new PartKey<>("gt6ce:meter", EnergyConversionMeter.class);
-    private static final PartKey<PanelCoverRuntime> PANELS = new PartKey<>("gt6ce:panels", PanelCoverRuntime.class);
-    private static final PartKey<ForgeEnergyNodeAdapter> FE = new PartKey<>("gt6ce:fe", ForgeEnergyNodeAdapter.class);
-
-    final EnergyDeviceSlot device = parts.add(DEVICE, c -> new EnergyDeviceSlot(this, c));
-    private final EnergyConversionMeter conversionMeter = parts.add(METER, c -> new EnergyConversionMeter());
-    private final PanelCoverRuntime controlPanels = parts.add(PANELS, c -> new PanelCoverRuntime(this));
-    final ForgeEnergyNodeAdapter forgeEnergy = parts.add(FE, c -> new ForgeEnergyNodeAdapter(this));
+    final EnergyDeviceSlot device = new EnergyDeviceSlot(this, context);
+    private final EnergyConversionMeter conversionMeter = new EnergyConversionMeter();
+    private final PanelCoverRuntime controlPanels = new PanelCoverRuntime(this);
+    final ForgeEnergyNodeAdapter forgeEnergy = new ForgeEnergyNodeAdapter(this);
     private final EnumMap<Direction, ItemStack> covers = new EnumMap<>(Direction.class);
     private long lastSyncedBuffer = -1;
 

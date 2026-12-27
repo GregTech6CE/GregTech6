@@ -5,7 +5,6 @@ import gregtech.api.addon.machine.FuelOutput;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.machine.FuelGeneratorBlock;
 import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.energy.EnergyConversionMeter;
@@ -34,11 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class FuelGeneratorBlockEntity extends MachineBlockEntity
         implements IEnergyBlock, GTFluidHandler, gregtech.engine.fluid.FluidToolTarget, MachineControl.Provider {
-    private static final PartKey<FuelTanks> TANKS = new PartKey<>("gt6ce:fuel_tanks", FuelTanks.class);
-    private static final PartKey<GeneratedEnergy> OUTPUT =
-            new PartKey<>("gt6ce:generated_energy", GeneratedEnergy.class);
-    private static final PartKey<FuelCycle> CYCLE = new PartKey<>("gt6ce:fuel_cycle", FuelCycle.class);
-    private static final PartKey<ControlPanel> CONTROL = new PartKey<>("gt6ce:control", ControlPanel.class);
     private final FuelGenerator declaration;
     private final FuelTanks tanks;
     private final GeneratedEnergy output;
@@ -56,14 +50,11 @@ public class FuelGeneratorBlockEntity extends MachineBlockEntity
         super(type, pos, state, StateFormat.FLAT_LOCAL);
         declaration = accepted.declaration();
         var recipes = RecipeMap.RECIPE_MAPS.get(declaration.fuelMap());
-        tanks = parts.add(TANKS, c -> new FuelTanks(c, declaration.tankCapacity(), recipes, this::acceptsFluid));
-        output = parts.add(
-                OUTPUT,
-                c -> new GeneratedEnergy(
-                        c, declaration.output().perTick(), declaration.amperes(), 2, this::emitGeneratedEnergy));
-        cycle = parts.add(
-                CYCLE, c -> new FuelCycle(c, recipes, declaration.efficiency(), tanks.fuel, tanks.exhaust, output));
-        control = parts.add(CONTROL, c -> new ControlPanel(c, () -> output.stored() > 0, () -> emitted));
+        tanks = new FuelTanks(context, declaration.tankCapacity(), recipes, this::acceptsFluid);
+        output = new GeneratedEnergy(
+                context, declaration.output().perTick(), declaration.amperes(), 2, this::emitGeneratedEnergy);
+        cycle = new FuelCycle(context, recipes, declaration.efficiency(), tanks.fuel, tanks.exhaust, output);
+        control = new ControlPanel(context, () -> output.stored() > 0, () -> emitted);
         parts.expose(FLUIDS, tanks::face);
     }
 

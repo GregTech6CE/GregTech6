@@ -1,16 +1,18 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartKey;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.MachineControls;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.WorldStructureClaims;
 import java.util.*;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -25,9 +27,8 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
                 gregtech.engine.multiblock.BoundMachinePort,
                 gregtech.engine.fluid.FluidToolTarget,
                 MultiblockToolTarget,
-                gregtech.api.platform.machine.MachineControl.Provider {
-    private final gregtech.content.logistics.LogisticsCovers covers = parts.add(
-            new PartKey<>("gt6ce:logistics", LogisticsCovers.class), context -> new LogisticsCovers(this, this));
+                MachineControl.Provider {
+    private final LogisticsCovers covers = new LogisticsCovers(this, this);
     private BlockPos controller;
     private MultiblockLayout.Role role;
     private boolean chunkUnloading;
@@ -69,13 +70,55 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
         return target != null && target.isStructureOk();
     }
 
-    @Override
-    public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+    private @Nullable MachineControl controllerControl(Direction side) {
+        if (!canRead()) return null;
         var target = owner();
         return target instanceof net.minecraft.world.level.block.entity.BlockEntity entity && target.isStructureOk()
-                ? gregtech.api.platform.machine.MachineControl.find(entity, side)
+                ? MachineControl.find(entity, side)
                 : null;
     }
+
+    @Override
+    public @Nullable MachineControl machineControl(Direction side) {
+        connect();
+        if (controllerControl(side) == null) return null;
+        return new MachineControls.Relay(context) {
+            @Override
+            protected <T> T forward(T absent, Function<MachineControl, T> operation) {
+                var target = controllerControl(side);
+                return target == null ? absent : operation.apply(target);
+            }
+
+            public long progress() {
+                return forward(0L, MachineControl::progress);
+            }
+
+            public long progressMax() {
+                return forward(0L, MachineControl::progressMax);
+            }
+
+            public long progressPerTick() {
+                return forward(0L, MachineControl::progressPerTick);
+            }
+
+            public long energy() {
+                return forward(0L, MachineControl::energy);
+            }
+
+            public long energyCapacity() {
+                return forward(0L, MachineControl::energyCapacity);
+            }
+
+            public int externalSignal(Direction face) {
+                return forward(0, target -> target.externalSignal(face));
+            }
+
+            public boolean setExternalSignal(Direction face, int signal) {
+                return forward(false, target -> canMutate() && target.setExternalSignal(face, signal));
+            }
+        };
+    }
+
     /** Original SensorTE reads the cached controller directly, preserving the measured side.
      * This does not expose an item/fluid transport capability or bypass its role restrictions. */
     public net.minecraft.world.level.block.entity.BlockEntity sensorTarget() {
@@ -87,7 +130,9 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     /** Original part funnel/tap access checks the formed controller, not transport role bits. */
     @Override
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
+        connect();
         return gregtech.engine.fluid.FluidToolTarget.relay(() -> {
+            if (!canMutate()) return null;
             var host = owner();
             if (host == null || !host.isStructureOk()) return null;
             if (host instanceof gregtech.engine.fluid.FluidToolTarget tools)
@@ -258,6 +303,8 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean fillMoldAtSide(gregtech.engine.machine.ITileEntityMold mold, int crucibleSide, int moldSide) {
+        connect();
+        if (!canMutate()) return false;
         var crucible = crucibleController();
         return role == MultiblockLayout.Role.CRUCIBLE
                 && crucible != null

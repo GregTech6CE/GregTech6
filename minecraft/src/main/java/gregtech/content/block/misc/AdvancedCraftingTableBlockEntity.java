@@ -1,6 +1,5 @@
 package gregtech.content.block.misc;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -48,24 +47,23 @@ public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity impleme
     private Object cachedRecipeIdentity;
     private Plan cachedPlan;
     private ItemStack cachedPreview = ItemStack.EMPTY;
-    private final GTItemStackHandler inventory = parts.add(
-            new PartKey<>("gt6ce:inventory", GTItemStackHandler.class), context -> new GTItemStackHandler(SIZE) {
+    private final GTItemStackHandler inventory = new GTItemStackHandler(SIZE) {
 
-                @Override
-                protected void onContentsChanged(int slot) {
-                    if (!loading) inventoryChanged();
-                }
+        @Override
+        protected void onContentsChanged(int slot) {
+            if (!loading) inventoryChanged();
+        }
 
-                @Override
-                public int getSlotLimit(int slot) {
-                    return slot == 30 ? 1 : 64;
-                }
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot == 30 ? 1 : 64;
+        }
 
-                @Override
-                public boolean isItemValid(int slot, ItemStack stack) {
-                    return slot != 31 && slot != 32 && (slot != 30 || isBlueprint(stack));
-                }
-            });
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot != 31 && slot != 32 && (slot != 30 || isBlueprint(stack));
+        }
+    };
 
     public AdvancedCraftingTableBlockEntity(BlockPos pos, BlockState state) {
         this(gregtech.content.registry.GTBlockEntities.ADVANCED_CRAFTING_TABLE.get(), pos, state);

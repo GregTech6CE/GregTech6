@@ -2,9 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.LinkedPart;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
@@ -37,40 +34,35 @@ public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
                 gregtech.api.sensor.CompressionSensorSource,
                 TrackedMultiblock {
     public static final long CAPACITY = VonDaGraaggRules.CAPACITY;
-    private static final PartKey<SpawnField> FIELD = new PartKey<>("gt6ce:spawn_field", SpawnField.class);
     private final StructureLink structure = installStructure(this);
-    private final SpawnField field = parts.add(FIELD, context -> new SpawnField());
     private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.FixedStructures.declarative(this, this::structureCells, List.of());
     private long energy;
     private int range;
+    private boolean fieldActive;
 
     public VonDaGraaggControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.VON_DA_GRAAGG.get(), pos, state, StateFormat.FLAT);
     }
 
     /** The saved display range must never register a field before a server tick validates the shell. */
-    private final class SpawnField implements LinkedPart {
-        private ServerLevel server;
-        private boolean active;
+    private void updateField(boolean enabled) {
+        if (enabled == fieldActive || !(level instanceof ServerLevel server)) return;
+        if (enabled) VonDaGraaggSpawnInhibitor.register(server, worldPosition);
+        else VonDaGraaggSpawnInhibitor.unregister(server, worldPosition);
+        fieldActive = enabled;
+    }
 
-        @Override
-        public void attach() {
-            if (level instanceof ServerLevel world) server = world;
-        }
+    @Override
+    public void onChunkUnloaded() {
+        updateField(false);
+        super.onChunkUnloaded();
+    }
 
-        void update(boolean enabled) {
-            if (server == null || enabled == active) return;
-            if (enabled) VonDaGraaggSpawnInhibitor.register(server, worldPosition);
-            else VonDaGraaggSpawnInhibitor.unregister(server, worldPosition);
-            active = enabled;
-        }
-
-        @Override
-        public void detach(DetachReason reason) {
-            update(false);
-            server = null;
-        }
+    @Override
+    public void setRemoved() {
+        updateField(false);
+        super.setRemoved();
     }
 
     public long storedEnergy() {
@@ -146,7 +138,7 @@ public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
         boolean changed = nextRange != range || nextEnergy != energy;
         range = nextRange;
         energy = nextEnergy;
-        field.update(range > 0);
+        updateField(range > 0);
         if (changed) syncMachineToClient();
     }
 

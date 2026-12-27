@@ -2,6 +2,8 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
+import gregtech.api.platform.machine.PartContext;
+import gregtech.api.platform.machine.SidedPort;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
@@ -9,11 +11,14 @@ import gregtech.content.block.stone.*;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.*;
+import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
 import gregtech.engine.inventory.BlockContents;
+import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.NativeMachinePorts;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;
@@ -37,7 +42,44 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
     private long energy;
     private int stoneType = java.util.concurrent.ThreadLocalRandom.current().nextInt(StoneType.values().length + 2);
     private final StructureLink structure = installStructure(this);
-    private final GTItemStackHandler output = new GTItemStackHandler(1) {
+    private final Output output = new Output(this);
+
+    /** Already-mined stock survives a broken shell, but not removal of the drill. */
+    static final class Output extends GTItemStackHandler {
+        private final TrackedMultiblock owner;
+        private boolean pushing;
+        private boolean dropPending;
+
+        Output(TrackedMultiblock owner) {
+            super(1);
+            this.owner = owner;
+        }
+
+        SidedPort<GTItemHandler> port(PartContext context) {
+            // A temporary lock must not leave a neighbor caching an absent capability.
+            return NativeMachinePorts.items(
+                    () -> !pushing && context.canRead(), () -> !pushing && context.canMutate(), side -> this);
+        }
+
+        void push() {
+            if (pushing || getStackInSlot(0).isEmpty()) return;
+            pushing = true;
+            try {
+                StructureOutputs.items(owner, OriginalMultiblockOutputRules.DRILL_ITEMS, this, 0);
+            } finally {
+                pushing = false;
+                if (dropPending) {
+                    dropPending = false;
+                    drop();
+                }
+            }
+        }
+
+        void drop() {
+            // The receiver can break the drill before returning its actual receipt.
+            if (pushing) dropPending = true;
+            else BlockContents.drop(owner.trackedEntity(), this);
+        }
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -46,9 +88,10 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
 
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
+            owner.trackedEntity().setChanged();
         }
-    };
+    }
+
     private final GTFluidTank lubricant =
             new GTFluidTank(
                     16000,
@@ -65,7 +108,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
     public BedrockDrillControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.BEDROCK_DRILL.get(), pos, state, StateFormat.FLAT);
         exposeFluids(side -> lubricant);
-        exposeItems(side -> output);
+        parts.expose(ITEMS, output.port(context));
     }
 
     public static MultiblockLayout.Role role(int x, int y, int z) {
@@ -115,8 +158,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
     @Override
     protected void tickServer(ServerLevel level) {
         // GT6 exports already-mined stock before checking the shell for another drilling cycle.
-        gregtech.engine.multiblock.StructureOutputs.items(
-                this, gregtech.content.multiblock.OriginalMultiblockOutputRules.DRILL_ITEMS, output, 0);
+        output.push();
         if (!canMutate()
                 || !isStructureOk()
                 || energy < WORK_ENERGY
@@ -196,7 +238,7 @@ public class BedrockDrillControllerBlockEntity extends MachineBlockEntity
 
     @Override
     public void dropContents() {
-        BlockContents.drop(this, output);
+        output.drop();
     }
 
     @Override

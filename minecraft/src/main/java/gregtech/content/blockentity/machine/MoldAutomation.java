@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -36,10 +35,8 @@ public final class MoldAutomation implements GTFluidHandler, GTItemHandler {
         }
     }
 
-    private static final PartKey<Faces> CASTING = new PartKey<>("gt6ce:casting", Faces.class);
-
     static <M extends MachineBlockEntity & Access> void install(M mold) {
-        var faces = mold.parts.add(CASTING, context -> new Faces(mold));
+        var faces = new Faces(mold);
         mold.exposeFluids(faces::view);
         mold.exposeItems(faces::view);
     }

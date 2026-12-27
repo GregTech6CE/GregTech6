@@ -1,0 +1,144 @@
+package gregtech.engine.machine.runtime;
+
+import static gregtech.api.energy.EnergyType.EU;
+import static gregtech.api.energy.EnergyType.LU;
+import static gregtech.engine.multiblock.MultiblockLayout.Role.ENERGY_INPUT;
+import static net.minecraft.core.Direction.NORTH;
+import static net.minecraft.core.Direction.SOUTH;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.AdjacentCapabilityCache;
+import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
+import gregtech.engine.energy.FaceConfig;
+import gregtech.engine.energy.MachineOverload;
+import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.multiblock.MultiblockLayout.Role;
+import gregtech.engine.recipe.RecipeMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** Exercise the native packet gate as well as the controller's direct structure entry. */
+class LargeRecipeEnergyTest {
+    private static final class Controller extends LargeRecipeMachineBlockEntity {
+        boolean formed = true;
+
+        Controller(BasicMachineSpec spec) {
+            super(null, BlockPos.ZERO, mock(BlockState.class), spec);
+            seal();
+        }
+
+//? if >=1.21.1 {
+        /*@Override
+        public boolean isValidBlockState(BlockState state) {
+            return true;
+        }
+*///?}
+
+        @Override
+        public boolean isStructureOk() {
+            return formed;
+        }
+    }
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        MachineRuntimeTest.bootstrapRegistries();
+    }
+
+    private static Controller controller(EnergyType auxiliary, boolean declared) {
+        var spec = mock(BasicMachineSpec.class);
+        var recipes = mock(RecipeMap.class);
+        when(spec.recipeMap()).thenReturn(recipes);
+        when(spec.namespace()).thenReturn("example");
+        when(spec.faceConfig()).thenReturn(new FaceConfig(0, 0, 0, 0, 1 << FaceConfig.FRONT, 0, -1, -1, -1, -1));
+        var range = declared
+                ? new BasicMachineSpec.InputRange(128, 512, true)
+                : new BasicMachineSpec.InputRange(512, 4096, false);
+        when(spec.energyTag()).thenReturn(EU);
+        when(spec.energy()).thenReturn(new BasicMachineSpec.Energy(EU, 3, 256, 0, range));
+        when(spec.energyInMin()).thenReturn(range.min());
+        when(spec.energyInMax()).thenReturn(range.max());
+        if (auxiliary != null)
+            when(spec.auxiliaryEnergy())
+                    .thenReturn(new BasicMachineSpec.AuxiliaryEnergy(auxiliary, 4, 1, 8, 128, 1 << FaceConfig.BACK, true));
+        // The Forge capability token transformer is absent in JUnit; no item or fluid IO is exercised.
+        Controller machine;
+        try (var ignored = mockStatic(AdjacentCapabilityCache.class)) {
+            machine = new Controller(spec);
+        }
+        var level = MachineRuntimeTest.serverLevel(mock(BlockEntity.class));
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(machine);
+        machine.setLevel(level);
+        return machine;
+    }
+
+    @Test
+    void equalTypesSelectByFaceAndTheWallNeverUsesTheLegacyUnsidedRoute() {
+        var machine = controller(EU, true);
+        assertEquals(128, machine.getEnergySizeInputMin(EU, NORTH));
+        assertEquals(512, machine.getEnergySizeInputMax(EU, NORTH));
+        assertEquals(256, machine.getEnergySizeInputRecommended(EU, NORTH));
+        assertEquals(256, machine.portEnergyInputRecommended(ENERGY_INPUT, EU));
+        assertEquals(1, machine.getEnergySizeInputMin(EU, SOUTH));
+        assertEquals(8, machine.getEnergySizeInputMax(EU, SOUTH));
+        assertEquals(4, machine.getEnergySizeInputRecommended(EU, SOUTH));
+        assertEquals(4, machine.getEnergySizeInputRecommended(EU, null));
+        try (var overload = mockStatic(MachineOverload.class)) {
+            assertEquals(1, machine.doEnergyInjection(EU, SOUTH, 4, 1, false));
+            assertEquals(32, machine.getEnergyDemanded(EU, SOUTH, 4));
+            assertEquals(1, machine.doEnergyInjection(EU, SOUTH, 4, 1, true));
+            assertEquals(1, machine.doEnergyInjection(EU, null, 4, 1, true));
+            assertEquals(30, machine.getEnergyDemanded(EU, SOUTH, 4));
+            assertEquals(1, machine.injectPortEnergy(ENERGY_INPUT, EU, 256, 1, false));
+            assertEquals(0, machine.getEnergyTick());
+            assertEquals(1, machine.injectPortEnergy(ENERGY_INPUT, EU, 256, 1, true));
+            assertEquals(256, machine.getEnergyTick());
+            assertEquals(1, machine.portEnergyDemanded(ENERGY_INPUT, EU, 256));
+            assertEquals(1, machine.doEnergyInjection(EU, NORTH, 256, 1, true));
+            assertEquals(512, machine.getEnergyTick());
+            assertEquals(30, machine.getEnergyDemanded(EU, SOUTH, 4));
+            overload.verifyNoInteractions();
+            assertEquals(1, machine.doEnergyInjection(EU, SOUTH, 9, 1, true));
+            overload.verify(() -> MachineOverload.apply(machine, 9, EU));
+            overload.verifyNoMoreInteractions();
+        }
+    }
+
+    @Test
+    void differentTypesKeepTheAuxiliaryOffTheStructureAndRespectThePrimaryGate() {
+        var machine = controller(LU, true);
+        assertEquals(4, machine.getEnergySizeInputRecommended(LU, SOUTH));
+        assertEquals(1, machine.doEnergyInjection(LU, SOUTH, 4, 1, true));
+        assertEquals(31, machine.getEnergyDemanded(LU, SOUTH, 4));
+        assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, LU, 4, 1, true));
+        assertEquals(0, machine.injectPortEnergy(Role.FLUID_INPUT, EU, 256, 1, true));
+        assertEquals(1, machine.injectPortEnergy(ENERGY_INPUT, EU, 4, 1, false));
+        assertFalse(machine.isEnergyInsufficient());
+        assertEquals(1, machine.injectPortEnergy(ENERGY_INPUT, EU, 4, 1, true));
+        assertTrue(machine.isEnergyInsufficient());
+        assertEquals(0, machine.getEnergyTick());
+        machine.formed = false;
+        assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, EU, 256, 1, true));
+    }
+
+    @Test
+    void undeclaredPrimaryOnlyKeepsTheLargePacketDefaultAndRejectsStaleCalls() {
+        var machine = controller(null, false);
+        assertEquals(512, machine.getEnergySizeInputRecommended(EU, NORTH));
+        assertEquals(512, machine.portEnergyInputRecommended(ENERGY_INPUT, EU));
+        assertEquals(1, machine.injectPortEnergy(ENERGY_INPUT, EU, 512, 1, true));
+        assertEquals(512, machine.getEnergyTick());
+        when(machine.getLevel().getBlockEntity(BlockPos.ZERO)).thenReturn(mock(BlockEntity.class));
+        assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, EU, 512, 1, true));
+        assertEquals(512, machine.getEnergyTick());
+    }
+}

@@ -5,21 +5,22 @@ import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PartKey;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.SidedPort;
+import gregtech.api.platform.machine.StoredPart;
+import gregtech.api.platform.machine.TrackedPart;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 final class PartTable implements MachineParts {
-    private record Binding<T>(Class<?> type, T value) {}
+    private record Port(Class<?> type, SidedPort<?> provider) {}
 
     private final PartContext context;
-    private final Map<String, Binding<Object>> parts = new LinkedHashMap<>();
-    private final Map<String, Binding<SidedPort<?>>> ports = new HashMap<>();
+    private Map<String, Object> parts = Map.of();
+    private Map<String, Port> ports = Map.of();
     private String installing;
     private boolean sealed;
 
@@ -29,7 +30,7 @@ final class PartTable implements MachineParts {
 
     @Override
     public <P> P add(PartKey<P> key, Function<PartContext, P> create) {
-        checkInstall(key.id(), key.type(), parts.get(key.id()));
+        checkInstall(key.id(), parts);
         if (create == null) throw new IllegalStateException(error("missing factory for " + key));
         installing = key.id();
         try {
@@ -41,9 +42,12 @@ final class PartTable implements MachineParts {
                         error("factory failed for " + key + ": " + failure.getMessage()), failure);
             }
             if (!key.type().isInstance(part)) throw invalidValue(key.id(), key.type(), part);
-            if (part == context.owner() || parts.values().stream().anyMatch(entry -> entry.value == part))
+            if (!(part instanceof StoredPart || part instanceof TrackedPart))
+                throw new IllegalStateException(error("no storage or tracking section for " + key));
+            if (part == context.owner() || parts.values().stream().anyMatch(previous -> previous == part))
                 throw new IllegalStateException(error("reused instance for " + key));
-            parts.put(key.id(), new Binding<>(key.type(), part));
+            if (parts.isEmpty()) parts = new LinkedHashMap<>();
+            parts.put(key.id(), part);
             return key.type().cast(part);
         } finally {
             installing = null;
@@ -51,63 +55,39 @@ final class PartTable implements MachineParts {
     }
 
     @Override
-    public <P> P require(PartKey<P> key) {
-        return find(key).orElseThrow(() -> new IllegalStateException(error("missing dependency " + key)));
-    }
-
-    @Override
-    public <P> Optional<P> find(PartKey<P> key) {
-        var binding = parts.get(key.id());
-        if (binding == null) return Optional.empty();
-        checkType(key.id(), key.type(), binding);
-        return Optional.of(key.type().cast(binding.value));
-    }
-
-    @Override
     public <A> void expose(PortKey<A> key, SidedPort<A> provider) {
-        checkInstall(key.id(), key.type(), ports.get(key.id()));
+        checkInstall(key.id(), ports);
         if (provider == null) throw new IllegalStateException(error("missing provider for " + key));
-        ports.put(key.id(), new Binding<>(key.type(), provider));
+        if (ports.isEmpty()) ports = new HashMap<>();
+        ports.put(key.id(), new Port(key.type(), provider));
     }
 
     @Nullable
-    <A> A port(PortKey<A> key, @Nullable Direction face, boolean live) {
+    <A> A port(PortKey<A> key, @Nullable Direction face) {
         var binding = ports.get(key.id());
         if (binding == null) return null;
-        checkType(key.id(), key.type(), binding);
-        if (!live) return null;
-        Object view = binding.value.view(face);
-        if (view != null && !key.type().isInstance(view)) throw invalidValue(key.id(), key.type(), view);
-        return key.type().cast(view);
+        if (binding.type != key.type())
+            throw new IllegalStateException(error(key + ": registered " + binding.type.getName()));
+        if (!context.canRead()) return null;
+        Object view = binding.provider.view(face);
+        if (view == null) return null;
+        if (!key.type().isInstance(view)) throw invalidValue(key.id(), key.type(), view);
+        // A provider may call out to the world and lose its host.
+        return context.canRead() ? key.type().cast(view) : null;
     }
 
-    void seal() {
+    Map<String, Object> seal() {
         if (installing != null) throw new IllegalStateException(error("cannot seal from a factory"));
         if (sealed) throw new IllegalStateException(error("recursive or failed seal"));
         sealed = true;
+        var sections = parts;
+        parts = Map.of();
+        return sections;
     }
 
-    <T> Map<String, T> roles(Class<T> role) {
-        Map<String, T> selected = new LinkedHashMap<>();
-        parts.forEach((id, entry) -> {
-            if (role.isInstance(entry.value)) selected.put(id, role.cast(entry.value));
-        });
-        return selected;
-    }
-
-    private void checkInstall(String id, Class<?> type, @Nullable Binding<?> previous) {
-        if (sealed || installing != null)
-            throw new IllegalStateException(error("cannot install " + id + " as " + type.getName()));
-        if (previous != null) {
-            checkType(id, type, previous);
-            throw new IllegalStateException(error("duplicate " + id + " as " + type.getName()));
-        }
-    }
-
-    private void checkType(String id, Class<?> expected, Binding<?> binding) {
-        if (binding.type != expected)
-            throw new IllegalStateException(
-                    error(id + ": expected " + expected.getName() + ", registered " + binding.type.getName()));
+    private void checkInstall(String id, Map<String, ?> entries) {
+        if (sealed || installing != null) throw new IllegalStateException(error("cannot install " + id));
+        if (entries.containsKey(id)) throw new IllegalStateException(error("duplicate " + id));
     }
 
     private IllegalStateException invalidValue(String id, Class<?> expected, @Nullable Object value) {

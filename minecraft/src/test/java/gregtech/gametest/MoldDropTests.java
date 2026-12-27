@@ -4,6 +4,7 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
+import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
@@ -172,6 +173,55 @@ public final class MoldDropTests {
 
     private static final int BOLT_SHAPE = (1 << 0) | (1 << 5);
     private static final int CHUNK_SHAPE = (1 << 0) | (1 << 1) | (1 << 5) | (1 << 6);
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void aRetiredFaucetCannotPourOrMeltItsReplacement(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        var source = pos.north();
+        var faucetBlock = block("crucible_faucet_bronze");
+        level.setBlockAndUpdate(pos, faucetBlock.defaultBlockState());
+        level.setBlockAndUpdate(source, block("smelting_crucible_ceramic").defaultBlockState());
+        level.setBlockAndUpdate(pos.below(), block("mold_ceramic").defaultBlockState());
+        var faucet = (CrucibleFaucetBlockEntity) level.getBlockEntity(pos);
+        var crucible = (SmeltingCrucibleBlockEntity) level.getBlockEntity(source);
+        var mold = (MoldBlockEntity) level.getBlockEntity(pos.below());
+        helper.assertTrue(mold.setDungeonShape(BOLT_SHAPE), "Mold shape missing");
+        var tin = GTMaterialRegistry.get("Tin");
+        var bronze = GTMaterialRegistry.get("Bronze");
+        long hot = Math.max(2000L, faucet.getMoldMaxTemperature() + 1);
+        setCrucibleTemperature(crucible, level, hot);
+        helper.assertTrue(crucible.addMaterialStacks(
+                        List.of(CrucibleMaterialStack.of(tin, GTValues.U), CrucibleMaterialStack.of(bronze, GTValues.U)), hot),
+                "Could not load two molten portions");
+
+        int top = Direction.UP.ordinal();
+        mold.onChunkUnloaded();
+        helper.assertTrue(mold.fillMold(bronze, GTValues.U, 1500, top) == 0, "Suspended mold consumed material");
+        mold.onLoad();
+        helper.assertTrue(mold.fillMold(bronze, GTValues.U, 1500, top, false) > 0, "Resumed mold should accept bronze");
+        crucible.onChunkUnloaded();
+        helper.assertTrue(!crucible.fillMoldAtSide(mold, Direction.DOWN.ordinal(), top)
+                        && crucible.drainMoltenMaterial(tin, 144, true) == 0,
+                "Suspended crucible transferred material");
+        crucible.onLoad();
+
+        int side = faucet.getFacing().ordinal();
+        faucet.onChunkUnloaded();
+        helper.assertTrue(!faucet.pullFromCrucible() && faucet.fillMold(tin, GTValues.U, hot, side) == 0
+                        && level.getBlockEntity(pos) == faucet, "A suspended faucet melted");
+        faucet.onLoad();
+        helper.assertTrue(!faucet.pullFromCrucible() && level.getBlockState(pos).is(Blocks.LAVA)
+                        && crucible.getCrucibleContentAmount() == 2L * GTValues.U,
+                "The first portion must melt the faucet without transferring material");
+
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        helper.assertTrue(faucet.fillMold(tin, GTValues.U, 700, side) == 0 && mold.getMoldContentAmount() == 0,
+                "A retired faucet still forwarded material to a mold");
+        faucet.fillMold(tin, GTValues.U, hot, side);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.STONE), "A retired faucet melted its replacement");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void waterRejectedByMoldBasinAndAutomationWhileCastablesPass(GameTestHelper helper) {

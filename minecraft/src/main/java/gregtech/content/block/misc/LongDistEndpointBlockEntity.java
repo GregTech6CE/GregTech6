@@ -46,10 +46,11 @@ public class LongDistEndpointBlockEntity extends gregtech.content.blockentity.Ca
     private final gregtech.content.logistics.LongDistanceLink<BlockPos, LongDistEndpointBlockEntity> link;
     private final gregtech.api.platform.machine.MachineControl control =
             gregtech.engine.machine.MachineControls.switchable(
-                    this, () -> !stopped, value -> setStopped(!value), () -> false, () -> false);
+                    context, () -> !stopped, value -> setStopped(!value), () -> false, () -> false);
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 

@@ -4,7 +4,6 @@ package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.block.energy.MagicFieldAbsorberBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -25,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class MagicFieldAbsorberBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy, CoverDrops.Machine, MachineControl.Provider {
-    private static final PartKey<MachineControl> CONTROL = new PartKey<>("gt6ce:control", MachineControl.class);
     private final MachineControl control;
     private boolean stopped;
     private boolean check = true;
@@ -34,9 +32,7 @@ public final class MagicFieldAbsorberBlockEntity extends MachineBlockEntity
 
     public MagicFieldAbsorberBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.MAGIC_FIELD_ABSORBER.get(), pos, state, StateFormat.FLAT);
-        control = parts.add(
-                CONTROL,
-                c -> MachineControls.switchable(c, this::enabled, this::setEnabled, this::active, this::active));
+        control = MachineControls.switchable(context, this::enabled, this::setEnabled, this::active, this::active);
     }
 
     public Direction outputSide() {

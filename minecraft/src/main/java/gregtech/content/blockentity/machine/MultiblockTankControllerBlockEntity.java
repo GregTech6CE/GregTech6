@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.cover.CoverDrops;
@@ -38,10 +37,10 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
                 CoverDrops.Machine,
                 gregtech.engine.multiblock.MultiblockPortOwner,
                 TrackedMultiblock {
-    private static final PartKey<FluidTankGT> VESSEL = new PartKey<>("gt6ce:vessel", FluidTankGT.class);
     private final StructureLink structure = installStructure(this);
     private final TankValveParameters valveSpec;
     private final FluidTankGT tank;
+    private boolean pushing;
 
     public MultiblockTankControllerBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.MULTIBLOCK_TANK.get(), pos, state, StateFormat.FLAT);
@@ -49,11 +48,9 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
         valveSpec = block.valveSpec();
         if (valveSpec.size() != 3 && valveSpec.size() != 5)
             throw new IllegalArgumentException("Tank size: " + valveSpec.size());
-        tank = parts.add(
-                VESSEL,
-                context -> new FluidTankGT(valveSpec.capacity())
-                        .setMaxTemperature(valveSpec.meltingPoint())
-                        .setOnChanged(this::setChanged));
+        tank = new FluidTankGT(valveSpec.capacity())
+                .setMaxTemperature(valveSpec.meltingPoint())
+                .setOnChanged(this::setChanged);
         exposeFluids(side -> tankHandler);
     }
 
@@ -211,7 +208,7 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
     }
 
     private void pushFluid() {
-        if (tank.isEmpty() || level == null) return;
+        if (pushing || tank.isEmpty() || !canMutate()) return;
         var fluid = tank.getFluid();
         var face = facing();
         if (!gregtech.content.multiblock.TankFlowRules.canAutoOutput(
@@ -222,12 +219,20 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
                 worldPosition.relative(face),
                 face.getOpposite(),
                 false);
-        gregtech.engine.multiblock.StructureOutputs.fluid(this, output, 0, tank, Integer.MAX_VALUE);
+        pushing = true;
+        try {
+            gregtech.engine.multiblock.StructureOutputs.fluid(this, output, 0, tank, Integer.MAX_VALUE);
+        } finally {
+            pushing = false;
+        }
     }
 
     // ── Fluid I/O ────────────────────────────────────────────────────────────
 
     private final GTFluidHandler tankHandler = new GTFluidHandler() {
+        private boolean allowed(FluidAction action) {
+            return !pushing && permitsTransfer(action.execute()) && isStructureOk();
+        }
 
         @Override
         public int getTanks() {
@@ -256,17 +261,17 @@ public class MultiblockTankControllerBlockEntity extends MachineBlockEntity
 
         @Override
         public int fill(FluidAmount resource, FluidAction action) {
-            return isStructureOk() ? tank.fill(resource, action) : 0;
+            return allowed(action) ? tank.fill(resource, action) : 0;
         }
 
         @Override
         public FluidAmount drain(FluidAmount resource, FluidAction action) {
-            return isStructureOk() ? tank.drain(resource, action) : FluidAmount.EMPTY;
+            return allowed(action) ? tank.drain(resource, action) : FluidAmount.EMPTY;
         }
 
         @Override
         public FluidAmount drain(int maxDrain, FluidAction action) {
-            return isStructureOk() ? tank.drain(maxDrain, action) : FluidAmount.EMPTY;
+            return allowed(action) ? tank.drain(maxDrain, action) : FluidAmount.EMPTY;
         }
     };
 

@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.content.registry.GTBlockEntities;
@@ -14,8 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Connections live in block state; installed covers are persisted and synchronized separately. */
 public final class LogisticsWireBlockEntity extends MachineBlockEntity implements LogisticsCoverHost {
-    private final LogisticsCovers covers = parts.add(
-            new PartKey<>("gt6ce:logistics", LogisticsCovers.class), context -> new LogisticsCovers(this, this));
+    private final LogisticsCovers covers = new LogisticsCovers(this, this);
 
     public LogisticsWireBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LOGISTICS_WIRE.get(), pos, state, StateFormat.FLAT);

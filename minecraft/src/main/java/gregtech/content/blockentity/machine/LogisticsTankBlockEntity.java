@@ -1,6 +1,5 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.platform.machine.PartKey;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.content.logistics.LogisticsStorageHost;
 import gregtech.content.registry.GTBlockEntities;
@@ -14,8 +13,7 @@ import org.jetbrains.annotations.Nullable;
 /** GT6 multi-tile 32072: an unsealed barrel that participates in the logistics network directly. */
 public final class LogisticsTankBlockEntity extends TankBlockEntity
         implements LogisticsStorageHost, gregtech.content.logistics.LogisticsCoverHost {
-    private final gregtech.content.logistics.LogisticsCovers logisticsCovers = parts.add(
-            new PartKey<>("gt6ce:logistics", LogisticsCovers.class), context -> new LogisticsCovers(this, this));
+    private final LogisticsCovers logisticsCovers = new LogisticsCovers(this, this);
 
     @Override
     public gregtech.content.logistics.LogisticsCovers logisticsCovers() {

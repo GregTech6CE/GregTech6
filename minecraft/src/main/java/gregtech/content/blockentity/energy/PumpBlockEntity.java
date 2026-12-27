@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
@@ -28,7 +27,6 @@ import net.minecraft.world.level.material.FluidState;
 
 /** GT6 rotational pump — accepts RU, drains fluid blocks, outputs to adjacent pipes. */
 public class PumpBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
-    private static final PartKey<FluidTankGT> TANK = new PartKey<>("gt6ce:pump_tank", FluidTankGT.class);
     private final PumpSpec spec;
     private long energyBuffer;
     private int scanCooldown;
@@ -50,7 +48,7 @@ public class PumpBlockEntity extends MachineBlockEntity implements WithMachineEn
     public PumpBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.PUMP.get(), pos, state, StateFormat.FLAT);
         spec = ((PumpBlock) state.getBlock()).spec();
-        tank = parts.add(TANK, c -> new FluidTankGT().setOnChanged(this::setChanged));
+        tank = new FluidTankGT().setOnChanged(this::setChanged);
         exposeFluids(side -> tank);
     }
 

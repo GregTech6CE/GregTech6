@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -20,8 +21,11 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import gregtech.api.platform.machine.Change;
+import gregtech.api.platform.machine.DetachReason;
 import gregtech.api.platform.machine.MachineEffects;
 import gregtech.api.platform.machine.MachineMigration;
+import gregtech.api.platform.machine.MachineRuntime.LoadResult;
+import gregtech.api.platform.machine.MachineRuntime.ReloadNotificationException;
 import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PartKey;
 import gregtech.api.platform.machine.StateReader;
@@ -58,6 +62,12 @@ class MachineRuntimeStateTest {
     @BeforeEach
     void configureBody() {
         when(body.storageVersion()).thenReturn(1);
+    }
+
+    @Test
+    void bodyCannotAlsoBeAStoredPartUnderAnotherName() {
+        var key = new PartKey<>("demo:body", BlockEntity.class);
+        assertThrows(IllegalStateException.class, () -> runtime.parts().add(key, PartContext::owner));
     }
 
     private static final class Probe implements StoredPart, TrackedPart {
@@ -124,7 +134,6 @@ class MachineRuntimeStateTest {
                 reader(tag).child("gt.machine").child("parts").keys());
         first.value = second.value = 8;
         runtime.load(reader(tag));
-        assertSame(first, runtime.parts().require(FIRST));
         assertEquals(1, first.value);
         assertEquals(2, second.value);
         runtime.load(reader(new CompoundTag()));
@@ -144,18 +153,81 @@ class MachineRuntimeStateTest {
         var parts = invalid.getCompound("gt.machine").getCompound("parts");
         parts.getCompound(FIRST.id()).getCompound("data").putInt("value", 3);
         parts.getCompound(SECOND.id()).getCompound("data").putInt("value", -1);
-        runtime.load(reader(invalid));
+        assertEquals(LoadResult.REJECTED, runtime.loadWithResult(reader(invalid)));
         assertFalse(runtime.isQuarantined());
         assertTrue(runtime.context().canMutate());
         assertEquals(7, first.value);
         assertEquals(8, second.value);
         parts.getCompound(SECOND.id()).getCompound("data").putInt("value", 4);
-        runtime.load(reader(invalid));
+        assertEquals(LoadResult.APPLIED, runtime.loadWithResult(reader(invalid)));
         assertEquals(3, first.value);
         assertEquals(4, second.value);
         verify(effects).invalidatePorts();
         verify(effects).afterReload();
         verifyNoMoreInteractions(effects);
+    }
+
+    @Test
+    void failedPublicationClosesAccessWithoutUndoingAlreadyVisibleState() {
+        MachineRuntimeTest.serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        first.value = 17;
+        var snapshot = save();
+        first.value = 9;
+        var failure = new IllegalArgumentException("listener");
+        var cleanup = new IllegalStateException("withdraw");
+        doThrow(failure, cleanup).doNothing().when(effects).invalidatePorts();
+
+        var error = assertThrows(ReloadNotificationException.class, () -> runtime.load(reader(snapshot)));
+        assertSame(failure, error.getCause());
+        assertSame(cleanup, failure.getSuppressed()[0]);
+        assertFalse(runtime.context().canRead());
+        assertFalse(runtime.isQuarantined());
+        assertEquals(17, first.value);
+        assertEquals(snapshot, save());
+        verify(effects, never()).afterReload();
+
+        runtime.attach();
+        assertTrue(runtime.context().canMutate());
+        verify(effects, never()).afterReload();
+        doThrow(failure).when(effects).afterReload();
+        assertThrows(ReloadNotificationException.class, () -> runtime.loadWithResult(reader(snapshot)));
+        assertFalse(runtime.context().canRead());
+        doNothing().when(effects).afterReload();
+        runtime.attach();
+        assertEquals(LoadResult.APPLIED, runtime.loadWithResult(reader(snapshot)));
+    }
+
+    @Test
+    void flatReloadRejectsReentryAndRemovalButAllowsDetachedReads() {
+        var level = MachineRuntimeTest.serverLevel(owner);
+        var read = mock(Runnable.class);
+        runtime.seal();
+        runtime.loadFlat(read);
+        verify(read).run();
+        clearInvocations(read);
+        Runnable reject = () -> assertThrows(IllegalStateException.class, () -> runtime.loadFlat(read));
+        doAnswer(call -> {
+                    reject.run();
+                    return null;
+                })
+                .when(effects)
+                .invalidatePorts();
+        doAnswer(call -> {
+                    reject.run();
+                    return null;
+                })
+                .when(effects)
+                .flushChanges(any());
+        runtime.attach();
+        runtime.serverTick(level, l -> reject.run());
+        runtime.context().batch(reject);
+        runtime.context().changed(Change.SAVE);
+        verify(effects).flushChanges(any());
+        runtime.detach(DetachReason.REMOVE);
+        reject.run();
+        verify(read, never()).run();
     }
 
     @Test
@@ -338,7 +410,7 @@ class MachineRuntimeStateTest {
                 .getCompound("data")
                 .putInt("value", 42);
         doThrow(new IllegalArgumentException("invalid combination")).when(body).load(any(StateReader.class));
-        runtime.load(reader(incoming));
+        assertEquals(LoadResult.QUARANTINED, runtime.loadWithResult(reader(incoming)));
         assertTrue(runtime.isQuarantined());
         assertFalse(runtime.context().canMutate());
         assertEquals(valid, save());
@@ -379,6 +451,17 @@ class MachineRuntimeStateTest {
         runtime.attach();
         assertFalse(runtime.isQuarantined());
         assertTrue(runtime.context().canMutate());
+    }
+
+    @Test
+    void evenAHostWithoutAnySectionsMarksAnEmptyUpdate() {
+        var empty = new DefaultMachineRuntime(mock(BlockEntity.class), effects);
+        empty.seal();
+        var update = new CompoundTag();
+        empty.writeTracking(writer(update));
+        assertEquals(Set.of("gt.tracking"), update.getAllKeys());
+        assertThrows(IllegalArgumentException.class, () -> empty.loadWithResult(reader(update)));
+        assertEquals(LoadResult.APPLIED, empty.loadWithResult(reader(new CompoundTag())));
     }
 
     @Test

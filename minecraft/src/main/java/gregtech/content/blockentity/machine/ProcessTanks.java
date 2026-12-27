@@ -2,12 +2,14 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.engine.multiblock.StructureOutput;
+import gregtech.engine.multiblock.StructureOutputs;
+import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
@@ -15,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 
 /** One long input and one long output. The process chooses when to convert, push or discard. */
 final class ProcessTanks {
-    static final PartKey<ProcessTanks> KEY = new PartKey<>("gt6ce:process_tanks", ProcessTanks.class);
     private final PartContext context;
     final FluidTankGT input, output;
     private final long inputCapacity, outputCapacity;
@@ -64,6 +65,17 @@ final class ProcessTanks {
             int accepted = target.fill(offer, FluidAction.SIMULATE);
             if (accepted > 0 && context.canMutate())
                 send(target, offer.withAmount(Math.min(accepted, offer.amountInt())));
+        } finally {
+            pushing = false;
+        }
+    }
+
+    /** The physical output settles the receipt; all pipe and tool views stay closed until then. */
+    int pushStructure(TrackedMultiblock machine, StructureOutput outlet, int index, int limit) {
+        if (pushing || !context.canMutate() || output.isEmpty() || limit <= 0) return 0;
+        pushing = true;
+        try {
+            return StructureOutputs.fluid(machine, outlet, index, output, limit);
         } finally {
             pushing = false;
         }
@@ -133,7 +145,7 @@ final class ProcessTanks {
         }
     }
 
-    private boolean allowed(FluidAction action) {
+    boolean allowed(FluidAction action) {
         return !pushing && (action.simulate() ? context.canRead() : context.canMutate());
     }
 

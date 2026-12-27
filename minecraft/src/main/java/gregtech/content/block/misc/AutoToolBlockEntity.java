@@ -2,7 +2,6 @@ package gregtech.content.block.misc;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartKey;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
@@ -32,13 +31,9 @@ public abstract class AutoToolBlockEntity extends MachineBlockEntity
     private final ItemStack[] covers = {
         ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
     };
-    private static final PartKey<PanelCoverRuntime> PANELS = new PartKey<>("gt6ce:panels", PanelCoverRuntime.class);
-    private static final PartKey<MachineControl> CONTROL = new PartKey<>("gt6ce:control", MachineControl.class);
-    private final PanelCoverRuntime panels = parts.add(PANELS, c -> new PanelCoverRuntime(this));
-    private final MachineControl control = parts.add(
-            CONTROL,
-            c -> MachineControls.switchable(
-                    c, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive));
+    private final PanelCoverRuntime panels = new PanelCoverRuntime(this);
+    private final MachineControl control = MachineControls.switchable(
+            context, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive);
 
     protected AutoToolBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state, StateFormat.FLAT);
