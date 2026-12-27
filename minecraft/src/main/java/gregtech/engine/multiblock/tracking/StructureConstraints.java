@@ -16,22 +16,27 @@ public final class StructureConstraints {
 
     private static Aggregate compile(StructureConstraint constraint) {
         var selection = constraint.selection();
-        var match = selection.match() == null ? Aggregate.all() : matcher(selection.match());
+        var match = selection.match() == null ? Aggregate.all() : matchSelector(selection.match());
         Role role =
                 selection.role() == null ? null : Role.valueOf(selection.role().name());
         Aggregate.CellSelector selector = (part, plain, actualRole) ->
                 (role == null || role == actualRole) && match.selects(part, plain, actualRole);
-        String description = selection.match() == null ? "" : selection.match().toString();
-        if (selection.role() != null) description += " [" + selection.role().name() + "]";
         if (constraint instanceof StructureConstraint.Count count)
-            return new Aggregate.Count(selector, count.min(), count.max(), description);
-        return new Aggregate.SameBlock(selector, description);
+            return new Aggregate.Count(selector, count.min(), count.max(), selection);
+        return new Aggregate.SameBlock(selector, selection);
     }
 
-    private static Aggregate.CellSelector matcher(CellMatch match) {
+    static String describeSelection(StructureConstraint.Selection selection) {
+        String description = selection.match() == null ? "" : selection.match().toString();
+        if (selection.role() != null) description += " [" + selection.role().name() + "]";
+        return description;
+    }
+
+    public static Aggregate.CellSelector matchSelector(CellMatch match) {
         if (match instanceof CellMatch.OneOf one) {
-            var members =
-                    one.members().stream().map(StructureConstraints::matcher).toList();
+            var members = one.members().stream()
+                    .map(StructureConstraints::matchSelector)
+                    .toList();
             return (part, plain, role) -> members.stream().anyMatch(member -> member.selects(part, plain, role));
         }
         if (match instanceof CellMatch.Part named) {

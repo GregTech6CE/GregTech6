@@ -1,15 +1,20 @@
 package gregtech.content.material;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.recipe.TechnologyIngredients;
 import gregtech.engine.material.GTMaterialRegistry;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class MaterialGroupsTest {
@@ -38,53 +43,92 @@ class MaterialGroupsTest {
     }
 
     @Test
-    void jasperTigerEyeAventurineAndQuartzGroupsContainBuiltInMembers() {
+    void gemGroupsIncludeFactoryMembersAndExplicitRegistrations() {
         MaterialTestFixture.ensureInitialized();
-        var redstone = GTMaterialRegistry.get("Redstone").resolve();
+        assertGroupMembers(
+                MaterialGroups.Diamond,
+                Set.of(
+                        "BlueDiamond",
+                        "Diamond",
+                        "DiamondIndustrial",
+                        "GreenDiamond",
+                        "ManaDiamond",
+                        "PinkDiamond",
+                        "RedDiamond",
+                        "YellowDiamond"));
+        assertGroupMembers(
+                MaterialGroups.Sapphire,
+                Set.of(
+                        "Sapphire",
+                        "Ruby",
+                        "BlueSapphire",
+                        "GreenSapphire",
+                        "PurpleSapphire",
+                        "YellowSapphire",
+                        "OrangeSapphire"));
+        assertGroupMembers(
+                MaterialGroups.Emerald,
+                Set.of("Emerald", "Aquamarine", "Morganite", "Heliodor", "Goshenite", "Bixbite", "Maxixe"));
+        assertGroupMembers(
+                MaterialGroups.Garnet,
+                Set.of("Almandine", "Grossular", "Pyrope", "Spessartine", "Andradite", "Uvarovite"));
+        // Plain Amber supplies the group's appearance, not a re-registration.
+        assertGroupMembers(MaterialGroups.Amber, Set.of());
         assertGroupMembers(
                 MaterialGroups.Jasper,
-                List.of("BlueJasper", "GreenJasper", "OceanJasper", "RainforestJasper", "RedJasper", "YellowJasper"),
-                redstone);
+                Set.of("BlueJasper", "GreenJasper", "OceanJasper", "RainforestJasper", "RedJasper", "YellowJasper"));
         assertGroupMembers(
                 MaterialGroups.TigerEye,
-                List.of("BlackEye", "CatsEye", "DragonEye", "HawksEye", "TigerEye", "TigerIron"),
-                redstone);
+                Set.of("BlackEye", "CatsEye", "DragonEye", "HawksEye", "TigerEye", "TigerIron"));
         assertGroupMembers(
                 MaterialGroups.Aventurine,
-                List.of(
+                Set.of(
                         "BlackAventurine",
                         "BlueAventurine",
                         "BrownAventurine",
                         "GreenAventurine",
                         "RedAventurine",
-                        "YellowAventurine"),
-                redstone);
-        assertGroupMembers(
-                MaterialGroups.Quartz,
-                List.of(
-                        "BlazeQuartz",
-                        "CertusQuartz",
-                        "ChargedCertusQuartz",
-                        "ElvenQuartz",
-                        "Fluix",
-                        "MilkyQuartz",
-                        "NetherQuartz",
-                        "Quartzite",
-                        "RedQuartz",
-                        "SmokeyQuartz",
-                        "SunnyQuartz"),
-                redstone);
+                        "YellowAventurine"));
     }
 
-    private static void assertGroupMembers(
-            gregtech.api.material.GTMaterial group,
-            List<String> expectedNames,
-            gregtech.api.material.GTMaterial excluded) {
-        for (String name : expectedNames) {
-            var member = GTMaterialRegistry.get(name).resolve();
-            assertTrue(MaterialGroups.contains(group, member), group.getName() + " missing " + name);
-        }
-        assertFalse(
-                MaterialGroups.contains(group, excluded), group.getName() + " must not contain " + excluded.getName());
+    @Test
+    void silicaIncludesEveryQuartzButQuartzExcludesOtherSilica() {
+        MaterialTestFixture.ensureInitialized();
+        var quartz = Set.of(
+                "BlazeQuartz",
+                "CertusQuartz",
+                "ChargedCertusQuartz",
+                "ElvenQuartz",
+                "Fluix",
+                "MilkyQuartz",
+                "NetherQuartz",
+                "Quartzite",
+                "RedQuartz",
+                "SmokeyQuartz",
+                "SunnyQuartz");
+        assertGroupMembers(MaterialGroups.Quartz, quartz);
+        var silica = new HashSet<>(quartz);
+        silica.addAll(Set.of("Flint", "Glass", "RedSand", "Sand", "SiliconDioxide"));
+        assertGroupMembers(MaterialGroups.SiO2, silica);
+    }
+
+    @Test
+    void recipeGroupsExposeTheirExactBuiltInMembers() {
+        MaterialTestFixture.ensureInitialized();
+        assertGroupMembers(MaterialGroups.C, Set.of("Carbon", "Graphene", "Graphite"));
+        assertGroupMembers(
+                MaterialGroups.Coal, Set.of("Carbon", "Charcoal", "Coal", "CoalCoke", "Graphene", "Graphite"));
+        assertGroupMembers(MaterialGroups.Grains, Set.of("Rye", "Wheat"));
+        assertGroupMembers(MaterialGroups.Flour, Set.of("Potato", "Rye", "Wheat"));
+        assertGroupMembers(MaterialGroups.FlourGrains, Set.of("Potato", "Rye", "Wheat"));
+        assertGroupMembers(MaterialGroups.Wax, Set.of("Wax", "WaxBee", "WaxParaffin", "WaxPlant"));
+        assertGroupMembers(MaterialGroups.Blaze, Set.of("Basalz", "Blaze", "Blitz", "Blizz", "Breeze"));
+        assertGroupMembers(MaterialGroups.Glowstone, Set.of("Glowstone"));
+    }
+
+    private static void assertGroupMembers(GTMaterial group, Set<String> expected) {
+        var members = MaterialGroups.members(group);
+        assertEquals(expected, members.stream().map(GTMaterial::getName).collect(Collectors.toSet()), group.getName());
+        assertEquals(members, group.getReRegistrations(), group.getName());
     }
 }

@@ -35,7 +35,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 : null;
         for (var stack : page.lookup()) {
             if (stack.getItem() instanceof BlockItem block && block.getBlock() instanceof OreBlock ore) {
-                // EMI compares the query's host too. Only atlas lookups include all of the block's real states.
+                // Always index every real host-rock block state statically so disabling
+                // compat.emi_focus_lookup at runtime never drops host-rock ore lookups and
+                // resource-pack filters apply uniformly through EMI's recipe manager.
                 stacks.addAll(oreHosts.computeIfAbsent(
                         ore,
                         o -> o.getStateDefinition().getPossibleStates().stream()
@@ -69,6 +71,10 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         }
     }
 
+    public MaterialAtlas.Page page() {
+        return page;
+    }
+
     public boolean isOreChart() {
         return page.kind() == MaterialAtlas.Kind.ORE;
     }
@@ -96,7 +102,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                         }
                     };
             registry.addCategory(category);
-            for (var page : atlas.pages(kind)) registry.addRecipe(new AtlasEmiRecipe(page, category, oreHosts));
+            for (var page : atlas.pages(kind)) {
+                registry.addRecipe(new AtlasEmiRecipe(page, category, oreHosts));
+            }
         }
     }
 
@@ -137,13 +145,31 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         return net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight();
     }
 
+    /** Manual tool rows are resolved on focus rather than registered, so rebuild them by id. */
+    private static EmiRecipe previewRecipe(MaterialAtlas.Preview preview) {
+        var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+        if (target == null && preview instanceof MaterialAtlas.Assembly assembly)
+            target = EmiDynamicLookupBridge.resolveDynamicCrafting(assembly.id(), assembly.output());
+        return target;
+    }
+
+    /**
+     * Resolves the exact {@link EmiRecipe} instance already present in the newly opened results
+     * screen so {@link EmiApi#focusRecipe} satisfies EMI's reference-equality check.
+     */
+    private static @org.jetbrains.annotations.Nullable EmiRecipe focusTargetRecipe(MaterialAtlas.Preview preview) {
+        var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+        if (target != null) return target;
+        return EmiDynamicLookupBridge.lastOutputRecipe(preview.id());
+    }
+
     @Override
     public void addWidgets(WidgetHolder widgets) {
         var panel = new AtlasPanel(
                 page,
                 widgets.getHeight(),
                 preview -> {
-                    var target = EmiApi.getRecipeManager().getRecipe(preview.id());
+                    var target = previewRecipe(preview);
                     if (target != null) EmiApi.displayRecipe(target);
                 },
                 () -> {
@@ -209,7 +235,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (net.minecraft.client.Minecraft.getInstance().screen == previousScreen) return;
                 var card = panel.card(mouseX, mouseY);
                 if (card == null) return;
-                var target = EmiApi.getRecipeManager().getRecipe(card.preview().id());
+                var target = focusTargetRecipe(card.preview());
                 if (target != null) EmiApi.focusRecipe(target);
             }
 
@@ -241,7 +267,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (getStack().isEmpty()) return false;
                 var screen = net.minecraft.client.Minecraft.getInstance().screen;
                 boolean handled = super.mouseClicked(x, y, button);
-                if (handled) focusInResults(screen);
+                if (handled && button == 0) focusInResults(screen);
                 return handled;
             }
         }

@@ -136,6 +136,13 @@ final class ConfigSpecBridgeTest {
         assertNotNull(formulasMeta);
         assertEquals(Boolean.TRUE, formulasMeta.defaultValue());
 
+        ConfigSpecBridge.EntryMetadata emiFocusMeta =
+                GregTechConfig.CLIENT_SPEC.metadata("compat.emi_focus_lookup");
+        assertNotNull(emiFocusMeta);
+        assertEquals(Boolean.TRUE, emiFocusMeta.defaultValue());
+        assertNotNull(emiFocusMeta.comment());
+        assertTrue(emiFocusMeta.comment().contains("EMI"));
+
 //? if >=1.21.1 {
         /*ModConfigSpec.ValueSpec u235Spec = (ModConfigSpec.ValueSpec)
                 GregTechConfig.SPEC.nativeSpec().getSpec().get(List.of("general", "EasyU235Extraction"));
@@ -146,6 +153,11 @@ final class ConfigSpecBridgeTest {
                 GregTechConfig.CLIENT_SPEC.nativeSpec().getSpec().get(List.of("tooltips", "chemical_formulas"));
         assertNotNull(formulasSpec);
         assertEquals("gt6ce.configuration.tooltips.chemical_formulas", formulasSpec.getTranslationKey());
+
+        ModConfigSpec.ValueSpec emiFocusSpec = (ModConfigSpec.ValueSpec)
+                GregTechConfig.CLIENT_SPEC.nativeSpec().getSpec().get(List.of("compat", "emi_focus_lookup"));
+        assertNotNull(emiFocusSpec);
+        assertEquals("gt6ce.configuration.compat.emi_focus_lookup", emiFocusSpec.getTranslationKey());
 *///?} else {
         ForgeConfigSpec.ValueSpec u235Spec = (ForgeConfigSpec.ValueSpec)
                 GregTechConfig.SPEC.nativeSpec().getSpec().get(List.of("general", "EasyU235Extraction"));
@@ -156,6 +168,11 @@ final class ConfigSpecBridgeTest {
                 GregTechConfig.CLIENT_SPEC.nativeSpec().getSpec().get(List.of("tooltips", "chemical_formulas"));
         assertNotNull(formulasSpec);
         assertEquals("gt6ce.configuration.tooltips.chemical_formulas", formulasSpec.getTranslationKey());
+
+        ForgeConfigSpec.ValueSpec emiFocusSpec = (ForgeConfigSpec.ValueSpec)
+                GregTechConfig.CLIENT_SPEC.nativeSpec().getSpec().get(List.of("compat", "emi_focus_lookup"));
+        assertNotNull(emiFocusSpec);
+        assertEquals("gt6ce.configuration.compat.emi_focus_lookup", emiFocusSpec.getTranslationKey());
 //?}
     }
 }

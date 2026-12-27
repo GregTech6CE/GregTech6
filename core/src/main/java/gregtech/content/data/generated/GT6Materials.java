@@ -722,7 +722,6 @@ public final class GT6Materials {
         public static final GTMaterial Dacite = StoneMaterials.Dacite;
         public static final GTMaterial Slate = StoneMaterials.Slate;
         public static final GTMaterial Deepslate = StoneMaterials.Deepslate;
-        public static final GTMaterial TitanRock = StoneMaterials.TitanRock;
     }
 
     public static final class Woods {

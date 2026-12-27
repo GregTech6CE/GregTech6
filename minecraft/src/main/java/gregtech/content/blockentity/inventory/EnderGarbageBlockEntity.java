@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * contents (and any piped-in fluids) into the global {@link GarbageData}
  * garbage dump. A redstone signal pauses it.
  */
-public class EnderGarbageBlockEntity extends GTBlockEntity
+public class EnderGarbageBlockEntity extends CoveredBlockEntity
         implements MenuProvider, gregtech.engine.inventory.BlockContents {
 
     private final GTItemStackHandler inventory = new GTItemStackHandler(9) {

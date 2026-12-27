@@ -2,7 +2,11 @@ package gregtech.content.cover;
 
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.fluid.FluidCompat;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackData;
+import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.content.logistics.FilterRules;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
@@ -30,9 +34,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Native interactions and utility cover behavior derived from GT6's cover classes.
- * Item filters compare item identity and damage, ignoring tags/components; repeated matching clicks
- * toggle all damage variants. Workbench menus validate the actual cover host rather than a vanilla
- * crafting-table block. Placement restrictions are enforced by PanelCoverRuntime.
+ * Item filters and retrievers match only the registered item, including for legacy templates.
+ * Workbench menus validate the actual cover host rather than a vanilla crafting-table block.
+ * Placement restrictions are enforced by PanelCoverRuntime.
  */
 public final class CoverUtilityBehaviors {
 
@@ -66,6 +70,8 @@ public final class CoverUtilityBehaviors {
 
     /** GT6 {@code CoverFilterItem} / {@code CoverRetrieverItem}: the filtered item. */
     public static final String FILTER_ITEM_KEY = "gt.filter.item";
+
+    private static final String LEGACY_WILDCARD_KEY = "gt.filter.wildcard";
 
     /** GT6 {@code CoverFilterFluid}: the filtered fluid. */
     public static final String FILTER_FLUID_KEY = "gt.filter.fluid";
@@ -165,7 +171,7 @@ public final class CoverUtilityBehaviors {
      * repeated-stack selection and pipe accounting still differ.
      *
      * @param target the port's receiving handler (the host's own slots)
-     * @param filter source ItemStackSet semantics: item/metadata (including wildcard), ignoring extra NBT
+     * @param filter item type to select, or an empty stack to pull any item
      * @param blacklist inverted-filter mode
      * @param tickCounter host-local cover clock
      * @param pending requests an attempt outside the periodic phase; callers clear it on success
@@ -195,14 +201,7 @@ public final class CoverUtilityBehaviors {
         for (int slot = 0; slot < source.getSlots() && budget > 0; slot++) {
             ItemStack stack = source.getStackInSlot(slot);
             if (stack.isEmpty()) continue;
-            // CoverRetrieverItem passes a null filter set when no template is installed.
-            // ST.move/ItemStackSet match item and metadata, never the logistics NBT policy.
-            if (present) {
-                boolean matches = filter.getItem() == stack.getItem()
-                        && (filter.getDamageValue() == Short.MAX_VALUE
-                                || filter.getDamageValue() == stack.getDamageValue());
-                if (matches == blacklist) continue;
-            }
+            if (present && FilterRules.itemMatches(filter, stack, true) == blacklist) continue;
             ItemStack simulated = source.extractItem(slot, Math.min(budget, stack.getCount()), true);
             if (simulated.isEmpty()) continue;
             int accepted = simulated.getCount()
@@ -255,10 +254,7 @@ public final class CoverUtilityBehaviors {
         if (candidate == null || candidate.isEmpty()) return !blacklist;
         ItemStack filter = itemFilter(cover, lookup);
         if (filter.isEmpty()) return blacklist;
-        boolean matches = filter.getItem() == candidate.getItem()
-                && (StackData.getBoolean(cover, "gt.filter.wildcard", false)
-                        || filter.getDamageValue() == candidate.getDamageValue());
-        return matches != blacklist;
+        return FilterRules.itemMatches(filter, candidate, true) != blacklist;
     }
 
     /**
@@ -282,9 +278,12 @@ public final class CoverUtilityBehaviors {
 
     /** The item stored under {@link #FILTER_ITEM_KEY}, or empty ({@code CoverFilterItem}). */
     public static ItemStack itemFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
-        CompoundTag tag = cover == null ? null : StackData.read(cover);
+        return readItemSample(cover == null ? null : StackData.read(cover), lookup);
+    }
+
+    private static ItemStack readItemSample(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {
         if (tag == null || !tag.contains(FILTER_ITEM_KEY)) return ItemStack.EMPTY;
-        return gregtech.bridge.stack.NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
+        return NbtCompat.readItem(tag.getCompound(FILTER_ITEM_KEY), lookup);
     }
 
     /**
@@ -294,82 +293,52 @@ public final class CoverUtilityBehaviors {
     public static FluidAmount fluidFilter(ItemStack cover, net.minecraft.core.HolderLookup.Provider lookup) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null || !tag.contains(FILTER_FLUID_KEY)) return FluidAmount.EMPTY;
-        FluidAmount stored = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
+        FluidAmount stored = NbtCompat.readFluid(tag.getCompound(FILTER_FLUID_KEY), lookup);
         return stored == null ? FluidAmount.EMPTY : stored;
     }
 
-    /**
-     * What a right-click with a held stack does to the cover's stored item filter.
-     *
-     * <p>{@code item_filter} treats a repeated click on the same item as a wildcard toggle, so a
-     * second click on a stored damage value starts ignoring damage and a third click stops again.
-     * {@code item_retriever_cover} has no wildcard setting: a repeat of the stored specimen is a
-     * no-op, and any other stack replaces the template.</p>
-     */
-    private enum ItemFilterChange {
-        /** The click leaves the cover untouched. */
-        NONE,
-        /** The stored template is replaced and wildcard is cleared. */
-        STORE,
-        /** The stored template stays equivalent and the wildcard flag flips. */
-        TOGGLE_WILDCARD
+    /** Repeated samples consume the click without reconfiguring the host or using the held item. */
+    public static boolean clickItemFilter(ItemStack cover, ItemStack held, Level level, Runnable onChange) {
+        if (!acceptsItemSample(cover, held)) return false;
+        if (!level.isClientSide && setItemFilter(cover, held, level.registryAccess())) onChange.run();
+        return true;
     }
 
-    private static ItemFilterChange itemFilterChange(
-            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
-        if (cover == null
-                || cover.isEmpty()
-                || held == null
-                || held.isEmpty()
-                || held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return ItemFilterChange.NONE;
-        ItemStack previous = itemFilter(cover, lookup);
-        if (previous.isEmpty()) return ItemFilterChange.STORE;
-        boolean previousWildcard = StackData.getBoolean(cover, "gt.filter.wildcard", false);
-        boolean sameItem = previous.getItem() == held.getItem();
-        boolean sameDamage = previous.getDamageValue() == held.getDamageValue();
-        if (FILTER_ITEM.equals(CoverItems.behavior(cover)))
-            return sameItem && (previousWildcard || sameDamage)
-                    ? ItemFilterChange.TOGGLE_WILDCARD
-                    : ItemFilterChange.STORE;
-        return sameItem && sameDamage && !previousWildcard ? ItemFilterChange.NONE : ItemFilterChange.STORE;
+    private static boolean acceptsItemSample(ItemStack cover, ItemStack held) {
+        return cover != null
+                && !cover.isEmpty()
+                && held != null
+                && !held.isEmpty()
+                && !(held.getItem() instanceof FluidDisplayItemLike);
     }
 
-    /**
-     * GT6 {@code CoverFilterItem} / {@code CoverFilterFluid}: right-clicking the cover
-     * with a stack stores a template; item filters also toggle wildcard on repeated matches.
-     * The original never consumes the held stack, and neither does this.
-     *
-     * @return whether the stored filter changed
-     */
+    /** Stores only the item type. Returns whether the template changed, not whether a click was handled. */
     public static boolean setItemFilter(
             ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
-        ItemFilterChange change = itemFilterChange(cover, held, lookup);
-        if (change == ItemFilterChange.NONE) return false;
+        if (!canSetItemFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        boolean wildcard = change == ItemFilterChange.TOGGLE_WILDCARD && !tag.getBoolean("gt.filter.wildcard");
-        tag.putBoolean("gt.filter.wildcard", wildcard);
-        tag.put(FILTER_ITEM_KEY, gregtech.bridge.stack.NbtCompat.saveItem(specimen(held), lookup));
+        writeItemSample(tag, held, lookup);
         StackData.write(cover, tag);
         return true;
     }
 
-    /**
-     * Whether {@link #setItemFilter} would change the cover. Client-side clicks use this so that
-     * the client never writes cover data of its own.
-     */
-    public static boolean canSetItemFilter(
-            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
-        return itemFilterChange(cover, held, lookup) != ItemFilterChange.NONE;
+    /** A legacy cover can be removed without ever changing its sample. Make it stack with a fresh one. */
+    static void normalizeDetachedItemFilter(ItemStack cover, CompoundTag tag) {
+        if (!isItemFilter(CoverItems.behavior(cover))) return;
+        var lookup = RegistryContext.current();
+        writeItemSample(tag, readItemSample(tag, lookup), lookup);
     }
 
-    /**
-     * The stored template: item identity and damage only, so a filter never keeps the tags or
-     * components of the stack that configured it.
-     */
-    private static ItemStack specimen(ItemStack held) {
-        ItemStack specimen = new ItemStack(held.getItem());
-        specimen.setDamageValue(held.getDamageValue());
-        return specimen;
+    private static void writeItemSample(
+            CompoundTag tag, ItemStack sample, net.minecraft.core.HolderLookup.Provider lookup) {
+        tag.remove(LEGACY_WILDCARD_KEY);
+        if (!sample.isEmpty()) tag.put(FILTER_ITEM_KEY, NbtCompat.saveItem(new ItemStack(sample.getItem()), lookup));
+    }
+
+    /** Whether {@link #setItemFilter} would change the cover. */
+    public static boolean canSetItemFilter(
+            ItemStack cover, ItemStack held, net.minecraft.core.HolderLookup.Provider lookup) {
+        return acceptsItemSample(cover, held) && !FilterRules.itemMatches(itemFilter(cover, lookup), held, true);
     }
 
     /**
@@ -380,7 +349,7 @@ public final class CoverUtilityBehaviors {
             ItemStack cover, FluidAmount held, net.minecraft.core.HolderLookup.Provider lookup) {
         if (!canSetFluidFilter(cover, held, lookup)) return false;
         CompoundTag tag = StackData.readOrEmpty(cover);
-        tag.put(FILTER_FLUID_KEY, gregtech.bridge.stack.NbtCompat.saveFluid(held, lookup));
+        tag.put(FILTER_FLUID_KEY, NbtCompat.saveFluid(held, lookup));
         StackData.write(cover, tag);
         return true;
     }
@@ -396,7 +365,11 @@ public final class CoverUtilityBehaviors {
     /** Whether {@code stack} is one of the standalone filter/retriever covers that carry whitelist/blacklist state. */
     public static boolean isFilterCover(ItemStack stack) {
         String id = CoverItems.behavior(stack);
-        return FILTER_ITEM.equals(id) || FILTER_FLUID.equals(id) || RETRIEVER_ITEM.equals(id);
+        return isItemFilter(id) || FILTER_FLUID.equals(id);
+    }
+
+    private static boolean isItemFilter(String id) {
+        return FILTER_ITEM.equals(id) || RETRIEVER_ITEM.equals(id);
     }
 
     /**
@@ -435,7 +408,7 @@ public final class CoverUtilityBehaviors {
     private static void clearFilter(ItemStack cover) {
         CompoundTag tag = cover == null ? null : StackData.read(cover);
         if (tag == null) return;
-        tag.remove("gt.filter.wildcard");
+        tag.remove(LEGACY_WILDCARD_KEY);
         tag.remove(FILTER_ITEM_KEY);
         tag.remove(FILTER_FLUID_KEY);
         StackData.write(cover, tag);

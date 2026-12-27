@@ -640,6 +640,25 @@ final class VirtualResourcesIntegrityTest {
         assertNotNull(ores);
         assertFalse(ores.payload().contains("ore_bedrock_"), "Stale ore_bedrock_ alternation in ores");
 
+        StackGroupCatalog.Entry realFluids = StackGroupCatalog.entry("real_fluids");
+        assertNotNull(realFluids);
+        Pattern realFluidsPattern = Pattern.compile(realFluids.payload());
+        assertTrue(realFluidsPattern.matcher("fluid:gt6ce:steam").matches());
+        assertTrue(realFluidsPattern.matcher("gt6ce:fluid_display:gt6ce:steam").matches());
+        assertTrue(realFluidsPattern
+                .matcher("gt6ce:fluid_display:gt6ce:molten.iron")
+                .matches());
+        assertFalse(realFluidsPattern.matcher("gt6ce:steam").matches());
+        assertFalse(realFluidsPattern.matcher("item:gt6ce:steam").matches());
+        assertFalse(realFluidsPattern
+                .matcher("gt6ce:fluid_display:gt6ce:fluid_item_steam")
+                .matches());
+        assertFalse(
+                realFluidsPattern.matcher("gt6ce:fluid_display:minecraft:water").matches());
+        assertFalse(realFluidsPattern
+                .matcher("gt6ce:native_fluid_display:minecraft:water")
+                .matches());
+
         StackGroupCatalog.Entry cfoam = StackGroupCatalog.entry("decor_cfoam");
         assertNotNull(cfoam);
         assertFalse(cfoam.contents().contains("item:gt6ce:cfoam_hardened"));

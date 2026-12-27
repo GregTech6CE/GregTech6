@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.api.material.MaterialProperty;
 import gregtech.content.block.GTGrassBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
@@ -11,6 +12,7 @@ import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PocketToolItem;
+import gregtech.content.item.behavior.BehaviorFlintAndTinder;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTTreeHoles;
 import gregtech.content.registry.GTToolItems;
@@ -19,6 +21,10 @@ import gregtech.content.tool.DynamiteSubstrates;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.testcompat.TestGameCompat;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,6 +73,57 @@ public final class ToolParityRegressionTests {
     private ToolParityRegressionTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void flintAndTinderUsesStrikerDurability(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = survivalPlayer(helper);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        player.setPos(Vec3.atBottomCenterOf(pos.north()));
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos.above()), Direction.UP, pos, false);
+        var flint = GT6Materials.Compounds.Flint;
+        for (var material : List.of(GT6Materials.Compounds.Phosphorus, GT6Materials.Compounds.Apatite,
+                GT6Materials.Elements.As, GT6Materials.Ores.Pyrite, GT6Materials.Compounds.Steel)) {
+            var tinder = GTToolItem.create(GTToolType.FLINT_AND_TINDER, material, flint);
+            boolean steel = material == GT6Materials.Compounds.Steel;
+            int max = steel ? 12800 : material == GT6Materials.Ores.Pyrite ? 25 : 1;
+            helper.assertTrue(tinder.getMaxDamage() == max && tinder.getDamageValue() == 0,
+                    material.getName() + " flint and tinder starts with " + max + " durability");
+            int chance = BehaviorFlintAndTinder.ignitionChance(material.getToolDurability(),
+                    material.has(MaterialProperty.FLAMMABLE), BehaviorFlintAndTinder.DEFAULT_FLINT_CHANCE);
+            helper.assertTrue(chance == (steel ? 30 : 100), material.getName() + " ignition chance");
+            strikeTinder(helper, player, hit, tinder);
+            if (steel) {
+                helper.assertTrue(tinder.getDamageValue() == 100, "steel pays one click even if ignition fails");
+            } else {
+                helper.assertTrue(level.getBlockState(pos.above()).is(Blocks.FIRE) && tinder.isEmpty(),
+                        material.getName() + " must light a fire and break on the first strike");
+            }
+        }
+
+        // An existing striker already used once under the 1600-durability fallback.
+        var worn = GTToolItem.create(GTToolType.FLINT_AND_TINDER, GT6Materials.Compounds.Phosphorus, flint);
+//? if >=1.21.1 {
+        /*worn.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 1600);
+        worn.set(net.minecraft.core.component.DataComponents.DAMAGE, 100);
+*///?} else {
+        worn.getOrCreateTag().putInt("Damage", 100);
+//?}
+        helper.assertTrue(worn.getMaxDamage() == 1 && !GTToolHelper.isUsable(worn),
+                "old wear exceeds the recomputed striker durability");
+        strikeTinder(helper, player, hit, worn);
+        helper.assertTrue(worn.isEmpty(), "a worn striker cannot survive another click");
+        helper.succeed();
+    }
+
+    private static void strikeTinder(GameTestHelper helper, ServerPlayer player, BlockHitResult hit, ItemStack tinder) {
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(hit.getBlockPos().above(), Blocks.AIR.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, tinder);
+        var result = player.gameMode.useItemOn(player, level, tinder, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(result.consumesAction(), "striking an unobstructed stone face must consume the click");
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void handDrillSapHoleCostsTenDurabilityInMainHand(GameTestHelper helper) {
         assertSapHoleCostsTenDurability(helper, InteractionHand.MAIN_HAND);
     }
@@ -85,11 +142,7 @@ public final class ToolParityRegressionTests {
         player.setPos(Vec3.atBottomCenterOf(lower));
         Item grass = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "grass_2"));
         helper.assertTrue(grass != Items.AIR, "cut grass is registered");
-//? if >=1.21.1 {
-        /*Block shortGrass = Blocks.SHORT_GRASS;
-*///?} else {
-        Block shortGrass = Blocks.GRASS;
-//?}
+        Block shortGrass = Mc.shortGrassBlock();
 
         for (GTToolType type : new GTToolType[] {
                 GTToolType.KNIFE, GTToolType.SWORD, GTToolType.SENSE, GTToolType.POCKET_KNIFE
@@ -357,55 +410,18 @@ public final class ToolParityRegressionTests {
 
     /** A real server player in survival mode, so the creative and use gates behave as in play. */
     static ServerPlayer survivalPlayer(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tool-parity-test");
-        var connection = new net.minecraft.network.Connection(
-                net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*ServerPlayer player = new ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
-*///?} else {
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player) {
-//?}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet,
-                                       net.minecraft.network.PacketSendListener listener) {}
-        };
-        player.setGameMode(GameType.SURVIVAL);
-        return player;
+        return TestGameCompat.serverPlayer(helper.getLevel(), "tool-parity-test", GameType.SURVIVAL);
     }
 
     private static void setCustomName(ItemStack stack, String name) {
-//? if >=1.21.1 {
-        /*stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
-*///?} else {
-        stack.setHoverName(Component.literal(name));
-//?}
+        Mc.setCustomName(stack, Component.literal(name));
     }
 
     private static void enchantMending(ServerLevel level, ItemStack stack) {
-//? if >=1.21.1 {
-        /*var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-        stack.enchant(registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), 1);
-*///?} else {
-        stack.enchant(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1);
-//?}
+        EnchantmentCompat.upgradeAll(stack, Map.of(Mc.id("minecraft", "mending"), 1), level.registryAccess());
     }
 
     private static int mendingLevel(ServerLevel level, ItemStack stack) {
-//? if >=1.21.1 {
-        /*var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING), stack);
-*///?} else {
-        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                net.minecraft.world.item.enchantment.Enchantments.MENDING, stack);
-//?}
+        return EnchantmentCompat.level(stack, "mending", level);
     }
 }

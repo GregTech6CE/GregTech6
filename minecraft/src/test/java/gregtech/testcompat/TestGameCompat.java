@@ -1,0 +1,154 @@
+package gregtech.testcompat;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * Test-only player and block-interaction compatibility helpers across Forge 1.20.1 and NeoForge 1.21.1.
+ */
+public final class TestGameCompat {
+    private TestGameCompat() {}
+
+    /** Creates a survival mock player for GameTests. */
+    public static Player mockPlayer(GameTestHelper helper) {
+        return mockPlayer(helper, GameType.SURVIVAL);
+    }
+
+    /** Creates a {@link ServerPlayer} with an embedded silent packet listener in {@code gameType}. */
+    public static ServerPlayer serverPlayer(ServerLevel level, String name, GameType gameType) {
+        return serverPlayer(level, name, gameType, null);
+    }
+
+//? if >=1.21.1 {
+    /*public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
+        return helper.makeMockPlayer(gameType);
+    }
+
+    public static ServerPlayer serverPlayer(
+            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink) {
+        var profile = new GameProfile(UUID.randomUUID(), name);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        var player = new ServerPlayer(
+                level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
+        player.connection = new ServerGamePacketListenerImpl(
+                level.getServer(),
+                connection,
+                player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
+            @Override
+            public void send(Packet<?> packet) {
+                if (packetSink != null) packetSink.accept(packet);
+            }
+
+            @Override
+            public void send(Packet<?> packet, @Nullable PacketSendListener listener) {
+                if (packetSink != null) packetSink.accept(packet);
+            }
+        };
+        player.setGameMode(gameType);
+        return player;
+    }
+
+    public static ServerPlayer placedServerPlayer(ServerLevel level, String name) {
+        var profile = new GameProfile(UUID.randomUUID(), name);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        var player = new ServerPlayer(
+                level.getServer(), level, profile, net.minecraft.server.level.ClientInformation.createDefault());
+        try {
+            level.getServer()
+                    .getPlayerList()
+                    .placeNewPlayer(
+                            connection,
+                            player,
+                            net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        } catch (UnsupportedOperationException unsentLoginPayload) {
+            // The embedded connection has no negotiated client channels; the player is registered already.
+        }
+        return player;
+    }
+
+    public static boolean useItemOn(
+            BlockState state,
+            ItemStack stack,
+            Level level,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hit) {
+        return state.useItemOn(stack, level, player, hand, hit).consumesAction();
+    }
+*///?} else {
+    /** Creates a mock player configured for {@code gameType} (survival or creative). */
+    public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
+        var player = helper.makeMockPlayer();
+        player.getAbilities().instabuild = gameType == GameType.CREATIVE;
+        return player;
+    }
+
+    /** Creates a {@link ServerPlayer} with an embedded connection forwarding outbound packets to {@code packetSink}. */
+    public static ServerPlayer serverPlayer(
+            ServerLevel level, String name, GameType gameType, @Nullable Consumer<Packet<?>> packetSink) {
+        var profile = new GameProfile(UUID.randomUUID(), name);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        var player = new ServerPlayer(level.getServer(), level, profile);
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), connection, player) {
+            @Override
+            public void send(Packet<?> packet) {
+                if (packetSink != null) packetSink.accept(packet);
+            }
+
+            @Override
+            public void send(Packet<?> packet, @Nullable PacketSendListener listener) {
+                if (packetSink != null) packetSink.accept(packet);
+            }
+        };
+        player.setGameMode(gameType);
+        return player;
+    }
+
+    /** Registers a real {@link ServerPlayer} in the server's {@code PlayerList} using an embedded connection. */
+    public static ServerPlayer placedServerPlayer(ServerLevel level, String name) {
+        var profile = new GameProfile(UUID.randomUUID(), name);
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        var player = new ServerPlayer(level.getServer(), level, profile);
+        try {
+            level.getServer().getPlayerList().placeNewPlayer(connection, player);
+        } catch (UnsupportedOperationException unsentLoginPayload) {
+            // The embedded connection has no negotiated client channels; the player is registered already.
+        }
+        return player;
+    }
+
+    /** Invokes item-on-block interaction directly without falling through to empty-hand use on 1.21.1. */
+    public static boolean useItemOn(
+            BlockState state,
+            ItemStack stack,
+            Level level,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hit) {
+        return state.use(level, player, hand, hit).consumesAction();
+    }
+//?}
+}

@@ -9,12 +9,12 @@
     "AutoCollectDropMixin",
     "BaseSpawnerAccessor",
     "ComponentCoverCapabilitiesMixin",
-    "ComponentCoverHostMixin",
     "ComponentCoverRemovalMixin",
     "ConstructionRecipeMixin",
     "CoverCollectDropMixin",
     "CoverCollisionMixin",
     "CoverDropMixin",
+    "CoverGetDropsMixin",
     "CoverSignalMixin",
     "CoverWalkMixin",
     "CraftingFormPositionMixin",
@@ -54,6 +54,7 @@
     "defaultRequire": 1
   },
   "client": [
+    "EmiFocusHookMixin",
     "FluidAlphaConfigMixin",
     "FormConversionGhostPlaceMixin",
     "GasFluidRenderMixin",

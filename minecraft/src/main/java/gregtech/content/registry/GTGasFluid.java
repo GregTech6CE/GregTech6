@@ -44,7 +44,7 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  *
  * <p>Only fluids whose GT6 entry density is strictly negative are registered with this class (see
- * {@code FluidBootstrap} and {@code FluidRegistries}). The three air fluids are density 0 and keep
+ * {@code FluidBootstrap}). The three air fluids are density 0 and keep
  * the ordinary flow, as does a heavier gas such as Dragon Breath.
  */
 public final class GTGasFluid {

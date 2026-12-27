@@ -27,7 +27,7 @@ pipe_nonuple	100	emi.group.gt6ce.pipe_nonuple	^gt6ce:pipe_nonuple_[a-z0-9_]+$
 pipe_quadruple	100	emi.group.gt6ce.pipe_quadruple	^gt6ce:pipe_quadruple_[a-z0-9_]+$	
 pipe_small	100	emi.group.gt6ce.pipe_small	^gt6ce:pipe_small_[a-z0-9_]+$	
 pipe_tiny	100	emi.group.gt6ce.pipe_tiny	^gt6ce:pipe_tiny_[a-z0-9_]+$	
-real_fluids	120	emi.group.gt6ce.real_fluids	^fluid:gt6ce:(?!fluid_item_)[a-z0-9_./-]+$	
+real_fluids	120	emi.group.gt6ce.real_fluids	^(?:fluid|gt6ce:fluid_display):gt6ce:(?!fluid_item_)[a-z0-9_./-]+$	
 wire_01	100	emi.group.gt6ce.wire_01	^gt6ce:wire_01_[a-z0-9_]+$	
 wire_02	100	emi.group.gt6ce.wire_02	^gt6ce:wire_02_[a-z0-9_]+$	
 wire_03	100	emi.group.gt6ce.wire_03	^gt6ce:wire_03_[a-z0-9_]+$	

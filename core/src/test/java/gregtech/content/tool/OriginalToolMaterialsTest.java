@@ -1,9 +1,11 @@
 package gregtech.content.tool;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.content.material.MaterialTestFixture;
+import gregtech.engine.machine.ManualToolRules;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.tool.ToolDefinition;
 import java.util.List;
@@ -27,6 +29,33 @@ class OriginalToolMaterialsTest {
         }
         assertTrue(OriginalToolMaterials.acceptsHandle(
                 GTMaterialRegistry.get("Fireleaf"), GTMaterialRegistry.get("Blaze")));
+    }
+
+    @Test
+    void singleUseStrikersDoNotInheritTheStoneToolDurabilityFallback() {
+        MaterialTestFixture.ensureInitialized();
+        var tinder = ToolDefinition.FLINT_AND_TINDER;
+        for (String name : List.of(
+                "Phosphorus",
+                "BluePhosphorus",
+                "RedPhosphorus",
+                "WhitePhosphorus",
+                "Phosphorite",
+                "Phosphate",
+                "Phosphor",
+                "Apatite",
+                "Arsenic",
+                "Fluix")) {
+            var material = GTMaterialRegistry.get(name);
+            assertFalse(OriginalToolMaterials.flintAndTinderPrefixes(material).isEmpty(), name);
+            assertEquals(0, material.getToolDurability(), name);
+            assertEquals(1, ManualToolRules.maximumDurability(material, tinder), name);
+        }
+        assertEquals(25, ManualToolRules.maximumDurability(GTMaterialRegistry.get("Pyrite"), tinder));
+        assertEquals(12800, ManualToolRules.maximumDurability(GTMaterialRegistry.get("Steel"), tinder));
+        var bluestone = GTMaterialRegistry.get("Bluestone");
+        assertTrue(OriginalToolMaterials.earlyStone(bluestone));
+        assertEquals(6400, ManualToolRules.maximumDurability(bluestone, ToolDefinition.PICKAXE));
     }
 
     @Test

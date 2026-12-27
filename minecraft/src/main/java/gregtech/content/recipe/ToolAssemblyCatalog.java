@@ -16,8 +16,10 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 
 /** Material-specific viewer rows for manual tools, their heads and head + handle assemblies. */
 public final class ToolAssemblyCatalog {
@@ -72,13 +74,22 @@ public final class ToolAssemblyCatalog {
     }
 
     public static List<ToolAssemblyInfo> build() {
+        return build(material -> true);
+    }
+
+    /**
+     * Rows whose body material (the head material of a tool, or the material a head is made of)
+     * passes {@code materials}. Lets focus lookups build one material's rows without scanning the
+     * whole registry for every other material.
+     */
+    public static List<ToolAssemblyInfo> build(Predicate<GTMaterial> materials) {
         var handles = new HandleCandidates();
         List<ToolAssemblyInfo> out = new ArrayList<>();
         for (GTToolType type : GTToolType.values()) {
-            if (GTToolRecipes.isHeadAssembly(type)) headAndHandle(out, type, handles);
-            if (type == GTToolType.FLINT_AND_TINDER) flintAndTinder(out);
-            else shaped(out, type, GTToolRecipes.shaped(type), false, handles);
-            shaped(out, type, GTToolRecipes.heads(type), true, handles);
+            if (GTToolRecipes.isHeadAssembly(type)) headAndHandle(out, type, handles, materials);
+            if (type == GTToolType.FLINT_AND_TINDER) flintAndTinder(out, materials);
+            else shaped(out, type, GTToolRecipes.shaped(type), false, handles, materials);
+            shaped(out, type, GTToolRecipes.heads(type), true, handles, materials);
         }
         return out;
     }
@@ -87,19 +98,29 @@ public final class ToolAssemblyCatalog {
 
     /** Candidate templates belong to one build, and rows receive their own mutable stacks. */
     private static final class HandleCandidates {
-        private final List<ItemStack> sticks = ToolAssemblyCatalog.sticks();
+        private List<ItemStack> sticks;
         private final Map<GTMaterial, AssemblyHandles> byHead = new IdentityHashMap<>();
-        private final AssemblyHandles early;
+        private AssemblyHandles early;
 
-        private HandleCandidates() {
-            var options = new ArrayList<ItemStack>();
-            for (var stick : sticks)
-                if (OriginalToolMaterials.earlyHandle(MaterialItem.getMaterial(stick))) options.add(stick);
-            options.add(new ItemStack(Items.BONE));
-            options.add(new ItemStack(Items.BAMBOO));
-            var wood = GTMaterialRegistry.get("Wood");
-            listsHandle(options, wood);
-            early = new AssemblyHandles(wood, options);
+        private HandleCandidates() {}
+
+        private List<ItemStack> sticks() {
+            if (sticks == null) sticks = ToolAssemblyCatalog.sticks();
+            return sticks;
+        }
+
+        private AssemblyHandles early() {
+            if (early == null) {
+                var options = new ArrayList<ItemStack>();
+                for (var stick : sticks())
+                    if (OriginalToolMaterials.earlyHandle(MaterialItem.getMaterial(stick))) options.add(stick);
+                options.add(new ItemStack(Items.BONE));
+                options.add(new ItemStack(Items.BAMBOO));
+                var wood = GTMaterialRegistry.get("Wood");
+                listsHandle(options, wood);
+                early = new AssemblyHandles(wood, options);
+            }
+            return early;
         }
 
         private AssemblyHandles forHead(GTMaterial head) {
@@ -107,7 +128,7 @@ public final class ToolAssemblyCatalog {
                 GTMaterial handle = OriginalToolMaterials.defaultHandle(material);
                 if (handle == null) return new AssemblyHandles(null, List.of());
                 var accepted = new ArrayList<ItemStack>();
-                for (var stick : sticks)
+                for (var stick : sticks())
                     if (OriginalToolMaterials.acceptsHandle(material, MaterialItem.getMaterial(stick)))
                         accepted.add(stick);
                 listsHandle(accepted, handle);
@@ -122,9 +143,14 @@ public final class ToolAssemblyCatalog {
         return copies;
     }
 
-    private static void headAndHandle(List<ToolAssemblyInfo> out, GTToolType type, HandleCandidates candidates) {
+    private static void headAndHandle(
+            List<ToolAssemblyInfo> out, GTToolType type, HandleCandidates candidates, Predicate<GTMaterial> materials) {
         var prefix = type == GTToolType.MAGNIFYING_GLASS ? MaterialPrefix.lens : type.headPrefix();
-        for (var stack : stacksOf(prefix, type)) {
+        if (prefix == null) return;
+        for (GTMaterial candidate : GTMaterialRegistry.allMaterials()) {
+            if (!candidate.isValid() || !type.canUseHead(candidate) || !materials.test(candidate)) continue;
+            var stack = GTItems.getStack(prefix, candidate, 1);
+            if (stack.isEmpty()) continue;
             var head = MaterialItem.getMaterial(stack);
             if (!OriginalToolMaterials.acceptsAssemblyHead(type.definition(), head)) continue;
             var handles = candidates.forHead(head);
@@ -141,7 +167,8 @@ public final class ToolAssemblyCatalog {
             GTToolType type,
             List<GTToolRecipes.Pattern> patterns,
             boolean head,
-            HandleCandidates candidates) {
+            HandleCandidates candidates,
+            Predicate<GTMaterial> filter) {
         for (int index = 0; index < patterns.size(); index++) {
             var pattern = patterns.get(index);
             var letters = pattern.letters();
@@ -150,11 +177,21 @@ public final class ToolAssemblyCatalog {
             for (char letter : letters) {
                 var special = GTToolPatternRecipe.specialIngredient(type, pattern, letter);
                 if (special != null) fixed.put(letter, List.of(special.getItems()));
-                else if (pattern.tools().containsKey(letter))
-                    fixed.put(
-                            letter,
-                            List.of(GTToolHelper.displayTool(pattern.tools().get(letter))));
-                else if (pattern.gate().items().containsKey(letter))
+                else if (pattern.tools().containsKey(letter)) {
+                    var sample = GTToolHelper.displayTool(pattern.tools().get(letter));
+                    if (sample.isEmpty()) {
+                        fixed.put(letter, List.of());
+                    } else {
+                        var expanded =
+                                CraftingTools.expand(Ingredient.of(sample)).getItems();
+                        var display = new ArrayList<ItemStack>(expanded.length);
+                        for (var candidate : expanded) {
+                            var usable = CraftingTools.displayStackFor(candidate);
+                            if (!usable.isEmpty()) display.add(usable);
+                        }
+                        fixed.put(letter, List.copyOf(display));
+                    }
+                } else if (pattern.gate().items().containsKey(letter))
                     fixed.put(
                             letter, List.of(new ItemStack(pattern.gate().items().get(letter))));
             }
@@ -164,11 +201,12 @@ public final class ToolAssemblyCatalog {
             var materials =
                     forced == null ? GTMaterialRegistry.allMaterials() : List.of(GTMaterialRegistry.get(forced));
             for (var material : materials) {
+                if (!filter.test(material)) continue;
                 if (!GTToolPatternRecipe.acceptsMaterial(type, pattern, material, head)) continue;
                 var slots = new HashMap<>(fixed);
                 var handle = material;
                 if (pattern.normalHandle() && letters.contains('H')) {
-                    var handles = pattern.gate().skipHeadGate() ? candidates.early : candidates.forHead(material);
+                    var handles = pattern.gate().skipHeadGate() ? candidates.early() : candidates.forHead(material);
                     handle = handles.defaultMaterial();
                     if (handle == null) continue;
                     slots.put('H', handles.templates());
@@ -209,12 +247,12 @@ public final class ToolAssemblyCatalog {
         handles.add(0, sample);
     }
 
-    /** List all available striking forms per whitelisted material, in GT6 registration order. */
-    private static void flintAndTinder(List<ToolAssemblyInfo> out) {
+    private static void flintAndTinder(List<ToolAssemblyInfo> out, Predicate<GTMaterial> filter) {
         var type = GTToolType.FLINT_AND_TINDER;
         var pattern = GTToolRecipes.shaped(type).get(0);
         var flint = GTMaterialRegistry.get("Flint");
         for (GTMaterial material : GTMaterialRegistry.allMaterials()) {
+            if (!filter.test(material)) continue;
             var prefixes = OriginalToolMaterials.flintAndTinderPrefixes(material);
             if (prefixes.isEmpty()) continue;
             var striking = new ArrayList<ItemStack>(prefixes.size());

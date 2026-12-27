@@ -24,6 +24,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
     private final List<EmiIngredient> inputs, catalysts;
     private final List<EmiStack> outputs;
     private final MachineEmiIngredients ingredients;
+    private final boolean allowRecipeTree;
 
     public MachineEmiRecipe(
             EmiRecipeCategory category,
@@ -31,11 +32,22 @@ public final class MachineEmiRecipe implements EmiRecipe {
             Recipe recipe,
             ResourceLocation id,
             MachineEmiIngredients ingredients) {
+        this(category, map, recipe, id, ingredients, !recipe.fakeRecipe);
+    }
+
+    public MachineEmiRecipe(
+            EmiRecipeCategory category,
+            RecipeMap map,
+            Recipe recipe,
+            ResourceLocation id,
+            MachineEmiIngredients ingredients,
+            boolean allowRecipeTree) {
         this.category = category;
         this.map = map;
         this.recipe = recipe;
         this.id = id;
         this.ingredients = ingredients;
+        this.allowRecipeTree = allowRecipeTree && !recipe.fakeRecipe;
         var inputs = new ArrayList<EmiIngredient>();
         var catalysts = new ArrayList<EmiIngredient>();
         var outputs = new ArrayList<EmiStack>();
@@ -107,7 +119,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
 
     @Override
     public boolean supportsRecipeTree() {
-        return !recipe.fakeRecipe;
+        return allowRecipeTree;
     }
 
     @Override
@@ -211,7 +223,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             if (input && !recipe.viewerInputNote(i).isEmpty())
                 slot.appendTooltip(Component.translatable(recipe.viewerInputNote(i)));
             if (!input) {
-                slot.recipeContext(this);
+                if (allowRecipeTree) slot.recipeContext(this);
                 if (gregtech.engine.addon.ExclusiveOutputMaps.enabled(map))
                     slot.appendTooltip(Component.translatable("gt6ce.jei.chance", chance / 100.0));
             }
@@ -238,7 +250,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
                 slot.catalyst(true)
                         .appendTooltip(Component.translatable(
                                 recipe.isPresenceFluidInput(i) ? "gt6ce.jei.fluid_presence" : "gt6ce.jei.catalyst"));
-            if (!input) slot.recipeContext(this);
+            if (!input && allowRecipeTree) slot.recipeContext(this);
         }
     }
 }

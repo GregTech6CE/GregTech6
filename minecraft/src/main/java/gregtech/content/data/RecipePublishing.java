@@ -4,7 +4,6 @@ import com.google.common.collect.Iterables;
 import com.mojang.logging.LogUtils;
 import gregtech.GregTechConfig;
 import gregtech.bridge.resource.BuiltInPackResources;
-import gregtech.compat.common.CompatCraftingPack;
 import gregtech.engine.mod.GregTechIdentity;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -46,18 +45,12 @@ public final class RecipePublishing {
 
     private record Entry(String owner, Contributor contributor) {}
 
-    private record OverrideConfigSnapshot(boolean disableCoalTorches, boolean replaceModRecipes) {}
-
     private static final Set<String> GENERATED_NAMESPACES = Set.of(GregTechIdentity.REGISTRY_NAMESPACE);
     private static final Layer OVERRIDES = new Layer(
             "GregTech original vanilla replacements",
             List.of(),
-            List.of(
-                    new Entry("original vanilla replacements", VanillaCraftingRecipePack::contribute),
-                    new Entry("optional mod compatibility", CompatCraftingPack::contribute)),
-            () -> new OverrideConfigSnapshot(
-                    GregTechConfig.Rule.DISABLE_COAL_TORCHES.enabled(),
-                    GregTechConfig.Rule.REPLACE_MOD_RECIPES.enabled()));
+            List.of(new Entry("original vanilla replacements", VanillaCraftingRecipePack::contribute)),
+            GregTechConfig.Rule.DISABLE_COAL_TORCHES::enabled);
     private static final Layer GENERATED = new Layer(
             "GregTech generated recipes",
             // These rows use fixed catalogs with item and tag IDs. Tags resolve when the pack reloads.
@@ -86,7 +79,6 @@ public final class RecipePublishing {
         if (packType != PackType.SERVER_DATA) return;
         var overrideNamespaces = new TreeSet<>(GENERATED_NAMESPACES);
         overrideNamespaces.add("minecraft");
-        CompatCraftingPack.addOverrideNamespaces(overrideNamespaces);
         add(
                 addRepositorySource,
                 "gt6ce:recipe_overrides",

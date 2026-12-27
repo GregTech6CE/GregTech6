@@ -8,7 +8,7 @@
 - SDK 的版本、隔离、物品与流体限制见[接线契约](../../addon/contracts.md#自有机器运行时试验)。默认 `seal()` 保持 `gt.machine` 根版本 1。用 `seal(List<MachineMigration>)` 显式声明从 1 开始的连续改名步骤，先按版本重映射组件区，再分别迁移组件内容和宿主 `body`（第 1 版省略 `bodyVersion`）。冻结时校验历史与已安装的存档键，读档时拒绝新旧键并存、未知键和未来版本。只移动存档键，不改跟踪协议，不提供任意根数据重写。
 - [MachineDefinition](../../../minecraft/src/main/java/gregtech/content/multiblock/MachineDefinition.java) 有三种接线。配方机、声明式燃料机与引擎由 `create` 注入规格并核对声明；方块自带规格的机器用 `fixed` 包装注册工厂，放置也调用注册类型的 `create`；已有多方块注册器从方块反查工厂，直接在方块工厂返回前调用 `finish`。三条路径均在最外层构造完成后校验方块并冻结一次。不要绕过工厂直接构造在线实体。
 - [MachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java) 负责生命周期、服务端分发、变更通知、端口和存取桥接。`onLoad` 或放置当 tick 首次访问接入；区块卸载和 `setRemoved` 暂停后只由 `onLoad` 恢复。证实换块的 `replaced` 路径永久关闭；端口还要校验当前位置仍为本机。能力发布可同步卸载或替换实体；部件恢复外观、大换热器修复旧朝向等操作不能以 `super.onLoad()` 返回作为授权，须在写世界前确认仍可写。业务在 `tickServer` 内显式调用组件，被动机器不注册 ticker。运行时只合并保存、库存和跟踪通知；信号由机器和盖板按业务时序刷新，菜单沿用原有差量轮询。
-- 宿主不自动获得供能、控制、盖板或配方。原来的能源父类和通用朝向父类已移除；电动和磁通活塞引擎共用 [PistonEngineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/PistonEngineBlockEntity.java)，两种燃烧室只共享燃烧室本身的库存、朝向和热输出。工作台、自动工具、模具、漏斗、罐、代理等按需装配端口。纯导线、传动轴、管道保留网络调度；只保存放置物状态的电池等不是转换器。
+- 机器运行时不自动授予供能、控制、盖板或配方能力。主库的 `MachineBlockEntity` 通过 `CoveredBlockEntity` 接入覆盖板，安装面由 `CoverAdmission` 判定。原来的能源父类和通用朝向父类已移除；电动和磁通活塞引擎共用 [PistonEngineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/PistonEngineBlockEntity.java)，两种燃烧室只共享燃烧室本身的库存、朝向和热输出。工作台、自动工具、模具、漏斗、罐、代理等按需装配端口。纯导线、传动轴、管道保留网络调度；只保存放置物状态的电池等不是转换器。
 - [FuelTanks](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FuelTanks.java) 复用保留原生数据的 `GTFluidTank`，按面能力、结构和工具共享同一组罐，保留原无面入口与龙头先尾气后燃料的顺序。沿用原注册 ID 与 `gt.*` 字段，不另写一份 `gt.machine`。`NbtCompat.readTankContents` 只解码原生 int 罐的流体值，燃料机恢复时保留超过新额定容量的余量，直到消耗或取出。普通原生读罐沿用各平台原有容量规则，长量罐的旧档格式另行处理。涡轮在线工作与结构端口以跟踪器为准，旧档的 `gt.formed` 不授予工作权限，成型跟踪包不再进入全量读档。燃料机还装配下述发电、批次和开关组件。原生能源发送者、结构跟踪、覆盖板托管和掉落仍归宿主。
 
 ### 主库内部组件
@@ -119,7 +119,7 @@
 | 容器与检查 | 菜单观察者按需获槽、进度、流体差量；Jade 和传感器读独立快照 | 不让只读观察触发运算、扣料或掷产物。客户端请求只表达意图，服务端重验目标、身份、距离、权限及范围 |
 | 运行时缓存 | 邻居、结构绑定、能力、负查找和监听令牌 | 不存档，不向客户端授权；重新接入后重建 |
 
-**兼容优先于统一格式。** 首轮组件化使用按机型指定的字段映射，不改已发布 NBT。例：焦炉 `ignitionTicks` 映射到 `gt.coke_ignition`；库存映射到 `gt.inventory`、`gt.tanks_inputN`、`gt.tanks_outputN`；作业保留 `gt.progress`、`gt.max_progress`、`gt.pending_outputs` 等；聚变继续读写 `gt.fusion`。保留焦炉旧 `gt.items` 和低温塔旧罐迁移。两个写入者认领同一字段应在校验时失败，不做新旧双写。
+**兼容优先于统一格式。** 首轮组件化使用按机型指定的字段映射，不改已发布 NBT。例：焦炉 `ignitionTicks` 映射到 `gt.coke_ignition`；库存映射到 `gt.inventory`、`gt.tanks_inputN`、`gt.tanks_outputN`；作业保留 `gt.progress`、`gt.max_progress`、`gt.pending_outputs` 等；聚变继续读写 `gt.fusion`。保留焦炉旧 `gt.items` 迁移；低温塔使用现行槽罐键，不迁移[重置前格式](../../compatibility/save-and-version.md)。两个写入者认领同一字段应在校验时失败，不做新旧双写。
 
 自动拉液沿用 `gt.pending_fluid_input`：缺键表示空，单笔仍用原生流体复合标签，多笔用同类标签列表。主世界 `gregtech_garbage` 的可选 `RecoveredInputs` 单独保存原生 `Fluid` 身份和 `long Amount`（mB），不改普通 `Fluids`。旧档直接读取，无须迁移；旧版不能识别多笔余量和独立回收记录，降级请还原升级前备份。
 

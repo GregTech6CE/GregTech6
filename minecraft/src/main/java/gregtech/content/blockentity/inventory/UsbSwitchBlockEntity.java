@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.inventory.UsbSwitchBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.cover.PanelCover;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6's 19000 USB switch (16 sticks) and 19001 HDD switch (one drive, 16 files). */
-public class UsbSwitchBlockEntity extends GTBlockEntity
+public class UsbSwitchBlockEntity extends CoveredBlockEntity
         implements UsbDataPort, PanelCoverHost, MachineControl.Provider, MenuProvider {
     public static final int USB_SLOTS = gregtech.content.data.UsbDataRules.FILES;
     public static final int HDD_SLOTS = 1;

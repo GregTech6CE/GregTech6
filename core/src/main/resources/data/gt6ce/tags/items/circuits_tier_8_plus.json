@@ -5,10 +5,6 @@
     "gt6ce:crystal_processor_emerald",
     "gt6ce:crystal_processor_ruby",
     "gt6ce:crystal_processor_sapphire",
-    "#gt6ce:circuits_tier_9_plus",
-    {
-      "id": "#gt:circuit8",
-      "required": false
-    }
+    "#gt6ce:circuits_tier_9_plus"
   ]
 }

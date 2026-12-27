@@ -16,6 +16,9 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestGameCompat;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -42,13 +45,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -70,14 +69,9 @@ public final class WireDynamicCraftingTests {
         WireSplitCraftingRecipe split = null;
         int staticWireSizes = 0;
 
-        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-            /*ResourceLocation id = entry.id();
-            CraftingRecipe recipe = entry.value();
-*///?} else {
-            ResourceLocation id = entry.getId();
-            CraftingRecipe recipe = entry;
-//?}
+        for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
+            ResourceLocation id = entry.id();
+            CraftingRecipe recipe = entry.recipe();
             if ("gt6ce".equals(id.getNamespace()) && id.getPath().startsWith("wire_sizes/")) {
                 staticWireSizes++;
             }
@@ -209,11 +203,7 @@ public final class WireDynamicCraftingTests {
         var noRedstone = grid(2, 2, stack("wire_01_tin"), copper);
         var noWire = grid(2, 2, redstone, redstone.copy());
         Predicate<TransientCraftingContainer> matches =
-//? if >=1.21.1 {
-                /*input -> recipe.matches(input.asCraftInput(), helper.getLevel());
-*///?} else {
-                input -> recipe.matches(input, helper.getLevel());
-//?}
+                input -> TestRecipeCompat.matches(recipe, input, helper.getLevel());
         helper.assertTrue(matches.test(reversed), "second wire alternative matches after redstone and an empty slot");
         helper.assertFalse(matches.test(noRedstone), "two wire alternatives cannot replace the required redstone");
         helper.assertFalse(matches.test(noWire), "redstone alone cannot supply the wire");
@@ -460,12 +450,8 @@ public final class WireDynamicCraftingTests {
         // On both 1.20.1 HashMap and 1.21.1 ImmutableMultimap, replace the head crafting recipe key
         // with a custom lead wire merge so it deterministically precedes gt6ce:wires/merge.
         ResourceLocation headId = null;
-        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-            /*ResourceLocation id = entry.id();
-*///?} else {
-            ResourceLocation id = entry.getId();
-//?}
+        for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
+            ResourceLocation id = entry.id();
             if (WireSizeRules.MERGE_RECIPE_ID.equals(id) || WireSizeRules.SPLIT_RECIPE_ID.equals(id)) {
                 continue;
             }
@@ -478,21 +464,13 @@ public final class WireDynamicCraftingTests {
                 new ItemStack(item("wire_03_lead"), 2),
                 Ingredient.of(item("wire_01_lead")),
                 Ingredient.of(item("wire_02_lead")));
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<RecipeHolder<?>>(original.size());
-        updated.add(new RecipeHolder<>(headId, customLead));
-        for (var holder : original) {
-            if (!headId.equals(holder.id())) updated.add(holder);
+        var original = RecipeLookupCompat.entries(manager);
+        var updated = new ArrayList<RecipeLookupCompat.RecipeEntry>(original.size());
+        updated.add(RecipeLookupCompat.entry(headId, customLead));
+        for (var entry : original) {
+            if (!headId.equals(entry.id())) updated.add(entry);
         }
-*///?} else {
-        List<Recipe<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<Recipe<?>>(original.size());
-        for (var existing : original) {
-            updated.add(headId.equals(existing.getId()) ? customLead : existing);
-        }
-//?}
-        manager.replaceRecipes(updated);
+        RecipeLookupCompat.replaceUnique(manager, updated);
         try {
             ItemStack copperBlueprint = blueprint(level, stack("wire_01_copper"), stack("wire_02_copper"));
             var copperAuto = AutocraftingRecipes.find(
@@ -518,7 +496,7 @@ public final class WireDynamicCraftingTests {
                             + (leadAuto == null ? "null" : leadAuto.getOutput(0))
                             + ")");
         } finally {
-            manager.replaceRecipes(original);
+            RecipeLookupCompat.replaceUnique(manager, original);
         }
         helper.succeed();
     }
@@ -540,18 +518,11 @@ public final class WireDynamicCraftingTests {
                 new ItemStack(item("wire_03_lead"), 2),
                 Ingredient.of(item("wire_01_lead")),
                 Ingredient.of(item("wire_02_lead")));
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<RecipeHolder<?>>(original.size() + 1);
-        updated.add(new RecipeHolder<>(customId, customLead));
+        var original = RecipeLookupCompat.entries(manager);
+        var updated = new ArrayList<RecipeLookupCompat.RecipeEntry>(original.size() + 1);
+        updated.add(RecipeLookupCompat.entry(customId, customLead));
         updated.addAll(original);
-*///?} else {
-        List<Recipe<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<Recipe<?>>(original.size() + 1);
-        updated.add(customLead);
-        updated.addAll(original);
-//?}
-        manager.replaceRecipes(updated);
+        RecipeLookupCompat.replaceUnique(manager, updated);
         try {
             table.items().setStackInSlot(21, stack("wire_01_copper"));
             table.items().setStackInSlot(22, stack("wire_02_copper"));
@@ -564,15 +535,10 @@ public final class WireDynamicCraftingTests {
             table.items().setStackInSlot(21, stack("wire_01_lead"));
             table.items().setStackInSlot(22, stack("wire_02_lead"));
             var leadGrid = grid(3, 3, stack("wire_01_lead"), stack("wire_02_lead"));
-//? if >=1.21.1 {
-            /*ItemStack expectedLead = manager.getRecipeFor(RecipeType.CRAFTING, leadGrid.asCraftInput(), level)
-                    .map(h -> h.value().assemble(leadGrid.asCraftInput(), level.registryAccess()))
-                    .orElse(ItemStack.EMPTY);
-*///?} else {
-            ItemStack expectedLead = manager.getRecipeFor(RecipeType.CRAFTING, leadGrid, level)
-                    .map(r -> r.assemble(leadGrid, level.registryAccess()))
-                    .orElse(ItemStack.EMPTY);
-//?}
+            var leadQuery = RecipeLookupCompat.craftingQuery(leadGrid);
+            var leadMatch = leadQuery.find(manager, level);
+            ItemStack expectedLead =
+                    leadMatch == null ? ItemStack.EMPTY : leadQuery.assemble(leadMatch, level.registryAccess());
             ItemStack tableLeadOut = table.craftOutput();
             helper.assertTrue(
                     ItemStack.matches(expectedLead, tableLeadOut),
@@ -582,7 +548,7 @@ public final class WireDynamicCraftingTests {
                             + tableLeadOut
                             + ")");
         } finally {
-            manager.replaceRecipes(original);
+            RecipeLookupCompat.replaceUnique(manager, original);
         }
         helper.succeed();
     }
@@ -602,12 +568,8 @@ public final class WireDynamicCraftingTests {
         // probeCalls on both 1.20.1 HashMap and 1.21.1 ImmutableMultimap orderings.
         ResourceLocation fireworkId = ResourceLocation.fromNamespaceAndPath("minecraft", "firework_rocket");
         ResourceLocation probeId = null;
-        for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-            /*ResourceLocation id = entry.id();
-*///?} else {
-            ResourceLocation id = entry.getId();
-//?}
+        for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
+            ResourceLocation id = entry.id();
             if (WireSizeRules.MERGE_RECIPE_ID.equals(id)
                     || WireSizeRules.SPLIT_RECIPE_ID.equals(id)
                     || fireworkId.equals(id)) {
@@ -624,32 +586,19 @@ public final class WireDynamicCraftingTests {
                 Ingredient.of(Items.STICK),
                 Ingredient.of(Items.IRON_INGOT));
 
-//? if >=1.21.1 {
-        /*List<RecipeHolder<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<RecipeHolder<?>>(original.size());
-        updated.add(new RecipeHolder<>(probeId, probe));
-        for (var holder : original) {
-            if (!probeId.equals(holder.id())) updated.add(holder);
+        var original = RecipeLookupCompat.entries(manager);
+        var updated = new ArrayList<RecipeLookupCompat.RecipeEntry>(original.size());
+        updated.add(RecipeLookupCompat.entry(probeId, probe));
+        for (var entry : original) {
+            if (!probeId.equals(entry.id())) updated.add(entry);
         }
-*///?} else {
-        List<Recipe<?>> original = List.copyOf(manager.getRecipes());
-        var updated = new ArrayList<Recipe<?>>(original.size());
-        for (var existing : original) {
-            updated.add(probeId.equals(existing.getId()) ? probe : existing);
-        }
-//?}
-        manager.replaceRecipes(updated);
+        RecipeLookupCompat.replaceUnique(manager, updated);
         try {
             WireMergeCraftingRecipe wireMerge = null;
             WireSplitCraftingRecipe wireSplit = null;
-            for (var entry : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
-//? if >=1.21.1 {
-                /*if (entry.value() instanceof WireMergeCraftingRecipe wm) wireMerge = wm;
-                if (entry.value() instanceof WireSplitCraftingRecipe ws) wireSplit = ws;
-*///?} else {
-                if (entry instanceof WireMergeCraftingRecipe wm) wireMerge = wm;
-                if (entry instanceof WireSplitCraftingRecipe ws) wireSplit = ws;
-//?}
+            for (var recipe : RecipeLookupCompat.craftingRecipes(manager)) {
+                if (recipe instanceof WireMergeCraftingRecipe wm) wireMerge = wm;
+                if (recipe instanceof WireSplitCraftingRecipe ws) wireSplit = ws;
             }
             helper.assertTrue(wireMerge != null && wireSplit != null, "dynamic wire recipes loaded");
 
@@ -657,13 +606,8 @@ public final class WireDynamicCraftingTests {
             var mergeGrid = grid(3, 3, stack("wire_01_copper"), stack("wire_01_copper"));
             var splitGrid = grid(3, 3, stack("wire_04_copper"));
             for (int i = 0; i < 8; i++) {
-//? if >=1.21.1 {
-                /*helper.assertTrue(wireMerge.matches(mergeGrid.asCraftInput(), level), "merge matches");
-                helper.assertTrue(wireSplit.matches(splitGrid.asCraftInput(), level), "split matches");
-*///?} else {
-                helper.assertTrue(wireMerge.matches(mergeGrid, level), "merge matches");
-                helper.assertTrue(wireSplit.matches(splitGrid, level), "split matches");
-//?}
+                helper.assertTrue(TestRecipeCompat.matches(wireMerge, mergeGrid, level), "merge matches");
+                helper.assertTrue(TestRecipeCompat.matches(wireSplit, splitGrid, level), "split matches");
             }
             helper.assertTrue(
                     probeCalls.get() == 0,
@@ -746,7 +690,7 @@ public final class WireDynamicCraftingTests {
                             + probeCalls.get()
                             + ")");
         } finally {
-            manager.replaceRecipes(original);
+            RecipeLookupCompat.replaceUnique(manager, original);
         }
         helper.succeed();
     }
@@ -754,34 +698,12 @@ public final class WireDynamicCraftingTests {
     private static ShapelessRecipe shapeless(ResourceLocation id, ItemStack result, Ingredient... inputs) {
         NonNullList<Ingredient> list = NonNullList.create();
         Collections.addAll(list, inputs);
-//? if >=1.21.1 {
-        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, result, list);
-*///?} else {
-        return new ShapelessRecipe(id, "", CraftingBookCategory.MISC, result, list);
-//?}
+        return RecipeLookupCompat.shapeless(id, "", CraftingBookCategory.MISC, result, list);
     }
 
     private static ShapelessRecipe countingShapeless(
             ResourceLocation id, AtomicInteger counter, ItemStack result, Ingredient... inputs) {
-        NonNullList<Ingredient> list = NonNullList.create();
-        Collections.addAll(list, inputs);
-//? if >=1.21.1 {
-        /*return new ShapelessRecipe("", CraftingBookCategory.MISC, result, list) {
-            @Override
-            public boolean matches(CraftingInput input, Level level) {
-                counter.incrementAndGet();
-                return false;
-            }
-        };
-*///?} else {
-        return new ShapelessRecipe(id, "", CraftingBookCategory.MISC, result, list) {
-            @Override
-            public boolean matches(CraftingContainer input, Level level) {
-                counter.incrementAndGet();
-                return false;
-            }
-        };
-//?}
+        return TestRecipeCompat.countingRejectShapeless(id, counter, result, inputs);
     }
 
     private static void assertCraft(
@@ -789,15 +711,10 @@ public final class WireDynamicCraftingTests {
         var level = helper.getLevel();
         var access = level.registryAccess();
         Item expected = item(expectedPath);
-//? if >=1.21.1 {
-        /*var matched = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level);
-        helper.assertTrue(matched.isPresent(), "expected match for " + expectedPath + " x" + expectedCount);
-        ItemStack result = matched.get().value().assemble(grid.asCraftInput(), access);
-*///?} else {
-        var matched = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level);
-        helper.assertTrue(matched.isPresent(), "expected match for " + expectedPath + " x" + expectedCount);
-        ItemStack result = matched.get().assemble(grid, access);
-//?}
+        var query = RecipeLookupCompat.craftingQuery(grid);
+        var matched = query.find(level.getRecipeManager(), level);
+        helper.assertTrue(matched != null, "expected match for " + expectedPath + " x" + expectedCount);
+        ItemStack result = query.assemble(matched, access);
         helper.assertTrue(
                 result.is(expected) && result.getCount() == expectedCount,
                 "expected " + expectedPath + " x" + expectedCount + ", got " + result);
@@ -805,12 +722,8 @@ public final class WireDynamicCraftingTests {
 
     private static void assertNoCraft(GameTestHelper helper, TransientCraftingContainer grid, String label) {
         var level = helper.getLevel();
-//? if >=1.21.1 {
-        /*var matched = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid.asCraftInput(), level);
-*///?} else {
-        var matched = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level);
-//?}
-        helper.assertTrue(matched.isEmpty(), "expected no crafting match for: " + label);
+        var matched = RecipeLookupCompat.craftingQuery(grid).find(level.getRecipeManager(), level);
+        helper.assertTrue(matched == null, "expected no crafting match for: " + label);
     }
 
     private static Item item(String path) {
@@ -870,11 +783,7 @@ public final class WireDynamicCraftingTests {
     }
 
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        return helper.makeMockPlayer();
-//?}
+        return TestGameCompat.mockPlayer(helper);
     }
 
     private static TransientCraftingContainer newContainer(int width, int height) {

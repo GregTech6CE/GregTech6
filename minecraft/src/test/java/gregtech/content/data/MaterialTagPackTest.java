@@ -177,4 +177,59 @@ class MaterialTagPackTest {
         assertTrue(tungstenSteelValues.contains(Map.of("id", "#forge:plates/tungstensteel", "required", false)));
         assertTrue(tungstenSteelValues.contains(Map.of("id", "#c:plates/tungstensteel", "required", false)));
     }
+
+    @Test
+    void bridgesTreatedWoodInteropAndKeepsSiliconExportOneWay() {
+        var forgeTreatedPlate = "forge:" + TAG_ITEM_DIR + "plates/wood_treated.json";
+        var commonTreatedPlate = "c:" + TAG_ITEM_DIR + "plates/wood_treated.json";
+        var forgeTreatedRod = "forge:" + TAG_ITEM_DIR + "rods/wood_treated.json";
+        var forgeSiliconPlate = "forge:" + TAG_ITEM_DIR + "plates/silicon.json";
+        var forgeSiliconIngot = "forge:" + TAG_ITEM_DIR + "ingots/silicon.json";
+        var forgeSiliconBare = "forge:" + TAG_ITEM_DIR + "silicon.json";
+        var registered = Set.of(
+                forgeTreatedPlate, forgeTreatedRod, forgeSiliconPlate, forgeSiliconIngot, forgeSiliconBare);
+
+        var forgePlateValues = MaterialTagPack.compatibleValues(
+                forgeTreatedPlate,
+                Set.of("gt6ce:planks_treated"),
+                MaterialTagAliases.ALTERNATE_SPELLINGS,
+                registered);
+        assertTrue(forgePlateValues.contains(Map.of("id", "#immersiveengineering:treated_wood", "required", false)));
+        assertTrue(forgePlateValues.contains(Map.of("id", "#forge:treated_wood", "required", false)));
+        assertTrue(forgePlateValues.contains(Map.of("id", "#c:plates/treated_wood", "required", false)));
+
+        var commonPlateValues = MaterialTagPack.compatibleValues(
+                commonTreatedPlate,
+                Set.of("gt6ce:planks_treated"),
+                MaterialTagAliases.ALTERNATE_SPELLINGS,
+                registered);
+        assertTrue(commonPlateValues.contains(Map.of("id", "#immersiveengineering:treated_wood", "required", false)));
+        assertTrue(commonPlateValues.contains(Map.of("id", "#forge:treated_wood", "required", false)));
+
+        var consumers = MaterialTagPack.consumerInputTags(registered, MaterialTagAliases.ALTERNATE_SPELLINGS);
+        var treatedPlateConsumer =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/plates/wood_treated.json");
+        var treatedRodConsumer =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/rods/wood_treated.json");
+        var siliconPlateConsumer =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/plates/silicon.json");
+        var siliconIngotConsumer =
+                ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/ingots/silicon.json");
+
+        assertTrue(consumers.get(treatedPlateConsumer)
+                .contains(Map.of("id", "#forge:plates/treated_wood", "required", false)));
+        assertTrue(consumers.get(treatedPlateConsumer)
+                .contains(Map.of("id", "#c:plates/treated_wood", "required", false)));
+        assertTrue(consumers.get(treatedRodConsumer)
+                .contains(Map.of("id", "#forge:rods/treated_wood", "required", false)));
+        assertTrue(consumers.get(treatedRodConsumer)
+                .contains(Map.of("id", "#c:rods/treated_wood", "required", false)));
+
+        // Bare #c:silicon / #forge:silicon is export-only and must not create or flow back into GT forms.
+        assertFalse(consumers.containsKey(ResourceLocation.parse("gt6ce:" + TAG_ITEM_DIR + "crafting_inputs/silicon.json")));
+        assertFalse(consumers.get(siliconPlateConsumer).contains(Map.of("id", "#c:silicon", "required", false)));
+        assertFalse(consumers.get(siliconPlateConsumer).contains(Map.of("id", "#forge:silicon", "required", false)));
+        assertFalse(consumers.get(siliconIngotConsumer).contains(Map.of("id", "#c:silicon", "required", false)));
+        assertFalse(consumers.get(siliconIngotConsumer).contains(Map.of("id", "#forge:silicon", "required", false)));
+    }
 }

@@ -26,7 +26,7 @@ Download the matching JAR from [CurseForge](https://www.curseforge.com/minecraft
 
 | Platform | Minecraft | Loader | Java |
 | --- | --- | --- | --- |
-| **Forge** | 1.20.1 | Forge 47.4.20+ | Java 17 |
+| **Forge** | 1.20.1 | Forge 47.4.0+ | Java 17 |
 | **NeoForge** | 1.21.1 | NeoForge 21.1.243+ | Java 21 |
 
 ---

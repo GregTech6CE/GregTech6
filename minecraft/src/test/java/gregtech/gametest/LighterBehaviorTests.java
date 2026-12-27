@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.item.behavior.BehaviorLighter;
 import gregtech.content.item.behavior.ItemBehaviors;
@@ -109,10 +110,6 @@ public final class LighterBehaviorTests {
     }
 
     private static ResourceLocation id(String path) {
-//? if >=1.21.1 {
-        /*return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-*///?} else {
-        return new ResourceLocation("gt6ce", path);
-//?}
+        return Mc.id("gt6ce", path);
     }
 }

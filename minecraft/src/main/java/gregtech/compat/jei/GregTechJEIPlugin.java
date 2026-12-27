@@ -6,14 +6,15 @@ import gregtech.client.RecipeViewerRefresh;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
-import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.compat.common.MoldChiselDisplay;
 import gregtech.compat.common.RecipeMachines;
 import gregtech.compat.common.RecipeViewerIcons;
 import gregtech.compat.common.WorkstationGroup;
-import gregtech.content.block.OreBlock;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.DynamicViewerFamilies;
+import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.recipe.MachineRecipeOverlay;
@@ -22,10 +23,8 @@ import gregtech.content.registry.GTFluidItems;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -56,7 +55,6 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -85,6 +83,14 @@ public final class GregTechJEIPlugin implements IModPlugin {
                         || !CatalogVisibility.visible(stack))
                 .toList();
         ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+        if (!LoaderHooks.isModLoaded("emi")) {
+            DynamicViewerFamilies.ensureRegistered();
+            var level = Minecraft.getInstance().level;
+            var recipeManager = level == null ? null : level.getRecipeManager();
+            JeiBridge.hideCraftingRecipes(
+                    runtime.getRecipeManager(),
+                    id -> DynamicLookupRegistry.global().hidesNativeRecipe(id, recipeManager));
+        }
     }
 
     @Override
@@ -200,7 +206,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
                     AtlasCategory.type(kind), new AtlasVariantLookup(kind, () -> atlas));
         }
         if (!LoaderHooks.isModLoaded("emi")) {
-            ElectricToolCraftingJeiPlugin.registerPlugin(registration);
+            DynamicViewerFamilies.ensureRegistered();
+            UnifiedDynamicJeiPlugin.registerPlugin(registration);
             FormConversionJeiPlugin.registerPlugin(registration);
             WireSizeJeiPlugin.registerPlugin(registration);
             ArcWelderJeiPlugin.registerPlugin(registration);
@@ -286,7 +293,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
         }
         registration.addRecipeCategories(
                 new LootInfoCategories.Category(guiHelper, false), new LootInfoCategories.Category(guiHelper, true));
-        registration.addRecipeCategories(new ToolAssemblyCategory.Category(guiHelper));
         registration.addRecipeCategories(new MoldChiselCategory(guiHelper));
         registration.addRecipeCategories(
                 new WorldgenInfoCategories.VeinCategory(guiHelper),
@@ -324,24 +330,18 @@ public final class GregTechJEIPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        for (var item : UsbRecipeDisplayBinding.sticks())
-            registration.registerSubtypeInterpreter(item, (stack, context) -> UsbRecipeDisplayBinding.subtype(stack));
+        for (var entry : ViewerSubtypeSpecs.allEntries()) {
+            registration.registerSubtypeInterpreter(entry.item(), (stack, context) -> entry.key(stack));
+        }
 
-        // Ore stacks share one block item; the host rock lives in the stack data.
-        for (var item : Mc.items())
-            if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock)
-                registration.registerSubtypeInterpreter(item, (stack, context) -> OreBlock.viewerSubtype(stack));
-
-        for (var entry : gregtech.content.registry.GTElectricItems.all())
-            registration.registerSubtypeInterpreter(
-                    entry.get(), (stack, context) -> ElectricToolModularCatalog.viewerSubtype(stack));
-
-        for (var entry : GTFluidItems.allEntries())
-            if (entry.isPresent())
+        for (var entry : GTFluidItems.allEntries()) {
+            if (entry.isPresent()) {
                 registration.registerSubtypeInterpreter(entry.get(), (stack, context) -> {
                     var level = Minecraft.getInstance().level;
-                    return FluidDisplayBinding.subtype(stack, level == null ? null : level.registryAccess());
+                    return ViewerSubtypeSpecs.fluidDisplaySubtype(stack, level == null ? null : level.registryAccess());
                 });
+            }
+        }
     }
 
     @Override
@@ -351,6 +351,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         shownRows.clear();
         knownRows.clear();
         FluidContainerDisplayBinding.invalidate();
+        DynamicLookupRegistry.global().invalidateCaches();
         long started = System.nanoTime();
         int shown = 0;
         try {
@@ -362,9 +363,13 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var atlasKey = new AtlasKey(build.summary(), build.catalog());
             for (var pages : atlasPages) pages.register(registration, atlasKey);
             RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
-            var assemblies = ToolAssemblyCatalog.build();
-            registration.addRecipes(ToolAssemblyCategory.TYPE, assemblies);
-            atlas = new MaterialAtlas(assemblies, machines);
+            var level = Minecraft.getInstance().level;
+            var recipeManager = level == null ? null : level.getRecipeManager();
+            var activeAssemblies = ToolAssemblyCatalog.build().stream()
+                    .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(
+                            row, recipeManager))
+                    .toList();
+            atlas = new MaterialAtlas(activeAssemblies, machines);
             registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
             var unitSources = MaterialUnitSources.entries();
             for (var family : MaterialUnitCategory.FAMILIES)

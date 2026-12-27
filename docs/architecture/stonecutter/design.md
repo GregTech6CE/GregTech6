@@ -22,7 +22,7 @@
 | `minecraft/versions/<node>/src/main/java` | 否 | 禁 | 禁 | 加载器入口、异构同名同接口实现（如 `FluidKey`）、版本分离 Mixin、`compat/` 协议桥与单节点旧存档迁移；禁止声明 `gregtech.bridge.*` |
 | `api/minecraft/src/{main,test}/java` | 否 | 禁 | 禁 | 外部附属公开平台 SDK 与测试，零加载器导入与全限定引用，由 `:api-platform:<node>` 直接编译 |
 | `minecraft/src/main/resources/` | 否 | 禁 | — | 共享资源直接进入 `processResources`；复合模型以 `forge:composite` 维护，NeoForge 构建期自动改写为 `neoforge:composite` |
-| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含 `gregtech.bridge.*` 白盒/契约测试）；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
+| `minecraft/src/test/` | 是 | 允许 | — | 共享 JUnit 5 与 GameTest（含 `gregtech.bridge.*` 白盒/契约测试）；优先复用 `gregtech.bridge.*` 与测试门面 `gregtech.testcompat.*`（仅测辅助不进入生产 `src/bridge`），`//?` 保留给 `@GameTestHolder` 导入及加载器原生契约/一致性测试；单平台测试放 `versions/<node>/src/test/java`（`0 //?`） |
 
 ## 判断准则
 
@@ -64,7 +64,9 @@
 ## 方块实体声明式能力托管
 
 - **声明钩子**：`GTBlockEntity` 子类按需覆写 `getItemCapability(@Nullable Direction)`（`GTItemHandler`）、`getFluidCapability(@Nullable Direction)`（`GTFluidHandler`）或 `getEnergyCapability(@Nullable Direction)`（`GTEnergyStorage`），默认返回 `null`；物品流体能力由 `GTItem#createFluidHandler` / `GTBlockItem#createFluidHandler`（`GTFluidHandlerItem`）声明。
-- **双端托管机制**：1.20.1 由 `GTBlockEntity` 将 `getCapability`/`invalidateCaps`/`reviveCaps` 固化为 `public final` 并以 7 槽（6 向 + `null`）惰性缓存管理 `LazyOptional`（`ComponentCoverCapabilitiesMixin` 单点挂接 `GTBlockEntity`）；1.21.1 由 `NeoContent.capabilities` 遍历 `GTBlockEntities.allTypes()` 批量注册，经 `resolve{Item,Fluid,Energy}Capability`（`isRemoved()` 返回 `null`）分发。
+- **双端托管机制**：1.20.1 由 `GTBlockEntity` 将 `getCapability`/`invalidateCaps`/`reviveCaps` 固化为 `public final` 并以 7 槽（6 向 + `null`）惰性缓存管理 `LazyOptional`；1.21.1 由 `NeoContent.capabilities` 遍历 `GTBlockEntities.allTypes()` 批量注册，经 `resolve{Item,Fluid,Energy}Capability`（`isRemoved()` 返回 `null`）分发。
+- **侧向访问**：`CoveredBlockEntity` 实现 `GTBlockEntity.SidedAccess`，由 `filtersSide` 决定是否对该面的物品、流体能力调用 `filterItems`、`filterFluids`。Forge 在 `GTBlockEntity#getCapability` 内处理；NeoForge 由 `ComponentCoverCapabilitiesMixin` 在 `BlockCapability#getCapability` 返回时处理，以覆盖其他模组提供的能力。
+- **附件生命周期**：完整存取时，`GTBlockEntity` 在 `saveData`/`loadData` 后分别调用 `saveAttachments`/`loadAttachments`。`CoveredBlockEntity` 负责回退覆盖板的持久化；仅同步宿主数据的 `saveEntityAdditional` 不写附件。NeoForge 将方块数据复制到物品时，由 `removeItemAttachments` 清除附件钩子写入的字段，保留宿主自身的数据。
 - **运行时约束**：
   - 禁止在 `GTBlockEntity` 子类覆写的 `setBlockState` 中盲目全局失效能力（高频状态切换会击穿邻居缓存）；仅朝向或暴露面发生结构性变化时调用 `invalidateBlockCapabilities()` / `invalidateBlockCapability(side)`，外部统一调用 `Mc.invalidateCapabilities(level, pos)`。
   - 1.20.1 纯 JUnit（无 ModLauncher）触碰 `ForgeCapabilities.*` 会抛出 `CapabilityToken` 异常，单测应使用版本中立 `GT*` 接口。

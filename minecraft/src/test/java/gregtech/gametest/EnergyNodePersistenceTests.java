@@ -14,6 +14,7 @@ import gregtech.engine.energy.EnergyNodeSpec.DeviceType;
 import gregtech.engine.energy.EnergyNodeSpec.Kind;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestSyncCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -53,7 +54,7 @@ public final class EnergyNodePersistenceTests {
                 case DYNAMO, HEATER, COOLER -> putConverter(expected);
                 case MAGNET -> {
                     putConverter(expected);
-                    putMagnet(expected, 3);
+                    putMagnet(expected);
                 }
                 case SOLAR -> {
                     expected.putBoolean("gt.solar_stopped", true);
@@ -84,7 +85,7 @@ public final class EnergyNodePersistenceTests {
         for (Kind kind : new Kind[] {Kind.CONVERTER, Kind.STORAGE, Kind.MAGNET, Kind.TURBINE}) {
             var node = buffered(kind);
             var expected = commonTag();
-            if (kind == Kind.MAGNET) putMagnet(expected, 0);
+            if (kind == Kind.MAGNET) putMagnet(expected);
             if (kind == Kind.TURBINE) putTurbine(expected, node, lookup);
             assertRestored(helper, node, expected, expected);
         }
@@ -96,9 +97,9 @@ public final class EnergyNodePersistenceTests {
         var magnet = registered(DeviceType.MAGNET);
         var legacy = commonTag();
         legacy.remove("gt.converter_stopped");
-        putMagnet(legacy, 3);
+        putLegacyMagnet(legacy, 3);
         var expected = commonTag();
-        putMagnet(expected, 3);
+        putMagnet(expected);
         putConverter(expected);
         expected.putBoolean("gt.active.energy", false);
         expected.putBoolean("gt.can.energy", false);
@@ -111,7 +112,7 @@ public final class EnergyNodePersistenceTests {
 
         var buffered = buffered(Kind.MAGNET);
         var bufferedExpected = commonTag();
-        putMagnet(bufferedExpected, 0);
+        putMagnet(bufferedExpected);
         assertRestored(helper, buffered, legacy, bufferedExpected);
         helper.succeed();
     }
@@ -168,7 +169,11 @@ public final class EnergyNodePersistenceTests {
         tag.putBoolean("gt.can.energy", true);
     }
 
-    private static void putMagnet(CompoundTag tag, int mode) {
+    private static void putMagnet(CompoundTag tag) {
+        tag.putInt("gt.magnet_overloads", 17);
+    }
+
+    private static void putLegacyMagnet(CompoundTag tag, int mode) {
         tag.putBoolean("gt.magnet_stopped", true);
         tag.putByte("gt.magnet_mode", (byte) mode);
         tag.putInt("gt.magnet_overloads", 17);
@@ -201,10 +206,6 @@ public final class EnergyNodePersistenceTests {
     }
 
     private static void applyUpdate(EnergyNodeBlockEntity node, CompoundTag tag, HolderLookup.Provider lookup) {
-//? if >=1.21.1 {
-        /*node.handleUpdateTag(tag, lookup);
-*///?} else {
-        node.handleUpdateTag(tag);
-//?}
+        TestSyncCompat.handleUpdateTag(node, tag, lookup);
     }
 }

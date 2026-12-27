@@ -8,9 +8,7 @@ import gregtech.content.registry.*;
 import gregtech.network.PacketTransport;
 import gregtech.platform.neoforge.enchantment.GTEnchantmentEffectTypes;
 import gregtech.platform.neoforge.fluid.FluidCapabilities;
-import gregtech.platform.neoforge.fluid.FluidRegistries;
 import gregtech.platform.neoforge.network.MachinePayloads;
-import gregtech.platform.neoforge.recipe.NeoRecipeSerializers;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -30,7 +28,6 @@ public final class NeoContent implements PlatformBootstrap {
     @Override
     public void bind() {
         PacketTransport.bind(MachinePayloads.transport());
-        SpecialOreBlocks.bind(GTSpecialOreBlocks::all);
         GregTechConfig.prepareDirectory(FMLPaths.CONFIGDIR.get());
         container.registerConfig(ModConfig.Type.COMMON, GregTechConfig.SPEC.nativeSpec(), GregTechConfig.COMMON_FILE);
         container.registerConfig(
@@ -38,32 +35,10 @@ public final class NeoContent implements PlatformBootstrap {
     }
 
     @Override
-    public void blocks(ContentRegistrar registrar) {
-        FluidRegistries.register(registrar);
-        GTSpecialOreBlocks.registerAll(registrar);
-        GTPlants.registerAll(registrar);
-        GTBlackSands.initialize(registrar);
-        GTGrassSoils.initialize(registrar);
-        GTRemainingDecor.initialize(registrar);
-    }
-
-    @Override
-    public void remainingBlocks(ContentRegistrar registrar) {
-        // Last: fills the icon ids no earlier family claimed, so it must follow every block family.
-        GTRemainingIconBlocks.initialize(registrar);
-    }
-
-    @Override
-    public void queueRecipes() {
-        NeoRecipeSerializers.queue();
-    }
-
-    @Override
     public void submit(ModBus bus) {
         IEventBus raw = bus.raw();
         GTEnchantmentEffectTypes.submit(raw);
         GTFluidComponents.TYPES.register(raw);
-        NeoRecipeSerializers.submit(raw);
         raw.addListener(MachinePayloads::register);
         raw.addListener(NeoContent::capabilities);
     }

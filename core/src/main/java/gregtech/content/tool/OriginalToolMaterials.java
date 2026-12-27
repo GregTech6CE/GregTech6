@@ -31,6 +31,8 @@ public final class OriginalToolMaterials {
     private static final Set<String> MAGIC_WOODS =
             Set.of("Greatwood", "Silverwood", "Livingwood", "Dreamwood", "Rainbowood");
     private static final Set<String> MAGIC_IRONS = Set.of("Manasteel", "Thaumium", "FierySteel");
+    private static final Set<String> ROLLING_PIN_METALS =
+            Set.of("Syrmorite", "Gold", "Aluminium", "Chromium", "StainlessSteel", "Netherite", "NetherizedDiamond");
     private static final List<MaterialPrefix> FLINT_AND_TINDER_NUGGET_OR_ROCK =
             List.of(MaterialPrefix.nugget, MaterialPrefix.rockGt);
     private static final List<MaterialPrefix> FLINT_AND_TINDER_CHIPPED_OR_ROCK =
@@ -183,6 +185,7 @@ public final class OriginalToolMaterials {
         String name = switch (type) {
             case MAGNIFYING_GLASS -> "Glass";
             case SOFT_HAMMER -> "Rubber";
+            case ROLLING_PIN -> "StainlessSteel";
             case BUILDER_WAND -> "YellowSapphire";
             case GEM_PICK -> "Amber";
             case PICKAXE, SHOVEL, AXE -> "Bronze";
@@ -211,6 +214,9 @@ public final class OriginalToolMaterials {
         // Loader_Recipes_Woods uses each plank material, including generic Wood.
         if (type == ToolDefinition.ROLLING_PIN && material.has(MaterialProperty.WOOD)) return true;
         if (material.getToolTypes() < type.minToolTypes()) return false;
+        if (type == ToolDefinition.ROLLING_PIN)
+            return ROLLING_PIN_METALS.contains(name(material))
+                    || MaterialGroups.contains(MaterialGroups.Plastic, material);
         if (type.isGun() || type.isPocket())
             return !material.has(MaterialProperty.WOOD)
                     && !inFamily(material, "Rubber")

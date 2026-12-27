@@ -208,6 +208,11 @@ public final class MaterialTagPack extends BuiltInPackResources {
                 if (dyeColor != null) addCommon(tags, "items", "dyes/" + dyeColor, id.toString());
                 String common = MaterialEquivalence.tagPath(form);
                 if (common != null) addCommon(tags, "items", common, id.toString());
+                // One-way export for AE2 Inscriber (#c:silicon / #forge:silicon); never import back into GT forms.
+                if ((form.prefix() == MaterialPrefix.plate || form.prefix() == MaterialPrefix.plateGem)
+                        && "Silicon".equals(form.material().resolve().getName())) {
+                    addCommon(tags, "items", "silicon", id.toString());
+                }
                 addMaterial(byMaterial, form.material(), id.toString());
                 // The canonical WoodTreated plate is a placeable BlockItem. Material
                 // forms backed by blocks still need the same GT prefix tag as an item.
@@ -380,30 +385,13 @@ public final class MaterialTagPack extends BuiltInPackResources {
             }
         }
         addStorageBlocks(tags, materialBlockItems, vanillaBlocks);
-        // Another mod's own material tags are the 1.20.1 replacement for GT6's OreDictionary
-        // unification (LoaderUnificationTargets BOTA rows): GT's equivalent items join them so both
-        // mods' recipes accept either mod's item.
-        for (var binding : ModMaterialUnification.BINDINGS) {
-            if (!ModMaterialUnification.isModLoaded(binding.namespace())) continue;
-            var material = gregtech.engine.material.GTMaterialRegistry.get(binding.material());
-            if (!material.isValid()) continue;
-            String item = null;
-            if (binding.itemPrefix() != null) {
-                var prefix = gregtech.engine.prefix.PrefixRegistry.byName(binding.itemPrefix());
-                var stack = prefix == null
-                        ? ItemStack.EMPTY
-                        : gregtech.content.registry.GTItems.getStack(prefix, material.resolve(), 1);
-                if (!stack.isEmpty() && stack.getItem() != Items.AIR)
-                    item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-            }
-            if (binding.blockPrefix() != null)
-                item = materialBlockItems
-                        .getOrDefault(material.resolve(), Map.of())
-                        .get(binding.blockPrefix());
-            if (item != null) {
-                add(tags, binding.namespace(), "items", binding.path(), item);
-                if (binding.blockPrefix() != null) add(tags, binding.namespace(), "blocks", binding.path(), item);
-            }
+        // Bidirectional Immersive Engineering treated wood plank/slab tag interop:
+        // 1.20.1 IE reads #forge:treated_wood(_slab), 1.21.1 IE reads #immersiveengineering:treated_wood(_slab).
+        for (String kind : List.of("items", "blocks")) {
+            add(tags, "immersiveengineering", kind, "treated_wood", "gt6ce:planks_treated");
+            add(tags, "forge", kind, "treated_wood", "gt6ce:planks_treated");
+            add(tags, "immersiveengineering", kind, "treated_wood_slab", "gt6ce:slab_treated");
+            add(tags, "forge", kind, "treated_wood_slab", "gt6ce:slab_treated");
         }
         // GT6 ANY.Iron includes ten iron/steel materials, not just vanilla iron.
         var ironScrews =
@@ -601,6 +589,11 @@ public final class MaterialTagPack extends BuiltInPackResources {
     static List<Object> compatibleValues(
             String path, Set<String> values, Map<String, String> aliases, Set<String> registeredForgeTags) {
         var result = new ArrayList<Object>(values);
+        if (path.equals(tagPath("forge:tags/items/plates/wood_treated.json"))
+                || path.equals(tagPath("c:tags/items/plates/wood_treated.json"))) {
+            result.add(Map.of("id", "#immersiveengineering:treated_wood", "required", false));
+            result.add(Map.of("id", "#forge:treated_wood", "required", false));
+        }
         String itemPrefix = tagPath("forge:tags/items/"), blockPrefix = tagPath("forge:tags/blocks/");
         String prefix = path.startsWith(itemPrefix) ? itemPrefix : path.startsWith(blockPrefix) ? blockPrefix : null;
         if (prefix == null) return result;
@@ -817,7 +810,7 @@ public final class MaterialTagPack extends BuiltInPackResources {
     @Override
     public Set<String> getNamespaces(PackType type) {
         if (type != PackType.SERVER_DATA) return Set.of();
-        var namespaces = new HashSet<>(Set.of("forge", "gt6ce", "minecraft", "c"));
+        var namespaces = new HashSet<>(Set.of("forge", "gt6ce", "minecraft", "c", "immersiveengineering"));
         for (var method : MaterialViews.catalog().specialProcesses())
             namespaces.add(method.process().id().namespace());
         return Set.copyOf(namespaces);

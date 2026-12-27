@@ -18,17 +18,23 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 ### 运行时覆盖与边界
 
+`ItemFilterTests` 覆盖幽灵槽逐槽切换精确匹配与仅匹配物品类型、菜单同步、旧档模式推断和拆放后的状态保留。用药水、不同材质的工具和带数据的物品检查侧面转运、白名单对物流倾倒的预留及流体匹配边界；材料形态过滤器只接受可识别的样品，不支持逐槽切换。
+
+`FilterCoverTests` 检查物品筛选与取回覆盖板按物品类型匹配、同种样品重复点击不改写、异种样品直接覆写、工具交互优先，以及取回时保留实物的耐久和附加数据。旧档用例载入带耐久和旧通配标志的黑名单样品，验证软锤清空后仍为黑名单、撬棍拆下能与新配置的覆盖板堆叠，且直接破坏主机也得到相同配置。
+
 `FilterCoverTests` 用上下各接一只储罐的罐装机，对照侧面能力模拟与通电后的自动吸排。过滤器拒绝时，机器和相邻储罐的水量都不能变；关闭自动收发不应封住侧面能力，盖板也不限制内部无面访问。
 
 其中 `brokenHostsDropDetachedCovers` 统计破坏位置周围两格内的同类掉落物。Forge 复用测试世界时可能读到上轮残留实体。遇到计数异常，保留现场，用新的 `-PgameTestDirectory` 原样重跑，再对照两次的实体位置、年龄和数量。
 
 `MachineRecipeExecutionTests.cachedRecipePortsFollowTheWorldFaceNotTheMachine` 在离心机上缓存物品、流体和控制视图，转向、触发卸载与恢复回调、原位换机后重用旧句柄，检查访问权和实际扣量。回调不代替真实跨区块卸载。同组用例检查焦炉续火和停机读档灭灯、聚变欠费与部分交付；直接驱动成型位不替代真实结构验收。
 
-`RecipeProcessorJobStateTests` 还覆盖旧焦炉双槽、低温塔旧罐、药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。`FluidToolAccessTests` 检查燃料机缺失罐的重读和反应堆工具句柄暂停。`MachineRuntimeTests` 检查 SDK 空跟踪包误用、组件区改名与重读结果、储罐缓存端口和工具视图、蒸汽机在线重读面配置和工作台覆盖板边界。`ControllerLifecycleTests` 检查避雷针与刷怪抑制场在原生卸载、回载和移除时的行为；`MultiblockPortApiTests` 检查部件和通用桥暂停后的控制句柄。`RecipeDisplayTests` 对照真实菜单槽、检查副本和长量流体差量；`MultiblockDeclarationTests` 对照注册、放置、读档和无世界预览的结构与端口。
+`RecipeProcessorJobStateTests` 还覆盖旧焦炉双槽、低温塔现行槽罐键、药水槽顺序、缺项清空和超过 `int` 的带数据流体重读。`FluidToolAccessTests` 检查燃料机缺失罐的重读和反应堆工具句柄暂停。`MachineRuntimeTests` 检查 SDK 空跟踪包误用、组件区改名与重读结果、储罐缓存端口和工具视图、蒸汽机在线重读面配置和工作台覆盖板边界。`ControllerLifecycleTests` 检查避雷针与刷怪抑制场在原生卸载、回载和移除时的行为；`MultiblockPortApiTests` 检查部件和通用桥暂停后的控制句柄。`RecipeDisplayTests` 对照真实菜单槽、检查副本和长量流体差量；`MultiblockDeclarationTests` 对照注册、放置、读档和无世界预览的结构与端口。
 
 `AnvilAutomationTests` 对照不同活塞引擎和锅炉，`EnergyNodeCapabilityLifecycleTests` 检查转换器的 GT 与 FE 入口及失效。`MultiblockDeclarationTests` 比较后轴受阻时的结算，`LargeCrucibleCavityTests` 检查未成型大坩埚散热与拒绝进料。`MoldDropTests` 和 `MoldMultiCavityTests` 通过实际能力检查模具的浇铸、取件及 Jade 空罐隐藏。`MoldDropTests` 还验证卸载和熔毁后旧浇口不能继续浇铸或熔毁同位替换物。
 
 `CrucibleFluidTests` 对照水瓶的物品能力、手持倒罐和罐装机选方。坩埚只保存材料量，指定抽取时不能从请求复制附加数据；用普通水、流动水和按量抽取核对实际扣量。`ToolRotationTests` 通过附属配方接口注册双工件配方，比较通用扣料、手锤和动力锤在镜像摆放时保留的工件。
+
+`ManualToolRecipeFamilyTests` 与 `ElectricToolRecipeFamilyTests` 覆盖动态工作台配方家族在真实注册表下的精确焦点查询、瞬态原版配方构造（供 `+` 填格与 AE2 合成样板编码）、展开工具催化剂的可用性与余料绑定、紧凑 `DISPLAY_ONLY` 同步轮播摘要以及原生代表样本隐藏范围；实际 EMI/JEI 渲染、轮播相位、工具提示排版与 AE2 终端交互仍需游戏内确认。
 
 物品管道的 `ItemPipeRoutingTests` 覆盖最近出口饱和后续搜、逐路径带宽、库存更换与提前唤醒、含水状态和普通盖板不重建、取回器与 I/O 失效、拆管恢复及卸载回调保护。夹具使用竖直柱避免相邻测试互相连接；卸载用例只验证回调使快照失效，真实跨区块卸载与重新加载仍需游戏内确认。
 

@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Preserve the exact rod stack (long fuel life, breeding and moderation data) across placement. */
-public final class PlacedReactorRodBlockEntity extends GTBlockEntity {
+public final class PlacedReactorRodBlockEntity extends CoveredBlockEntity {
     private ItemStack stored = ItemStack.EMPTY;
 
     public PlacedReactorRodBlockEntity(BlockPos pos, BlockState state) {

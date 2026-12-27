@@ -1,7 +1,6 @@
 package gregtech.mixin;
 
 import com.google.gson.JsonElement;
-import gregtech.content.recipe.ConstructionRecipeMigration;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -25,7 +24,6 @@ public abstract class ConstructionRecipeMixin {
             ProfilerFiller profiler,
             CallbackInfo callback) {
         gregtech.content.recipe.ConfiguredRecipeRules.apply(recipes, resources);
-        ConstructionRecipeMigration.migrateAll(recipes.values());
     }
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(

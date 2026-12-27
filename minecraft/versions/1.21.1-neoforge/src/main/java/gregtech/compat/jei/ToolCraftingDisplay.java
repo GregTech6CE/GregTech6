@@ -66,28 +66,34 @@ final class ToolCraftingDisplay {
                 });
         registration
                 .getCraftingCategory()
-                .addExtension(
-                        ElectricToolSummaryJeiRecipe.class,
-                        new ICraftingCategoryExtension<ElectricToolSummaryJeiRecipe>() {
-                            @Override
-                            public void setRecipe(
-                                    RecipeHolder<ElectricToolSummaryJeiRecipe> holder,
-                                    IRecipeLayoutBuilder builder,
-                                    ICraftingGridHelper grid,
-                                    IFocusGroup focuses) {
-                                ElectricToolCraftingJeiPlugin.layoutSummary(holder.value(), builder, grid, focuses);
-                            }
+                .addExtension(DynamicSummaryJeiRecipe.class, new ICraftingCategoryExtension<DynamicSummaryJeiRecipe>() {
+                    @Override
+                    public void setRecipe(
+                            RecipeHolder<DynamicSummaryJeiRecipe> holder,
+                            IRecipeLayoutBuilder builder,
+                            ICraftingGridHelper grid,
+                            IFocusGroup focuses) {
+                        UnifiedCraftingJeiExtension.layout(holder.value(), builder, grid, focuses);
+                    }
 
-                            @Override
-                            public int getWidth(RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
-                                return holder.value().modular() ? 0 : 3;
-                            }
+                    @Override
+                    public void onDisplayedIngredientsUpdate(
+                            RecipeHolder<DynamicSummaryJeiRecipe> holder,
+                            List<IRecipeSlotDrawable> recipeSlots,
+                            IFocusGroup focuses) {
+                        UnifiedCraftingJeiExtension.onDisplayedIngredientsUpdate(holder.value(), recipeSlots, focuses);
+                    }
 
-                            @Override
-                            public int getHeight(RecipeHolder<ElectricToolSummaryJeiRecipe> holder) {
-                                return holder.value().modular() ? 0 : 3;
-                            }
-                        });
+                    @Override
+                    public int getWidth(RecipeHolder<DynamicSummaryJeiRecipe> holder) {
+                        return UnifiedCraftingJeiExtension.width(holder.value());
+                    }
+
+                    @Override
+                    public int getHeight(RecipeHolder<DynamicSummaryJeiRecipe> holder) {
+                        return UnifiedCraftingJeiExtension.height(holder.value());
+                    }
+                });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
         // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {

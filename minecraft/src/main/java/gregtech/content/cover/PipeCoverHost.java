@@ -71,15 +71,12 @@ public interface PipeCoverHost extends CoverStore.Hooks {
         String behavior = CoverItems.behavior(cover);
         if (behavior == null || !supportsFilterCover(behavior)) return false;
 
-        if (CoverUtilityBehaviors.FILTER_FLUID.equals(behavior)) {
-            var sample = UtilityCoverInteraction.sample(held);
-            if (level.isClientSide)
-                return CoverUtilityBehaviors.canSetFluidFilter(cover, sample, level.registryAccess());
-            if (!CoverUtilityBehaviors.setFluidFilter(cover, sample, level.registryAccess())) return false;
-        } else {
-            if (level.isClientSide) return CoverUtilityBehaviors.canSetItemFilter(cover, held, level.registryAccess());
-            if (!CoverUtilityBehaviors.setItemFilter(cover, held, level.registryAccess())) return false;
-        }
+        if (!CoverUtilityBehaviors.FILTER_FLUID.equals(behavior))
+            return CoverUtilityBehaviors.clickItemFilter(cover, held, level, this::syncCovers);
+
+        var sample = UtilityCoverInteraction.sample(held);
+        if (level.isClientSide) return CoverUtilityBehaviors.canSetFluidFilter(cover, sample, level.registryAccess());
+        if (!CoverUtilityBehaviors.setFluidFilter(cover, sample, level.registryAccess())) return false;
         syncCovers();
         return true;
     }

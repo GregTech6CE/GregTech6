@@ -121,6 +121,8 @@ class CraftingMaterialFormsTest {
         assertEquals("dusts/nether_quartz", MaterialTagAliases.alternatePath("dusts/quartz"));
         assertEquals("long_rods/aluminum", MaterialTagAliases.alternatePath("long_rods/aluminium"));
         assertEquals("dusts/sulphur", MaterialTagAliases.alternatePath("dusts/sulfur"));
+        assertEquals("rods/treated_wood", MaterialTagAliases.alternatePath("rods/wood_treated"));
+        assertEquals("plates/treated_wood", MaterialTagAliases.alternatePath("plates/wood_treated"));
 
         // Prefix-substring material names must never be rewritten.
         assertNull(MaterialTagAliases.alternatePath("dusts/quartzite"));

@@ -257,7 +257,7 @@ public final class GTToolHelper {
      * Gem pick uses {@code 0.25} multiplier (= quarter durability of the same gem as a normal pick).
      */
     public static int computeMaxDurability(GTToolType type, GTMaterial statMaterial) {
-        return gregtech.engine.machine.ManualToolRules.maximumDurability(statMaterial, type.durabilityMultiplier());
+        return gregtech.engine.machine.ManualToolRules.maximumDurability(statMaterial, type.definition());
     }
 
     public static int getHarvestLevel(ItemStack stack) {
@@ -693,7 +693,12 @@ public final class GTToolHelper {
             material = type.headPrefix() != null ? firstToolMaterial(type.headPrefix(), type) : Materials.Steel;
         }
         if (material == null) material = Materials.Steel;
-        GTMaterial handle = isValidStick(material) ? material : firstHandleMaterial();
+        GTMaterial handle = type.requiresHeadAssembly()
+                ? gregtech.content.tool.OriginalToolMaterials.defaultHandle(material)
+                : (isValidStick(material) ? material : firstHandleMaterial());
+        if (handle == null || !handle.isValid()) {
+            handle = isValidStick(material) ? material : firstHandleMaterial();
+        }
         return gregtech.content.item.GTToolItem.create(type, material, handle == null ? material : handle);
     }
 

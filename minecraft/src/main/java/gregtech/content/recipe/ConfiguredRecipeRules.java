@@ -167,10 +167,8 @@ public final class ConfiguredRecipeRules {
     }
 
     private static JsonElement restore(ResourceLocation id, JsonElement current, ResourceManager resources) {
-        boolean vanilla = id.getNamespace().equals("minecraft");
-        if (id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
-                || (vanilla ? GregTechConfig.Rule.REPLACE_VANILLA_RECIPES : GregTechConfig.Rule.REPLACE_MOD_RECIPES)
-                        .enabled()) return current;
+        if (!id.getNamespace().equals("minecraft") || GregTechConfig.Rule.REPLACE_VANILLA_RECIPES.enabled())
+            return current;
         String directory = gregtech.content.data.GeneratedRecipeJson.recipeRoot() + "/";
         var path = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), directory + id.getPath() + ".json");
         var stack = resources.getResourceStack(path);

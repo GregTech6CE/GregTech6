@@ -55,4 +55,22 @@ class SourceOreHostPhysicsTest {
         assertEquals(3.0F, higherQuality.resistance(), 0.0001F);
         assertEquals("PICKAXE", higherQuality.tool());
     }
+
+    @Test
+    void slateHostUsesMinimumHarvestZeroAndScalesWithOreQuality() {
+        var base = SourceOreHostPhysics.lookup("stone_slate", SourceOreHostPhysics.Mode.NORMAL, 0)
+                .orElseThrow();
+        assertEquals(0, base.harvest());
+        assertEquals(1.0F, base.hardness(), 0.0001F);
+        assertEquals(0.75F, base.resistance(), 0.0001F);
+        assertEquals("PICKAXE", base.tool());
+        assertTrue(base.requiresToolForDrops());
+
+        var higherQuality = SourceOreHostPhysics.lookup("stone_slate", SourceOreHostPhysics.Mode.NORMAL, 2)
+                .orElseThrow();
+        assertEquals(2, higherQuality.harvest());
+        assertEquals(1.5F, higherQuality.hardness(), 0.0001F);
+        assertEquals(2.25F, higherQuality.resistance(), 0.0001F);
+        assertEquals("PICKAXE", higherQuality.tool());
+    }
 }

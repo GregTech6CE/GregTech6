@@ -3,9 +3,11 @@ package gregtech.content.recipe;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.ManualToolRecipeCatalog;
 import gregtech.engine.tool.GTToolType;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -54,6 +56,35 @@ public final class GTToolRecipes {
 
         public List<Character> letters() {
             return ManualToolRecipeCatalog.Pattern.letters(rows);
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) return true;
+            if (!(obj instanceof Pattern other)) return false;
+            return mirror == other.mirror
+                    && normalHandle == other.normalHandle
+                    && Arrays.equals(rows, other.rows)
+                    && Objects.equals(forms, other.forms)
+                    && Objects.equals(tools, other.tools)
+                    && Objects.equals(gate, other.gate);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Objects.hash(forms, tools, mirror, normalHandle, gate);
+            return 31 * result + Arrays.hashCode(rows);
+        }
+
+        @Override
+        public String toString() {
+            return "Pattern[rows=" + Arrays.toString(rows)
+                    + ", forms=" + forms
+                    + ", tools=" + tools
+                    + ", mirror=" + mirror
+                    + ", normalHandle=" + normalHandle
+                    + ", gate=" + gate
+                    + ']';
         }
     }
 

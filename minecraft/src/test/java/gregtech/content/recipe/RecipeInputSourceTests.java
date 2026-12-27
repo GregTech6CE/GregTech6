@@ -3,6 +3,7 @@ package gregtech.content.recipe;
 import gregtech.compat.common.MaterialUnitSources;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,12 +30,10 @@ public final class RecipeInputSourceTests {
     }
 
     private static Ingredient slot(GameTestHelper helper, String id, int slot) {
-        var row = helper.getLevel().getRecipeManager().byKey(ResourceLocation.parse(id)).orElseThrow();
-//? if >=1.21.1 {
-        /*return row.value().getIngredients().get(slot);
-*///?} else {
+        var row = Objects.requireNonNull(
+                RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), ResourceLocation.parse(id)),
+                "missing recipe " + id);
         return row.getIngredients().get(slot);
-//?}
     }
 
     @GameTest(template = "test_empty", batch = "material_tag_convergence")

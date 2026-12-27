@@ -1,10 +1,10 @@
 package gregtech.content.blockentity.misc;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.food.SandwichIngredients;
 import gregtech.content.food.SandwichNutrition;
 import gregtech.content.registry.GTBlockEntities;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * registry lookup, 1.20.1 does not. Stack encoding itself goes through {@link NbtCompat}.
  * The layer logic is shared.</p>
  */
-public final class SandwichBlockEntity extends GTBlockEntity {
+public final class SandwichBlockEntity extends CoveredBlockEntity {
     public static final int SLOTS = gregtech.content.food.SandwichRules.SLOTS;
     private final ItemStack[] ingredients = new ItemStack[SLOTS];
     private boolean redstone;

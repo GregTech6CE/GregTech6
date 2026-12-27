@@ -4,7 +4,13 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bootstrap.registration.OriginCreativeContents;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.MaterialAtlas;
-import gregtech.compat.jei.ElectricToolCraftingJeiPlugin;
+import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.CycleSpec;
+import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.common.dynamic.GridShape;
+import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
+import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.common.dynamic.families.ElectricToolRecipeFamily;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
@@ -28,12 +34,14 @@ import gregtech.content.tool.OriginalToolFlags;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.bridge.stack.EnchantmentCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import gregtech.engine.tool.ToolRepairGuard;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -727,8 +735,40 @@ public final class ElectricToolModularTests {
                 "empty".equals(ElectricToolModularCatalog.viewerSubtype(drill.emptyChassis())),
                 "empty chassis subtype is 'empty'");
         helper.assertTrue(
-                "headed".equals(ElectricToolModularCatalog.viewerSubtype(assembledDrill)),
-                "default viewer subtype distinguishes headed tools without locking crafting slots to Steel");
+                "headed_unpowered".equals(ElectricToolModularCatalog.viewerSubtype(assembledDrill)),
+                "0 EU headed tool gets unpowered subtype so EMI '+' will not fill dead tools into crafting grids");
+        helper.assertTrue(
+                "headed_powered".equals(
+                        ElectricToolModularCatalog.viewerSubtype(drill.assembledCharged(Materials.Steel, 32_000L))),
+                "powered headed tool gets usable subtype matching crafting-tool catalyst slots across materials");
+
+        // Unpowered headed tools resolve a full-charge lookup twin for R/U queries while keeping
+        // their "headed_unpowered" subtype so '+' transfer never fills dead tools into grids.
+        var chargedLookup = ElectricToolModularCatalog.chargedLookupStack(assembledDrill);
+        helper.assertTrue(
+                !chargedLookup.isEmpty()
+                        && drill.isPoweredUsable(chargedLookup)
+                        && "headed_powered".equals(ElectricToolModularCatalog.viewerSubtype(chargedLookup))
+                        && drill.headMaterial(chargedLookup) == Materials.Steel,
+                "0 EU headed tool resolves a full-charge lookup twin");
+        helper.assertTrue(
+                ElectricToolModularCatalog.chargedLookupStack(drill.emptyChassis()).isEmpty(),
+                "empty chassis does not redirect to a charged headed tool");
+        helper.assertTrue(
+                ElectricToolModularCatalog.chargedLookupStack(drill.assembledCharged(Materials.Steel, 32_000L))
+                        .isEmpty(),
+                "already-powered tool does not need a lookup twin");
+
+        // Unpowered electric wrench in monkey-wrench mode preserves gt.monkey_wrench on its lookup twin.
+        var electricWrench = ElectricToolAssembly.WRENCH.item();
+        var unpoweredMonkey = electricWrench.assembled(Materials.Steel, 32_000L);
+        gregtech.bridge.stack.StackData.putBoolean(unpoweredMonkey, "gt.monkey_wrench", true);
+        var chargedMonkey = ElectricToolModularCatalog.chargedLookupStack(unpoweredMonkey);
+        helper.assertTrue(
+                !chargedMonkey.isEmpty()
+                        && electricWrench.isPoweredUsable(chargedMonkey)
+                        && electricWrench.monkeyWrenchMode(chargedMonkey),
+                "0 EU monkey-wrench electric wrench preserves monkey-wrench mode on charged lookup twin");
 
         // Bar visibility & color contract: brand-new uncharged or full-charge tools hide bars (so
         // creative/EMI/REMI group icons stay clean); partial-charge or worn tools show green durability
@@ -1138,81 +1178,89 @@ public final class ElectricToolModularTests {
                 expandedMonkey.test(monkeyWrench),
                 "expanded MONKEY_WRENCH ingredient must accept electric wrench in monkey-wrench mode");
 
-        // JEI Focus split:
-        // 1. Concrete tool output or head input returns exact single-material shaped/shapeless recipes.
+        // Viewer focus split (shared by EMI and JEI through ElectricToolRecipeFamily):
+        // 1. Concrete tool output or head input returns exact single-material shaped/shapeless rows.
+        var electricFamily = new ElectricToolRecipeFamily();
         var bronzeBuzzsaw = ElectricToolAssembly.BUZZSAW
                 .item()
                 .assembled(Materials.Bronze, ElectricToolAssembly.BUZZSAW.defaultBattery(), 0L);
-        var concreteOutRecipes = ElectricToolCraftingJeiPlugin.recipesForOutput(manager, bronzeBuzzsaw);
+        var concreteOut = electricFamily.lookup(FocusQuery.outputItem(bronzeBuzzsaw), manager);
         helper.assertTrue(
-                concreteOutRecipes.size() == 2
-                        && concreteOutRecipes.stream()
-                                .noneMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe),
-                "JEI output lookup for Bronze buzzsaw returns 2 concrete single-material recipes");
+                concreteOut.replaceStaticSummaries()
+                        && concreteOut.specs().size() == 2
+                        && concreteOut.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
+                "output lookup for Bronze buzzsaw returns 2 concrete single-material rows");
         var lvLiCoBattery = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
         var bronzeBuzzsawLiCo = ElectricToolAssembly.BUZZSAW
                 .item()
                 .assembled(Materials.Bronze, lvLiCoBattery, 0L);
-        var liCoOutRecipes = ElectricToolCraftingJeiPlugin.recipesForOutput(manager, bronzeBuzzsawLiCo);
+        var liCoOut = electricFamily.lookup(FocusQuery.outputItem(bronzeBuzzsawLiCo), manager);
         helper.assertTrue(
-                liCoOutRecipes.size() == 2,
-                "JEI output lookup for Bronze buzzsaw with LV LiCo battery returns 2 concrete recipes");
+                liCoOut.specs().size() == 2 && liCoOut.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
+                "output lookup for Bronze buzzsaw with LV LiCo battery returns 2 concrete rows");
         var defaultLvBatteryStack = new ItemStack(ElectricToolAssembly.BUZZSAW.defaultBattery());
         var liCoBatteryStack = new ItemStack(lvLiCoBattery);
-        for (var recipe : liCoOutRecipes) {
+        for (var spec : liCoOut.specs()) {
+            var recipe = SyntheticRecipeFactory.create(spec);
+            helper.assertTrue(recipe != null, "concrete row must build a transient backing recipe: " + spec.id());
             var out = RecipeLookupCompat.resultItem(recipe, level.registryAccess());
+            helper.assertTrue(
+                    ItemStack.matches(out, spec.output()),
+                    "transient backing recipe must craft the displayed output: " + spec.id());
             helper.assertTrue(
                     out.getItem() instanceof ElectricToolItem outElectric
                             && outElectric.batteryItem(out) == lvLiCoBattery
                             && outElectric.getEnergyCapacity(out, GregTechTags.Energy.EU)
                                     == lvLiCoBattery.spec().capacity(),
-                    "JEI concrete output recipe must preserve focused LV LiCo battery and capacity");
+                    "concrete output row must preserve focused LV LiCo battery and capacity");
             boolean hasFocusedBatterySlot = recipe.getIngredients().stream()
                     .anyMatch(ing -> ing.test(liCoBatteryStack) && !ing.test(defaultLvBatteryStack));
             helper.assertTrue(
                     hasFocusedBatterySlot,
-                    "JEI concrete output recipe must narrow battery ingredient to focused LV LiCo battery");
+                    "concrete output row must narrow battery ingredient to focused LV LiCo battery");
         }
         var bronzeBuzzsawHead = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, Materials.Bronze, 1);
-        var concreteHeadRecipes = ElectricToolCraftingJeiPlugin.recipesForInput(manager, bronzeBuzzsawHead);
+        var concreteHead = electricFamily.lookup(FocusQuery.inputItem(bronzeBuzzsawHead), manager);
         helper.assertTrue(
-                concreteHeadRecipes.size() == 2
-                        && concreteHeadRecipes.stream()
-                                .noneMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe),
-                "JEI head-input lookup for Bronze buzzsaw blade returns 2 concrete single-material recipes");
+                concreteHead.replaceStaticSummaries()
+                        && concreteHead.specs().size() == 2
+                        && concreteHead.specs().stream().allMatch(ElectricToolModularTests::isExactElectricRow),
+                "head-input lookup for Bronze buzzsaw blade returns 2 concrete single-material rows");
 
         // 2. Material-agnostic inputs (chassis, battery, fixed motor/screwdriver) return aggregated
-        //    cycling summary recipes instead of expanding 168 materials per tool.
-        var powerUnitRecipes = ElectricToolCraftingJeiPlugin.recipesForInput(
-                manager, ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis());
+        //    cycling summary rows instead of expanding 168 materials per tool.
+        var powerUnit = electricFamily.lookup(
+                FocusQuery.inputItem(ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis()), manager);
         helper.assertTrue(
-                powerUnitRecipes.size() == 3
-                        && powerUnitRecipes.stream()
-                                .allMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe summary
-                                        && summary.modular()),
-                "JEI empty power-unit lookup returns 3 aggregated cycling modular recipes, found "
-                        + powerUnitRecipes.size());
+                powerUnit.specs().size() == 3
+                        && powerUnit.specs().stream()
+                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
+                "empty power-unit lookup returns 3 aggregated cycling modular rows, found "
+                        + powerUnit.specs().size());
 
         var liCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
-        var liCoRecipes = ElectricToolCraftingJeiPlugin.recipesForInput(manager, new ItemStack(liCo));
+        var liCoSummaries = electricFamily.lookup(FocusQuery.inputItem(new ItemStack(liCo)), manager);
         helper.assertTrue(
-                liCoRecipes.size() == 16
-                        && liCoRecipes.stream()
-                                .allMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe summary
-                                        && summary.focusedBattery() == liCo),
-                "JEI LV LiCo battery lookup returns 16 aggregated cycling recipes focused on LiCo, found "
-                        + liCoRecipes.size());
+                liCoSummaries.replaceStaticSummaries()
+                        && liCoSummaries.specs().size() == 16
+                        && liCoSummaries.specs().stream()
+                                .allMatch(spec -> isElectricSummary(spec)
+                                        && ((CycleSpec.CorrelatedFrames) spec.cycle()).frames().stream()
+                                                .allMatch(frame -> frame.inputAt(1).getItem() == liCo
+                                                        && frame.output().getItem() instanceof ElectricToolItem framed
+                                                        && framed.batteryItem(frame.output()) == liCo)),
+                "LV LiCo battery lookup returns 16 aggregated cycling rows focused on LiCo, found "
+                        + liCoSummaries.specs().size());
 
         var lvMotor = new ItemStack(ElectricToolAssembly.MINING_DRILL.motorOrPistonItem());
-        var motorRecipes = ElectricToolCraftingJeiPlugin.recipesForInput(manager, lvMotor);
+        var motorSummaries = electricFamily.lookup(FocusQuery.inputItem(lvMotor), manager);
         helper.assertTrue(
-                !motorRecipes.isEmpty()
-                        && motorRecipes.size() <= ElectricToolAssembly.values().length
-                        && motorRecipes.stream()
-                                .allMatch(r -> r instanceof gregtech.compat.jei.ElectricToolSummaryJeiRecipe summary
-                                        && !summary.modular()),
-                "JEI fixed-slot lookup for LV compact electric motor returns aggregated cycling recipes, found "
-                        + motorRecipes.size());
+                !motorSummaries.specs().isEmpty()
+                        && motorSummaries.specs().size() <= ElectricToolAssembly.values().length
+                        && motorSummaries.specs().stream()
+                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shaped),
+                "fixed-slot lookup for LV compact electric motor returns aggregated cycling direct rows, found "
+                        + motorSummaries.specs().size());
 
         // Hopper / QueueHopper two-hand interaction guard: an empty electric screwdriver in MAIN_HAND
         // with an empty OFF_HAND must NOT open the hopper GUI on either hand pass.
@@ -1237,11 +1285,7 @@ public final class ElectricToolModularTests {
     }
 
     private static boolean sameStackData(ItemStack a, ItemStack b) {
-//? if >=1.21.1 {
-        /*return ItemStack.isSameItemSameComponents(a, b);
-*///?} else {
-        return ItemStack.isSameItemSameTags(a, b);
-//?}
+        return StackCompat.sameItem(a, b);
     }
 
     private static GTMaterial findEnchantedMiningMaterial(ElectricToolAssembly assembly) {
@@ -1255,14 +1299,26 @@ public final class ElectricToolModularTests {
         return null;
     }
 
+    /** Exact electric row: transferable and pattern-encodable, never cycling, never in the BoM tree. */
+    private static boolean isExactElectricRow(CraftingDisplaySpec spec) {
+        return ElectricToolRecipeFamily.FAMILY_ID.equals(spec.familyId())
+                && spec.transferPolicy() == TransferPolicy.FULL_CRAFTING_AND_PATTERN
+                && spec.cycle() == null
+                && !spec.allowBomTree()
+                && SyntheticRecipeFactory.create(spec) != null;
+    }
+
+    /** Aggregated electric summary: display-only lockstep cycle with no backing recipe. */
+    private static boolean isElectricSummary(CraftingDisplaySpec spec) {
+        return ElectricToolRecipeFamily.FAMILY_ID.equals(spec.familyId())
+                && spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY
+                && spec.cycle() instanceof CycleSpec.CorrelatedFrames frames
+                && frames.frameCount() > 0
+                && SyntheticRecipeFactory.create(spec) == null;
+    }
+
     private static Player mockPlayer(GameTestHelper helper, boolean creative) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(creative ? GameType.CREATIVE : GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-        player.getAbilities().instabuild = creative;
-        return player;
-//?}
+        return TestGameCompat.mockPlayer(helper, creative ? GameType.CREATIVE : GameType.SURVIVAL);
     }
 
     private static TransientCraftingContainer grid(int width, int height, ItemStack... stacks) {

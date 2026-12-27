@@ -6,6 +6,8 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -93,13 +95,9 @@ public final class ClayProcessingRecipeTests {
     }
 
     private static CraftingRecipe crafting(GameTestHelper helper, String path) {
-        var entry = helper.getLevel().getRecipeManager().byKey(Mc.gregtechId(path));
-        helper.assertTrue(entry.isPresent(), "missing crafting recipe " + path);
-//? if >=1.21.1 {
-        /*return (CraftingRecipe) entry.orElseThrow().value();
-*///?} else {
-        return (CraftingRecipe) entry.orElseThrow();
-//?}
+        var recipe = RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), Mc.gregtechId(path));
+        helper.assertTrue(recipe instanceof CraftingRecipe, "missing crafting recipe " + path);
+        return (CraftingRecipe) recipe;
     }
 
     private static ItemStack dust(String material, MaterialPrefix prefix, int count) {
@@ -148,12 +146,7 @@ public final class ClayProcessingRecipeTests {
     private static void assertCooking(
             GameTestHelper helper, RecipeType<? extends AbstractCookingRecipe> type, ItemStack input) {
         var level = helper.getLevel();
-        boolean found = level.getRecipeManager().getAllRecipesFor(type).stream().anyMatch(entry -> {
-//? if >=1.21.1 {
-            /*var recipe = entry.value();
-*///?} else {
-            var recipe = entry;
-//?}
+        boolean found = TestRecipeCompat.cookingRecipes(level.getRecipeManager(), type).stream().anyMatch(recipe -> {
             var output = recipe.getResultItem(level.registryAccess());
             return recipe.getIngredients().size() == 1
                     && recipe.getIngredients().get(0).test(input)
@@ -166,14 +159,8 @@ public final class ClayProcessingRecipeTests {
     private static void assertNoCooking(
             GameTestHelper helper, RecipeType<? extends AbstractCookingRecipe> type, ItemStack input) {
         var level = helper.getLevel();
-        boolean found = level.getRecipeManager().getAllRecipesFor(type).stream().anyMatch(entry -> {
-//? if >=1.21.1 {
-            /*var recipe = entry.value();
-*///?} else {
-            var recipe = entry;
-//?}
-            return recipe.getIngredients().stream().anyMatch(ingredient -> ingredient.test(input));
-        });
+        boolean found = TestRecipeCompat.cookingRecipes(level.getRecipeManager(), type).stream()
+                .anyMatch(recipe -> recipe.getIngredients().stream().anyMatch(ingredient -> ingredient.test(input)));
         helper.assertTrue(!found, type + " must not accept " + Mc.itemId(input.getItem()));
     }
 }

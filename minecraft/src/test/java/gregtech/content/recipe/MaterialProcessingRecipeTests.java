@@ -2,17 +2,23 @@ package gregtech.content.recipe;
 
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.recipe.generated.GeneratedRecipeResolver;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTTechnological;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestRecipeCompat;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -67,6 +73,45 @@ public final class MaterialProcessingRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void grainAndQuartzFamiliesReachMachineRecipes(GameTestHelper helper) {
+        for (String name : List.of("Rye", "Wheat", "Potato")) {
+            var flour = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name));
+            for (String meat : List.of("MeatRaw", "FishRaw", "MeatRotten", "FishRotten")) {
+                var material = GTMaterialRegistry.get(meat);
+                var dust = GTItems.getStack(MaterialPrefix.dust, material);
+                var row = MachineRecipeMaps.Mixer.findRecipe(List.of(flour, dust), List.of(), false, 9, 9);
+                var expected = GTItems.getStack(MaterialPrefix.ingot, material);
+                helper.assertTrue(row != null && ItemStack.matches(row.itemOutputs[0], expected),
+                        name + " must bind " + meat + " dust in the mixer");
+            }
+        }
+        var selector = new ItemStack(GTTechnological.selectorTag(1));
+        var powder = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Gunpowder"), 4);
+        for (String name : List.of("Quartzite", "NetherQuartz", "Fluix")) {
+            var silica = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(name), 4);
+            var row = MachineRecipeMaps.Press.findRecipe(List.of(selector, powder, silica), List.of(), false, 9, 9);
+            helper.assertTrue(row != null && row.itemOutputs[0].is(Items.TNT),
+                    name + " must work as silica in the press");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void manaDiamondIsAnAlternativeForDiamondDustAndGems(GameTestHelper helper) {
+        var mana = GTMaterialRegistry.get("ManaDiamond");
+        var tag = TagKey.create(Registries.ITEM, Mc.gregtechId("technology/any_diamond_dust"));
+        helper.assertTrue(GTItems.getStack(MaterialPrefix.dust, mana).is(tag),
+                "diamond dust tag must include ManaDiamond");
+        var gem = GTItems.getStack(MaterialPrefix.gem, mana);
+        var molten = GeneratedRecipeResolver.byRegistryName("molten.netherite", 36);
+        var row = MachineRecipeMaps.Bath.findRecipe(List.of(gem), List.of(molten), false, 9, 9);
+        var result = GTItems.getStack(MaterialPrefix.gem, GTMaterialRegistry.get("NetherizedDiamond"));
+        helper.assertTrue(row != null && ItemStack.matches(row.itemOutputs[0], result),
+                "ManaDiamond must accept a netherite bath");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void rawMeatAndFishDustSmokeButDoNotBlast(GameTestHelper helper) {
         // Meat has an explicit same-form food recipe. Fish uses the furnace's ingot output.
         assertSmoking(helper, "Meat", MaterialPrefix.dust);
@@ -80,17 +125,9 @@ public final class MaterialProcessingRecipeTests {
         var raw = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get(family + "Raw"));
         var cooked = GTItems.getStack(output, GTMaterialRegistry.get(family + "Cooked"));
         helper.assertTrue(!raw.isEmpty() && !cooked.isEmpty(), family + " cooking forms must exist");
-//? if >=1.21.1 {
-        /*var input = new net.minecraft.world.item.crafting.SingleRecipeInput(raw);
-        var result = manager.getRecipeFor(RecipeType.SMOKING, input, level)
-                .map(row -> row.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-*///?} else {
-        var input = new net.minecraft.world.SimpleContainer(raw);
-        var result = manager.getRecipeFor(RecipeType.SMOKING, input, level)
-                .map(row -> row.assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-//?}
+        var result = TestRecipeCompat.assembleCooking(manager, RecipeType.SMOKING, raw, level);
         helper.assertTrue(ItemStack.matches(result, cooked), family + " smoking produced " + result + " instead of " + cooked);
-        helper.assertTrue(manager.getRecipeFor(RecipeType.BLASTING, input, level).isEmpty(),
+        helper.assertTrue(!TestRecipeCompat.hasCookingRecipe(manager, RecipeType.BLASTING, raw, level),
                 family + " dust must not match a blasting recipe");
     }
 

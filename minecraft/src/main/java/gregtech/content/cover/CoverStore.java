@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * Cover storage and lifecycle shared by the machine and both native pipes.
  *
  * <p>The store owns the face array, the lazy {@link PanelCoverRuntime} and the
- * {@code gt_cover_*} persistence; {@code ComponentCoverStorage} remains the mixin fallback for
+ * {@code gt_cover_*} persistence; {@code ComponentCoverStorage} remains the fallback for
  * hosts that do not keep their own slots. Behaviour dispatch stays in the host.</p>
  *
  * <p>A host without covers keeps zero cover allocation: the array is {@code null} until the first

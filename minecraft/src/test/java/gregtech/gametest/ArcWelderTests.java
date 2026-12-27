@@ -13,6 +13,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.GTTechnological;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -54,7 +55,7 @@ public final class ArcWelderTests {
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void allFiveArcWelderTiersRegisteredWithCraftingRecipes(GameTestHelper helper) {
         var level = helper.getLevel();
-        var recipes = level.getRecipeManager().getRecipes();
+        var recipes = RecipeLookupCompat.entries(level.getRecipeManager());
         for (int i = 0; i < TIERS.size(); i++) {
             String path = TIERS.get(i);
             var id = ResourceLocation.fromNamespaceAndPath("gt6ce", path);
@@ -73,13 +74,8 @@ public final class ArcWelderTests {
                     path + " parallel limit is " + (1 << i));
 
             var targetItem = block.asItem();
-            boolean hasRecipe = recipes.stream().anyMatch(entry -> {
-//? if >=1.21.1 {
-                /*return entry.value().getResultItem(level.registryAccess()).is(targetItem);
-*///?} else {
-                return entry.getResultItem(level.registryAccess()).is(targetItem);
-//?}
-            });
+            boolean hasRecipe = recipes.stream()
+                    .anyMatch(entry -> entry.recipe().getResultItem(level.registryAccess()).is(targetItem));
             helper.assertTrue(hasRecipe, "missing crafting recipe for " + path);
         }
 

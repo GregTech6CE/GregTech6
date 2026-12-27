@@ -1,14 +1,22 @@
 package gregtech.engine.inventory.menu;
 
 import gregtech.content.block.misc.FilterBlockEntity;
+import gregtech.content.logistics.FilterPolicy;
+import gregtech.content.logistics.FilterRules;
 import gregtech.content.registry.GTMenuTypes;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-/** Ghost slots cannot be extracted, dragged, shift-clicked or swapped into player inventory. */
+/** Ghost clicks edit the template or its match mode without transferring items. */
 public class FilterMenu extends AbstractContainerMenu {
+    private static final int BLACKLIST = 0;
+    private static final int ITEM_MODES = 1;
+    private static final int FLUIDS = 2;
+    private static final int FIRST_MODE_ROW = 3;
+    private static final int COLUMNS = 9;
+
     private final FilterBlockEntity filter;
     private final boolean prefixMode;
     private final int templateSlots;
@@ -31,27 +39,39 @@ public class FilterMenu extends AbstractContainerMenu {
         super(GTMenuTypes.FILTER.get(), id);
         this.filter = filter;
         this.prefixMode = prefixMode;
-        this.templateSlots = prefixMode ? 1 : gregtech.content.logistics.FilterPolicy.TEMPLATES;
-        templates = filter == null
-                ? new SimpleContainer(gregtech.content.logistics.FilterPolicy.TEMPLATES)
-                : filter.templates();
+        this.templateSlots = prefixMode ? 1 : FilterPolicy.TEMPLATES;
+        templates = filter == null ? new SimpleContainer(FilterPolicy.TEMPLATES) : filter.templates();
+        int dataSize = FIRST_MODE_ROW + templateSlots / COLUMNS;
         data = filter == null
-                ? new SimpleContainerData(1)
+                ? new SimpleContainerData(dataSize)
                 : new ContainerData() {
 
                     public int get(int key) {
-                        return filter.blacklist() ? 1 : 0;
+                        return switch (key) {
+                            case BLACKLIST -> filter.blacklist() ? 1 : 0;
+                            case ITEM_MODES -> filter.supportsItemMatchModes() ? 1 : 0;
+                            case FLUIDS -> filter.supportsFluids() ? 1 : 0;
+                            default -> modeRow(key - FIRST_MODE_ROW);
+                        };
+                    }
+
+                    // A row fits in one vanilla menu property instead of sending 54 properties on open.
+                    private int modeRow(int row) {
+                        int mask = 0;
+                        for (int column = 0; column < COLUMNS; column++)
+                            if (filter.ignoresItemData(row * COLUMNS + column)) mask |= 1 << column;
+                        return mask;
                     }
 
                     public void set(int key, int value) {}
 
                     public int getCount() {
-                        return 1;
+                        return dataSize;
                     }
                 };
         addDataSlots(data);
         for (int slot = 0; slot < templateSlots; slot++)
-            addSlot(new Slot(templates, slot, prefixMode ? 80 : 8 + slot % 9 * 18, 18 + slot / 9 * 18) {
+            addSlot(new Slot(templates, slot, prefixMode ? 80 : 8 + slot % COLUMNS * 18, 18 + slot / COLUMNS * 18) {
 
                 @Override
                 public boolean mayPickup(Player player) {
@@ -75,13 +95,32 @@ public class FilterMenu extends AbstractContainerMenu {
     }
 
     public boolean blacklist() {
-        return data.get(0) != 0;
+        return data.get(BLACKLIST) != 0;
+    }
+
+    public int templateSlots() {
+        return templateSlots;
+    }
+
+    public boolean supportsItemMatchModes() {
+        return data.get(ITEM_MODES) != 0;
+    }
+
+    public boolean supportsFluids() {
+        return data.get(FLUIDS) != 0;
+    }
+
+    public boolean ignoresItemData(int slot) {
+        return supportsItemMatchModes() && (data.get(FIRST_MODE_ROW + slot / COLUMNS) & (1 << (slot % COLUMNS))) != 0;
     }
 
     @Override
     public void clicked(int slot, int button, ClickType type, Player player) {
         if (slot >= 0 && slot < templateSlots) {
+            if (!stillValid(player)) return;
             if (type == ClickType.PICKUP) setGhost(slot, button == 1 ? ItemStack.EMPTY : getCarried());
+            else if (type == ClickType.QUICK_MOVE && button == 1 && getCarried().isEmpty() && filter != null)
+                filter.toggleItemMatchMode(slot);
             broadcastChanges();
             return;
         }
@@ -89,9 +128,7 @@ public class FilterMenu extends AbstractContainerMenu {
     }
 
     private void setGhost(int slot, ItemStack stack) {
-        if (prefixMode
-                && !stack.isEmpty()
-                && gregtech.content.logistics.FilterRules.prefix(stack).isEmpty()) return;
+        if (prefixMode && !stack.isEmpty() && FilterRules.prefix(stack).isEmpty()) return;
         if (filter != null) filter.setTemplate(slot, stack);
         else templates.setItem(slot, stack.copyWithCount(1));
     }

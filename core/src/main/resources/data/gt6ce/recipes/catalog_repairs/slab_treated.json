@@ -8,7 +8,7 @@
       "item": "gt6ce:tool_saw"
     },
     "P": {
-      "item": "gt6ce:planks_treated"
+      "tag": "gt6ce:crafting_inputs/plates/wood_treated"
     }
   },
   "result": {

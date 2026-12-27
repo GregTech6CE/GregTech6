@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import gregtech.api.addon.platform.AddonStructures;
 import gregtech.api.addon.platform.StructureProblem;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.data.GregTechTags;
@@ -207,11 +208,7 @@ public final class MultiblockStructureApiTests {
         var part = (MultiblockPortBlockEntity) helper.getLevel().getBlockEntity(pos);
         helper.assertTrue(part != null && part.structureDesign() == expected,
                 "Wrong formed/released part design at " + pos + ", expected " + expected);
-//? if >=1.21.1 {
-        /*var tag = part.getUpdateTag(helper.getLevel().registryAccess());
-*///?} else {
-        var tag = part.getUpdateTag();
-//?}
+        var tag = NbtCompat.getUpdateTag(part, helper.getLevel().registryAccess());
         helper.assertTrue((tag.getByte("gt.design") & 255) == expected, "Part appearance missing from client update");
     }
 
@@ -243,6 +240,48 @@ public final class MultiblockStructureApiTests {
         helper.assertTrue(!level.hasChunkAt(far), "Fixture target was already loaded");
         helper.assertTrue(AddonStructures.diagnose(level, far).get(0) instanceof StructureProblem.Unloaded
                 && !level.hasChunkAt(far), "Diagnostic loaded a chunk");
+        var apiConditionId = ResourceLocation.fromNamespaceAndPath("gt6ce_api_test", "api_condition");
+        var blockDisplay = gregtech.engine.multiblock.tracking.StructureDisplayNames.blockName(apiConditionId);
+        helper.assertTrue(
+                blockDisplay.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && "gt6ce_api_test:api_condition".equals(tc.getFallback())
+                        && "gt6ce_api_test:api_condition".equals(blockDisplay.getString()),
+                "Untranslated registered blockName leaked raw translation key: " + blockDisplay.getString());
+        var untranslatedText = AddonStructures.describe(
+                        new StructureProblem.WrongBlock(
+                                origin, java.util.List.of(apiConditionId.toString()), apiConditionId))
+                .getString();
+        helper.assertTrue(
+                untranslatedText.contains("gt6ce_api_test:api_condition")
+                        && !untranslatedText.contains("block.gt6ce_api_test.api_condition"),
+                "Untranslated registered block leaked raw translation key: " + untranslatedText);
+        var partChoice = gregtech.engine.multiblock.tracking.StructureDisplayNames.formatChoice(
+                gregtech.content.multiblock.SharedLargeMachineParts.idForName("api_condition"),
+                null,
+                gregtech.engine.multiblock.tracking.StructureDisplayNames::blockName);
+        helper.assertTrue(
+                partChoice.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                        && "gt6ce_api_test:api_condition".equals(tc.getFallback())
+                        && "gt6ce_api_test:api_condition".equals(partChoice.getString()),
+                "Untranslated registered part leaked raw translation key: " + partChoice.getString());
+        java.util.function.Function<ResourceLocation, net.minecraft.network.chat.Component> customNames =
+                id -> net.minecraft.network.chat.Component.literal("custom:" + id);
+        int apiPartId = gregtech.content.multiblock.SharedLargeMachineParts.idForName("api_condition");
+        helper.assertTrue(
+                gregtech.content.multiblock.LargeMachineParts.find(apiPartId) != null
+                        && "custom:gt6ce_api_test:api_condition"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatChoice(
+                                                apiPartId, null, customNames)
+                                        .getString())
+                        && "custom:gt6ce_api_test:api_condition"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatMatch(
+                                                gregtech.api.multiblock.CellMatch.part("api_condition"), customNames)
+                                        .getString())
+                        && "custom:gt6ce:steel_wall"
+                                .equals(gregtech.engine.multiblock.tracking.StructureDisplayNames.formatMatch(
+                                                gregtech.api.multiblock.CellMatch.part("steel_wall"), customNames)
+                                        .getString()),
+                "Registered part formatting bypassed custom blockNames callback");
         helper.succeed();
     }
 }

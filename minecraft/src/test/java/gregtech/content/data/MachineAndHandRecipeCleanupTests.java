@@ -14,6 +14,7 @@ import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testcompat.TestRecipeCompat;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,14 +34,10 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import gregtech.GregTechConfig;
-import net.minecraft.core.NonNullList;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
@@ -324,24 +321,19 @@ public final class MachineAndHandRecipeCleanupTests {
             GameTestHelper helper, String path, ItemStack output, int side, int toolSlot, ItemStack... slots) {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
-//? if >=1.21.1 {
-        /*var grid = CraftingInput.ofPositioned(side, side, List.of(slots)).input();
-        var matches = manager.getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
-                .map(RecipeHolder::id).toList();
-*///?} else {
-        var grid = new TransientCraftingContainer(
-                helper.makeMockPlayer().inventoryMenu, side, side, NonNullList.of(ItemStack.EMPTY, slots));
-        var matches = manager.getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
-                .map(Recipe::getId).toList();
-//?}
+        var gridItems = List.of(slots);
+        var matches = TestRecipeCompat.matchingCraftingIds(manager, side, side, gridItems, level);
         helper.assertTrue(matches.equals(List.of(id(path))), path + " expected as the only match, got " + matches);
         var recipe = (ToolShapedRecipe) requireRecipe(helper, path);
         helper.assertFalse(recipe.allowMirror(), path + " must not be mirrored");
         helper.assertFalse(recipe.requiresEmptyFluidContainers(), path + " must not require empty containers");
-        helper.assertTrue(ItemStack.matches(output, recipe.assemble(grid, level.registryAccess())), path + " output");
+        helper.assertTrue(
+                ItemStack.matches(
+                        output, TestRecipeCompat.assemble(recipe, side, side, gridItems, level.registryAccess())),
+                path + " output");
         var worn = slots[toolSlot].copy();
         worn.setDamageValue(worn.getDamageValue() + GTToolHelper.craftDamage(worn));
-        var remaining = recipe.getRemainingItems(grid);
+        var remaining = TestRecipeCompat.remainingItems(recipe, side, side, gridItems);
         for (int i = 0; i < slots.length; i++) {
             helper.assertTrue(
                     ItemStack.matches(i == toolSlot ? worn : ItemStack.EMPTY, remaining.get(i)),
@@ -504,12 +496,7 @@ public final class MachineAndHandRecipeCleanupTests {
     }
 
     private static Optional<Recipe<?>> byKey(GameTestHelper helper, ResourceLocation id) {
-        var manager = helper.getLevel().getRecipeManager();
-//? if >=1.21.1 {
-        /*return manager.byKey(id).map(holder -> (Recipe<?>) holder.value());
-*///?} else {
-        return manager.byKey(id).map(recipe -> (Recipe<?>) recipe);
-//?}
+        return Optional.ofNullable(RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), id));
     }
 
     private static ResourceLocation id(String path) {

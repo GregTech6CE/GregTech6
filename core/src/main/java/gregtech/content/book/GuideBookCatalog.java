@@ -1,5 +1,6 @@
 package gregtech.content.book;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.engine.machine.crucible.CrucibleReactions;
 import gregtech.engine.material.GTMaterialRegistry;
@@ -19,6 +20,9 @@ public final class GuideBookCatalog {
 
     public record ManualEntry(
             String legacyKey, String slug, String pagePath, String defaultTitle, String langKey, boolean dynamic) {}
+
+    /** All crucible alloying routes that produce the same canonical alloy material. */
+    public record AlloyGroup(GTMaterial alloy, List<CrucibleReactions.Reaction> routes) {}
 
     private static final List<ManualEntry> MANUALS = List.of(
             manual("Manual_Printer", "printer", "Scanner & Printer Manual", false),
@@ -80,5 +84,24 @@ public final class GuideBookCatalog {
         }
         reactions.sort(Comparator.comparingInt(reaction -> reaction.output().getId()));
         return List.copyOf(reactions);
+    }
+
+    /** Live crucible alloy reactions grouped by canonical output alloy, preserving ID and route order. */
+    public static List<AlloyGroup> groupedAlloyReactions() {
+        return groupAlloyReactions(alloyReactions());
+    }
+
+    /** Groups crucible alloy reactions by canonical output material without dropping or reordering routes. */
+    public static List<AlloyGroup> groupAlloyReactions(List<CrucibleReactions.Reaction> reactions) {
+        Map<GTMaterial, List<CrucibleReactions.Reaction>> grouped = new LinkedHashMap<>();
+        for (CrucibleReactions.Reaction reaction : reactions) {
+            GTMaterial alloy = reaction.output().resolve();
+            grouped.computeIfAbsent(alloy, ignored -> new ArrayList<>()).add(reaction);
+        }
+        List<AlloyGroup> result = new ArrayList<>(grouped.size());
+        for (var entry : grouped.entrySet()) {
+            result.add(new AlloyGroup(entry.getKey(), List.copyOf(entry.getValue())));
+        }
+        return List.copyOf(result);
     }
 }

@@ -22,6 +22,8 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 //? if >=1.21.1 {
 /*import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
@@ -56,6 +58,12 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_STEEL_ROD_C = id("ext_steel_rod_c");
     static final ResourceLocation EXT_STEEL_ROD_TOGGLE = id("ext_steel_rod_toggle");
     static final ResourceLocation EXT_TUNGSTENSTEEL_PLATE = id("ext_tungstensteel_plate");
+    static final ResourceLocation EXT_IE_TREATED_PLANK = id("ext_ie_treated_plank");
+    static final ResourceLocation EXT_IE_FORGE_TREATED_PLANK = id("ext_ie_forge_treated_plank");
+    static final ResourceLocation EXT_IE_TREATED_STICK = id("ext_ie_treated_stick");
+    static final ResourceLocation EXT_AE2_SILICON = id("ext_ae2_silicon");
+    static final ResourceLocation EXT_DT_BRANCH_BLOCK = id("ext_dt_branch_block");
+    static final ResourceLocation EXT_DT_STRIPPED_BRANCH_BLOCK = id("ext_dt_stripped_branch_block");
     static final ResourceLocation EXT_IRON_ORE_PLAIN_RECIPE = id("ext_iron_ore_to_raw");
 
     private static volatile boolean includeReloadMembers;
@@ -103,10 +111,18 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 EXT_STEEL_ROD_FORGE,
                 EXT_STEEL_ROD_C,
                 EXT_STEEL_ROD_TOGGLE,
-                EXT_TUNGSTENSTEEL_PLATE
+                EXT_TUNGSTENSTEEL_PLATE,
+                EXT_IE_TREATED_PLANK,
+                EXT_IE_FORGE_TREATED_PLANK,
+                EXT_IE_TREATED_STICK,
+                EXT_AE2_SILICON
             }) {
                 helper.register(itemId, new Item(new Item.Properties()));
             }
+        });
+        event.register(Registries.BLOCK, helper -> {
+            helper.register(EXT_DT_BRANCH_BLOCK, new Block(BlockBehaviour.Properties.of()));
+            helper.register(EXT_DT_STRIPPED_BRANCH_BLOCK, new Block(BlockBehaviour.Properties.of()));
         });
     }
 
@@ -156,6 +172,12 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 /*"tags/item/";
 *///?} else {
                 "tags/items/";
+//?}
+        String blockTagDir =
+//? if >=1.21.1 {
+                /*"tags/block/";
+*///?} else {
+                "tags/blocks/";
 //?}
         String recipeDir =
 //? if >=1.21.1 {
@@ -208,6 +230,24 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
         // 3) Item added only to #forge:plates/tungstensteel enters consumer tag without leaking to #forge:plates/tungsten_steel.
         put(resources, "forge", tagDir + "plates/tungstensteel.json",
                 "{\"replace\":false,\"values\":[\"" + EXT_TUNGSTENSTEEL_PLATE + "\"]}");
+        // 4) IE treated wood & AE2 silicon interop probes.
+        put(resources, "immersiveengineering", tagDir + "treated_wood.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_IE_TREATED_PLANK + "\"]}");
+        put(resources, "forge", tagDir + "treated_wood.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_IE_FORGE_TREATED_PLANK + "\"]}");
+        put(resources, "c", tagDir + "rods/treated_wood.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_IE_TREATED_STICK + "\"]}");
+        put(resources, "c", tagDir + "silicon.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_AE2_SILICON + "\"]}");
+        put(resources, "forge", tagDir + "silicon.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_AE2_SILICON + "\"]}");
+        // 5) Dynamic Trees branch block probes tagged as logs + dynamictrees:(stripped_)branches.
+        put(resources, "minecraft", blockTagDir + "logs.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_DT_BRANCH_BLOCK + "\",\"" + EXT_DT_STRIPPED_BRANCH_BLOCK + "\"]}");
+        put(resources, "dynamictrees", blockTagDir + "branches.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_DT_BRANCH_BLOCK + "\"]}");
+        put(resources, "dynamictrees", blockTagDir + "stripped_branches.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_DT_STRIPPED_BRANCH_BLOCK + "\"]}");
 
         // Plain third-party ore -> ore_raw crafting recipe that FormConversion replaces.
         put(
@@ -253,7 +293,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 
     @Override
     public Set<String> getNamespaces(PackType type) {
-        return type == PackType.SERVER_DATA ? Set.of("c", "forge", "gt6ce", NAMESPACE) : Set.of();
+        return type == PackType.SERVER_DATA
+                ? Set.of("c", "forge", "gt6ce", "immersiveengineering", "dynamictrees", "minecraft", NAMESPACE)
+                : Set.of();
     }
 
     @Override

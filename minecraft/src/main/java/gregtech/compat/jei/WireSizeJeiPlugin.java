@@ -76,15 +76,21 @@ final class WireSizeJeiPlugin {
     }
 
     /**
-     * Wraps GT's own {@link AdvancedCraftingTransferInfo} so deterministic wire pages stay
-     * transferable while rolling/empty dynamic wire views hide {@code +}. Vanilla crafting
-     * containers are deliberately left on JEI's built-in handlers untouched.
+     * Wraps GT's {@link AdvancedCraftingTransferInfo} and vanilla {@code CraftingMenu} transfer
+     * handlers so deterministic recipes stay transferable while {@link DynamicSummaryJeiRecipe}
+     * previews and ambiguous dynamic wire views disable {@code +} instead of submitting empty
+     * transfers.
      */
     static void registerTransferHandlers(IRecipeTransferRegistration registration) {
         var helper = registration.getTransferHelper();
         registration.addRecipeTransferHandler(
                 new WireTransferGuard<>(
                         helper, helper.createUnregisteredRecipeTransferHandler(new AdvancedCraftingTransferInfo())),
+                RecipeTypes.CRAFTING);
+        registration.addRecipeTransferHandler(
+                new WireTransferGuard<>(
+                        helper,
+                        helper.createUnregisteredRecipeTransferHandler(JeiBridge.vanillaCraftingTransferInfo())),
                 RecipeTypes.CRAFTING);
     }
 
@@ -328,6 +334,15 @@ final class WireSizeJeiPlugin {
         return unwrapped instanceof WireMergeCraftingRecipe || unwrapped instanceof WireSplitCraftingRecipe;
     }
 
+    static boolean isRejectedDynamicTransfer(Object recipe, IRecipeSlotsView recipeSlots) {
+        Object unwrapped = JeiBridge.unwrapRecipe(recipe);
+        if (unwrapped instanceof DynamicSummaryJeiRecipe) {
+            return true;
+        }
+        return (unwrapped instanceof WireMergeCraftingRecipe || unwrapped instanceof WireSplitCraftingRecipe)
+                && !hasDeterministicSingleCandidateInputs(recipeSlots);
+    }
+
     /**
      * True only when at least one real input slot is populated and every non-empty real input slot
      * has a single unambiguous candidate (so empty-input dynamic pages—multi-partition merges and
@@ -377,7 +392,7 @@ final class WireSizeJeiPlugin {
                 Player player,
                 boolean maxTransfer,
                 boolean doTransfer) {
-            if (isDynamicWireRecipe(recipe) && !hasDeterministicSingleCandidateInputs(recipeSlots)) {
+            if (isRejectedDynamicTransfer(recipe, recipeSlots)) {
                 return helper.createInternalError();
             }
             return delegate.transferRecipe(container, recipe, recipeSlots, player, maxTransfer, doTransfer);
@@ -385,8 +400,7 @@ final class WireSizeJeiPlugin {
 
         @Override
         public IRecipeTransferError transferRecipe(IRecipeTransferContext<R, C> context, boolean doTransfer) {
-            if (isDynamicWireRecipe(context.getRecipe())
-                    && !hasDeterministicSingleCandidateInputs(context.getRecipeSlots())) {
+            if (isRejectedDynamicTransfer(context.getRecipe(), context.getRecipeSlots())) {
                 return helper.createInternalError();
             }
             return delegate.transferRecipe(context, doTransfer);

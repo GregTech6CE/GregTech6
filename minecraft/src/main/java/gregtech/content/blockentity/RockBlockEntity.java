@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.data.MaterialPrefix;
@@ -21,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * carrying a material — rocks above ore veins use the vein material, telling the
  * player what generates below. Drops the {@code rockGt} item of its material.
  */
-public class RockBlockEntity extends GTBlockEntity {
+public class RockBlockEntity extends CoveredBlockEntity {
     public static final String TAG_MATERIAL = "material";
     public static final String TAG_RAW_ORE = "rawOre";
     public static final String TAG_ITEM = "item";

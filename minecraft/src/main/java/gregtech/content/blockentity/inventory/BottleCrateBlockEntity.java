@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.HandlerNbt;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 nine-slot bottle crate: whole stacks, synchronized contents and packed block drops. */
-public class BottleCrateBlockEntity extends GTBlockEntity {
+public class BottleCrateBlockEntity extends CoveredBlockEntity {
     /** GT6's {@code mDisplay[9]} - nine bottles, in three rows of three. */
     public static final int SLOTS = 9;
 

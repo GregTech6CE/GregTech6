@@ -5,7 +5,6 @@ import gregtech.bootstrap.registration.CreativeTabBootstrap;
 import gregtech.bridge.platform.EventBusBridge;
 import gregtech.bridge.platform.EventBusBridge.Priority;
 import gregtech.bridge.platform.ModBus;
-import gregtech.compat.common.CompatCraftingPack;
 import gregtech.content.block.misc.LongDistanceTopology;
 import gregtech.content.block.misc.PileItemExpireHandler;
 import gregtech.content.block.tool.CrankInteractionEvents;
@@ -33,7 +32,6 @@ import gregtech.content.nuclear.ReactorNetwork;
 import gregtech.content.recipe.AdvancedCraftingRecipeReload;
 import gregtech.content.recipe.MachineRecipeLifecycle;
 import gregtech.content.recipe.StructureLayoutLifecycle;
-import gregtech.content.tool.EnchantmentInventoryMigration;
 import gregtech.content.transport.energy.ElectricNetworks;
 import gregtech.content.transport.pipe.fluid.FluidPipeTickPhases;
 import gregtech.content.transport.pipe.item.ItemPipeNetworks;
@@ -109,7 +107,6 @@ public final class EventRegistrar {
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, ScaffoldMovement::onPlayerTick);
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, AfkHungerEvents::onPlayerTick);
         EventBusBridge.onPlayerTickPost(Priority.NORMAL, PlayerRadiation::tick);
-        EventBusBridge.onPlayerTickPost(Priority.NORMAL, EnchantmentInventoryMigration::tick);
 
         // Living tick (PRE / LOWEST)
         EventBusBridge.onLivingTickPre(Priority.LOWEST, BathingEffectEvents::onLivingTick);
@@ -163,10 +160,8 @@ public final class EventRegistrar {
         });
         EventBusBridge.onDatapackSync(Priority.LOWEST, ShapelessRecipeTooltipIndexEvents::onDatapackSync);
 
-        EventBusBridge.onAddReloadListeners((recipeManager, addListener) -> {
-            WorldgenDatapackLoader.addReloadListeners(addListener);
-            CompatCraftingPack.addReloadListeners(recipeManager, addListener);
-        });
+        EventBusBridge.onAddReloadListeners(
+                (recipeManager, addListener) -> WorldgenDatapackLoader.addReloadListeners(addListener));
         EventBusBridge.onRegisterCommands(WorldgenEvents::register);
 
         // Player interaction: RightClickBlock (separate listeners preserve cancel short-circuiting)

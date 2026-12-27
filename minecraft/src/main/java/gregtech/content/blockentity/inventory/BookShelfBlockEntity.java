@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.book.GTBookList;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
  * enchanting power computed from what is stored ({@code getEnchantPowerBonus}: +1 per book, +2 per
  * enchanted book).
  */
-public class BookShelfBlockEntity extends GTBlockEntity {
+public class BookShelfBlockEntity extends CoveredBlockEntity {
     private net.minecraft.resources.ResourceLocation frontLoot;
     private net.minecraft.resources.ResourceLocation backLoot;
     private long lootSeed;

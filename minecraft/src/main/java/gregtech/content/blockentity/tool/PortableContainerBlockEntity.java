@@ -1,8 +1,8 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Stores one vessel item rather than maintaining a second, divergent fluid tank. */
-public final class PortableContainerBlockEntity extends GTBlockEntity {
+public final class PortableContainerBlockEntity extends CoveredBlockEntity {
     private ItemStack vessel = ItemStack.EMPTY;
 
     public PortableContainerBlockEntity(BlockPos pos, BlockState state) {

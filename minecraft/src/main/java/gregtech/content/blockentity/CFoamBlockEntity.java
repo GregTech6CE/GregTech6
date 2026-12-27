@@ -1,6 +1,5 @@
 package gregtech.content.blockentity;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.misc.CFoamBlock;
 import gregtech.content.registry.GTBlockEntities;
 import javax.annotation.Nullable;
@@ -17,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * it by hand ({@code dryFoam}, which the port exposes as {@link #dry()}). The port turns the wet block
  * into {@code gt6ce:cfoam} — the same block GT6 swaps to.
  */
-public class CFoamBlockEntity extends GTBlockEntity {
+public class CFoamBlockEntity extends CoveredBlockEntity {
     /** GT6 waits a hundred ticks before the first drying roll. */
     public static final int GRACE_TICKS = gregtech.content.block.ConstructionRules.FOAM_GRACE;
     /** GT6's {@code rng(5900) == 0} — about five minutes per block on average. */

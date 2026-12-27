@@ -7,7 +7,7 @@ import gregtech.api.platform.machine.PartContext;
 import gregtech.api.platform.machine.PortKey;
 import gregtech.api.platform.machine.ServerStep;
 import gregtech.api.platform.machine.SidedPort;
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Native lifecycle only. The concrete machine owns its protocols, work order and drop policy. */
-public abstract class MachineBlockEntity extends GTBlockEntity {
+public abstract class MachineBlockEntity extends CoveredBlockEntity {
     private static final PortKey<GTItemHandler> ITEMS = new PortKey<>("gt6ce:items", GTItemHandler.class);
     private static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
 

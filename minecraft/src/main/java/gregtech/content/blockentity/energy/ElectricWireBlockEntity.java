@@ -3,9 +3,9 @@ package gregtech.content.blockentity.energy;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.ElectricWireBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTWires;
 import gregtech.content.transport.energy.ElectricNetwork;
@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 electric wire block entity (EU cable, pipe-style connection grid). */
-public class ElectricWireBlockEntity extends GTBlockEntity
+public class ElectricWireBlockEntity extends CoveredBlockEntity
         implements IEnergyConductor, IEnergyBlock, gregtech.api.sensor.ProgressSensorSource {
     // Sample the existing transfer accumulator between entity ticks; never substitute energy.
     @Override

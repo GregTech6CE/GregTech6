@@ -66,25 +66,31 @@ final class ToolCraftingDisplay {
         registration.getCraftingCategory().addCategoryExtension(ToolShapelessRecipe.class, ShapelessExtension::new);
         registration
                 .getCraftingCategory()
-                .addCategoryExtension(ElectricToolSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                .addCategoryExtension(DynamicSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
                     @Override
                     public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
-                        ElectricToolCraftingJeiPlugin.layoutSummary(recipe, builder, grid, focuses);
+                        UnifiedCraftingJeiExtension.layout(recipe, builder, grid, focuses);
+                    }
+
+                    @Override
+                    public void onDisplayedIngredientsUpdate(
+                            List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                        UnifiedCraftingJeiExtension.onDisplayedIngredientsUpdate(recipe, recipeSlots, focuses);
                     }
 
                     @Override
                     public ResourceLocation getRegistryName() {
-                        return recipe.getId();
+                        return recipe.specId();
                     }
 
                     @Override
                     public int getWidth() {
-                        return recipe.modular() ? 0 : 3;
+                        return UnifiedCraftingJeiExtension.width(recipe);
                     }
 
                     @Override
                     public int getHeight() {
-                        return recipe.modular() ? 0 : 3;
+                        return UnifiedCraftingJeiExtension.height(recipe);
                     }
                 });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI

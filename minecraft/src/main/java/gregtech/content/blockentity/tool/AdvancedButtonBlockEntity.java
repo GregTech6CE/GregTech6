@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.tool.AdvancedButtonBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** Persisted GT6 advanced-button configuration and tick-length redstone pulse. */
-public final class AdvancedButtonBlockEntity extends GTBlockEntity {
+public final class AdvancedButtonBlockEntity extends CoveredBlockEntity {
     private boolean active;
     private boolean inverted;
     private boolean glowInverted;

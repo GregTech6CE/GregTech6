@@ -5,6 +5,7 @@ import gregtech.engine.fluid.FluidAmount;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -15,12 +16,14 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusFactory;
+import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import mezz.jei.api.registration.IAdvancedRegistration;
 import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -71,6 +74,56 @@ final class JeiBridge {
 
     static Object unwrapRecipe(Object recipe) {
         return recipe instanceof RecipeHolder<?> holder ? holder.value() : recipe;
+    }
+
+    static mezz.jei.api.recipe.transfer.IRecipeTransferInfo<
+                    net.minecraft.world.inventory.CraftingMenu, RecipeHolder<CraftingRecipe>>
+            vanillaCraftingTransferInfo() {
+        return new mezz.jei.api.recipe.transfer.IRecipeTransferInfo<>() {
+            @Override
+            public Class<net.minecraft.world.inventory.CraftingMenu> getContainerClass() {
+                return net.minecraft.world.inventory.CraftingMenu.class;
+            }
+
+            @Override
+            public Optional<net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.CraftingMenu>>
+                    getMenuType() {
+                return Optional.of(net.minecraft.world.inventory.MenuType.CRAFTING);
+            }
+
+            @Override
+            public mezz.jei.api.recipe.RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
+                return RecipeTypes.CRAFTING;
+            }
+
+            @Override
+            public boolean canHandle(
+                    net.minecraft.world.inventory.CraftingMenu container, RecipeHolder<CraftingRecipe> recipe) {
+                return container.slots.size() >= 46 && !(recipe.value() instanceof DynamicSummaryJeiRecipe);
+            }
+
+            @Override
+            public List<net.minecraft.world.inventory.Slot> getRecipeSlots(
+                    net.minecraft.world.inventory.CraftingMenu container, RecipeHolder<CraftingRecipe> recipe) {
+                return container.slots.size() >= 10 ? container.slots.subList(1, 10) : List.of();
+            }
+
+            @Override
+            public List<net.minecraft.world.inventory.Slot> getInventorySlots(
+                    net.minecraft.world.inventory.CraftingMenu container, RecipeHolder<CraftingRecipe> recipe) {
+                return container.slots.size() >= 46 ? container.slots.subList(10, 46) : List.of();
+            }
+        };
+    }
+
+    static void hideCraftingRecipes(IRecipeManager manager, Predicate<ResourceLocation> shouldHide) {
+        var hidden = manager.createRecipeLookup(RecipeTypes.CRAFTING)
+                .get()
+                .filter(holder -> shouldHide.test(holder.id()))
+                .toList();
+        if (!hidden.isEmpty()) {
+            manager.hideRecipes(RecipeTypes.CRAFTING, hidden);
+        }
     }
 
     static void registerCraftingLookup(IAdvancedRegistration registration, JeiCraftingLookup lookup) {

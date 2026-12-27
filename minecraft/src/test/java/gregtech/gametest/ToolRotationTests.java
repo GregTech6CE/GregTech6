@@ -16,6 +16,7 @@ import gregtech.engine.tool.GTToolType;
 import gregtech.engine.tool.MachineRotationType;
 import gregtech.engine.tool.ToolInteractionSpec;
 import gregtech.engine.tool.ToolInteractions;
+import gregtech.testcompat.TestGameCompat;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -54,11 +55,7 @@ public final class ToolRotationTests {
     }
 
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         player.getAbilities().instabuild = false;
         return player;
     }
@@ -179,11 +176,7 @@ public final class ToolRotationTests {
         var level = helper.getLevel();
         var state = level.getBlockState(hit.getBlockPos());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-//? if >=1.21.1 {
-        /*boolean used = state.useItemOn(stack, level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-*///?} else {
-        boolean used = state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-//?}
+        boolean used = TestGameCompat.useItemOn(state, stack, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(used, "anvil handled " + hit);
     }
 
@@ -216,11 +209,7 @@ public final class ToolRotationTests {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0.5, 0, 0), Direction.EAST, pos, false);
-//? if >=1.21.1 {
-        /*var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        var player = helper.makeMockPlayer();
-//?}
+        var player = TestGameCompat.mockPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.WRENCH));
         var exchanger = GTMultiblocks.HEAT_EXCHANGER_MAIN.get().defaultBlockState();
         level.setBlockAndUpdate(pos, exchanger);

@@ -37,7 +37,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.plant` | 植物种类、生长、浆果与花卉目录 | `BerryBushCatalog`、`BushGrowthRules` |
 | `content.bumble` | 蜜蜂种类、遗传、合成与槽位定义 | `GTBumbleSpecies`、`BumbleGenomeRules` |
 | `content.food` | 食物/饮料数值、瓶装、罐头与医疗辐射清除行 | `FoodNutritionRows`、`FoodStatisticRows`、`BottleFillingRows` |
-| `content.book` | 引导手册目录、书架规则与材料附魔映射 | `GuideBookCatalog`、`BookShelfRules`、`GTMaterialEnchants` |
+| `content.book` | 引导手册目录、合金指南展示规划、书架规则与材料附魔映射 | `GuideBookCatalog`、`AlloyGuidePlan`、`BookShelfRules`、`GTMaterialEnchants` |
 | `content.loot` | 战利品、掉落与抽取规则 | `LootChestCatalog`、`MobDropRules` |
 | `content.creative` | 创造栏页签与来源内容目录 | `CreativeTabCatalog`、`SourceCreativeCatalog` |
 | `content.registry` | 既有内容目录/兼容门面 | `GTMultiItemsGen`、`GTStorageMetals`；原生注册在游戏层 |
@@ -49,16 +49,16 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | 包 | 应当承担 |
 | --- | --- |
 | `content.block` | 具体 Block、放置/形状/交互；子包 `energy`、`inventory`、`machine`、`misc`、`plant`、`sensor`、`stone`、`tool`、`wood` 按内容类型分组 |
-| `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool`，Forge 节点另有 `behavior` |
-| `content.item`、`content.item.behavior` | 具体物品与组合行为，处理游戏栈和实际交互 |
+| `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool` |
+| `content.item`、`content.item.behavior` | 具体物品（含共享流体展示物品 `FluidDisplayItem`）与组合行为，处理游戏栈和实际交互 |
 | `content.entity` | 实际世界实体，如材料箭矢；实体注册沿既有注册入口，渲染留在客户端 |
-| `content.registry` | 各内容族的原生注册表与注册方法，如 `GTItems`、`GTBlocks`、`GTBlockEntities`；遵循生命周期，避免过早取值 |
+| `content.registry` | 各内容族的原生注册表与共享目录，如 `GTItems`、`GTBlocks`、`GTBlockEntities`、`GTFluids`、`GTRecipeSerializers`、`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTPanels`、`GTRemainingIconBlocks`（NeoForge 节点另有 `GTFluidComponents`）；遵循生命周期，避免过早取值 |
 | `content.recipe`、`content.recipe.generated` | 将定义行转成游戏配方、注入/重载与生成规格解析；如 `MachineRecipeBootstrap`、`GeneratedRecipeResolver` |
 | `content.data`、`content.data.generated` | 内容数据的原生适配和既有兼容数据；新代码优先放明确领域 |
 | `content.machine` | 基础机器定义在游戏侧的物化和调参，如 `BasicMachineDefinitions` |
 | `content.multiblock` | `ControllerDeclarations` 绑定具体主控，`ControllerStructureLayouts` 从相同声明提供布局缓存与版本计数；布局与设备规格 |
 | `content.material` | 原版物品成分、统一化与模组物品绑定的加载；共享 `MaterialItemCompositions` 汇集两平台纯物品/方块提交 |
-| `content.energy` | 能源设备的具体游戏接入；节点的 `content.fluid` 承担原生流体对象 |
+| `content.energy` | 能源设备的具体游戏接入 |
 | `content.transport`、`content.transport.fluid` | 管道定义物化、物品转移适配及流体 tick 阶段 |
 | `content.cover`、`content.logistics` | 覆盖板宿主/交互/信号、`CoverStore` 共享存储与生命周期，及物流核心结构、路由接入 |
 | `content.tool` | 工具和砧的游戏配方、工作输入、几何及交互适配 |
@@ -70,11 +70,13 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
-配方机、燃料机、各类转换器、引擎、热机、专用主控和被动端口共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 将规格注入或方块自带规格的创建路径收口，在构造完成后冻结。`MachineBlockEntity` 把原生加载与卸载转交宿主运行时；具体 BE 自行维护世界索引。普通组件直接构造为字段，需要访问宿主时传入 `context`。主动机器在 `tickServer` 里显式调用组件，被动机器不注册 ticker。新机不要为“带能源”“有结构”增加父类，按需实现 `WithMachineEnergy` 或装配 `StructureLink`。共用宿主不自动授予覆盖板权限。
+配方机、燃料机、各类转换器、引擎、热机、专用主控和被动端口共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 将规格注入或方块自带规格的创建路径收口，在构造完成后冻结。`MachineBlockEntity` 把原生加载与卸载转交宿主运行时；具体 BE 自行维护世界索引。普通组件直接构造为字段，需要访问宿主时传入 `context`。主动机器在 `tickServer` 里显式调用组件，被动机器不注册 ticker。新机不要为“带能源”“有结构”增加父类，按需实现 `WithMachineEnergy` 或装配 `StructureLink`。
 
 燃料单机与涡轮通过 `FuelTanks` 共享罐视图；引擎与换热器按需使用 `ProcessTanks`，转换设备通过 `EnergyDeviceSlot` 选择行为。机器仍负责自己的工作顺序、旧存档键和跟踪数据；线网和管道不改用机器逐块调度。
 
 `BasicMachineBlockEntity` 在构造器中装配库存、端口、自动输送、能源与控制，标准工作流直接构造 `new RecipeLine(context, ...)`；聚变堆直接管理自己的作业。菜单与加工共用槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机选择定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。协议与掉落的显式选择见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
+
+`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断。继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`；自带槽位的设备自行处理覆盖板访问。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
 ## 从定义到可用内容
 

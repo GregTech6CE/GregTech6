@@ -1,7 +1,8 @@
 package gregtech.engine.multiblock.tracking;
 
+import gregtech.api.multiblock.StructureConstraint;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
-import java.util.List;
+import java.util.Objects;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -9,6 +10,15 @@ import net.minecraft.world.level.block.Block;
  * so checking an aggregate never reads the world.
  */
 public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
+    CellSelector selector();
+
+    StructureConstraint.Selection selection();
+
+    /** Canonical selection syntax derived directly from {@link #selection()} for detached diagnostic records. */
+    default String description() {
+        return StructureConstraints.describeSelection(selection());
+    }
+
     boolean satisfied(Cells cells);
 
     /** Committed, matched cells of a pattern in layout order. Fixed cells come first, then repeat copies. */
@@ -31,16 +41,8 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
         boolean selects(int part, String plain, Role role);
     }
 
-    static CellSelector part(int part) {
-        return (candidate, plain, role) -> candidate == part;
-    }
-
     static CellSelector plain(String plain) {
         return (candidate, candidatePlain, role) -> plain.equals(candidatePlain);
-    }
-
-    static CellSelector role(Role role) {
-        return (candidate, plain, candidateRole) -> candidateRole == role;
     }
 
     static CellSelector all() {
@@ -48,27 +50,13 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
     }
 
     /** A count of selected matched cells, bounded inclusively. {@code max < 0} means no upper bound. */
-    record Count(CellSelector selector, int min, int max, String description) implements Aggregate {
-        public Count(CellSelector selector, int min, int max) {
-            this(selector, min, max, "");
-        }
-
+    record Count(CellSelector selector, int min, int max, StructureConstraint.Selection selection)
+            implements Aggregate {
         public Count {
             if (selector == null) selector = all();
+            Objects.requireNonNull(selection, "Aggregate selection must not be null");
             if (min < 0) throw new IllegalArgumentException("Aggregate minimum must be zero or positive");
             if (max >= 0 && max < min) throw new IllegalArgumentException("Aggregate maximum is below its minimum");
-        }
-
-        public static Count exactly(CellSelector selector, int count) {
-            return new Count(selector, count, count);
-        }
-
-        public static Count atLeast(CellSelector selector, int min) {
-            return new Count(selector, min, -1);
-        }
-
-        public static Count atMost(CellSelector selector, int max) {
-            return new Count(selector, 0, max);
         }
 
         @Override
@@ -83,13 +71,10 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
     }
 
     /** Every selected matched cell must agree on one block identity. */
-    record SameBlock(CellSelector selector, String description) implements Aggregate {
-        public SameBlock(CellSelector selector) {
-            this(selector, "");
-        }
-
+    record SameBlock(CellSelector selector, StructureConstraint.Selection selection) implements Aggregate {
         public SameBlock {
             if (selector == null) selector = all();
+            Objects.requireNonNull(selection, "Aggregate selection must not be null");
         }
 
         @Override
@@ -105,9 +90,5 @@ public sealed interface Aggregate permits Aggregate.Count, Aggregate.SameBlock {
             }
             return true;
         }
-    }
-
-    static List<Aggregate> none() {
-        return List.of();
     }
 }

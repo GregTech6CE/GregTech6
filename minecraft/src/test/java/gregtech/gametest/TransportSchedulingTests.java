@@ -30,8 +30,11 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import gregtech.engine.inventory.GTItemHandler;
+import gregtech.testcompat.TestGameCompat;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,11 +55,9 @@ import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.items.IItemHandler;
 //?}
 
 /** Wire snapshots, lazy overload counters, the idle fluid-pipe wake path and the sifting table's automation handler. */
@@ -395,11 +396,7 @@ public final class TransportSchedulingTests {
             GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.SHARED);
             var baseline = first.drain(100, GTFluidHandler.FluidAction.SIMULATE);
             FluidPipeNetworks.invalidate(first);
-//? if >=1.21.1 {
-            /*second.printNetworkInfo(helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL));
-*///?} else {
-            second.printNetworkInfo(helper.makeMockPlayer());
-//?}
+            second.printNetworkInfo(TestGameCompat.mockPlayer(helper));
             helper.assertTrue(first.network() == null && second.network() == null,
                     "inspection from the far end did not create a shared-pool membership");
             var actual = first.drain(100, execute);
@@ -563,7 +560,7 @@ public final class TransportSchedulingTests {
             helper.fail("sifting table block entity missing");
             return;
         }
-        IItemHandler handler = itemHandler(helper, pos, Direction.UP);
+        GTItemHandler handler = itemHandler(helper, pos, Direction.UP);
         if (handler == null) {
             helper.fail("sifting table exposes no item handler");
             return;
@@ -609,39 +606,13 @@ public final class TransportSchedulingTests {
 
     /** A real server player in the player list; the 1.20.1 helper's bare connection has no channel. */
     private static ServerPlayer placeSiftingPlayer(GameTestHelper helper, BlockPos pos) {
-        var level = helper.getLevel();
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sifting-test");
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*var player = new ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-*///?} else {
-        var player = new ServerPlayer(level.getServer(), level, profile);
-//?}
-        try {
-//? if >=1.21.1 {
-            /*level.getServer().getPlayerList().placeNewPlayer(connection, player,
-                    net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
-*///?} else {
-            level.getServer().getPlayerList().placeNewPlayer(connection, player);
-//?}
-        } catch (UnsupportedOperationException unsentLoginPayload) {
-            // The embedded connection has no negotiated client channels; the player is registered already.
-        }
+        var player = TestGameCompat.placedServerPlayer(helper.getLevel(), "sifting-test");
         player.moveTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 0, 90);
         return player;
     }
 
-    private static IItemHandler itemHandler(GameTestHelper helper, BlockPos pos, Direction side) {
-//? if >=1.21.1 {
-        /*return helper.getLevel().getCapability(
-                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, side);
-*///?} else {
-        return helper.getLevel().getBlockEntity(pos)
-                .getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side)
-                .orElse(null);
-//?}
+    private static GTItemHandler itemHandler(GameTestHelper helper, BlockPos pos, Direction side) {
+        return BlockCapabilities.itemHandler(helper.getLevel(), pos, side);
     }
 
     /** The first row whose first output is guaranteed, so the sifting result is not random. */
@@ -681,11 +652,7 @@ public final class TransportSchedulingTests {
     }
 
     private static ResourceLocation id(String path) {
-//? if >=1.21.1 {
-        /*return ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-*///?} else {
-        return new ResourceLocation("gt6ce", path);
-//?}
+        return Mc.id("gt6ce", path);
     }
 
     private static ElectricWireBlock wireBlock() {

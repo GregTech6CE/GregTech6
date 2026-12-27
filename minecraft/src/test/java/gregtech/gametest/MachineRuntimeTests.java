@@ -21,6 +21,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.cover.CoverAdmission;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import java.util.ArrayList;
@@ -71,13 +72,15 @@ public final class MachineRuntimeTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void machineLifecycleDoesNotGrantCovers(GameTestHelper helper) {
+    public static void craftingTableHostsRespectCoverAdmission(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(1, 1, 1));
         for (String id : List.of("advanced_crafting_table", "charging_crafting_table")) {
             level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId(id)).defaultBlockState());
             var table = level.getBlockEntity(pos);
-            helper.assertTrue(table != null && !ComponentCoverFallback.eligible(table), "Unexpected cover host: " + id);
+            helper.assertTrue(ComponentCoverFallback.eligible(table) && ComponentCoverFallback.uses(table)
+                            && CoverAdmission.allowCovers(table, Direction.DOWN) && !CoverAdmission.allowCovers(table, Direction.UP),
+                    "Wrong cover ownership or vertical faces: " + id);
         }
         helper.succeed();
     }
@@ -160,6 +163,8 @@ public final class MachineRuntimeTests {
                 face -> face == Direction.DOWN ? feed : null));
         runtime.seal(List.of(new MachineMigration(1, Map.of("demo:input", "demo:feed", "demo:items", "demo:stock"))));
         runtime.attach();
+        helper.assertFalse(ComponentCoverFallback.eligible(runtime.context().owner()),
+                "The SDK runtime alone must not turn a vanilla barrel into a cover host");
 
         var top = runtime.port(key, Direction.UP);
         var north = runtime.port(key, Direction.NORTH);

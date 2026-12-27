@@ -32,7 +32,7 @@ public final class SourceOreHostPhysics {
             Map.entry("stone_blueschist", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_kimberlite", new Tuple(2.0F, 3.0F, 2, "PICKAXE")),
             Map.entry("stone_quartzite", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
-            Map.entry("stone_slate", new Tuple(0.5F, 0.75F, 1, "PICKAXE")),
+            Map.entry("stone_slate", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             Map.entry("stone_shale", new Tuple(0.5F, 0.75F, 0, "PICKAXE")),
             // Loader_Ores direct
             Map.entry("stone", new Tuple(1F, 1F, 0, "PICKAXE")),

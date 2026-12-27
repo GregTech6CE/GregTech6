@@ -1,6 +1,6 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Shows them in a chest-like GUI and continuously pushes retrieved trash into
  * the inventory/tank below (never into another bin).
  */
-public class EnderGarbageDumpBlockEntity extends GTBlockEntity
+public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
         implements MenuProvider, GTFluidHandler, gregtech.engine.fluid.FluidToolTarget {
 
     /** Slots shown in the GUI (a double-chest page of the garbage piles). */

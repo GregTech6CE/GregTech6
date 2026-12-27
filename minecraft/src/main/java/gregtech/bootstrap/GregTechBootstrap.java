@@ -44,7 +44,7 @@ public final class GregTechBootstrap {
         initializeData();
         GTMaterialRegistry.init();
         ContentRegistration.bootstrap(ContentRegistrar.shared(), platform);
-        platform.queueRecipes();
+        GTRecipeSerializers.queue();
         submit(bus, platform);
     }
 
@@ -77,6 +77,7 @@ public final class GregTechBootstrap {
         binder.register(GTSounds.REGISTRY);
         GTProjectiles.register(binder);
         GTFeatures.register(binder);
+        GTRecipeSerializers.register(binder);
         platform.submit(bus);
         EventRegistrar.register(bus);
         bus.onCommonSetup(enqueueWork -> commonSetup(enqueueWork, platform));

@@ -31,8 +31,11 @@ public final class FluidCapabilities {
                         .toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
-                (stack, context) -> ((FluidDisplayItem) stack.getItem()).handler(stack),
-                FluidRegistries.allItems().map(holder -> holder.get()).toArray(net.minecraft.world.item.Item[]::new));
+                (stack, context) -> FluidAdapters.toNativeItem(
+                        ((gregtech.content.item.FluidDisplayItem) stack.getItem()).createFluidHandler(stack)),
+                gregtech.content.registry.GTFluidItems.allEntries().stream()
+                        .map(holder -> holder.get())
+                        .toArray(net.minecraft.world.item.Item[]::new));
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
                 (stack, context) -> FluidAdapters.toNativeItem(

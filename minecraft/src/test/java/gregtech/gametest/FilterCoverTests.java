@@ -1,23 +1,36 @@
 package gregtech.gametest;
 
-import gregtech.bridge.stack.BlockEntityData;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.content.transport.pipe.item.ItemPipeBlockEntity;
 import gregtech.content.blockentity.machine.LogisticsWireBlockEntity;
+import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.cover.ComponentCoverEvents;
 import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.cover.CoverDisplayInfo;
 import gregtech.content.cover.CoverDrops;
+import gregtech.content.cover.CoverPlacement;
+import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.logistics.LogisticsCoverInteraction;
 import gregtech.content.registry.GTTanks;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.EventBusBridge;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import gregtech.testcompat.TestGameCompat;
+import gregtech.testcompat.TestRecipeCompat;
+import gregtech.testcompat.TestSyncCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -28,7 +41,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -39,29 +54,30 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.minecraft.world.item.crafting.CraftingInput;
+/*import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 //?}
 
 /**
- * Filter cover overwrite, wildcard, tool-guard, reset and drop regressions.
+ * Filter cover overwrite, item type matching, tool-guard, reset and drop regressions.
  *
  * <p>GT6 {@code CoverFilterItem}, {@code CoverFilterFluid}, {@code CoverRetrieverItem} and the filtered
  * logistics buses take a template from a right-click: a second, different template replaces the stored
- * filter, the wildcard toggle belongs to the item filter alone, a tool click never becomes the filter,
+ * filter, tools consumed by the host or cover never become samples,
  * the 1×1 self-loop recipes return a clean cover, and a broken host drops the same detached stack a
  * crowbar returns.</p>
  */
@@ -94,7 +110,7 @@ public final class FilterCoverTests {
     // ── Item filter ─────────────────────────────────────────────────────────────
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
-    public static void itemFilterOverwritesAndTogglesWildcardOnMachinesAndPipes(GameTestHelper helper) {
+    public static void itemFilterOverwritesAndConsumesRepeatClicksOnMachinesAndPipes(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
         var machinePos = place(helper, 1, 2, "mixer_bronze");
@@ -107,63 +123,46 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "item_filter did not attach to the machine and the item pipe");
 
-        var iron = new ItemStack(Items.IRON_INGOT);
+        var water = new ItemStack(Items.WATER_BUCKET);
         var gold = new ItemStack(Items.GOLD_INGOT);
 
         helper.assertTrue(
-                click(player, machinePos, Direction.UP, iron),
+                click(player, machinePos, Direction.UP, water),
                 "the machine rejected the first item filter click");
+        var configured = machine.getCover(Direction.UP).copy();
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "the machine did not store the iron filter in exact mode");
+                storedItem(configured, lookup).is(Items.WATER_BUCKET)
+                        && !StackData.readOrEmpty(configured).contains(WILDCARD_KEY)
+                        && click(player, machinePos, Direction.UP, water)
+                        && sameItem(configured, machine.getCover(Direction.UP))
+                        && machine.getTanksInput()[0].isEmpty()
+                        && player.getMainHandItem().is(Items.WATER_BUCKET),
+                "a repeated sample changed the filter or poured the bucket into the machine");
 
-        click(player, machinePos, Direction.UP, iron);
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && wildcard(machine.getCover(Direction.UP)),
-                "a repeated identical machine click did not turn the wildcard on");
+                click(player, machinePos, Direction.UP, gold)
+                        && storedItem(machine.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT),
+                "a different item did not overwrite the machine filter");
 
-        click(player, machinePos, Direction.UP, iron);
-        helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a third identical machine click did not turn the wildcard back off");
-
-        click(player, machinePos, Direction.UP, iron);
-        helper.assertTrue(
-                wildcard(machine.getCover(Direction.UP)),
-                "a fourth identical machine click did not turn the wildcard back on");
-
-        click(player, machinePos, Direction.UP, gold);
-        helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT)
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a different item did not overwrite the machine filter and reset the wildcard");
-
+        var iron = new ItemStack(Items.IRON_INGOT);
         helper.assertTrue(
                 click(player, pipePos, Direction.UP, iron),
                 "the item pipe rejected the first item filter click");
+        var pipeCover = pipe.getCover(Direction.UP).copy();
         helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "the item pipe did not store the iron filter in exact mode");
-
-        click(player, pipePos, Direction.UP, iron);
+                storedItem(pipeCover, lookup).is(Items.IRON_INGOT)
+                        && click(player, pipePos, Direction.UP, iron)
+                        && sameItem(pipeCover, pipe.getCover(Direction.UP)),
+                "a repeated sample passed through or changed the pipe filter");
         helper.assertTrue(
-                wildcard(pipe.getCover(Direction.UP)),
-                "a repeated identical pipe click did not turn the wildcard on");
-
-        click(player, pipePos, Direction.UP, gold);
-        helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a different item did not overwrite the pipe filter and reset the wildcard");
+                click(player, pipePos, Direction.UP, gold)
+                        && storedItem(pipe.getCover(Direction.UP), lookup).is(Items.GOLD_INGOT),
+                "a different item did not overwrite the pipe filter");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
-    public static void itemFilterOverwritesDamageVariantsAndRejectsDisplayAndTools(GameTestHelper helper) {
+    public static void itemFilterIgnoresWearAndDataAndRejectsDisplaysAndConsumedTools(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
         var machinePos = place(helper, 1, 2, "mixer_bronze");
@@ -176,31 +175,30 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("item_filter"))),
                 "item_filter did not attach to the machine and the item pipe");
 
-        var pristine = new ItemStack(Items.IRON_PICKAXE);
-        pristine.setDamageValue(3);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(3);
+        StackData.putInt(sample, "test", 1);
         var worn = new ItemStack(Items.IRON_PICKAXE);
         worn.setDamageValue(7);
+        StackData.putInt(worn, "test", 2);
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        var other = new ItemStack(Items.STONE_PICKAXE);
 
-        click(player, machinePos, Direction.UP, pristine);
+        click(player, machinePos, Direction.UP, sample);
+        click(player, pipePos, Direction.UP, sample);
         helper.assertTrue(
-                storedItem(machine.getCover(Direction.UP), lookup).getDamageValue() == 3,
-                "the machine did not store the damaged pickaxe");
-        click(player, machinePos, Direction.UP, worn);
-        var machineFilter = storedItem(machine.getCover(Direction.UP), lookup);
+                machine.coverFilterPermits(Direction.UP, worn)
+                        && pipe.coverPermitsItemTraffic(Direction.UP, worn)
+                        && !machine.coverFilterPermits(Direction.UP, other)
+                        && !pipe.coverPermitsItemTraffic(Direction.UP, other),
+                "machine and pipe filters must compare item types, not wear or data");
         helper.assertTrue(
-                machineFilter.is(Items.IRON_PICKAXE)
-                        && machineFilter.getDamageValue() == 7
-                        && !wildcard(machine.getCover(Direction.UP)),
-                "a different damage value did not overwrite the machine filter in exact mode");
-
-        click(player, pipePos, Direction.UP, pristine);
-        click(player, pipePos, Direction.UP, worn);
-        var pipeFilter = storedItem(pipe.getCover(Direction.UP), lookup);
-        helper.assertTrue(
-                pipeFilter.is(Items.IRON_PICKAXE)
-                        && pipeFilter.getDamageValue() == 7
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a different damage value did not overwrite the pipe filter in exact mode");
+                !CoverUtilityBehaviors.canSetItemFilter(machine.getCover(Direction.UP), worn, lookup)
+                        && click(player, machinePos, Direction.UP, worn)
+                        && click(player, pipePos, Direction.UP, worn)
+                        && sameItem(storedItem(machine.getCover(Direction.UP), lookup), plain)
+                        && sameItem(storedItem(pipe.getCover(Direction.UP), lookup), plain),
+                "a different wear or data value must not change the stored item type");
 
         var waterDisplay = display(lookup, Fluids.WATER);
         // The machine still takes the carrier as fluid, but an item filter must never store it.
@@ -256,6 +254,99 @@ public final class FilterCoverTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void legacyItemFiltersIgnoreWearAndRetainBlacklist(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+        var player = mockPlayer(helper);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(9);
+        var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
+        var faces = List.of(Direction.UP, Direction.DOWN);
+        for (var face : faces) {
+            var legacy = new ItemStack(item("item_filter"));
+            StackData.update(legacy, tag -> {
+                tag.put(CoverUtilityBehaviors.FILTER_ITEM_KEY, NbtCompat.saveItem(sample, lookup));
+                tag.putBoolean(WILDCARD_KEY, face == Direction.UP);
+                tag.putBoolean(INVERTED_KEY, true);
+            });
+            saved.put(coverKey(face), NbtCompat.saveItem(legacy, lookup));
+        }
+        NbtCompat.loadBlockEntity(pipe, saved, lookup);
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        var other = new ItemStack(Items.STONE_PICKAXE);
+        for (var face : faces) {
+            var cover = pipe.getCover(face);
+            helper.assertTrue(
+                    !pipe.coverPermitsItemTraffic(face, plain) && pipe.coverPermitsItemTraffic(face, other),
+                    "legacy blacklist used wear or ignored its sample on " + face);
+            var lines = CoverDisplayInfo.describe(cover, level);
+            helper.assertTrue(
+                    lines.stream().anyMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_target")
+                                    && line.arguments()[0] instanceof ItemStack target
+                                    && sameItem(target, plain))
+                            && lines.stream().anyMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_item_type"))
+                            && lines.stream().noneMatch(line -> line.key().equals("tooltip.gt6ce.cover.filter_wildcard")),
+                    "the tooltip described an obsolete matching mode on " + face);
+            helper.assertTrue(
+                    click(player, pos, face, other)
+                            && !StackData.readOrEmpty(cover).contains(WILDCARD_KEY)
+                            && !pipe.coverPermitsItemTraffic(face, other)
+                            && pipe.coverPermitsItemTraffic(face, plain),
+                    "a new sample kept the old flag or lost blacklist mode on " + face);
+            helper.assertTrue(
+                    click(player, pos, face, GTToolHelper.displayTool(GTToolType.SOFT_HAMMER))
+                            && inverted(cover)
+                            && storedItem(cover, lookup).isEmpty()
+                            && pipe.coverPermitsItemTraffic(face, other),
+                    "a soft hammer should clear the sample but retain blacklist mode on " + face);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void legacyCoversStackWithFreshFiltersAfterRemoval(GameTestHelper helper) throws CommandSyntaxException {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var oldSample = TagParser.parseTag("{id:\"minecraft:iron_pickaxe\",Count:1b,tag:{Damage:9}}");
+        var plain = new ItemStack(Items.IRON_PICKAXE);
+        for (String name : List.of("item_filter", "item_retriever_cover")) {
+            var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+            var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+            var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
+            var fresh = new ItemStack(item(name));
+            CoverStackData.putBoolean(fresh, INVERTED_KEY, true);
+            CoverStackData.putInt(fresh, "test.marker", 42);
+            for (var face : List.of(Direction.UP, Direction.DOWN)) {
+                var legacy = fresh.copy();
+                StackData.update(legacy, tag -> {
+                    tag.put(CoverUtilityBehaviors.FILTER_ITEM_KEY, oldSample.copy());
+                    tag.putBoolean(WILDCARD_KEY, face == Direction.UP);
+                });
+                saved.put(coverKey(face), NbtCompat.saveItem(legacy, lookup));
+            }
+            NbtCompat.loadBlockEntity(pipe, saved, lookup);
+            helper.assertTrue(CoverUtilityBehaviors.setItemFilter(fresh, plain, lookup), "configure fresh " + name);
+
+            var player = mockPlayer(helper);
+            player.getAbilities().instabuild = false;
+            var before = pipe.getCover(Direction.UP).copy();
+            helper.assertTrue(click(player, pos, Direction.UP, plain) && sameItem(before, pipe.getCover(Direction.UP)),
+                    "a repeat click rewrote the legacy " + name);
+            player.getInventory().setItem(1, fresh.copy());
+            helper.assertTrue(click(player, pos, Direction.UP, GTToolHelper.displayTool(GTToolType.CROWBAR))
+                            && player.getInventory().getItem(1).getCount() == 2,
+                    "the crowbar did not stack the legacy " + name + " with the fresh one");
+
+            level.destroyBlock(pos, true);
+            var drop = singleDrop(helper, pos, item(name), "the untouched lower cover");
+            helper.assertTrue(sameItem(drop, fresh), "breaking the pipe did not normalize the legacy " + name);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
     public static void itemRetrieverCoverOverwritesWithoutWildcard(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
@@ -267,17 +358,12 @@ public final class FilterCoverTests {
                 "item_retriever_cover did not attach to the item pipe");
 
         var iron = new ItemStack(Items.IRON_INGOT);
-        click(player, pipePos, Direction.UP, iron);
         helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "the retriever did not store the iron filter in exact mode");
-
-        click(player, pipePos, Direction.UP, iron);
-        helper.assertTrue(
-                storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
-                        && !wildcard(pipe.getCover(Direction.UP)),
-                "a repeated identical retriever click toggled a wildcard it does not have");
+                click(player, pipePos, Direction.UP, iron)
+                        && click(player, pipePos, Direction.UP, iron)
+                        && storedItem(pipe.getCover(Direction.UP), lookup).is(Items.IRON_INGOT)
+                        && !StackData.readOrEmpty(pipe.getCover(Direction.UP)).contains(WILDCARD_KEY),
+                "the retriever should handle repeated samples without a wildcard");
 
         click(player, pipePos, Direction.UP, new ItemStack(Items.DIAMOND));
         helper.assertTrue(
@@ -312,6 +398,36 @@ public final class FilterCoverTests {
                     allowedTool + " was blocked from becoming the retriever filter");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void retrieverMatchesItemTypeAndPreservesTheExtractedStack(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 2, 2, "item_pipe_medium_brass");
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pos);
+        var sample = new ItemStack(Items.IRON_PICKAXE);
+        sample.setDamageValue(8);
+        StackData.putInt(sample, "test", 1);
+        helper.assertTrue(
+                pipe.attachCover(Direction.UP, new ItemStack(item("item_retriever_cover")))
+                        && click(mockPlayer(helper), pos, Direction.UP, sample)
+                        && sameItem(storedItem(pipe.getCover(Direction.UP), level.registryAccess()),
+                                new ItemStack(Items.IRON_PICKAXE)),
+                "the retriever did not store just the item type");
+
+        level.setBlockAndUpdate(pos.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (Container) level.getBlockEntity(pos.above());
+        var worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(27);
+        StackData.putInt(worn, "test", 2);
+        chest.setItem(0, new ItemStack(Items.STONE_PICKAXE));
+        chest.setItem(1, worn.copy());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(chest.getItem(0).is(Items.STONE_PICKAXE) && chest.getItem(1).isEmpty(),
+                    "the retriever should pull only the selected item type");
+            helper.assertTrue(sameItem(pipe.getStackInSlot(0), worn),
+                    "the retrieved item lost its original wear or data");
+        });
     }
 
     // ── Fluid filter ────────────────────────────────────────────────────────────
@@ -473,11 +589,7 @@ public final class FilterCoverTests {
                 isFluid(storedFluid(machine.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a repeated lava click changed the machine filter");
 
-//? if >=1.21.1 {
-        /*var update = machine.getUpdateTag(lookup);
-*///?} else {
-        var update = machine.getUpdateTag();
-//?}
+        var update = NbtCompat.getUpdateTag(machine, lookup);
         helper.assertTrue(
                 update.contains(coverKey(Direction.UP)), "the machine update tag dropped its cover");
         helper.assertTrue(
@@ -502,11 +614,7 @@ public final class FilterCoverTests {
         helper.assertFalse(snapshot.contains("gt.items") || snapshot.contains("gt.disabled_inputs")
                         || snapshot.contains("gt.disabled_outputs"),
                 "the item pipe sends no inventory or disabled IO fields");
-//? if >=1.21.1 {
-        /*replica.handleUpdateTag(snapshot, lookup);
-*///?} else {
-        replica.handleUpdateTag(snapshot);
-//?}
+        TestSyncCompat.handleUpdateTag(replica, snapshot, lookup);
         helper.assertTrue(storedItem(replica.getCover(Direction.UP), lookup).is(Items.IRON_INGOT),
                 "the chunk snapshot applies the filter");
         helper.assertTrue(replica.getStackInSlot(0).isEmpty(), "the chunk snapshot omits the server inventory");
@@ -514,11 +622,7 @@ public final class FilterCoverTests {
         pipe.removeCover(Direction.UP);
         var packet = pipe.getUpdatePacket();
         helper.assertTrue(packet.getTag() != null, "an empty cover snapshot survives packet creation");
-//? if >=1.21.1 {
-        /*replica.onDataPacket(null, packet, lookup);
-*///?} else {
-        replica.onDataPacket(null, packet);
-//?}
+        TestSyncCompat.onDataPacket(replica, packet, lookup);
         helper.assertTrue(replica.getCover(Direction.UP).isEmpty(), "the update clears the last cover");
         helper.succeed();
     }
@@ -533,22 +637,14 @@ public final class FilterCoverTests {
                         && pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
                 "the fluid-pipe fixture contains water and a cover");
         var snapshot = NbtCompat.getUpdateTag(pipe, lookup);
-//? if >=1.21.1 {
-        /*replica.handleUpdateTag(snapshot, lookup);
-*///?} else {
-        replica.handleUpdateTag(snapshot);
-//?}
+        TestSyncCompat.handleUpdateTag(replica, snapshot, lookup);
         helper.assertTrue(replica.getFluidInTank(0).amount() == 80 && !replica.getCover(Direction.UP).isEmpty(),
                 "the chunk snapshot applies both the tank and cover");
 
         pipe.drain(80, FluidAction.EXECUTE);
         pipe.removeCover(Direction.UP);
         var packet = pipe.getUpdatePacket();
-//? if >=1.21.1 {
-        /*replica.onDataPacket(null, packet, lookup);
-*///?} else {
-        replica.onDataPacket(null, packet);
-//?}
+        TestSyncCompat.onDataPacket(replica, packet, lookup);
         helper.assertTrue(replica.getFluidInTank(0).isEmpty() && replica.getCover(Direction.UP).isEmpty(),
                 "the incremental update clears both the tank and cover");
         helper.succeed();
@@ -902,26 +998,9 @@ public final class FilterCoverTests {
                         && fluidPipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
                 "failed to attach covers for useItemOn fixture");
 
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "filter-cover-test");
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        new io.netty.channel.embedded.EmbeddedChannel(connection);
-//? if >=1.21.1 {
-        /*var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile,
-                net.minecraft.server.level.ClientInformation.createDefault());
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false)) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-        };
-*///?} else {
-        var player = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, profile);
-        player.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(
-                level.getServer(), connection, player) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-        };
-//?}
+        var player = TestGameCompat.serverPlayer(
+                level, "filter-cover-test", net.minecraft.world.level.GameType.SURVIVAL);
         try {
-            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.setShiftKeyDown(false);
             player.initInventoryMenu();
 
@@ -1022,8 +1101,7 @@ public final class FilterCoverTests {
             if (cleanup != null) cleanup.drain(water, FluidAction.EXECUTE);
         }
 
-        // Verify GTBlockEntity-hosted fallback cover gating (ComponentCoverCapabilitiesMixin require=1)
-        // on a cover-admitting fluid host.
+        // A cached handler must consult the current shutter, even when it predates the cover.
         var boilerPos = place(helper, 3, 2, "steam_boiler_bronze");
         var boiler = level.getBlockEntity(boilerPos);
         helper.assertTrue(
@@ -1055,6 +1133,196 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 reopened != null && reopened.fill(water, FluidAction.SIMULATE) == 1000,
                 "removing shutter_cover did not restore fluid fill on NORTH");
+//? if <1.21.1 {
+        var gt = (gregtech.bridge.blockentity.GTBlockEntity) boiler;
+        var fluid = net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER;
+        var north = gt.getCapability(fluid, Direction.NORTH);
+        var south = gt.getCapability(fluid, Direction.SOUTH);
+        helper.assertTrue(north.isPresent() && north == gt.getCapability(fluid, Direction.NORTH),
+                "the same source should reuse its derived capability");
+        gt.invalidateBlockCapability(Direction.NORTH);
+        helper.assertTrue(!north.isPresent() && south.isPresent() && gt.getCapability(fluid, Direction.NORTH).isPresent(),
+                "invalidating one source must retire only its derived capability");
+//?}
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void advancedCraftingTableCoversFollowFacing(GameTestHelper helper) {
+        checkTableCovers(helper, "advanced_crafting_table", 1, Direction.NORTH);
+        checkTableCovers(helper, "advanced_crafting_table", 3, Direction.EAST);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void chargingCraftingTableCoversFollowFacing(GameTestHelper helper) {
+        checkTableCovers(helper, "charging_crafting_table", 1, Direction.NORTH);
+        checkTableCovers(helper, "charging_crafting_table", 3, Direction.EAST);
+        helper.succeed();
+    }
+
+    private static void checkTableCovers(GameTestHelper helper, String path, int x, Direction front) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(x, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", path));
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
+        var table = (AdvancedCraftingTableBlockEntity) level.getBlockEntity(pos);
+        var left = front.getCounterClockWise();
+        var right = front.getClockWise();
+        var allowed = List.of(Direction.DOWN, left, right);
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        for (var side : Direction.values()) {
+            helper.assertTrue(CoverPlacement.canPlace(level, pos, side, shutter) == allowed.contains(side),
+                    path + " facing " + front + ": wrong preview on " + side);
+            if (!allowed.contains(side))
+                helper.assertFalse(table.attachCover(side, shutter), path + " accepted a shutter on " + side);
+        }
+
+        // Automation slot 0 is output-only; slot 1 is the first storage slot.
+        var stack = new ItemStack(Items.COBBLESTONE);
+        var cached = BlockCapabilities.itemHandler(level, pos, left);
+        helper.assertTrue(cached != null && cached.insertItem(1, stack, true).isEmpty(), path + " not open on " + left);
+        helper.assertTrue(table.attachCover(left, shutter), path + " failed to attach on " + left);
+        var gated = BlockCapabilities.itemHandler(level, pos, left);
+        var other = BlockCapabilities.itemHandler(level, pos, right);
+        helper.assertTrue(gated != null && gated.insertItem(1, stack, true).getCount() == 1
+                        && cached.insertItem(1, stack, true).getCount() == 1,
+                path + " shutter failed to gate fresh and cached handlers on " + left);
+        helper.assertTrue(other != null && other.insertItem(1, stack, true).isEmpty(), path + " also blocked " + right);
+        helper.assertTrue(table.attachCover(right, shutter), path + " failed to attach on " + right);
+
+        var player = mockPlayer(helper);
+        player.getAbilities().instabuild = false;
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shutter.copy());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, -0.5D, 0), Direction.DOWN, pos, false);
+        var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(event));
+        helper.assertTrue(event.isCanceled() && player.getMainHandItem().isEmpty() && table.panels().shuttered(Direction.DOWN),
+                path + " did not install the bottom shutter on right click");
+
+        var loaded = (AdvancedCraftingTableBlockEntity) reloadOnce(helper, table, coverKey(left));
+        try {
+            for (var side : Direction.values())
+                helper.assertTrue(loaded.panels().shuttered(side) == allowed.contains(side),
+                        path + " facing " + front + ": wrong shutter state after reload on " + side);
+            table.removeCover(left);
+            helper.assertTrue(cached.insertItem(1, stack, true).isEmpty(), path + " stayed closed after removal");
+            // A detached machine cannot borrow the open table's port at the same position.
+            loaded.setLevel(level);
+            helper.assertTrue(loaded.componentItems(left) == null, path + " exposed a port before placement");
+            level.setBlockEntity(loaded);
+            var restored = loaded.componentItems(left);
+            helper.assertTrue(restored != null && restored.insertItem(1, stack, true).getCount() == 1,
+                    path + " lost the item gate after reload on " + left);
+            loaded.removeCover(left);
+            helper.assertTrue(restored.insertItem(1, stack, true).isEmpty() && cached.getSlots() == 0,
+                    path + " did not reopen only the replacement's port");
+        } finally {
+            if (level.getBlockEntity(pos) == loaded) level.removeBlockEntity(pos);
+            else loaded.setRemoved();
+        }
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void fullLoadReadsEachCoverOnceAndPartialUpdatesPreserveSlots(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var boiler = level.getBlockEntity(place(helper, 1, 2, "steam_boiler_bronze"));
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        helper.assertTrue(((PanelCoverHost) boiler).attachCover(Direction.NORTH, shutter), "boiler accepts shutter");
+        var partial = NbtCompat.getUpdateTag(boiler, lookup);
+        helper.assertFalse(partial.contains(coverKey(Direction.NORTH)) || partial.contains("gt.component_covers"),
+                "ordinary machine updates must not duplicate the cover sync");
+        var loaded = reloadOnce(helper, boiler, coverKey(Direction.NORTH));
+        try {
+            var host = (PanelCoverHost) loaded;
+            helper.assertTrue(host.panels().shuttered(Direction.NORTH), "shutter survives full load");
+            NbtCompat.loadBlockEntityWithComponents(loaded, partial, lookup);
+            helper.assertTrue(host.panels().shuttered(Direction.NORTH), "partial update retained the shutter");
+            var empty = new CompoundTag();
+            empty.putBoolean("gt.component_covers", true);
+            ComponentCoverFallback.read(loaded, empty, lookup);
+            helper.assertTrue(host.getCover(Direction.NORTH).isEmpty(), "authoritative empty sync cleared the shutter");
+        } finally {
+            loaded.setRemoved();
+        }
+
+        var wire = (LogisticsWireBlockEntity) level.getBlockEntity(place(helper, 3, 2, "logistics_wire"));
+        var bus = new ItemStack(item("filtered_logistics_import_bus_item"));
+        helper.assertTrue(wire.logisticsCovers().attach(Direction.UP, bus), "wire accepts bus");
+        var restored = (LogisticsWireBlockEntity) reloadOnce(helper, wire, "gt.logistics.cover." + Direction.UP.ordinal());
+        try {
+            helper.assertTrue(restored.logisticsCovers().get(Direction.UP).is(bus.getItem()), "logistics slot survived");
+            helper.assertTrue(ComponentCoverFallback.active().contains(restored), "logistics-only host tracked after load");
+            restored.setRemoved();
+            helper.assertFalse(ComponentCoverFallback.active().contains(restored), "removal cleared tracking");
+            restored.clearRemoved();
+            helper.assertTrue(ComponentCoverFallback.active().contains(restored), "revival restored tracking");
+        } finally {
+            restored.setRemoved();
+        }
+        helper.succeed();
+    }
+
+    private static BlockEntity reloadOnce(GameTestHelper helper, BlockEntity original, String key) {
+        class CountingTag extends CompoundTag {
+            int reads;
+
+            @Override
+            public CompoundTag getCompound(String name) {
+                if (key.equals(name)) reads++;
+                return super.getCompound(name);
+            }
+        }
+        var tag = new CountingTag();
+        var loaded = TestSyncCompat.reload(original, tag, helper.getLevel().registryAccess());
+        helper.assertTrue(loaded != null && tag.reads == 1, "expected one read of " + key + ", got " + tag.reads);
+        return loaded;
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void legacyVesselCoversRemainRecoverableWithoutDecoratingEmptyFaces(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = place(helper, 1, 2, "bathing_pot_wood");
+        var pot = (ProcessingToolBlockEntity) level.getBlockEntity(pos);
+        var face = Direction.NORTH;
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var open = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(open != null && open == pot.resolveGTFluidCapability(face)
+                        && open.fill(water, FluidAction.SIMULATE) == 1000,
+                "empty vessel must expose the machine port without a cover wrapper");
+        var shutter = new ItemStack(item("shutter_cover"));
+        CoverStackData.putBoolean(shutter, INVERTED_KEY, true);
+        helper.assertFalse(pot.attachCover(face, shutter), "new covers on vessels are forbidden");
+        var lookup = level.registryAccess();
+        var legacy = NbtCompat.saveWithoutMetadata(pot, lookup);
+        legacy.put(coverKey(face), NbtCompat.saveItem(shutter, lookup));
+        NbtCompat.loadBlockEntityWithComponents(pot, legacy, lookup);
+        var gated = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(pot.panels().shuttered(face) && gated != null && gated != open
+                        && gated.fill(water, FluidAction.SIMULATE) == 0,
+                "a restored cover still gates its own face");
+        helper.assertTrue(BlockCapabilities.fluidHandler(level, pos, Direction.SOUTH) == pot.resolveGTFluidCapability(Direction.SOUTH),
+                "the opposite face must stay unwrapped");
+        var player = mockPlayer(helper);
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.CROWBAR));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5D), face, pos, false);
+        var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+        ComponentCoverEvents.use(EventBusBridge.rightClickBlock(event));
+        helper.assertTrue(event.isCanceled() && pot.getCover(face).isEmpty()
+                        && player.getInventory().countItem(shutter.getItem()) == 1,
+                "a crowbar must recover a legacy vessel cover");
+        var reopened = BlockCapabilities.fluidHandler(level, pos, face);
+        helper.assertTrue(reopened == open && reopened.fill(water, FluidAction.SIMULATE) == 1000,
+                "the uncovered vessel exposes its original handler");
+        var chestPos = helper.absolutePos(new BlockPos(3, 1, 2));
+        level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
+        var chest = level.getBlockEntity(chestPos);
+        helper.assertTrue(chest != null && !(chest instanceof PanelCoverHost), "vanilla chests are not GT cover hosts");
         helper.succeed();
     }
 
@@ -1070,11 +1338,7 @@ public final class FilterCoverTests {
 
     /** A server-side player without a client connection, as the other cover tests use. */
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
-*///?} else {
-        return helper.makeMockPlayer();
-//?}
+        return TestGameCompat.mockPlayer(helper);
     }
 
     /** Right-clicks one block face with {@code held} through the block's own use path. */
@@ -1088,11 +1352,7 @@ public final class FilterCoverTests {
                 pos,
                 false);
         BlockState state = level.getBlockState(pos);
-//? if >=1.21.1 {
-        /*return state.useItemOn(held, level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-*///?} else {
-        return state.use(level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
-//?}
+        return TestGameCompat.useItemOn(state, held, level, player, InteractionHand.MAIN_HAND, hit);
     }
 
     /**
@@ -1147,10 +1407,6 @@ public final class FilterCoverTests {
         return stack.fluid() == fluid && stack.amount() == 1000;
     }
 
-    private static boolean wildcard(ItemStack cover) {
-        return StackData.getBoolean(cover, WILDCARD_KEY, false);
-    }
-
     private static boolean inverted(ItemStack cover) {
         return StackData.getBoolean(cover, INVERTED_KEY, false);
     }
@@ -1163,59 +1419,22 @@ public final class FilterCoverTests {
     /** Resolves a GT recipe id or fails with the missing id. */
     private static Recipe<?> recipe(GameTestHelper helper, String path) {
         var id = ResourceLocation.fromNamespaceAndPath("gt6ce", path);
-        var manager = helper.getLevel().getRecipeManager();
-//? if >=1.21.1 {
-        /*return manager.byKey(id)
-                .map(holder -> (Recipe<?>) holder.value())
-                .orElseThrow(() -> new IllegalStateException("missing recipe " + id));
-*///?} else {
-        return manager.byKey(id)
-                .map(recipe -> (Recipe<?>) recipe)
-                .orElseThrow(() -> new IllegalStateException("missing recipe " + id));
-//?}
+        var recipe = RecipeLookupCompat.byKey(helper.getLevel().getRecipeManager(), id);
+        if (recipe == null) throw new IllegalStateException("missing recipe " + id);
+        return recipe;
     }
 
     /** Matches and assembles a recipe in a 1×1 grid, or returns an empty stack when it does not match. */
     private static ItemStack craft(GameTestHelper helper, Recipe<?> recipe, ItemStack input) {
         var crafting = (CraftingRecipe) recipe;
         var items = List.of(input.copy());
-//? if >=1.21.1 {
-        /*var grid = CraftingInput.ofPositioned(1, 1, items).input();
-        if (!crafting.matches(grid, helper.getLevel())) return ItemStack.EMPTY;
-        return crafting.assemble(grid, helper.getLevel().registryAccess());
-*///?} else {
-        var grid = container(1, 1);
-        grid.setItem(0, items.get(0));
-        if (!crafting.matches(grid, helper.getLevel())) return ItemStack.EMPTY;
-        return crafting.assemble(grid, helper.getLevel().registryAccess());
-//?}
+        if (!TestRecipeCompat.matches(crafting, 1, 1, items, helper.getLevel())) return ItemStack.EMPTY;
+        return TestRecipeCompat.assemble(crafting, 1, 1, items, helper.getLevel().registryAccess());
     }
-
-    // Creates a 1.20 crafting container without opening a real menu.
-    //? if <1.21.1 {
-    private static TransientCraftingContainer container(int width, int height) {
-        var menu = new AbstractContainerMenu(MenuType.CRAFTING, 0) {
-            @Override
-            public ItemStack quickMoveStack(Player player, int index) {
-                return ItemStack.EMPTY;
-            }
-
-            @Override
-            public boolean stillValid(Player player) {
-                return true;
-            }
-        };
-        return new TransientCraftingContainer(menu, width, height);
-    }
-    //?}
 
     /** Whether two stacks are the same item with the same data on the active loader. */
     private static boolean sameItem(ItemStack left, ItemStack right) {
-//? if >=1.21.1 {
-        /*return ItemStack.isSameItemSameComponents(left, right);
-*///?} else {
-        return ItemStack.isSameItemSameTags(left, right);
-//?}
+        return StackCompat.sameItem(left, right);
     }
 
     /** The single item entity of {@code expected} the broken host left behind. */

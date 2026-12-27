@@ -585,6 +585,20 @@ public final class AddonMachines {
         return part == null ? -1 : part.id();
     }
 
+    /** Registry block id ({@code addonId:name}) of an addon structure part, or null. */
+    public static String partBlockId(String name) {
+        StructurePart part = partsByName.get(name);
+        return part == null ? null : part.addonId() + ":" + part.declaration().name();
+    }
+
+    /** Registry block id ({@code addonId:name}) of an addon structure part by runtime id, or null. */
+    public static String partBlockId(int id) {
+        for (StructurePart part : structureParts)
+            if (part.id() == id)
+                return part.addonId() + ":" + part.declaration().name();
+        return null;
+    }
+
     public static boolean installed() {
         return installed;
     }

@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.tool;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.block.tool.DynamiteBlock;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.item.behavior.Extinguishable;
 import gregtech.content.item.behavior.ManualToolBehaviorAccess;
 import gregtech.content.registry.GTBlockEntities;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 MultiTileEntityDynamite: persisted fuse, ignition and defusing. */
-public final class DynamiteBlockEntity extends GTBlockEntity
+public final class DynamiteBlockEntity extends CoveredBlockEntity
         implements ManualToolBehaviorAccess.Ignitable, Extinguishable {
     private int remaining;
     private boolean firstTick = true;

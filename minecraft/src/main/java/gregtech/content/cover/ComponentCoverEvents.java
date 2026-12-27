@@ -32,8 +32,7 @@ public final class ComponentCoverEvents {
         var hit = event.hitVec();
         if ((CoverPlacement.placing(event.player()) && CoverItems.isCover(held)) || crowbar)
             hit = hit.withDirection(gregtech.engine.tool.ToolInteractions.selectedFace(hit));
-        boolean recoverStoredCover = (host.coverOwner() instanceof gregtech.content.blockentity.misc.PileBlockEntity
-                        || host.coverOwner() instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity)
+        boolean recoverStoredCover = CoverAdmission.recoveryOnly(host.coverOwner())
                 && crowbar
                 && !host.getCover(hit.getDirection()).isEmpty();
         if (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND
@@ -51,7 +50,7 @@ public final class ComponentCoverEvents {
             event.allowBlockUse();
             return;
         }
-        if (ComponentCoverFallback.fallbackClass(host.coverOwner())
+        if (ComponentCoverFallback.uses(host.coverOwner())
                 && !ComponentCoverFallback.eligible(host.coverOwner())
                 && !recoverStoredCover) return;
         var result = host instanceof gregtech.content.logistics.LogisticsCoverHost logistics

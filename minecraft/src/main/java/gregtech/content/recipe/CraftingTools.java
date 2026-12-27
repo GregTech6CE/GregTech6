@@ -195,4 +195,50 @@ public final class CraftingTools {
                 stacks.stream().anyMatch(s -> s.getItem() instanceof gregtech.content.item.ElectricToolItem);
         return hasElectric ? CraftingToolIngredient.of(stacks) : Ingredient.of(stacks.stream());
     }
+
+    /**
+     * Normalizes an expanded crafting-tool candidate stack for recipe viewers so manual, pocket,
+     * and electric tools carry valid stats/charge rather than uninitialized bare items.
+     */
+    public static ItemStack displayStackFor(ItemStack candidate) {
+        if (candidate == null || candidate.isEmpty()) return ItemStack.EMPTY;
+        if (candidate.getItem() instanceof GTToolItem && !gregtech.engine.tool.GTToolHelper.isUsable(candidate)) {
+            return displayStackFor(candidate.getItem());
+        }
+        if (candidate.getItem() instanceof gregtech.content.item.ElectricToolItem electric
+                && !electric.hasHead(candidate)) {
+            return displayStackFor(electric);
+        }
+        return candidate.copy();
+    }
+
+    /**
+     * Builds a usable display/crafting stack for an expanded GT tool item so manual, pocket, and
+     * electric tools carry valid stats/charge rather than uninitialized bare items.
+     */
+    public static ItemStack displayStackFor(Item item) {
+        if (item instanceof gregtech.content.item.PocketToolItem pocket) {
+            var head = gregtech.content.material.Materials.Steel;
+            var handle = gregtech.engine.material.GTMaterialRegistry.get("Blue");
+            if (head != null && head.isValid()) {
+                var created =
+                        GTToolItem.create(pocket.toolType(), head, handle != null && handle.isValid() ? handle : head);
+                if (!created.isEmpty()) return created;
+            }
+            var displayed = gregtech.engine.tool.GTToolHelper.displayTool(pocket.toolType());
+            return displayed.is(item) ? displayed : new ItemStack(item);
+        }
+        if (item instanceof GTToolItem tool) {
+            var displayed = gregtech.engine.tool.GTToolHelper.displayTool(tool.toolType());
+            return displayed.is(item) ? displayed : new ItemStack(item);
+        }
+        if (item instanceof gregtech.content.item.ElectricToolItem electric) {
+            var assembly = gregtech.content.tool.ElectricToolAssembly.byItem(electric);
+            if (assembly != null && assembly.supportsMaterial(gregtech.content.material.Materials.Steel)) {
+                return electric.assembledCharged(gregtech.content.material.Materials.Steel, assembly.defaultBattery());
+            }
+            return electric.emptyChassis();
+        }
+        return new ItemStack(item);
+    }
 }

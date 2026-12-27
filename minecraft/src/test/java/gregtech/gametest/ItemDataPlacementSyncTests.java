@@ -16,6 +16,7 @@ import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.testcompat.TestGameCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,8 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
-/*import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
@@ -331,10 +331,6 @@ public final class ItemDataPlacementSyncTests {
     }
 
     private static Player mockPlayer(GameTestHelper helper) {
-//? if >=1.21.1 {
-        /*return helper.makeMockPlayer(GameType.SURVIVAL);
-*///?} else {
-        return helper.makeMockPlayer();
-//?}
+        return TestGameCompat.mockPlayer(helper);
     }
 }

@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.testcompat.TestSyncCompat;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
@@ -18,8 +19,10 @@ import net.minecraft.world.level.block.state.BlockState;
 final class ClientPreviewTestLevel extends ClientTestLevel {
     private BlockPos trackedPos = BlockPos.ZERO;
     private BlockState trackedState = Blocks.AIR.defaultBlockState();
+
     @Nullable
     private BlockEntity trackedEntity;
+
     private int blockUpdates;
     private int blockEntityChanges;
     private int comparatorUpdates;
@@ -55,19 +58,11 @@ final class ClientPreviewTestLevel extends ClientTestLevel {
     }
 
     static void applyUpdateTag(BlockEntity be, CompoundTag tag, RegistryAccess lookup) {
-//? if >=1.21.1 {
-        /*be.handleUpdateTag(tag, lookup);
-*///?} else {
-        be.handleUpdateTag(tag);
-//?}
+        TestSyncCompat.handleUpdateTag(be, tag, lookup);
     }
 
     static void applyDataPacket(BlockEntity be, ClientboundBlockEntityDataPacket packet, RegistryAccess lookup) {
-//? if >=1.21.1 {
-        /*be.onDataPacket(null, packet, lookup);
-*///?} else {
-        be.onDataPacket(null, packet);
-//?}
+        TestSyncCompat.onDataPacket(be, packet, lookup);
     }
 
     @Override

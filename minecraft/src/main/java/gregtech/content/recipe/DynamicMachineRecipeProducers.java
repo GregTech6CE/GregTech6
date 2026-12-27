@@ -1,6 +1,5 @@
 package gregtech.content.recipe;
 
-import gregtech.compat.common.CompatRecipes;
 import gregtech.engine.recipe.Recipe;
 import java.util.Collection;
 import java.util.Collections;
@@ -41,7 +40,6 @@ final class DynamicMachineRecipeProducers {
             new Producer(SharedOreWashingRows::rebuild, SharedOreWashingRows::owned, SharedOreWashingRows::clear),
             new Producer(SharedOreMagneticRows::rebuild, SharedOreMagneticRows::owned, SharedOreMagneticRows::clear),
             new Producer(SharedOreSiftingRows::rebuild, SharedOreSiftingRows::owned, SharedOreSiftingRows::clear),
-            new Producer(CompatRecipes::rebuild, CompatRecipes::owned, CompatRecipes::clear),
             // Ore-crushing and OilSand rows yield to independent static, addon and tag-owned rows.
             new Producer(SharedOreCrushingRows::rebuild, SharedOreCrushingRows::owned, SharedOreCrushingRows::clear),
             new Producer(SharedOilSandRows::rebuild, SharedOilSandRows::owned, SharedOilSandRows::clear),

@@ -26,7 +26,7 @@
 
 | 平台 | Minecraft | 加载器要求 | Java |
 | --- | --- | --- | --- |
-| **Forge** | 1.20.1 | Forge 47.4.20+ | Java 17 |
+| **Forge** | 1.20.1 | Forge 47.4.0+ | Java 17 |
 | **NeoForge** | 1.21.1 | NeoForge 21.1.243+ | Java 21 |
 
 ---

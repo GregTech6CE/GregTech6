@@ -34,5 +34,4 @@ public final class StoneMaterials {
     public static final GTMaterial Dacite = GTMaterialRegistry.requireInstalled("Dacite");
     public static final GTMaterial Slate = GTMaterialRegistry.requireInstalled("Slate");
     public static final GTMaterial Deepslate = GTMaterialRegistry.requireInstalled("Deepslate");
-    public static final GTMaterial TitanRock = GTMaterialRegistry.requireInstalled("TitanRock");
 }

@@ -1,7 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
-import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 Locker block entity: stores one armor set (head/chest/legs/feet). */
-public class LockerBlockEntity extends GTBlockEntity {
+public class LockerBlockEntity extends CoveredBlockEntity {
 
     private static final EquipmentSlot[] SLOTS = gregtech.content.storage.ContainerStorageRules.ARMOR_ORDER.stream()
             .map(EquipmentSlot::valueOf)

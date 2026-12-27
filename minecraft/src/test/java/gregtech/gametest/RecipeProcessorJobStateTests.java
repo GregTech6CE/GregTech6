@@ -105,23 +105,23 @@ public final class RecipeProcessorJobStateTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 20)
-    public static void legacyCryoTowerMigratesOnlyItsThreeOutletsAndNoHeat(GameTestHelper helper) {
+    public static void cryoTowerReloadsTaggedTanksWithoutInventingAJob(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var tower = GTBlockEntities.CRYO_DISTILLATION.get().create(
                 BlockPos.ZERO, GTMultiblocks.CRYO_DISTILLATION_MAIN.get().defaultBlockState());
-        var legacy = new CompoundTag();
-        legacy.put("gt.input", legacyTank("minecraft:water", 450));
-        for (int i = 0; i < 3; i++) legacy.put("gt.output" + i, legacyTank("minecraft:lava", 100 + i));
-        legacy.putLong("gt.heat", 9000);
-        legacy.putLong("gt.progress", 8);
-        legacy.putLong("gt.max_progress", 100);
-        var original = legacy.copy();
+        var tag = new CompoundTag();
+        tag.put("gt.tanks_input0", legacyTank("minecraft:water", 450));
+        for (int i = 0; i < 3; i++) tag.put("gt.tanks_output" + i, legacyTank("minecraft:lava", 100 + i));
+        tag.putLong("gt.heat", 9000);
+        tag.putLong("gt.progress", 8);
+        tag.putLong("gt.max_progress", 100);
+        var original = tag.copy();
         var input = tower.getTanksInput()[0];
         var outputs = tower.getTanksOutput();
         outputs[3].setFluid(FluidAmount.of(Fluids.WATER, 32));
-        NbtCompat.loadBlockEntity(tower, legacy, lookup);
+        NbtCompat.loadBlockEntity(tower, tag, lookup);
         var saved = NbtCompat.saveWithoutMetadata(tower, lookup);
-        helper.assertTrue(original.equals(legacy) && saved.contains("gt.tanks_input0") && !saved.contains("gt.input")
+        helper.assertTrue(original.equals(tag) && saved.contains("gt.tanks_input0") && !saved.contains("gt.input")
                         && !saved.contains("gt.machine") && !saved.contains("gt.heat") && saved.getLong("gt.energy") == 0
                         && saved.getLong("gt.progress") == 0 && saved.getLong("gt.max_progress") == 0
                         && !saved.contains("gt.pending_outputs") && outputs[3].isEmpty(),
@@ -130,11 +130,11 @@ public final class RecipeProcessorJobStateTests {
         helper.assertTrue(input.isEmpty() && outputs[0].isEmpty(), "Reload retained missing tower contents");
         NbtCompat.loadBlockEntity(tower, saved, lookup);
         helper.assertTrue(input.getAmount() == 450 && input.getFluid().fluid() == Fluids.WATER
-                        && !input.getFluid().isPlain(), "Tower input did not survive migration");
+                        && !input.getFluid().isPlain(), "Tower input did not survive reload");
         for (int i = 0; i < 3; i++) {
             helper.assertTrue(saved.contains("gt.tanks_output" + i) && !saved.contains("gt.output" + i)
                             && outputs[i].getAmount() == 100 + i && outputs[i].getFluid().fluid() == Fluids.LAVA
-                            && !outputs[i].getFluid().isPlain(), "Wrong migrated tower outlet " + i);
+                            && !outputs[i].getFluid().isPlain(), "Wrong reloaded tower outlet " + i);
         }
         helper.succeed();
     }

@@ -152,6 +152,11 @@ public final class SharedLargeMachineLayouts {
         return layout == null ? null : layout.cells();
     }
 
+    /** Complete startup layout, ignoring any datapack replacement. */
+    public static Layout baselineLayout(String machine) {
+        return DEFINITIONS.get(machine);
+    }
+
     public static boolean builtIn(String machine) {
         return BUILTIN.contains(machine);
     }

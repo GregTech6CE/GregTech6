@@ -127,6 +127,11 @@ public final class GregTechConfig {
             "display.mass_storage_leading_zeroes",
             false,
             "Pad mass storage counts to six digits with leading zeroes. Disabled: show only the actual count, as in original GT6.");
+    private static final BooleanSupplier EMI_FOCUS_LOOKUP = option(
+            CLIENT,
+            "compat.emi_focus_lookup",
+            true,
+            "Enable dynamic focus-based EMI recipe lookups (R/U) for GregTech recipes. Disable to fall back to static summary displays when troubleshooting modpack compatibility.");
     private static final BooleanSupplier FLUID_IDLE_SCHEDULING = option(
             COMMON,
             "performance.fluid_idle_scheduling",
@@ -148,6 +153,7 @@ public final class GregTechConfig {
     private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
     private static volatile Boolean overloadBreakingOverride;
     private static volatile Boolean overloadExplosionsOverride;
+    private static volatile Boolean emiFocusLookupOverride;
 
     public enum Rule {
         STREETS("worldgen.center.streets", false),
@@ -200,7 +206,6 @@ public final class GregTechConfig {
         INCREASE_DUNGEON_LOOT("general.IncreaseDungeonLoot", true),
         REPLACE_VANILLA_RECIPES("recipes.recipereplacements.minecraft", true),
         VANILLA_STORAGE_BLOCK_RECIPES("recipes.enable_vanilla_storage_block_crafting", false),
-        REPLACE_MOD_RECIPES("recipes.recipereplacements.other_mods", true),
         DISABLE_CHARCOAL("recipes.disabledrecipes.wood2charcoalsmelting", true),
         DISABLE_COAL_TORCHES("recipes.disabledrecipes.torchesFromCoal", false),
         DISABLE_ENCHANTMENT_TABLE("recipes.disabledrecipes.enchantmenttable", false),
@@ -210,7 +215,6 @@ public final class GregTechConfig {
         HIDDEN_MATERIALS("visibility.HiddenGTMaterials", false, true),
         HIDDEN_PREFIXES("visibility.HiddenGTPrefixes", false, true),
         ORE_BLOCKS("visibility.OreBlocks", false, true),
-        MICROBLOCKS("visibility.MicroBlocks", false, true),
         BUMBLEBEES("visibility.Bumblebees", false, true),
         FLUID_DISPLAY("visibility.HiddenGTFluidDisplay", false, true),
         TOOL_SOUNDS("general.sound_tools", true, true),
@@ -611,6 +615,17 @@ public final class GregTechConfig {
 
     public static boolean massStorageLeadingZeroes() {
         return STORAGE_LEADING_ZEROES.getAsBoolean();
+    }
+
+    /** Runtime tests only: override {@code compat.emi_focus_lookup} without rewriting config files; {@code null} clears it. */
+    public static void overrideEmiFocusLookupForTesting(Boolean enabled) {
+        emiFocusLookupOverride = enabled;
+    }
+
+    /** Client escape hatch for the optional EMI dynamic focus lookup hook. */
+    public static boolean emiFocusLookup() {
+        Boolean override = emiFocusLookupOverride;
+        return override != null ? override : EMI_FOCUS_LOOKUP.getAsBoolean();
     }
 
     private GregTechConfig() {}

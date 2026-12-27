@@ -57,6 +57,8 @@
 2. **无 PR，但有已关闭的 post-reset issue**：只列出已关闭的 `[#xxx]` issue 链接，不再附带 commit hash。
 3. **无 PR 且无已关闭 issue**：仅在内容变更或大范围修复时标注提交——单个提交标 1 个 7 位短 hash（`[abc1234](.../commit/...)`），多个提交取最主要/收尾的 1 个 commit 或使用按时间先后的 GitHub compare 范围链接（`[first...last](.../compare/first...last)`）。
 
+> **Addon API 汇总条目特例**：同一发布周期跨多个小版本合并为单条的 Addon API 升级条目，可直接链接至仓库内 [API 迁移文档](https://github.com/GregTech6CE/GregTech6/blob/master/docs/addon/migration.md)（若全部升级均经 PR 合入，也可仅列对应 `[PR #xxx]`），不因部分小版本为直接提交而强行拆分条目。
+
 示例：
 
 ```markdown
@@ -69,5 +71,6 @@
 ## 维护与校验
 
 - **日常更新**：向 `master` 合入面向用户的变更后，同步更新对应系列顶部的 `未发布`（`Unreleased`）小节；发布新 tag 时将其转为正式版本标题、补齐日期与 Release 链接，并推进对比基线。
+- **术语一致**：中文版中涉及的机器、方块、物品、覆盖板、工具与材料名称，须以仓库内 `core/src/main/resources/assets/gt6ce/lang/zh_cn.json`（必要时对照 `en_us.json` 反查注册键）为准，不凭英文原名自行另译。
 - **外链边界**：仓库根 `README.md` / `README.zh-CN.md` 仅链接更新日志正文，不向外暴露规范文档。
 - **文档检查**：增删文档或调整链接后，在仓库根目录运行 `python tools/validation/route.py check` 确认相对链接与文档路由全部通过。

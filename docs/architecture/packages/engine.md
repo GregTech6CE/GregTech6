@@ -27,7 +27,6 @@
 | `engine.sensor` | 测量、平均、面板和控制算法 | `SensorMeasurements`、`SensorAverage`、`SensorControl` |
 | `engine.nuclear` | 核相关纯计算 | `RodPhysicsMath`；世界伤害留在游戏层 |
 | `engine.kubejs` | 脚本加载顺序、机器声明与布局文档规则 | `KubeJsLoadOrder`、`KubeJsMachineDeclarations`；不引入 KubeJS 类型 |
-| `engine.compat` | 可选模组的适配规格和共享规则 | `CompatSpecs` 等；第三方 API 调用留在 Minecraft 层 |
 | `engine.mod` | 模组身份与一次性初始化控制 | `GregTechIdentity`、`SetupOnce`；不成为业务逻辑杂物箱 |
 
 材料 process 的两种附属提交入口都在 `MaterialInfoRegistry` 冻结前合并，统一检查命名空间、类型、基数和形态名称；附属可扩展任意真实材料。`MaterialViews` 只投影该快照并检查材料实际允许的形态，不再次汇总附属提交。

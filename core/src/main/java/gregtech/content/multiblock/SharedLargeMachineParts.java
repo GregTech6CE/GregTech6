@@ -1,6 +1,8 @@
 package gregtech.content.multiblock;
 
+import gregtech.engine.mod.GregTechIdentity;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Original named materials/parts/controllers, retaining original numeric IDs at the mapping boundary. */
 public final class SharedLargeMachineParts {
@@ -125,5 +127,29 @@ public final class SharedLargeMachineParts {
             case "electrolyzer_part" -> 18105;
             default -> -1;
         };
+    }
+
+    /** Built-in part registry path for a numeric id, or null. */
+    public static @Nullable String builtinName(int id) {
+        if (id <= 0) return null;
+        var original = OriginalMultiblockPartData.byId(id);
+        if (original.isPresent()) return original.get().path();
+        for (Part part : DEFINITIONS) if (part.originalId() == id) return part.name();
+        return null;
+    }
+
+    /** Canonical block id ({@code namespace:path}) for a built-in or addon structure part name, or null. */
+    public static @Nullable String blockIdForPart(String name) {
+        if (name == null || name.isBlank()) return null;
+        if (builtinId(name) > 0) return GregTechIdentity.REGISTRY_NAMESPACE + ":" + name;
+        return gregtech.engine.addon.AddonMachines.partBlockId(name);
+    }
+
+    /** Canonical block id ({@code namespace:path}) for a built-in or addon structure part id, or null. */
+    public static @Nullable String blockIdForPart(int id) {
+        if (id <= 0) return null;
+        String builtin = builtinName(id);
+        if (builtin != null) return GregTechIdentity.REGISTRY_NAMESPACE + ":" + builtin;
+        return gregtech.engine.addon.AddonMachines.partBlockId(id);
     }
 }
