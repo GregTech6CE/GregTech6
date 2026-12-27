@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,16 +30,16 @@ import org.jetbrains.annotations.Nullable;
 
 /** Large Crucible multiblock controller. 3x3x3 hollow of crucible wall blocks, HU-powered.
  *  27x capacity of single-block crucible. */
-public class LargeCrucibleControllerBlock extends Block
+public class LargeCrucibleControllerBlock extends CoveredBlock
         implements gregtech.engine.multiblock.StructurePreviewSource, TooltipBlock, InteractableBlock {
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
         if (!level.isClientSide
                 && !entity.isSpectator()
                 && entity instanceof net.minecraft.world.entity.LivingEntity
                 && level.getBlockEntity(pos) instanceof LargeCrucibleControllerBlockEntity crucible)
             gregtech.util.GTEntityHelper.applyTemperatureDamage(entity, crucible.getTemperature());
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     private final gregtech.content.multiblock.LargeCrucibleSpecs.Variant variant;
@@ -82,10 +83,10 @@ public class LargeCrucibleControllerBlock extends Block
 
     /** Vanilla fire asks this shape for the top support, so a formed mouth accepts no flame. */
     @Override
-    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape baseSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(MultiblockPortBlock.CRUCIBLE_FORMED)
                 ? FORMED_SUPPORT_SHAPE
-                : super.getBlockSupportShape(state, level, pos);
+                : super.baseSupportShape(state, level, pos);
     }
 
     @Nullable

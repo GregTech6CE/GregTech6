@@ -1,6 +1,5 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.EngineBaseBlockEntity;
 import gregtech.content.blockentity.machine.KineticDieselEngineBlockEntity;
@@ -8,6 +7,7 @@ import gregtech.content.blockentity.machine.KineticElectricEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticFluxEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticRotationEngineBlockEntity;
 import gregtech.content.blockentity.machine.KineticSteamEngineBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.material.generated.WoodMaterials;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.EngineSpec;
@@ -49,7 +49,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** KU generator engine block. 6-directional facing (DirectionalBlock), no GUI. */
-public class EngineBlock extends GTDirectionalBlock
+public class EngineBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 GTMachineBlock,
                 ToolInteractionTarget,
@@ -270,13 +270,13 @@ public class EngineBlock extends GTDirectionalBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (engineType == EngineType.ROTATION || engineType == EngineType.DIESEL) return Shapes.block();
         return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(Direction.DOWN));
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (engineType == EngineType.ROTATION || engineType == EngineType.DIESEL) return Shapes.block();
         return SHAPES.getOrDefault(state.getValue(FACING), SHAPES.get(Direction.DOWN));
     }

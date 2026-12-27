@@ -3,6 +3,9 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.tool.BumbliaryBlockEntity;
+import gregtech.content.cover.CoverHostBlock;
+import gregtech.content.cover.CoverHostHooks;
+import gregtech.content.cover.CoverHostProperties;
 import gregtech.engine.tool.GTToolHelper;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -46,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The quicksilver thermometer reads temperature and humidity on any face without opening
  * the nest, delaying breeding, or provoking its queen (GT6 onToolClick2).</p>
  */
-public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock {
+public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock, CoverHostBlock {
 
     private final boolean advanced;
 
@@ -56,8 +59,58 @@ public class BumbliaryBlock extends ShapedToolBlock implements EntityBlock, Tool
      * @param advanced whether this is GT6's advanced machine ({@code MultiTileEntityBumbliaryAdvanced})
      */
     public BumbliaryBlock(String id, boolean advanced, Properties properties) {
-        super("bumbliary", properties);
+        super("bumbliary", CoverHostProperties.solid(properties));
         this.advanced = advanced;
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getShape(
+            BlockState state,
+            BlockGetter level,
+            BlockPos pos,
+            net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (CoverHostHooks.fullSelection(state, level, pos, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
+        return CoverHostHooks.outline(level, pos, toolShape(state));
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(
+            BlockState state,
+            BlockGetter level,
+            BlockPos pos,
+            net.minecraft.world.phys.shapes.CollisionContext context) {
+        return CoverHostHooks.collision(level, pos, super.getCollisionShape(state, level, pos, context));
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(
+            BlockState state, BlockGetter level, BlockPos pos) {
+        return CoverHostHooks.support(
+                level,
+                pos,
+                super.getCollisionShape(state, level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+    }
+
+    @Override
+    public boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return CoverHostHooks.weakSignal(level, pos, side, super.getSignal(state, level, pos, side));
+    }
+
+    @Override
+    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return CoverHostHooks.strongSignal(level, pos, side, super.getDirectSignal(state, level, pos, side));
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+        CoverHostHooks.walk(level, pos, entity);
+        super.stepOn(level, pos, state, entity);
     }
 
     /** GT6's advanced bumbliary (id 32007) with its 20 slots and its 3x3x3 tooltip range. */

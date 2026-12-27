@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.GTWaterloggable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -34,11 +34,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 MultiTileEntitySandwich: layered food that can also provide redstone. */
-public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public final class SandwichBlock extends CoveredBlock
+        implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     private static final VoxelShape DEFAULT_SHAPE = Block.box(1, 0, 1, 15, 1, 15);
 
     public SandwichBlock(Properties properties) {
-        super(properties.dynamicShape().noOcclusion());
+        super(properties.noOcclusion(), false);
         registerDefaultState(defaultBlockState().setValue(GTWaterloggable.WATERLOGGED, false));
     }
 
@@ -75,15 +76,17 @@ public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleW
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof SandwichBlockEntity sandwich
                 ? Block.box(1, 0, 1, 15, sandwich.sizePixels(), 15)
                 : DEFAULT_SHAPE;
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getShape(state, level, pos, context);
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return baseShape(state, level, pos, context);
     }
 
     @Override
@@ -138,18 +141,21 @@ public final class SandwichBlock extends GTBlock implements EntityBlock, SimpleW
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return level.getBlockEntity(pos) instanceof SandwichBlockEntity sandwich ? sandwich.redstoneSignal() : 0;
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof SandwichBlockEntity sandwich
+                ? sandwich.redstoneSignal()
+                : 0;
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return getSignal(state, level, pos, direction);
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return baseSignal(state, level, pos, direction);
     }
 
     @Override

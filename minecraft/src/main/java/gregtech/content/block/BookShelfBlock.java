@@ -1,12 +1,12 @@
 package gregtech.content.block;
 
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.BookShelfBlockEntity;
 import gregtech.content.book.BookShelfGeometry;
 import gregtech.content.book.BookShelfVariants;
 import gregtech.content.book.GTBookList;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
@@ -63,7 +63,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The frame is a block model; synchronized inventory entries render as GT6 book cuboids
  * with the original spine and side textures.
  */
-public class BookShelfBlock extends GTHorizontalDirectionalBlock
+public class BookShelfBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, ToolInteractionTarget, SimpleWaterloggedBlock, TooltipBlock, InteractableBlock {
     /**
      * GT6's click handling: the click lands in the exact slot the player aimed at (GT6's
@@ -209,20 +209,21 @@ public class BookShelfBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(FACING).getAxis() == Direction.Axis.X
                 ? Block.box(2, 0, 0, 14, 16, 16)
                 : Block.box(0, 0, 2, 16, 16, 14);
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // GT6 inherits the full collision box from TileEntityBase01Root; only selection is inset.
         return Shapes.block();
     }
 
     @Override
-    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+    protected VoxelShape baseSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getValue(FACING).getAxis() == Direction.Axis.Z ? NORTH_SOUTH_SUPPORT : EAST_WEST_SUPPORT;
     }
 
@@ -277,13 +278,16 @@ public class BookShelfBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return level.getBlockEntity(pos) instanceof BookShelfBlockEntity shelf ? shelf.redstoneSignal() : 0;
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof BookShelfBlockEntity shelf
+                ? shelf.redstoneSignal()
+                : 0;
     }
 
     /** GT6 wooden shelves burn at 150; the metalset variants are nonflammable. */

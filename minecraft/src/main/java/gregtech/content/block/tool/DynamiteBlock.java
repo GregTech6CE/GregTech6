@@ -98,6 +98,8 @@ public class DynamiteBlock extends GTDirectionalBlock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         Direction facing = state.getValue(FACING);
         if (state.getValue(SUNK))
             return switch (facing) {

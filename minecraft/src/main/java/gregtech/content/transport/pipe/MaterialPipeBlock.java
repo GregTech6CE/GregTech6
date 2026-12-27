@@ -3,16 +3,18 @@ package gregtech.content.transport.pipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialProperty;
 import gregtech.api.material.MaterialTextureSet;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.material.generated.CompoundMaterials;
 import gregtech.engine.tool.GTToolType;
-import net.minecraft.world.level.block.Block;
 
 /** Material-dependent harvest requirements of item and fluid pipes. */
-public abstract class MaterialPipeBlock extends Block {
+public abstract class MaterialPipeBlock extends CoveredBlock {
     private final GTMaterial material;
 
     protected MaterialPipeBlock(GTMaterial material, Properties properties) {
-        super(harvestTool(material) == GTToolType.WRENCH ? properties.requiresCorrectToolForDrops() : properties);
+        super(
+                harvestTool(material) == GTToolType.WRENCH ? properties.requiresCorrectToolForDrops() : properties,
+                false);
         this.material = material;
     }
 

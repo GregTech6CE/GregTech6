@@ -1,10 +1,10 @@
 package gregtech.content.block.tool;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -38,7 +38,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 Dust Funnel: combines dust sizes and sends the selected form downward. */
-public class DustFunnelBlock extends GTBlock implements EntityBlock, TooltipBlock, InteractableBlock {
+public class DustFunnelBlock extends CoveredBlock implements EntityBlock, TooltipBlock, InteractableBlock {
 
     /** GT6 output forms in toggle order: blockDust, dust, dustSmall, dustTiny, dustDiv72. */
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 4);
@@ -106,7 +106,7 @@ public class DustFunnelBlock extends GTBlock implements EntityBlock, TooltipBloc
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPES[state.getValue(MODE)];
     }
 

@@ -72,7 +72,8 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return COLLISION_SHAPE;
     }
 
@@ -106,14 +107,14 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     }
 
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof BurningBoxBlockEntity burningBox && burningBox.isBurning()) {
                 GTEntityHelper.applyHeatDamage(entity, getHeatContactDamage(burningBox));
             }
         }
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     @Override

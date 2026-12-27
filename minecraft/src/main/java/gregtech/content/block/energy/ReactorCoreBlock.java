@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.nuclear.ReactorPorts;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 single-rod reactor core with shared rod/container interaction. */
-public class ReactorCoreBlock extends Block
+public class ReactorCoreBlock extends CoveredBlock
         implements EntityBlock, gregtech.engine.tool.ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override

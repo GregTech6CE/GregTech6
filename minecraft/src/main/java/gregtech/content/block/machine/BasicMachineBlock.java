@@ -220,21 +220,21 @@ public class BasicMachineBlock extends GTFacingMachineBlock
      *
      */
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
 
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
 
         return true;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
-        BlockEntity be = level.getBlockEntity(pos);
+        BlockEntity be = gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos);
 
         if (be instanceof BasicMachineBlockEntity bmbe) {
 
@@ -245,9 +245,10 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
-        return level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof BasicMachineBlockEntity machine
                 ? machine.getStrongRedstoneSignal(side.getOpposite())
                 : 0;
     }

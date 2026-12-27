@@ -97,6 +97,8 @@ public class FluidAttachmentBlock extends Block
             BlockGetter level,
             BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         return shapes.get(state.getValue(FACING));
     }
 

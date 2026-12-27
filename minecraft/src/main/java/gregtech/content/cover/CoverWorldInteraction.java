@@ -1,14 +1,52 @@
 package gregtech.content.cover;
 
+import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.shapes.*;
 
 public final class CoverWorldInteraction {
     private CoverWorldInteraction() {}
 
     private static final ThreadLocal<Boolean> UNDERLYING_OUTLINE = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Side-effect-free block-entity lookup for read-only physics, shape, and signal queries.
+     *
+     * <p>Unlike {@link Level#getBlockEntity(BlockPos)}, this never loads chunks, never promotes
+     * {@code pendingBlockEntities}, and never creates a replacement entity via
+     * {@code EntityCreationType.IMMEDIATE}, avoiding re-entrant recursion when a block entity calls
+     * {@code sendBlockUpdated()} during {@code setLevel()}.</p>
+     */
+    @Nullable
+    public static BlockEntity existingBlockEntity(@Nullable BlockGetter level, @Nullable BlockPos pos) {
+        if (level == null || pos == null) return null;
+        if (level instanceof Level world) {
+            if (world.isOutsideBuildHeight(pos)) return null;
+            LevelChunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null) return null;
+            BlockEntity entity = chunk.getBlockEntities().get(pos);
+            return entity != null && !entity.isRemoved() ? entity : null;
+        }
+        if (level instanceof LevelChunk chunk) {
+            BlockEntity entity = chunk.getBlockEntities().get(pos);
+            return entity != null && !entity.isRemoved() ? entity : null;
+        }
+        BlockEntity entity = level.getBlockEntity(pos);
+        return entity != null && !entity.isRemoved() ? entity : null;
+    }
+
+    @Nullable
+    public static PanelCoverHost existingHost(@Nullable BlockGetter level, @Nullable BlockPos pos) {
+        return existingBlockEntity(level, pos) instanceof PanelCoverHost host
+                        && ComponentCoverFallback.ownClass(host.coverOwner())
+                ? host
+                : null;
+    }
+
     /** Raw host outline: preserve attachment-art decisions even after covers join the public outline. */
     public static VoxelShape underlyingOutline(net.minecraft.world.level.block.entity.BlockEntity owner) {
         boolean previous = UNDERLYING_OUTLINE.get();
@@ -24,12 +62,8 @@ public final class CoverWorldInteraction {
     public static VoxelShape outline(BlockGetter level, BlockPos pos, VoxelShape shape) {
         return UNDERLYING_OUTLINE.get() ? shape : collision(level, pos, shape);
     }
-    /** Original AbstractCoverDefault.isSolid; torch/repeater and pressure valve override it false. */
-    public static boolean solidCover(BlockGetter level, BlockPos pos, Direction side) {
-        // Shape queries are also issued with a null level while foreign mods build collision tables.
-        if (level == null) return false;
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)
-                || !ComponentCoverFallback.ownClass(host.coverOwner())) return false;
+
+    private static boolean hasSolidCover(PanelCoverHost host, Direction side) {
         var stack = host.getCover(side);
         if (stack.isEmpty() && host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
             stack = logistics.logisticsCovers().get(side);
@@ -40,15 +74,47 @@ public final class CoverWorldInteraction {
                 && !CoverUtilityBehaviors.PRESSURE_VALVE.equals(id);
     }
 
+    /** Original AbstractCoverDefault.isSolid; torch/repeater and pressure valve override it false. */
+    public static boolean solidCover(BlockGetter level, BlockPos pos, Direction side) {
+        var host = existingHost(level, pos);
+        return host != null && hasSolidCover(host, side);
+    }
+
     public static VoxelShape support(BlockGetter level, BlockPos pos, VoxelShape shape) {
-        if (level == null) return shape;
+        var host = existingHost(level, pos);
+        if (host == null) return shape;
         for (var side : Direction.values())
-            if (solidCover(level, pos, side)) {
+            if (hasSolidCover(host, side)) {
                 var box = CoverPlateGeometry.plate(side.ordinal());
                 shape = Shapes.or(
                         shape, Shapes.box(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
             }
         return shape;
+    }
+
+    @Nullable
+    private static PanelCoverHost emittingHost(BlockGetter level, BlockPos pos, Direction query) {
+        var host = existingHost(level, pos);
+        if (host == null) return null;
+        var owner = host.coverOwner();
+        if (owner instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity
+                || owner instanceof gregtech.content.blockentity.energy.SignalWireBlockEntity) return null;
+        var cover = host.getCover(query.getOpposite());
+        var panel = PanelCover.of(cover);
+        var detector = MachineCoverSpec.of(cover);
+        return panel != null && panel.output() || detector != null && detector.detector() ? host : null;
+    }
+
+    /** Returns emitting cover weak signal, or {@code -1} when no emitting cover handles this face. */
+    public static int weakSignal(BlockGetter level, BlockPos pos, Direction query) {
+        var host = emittingHost(level, pos, query);
+        return host != null ? host.panels().signal(query.getOpposite()) : -1;
+    }
+
+    /** Returns emitting cover strong signal, or {@code -1} when no emitting cover handles this face. */
+    public static int strongSignal(BlockGetter level, BlockPos pos, Direction query) {
+        var host = emittingHost(level, pos, query);
+        return host != null ? host.panels().strongSignal(query.getOpposite()) : -1;
     }
     /** Whether the underlying host already supplies a full face at the block boundary. */
     public static boolean isCoverSurface(net.minecraft.world.level.block.entity.BlockEntity owner, Direction side) {
@@ -86,8 +152,8 @@ public final class CoverWorldInteraction {
     }
 
     public static void walk(Level level, BlockPos pos, Entity entity) {
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)
-                || !ComponentCoverFallback.ownClass(host.coverOwner())) return;
+        var host = existingHost(level, pos);
+        if (host == null) return;
         var id = CoverItems.behavior(host.getCover(Direction.UP));
         if (CoverUtilityBehaviors.ASPHALT_PANEL.equals(id)) CoverUtilityBehaviors.walkOverAsphalt(entity);
         if (CoverAttachmentBehaviors.DRAIN.equals(id) && !host.panels().stopped())
@@ -95,10 +161,8 @@ public final class CoverWorldInteraction {
     }
     /** Original ICover.BOXES_COVERS occupies two pixels inside the block boundary; art stays flush. */
     public static VoxelShape collision(BlockGetter level, BlockPos pos, VoxelShape shape) {
-        // Never dereference a null level: static initialisers in other mods query shapes without a world.
-        if (level == null) return shape;
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)
-                || !ComponentCoverFallback.ownClass(host.coverOwner())) return shape;
+        var host = existingHost(level, pos);
+        if (host == null) return shape;
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
             if (stack.isEmpty() && host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics)

@@ -23,20 +23,22 @@ public final class ElectricTransformerBlock extends EnergyNodeBlock {
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
+    protected boolean baseSignalSource(BlockState state) {
         return true;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return level.getBlockEntity(pos) instanceof EnergyNodeBlockEntity node
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof EnergyNodeBlockEntity node
                 ? node.panels().signal(side.getOpposite())
                 : 0;
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return level.getBlockEntity(pos) instanceof EnergyNodeBlockEntity node
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof EnergyNodeBlockEntity node
                 ? node.panels().strongSignal(side.getOpposite())
                 : 0;
     }

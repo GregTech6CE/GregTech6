@@ -1,9 +1,9 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.AxialGeneratorBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.tool.MachineRotationType;
@@ -21,7 +21,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Shared placement, wrench, stop switch and stored-content drops for axial generators. */
-public abstract class AxialGeneratorBlock extends GTDirectionalBlock
+public abstract class AxialGeneratorBlock extends CoveredDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource,
                 gregtech.engine.tool.ToolInteractionTarget,
                 TooltipBlock,

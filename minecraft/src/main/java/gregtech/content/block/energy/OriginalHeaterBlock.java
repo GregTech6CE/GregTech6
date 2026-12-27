@@ -19,7 +19,8 @@ public final class OriginalHeaterBlock extends RotaryConverterBlock {
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(FACING)) {
             case DOWN -> Block.box(0, 2, 0, 16, 16, 16);
             case UP -> Block.box(0, 0, 0, 16, 14, 16);

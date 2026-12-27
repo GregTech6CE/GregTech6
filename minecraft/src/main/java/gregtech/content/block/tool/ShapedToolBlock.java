@@ -67,7 +67,7 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (toolId.equals("advanced_button")) return Shapes.empty();
         if (toolId.equals("scaffold")) return Block.box(0, 14, 0, 16, 16, 16);
-        return getShape(state, level, pos, context);
+        return toolShape(state);
     }
 
     @Override
@@ -91,9 +91,14 @@ public class ShapedToolBlock extends GTHorizontalDirectionalBlock implements Too
         return rotate(state, mirror.getRotation(state.getValue(FACING)));
     }
 
+    protected final VoxelShape toolShape(BlockState state) {
+        return shapes.get(state.getValue(FACING));
+    }
+
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return shapes.get(state.getValue(FACING));
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context)) return Shapes.block();
+        return toolShape(state);
     }
 
     @Override

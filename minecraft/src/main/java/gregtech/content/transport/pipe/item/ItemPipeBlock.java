@@ -153,7 +153,7 @@ public class ItemPipeBlock extends MaterialPipeBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext ctx
                 && ctx.getEntity() instanceof Player player
                 && (GTToolHelper.isMachineWrench(player.getMainHandItem())
@@ -164,7 +164,8 @@ public class ItemPipeBlock extends MaterialPipeBlock
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // GT6 item pipes block entity movement (mBlocking = true)
         return shapeFor(state, level, pos);
     }

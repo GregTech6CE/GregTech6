@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.MagicFieldAbsorberBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;
 import gregtech.engine.tool.MachineRotationType;
@@ -21,7 +22,7 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class MagicFieldAbsorberBlock extends Block
+public final class MagicFieldAbsorberBlock extends CoveredBlock
         implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(
