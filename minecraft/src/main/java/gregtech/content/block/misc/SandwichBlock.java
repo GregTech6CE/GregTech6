@@ -141,11 +141,6 @@ public final class SandwichBlock extends CoveredBlock
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof SandwichBlockEntity sandwich

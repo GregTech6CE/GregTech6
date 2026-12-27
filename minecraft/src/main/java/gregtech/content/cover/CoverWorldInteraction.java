@@ -5,6 +5,7 @@ import net.minecraft.core.*;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.shapes.*;
 
@@ -14,29 +15,39 @@ public final class CoverWorldInteraction {
     private static final ThreadLocal<Boolean> UNDERLYING_OUTLINE = ThreadLocal.withInitial(() -> false);
 
     /**
-     * Side-effect-free block-entity lookup for read-only physics, shape, and signal queries.
+     * Read-only block-entity lookup for physics, shape, and signal queries.
      *
-     * <p>Unlike {@link Level#getBlockEntity(BlockPos)}, this never loads chunks, never promotes
-     * {@code pendingBlockEntities}, and never creates a replacement entity via
-     * {@code EntityCreationType.IMMEDIATE}, avoiding re-entrant recursion when a block entity calls
-     * {@code sendBlockUpdated()} during {@code setLevel()}.</p>
+     * <p>For {@link Level}, {@link LevelChunk}, {@link ImposterProtoChunk}, and
+     * {@link PathNavigationRegion}, this inspects already-registered chunk block entities directly
+     * without loading chunks, promoting {@code pendingBlockEntities}, or creating a replacement
+     * entity via {@code EntityCreationType.IMMEDIATE}, avoiding re-entrant recursion when a block
+     * entity calls {@code sendBlockUpdated()} during {@code setLevel()}. {@code WorldGenRegion}
+     * returns {@code null}. Other {@link BlockGetter} views (such as client
+     * {@code RenderChunkRegion} snapshots) fall back to {@link BlockGetter#getBlockEntity(BlockPos)}
+     * and filter removed entities.</p>
      */
     @Nullable
     public static BlockEntity existingBlockEntity(@Nullable BlockGetter level, @Nullable BlockPos pos) {
         if (level == null || pos == null) return null;
         if (level instanceof Level world) {
             if (world.isOutsideBuildHeight(pos)) return null;
-            LevelChunk chunk = world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk == null) return null;
-            BlockEntity entity = chunk.getBlockEntities().get(pos);
-            return entity != null && !entity.isRemoved() ? entity : null;
+            return activeEntity(world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4), pos);
         }
-        if (level instanceof LevelChunk chunk) {
-            BlockEntity entity = chunk.getBlockEntities().get(pos);
-            return entity != null && !entity.isRemoved() ? entity : null;
+        if (level instanceof LevelChunk chunk) return activeEntity(chunk, pos);
+        if (level instanceof ImposterProtoChunk imposter) return activeEntity(imposter.getWrapped(), pos);
+        if (level instanceof PathNavigationRegion region) {
+            BlockGetter chunk = region.getChunkForCollisions(pos.getX() >> 4, pos.getZ() >> 4);
+            return chunk instanceof LevelChunk levelChunk ? activeEntity(levelChunk, pos) : null;
         }
         if (level instanceof net.minecraft.server.level.WorldGenRegion) return null;
         BlockEntity entity = level.getBlockEntity(pos);
+        return entity != null && !entity.isRemoved() ? entity : null;
+    }
+
+    @Nullable
+    private static BlockEntity activeEntity(@Nullable LevelChunk chunk, BlockPos pos) {
+        if (chunk == null) return null;
+        BlockEntity entity = chunk.getBlockEntities().get(pos);
         return entity != null && !entity.isRemoved() ? entity : null;
     }
 

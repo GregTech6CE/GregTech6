@@ -166,11 +166,6 @@ public class DungeonPortalBlock extends CoveredBlock implements EntityBlock, Too
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.core.Direction side) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof DungeonPortalBlockEntity portal

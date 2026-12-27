@@ -134,11 +134,6 @@ public final class MultiblockPortBlock extends CoveredBlock implements EntityBlo
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(
             BlockState state,
             net.minecraft.world.level.BlockGetter level,

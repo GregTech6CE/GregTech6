@@ -99,11 +99,6 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
         return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
                         instanceof ExtenderBlockEntity relay

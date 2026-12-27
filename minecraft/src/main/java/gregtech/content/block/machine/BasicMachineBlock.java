@@ -226,12 +226,6 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     @Override
-    protected boolean baseSignalSource(BlockState state) {
-
-        return true;
-    }
-
-    @Override
     protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
         BlockEntity be = gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos);
