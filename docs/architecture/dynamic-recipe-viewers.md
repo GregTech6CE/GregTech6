@@ -195,7 +195,7 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
    - 置于 `minecraft/src/main/java/gregtech/compat/common/dynamic/families/`，保持零 `dev.emi.*` / `mezz.jei.*` 导入、零 `//?` 与 Java 17 兼容；
    - 指定稳定唯一的 `familyId()`，在 `hidesNativeRecipe(id, manager)` 中校验 `manager` 内对应配方仍为预期原生类型，并按需实现 `invalidateCache()`；
    - 实现紧凑的 `staticEmiSpecs(manager)`：摘要页通过 `SlotSpec.Cycled#indexStacks` 与 `CraftingDisplaySpec#indexOutputs` 覆盖可浏览物品，确保关闭 `compat.emi_focus_lookup` 后仍可正常查到摘要页；
-   - 实现 `lookup(FocusQuery, RecipeManager)`：同时处理 `Role.OUTPUT` 与 `Role.INPUT`；对高频通用输入（如通用工具催化剂或木柄）注意避免展开成百上千条结果，必要时保留摘要页或返回 `LookupResult.EMPTY`。
+   - 实现 `lookup(FocusQuery, RecipeManager)`：同时处理 `Role.OUTPUT` 与 `Role.INPUT`；优先基于目录实际输入候选建反向索引，具体材料输入（含原版统一形态如金粒、铁粒、铁锭等）返回精确可合成规格，高频共享输入（如木棍、染料、燧石多材料配方、工具催化剂等）按配方组返回紧凑聚合摘要页，既避免展开成百上千条结果，又确保 JEI 无静态摘要时两侧原料 `U` 均可完整反查。
 3. **构造规范的 `CraftingDisplaySpec`**
    - 使用 `GridShape.toNineGrid` / `GridShape.emptyNineGrid` 构造有序 9 格输入；位置敏感配方设置 `forceFullGrid = true`；
    - 标签槽优先使用 `SlotSpec.Tag`，避免手工展开全部候选物品破坏标签语义与 AE2 模糊匹配；

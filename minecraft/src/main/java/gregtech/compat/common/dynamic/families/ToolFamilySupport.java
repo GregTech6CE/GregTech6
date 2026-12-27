@@ -1,12 +1,14 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,5 +55,45 @@ final class ToolFamilySupport {
     /** Allocates a 9-cell row-major shaped grid pre-filled with {@link SlotSpec#EMPTY}. */
     static ArrayList<SlotSpec> nineGrid() {
         return GridShape.emptyNineGrid(SlotSpec.EMPTY);
+    }
+
+    /**
+     * Narrows non-cycled multi-candidate slots containing {@code focusItem} (e.g. dyes, handle
+     * sticks, or tool catalysts) to an exact slot so both JEI and EMI display the queried item
+     * instead of cycling unrelated alternatives.
+     */
+    static CraftingDisplaySpec pinFocusedSlot(CraftingDisplaySpec spec, Item focusItem) {
+        List<SlotSpec> inputs = spec.inputs();
+        List<SlotSpec> pinned = null;
+        for (int i = 0; i < inputs.size(); i++) {
+            SlotSpec slot = inputs.get(i);
+            if (!(slot instanceof SlotSpec.Candidates candidates)
+                    || candidates.stacks().size() <= 1) {
+                continue;
+            }
+            ItemStack match = null;
+            for (ItemStack candidate : candidates.stacks()) {
+                if (candidate.is(focusItem)) {
+                    match = candidate;
+                    break;
+                }
+            }
+            if (match == null) continue;
+            if (pinned == null) pinned = new ArrayList<>(inputs);
+            pinned.set(i, new SlotSpec.Exact(match.copy(), candidates.returnsRemainder()));
+        }
+        if (pinned == null) return spec;
+        return new CraftingDisplaySpec(
+                spec.id(),
+                spec.familyId(),
+                spec.shape(),
+                List.copyOf(pinned),
+                spec.output(),
+                spec.indexOutputs(),
+                spec.transferPolicy(),
+                spec.allowBomTree(),
+                spec.exposeInOutputIndex(),
+                spec.cycle(),
+                spec.remainder());
     }
 }

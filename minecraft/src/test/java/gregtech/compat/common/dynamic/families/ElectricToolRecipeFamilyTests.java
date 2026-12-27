@@ -13,6 +13,8 @@ import gregtech.content.item.MaterialItem;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.testcompat.TestRecipeCompat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -176,6 +178,22 @@ public final class ElectricToolRecipeFamilyTests {
                 find(parts.specs(), Mc.gregtechId("/" + assembly.directSummaryRecipeId().getPath())) != null,
                 "the direct summary keeps the static id");
         for (var spec : parts.specs()) assertSummary(helper, spec);
+
+        // Focusing a crafting-tool catalyst (e.g. hard hammer) pins the tool slot on direct summaries
+        // to an Exact usable stack instead of cycling tokens/pocket tools.
+        var hammer = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
+        var hammerUses = family.lookup(FocusQuery.inputItem(hammer), manager);
+        helper.assertFalse(hammerUses.isEmpty(), "hard hammer resolves electric direct summaries that require it");
+        helper.assertTrue(hammerUses.replaceStaticSummaries(), "pinned tool slot replaces unpinned static summaries");
+        for (var spec : hammerUses.specs()) {
+            assertSummary(helper, spec);
+            helper.assertTrue(
+                    spec.inputs().stream()
+                            .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
+                                    && exact.stack().is(hammer.getItem())
+                                    && GTToolHelper.isUsable(exact.stack())),
+                    "focused hard hammer slot must be pinned to an Exact usable stack: " + spec.id());
+        }
 
         helper.assertTrue(
                 family.lookup(FocusQuery.inputItems(List.of(fixed, new ItemStack(battery))), manager).isEmpty(),
