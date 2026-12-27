@@ -87,6 +87,35 @@ final class ToolCraftingDisplay {
                         return recipe.modular() ? 0 : 3;
                     }
                 });
+        registration
+                .getCraftingCategory()
+                .addCategoryExtension(DynamicSummaryJeiRecipe.class, recipe -> new ICraftingCategoryExtension() {
+                    @Override
+                    public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+                        UnifiedCraftingJeiExtension.layout(recipe, builder, grid, focuses);
+                    }
+
+                    @Override
+                    public void onDisplayedIngredientsUpdate(
+                            List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+                        UnifiedCraftingJeiExtension.onDisplayedIngredientsUpdate(recipe, recipeSlots, focuses);
+                    }
+
+                    @Override
+                    public ResourceLocation getRegistryName() {
+                        return recipe.specId();
+                    }
+
+                    @Override
+                    public int getWidth() {
+                        return UnifiedCraftingJeiExtension.width(recipe);
+                    }
+
+                    @Override
+                    public int getHeight() {
+                        return UnifiedCraftingJeiExtension.height(recipe);
+                    }
+                });
         // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
         // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
