@@ -7,7 +7,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Shared cover delegation for {@link CoverHostBlock} implementations without global mixins. */
@@ -20,11 +19,6 @@ public final class CoverHostHooks {
 
     public static VoxelShape outline(BlockGetter level, BlockPos pos, VoxelShape base) {
         return CoverWorldInteraction.outline(level, pos, base);
-    }
-
-    public static VoxelShape shape(
-            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, VoxelShape base) {
-        return fullSelection(state, level, pos, context) ? Shapes.block() : outline(level, pos, base);
     }
 
     public static VoxelShape collision(BlockGetter level, BlockPos pos, VoxelShape base) {

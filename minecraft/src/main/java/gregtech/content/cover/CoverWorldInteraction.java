@@ -35,6 +35,7 @@ public final class CoverWorldInteraction {
             BlockEntity entity = chunk.getBlockEntities().get(pos);
             return entity != null && !entity.isRemoved() ? entity : null;
         }
+        if (level instanceof net.minecraft.server.level.WorldGenRegion) return null;
         BlockEntity entity = level.getBlockEntity(pos);
         return entity != null && !entity.isRemoved() ? entity : null;
     }
@@ -63,6 +64,7 @@ public final class CoverWorldInteraction {
         return UNDERLYING_OUTLINE.get() ? shape : collision(level, pos, shape);
     }
 
+    /** Original AbstractCoverDefault.isSolid; torch/repeater and pressure valve override it false. */
     private static boolean hasSolidCover(PanelCoverHost host, Direction side) {
         var stack = host.getCover(side);
         if (stack.isEmpty() && host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics)
@@ -72,12 +74,6 @@ public final class CoverWorldInteraction {
                 && !CoverItems.REDSTONE_TORCH.equals(id)
                 && !CoverItems.REDSTONE_REPEATER.equals(id)
                 && !CoverUtilityBehaviors.PRESSURE_VALVE.equals(id);
-    }
-
-    /** Original AbstractCoverDefault.isSolid; torch/repeater and pressure valve override it false. */
-    public static boolean solidCover(BlockGetter level, BlockPos pos, Direction side) {
-        var host = existingHost(level, pos);
-        return host != null && hasSolidCover(host, side);
     }
 
     public static VoxelShape support(BlockGetter level, BlockPos pos, VoxelShape shape) {
