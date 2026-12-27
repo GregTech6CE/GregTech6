@@ -6,6 +6,7 @@ import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat.CraftingEntry;
 import gregtech.compat.common.MaterialAtlas;
@@ -52,8 +53,13 @@ public final class ToolAssemblyEmiRecipe extends EmiBridge.BackingCraftingRecipe
         this.fixedOutput = !info.headAssembly() && info.inputs().stream().allMatch(options -> options.size() == 1);
         var pattern = info.pattern();
         if (source != null && pattern != null && !pattern.tools().isEmpty())
-            EmiCraftingRemainders.apply(
-                    source.recipe(), input, slot -> pattern.tools().containsKey(pattern.at(slot % 3, slot / 3)));
+            EmiCraftingRemainders.apply(source.recipe(), input, slot -> {
+                int x = slot % 3;
+                int y = slot / 3;
+                return x < pattern.width()
+                        && y < pattern.height()
+                        && pattern.tools().containsKey(pattern.at(x, y));
+            });
     }
 
     private static List<EmiIngredient> ingredients(ToolAssemblyInfo info, EmiItemCandidates candidates) {
@@ -111,11 +117,17 @@ public final class ToolAssemblyEmiRecipe extends EmiBridge.BackingCraftingRecipe
         }
 
         var replaced = new HashSet<ResourceLocation>();
+        var missingSources = new HashSet<PatternKey>();
         for (var row : rows) {
             var key = new PatternKey(
                     row.type(), row.producesHead(), row.headAssembly() ? PatternKey.ASSEMBLY : row.patternIndex());
             var source = sources.get(key);
-            if (source == null) continue;
+            if (source == null) {
+                if (missingSources.add(key)) {
+                    Mc.logger().warn("[gregtech] EMI tool assembly skipped rows for missing backing recipe: {}", key);
+                }
+                continue;
+            }
             registry.addRecipe(new ToolAssemblyEmiRecipe(category, row, candidates, source));
             replaced.add(source.id());
         }
