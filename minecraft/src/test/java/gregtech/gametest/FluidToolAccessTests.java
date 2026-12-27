@@ -8,6 +8,7 @@ import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.world.GarbageData;
@@ -491,6 +492,40 @@ public final class FluidToolAccessTests {
                 "A tap did not recover garbage water");
         helper.assertTrue(tap.drain(steam, GTFluidHandler.FluidAction.EXECUTE).amount() == 400,
                 "A tap did not recover garbage steam");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 40)
+    public static void garbageDumpSettlesTheOriginalPileThroughTheDrumPort(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"))
+                .defaultBlockState();
+        var data = new GarbageData();
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        data.recoverInput(water);
+        var drum = MachineDefinition.finish(new TankBlockEntity(pos, state) {
+            @Override
+            public int fill(FluidAmount resource, FluidAction action) {
+                int filled = super.fill(resource, action);
+                if (action.execute() && filled > 0) data.trash(lava);
+                return filled;
+            }
+        });
+        level.setBlockAndUpdate(pos, state);
+        level.setBlockEntity(drum);
+        var target = fluidCapability(level, pos, Direction.UP);
+        helper.assertTrue(target != null, "the drum must expose its top port");
+        drum.onChunkUnloaded();
+        data.pushFluid(target, 16_000);
+        helper.assertTrue(data.viewFluid(0).equals(water) && drum.getFluidInTank(0).isEmpty(),
+                "a paused port cannot spend the recovery");
+        drum.onLoad();
+        data.pushFluid(target, 16_000);
+        data.pushFluid(target, 16_000);
+        helper.assertTrue(drum.getFluidInTank(0).equals(water) && data.fluidCount() == 1 && data.viewFluid(0).equals(lava),
+                "the drum receives the recovery once and rejects the newly inserted lava");
         helper.succeed();
     }
 

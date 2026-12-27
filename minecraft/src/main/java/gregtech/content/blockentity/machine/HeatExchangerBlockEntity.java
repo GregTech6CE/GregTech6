@@ -90,11 +90,11 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
 
     @Override
     protected void tickServer(ServerLevel level) {
-        long offered = Math.min(settings.rate(), heat.stored());
+        // Unaccepted heat dissipates. Spend it before the receiver can call extractHeat.
+        long offered = heat.stored() == 0 ? 0 : heat.extract(settings.rate(), false);
         if (offered > 0) {
             EnergyTransfer.emitEnergyToSide(GregTechTags.Energy.HU, Direction.UP, 1, offered, this);
             if (!canMutate()) return;
-            heat.extract(offered, false); // Original wastes heat even without a connected consumer.
             if (settings.efficiency() < 1 || level.random.nextInt(settings.efficiency()) == 0) {
                 BlockPos fire = worldPosition.offset(
                         level.random.nextInt(5) - 2, level.random.nextInt(4) - 1, level.random.nextInt(5) - 2);

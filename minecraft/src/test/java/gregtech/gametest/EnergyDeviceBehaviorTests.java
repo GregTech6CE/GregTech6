@@ -1,7 +1,9 @@
 package gregtech.gametest;
 
+import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.EnergyNodeBlock;
 import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
+import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
 import gregtech.content.registry.GTEnergyNodes;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.data.GregTechTags;
@@ -63,6 +65,63 @@ public final class EnergyDeviceBehaviorTests {
     @Nullable
     private static GTFluidHandler fluidPort(EnergyNodeBlockEntity node, @Nullable Direction side) {
         return BlockCapabilities.fluidHandler(node, side);
+    }
+
+    @GameTest(template = "test_empty")
+    public static void heatExchangerSpendsHeatBeforeCallingTheReceiver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(Mc.gregtechId("heat_exchanger_dense_invar")).defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var source = (HeatExchangerBlockEntity) level.getBlockEntity(pos);
+        helper.assertTrue(source.insertHeat(32, false) == 32, "the empty exchanger accepts 32 HU");
+        source.onChunkUnloaded();
+        source.tick();
+        helper.assertTrue(source.heatStored() == 32, "a suspended exchanger cannot emit");
+        source.onLoad();
+        source.tick();
+        helper.assertTrue(source.heatStored() == 0, "heat dissipates even without a receiver");
+
+        var receiver = new AddonEnergyPort(pos.above(), 1) {
+            long limit = 8, received, extracted;
+            int deliveries;
+            boolean replace;
+
+            @Override
+            public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
+                helper.assertTrue(type == EnergyType.HU && side == Direction.DOWN && size == 1 && execute,
+                        "the top outlet delivers unit HU packets");
+                deliveries++;
+                received = Math.min(limit, amount);
+                if (replace) getLevel().setBlockAndUpdate(source.getBlockPos(), Blocks.STONE.defaultBlockState());
+                else if (received == amount) extracted = source.extractHeat(32, false);
+                return received;
+            }
+        };
+        level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
+        level.setBlockEntity(receiver);
+        source.insertHeat(32, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 8 && source.heatStored() == 0, "unaccepted HU are not refunded");
+
+        receiver.limit = 64;
+        source.insertHeat(32, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 32 && receiver.extracted == 0 && source.heatStored() == 0,
+                "GT / nested extraction / remaining HU: " + receiver.received + " / " + receiver.extracted
+                        + " / " + source.heatStored());
+        source.insertHeat(80, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 64 && receiver.extracted == 16 && source.heatStored() == 0,
+                "only heat beyond the rated output remains available during delivery");
+
+        receiver.replace = true;
+        source.insertHeat(32, false);
+        source.tick();
+        helper.assertTrue(receiver.received == 32 && source.heatStored() == 0 && level.getBlockState(pos).is(Blocks.STONE),
+                "replacing the exchanger during delivery cannot leave the spent heat on the old host");
+        helper.assertTrue(receiver.deliveries == 4, "each connected tick makes exactly one GT delivery");
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty")

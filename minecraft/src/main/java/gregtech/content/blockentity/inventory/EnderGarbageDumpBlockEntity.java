@@ -100,14 +100,7 @@ public class EnderGarbageDumpBlockEntity extends GTBlockEntity
             }
         }
         var fluidTarget = gregtech.bridge.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
-        if (fluidTarget != null) {
-            GarbageData garbage = GarbageData.get(level);
-            FluidAmount available = garbage.drain(16000, true);
-            if (!available.isEmpty()) {
-                int filled = fluidTarget.fill(available, GTFluidHandler.FluidAction.EXECUTE);
-                if (filled > 0) garbage.drain(filled, false);
-            }
-        }
+        if (fluidTarget != null) GarbageData.get(level).pushFluid(fluidTarget, 16_000);
     }
 
     // ── Fluid retrieval ──────────────────────────────────────────────────

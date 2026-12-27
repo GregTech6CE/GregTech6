@@ -31,6 +31,7 @@ import gregtech.api.platform.machine.MachineEffects;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.world.GarbageData;
@@ -292,6 +293,106 @@ class MachineAutoIOTest {
             var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
             return GarbageData.load(saveData(new CompoundTag(), lookup), lookup);
         }
+    }
+
+    private void dumpTo(GarbageData data, GTFluidHandler target, long gameTime) {
+        when(level.getGameTime()).thenReturn(gameTime);
+        try (var garbage = mockStatic(GarbageData.class);
+                var capabilities = mockStatic(BlockCapabilities.class)) {
+            garbage.when(() -> GarbageData.get(level)).thenReturn(data);
+            capabilities
+                    .when(() -> BlockCapabilities.fluidHandler(neighbor, UP))
+                    .thenReturn(target);
+            EnderGarbageDumpBlockEntity.serverTick(
+                    level, pos.above(), Blocks.AIR.defaultBlockState(), mock(EnderGarbageDumpBlockEntity.class));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1000, 125})
+    void dumpChargesRecoveredWaterEvenWhenLavaBecomesTheFirstPile(int capacity) {
+        var data = new Recovery();
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        data.recoverInput(water);
+        var target = new FluidTankGT(capacity);
+        target.setOnChanged(() -> {
+            target.setOnChanged(() -> {});
+            data.trash(lava);
+        });
+
+        dumpTo(data, target, 0);
+        var first = List.of(target.getFluid(), data.viewFluid(0), data.viewFluid(1));
+        dumpTo(data, target, 10);
+        var second = List.of(target.getFluid(), data.viewFluid(0), data.viewFluid(1));
+        var accepted = Math.min(500, capacity);
+        var expected = List.of(water.withAmount(accepted), lava, water.minus(accepted));
+        assertEquals(
+                List.of(expected, expected), List.of(first, second), "target, ordinary pile, recovery at t=0 and 10");
+
+        var reloaded = data.reload();
+        assertEquals(lava, reloaded.drain(500, false));
+        assertEquals(water.minus(accepted), reloaded.drain(500, false));
+        assertEquals(0, reloaded.fluidCount());
+    }
+
+    @Test
+    void dumpKeepsRefusedWaterInRecoveryEvenWhenIdenticalTrashFillsTheBin() {
+        var data = new Recovery();
+        var water = taggedWater("feed");
+        data.recoverInput(water);
+        var target = new FluidTankGT(125).setOnChanged(() -> data.trash(water));
+        dumpTo(data, target, 0);
+        assertEquals(water.withAmount(125), target.getFluid());
+        assertEquals(water, data.viewFluid(0));
+        assertEquals(water.withAmount(375), data.viewFluid(1));
+
+        for (int i = 0; i < GarbageData.MAX_ENTRIES; i++) data.trash(taggedWater("other" + i));
+        var reloaded = data.reload();
+        assertEquals(GarbageData.MAX_ENTRIES + 1, reloaded.fluidCount());
+        assertEquals(water.withAmount(375), reloaded.viewFluid(GarbageData.MAX_ENTRIES));
+    }
+
+    @Test
+    void dumpOnlyExposesTheUnreservedRemainderDuringFill() {
+        var data = new Recovery();
+        var water = FluidAmount.of(Fluids.WATER, 16_010);
+        data.recoverInput(water);
+        var target = new FluidTankGT(125).setOnChanged(() -> {
+            assertEquals(water.withAmount(10), data.viewFluid(0));
+            assertEquals(water.withAmount(10), data.drain(500, false));
+            assertTrue(data.drainAt(0, 500, false).isEmpty());
+            data.recoverInput(water.withAmount(20));
+        });
+        dumpTo(data, target, 0);
+        assertEquals(water.withAmount(125), target.getFluid());
+        assertEquals(water.withAmount(16_000 - 125 + 20), data.reload().viewFluid(0));
+    }
+
+    @Test
+    void dumpDoesNotDebitTheNextPileIfTheBinEvictsTheSourceDuringFill() {
+        var data = new Recovery();
+        for (int i = 0; i < GarbageData.MAX_ENTRIES; i++) data.trash(taggedWater("pile" + i));
+        var newest = taggedWater("new");
+        var target = new FluidTankGT(500).setOnChanged(() -> data.trash(newest));
+        dumpTo(data, target, 0);
+        assertEquals(taggedWater("pile0"), target.getFluid());
+        assertEquals(GarbageData.MAX_ENTRIES, data.fluidCount());
+        assertEquals(taggedWater("pile1"), data.viewFluid(0));
+        assertEquals(newest, data.viewFluid(GarbageData.MAX_ENTRIES - 1));
+    }
+
+    @Test
+    void dumpReleasesTheOfferWhenTheReceiverFails() {
+        var data = new Recovery();
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        data.recoverInput(water);
+        when(fluids.fill(water, EXECUTE))
+                .thenThrow(new IllegalArgumentException())
+                .thenReturn(501);
+        assertThrows(IllegalArgumentException.class, () -> dumpTo(data, fluids, 0));
+        assertThrows(IllegalStateException.class, () -> dumpTo(data, fluids, 10));
+        assertEquals(water, data.drain(500, false));
     }
 
     @Test
