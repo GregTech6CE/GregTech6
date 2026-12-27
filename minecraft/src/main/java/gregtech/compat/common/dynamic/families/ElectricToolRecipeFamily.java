@@ -1,7 +1,6 @@
 package gregtech.compat.common.dynamic.families;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.ElectricToolModularCatalog;
@@ -20,7 +19,6 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,13 +52,14 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
     }
 
     @Override
-    public Tier tier() {
-        return Tier.TIER_2_FOCUS_EXACT;
-    }
-
-    @Override
-    public boolean hidesNativeRecipe(ResourceLocation id) {
-        return ElectricToolAssembly.MODULAR_RECIPE_ID.equals(id) || ElectricToolAssembly.DIRECT_RECIPE_ID.equals(id);
+    public boolean hidesNativeRecipe(ResourceLocation id, @Nullable RecipeManager manager) {
+        if (ElectricToolAssembly.MODULAR_RECIPE_ID.equals(id)) {
+            return ElectricToolModularCatalog.isModularActive(manager);
+        }
+        if (ElectricToolAssembly.DIRECT_RECIPE_ID.equals(id)) {
+            return ElectricToolModularCatalog.isDirectActive(manager);
+        }
+        return false;
     }
 
     @Override
@@ -96,7 +95,6 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
 
         ChemicalBatteryItem defaultBattery = focusedBattery != null ? focusedBattery : assembly.defaultBattery();
         var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>();
-        var indexOutputs = new ArrayList<ItemStack>();
         int frameCount = Math.max(heads.size(), batteries.size());
         for (int i = 0; i < frameCount; i++) {
             var head = heads.get(i % heads.size());
@@ -105,17 +103,21 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             frames.add(
                     new CycleSpec.CorrelatedFrames.Frame(List.of(head.stack().copy(), new ItemStack(battery)), output));
         }
-        // Every material stays reachable through the default battery when focus hooks are disabled.
-        for (var head : heads) {
-            indexOutputs.add(assembly.item().assembled(head.material(), defaultBattery, 0L));
-        }
-        for (int i = 0; i < frameCount; i++) {
-            if (batteries.get(i % batteries.size()) != defaultBattery) {
-                indexOutputs.add(frames.get(i).output().copy());
-            }
-        }
-        var cycle = new CycleSpec.CorrelatedFrames(CycleSpec.Mode.ROTATING, frames);
-        ItemStack output = assembly.item().assembled(representative(heads), defaultBattery, 0L);
+        var cycle = new CycleSpec.CorrelatedFrames(frames);
+        GTMaterial rep = representative(heads);
+        ItemStack output = assembly.item().assembled(rep, defaultBattery, 0L);
+        // Static EMI summaries index both unpowered and charged representative subtypes (2 entries)
+        // so R lookup finds the summary with dynamic focus disabled; dynamic focus summaries do not
+        // need extra output-index entries.
+        List<ItemStack> indexOutputs = focusedBattery == null
+                ? List.of(output.copy(), assembly.item().assembledCharged(rep, defaultBattery))
+                : List.of();
+
+        // Use an exact static slot when narrowed to a single battery so EMI does not render a
+        // redundant cycling badge on a fixed battery cell.
+        SlotSpec batterySummarySlot = batteryStacks.size() == 1
+                ? SlotSpec.Exact.of(batteryStacks.get(0))
+                : new SlotSpec.Cycled(1, batteryStacks, false);
 
         var specs = new ArrayList<CraftingDisplaySpec>(2);
         if (modular) {
@@ -124,7 +126,7 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             for (int i = 0; i < assembly.headInputCount(); i++) {
                 inputs.add(new SlotSpec.Cycled(0, headStacks, false));
             }
-            inputs.add(new SlotSpec.Cycled(1, batteryStacks, false));
+            inputs.add(batterySummarySlot);
             specs.add(summarySpec(
                     summaryId(assembly.modularSummaryRecipeId(), focusedBattery),
                     GridShape.shapeless(inputs.size()),
@@ -138,8 +140,8 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             if (grid != null) {
                 specs.add(summarySpec(
                         summaryId(assembly.directSummaryRecipeId(), focusedBattery),
-                        directShape(),
-                        grid.withCycled(headStacks, batteryStacks),
+                        GridShape.shapedFullGrid(),
+                        grid.withCycled(headStacks, batterySummarySlot),
                         output,
                         indexOutputs,
                         cycle));
@@ -170,10 +172,11 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
     }
 
     private static ResourceLocation summaryId(ResourceLocation base, @Nullable ChemicalBatteryItem battery) {
-        String path = "/" + base.getPath();
-        if (battery != null)
+        String path = base.getPath();
+        if (battery != null) {
             path += "/" + BuiltInRegistries.ITEM.getKey(battery).getPath();
-        return Mc.gregtechId(path);
+        }
+        return ToolFamilySupport.syntheticId(path);
     }
 
     private static GTMaterial representative(List<HeadEntry> heads) {
@@ -195,23 +198,14 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
 
     @Override
     public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
-        if (query == null || !query.isItem()) return LookupResult.EMPTY;
-        ItemStack focus = query.item();
-        if (focus == null || focus.isEmpty() || !singleItem(query, focus)) return LookupResult.EMPTY;
+        ItemStack focus = ToolFamilySupport.singleItemFocus(query);
+        if (focus == null) return LookupResult.EMPTY;
         boolean modular = ElectricToolModularCatalog.isModularActive(manager);
         boolean direct = ElectricToolModularCatalog.isDirectActive(manager);
         if (!modular && !direct) return LookupResult.EMPTY;
         return query.isOutput()
                 ? lookupOutput(focus, modular, direct, manager)
                 : lookupInput(focus, modular, direct, manager);
-    }
-
-    /** Ingredient-wide focuses (several distinct candidate items) stay on the summaries. */
-    private static boolean singleItem(FocusQuery query, ItemStack focus) {
-        for (var candidate : query.candidateItems()) {
-            if (!candidate.isEmpty() && candidate.getItem() != focus.getItem()) return false;
-        }
-        return true;
     }
 
     private static LookupResult lookupOutput(
@@ -296,7 +290,7 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             if (grid != null) {
                 specs.add(exactSpec(
                         assembly.directDisplayRecipeId(material),
-                        directShape(),
+                        GridShape.shapedFullGrid(),
                         grid.slots(),
                         output,
                         directRemainder(manager)));
@@ -332,20 +326,15 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
                 : null;
     }
 
-    /** The direct pattern is position sensitive, so it always occupies the whole 3x3 grid. */
-    private static GridShape directShape() {
-        return new GridShape.Shaped(3, 3, false, true);
-    }
-
     /**
      * Row-major direct grid whose fixed parts are resolved once; head and battery cells are either
      * the given exact slots or placeholders (see {@link DirectGrid#withCycled}).
      */
     private record DirectGrid(List<SlotSpec> slots, List<Integer> headCells, List<Integer> batteryCells) {
-        List<SlotSpec> withCycled(List<ItemStack> headStacks, List<ItemStack> batteryStacks) {
+        List<SlotSpec> withCycled(List<ItemStack> headStacks, SlotSpec batterySlot) {
             var cycled = new ArrayList<>(slots);
             for (int cell : headCells) cycled.set(cell, new SlotSpec.Cycled(0, headStacks, false));
-            for (int cell : batteryCells) cycled.set(cell, new SlotSpec.Cycled(1, batteryStacks, false));
+            for (int cell : batteryCells) cycled.set(cell, batterySlot);
             return List.copyOf(cycled);
         }
     }
@@ -356,7 +345,7 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             @Nullable SlotSpec batterySlot,
             boolean summary) {
         String[] rows = assembly.rows();
-        var slots = new ArrayList<SlotSpec>(Collections.nCopies(9, SlotSpec.EMPTY));
+        var slots = ToolFamilySupport.nineGrid();
         var headCells = new ArrayList<Integer>();
         var batteryCells = new ArrayList<Integer>();
         for (int cell = 0; cell < 9; cell++) {
@@ -389,20 +378,12 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
         List<ItemStack> stacks = preview != null ? preview : Arrays.asList(ingredient.getItems());
         var kind = CraftingRecipeCompat.inspectPlainIngredient(ingredient, id -> false);
         if (kind instanceof CraftingRecipeCompat.PlainIngredientKind.SingleTag tag) {
-            return new SlotSpec.Tag(TagKey.create(Registries.ITEM, tag.tagId()), copies(stacks), returnsRemainder);
+            return new SlotSpec.Tag(
+                    TagKey.create(Registries.ITEM, tag.tagId()),
+                    ToolFamilySupport.copyNonEmpty(stacks),
+                    returnsRemainder);
         }
-        var candidates = copies(stacks);
-        if (candidates.isEmpty()) return null;
-        return candidates.size() == 1
-                ? new SlotSpec.Exact(candidates.get(0), returnsRemainder)
-                : new SlotSpec.Candidates(candidates, returnsRemainder);
-    }
-
-    private static List<ItemStack> copies(List<ItemStack> stacks) {
-        var copies = new ArrayList<ItemStack>(stacks.size());
-        for (var stack : stacks) {
-            if (!stack.isEmpty()) copies.add(stack.copy());
-        }
-        return copies;
+        SlotSpec slot = ToolFamilySupport.slotOf(stacks, returnsRemainder);
+        return slot.isEmpty() ? null : slot;
     }
 }

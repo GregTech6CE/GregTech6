@@ -20,12 +20,12 @@ import org.jetbrains.annotations.Nullable;
 public final class DynamicLookupRegistry {
     private static final DynamicLookupRegistry GLOBAL = new DynamicLookupRegistry();
 
-    private record OrderedCategoryLookup(long order, DynamicCategoryLookup lookup) {}
+    private record OrderedCategoryLookup(long order, DynamicCategoryLookup<?> lookup) {}
 
     private record Snapshot(
             List<DynamicRecipeFamily> families,
             Map<String, DynamicRecipeFamily> familiesById,
-            List<DynamicCategoryLookup> categoryLookups) {
+            List<DynamicCategoryLookup<?>> categoryLookups) {
         static final Snapshot EMPTY = new Snapshot(List.of(), Map.of(), List.of());
     }
 
@@ -34,8 +34,8 @@ public final class DynamicLookupRegistry {
         public static final CraftingLookupBatch EMPTY = new CraftingLookupBatch(List.of(), Set.of());
 
         public CraftingLookupBatch {
-            specs = specs == null ? List.of() : List.copyOf(specs);
-            replacedFamilyIds = replacedFamilyIds == null ? Set.of() : Set.copyOf(replacedFamilyIds);
+            specs = List.copyOf(specs);
+            replacedFamilyIds = Set.copyOf(replacedFamilyIds);
         }
 
         public boolean isEmpty() {
@@ -46,6 +46,7 @@ public final class DynamicLookupRegistry {
     private final Object lock = new Object();
     private final Map<String, DynamicRecipeFamily> mutableFamilies = new LinkedHashMap<>();
     private final Map<String, OrderedCategoryLookup> mutableCategoryLookups = new LinkedHashMap<>();
+    private final java.util.concurrent.atomic.AtomicLong cacheEpoch = new java.util.concurrent.atomic.AtomicLong();
     private long nextCategoryOrder;
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
@@ -82,7 +83,7 @@ public final class DynamicLookupRegistry {
     }
 
     /** Registers or replaces a non-crafting category focus hook keyed by {@link DynamicCategoryLookup#lookupId()}. */
-    public void registerCategoryLookup(DynamicCategoryLookup lookup) {
+    public void registerCategoryLookup(DynamicCategoryLookup<?> lookup) {
         Objects.requireNonNull(lookup, "lookup");
         String id = Objects.requireNonNull(lookup.lookupId(), "lookupId");
         if (id.isBlank()) {
@@ -115,6 +116,7 @@ public final class DynamicLookupRegistry {
             mutableCategoryLookups.clear();
             nextCategoryOrder = 0L;
             snapshot = Snapshot.EMPTY;
+            cacheEpoch.incrementAndGet();
         }
     }
 
@@ -126,18 +128,18 @@ public final class DynamicLookupRegistry {
         return snapshot.familiesById().get(familyId);
     }
 
-    public List<DynamicCategoryLookup> categoryLookups() {
+    public List<DynamicCategoryLookup<?>> categoryLookups() {
         return snapshot.categoryLookups();
     }
 
     /** Returns {@code true} if any registered family requests hiding {@code recipeId}. */
-    public boolean hidesNativeRecipe(@Nullable ResourceLocation recipeId) {
+    public boolean hidesNativeRecipe(@Nullable ResourceLocation recipeId, @Nullable RecipeManager manager) {
         if (recipeId == null) {
             return false;
         }
         for (DynamicRecipeFamily family : snapshot.families()) {
             try {
-                if (family.hidesNativeRecipe(recipeId)) {
+                if (family.hidesNativeRecipe(recipeId, manager)) {
                     return true;
                 }
             } catch (RuntimeException failure) {
@@ -150,6 +152,25 @@ public final class DynamicLookupRegistry {
             }
         }
         return false;
+    }
+
+    /** Monotonic epoch incremented on cache invalidation or family registration changes. */
+    public long cacheEpoch() {
+        return cacheEpoch.get();
+    }
+
+    /** Invalidates per-reload lookup caches across all registered crafting families. */
+    public void invalidateCaches() {
+        cacheEpoch.incrementAndGet();
+        for (DynamicRecipeFamily family : snapshot.families()) {
+            try {
+                family.invalidateCache();
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn("[gregtech] DynamicRecipeFamily '{}' failed invalidateCache", family.familyId(), failure);
+            }
+        }
+        gregtech.content.recipe.CraftingTools.clearCache();
     }
 
     /** Collects all static EMI fallback/core specs across registered crafting families. */
@@ -208,34 +229,34 @@ public final class DynamicLookupRegistry {
     }
 
     /**
-     * Applies all registered non-crafting {@link DynamicCategoryLookup} hooks in priority order
-     * (ties broken by registration order). Failures in an individual hook are logged and skipped.
+     * Applies all registered non-crafting {@link DynamicCategoryLookup} hooks matching
+     * {@code recipeType} in priority order (ties broken by registration order). Failures in an
+     * individual hook are logged and skipped.
      */
     public <R> List<R> applyCategoryLookups(
-            FocusQuery query,
-            @Nullable RecipeManager manager,
-            DynamicCategoryLookup.ViewerKind viewerKind,
-            List<R> currentRecipes) {
+            FocusQuery query, @Nullable RecipeManager manager, Class<R> recipeType, List<R> currentRecipes) {
         Objects.requireNonNull(query, "query");
-        Objects.requireNonNull(viewerKind, "viewerKind");
+        Objects.requireNonNull(recipeType, "recipeType");
         Objects.requireNonNull(currentRecipes, "currentRecipes");
         var hooks = snapshot.categoryLookups();
         if (hooks.isEmpty()) {
             return currentRecipes;
         }
         List<R> working = currentRecipes;
-        for (DynamicCategoryLookup hook : hooks) {
+        for (DynamicCategoryLookup<?> hook : hooks) {
+            if (hook.recipeType() != recipeType) {
+                continue;
+            }
             try {
-                List<R> next = hook.transform(query, manager, viewerKind, working);
+                List<R> next = applyTyped(hook, query, manager, working);
                 if (next != null) {
                     working = next;
                 }
             } catch (RuntimeException failure) {
                 Mc.logger()
                         .warn(
-                                "[gregtech] DynamicCategoryLookup '{}' failed ({}/{})",
+                                "[gregtech] DynamicCategoryLookup '{}' failed ({})",
                                 hook.lookupId(),
-                                viewerKind,
                                 query.role(),
                                 failure);
             }
@@ -243,14 +264,21 @@ public final class DynamicLookupRegistry {
         return working;
     }
 
+    @SuppressWarnings("unchecked")
+    private static <R> @Nullable List<R> applyTyped(
+            DynamicCategoryLookup<?> hook, FocusQuery query, @Nullable RecipeManager manager, List<R> working) {
+        return ((DynamicCategoryLookup<R>) hook).transform(query, manager, working);
+    }
+
     private void rebuildSnapshotLocked() {
+        cacheEpoch.incrementAndGet();
         var familiesCopy = List.copyOf(mutableFamilies.values());
         var familiesMap = Map.copyOf(mutableFamilies);
         var ordered = new ArrayList<>(mutableCategoryLookups.values());
         ordered.sort(Comparator.comparingInt(
                         (OrderedCategoryLookup entry) -> entry.lookup().priority())
                 .thenComparingLong(OrderedCategoryLookup::order));
-        var hooksCopy = new ArrayList<DynamicCategoryLookup>(ordered.size());
+        var hooksCopy = new ArrayList<DynamicCategoryLookup<?>>(ordered.size());
         for (OrderedCategoryLookup entry : ordered) {
             hooksCopy.add(entry.lookup());
         }

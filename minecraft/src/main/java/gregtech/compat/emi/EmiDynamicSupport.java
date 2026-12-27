@@ -1,0 +1,208 @@
+package gregtech.compat.emi;
+
+import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
+import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
+import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.content.recipe.GuideBookCraftingRecipe;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Pure-Minecraft helpers backing EMI crafting adaptation, transfer slot alignment, GuideBook
+ * backing synthesis, and fault-isolated dynamic batch replacement.
+ *
+ * <p>Kept free of {@code dev.emi.*} imports so unit tests can exercise the exact production logic
+ * without requiring the EMI runtime jar on {@code testRuntimeClasspath}.</p>
+ */
+final class EmiDynamicSupport {
+    private EmiDynamicSupport() {}
+
+    static @Nullable RecipeLookupCompat.CraftingEntry resolveBackingFor(CraftingDisplaySpec spec) {
+        if (spec.transferPolicy() == TransferPolicy.DISPLAY_ONLY) {
+            // Return an uncraftable marker recipe whose canCraftInDimensions(3, 3) == false so
+            // external crafting/pattern handlers (including AE2's EmiEncodePatternHandler) reject
+            // transfer rather than falling back to processing-pattern encoding.
+            return new RecipeLookupCompat.CraftingEntry(
+                    spec.id(), SyntheticRecipeFactory.createDisplayOnlyMarker(spec.id()));
+        }
+        CraftingRecipe backing = SyntheticRecipeFactory.create(spec);
+        return backing == null ? null : new RecipeLookupCompat.CraftingEntry(spec.id(), backing);
+    }
+
+    static List<ItemStack> exposedOutputStacks(CraftingDisplaySpec spec, boolean staticSummary) {
+        if (!spec.exposeInOutputIndex()) {
+            return List.of();
+        }
+        if (!staticSummary) {
+            return spec.output().isEmpty() ? List.of() : List.of(spec.output());
+        }
+        var raw = spec.effectiveIndexOutputs();
+        var result = new ArrayList<ItemStack>(raw.size());
+        for (ItemStack stack : raw) {
+            if (!stack.isEmpty()) {
+                result.add(stack);
+            }
+        }
+        return result.isEmpty() ? List.of() : List.copyOf(result);
+    }
+
+    static boolean shouldAttachRecipeContext(CraftingDisplaySpec spec, boolean staticSummary) {
+        return spec.effectiveSupportsRecipeTree()
+                && !exposedOutputStacks(spec, staticSummary).isEmpty();
+    }
+
+    static boolean supportsDynamicFillSpec(CraftingDisplaySpec spec) {
+        return spec.transferPolicy() != TransferPolicy.DISPLAY_ONLY && !spec.effectiveSupportsRecipeTree();
+    }
+
+    static <S> List<S> alignCraftingSlots(int gridSide, boolean shapeless, List<S> rawSlots) {
+        if (gridSide == 2 && !shapeless && rawSlots.size() == 4) {
+            // Shaped UnifiedCraftingEmiRecipe inputs are always 9-element row-major 3x3; pad the
+            // 2x2 player grid to match EMI's InventoryRecipeHandler slot alignment.
+            var slots = new ArrayList<S>(9);
+            slots.add(rawSlots.get(0));
+            slots.add(rawSlots.get(1));
+            slots.add(null);
+            slots.add(rawSlots.get(2));
+            slots.add(rawSlots.get(3));
+            slots.add(null);
+            slots.add(null);
+            slots.add(null);
+            slots.add(null);
+            return slots;
+        }
+        return rawSlots;
+    }
+
+    static RecipeLookupCompat.CraftingEntry guideBookBacking(List<ItemStack> rocks, ItemStack output) {
+        NonNullList<Ingredient> backingIngredients = NonNullList.create();
+        backingIngredients.add(Ingredient.of(Items.BOOK));
+        backingIngredients.add(Ingredient.of(rocks.toArray(ItemStack[]::new)));
+        return new RecipeLookupCompat.CraftingEntry(
+                GuideBookCraftingRecipe.RECIPE_ID,
+                RecipeLookupCompat.shapeless(
+                        GuideBookCraftingRecipe.RECIPE_ID,
+                        "gt.guide_book",
+                        CraftingBookCategory.MISC,
+                        output,
+                        backingIngredients));
+    }
+
+    static <R> List<R> applyCraftingBatch(
+            List<R> current,
+            DynamicLookupRegistry.CraftingLookupBatch batch,
+            Predicate<R> isStaticSummary,
+            Function<R, @Nullable String> familyIdOf,
+            Function<R, @Nullable ResourceLocation> idOf,
+            Function<CraftingDisplaySpec, @Nullable R> recipeFactory,
+            BiConsumer<CraftingDisplaySpec, Throwable> onFailure) {
+        var liveRecipes = new ArrayList<R>(batch.specs().size());
+        var succeededFamilies = new HashSet<String>();
+        for (CraftingDisplaySpec spec : batch.specs()) {
+            try {
+                R built = recipeFactory.apply(spec);
+                if (built != null) {
+                    liveRecipes.add(built);
+                    succeededFamilies.add(spec.familyId());
+                }
+            } catch (RuntimeException | LinkageError failure) {
+                onFailure.accept(spec, failure);
+            }
+        }
+        if (liveRecipes.isEmpty()) {
+            return current;
+        }
+        var replacedFamilies = new HashSet<String>(batch.replacedFamilyIds());
+        replacedFamilies.retainAll(succeededFamilies);
+
+        var merged = new ArrayList<R>(current.size() + liveRecipes.size());
+        var existingIds = new HashSet<ResourceLocation>(current.size());
+        int insertIndex = -1;
+        boolean removedAny = false;
+        for (R recipe : current) {
+            if (isStaticSummary.test(recipe) && replacedFamilies.contains(familyIdOf.apply(recipe))) {
+                if (insertIndex < 0) {
+                    insertIndex = merged.size();
+                }
+                removedAny = true;
+                continue;
+            }
+            merged.add(recipe);
+            ResourceLocation id = idOf.apply(recipe);
+            if (id != null) {
+                existingIds.add(id);
+            }
+        }
+
+        var toInsert = new ArrayList<R>(liveRecipes.size());
+        for (R live : liveRecipes) {
+            ResourceLocation id = idOf.apply(live);
+            if (id == null || existingIds.add(id)) {
+                toInsert.add(live);
+            }
+        }
+
+        if (!removedAny && toInsert.isEmpty()) {
+            return current;
+        }
+        if (!toInsert.isEmpty()) {
+            if (insertIndex >= 0) {
+                merged.addAll(insertIndex, toInsert);
+            } else {
+                merged.addAll(toInsert);
+            }
+        }
+        return merged;
+    }
+
+    /**
+     * Appends {@code extra} recipes to {@code base} without duplicating existing object references
+     * or non-null recipe IDs.
+     */
+    static <R> List<R> mergeUniqueRecipes(List<R> base, List<R> extra, Function<R, @Nullable ResourceLocation> idOf) {
+        if (extra.isEmpty()) {
+            return base;
+        }
+        var seenRefs = Collections.newSetFromMap(new IdentityHashMap<R, Boolean>());
+        var seenIds = new HashSet<ResourceLocation>(base.size() + extra.size());
+        for (R recipe : base) {
+            seenRefs.add(recipe);
+            ResourceLocation id = idOf.apply(recipe);
+            if (id != null) {
+                seenIds.add(id);
+            }
+        }
+        List<R> merged = null;
+        for (R recipe : extra) {
+            if (!seenRefs.add(recipe)) {
+                continue;
+            }
+            ResourceLocation id = idOf.apply(recipe);
+            if (id != null && !seenIds.add(id)) {
+                continue;
+            }
+            if (merged == null) {
+                merged = new ArrayList<>(base.size() + extra.size());
+                merged.addAll(base);
+            }
+            merged.add(recipe);
+        }
+        return merged == null ? base : merged;
+    }
+}

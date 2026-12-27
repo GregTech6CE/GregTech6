@@ -11,16 +11,7 @@ import net.minecraft.world.item.ItemStack;
  * deterministic frame index so multi-slot previews never drift out of sync.</p>
  */
 public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
-    enum Mode {
-        /** Advances strictly in frame order (0, 1, 2, ...) from step 0. */
-        SEQUENTIAL,
-        /** Advances deterministically from an unsigned offset derived from {@code recipeSeed}. */
-        ROTATING
-    }
-
     int frameCount();
-
-    Mode mode();
 
     /**
      * Computes the synchronized frame index for a fixed {@code recipeSeed} and monotonic time step.
@@ -32,9 +23,6 @@ public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
             return 0;
         }
         long stepMod = Math.floorMod(step, (long) count);
-        if (mode() == Mode.SEQUENTIAL) {
-            return (int) stepMod;
-        }
         long seedMod = Math.floorMod(Integer.toUnsignedLong(recipeSeed), (long) count);
         return (int) ((seedMod + stepMod) % count);
     }
@@ -43,7 +31,7 @@ public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
      * Sequence of synchronized frames pairing each cycled input column with the matching output
      * stack. All frames in a sequence share the same input column arity.
      */
-    record CorrelatedFrames(Mode mode, List<Frame> frames) implements CycleSpec {
+    record CorrelatedFrames(List<Frame> frames) implements CycleSpec {
         public record Frame(List<ItemStack> inputs, ItemStack output) {
             public Frame {
                 inputs = List.copyOf(Objects.requireNonNull(inputs, "inputs"));
@@ -56,7 +44,6 @@ public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
         }
 
         public CorrelatedFrames {
-            Objects.requireNonNull(mode, "mode");
             frames = List.copyOf(Objects.requireNonNull(frames, "frames"));
             if (!frames.isEmpty()) {
                 int arity = frames.get(0).inputs().size();

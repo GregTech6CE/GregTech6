@@ -248,6 +248,12 @@ public final class ToolAssemblyCatalog {
     }
 
     /** List all available striking forms per whitelisted material, in GT6 registration order. */
+    public static List<ToolAssemblyInfo> flintAndTinder() {
+        var out = new ArrayList<ToolAssemblyInfo>();
+        flintAndTinder(out, material -> true);
+        return List.copyOf(out);
+    }
+
     private static void flintAndTinder(List<ToolAssemblyInfo> out, Predicate<GTMaterial> filter) {
         var type = GTToolType.FLINT_AND_TINDER;
         var pattern = GTToolRecipes.shaped(type).get(0);

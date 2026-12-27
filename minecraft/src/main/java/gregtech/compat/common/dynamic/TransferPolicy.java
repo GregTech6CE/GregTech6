@@ -13,12 +13,8 @@ public enum TransferPolicy {
     FULL_CRAFTING_AND_PATTERN,
 
     /**
-     * Allows filling crafting grids but forbids recipe-tree (BoM) indexing and pattern encoding.
-     */
-    FILL_ONLY_NO_BOM,
-
-    /**
-     * Pure display/summary view with no backing recipe, excluded from recipe trees and grid fill.
+     * Pure display/summary view excluded from recipe trees, crafting-grid fill, and pattern
+     * encoding.
      */
     DISPLAY_ONLY
 }

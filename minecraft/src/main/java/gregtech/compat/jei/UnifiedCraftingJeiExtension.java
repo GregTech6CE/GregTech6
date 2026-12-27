@@ -136,26 +136,24 @@ final class UnifiedCraftingJeiExtension {
         if (shape instanceof GridShape.Shapeless) {
             return new int[] {0, 0};
         }
-        if (shape instanceof GridShape.Shaped shaped) {
-            if (shaped.forceFullGrid()) {
+        GridShape.Shaped shaped = (GridShape.Shaped) shape;
+        if (shaped.forceFullGrid()) {
+            return new int[] {3, 3};
+        }
+        int width = shaped.width();
+        int height = shaped.height();
+        List<SlotSpec> inputs = spec.inputs();
+        for (int i = 0; i < inputs.size(); i++) {
+            if (inputs.get(i).isEmpty()) {
+                continue;
+            }
+            int x = i % 3;
+            int y = i / 3;
+            if (x >= width || y >= height) {
                 return new int[] {3, 3};
             }
-            int width = shaped.width();
-            int height = shaped.height();
-            List<SlotSpec> inputs = spec.inputs();
-            for (int i = 0; i < inputs.size(); i++) {
-                if (inputs.get(i).isEmpty()) {
-                    continue;
-                }
-                int x = i % 3;
-                int y = i / 3;
-                if (x >= width || y >= height) {
-                    return new int[] {3, 3};
-                }
-            }
-            return new int[] {width, height};
         }
-        return new int[] {3, 3};
+        return new int[] {width, height};
     }
 
     static int displayGridIndex(CraftingDisplaySpec spec, int slotIndex) {
@@ -204,7 +202,7 @@ final class UnifiedCraftingJeiExtension {
         if (slot instanceof SlotSpec.Cycled cycled) {
             return copyNonEmpty(cycled.indexStacks());
         }
-        return List.of();
+        throw new AssertionError("Unhandled SlotSpec: " + slot);
     }
 
     private static ItemStack resolveOverrideStack(
@@ -221,14 +219,12 @@ final class UnifiedCraftingJeiExtension {
         if (slot instanceof SlotSpec.Candidates candidates) {
             return pickForStep(copyNonEmpty(candidates.stacks()), step);
         }
-        if (slot instanceof SlotSpec.Cycled cycled) {
-            if (frame != null && cycled.cycleSlotIndex() < frame.inputs().size()) {
-                ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
-                return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
-            }
-            return pickForStep(copyNonEmpty(cycled.indexStacks()), step);
+        SlotSpec.Cycled cycled = (SlotSpec.Cycled) slot;
+        if (frame != null && cycled.cycleSlotIndex() < frame.inputs().size()) {
+            ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
+            return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         }
-        return ItemStack.EMPTY;
+        return pickForStep(copyNonEmpty(cycled.indexStacks()), step);
     }
 
     private static List<ItemStack> resolveTagStacks(SlotSpec.Tag tag) {
@@ -241,7 +237,7 @@ final class UnifiedCraftingJeiExtension {
         }
         var result = new ArrayList<ItemStack>(items.length);
         for (ItemStack item : items) {
-            if (item != null && !item.isEmpty()) {
+            if (!item.isEmpty()) {
                 result.add(item.copy());
             }
         }
@@ -254,7 +250,7 @@ final class UnifiedCraftingJeiExtension {
         }
         var result = new ArrayList<ItemStack>(stacks.size());
         for (ItemStack stack : stacks) {
-            if (stack != null && !stack.isEmpty()) {
+            if (!stack.isEmpty()) {
                 result.add(stack.copy());
             }
         }

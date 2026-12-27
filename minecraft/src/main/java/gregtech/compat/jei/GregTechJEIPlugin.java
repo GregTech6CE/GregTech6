@@ -42,7 +42,6 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
@@ -86,8 +85,11 @@ public final class GregTechJEIPlugin implements IModPlugin {
         ingredients.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
         if (!LoaderHooks.isModLoaded("emi")) {
             DynamicViewerFamilies.ensureRegistered();
+            var level = Minecraft.getInstance().level;
+            var recipeManager = level == null ? null : level.getRecipeManager();
             JeiBridge.hideCraftingRecipes(
-                    runtime.getRecipeManager(), DynamicLookupRegistry.global()::hidesNativeRecipe);
+                    runtime.getRecipeManager(),
+                    id -> DynamicLookupRegistry.global().hidesNativeRecipe(id, recipeManager));
         }
     }
 
@@ -329,13 +331,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         for (var entry : ViewerSubtypeSpecs.allEntries()) {
-            registration.registerSubtypeInterpreter(
-                    entry.item(),
-                    (stack, context) -> entry.key(
-                            stack,
-                            context == UidContext.Recipe
-                                    ? ViewerSubtypeSpecs.Context.RECIPE
-                                    : ViewerSubtypeSpecs.Context.INGREDIENT));
+            registration.registerSubtypeInterpreter(entry.item(), (stack, context) -> entry.key(stack));
         }
 
         for (var entry : GTFluidItems.allEntries()) {
@@ -355,6 +351,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
         shownRows.clear();
         knownRows.clear();
         FluidContainerDisplayBinding.invalidate();
+        DynamicLookupRegistry.global().invalidateCaches();
         long started = System.nanoTime();
         int shown = 0;
         try {
@@ -366,7 +363,13 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var atlasKey = new AtlasKey(build.summary(), build.catalog());
             for (var pages : atlasPages) pages.register(registration, atlasKey);
             RecipeViewerRefresh.finishBuild(build, GregTechJEIPlugin::refreshPages);
-            atlas = new MaterialAtlas(ToolAssemblyCatalog.build(), machines);
+            var level = Minecraft.getInstance().level;
+            var recipeManager = level == null ? null : level.getRecipeManager();
+            var activeAssemblies = ToolAssemblyCatalog.build().stream()
+                    .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(
+                            row, recipeManager))
+                    .toList();
+            atlas = new MaterialAtlas(activeAssemblies, machines);
             registration.addRecipes(MoldChiselCategory.TYPE, MoldChiselDisplay.recipes());
             var unitSources = MaterialUnitSources.entries();
             for (var family : MaterialUnitCategory.FAMILIES)

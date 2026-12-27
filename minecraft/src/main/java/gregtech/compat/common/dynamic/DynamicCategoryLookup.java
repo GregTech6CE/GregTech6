@@ -1,7 +1,6 @@
 package gregtech.compat.common.dynamic;
 
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,12 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * ordering and dynamic machine lookups) sharing the same {@link DynamicLookupRegistry} bus without
  * adding viewer-specific mixins.
  */
-public interface DynamicCategoryLookup {
-    enum ViewerKind {
-        EMI,
-        JEI
-    }
-
+public interface DynamicCategoryLookup<R> {
     /** Stable unique identifier for this handler (e.g. {@code "material_atlas"}, {@code "arc_welder"}). */
     String lookupId();
 
@@ -24,16 +18,13 @@ public interface DynamicCategoryLookup {
         return 0;
     }
 
-    /** Optional target viewer category id, or {@code null} to inspect any lookup result list. */
-    default @Nullable ResourceLocation categoryId() {
-        return null;
-    }
+    /** Runtime recipe element type accepted and returned by {@link #transform}. */
+    Class<R> recipeType();
 
     /**
      * Transforms a viewer's current lookup result list for {@code query} (reordering, replacing,
-     * or injecting dynamic entries). Implementations that do not handle {@code viewerKind} or find
-     * no change return {@code currentRecipes} unchanged.
+     * or injecting dynamic entries). Implementations that find no change return
+     * {@code currentRecipes} unchanged.
      */
-    <R> List<R> transform(
-            FocusQuery query, @Nullable RecipeManager manager, ViewerKind viewerKind, List<R> currentRecipes);
+    List<R> transform(FocusQuery query, @Nullable RecipeManager manager, List<R> currentRecipes);
 }

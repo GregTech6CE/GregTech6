@@ -121,7 +121,7 @@ public final class LootEmiRecipe implements EmiRecipe {
                                 lines.add(ClientTooltipComponent.create(line.getVisualOrderText()));
                             return lines;
                         }
-                    }.recipeContext(this));
+                    });
         }
         widgets.add(grid);
         widgets.addDrawable(0, 0, getDisplayWidth(), height, (g, x, y, d) -> LootPageCaptions.draw(g, group, height));

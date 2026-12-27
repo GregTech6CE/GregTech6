@@ -167,8 +167,9 @@ public final class WorldgenEmiRecipe implements EmiRecipe {
         var stacks = new ArrayList<EmiIngredient>(catalysts);
         stacks.addAll(displayedOutputs);
         for (int i = 0; i < stacks.size(); i++) {
+            // Omit recipeContext(this): supportsRecipeTree() is false, so attaching it would let
+            // EMI's "View Recipe Tree" keybind push informational geology pages into BoM.setGoal.
             var slot = widgets.addSlot(stacks.get(i), 1 + i % 8 * 19, 1 + i / 8 * 19);
-            if (i >= catalysts.size()) slot.recipeContext(this);
             for (var caption : captions) slot.appendTooltip(caption);
             int output = i - catalysts.size();
             if (output >= 0 && output < outputTooltips.size()) {

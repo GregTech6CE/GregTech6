@@ -30,15 +30,9 @@ import org.jetbrains.annotations.Nullable;
 public final class ViewerSubtypeSpecs {
     private ViewerSubtypeSpecs() {}
 
-    /** Lookup context differentiating recipe-slot matching from ingredient/catalog listing. */
-    public enum Context {
-        RECIPE,
-        INGREDIENT
-    }
-
     @FunctionalInterface
     public interface KeyExtractor {
-        String extract(ItemStack stack, Context context);
+        String extract(ItemStack stack);
     }
 
     /** One registered item paired with its semantic viewer subtype extractor. */
@@ -48,12 +42,8 @@ public final class ViewerSubtypeSpecs {
             Objects.requireNonNull(extractor, "extractor");
         }
 
-        public String key(ItemStack stack, Context context) {
-            return extractor.extract(stack, context);
-        }
-
-        public String recipeKey(ItemStack stack) {
-            return extractor.extract(stack, Context.RECIPE);
+        public String key(ItemStack stack) {
+            return extractor.extract(stack);
         }
     }
 
@@ -73,7 +63,7 @@ public final class ViewerSubtypeSpecs {
      */
     public static List<Entry> allEntries() {
         var byItem = new LinkedHashMap<Item, Entry>();
-        KeyExtractor usb = (stack, context) -> UsbRecipeDisplayBinding.subtype(stack);
+        KeyExtractor usb = UsbRecipeDisplayBinding::subtype;
         for (Item stick : UsbRecipeDisplayBinding.sticks()) {
             byItem.putIfAbsent(stick, new Entry(stick, usb));
         }
@@ -92,19 +82,19 @@ public final class ViewerSubtypeSpecs {
             return null;
         }
         if (item instanceof CannedFoodItem) {
-            return (stack, context) -> "";
+            return stack -> "";
         }
         if (item instanceof BlockItem block && block.getBlock() instanceof OreBlock) {
-            return (stack, context) -> OreBlock.viewerSubtype(stack);
+            return OreBlock::viewerSubtype;
         }
         if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem) {
-            return (stack, context) -> vesselSubtype(stack);
+            return ViewerSubtypeSpecs::vesselSubtype;
         }
         if (item instanceof ElectricToolItem) {
             return ViewerSubtypeSpecs::electricToolSubtype;
         }
         if (item instanceof GTToolItem) {
-            return (stack, context) -> manualToolSubtype(stack);
+            return ViewerSubtypeSpecs::manualToolSubtype;
         }
         return null;
     }
@@ -121,7 +111,7 @@ public final class ViewerSubtypeSpecs {
     }
 
     /** Semantic identity for modular {@link ElectricToolItem} stacks. */
-    public static String electricToolSubtype(@Nullable ItemStack stack, Context context) {
+    public static String electricToolSubtype(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return "";
         }

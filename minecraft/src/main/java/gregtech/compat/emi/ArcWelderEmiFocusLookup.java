@@ -1,5 +1,6 @@
 package gregtech.compat.emi;
 
+import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import gregtech.bridge.platform.Mc;
 import gregtech.compat.common.dynamic.DynamicCategoryLookup;
@@ -13,7 +14,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -30,24 +30,25 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Reuses {@link ArcWelderRecipes}'s exact focus queries (shared with {@code ArcWelderJeiPlugin}):
  * when a focused weldable item, output, programmed circuit, or shielding gas resolves to concrete
- * Arc Welder recipe(s), builds exact {@link MachineEmiRecipe} pages with real EU/duration
- * parameters and replaces the generic cycling {@link ArcWelderEmiRecipe} templates while leaving
- * static machine rows and unrelated categories untouched. Non-narrowed or unrelated queries leave
- * the compact cycling templates intact as fallback.</p>
+ * Arc Welder recipe(s) and at least one {@link ArcWelderEmiRecipe} template survived EMI's recipe
+ * filters in {@code currentRecipes}, replaces the cycling template(s) with exact
+ * {@link MachineEmiRecipe} pages ({@code supportsRecipeTree() == false}). If a resource pack
+ * filtered out the Arc Welder templates/category, nothing is re-injected.</p>
  */
-public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
+public final class ArcWelderEmiFocusLookup<R> implements DynamicCategoryLookup<R> {
     public static final String LOOKUP_ID = "arc_welder";
-    public static final ResourceLocation CATEGORY_ID =
-            Mc.gregtechId(MachineRecipeMaps.ArcWelder.internalName.toLowerCase(Locale.ROOT));
 
+    private final Class<R> recipeType;
     private final Function<FocusQuery, List<Recipe>> recipeResolver;
-    private final Predicate<Object> templatePredicate;
-    private final BiFunction<Recipe, Integer, Object> concreteFactory;
+    private final Predicate<R> templatePredicate;
+    private final BiFunction<Recipe, Integer, @Nullable R> concreteFactory;
 
     ArcWelderEmiFocusLookup(
+            Class<R> recipeType,
             Function<FocusQuery, List<Recipe>> recipeResolver,
-            Predicate<Object> templatePredicate,
-            BiFunction<Recipe, Integer, Object> concreteFactory) {
+            Predicate<R> templatePredicate,
+            BiFunction<Recipe, Integer, @Nullable R> concreteFactory) {
+        this.recipeType = Objects.requireNonNull(recipeType, "recipeType");
         this.recipeResolver = Objects.requireNonNull(recipeResolver, "recipeResolver");
         this.templatePredicate = Objects.requireNonNull(templatePredicate, "templatePredicate");
         this.concreteFactory = Objects.requireNonNull(concreteFactory, "concreteFactory");
@@ -69,16 +70,27 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
     }
 
     @Override
-    public ResourceLocation categoryId() {
-        return CATEGORY_ID;
+    public Class<R> recipeType() {
+        return recipeType;
     }
 
     @Override
-    public <R> List<R> transform(
-            FocusQuery query, @Nullable RecipeManager manager, ViewerKind viewerKind, List<R> currentRecipes) {
-        if (viewerKind != ViewerKind.EMI || query == null || query.isEmpty() || currentRecipes == null) {
+    public List<R> transform(FocusQuery query, @Nullable RecipeManager manager, List<R> currentRecipes) {
+        if (query.isEmpty() || currentRecipes.isEmpty()) {
             return currentRecipes;
         }
+        int insertIndex = -1;
+        for (int i = 0; i < currentRecipes.size(); i++) {
+            if (templatePredicate.test(currentRecipes.get(i))) {
+                insertIndex = i;
+                break;
+            }
+        }
+        // Only refine templates that survived EMI's recipe filters; never re-inject filtered categories.
+        if (insertIndex < 0) {
+            return currentRecipes;
+        }
+
         List<Recipe> resolved = recipeResolver.apply(query);
         if (resolved == null || resolved.isEmpty()) {
             return currentRecipes;
@@ -90,7 +102,7 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
             if (recipe == null) {
                 continue;
             }
-            R built = buildConcrete(recipe, i);
+            R built = concreteFactory.apply(recipe, i);
             if (built != null) {
                 concrete.add(built);
             }
@@ -100,20 +112,16 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
         }
 
         var merged = new ArrayList<R>(currentRecipes.size() + concrete.size());
-        int insertIndex = -1;
+        boolean inserted = false;
         for (R existing : currentRecipes) {
             if (templatePredicate.test(existing)) {
-                if (insertIndex < 0) {
-                    insertIndex = merged.size();
+                if (!inserted) {
+                    merged.addAll(concrete);
+                    inserted = true;
                 }
                 continue;
             }
             merged.add(existing);
-        }
-        if (insertIndex >= 0) {
-            merged.addAll(insertIndex, concrete);
-        } else {
-            merged.addAll(concrete);
         }
         return merged;
     }
@@ -129,28 +137,23 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
             Function<ItemStack, List<Recipe>> byOutput,
             Function<ItemStack, List<Recipe>> byInput,
             Function<FluidAmount, List<Recipe>> byFluid) {
-        if (query == null || query.isEmpty()) {
+        if (query.isEmpty()) {
             return List.of();
         }
         if (query.isOutput()) {
             return query.isItem() ? deduplicate(byOutput.apply(query.item())) : List.of();
         }
-        if (query.isInput()) {
-            if (query.isFluid()) {
-                return deduplicate(byFluid.apply(query.fluid()));
-            }
-            List<ItemStack> candidates = query.candidateItems();
-            if (candidates.size() == 1) {
-                return deduplicate(byInput.apply(candidates.get(0)));
-            }
-            if (candidates.size() > 1) {
-                return resolveNarrowCandidates(candidates, byInput);
-            }
-            if (query.isItem()) {
-                return deduplicate(byInput.apply(query.item()));
-            }
+        if (query.isFluid()) {
+            return deduplicate(byFluid.apply(query.fluid()));
         }
-        return List.of();
+        List<ItemStack> candidates = query.candidateItems();
+        if (candidates.size() == 1) {
+            return deduplicate(byInput.apply(candidates.get(0)));
+        }
+        if (candidates.size() > 1) {
+            return resolveNarrowCandidates(candidates, byInput);
+        }
+        return query.isItem() ? deduplicate(byInput.apply(query.item())) : List.of();
     }
 
     private static List<Recipe> resolveNarrowCandidates(
@@ -158,7 +161,7 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
         List<Recipe> narrowed = null;
         Set<String> narrowedKeys = null;
         for (ItemStack candidate : candidates) {
-            if (candidate == null || candidate.isEmpty()) {
+            if (candidate.isEmpty()) {
                 continue;
             }
             List<Recipe> matched = deduplicate(byInput.apply(candidate));
@@ -252,19 +255,16 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private <R> @Nullable R buildConcrete(Recipe recipe, int index) {
-        return (R) concreteFactory.apply(recipe, index);
-    }
-
     /** Isolates EMI-typed recipe references so unit tests can load the lookup without EMI on the classpath. */
     private static final class EmiSupport {
         private EmiSupport() {}
 
-        static ArcWelderEmiFocusLookup create(EmiRecipeCategory category, MachineEmiIngredients ingredients) {
+        static ArcWelderEmiFocusLookup<EmiRecipe> create(
+                EmiRecipeCategory category, MachineEmiIngredients ingredients) {
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(ingredients, "ingredients");
-            return new ArcWelderEmiFocusLookup(
+            return new ArcWelderEmiFocusLookup<>(
+                    EmiRecipe.class,
                     query -> resolveQuery(
                             query,
                             ArcWelderRecipes::recipesForOutput,
@@ -276,7 +276,8 @@ public final class ArcWelderEmiFocusLookup implements DynamicCategoryLookup {
                             MachineRecipeMaps.ArcWelder,
                             recipe,
                             dynamicRecipeId(recipe, index),
-                            ingredients));
+                            ingredients,
+                            false));
         }
     }
 }

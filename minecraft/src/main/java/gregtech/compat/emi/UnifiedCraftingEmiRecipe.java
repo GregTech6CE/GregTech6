@@ -49,7 +49,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         this.spec = spec;
         this.staticSummary = staticSummary;
         this.displayOutput = this.output;
-        this.exposedOutputs = buildExposedOutputs(spec);
+        this.exposedOutputs = buildExposedOutputs(spec, staticSummary);
         this.recipeSeed = spec.id().hashCode();
         applyRemainders();
     }
@@ -96,11 +96,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
 
     @Override
     protected @Nullable RecipeLookupCompat.CraftingEntry resolveBacking() {
-        if (spec.transferPolicy() != TransferPolicy.FULL_CRAFTING_AND_PATTERN) {
-            return null;
-        }
-        CraftingRecipe backing = SyntheticRecipeFactory.create(spec);
-        return backing == null ? null : new RecipeLookupCompat.CraftingEntry(spec.id(), backing);
+        return EmiDynamicSupport.resolveBackingFor(spec);
     }
 
     @Override
@@ -140,9 +136,9 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         } else {
             outputWidget = new SlotWidget(displayOutput, 92, 14).large(true);
         }
-        // Guard: only attach recipeContext when getOutputs() is non-empty so EMI's tree keybind
-        // cannot invoke BoM.setGoal(this) on an empty-output recipe.
-        if (!getOutputs().isEmpty()) {
+        // Only attach recipeContext when the recipe explicitly allows BoM trees so EMI's
+        // "View Recipe Tree" keybind cannot push non-BoM/cycling rows into BoM.setGoal(this).
+        if (EmiDynamicSupport.shouldAttachRecipeContext(spec, staticSummary)) {
             outputWidget.recipeContext(this);
         }
         widgets.add(outputWidget);
@@ -246,7 +242,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
                 var frameStacks = new ArrayList<ItemStack>(correlated.frameCount());
                 for (var frame : correlated.frames()) {
                     ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
-                    if (stack != null && !stack.isEmpty()) {
+                    if (!stack.isEmpty()) {
                         frameStacks.add(stack);
                     }
                 }
@@ -258,12 +254,12 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
     }
 
     private static EmiIngredient ofItemStacks(List<ItemStack> stacks) {
-        if (stacks == null || stacks.isEmpty()) {
+        if (stacks.isEmpty()) {
             return EmiStack.EMPTY;
         }
         var emiStacks = new ArrayList<EmiStack>(stacks.size());
         for (ItemStack stack : stacks) {
-            if (stack != null && !stack.isEmpty()) {
+            if (!stack.isEmpty()) {
                 emiStacks.add(EmiStack.of(stack));
             }
         }
@@ -275,18 +271,16 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         return emiStacks.size() == 1 ? emiStacks.get(0) : new MachineEmiIngredient(emiStacks, 1);
     }
 
-    private static List<EmiStack> buildExposedOutputs(CraftingDisplaySpec spec) {
-        if (!spec.exposeInOutputIndex()) {
+    private static List<EmiStack> buildExposedOutputs(CraftingDisplaySpec spec, boolean staticSummary) {
+        var stacks = EmiDynamicSupport.exposedOutputStacks(spec, staticSummary);
+        if (stacks.isEmpty()) {
             return List.of();
         }
-        List<ItemStack> raw = spec.effectiveIndexOutputs();
-        var result = new ArrayList<EmiStack>(raw.size());
-        for (ItemStack stack : raw) {
-            if (stack != null && !stack.isEmpty()) {
-                result.add(EmiStack.of(stack));
-            }
+        var result = new ArrayList<EmiStack>(stacks.size());
+        for (ItemStack stack : stacks) {
+            result.add(EmiStack.of(stack));
         }
-        return result.isEmpty() ? List.of() : List.copyOf(result);
+        return List.copyOf(result);
     }
 
     /** Cycled frames for one grid slot, carrying per-frame remainders when the slot returns an item. */
@@ -315,7 +309,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             for (int slot = 0; slot < slotSpecs.size(); slot++) {
                 if (slotSpecs.get(slot) instanceof SlotSpec.Cycled cycled) {
                     ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
-                    grid.add(stack == null || stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
+                    grid.add(stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
                 } else {
                     grid.add(input.get(slot));
                 }
@@ -338,7 +332,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         var result = new ArrayList<EmiIngredient>(correlated.frameCount());
         for (var frame : correlated.frames()) {
             ItemStack stack = frame.inputAt(cycleSlotIndex);
-            result.add(stack == null || stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
+            result.add(stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
         }
         return List.copyOf(result);
     }
@@ -347,7 +341,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         var result = new ArrayList<EmiIngredient>(correlated.frameCount());
         for (var frame : correlated.frames()) {
             ItemStack stack = frame.output();
-            result.add(stack == null || stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
+            result.add(stack.isEmpty() ? EmiStack.EMPTY : EmiStack.of(stack));
         }
         return List.copyOf(result);
     }

@@ -1,17 +1,19 @@
 package gregtech.compat.emi;
 
+import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import gregtech.bridge.platform.Mc;
+import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.DynamicCategoryLookup;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.engine.fluid.FluidAmount;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
@@ -33,43 +35,113 @@ import org.jetbrains.annotations.Nullable;
 public final class EmiDynamicLookupBridge {
     private static final int MAX_LOGGED_FAILURE_KEYS = 128;
     private static final Set<String> LOGGED_FAILURES = ConcurrentHashMap.newKeySet();
+    private static volatile Map<ResourceLocation, EmiRecipe> lastOutputRecipes = Map.of();
 
     private EmiDynamicLookupBridge() {}
+
+    static void clearLastOutputRecipes() {
+        lastOutputRecipes = Map.of();
+    }
+
+    /**
+     * Returns the exact {@link EmiRecipe} instance produced during the most recent output lookup
+     * ({@code pruneSources}) for {@code id}, so callers like {@link AtlasEmiRecipe} can focus the
+     * live result instance via {@code EmiApi.focusRecipe(target)} without allocating a distinct
+     * object that fails EMI's reference-equality check.
+     */
+    static @Nullable EmiRecipe lastOutputRecipe(@Nullable ResourceLocation id) {
+        if (id == null || !EmiFocusHook.isEnabled()) {
+            return null;
+        }
+        return lastOutputRecipes.get(id);
+    }
 
     /** Hook entry point for {@code EmiApi#pruneSources} (output / R lookups). */
     public static @Nullable List<EmiRecipe> onLookupOutputs(
             @Nullable EmiStack context, @Nullable List<EmiRecipe> current) {
+        clearLastOutputRecipes();
         if (current == null || context == null || context.isEmpty()) {
             return current;
         }
         try {
-            FocusQuery query = toOutputQuery(context);
-            if (query.isEmpty()) {
-                return current;
+            ItemStack charged = ElectricToolModularCatalog.chargedLookupStack(context.getItemStack());
+            List<EmiRecipe> base = current;
+            FocusQuery query;
+            if (!charged.isEmpty()) {
+                var emiManager = EmiApi.getRecipeManager();
+                if (emiManager != null) {
+                    base = EmiDynamicSupport.mergeUniqueRecipes(
+                            base, emiManager.getRecipesByOutput(EmiStack.of(charged)), EmiRecipe::getId);
+                }
+                query = FocusQuery.outputItem(charged);
+            } else {
+                query = toOutputQuery(context);
             }
-            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), current);
+            if (query.isEmpty()) {
+                recordOutputRecipes(base);
+                return base;
+            }
+            List<EmiRecipe> resolved = dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
+            recordOutputRecipes(resolved);
+            return resolved;
         } catch (RuntimeException | LinkageError failure) {
+            clearLastOutputRecipes();
             logFailureOnce("outputs", context.getId(), failure);
             return current;
         }
     }
 
+    private static void recordOutputRecipes(List<EmiRecipe> recipes) {
+        var byId = new HashMap<ResourceLocation, EmiRecipe>(recipes.size());
+        for (EmiRecipe recipe : recipes) {
+            ResourceLocation id = recipe.getId();
+            if (id != null) {
+                byId.putIfAbsent(id, recipe);
+            }
+        }
+        lastOutputRecipes = byId.isEmpty() ? Map.of() : Map.copyOf(byId);
+    }
+
     /** Hook entry point for {@code EmiApi#pruneUses} (input / U lookups). */
     public static @Nullable List<EmiRecipe> onLookupInputs(
             @Nullable EmiIngredient context, @Nullable List<EmiRecipe> current) {
+        clearLastOutputRecipes();
         if (current == null || context == null || context.isEmpty()) {
             return current;
         }
         try {
-            FocusQuery query = toInputQuery(context);
-            if (query.isEmpty()) {
-                return current;
+            ItemStack charged = singleUnpoweredElectricTool(context);
+            List<EmiRecipe> base = current;
+            FocusQuery query;
+            if (!charged.isEmpty()) {
+                var emiManager = EmiApi.getRecipeManager();
+                if (emiManager != null) {
+                    base = EmiDynamicSupport.mergeUniqueRecipes(
+                            base, emiManager.getRecipesByInput(EmiStack.of(charged)), EmiRecipe::getId);
+                }
+                query = FocusQuery.inputItem(charged);
+            } else {
+                query = toInputQuery(context);
             }
-            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), current);
+            if (query.isEmpty()) {
+                return base;
+            }
+            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
         } catch (RuntimeException | LinkageError failure) {
             logFailureOnce("inputs", describeIngredient(context), failure);
             return current;
         }
+    }
+
+    private static ItemStack singleUnpoweredElectricTool(EmiIngredient ingredient) {
+        List<EmiStack> stacks = ingredient.getEmiStacks();
+        if (stacks == null || stacks.size() != 1) {
+            return ItemStack.EMPTY;
+        }
+        EmiStack single = stacks.get(0);
+        return single == null || single.isEmpty()
+                ? ItemStack.EMPTY
+                : ElectricToolModularCatalog.chargedLookupStack(single.getItemStack());
     }
 
     static List<EmiRecipe> dispatch(
@@ -82,7 +154,7 @@ public final class EmiDynamicLookupBridge {
         if (!batch.isEmpty()) {
             working = applyCraftingBatch(working, batch);
         }
-        return registry.applyCategoryLookups(query, manager, DynamicCategoryLookup.ViewerKind.EMI, working);
+        return registry.applyCategoryLookups(query, manager, EmiRecipe.class, working);
     }
 
     static FocusQuery toOutputQuery(@Nullable EmiStack stack) {
@@ -158,60 +230,16 @@ public final class EmiDynamicLookupBridge {
         return null;
     }
 
-    private static List<EmiRecipe> applyCraftingBatch(
+    static List<EmiRecipe> applyCraftingBatch(
             List<EmiRecipe> current, DynamicLookupRegistry.CraftingLookupBatch batch) {
-        var liveRecipes = new ArrayList<EmiRecipe>(batch.specs().size());
-        for (CraftingDisplaySpec spec : batch.specs()) {
-            try {
-                liveRecipes.add(UnifiedCraftingEmiRecipe.dynamic(spec));
-            } catch (RuntimeException | LinkageError failure) {
-                logFailureOnce("spec:" + spec.familyId(), spec.id(), failure);
-            }
-        }
-        Set<String> replacedFamilies = batch.replacedFamilyIds();
-        if (liveRecipes.isEmpty() && replacedFamilies.isEmpty()) {
-            return current;
-        }
-
-        var merged = new ArrayList<EmiRecipe>(current.size() + liveRecipes.size());
-        var existingIds = new HashSet<ResourceLocation>(current.size());
-        int insertIndex = -1;
-        boolean removedAny = false;
-        for (EmiRecipe recipe : current) {
-            if (recipe instanceof UnifiedCraftingEmiRecipe unified
-                    && unified.isStaticSummary()
-                    && replacedFamilies.contains(unified.familyId())) {
-                if (insertIndex < 0) {
-                    insertIndex = merged.size();
-                }
-                removedAny = true;
-                continue;
-            }
-            merged.add(recipe);
-            if (recipe.getId() != null) {
-                existingIds.add(recipe.getId());
-            }
-        }
-
-        var toInsert = new ArrayList<EmiRecipe>(liveRecipes.size());
-        for (EmiRecipe live : liveRecipes) {
-            ResourceLocation id = live.getId();
-            if (id == null || existingIds.add(id)) {
-                toInsert.add(live);
-            }
-        }
-
-        if (!removedAny && toInsert.isEmpty()) {
-            return current;
-        }
-        if (!toInsert.isEmpty()) {
-            if (insertIndex >= 0) {
-                merged.addAll(insertIndex, toInsert);
-            } else {
-                merged.addAll(toInsert);
-            }
-        }
-        return merged;
+        return EmiDynamicSupport.applyCraftingBatch(
+                current,
+                batch,
+                recipe -> recipe instanceof UnifiedCraftingEmiRecipe unified && unified.isStaticSummary(),
+                recipe -> recipe instanceof UnifiedCraftingEmiRecipe unified ? unified.familyId() : null,
+                EmiRecipe::getId,
+                UnifiedCraftingEmiRecipe::dynamic,
+                (spec, failure) -> logFailureOnce("spec:" + spec.familyId(), spec.id(), failure));
     }
 
     /**
