@@ -14,6 +14,7 @@ import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.engine.energy.WireSpec;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -34,8 +35,11 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
     public static final String FAMILY_ID = "wire_size";
+    public static final ResourceLocation SPLIT_SUMMARY_ID = ToolFamilySupport.syntheticId("wire_split/summary");
+    public static final ResourceLocation MERGE_SUMMARY_ID = ToolFamilySupport.syntheticId("wire_merge/summary");
 
     private static final String PREFERRED_SUMMARY_FAMILY = "copper";
+    private static final int MAX_MERGE_U_SAMPLES_PER_TARGET = 4;
     private static final int[][] SUMMARY_MERGE_SAMPLES = {
         {1, 1},
         {1, 1, 1},
@@ -157,33 +161,27 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
         ResourceLocation id = ToolFamilySupport.syntheticId("wire_split_r/" + family);
         if (largerSizes.size() == 1) {
             int onlySize = largerSizes.get(0);
-            Item big = sizes.get(onlySize);
-            if (big == null) return null;
             return new CraftingDisplaySpec(
                     id,
                     FAMILY_ID,
                     GridShape.shapeless(1),
-                    List.of(SlotSpec.Exact.of(new ItemStack(big))),
+                    List.of(SlotSpec.Exact.of(new ItemStack(sizes.get(onlySize)))),
                     new ItemStack(oneX, onlySize),
                     List.of(),
                     TransferPolicy.FULL_CRAFTING_AND_PATTERN,
                     false,
                     true,
                     null,
-                    null);
+                    null,
+                    SPLIT_SUMMARY_ID);
         }
 
         var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>(largerSizes.size());
         var largerStacks = new ArrayList<ItemStack>(largerSizes.size());
         for (int size : largerSizes) {
-            Item big = sizes.get(size);
-            if (big == null) continue;
-            ItemStack in = new ItemStack(big);
+            ItemStack in = new ItemStack(sizes.get(size));
             largerStacks.add(in);
             frames.add(new CycleSpec.CorrelatedFrames.Frame(List.of(in), new ItemStack(oneX, size)));
-        }
-        if (frames.isEmpty()) {
-            return null;
         }
         return new CraftingDisplaySpec(
                 id,
@@ -196,7 +194,8 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 false,
                 true,
                 new CycleSpec.CorrelatedFrames(frames),
-                null);
+                null,
+                SPLIT_SUMMARY_ID);
     }
 
     private static @Nullable CraftingDisplaySpec splitFromSizeSpec(String family, Map<Integer, Item> sizes, int size) {
@@ -216,7 +215,8 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 false,
                 false,
                 null,
-                null);
+                null,
+                SPLIT_SUMMARY_ID);
     }
 
     private static @Nullable CraftingDisplaySpec mergeToTargetSpec(
@@ -235,9 +235,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
             int[] parts = partitions.get(0);
             var inputs = new ArrayList<SlotSpec>(parts.length);
             for (int part : parts) {
-                Item wire = sizes.get(part);
-                if (wire == null) return null;
-                inputs.add(SlotSpec.Exact.of(new ItemStack(wire)));
+                inputs.add(SlotSpec.Exact.of(new ItemStack(sizes.get(part))));
             }
             return new CraftingDisplaySpec(
                     id,
@@ -250,35 +248,20 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                     false,
                     true,
                     null,
-                    null);
+                    null,
+                    MERGE_SUMMARY_ID);
         }
 
-        int slotCount = 0;
-        for (int[] parts : partitions) {
-            if (parts.length > slotCount) slotCount = parts.length;
-        }
-        var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>(partitions.size());
-        for (int[] parts : partitions) {
+        var ordered = new ArrayList<int[]>(partitions);
+        ordered.sort(Comparator.comparingInt(parts -> parts.length));
+        int slotCount = ordered.get(ordered.size() - 1).length;
+        var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>(ordered.size());
+        for (int[] parts : ordered) {
             var frameInputs = new ArrayList<ItemStack>(slotCount);
-            boolean valid = true;
             for (int slot = 0; slot < slotCount; slot++) {
-                if (slot < parts.length) {
-                    Item wire = sizes.get(parts[slot]);
-                    if (wire == null) {
-                        valid = false;
-                        break;
-                    }
-                    frameInputs.add(new ItemStack(wire));
-                } else {
-                    frameInputs.add(ItemStack.EMPTY);
-                }
+                frameInputs.add(slot < parts.length ? new ItemStack(sizes.get(parts[slot])) : ItemStack.EMPTY);
             }
-            if (valid) {
-                frames.add(new CycleSpec.CorrelatedFrames.Frame(frameInputs, output));
-            }
-        }
-        if (frames.isEmpty()) {
-            return null;
+            frames.add(new CycleSpec.CorrelatedFrames.Frame(frameInputs, output));
         }
         var inputs = new ArrayList<SlotSpec>(slotCount);
         for (int slot = 0; slot < slotCount; slot++) {
@@ -295,7 +278,8 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 false,
                 true,
                 new CycleSpec.CorrelatedFrames(frames),
-                null);
+                null,
+                MERGE_SUMMARY_ID);
     }
 
     private static @Nullable CraftingDisplaySpec mergeFromBaseSpec(String family, Map<Integer, Item> sizes, int base) {
@@ -308,34 +292,28 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
         if (byTarget.isEmpty()) {
             return null;
         }
-        List<WireRecipePatterns.MergeSample> samples = interleaveSamples(byTarget);
-        if (samples.isEmpty()) {
-            return null;
-        }
+        List<WireRecipePatterns.MergeSample> samples = selectBalancedSamples(byTarget);
 
         ResourceLocation id = ToolFamilySupport.syntheticId("wire_merge_u/" + family + "/" + base);
         if (samples.size() == 1) {
             var sample = samples.get(0);
-            Item outItem = sizes.get(sample.outputSize());
-            if (outItem == null) return null;
             var inputs = new ArrayList<SlotSpec>(sample.inputs().length);
             for (int part : sample.inputs()) {
-                Item wire = sizes.get(part);
-                if (wire == null) return null;
-                inputs.add(SlotSpec.Exact.of(new ItemStack(wire)));
+                inputs.add(SlotSpec.Exact.of(new ItemStack(sizes.get(part))));
             }
             return new CraftingDisplaySpec(
                     id,
                     FAMILY_ID,
                     GridShape.shapeless(inputs.size()),
                     inputs,
-                    new ItemStack(outItem),
+                    new ItemStack(sizes.get(sample.outputSize())),
                     List.of(),
                     TransferPolicy.FULL_CRAFTING_AND_PATTERN,
                     false,
                     false,
                     null,
-                    null);
+                    null,
+                    MERGE_SUMMARY_ID);
         }
 
         int slotCount = 0;
@@ -345,28 +323,15 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
         int cycledColumns = slotCount - 1;
         var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>(samples.size());
         for (var sample : samples) {
-            Item outItem = sizes.get(sample.outputSize());
-            if (outItem == null) continue;
             var extraInputs = new ArrayList<ItemStack>(cycledColumns);
-            boolean valid = true;
             for (int slot = 1; slot < slotCount; slot++) {
-                if (slot < sample.inputs().length) {
-                    Item wire = sizes.get(sample.inputs()[slot]);
-                    if (wire == null) {
-                        valid = false;
-                        break;
-                    }
-                    extraInputs.add(new ItemStack(wire));
-                } else {
-                    extraInputs.add(ItemStack.EMPTY);
-                }
+                extraInputs.add(
+                        slot < sample.inputs().length
+                                ? new ItemStack(sizes.get(sample.inputs()[slot]))
+                                : ItemStack.EMPTY);
             }
-            if (valid) {
-                frames.add(new CycleSpec.CorrelatedFrames.Frame(extraInputs, new ItemStack(outItem)));
-            }
-        }
-        if (frames.isEmpty()) {
-            return null;
+            frames.add(
+                    new CycleSpec.CorrelatedFrames.Frame(extraInputs, new ItemStack(sizes.get(sample.outputSize()))));
         }
         var inputs = new ArrayList<SlotSpec>(slotCount);
         inputs.add(SlotSpec.Exact.of(new ItemStack(baseItem)));
@@ -384,7 +349,8 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
                 false,
                 false,
                 new CycleSpec.CorrelatedFrames(frames),
-                null);
+                null,
+                MERGE_SUMMARY_ID);
     }
 
     private static @Nullable CraftingDisplaySpec buildSplitSummary(Map<String, Map<Integer, Item>> families) {
@@ -421,7 +387,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
             return null;
         }
         return new CraftingDisplaySpec(
-                ToolFamilySupport.syntheticId("wire_split/summary"),
+                SPLIT_SUMMARY_ID,
                 FAMILY_ID,
                 GridShape.shapeless(1),
                 List.of(new SlotSpec.Cycled(0, allLargerInputs, false)),
@@ -505,7 +471,7 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
             inputs.add(new SlotSpec.Cycled(slot, List.of(), false));
         }
         return new CraftingDisplaySpec(
-                ToolFamilySupport.syntheticId("wire_merge/summary"),
+                MERGE_SUMMARY_ID,
                 FAMILY_ID,
                 GridShape.shapeless(maxSlots),
                 inputs,
@@ -553,18 +519,28 @@ public final class WireSizeRecipeFamily implements DynamicRecipeFamily {
         return result;
     }
 
-    /** Round-robins across reachable target sizes so previews showcase every target size early. */
-    private static List<WireRecipePatterns.MergeSample> interleaveSamples(
+    /**
+     * Picks up to {@link #MAX_MERGE_U_SAMPLES_PER_TARGET} simplest (fewest-slot) combinations per
+     * reachable target size and round-robins across targets so every target size appears in the
+     * opening sweep and repeats within a short cycle instead of drowning in hundreds of 9–16x rows.
+     */
+    private static List<WireRecipePatterns.MergeSample> selectBalancedSamples(
             List<List<WireRecipePatterns.MergeSample>> byTarget) {
+        var cappedBuckets = new ArrayList<List<WireRecipePatterns.MergeSample>>(byTarget.size());
         int maxBucket = 0;
         int total = 0;
         for (var bucket : byTarget) {
-            total += bucket.size();
-            if (bucket.size() > maxBucket) maxBucket = bucket.size();
+            var sorted = new ArrayList<WireRecipePatterns.MergeSample>(bucket);
+            sorted.sort(Comparator.comparingInt(sample -> sample.inputs().length));
+            int limit = Math.min(sorted.size(), MAX_MERGE_U_SAMPLES_PER_TARGET);
+            var capped = sorted.subList(0, limit);
+            cappedBuckets.add(capped);
+            total += limit;
+            if (limit > maxBucket) maxBucket = limit;
         }
         var interleaved = new ArrayList<WireRecipePatterns.MergeSample>(total);
         for (int depth = 0; depth < maxBucket; depth++) {
-            for (var bucket : byTarget) {
+            for (var bucket : cappedBuckets) {
                 if (depth < bucket.size()) {
                     interleaved.add(bucket.get(depth));
                 }

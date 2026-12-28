@@ -4,6 +4,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
@@ -14,6 +15,7 @@ import gregtech.content.recipe.CraftingTools;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -122,15 +124,11 @@ final class ToolFamilySupport {
         return false;
     }
 
-    /** Safely reads {@code recipe.getResultItem} without requiring a client level or crashing on custom recipes. */
-    static ItemStack safeResultItem(@Nullable Recipe<?> recipe) {
+    /** Reads {@code recipe.getResultItem} using a live non-null {@link HolderLookup.Provider}. */
+    static ItemStack resultItem(@Nullable Recipe<?> recipe, @Nullable HolderLookup.Provider registries) {
         if (recipe == null) return ItemStack.EMPTY;
-        try {
-            ItemStack out = RecipeLookupCompat.resultItem(recipe, null);
-            return out == null ? ItemStack.EMPTY : out;
-        } catch (RuntimeException ignored) {
-            return ItemStack.EMPTY;
-        }
+        ItemStack out = RecipeLookupCompat.resultItem(recipe, DynamicLookupRegistry.nonNullRegistries(registries));
+        return out == null ? ItemStack.EMPTY : out;
     }
 
     /** Allocates a 9-cell row-major shaped grid pre-filled with {@link SlotSpec#EMPTY}. */

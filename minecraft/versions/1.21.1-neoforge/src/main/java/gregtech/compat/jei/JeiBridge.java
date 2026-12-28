@@ -116,6 +116,14 @@ final class JeiBridge {
         };
     }
 
+    static mezz.jei.api.recipe.transfer.IRecipeTransferHandler<
+                    net.minecraft.world.inventory.InventoryMenu, RecipeHolder<CraftingRecipe>>
+            playerCraftingTransferHandler(mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper helper) {
+        var info = helper.createBasicRecipeTransferInfo(
+                net.minecraft.world.inventory.InventoryMenu.class, null, RecipeTypes.CRAFTING, 1, 4, 9, 36);
+        return helper.createUnregisteredRecipeTransferHandler(info);
+    }
+
     static void hideCraftingRecipes(IRecipeManager manager, Predicate<ResourceLocation> shouldHide) {
         var hidden = manager.createRecipeLookup(RecipeTypes.CRAFTING)
                 .get()

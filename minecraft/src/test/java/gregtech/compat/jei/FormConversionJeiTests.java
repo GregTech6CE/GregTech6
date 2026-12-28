@@ -1,5 +1,6 @@
 package gregtech.compat.jei;
 
+import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
@@ -11,10 +12,18 @@ import gregtech.content.material.Materials;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.ingredients.IIngredientHelper;
+import mezz.jei.api.ingredients.IIngredientType;
+import mezz.jei.api.ingredients.ITypedIngredient;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,7 +33,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 //? if >=1.21.1 {
-/*import net.neoforged.neoforge.gametest.GameTestHolder;
+/*import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 *///?} else {
 import net.minecraftforge.gametest.GameTestHolder;
@@ -159,7 +169,7 @@ public final class FormConversionJeiTests {
                         && family.staticEmiSpecs(emptyManager).isEmpty(),
                 "inactive RecipeManager suppresses form conversion pages");
 
-        // Rule filter removes matching JEI pages immediately.
+        // Rule filter removes matching JEI pages immediately and restores them on close.
         try (var ignored = FormConversionRules.addFilter(
                 (in, out, mat, count) -> !(in.equals("dust") && out.equals("dustSmall") && mat.equals("Iron")))) {
             helper.assertTrue(
@@ -170,7 +180,136 @@ public final class FormConversionJeiTests {
             throw new AssertionError("filter close failed", failure);
         }
 
+        // Positioned ToolShapelessRecipe (minecraft:white_dye: bone meal -> white dye) stays visible in JEI
+        // through native ToolCraftingDisplay (not hidden+re-emitted under the same RecipeHolder ID).
+        ResourceLocation whiteDyeId = ResourceLocation.fromNamespaceAndPath("minecraft", "white_dye");
+        CraftingRecipe nativeWhiteDye = (CraftingRecipe) RecipeLookupCompat.byKey(manager, whiteDyeId);
+        helper.assertTrue(nativeWhiteDye != null, "minecraft:white_dye crafting recipe exists");
+        helper.assertTrue(
+                family.hidesNativeRecipe(whiteDyeId, manager)
+                        && !family.hidesNativeRecipeInJei(whiteDyeId, manager),
+                "positioned minecraft:white_dye is replaced in EMI but preserved natively in JEI");
+        helper.assertTrue(
+                family.staticEmiSpecs(manager, access).stream().anyMatch(s -> whiteDyeId.equals(s.id())),
+                "EMI static specs still provide 3x3 positioned replacement for minecraft:white_dye");
+
+        // Simulate JEI's distinct() + hidden-set filtering order across native + dynamic plugins for both U and R.
+        assertWhiteDyeSurvivesJeiDistinctAndHide(
+                helper, registry, manager, access, whiteDyeId, nativeWhiteDye, FocusQuery.inputItem(new ItemStack(Items.BONE_MEAL)), "bone_meal U");
+        assertWhiteDyeSurvivesJeiDistinctAndHide(
+                helper, registry, manager, access, whiteDyeId, nativeWhiteDye, FocusQuery.outputItem(new ItemStack(Items.WHITE_DYE)), "white_dye R");
+
+        if (LoaderHooks.isModLoaded("jei")) {
+            JeiLookupChecks.verifyFilterInvalidatesLookupHotCache(helper, registry, manager, access, ironSmall);
+        }
+
         helper.succeed();
+    }
+
+    private static void assertWhiteDyeSurvivesJeiDistinctAndHide(
+            GameTestHelper helper,
+            DynamicLookupRegistry registry,
+            RecipeManager manager,
+            HolderLookup.Provider access,
+            ResourceLocation whiteDyeId,
+            CraftingRecipe nativeWhiteDye,
+            FocusQuery query,
+            String label) {
+        var dynamicEntries = UnifiedDynamicJeiPlugin.lookup(registry, query, manager, access);
+        Object nativeWrapped = wrapRecipe(whiteDyeId, nativeWhiteDye);
+        var combined = new ArrayList<Object>(1 + dynamicEntries.size());
+        combined.add(nativeWrapped);
+        for (var entry : dynamicEntries) {
+            combined.add(wrapRecipe(entry.id(), entry.recipe()));
+        }
+        var hidden = new HashSet<Object>();
+        if (registry.hidesNativeRecipeInJei(whiteDyeId, manager)) {
+            hidden.add(nativeWrapped);
+        }
+        long whiteDyeCount = combined.stream()
+                .distinct()
+                .filter(entry -> !hidden.contains(entry))
+                .filter(entry -> whiteDyeId.equals(RecipeLookupCompat.rawEntryId(entry)))
+                .count();
+        helper.assertTrue(
+                whiteDyeCount == 1,
+                "JEI distinct + hide order must preserve exactly 1 minecraft:white_dye for "
+                        + label
+                        + ", got "
+                        + whiteDyeCount);
+    }
+
+    private static Object wrapRecipe(ResourceLocation id, CraftingRecipe recipe) {
+//? if >=1.21.1 {
+        /*return new RecipeHolder<>(id, recipe);
+*///?} else {
+        return recipe;
+//?}
+    }
+
+    /** Isolated behind {@link LoaderHooks#isModLoaded} so JEI API classes only load when JEI is present. */
+    private static final class JeiLookupChecks {
+        private JeiLookupChecks() {}
+
+        static void verifyFilterInvalidatesLookupHotCache(
+                GameTestHelper helper,
+                DynamicLookupRegistry registry,
+                RecipeManager manager,
+                HolderLookup.Provider access,
+                ItemStack ironSmall) {
+            var lookup = new UnifiedDynamicJeiPlugin.Lookup(registry, () -> manager, () -> access);
+            ITypedIngredient<ItemStack> reusedFocus = new ItemStackTypedIngredient(ironSmall);
+
+            long before = countFourOutput(lookup.getRecipesForOutput(reusedFocus), access);
+            helper.assertTrue(before == 1, "Lookup initially returns 1 dust -> 4x dustSmall recipe, got " + before);
+
+            try (var ignored = FormConversionRules.addFilter(
+                    (in, out, mat, count) -> !(in.equals("dust") && out.equals("dustSmall") && mat.equals("Iron")))) {
+                long whileFiltered = countFourOutput(lookup.getRecipesForOutput(reusedFocus), access);
+                helper.assertTrue(
+                        whileFiltered == 0,
+                        "reusing identical ITypedIngredient through Lookup reflects addFilter immediately, got "
+                                + whileFiltered);
+            } catch (Exception failure) {
+                throw new AssertionError("filter close failed", failure);
+            }
+
+            long afterClose = countFourOutput(lookup.getRecipesForOutput(reusedFocus), access);
+            helper.assertTrue(
+                    afterClose == 1,
+                    "reusing identical ITypedIngredient through Lookup restores recipe after filter close, got "
+                            + afterClose);
+        }
+
+        private static long countFourOutput(
+                List<RecipeLookupCompat.CraftingEntry> entries, HolderLookup.Provider access) {
+            return entries.stream()
+                    .filter(e -> RecipeLookupCompat.resultItem(e.recipe(), access).getCount() == 4)
+                    .count();
+        }
+
+        private record ItemStackTypedIngredient(ItemStack stack) implements ITypedIngredient<ItemStack> {
+            @Override
+            public IIngredientType<ItemStack> getType() {
+                return VanillaTypes.ITEM_STACK;
+            }
+
+            @Override
+            public ItemStack getIngredient() {
+                return stack;
+            }
+
+            @Override
+            public ITypedIngredient<ItemStack> normalize(IIngredientHelper<ItemStack> ingredientHelper) {
+                return this;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <V> Optional<V> getIngredient(IIngredientType<V> ingredientType) {
+                return ingredientType == VanillaTypes.ITEM_STACK ? Optional.of((V) stack) : Optional.empty();
+            }
+        }
     }
 
     private static List<CraftingRecipe> lookupInput(

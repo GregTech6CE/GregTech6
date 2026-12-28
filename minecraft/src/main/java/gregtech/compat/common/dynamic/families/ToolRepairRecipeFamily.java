@@ -1,10 +1,10 @@
 package gregtech.compat.common.dynamic.families;
 
-import gregtech.GregTechConfig;
 import gregtech.api.material.GTMaterial;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
@@ -20,8 +20,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,26 +30,19 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Dynamic crafting display for optional {@link GTToolRepairRecipe} tool merging.
  *
- * <p>Active only when both {@link GregTechConfig.Rule#TOOL_MERGING} is enabled and
- * {@link GTToolRepairRecipe#RECIPE_ID} is present as a {@link GTToolRepairRecipe} in the active
- * {@link RecipeManager}. Produces {@link TransferPolicy#DISPLAY_ONLY} specs (never craft-transfer
- * or BoM tree entries) showing two damaged same-head/same-handle tools combined with the exact
- * {@code +5%} durability bonus computed by {@link GTToolRepairRecipe}.</p>
+ * <p>Active solely when the synced {@link RecipeManager} contains {@link GTToolRepairRecipe#RECIPE_ID}
+ * as a {@link GTToolRepairRecipe} (server-side {@code ConfiguredRecipeRules} gates loading by
+ * {@code recipes.allow_tool_merging}, preventing client/dedicated-server config drift). Preserves
+ * each tool's actual {@link GTToolItem#toolType()} on the inputs (including pocket-tool modes),
+ * delegates output construction directly to {@link GTToolRepairRecipe#mergePair}, and gates
+ * {@code R} vs {@code U} relevance against the real backend result.</p>
  */
 public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
     public static final String FAMILY_ID = "tool_repair";
 
     private record RepairPair(ItemStack damaged, ItemStack repaired) {}
 
-    private final BooleanSupplier mergingEnabled;
-
-    public ToolRepairRecipeFamily() {
-        this(GregTechConfig.Rule.TOOL_MERGING::enabled);
-    }
-
-    ToolRepairRecipeFamily(BooleanSupplier mergingEnabled) {
-        this.mergingEnabled = Objects.requireNonNull(mergingEnabled, "mergingEnabled");
-    }
+    public ToolRepairRecipeFamily() {}
 
     @Override
     public String familyId() {
@@ -64,9 +56,15 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
 
     @Override
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
-        if (!isActive(manager)) {
+        return staticEmiSpecs(manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager, HolderLookup.Provider registries) {
+        if (!hasRepairRecipe(manager)) {
             return List.of();
         }
+        HolderLookup.Provider activeRegistries = DynamicLookupRegistry.nonNullRegistries(registries);
         var toolItems = new ArrayList<GTToolItem>();
         for (var holder : GTToolItems.all().values()) {
             Item item = holder.get();
@@ -77,12 +75,16 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
         toolItems.sort(Comparator.comparing(t -> t.toolType().id()));
 
         var frames = new ArrayList<CycleSpec.CorrelatedFrames.Frame>();
-        var indexStacks = new ArrayList<ItemStack>();
+        var inputIndexStacks = new ArrayList<ItemStack>();
+        var outputIndexStacks = new ArrayList<ItemStack>();
         for (GTToolItem tool : toolItems) {
             ItemStack sample = CraftingTools.displayStackFor(tool);
-            RepairPair pair = repairPairFor(sample);
+            RepairPair pair = repairPairFor(sample, activeRegistries);
             if (pair == null) continue;
-            indexStacks.add(sample.copy());
+            inputIndexStacks.add(sample.copy());
+            if (ItemStack.isSameItem(pair.repaired(), sample)) {
+                outputIndexStacks.add(sample.copy());
+            }
             frames.add(new CycleSpec.CorrelatedFrames.Frame(
                     List.of(pair.damaged(), pair.damaged().copy()), pair.repaired()));
         }
@@ -93,44 +95,59 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
                 ToolFamilySupport.syntheticId("tool_repair/summary"),
                 FAMILY_ID,
                 GridShape.shapeless(2),
-                List.of(new SlotSpec.Cycled(0, indexStacks, false), new SlotSpec.Cycled(1, indexStacks, false)),
+                List.of(
+                        new SlotSpec.Cycled(0, inputIndexStacks, false),
+                        new SlotSpec.Cycled(1, inputIndexStacks, false)),
                 frames.get(0).output(),
-                indexStacks,
+                outputIndexStacks,
                 TransferPolicy.DISPLAY_ONLY,
                 false,
-                true,
+                !outputIndexStacks.isEmpty(),
                 new CycleSpec.CorrelatedFrames(frames),
                 null));
     }
 
     @Override
     public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
-        if (!isActive(manager)) {
+        return lookup(query, manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager, HolderLookup.Provider registries) {
+        if (!hasRepairRecipe(manager)) {
             return LookupResult.EMPTY;
         }
         ItemStack focus = ToolFamilySupport.singleItemFocus(query);
-        if (focus == null || !(focus.getItem() instanceof GTToolItem)) {
+        if (focus == null || !(focus.getItem() instanceof GTToolItem focusTool)) {
             return LookupResult.EMPTY;
         }
-        RepairPair pair = repairPairFor(focus);
-        if (pair == null) {
-            return LookupResult.EMPTY;
-        }
-        GTToolType type = GTToolHelper.getType(focus);
+        GTToolType itemType = focusTool.toolType();
         GTMaterial head = GTToolHelper.getHead(focus);
         GTMaterial handle = GTToolHelper.getHandle(focus);
         for (ItemStack candidate : query.candidateItems()) {
             if (candidate.isEmpty()) {
                 continue;
             }
-            if (GTToolHelper.getType(candidate) != type
+            if (!(candidate.getItem() instanceof GTToolItem candidateTool)
+                    || candidateTool.toolType() != itemType
                     || GTToolHelper.getHead(candidate) != head
                     || GTToolHelper.getHandle(candidate) != handle) {
                 return LookupResult.EMPTY;
             }
         }
+        RepairPair pair = repairPairFor(focus, DynamicLookupRegistry.nonNullRegistries(registries));
+        if (pair == null) {
+            return LookupResult.EMPTY;
+        }
+        // Output (R) lookup must only show a repair recipe if the backend actually produces the queried tool item.
+        if (query.isOutput()
+                && (!ItemStack.isSameItem(pair.repaired(), focus)
+                        || GTToolHelper.getHead(pair.repaired()) != head
+                        || GTToolHelper.getHandle(pair.repaired()) != handle)) {
+            return LookupResult.EMPTY;
+        }
         String idPath = "tool_repair/"
-                + sanitize(type.id())
+                + sanitize(itemType.id())
                 + "/"
                 + sanitize(head.getName())
                 + "_"
@@ -146,14 +163,10 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
                 List.of(),
                 TransferPolicy.DISPLAY_ONLY,
                 false,
-                true,
+                ItemStack.isSameItem(pair.repaired(), focus),
                 null,
                 null);
         return LookupResult.exact(List.of(spec));
-    }
-
-    boolean isActive(@Nullable RecipeManager manager) {
-        return mergingEnabled.getAsBoolean() && hasRepairRecipe(manager);
     }
 
     private static boolean hasRepairRecipe(@Nullable RecipeManager manager) {
@@ -161,17 +174,17 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
                 && RecipeLookupCompat.byKey(manager, GTToolRepairRecipe.RECIPE_ID) instanceof GTToolRepairRecipe;
     }
 
-    static @Nullable RepairPair repairPairFor(ItemStack stack) {
-        if (stack.isEmpty() || !(stack.getItem() instanceof GTToolItem) || !GTToolHelper.isUsable(stack)) {
+    static @Nullable RepairPair repairPairFor(ItemStack stack, HolderLookup.Provider registries) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof GTToolItem toolItem) || !GTToolHelper.isUsable(stack)) {
             return null;
         }
-        GTToolType type = GTToolHelper.getType(stack);
+        GTToolType itemType = toolItem.toolType();
         GTMaterial head = GTToolHelper.getHead(stack);
         GTMaterial handle = GTToolHelper.getHandle(stack);
-        if (type == null || head == null || handle == null) {
+        if (itemType == null || head == null || handle == null) {
             return null;
         }
-        ItemStack prototype = GTToolItem.create(type, head, handle);
+        ItemStack prototype = GTToolItem.create(itemType, head, handle);
         if (prototype.isEmpty() || !prototype.isDamageableItem()) {
             return null;
         }
@@ -180,13 +193,12 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
             return null;
         }
         int inputDamage = Math.min(max - 1, Math.max(1, (int) ((long) max * 3L / 4L)));
-        long remaining = (long) (max - inputDamage) * 2L + (long) max * 5L / 100L;
-        int outputDamage = (int) Math.max(0L, max - remaining);
-
         ItemStack damaged = prototype.copy();
         damaged.setDamageValue(inputDamage);
-        ItemStack repaired = prototype.copy();
-        repaired.setDamageValue(outputDamage);
+        ItemStack repaired = GTToolRepairRecipe.mergePair(damaged, damaged.copy(), registries);
+        if (repaired.isEmpty()) {
+            return null;
+        }
         return new RepairPair(damaged, repaired);
     }
 

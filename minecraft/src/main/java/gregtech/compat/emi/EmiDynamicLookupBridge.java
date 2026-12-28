@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -81,7 +82,8 @@ public final class EmiDynamicLookupBridge {
                 recordOutputRecipes(base);
                 return base;
             }
-            List<EmiRecipe> resolved = dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
+            List<EmiRecipe> resolved =
+                    dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), currentRegistries(), base);
             recordOutputRecipes(resolved);
             return resolved;
         } catch (RuntimeException | LinkageError failure) {
@@ -126,7 +128,7 @@ public final class EmiDynamicLookupBridge {
             if (query.isEmpty()) {
                 return base;
             }
-            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
+            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), currentRegistries(), base);
         } catch (RuntimeException | LinkageError failure) {
             logFailureOnce("inputs", describeIngredient(context), failure);
             return current;
@@ -149,8 +151,17 @@ public final class EmiDynamicLookupBridge {
             FocusQuery query,
             @Nullable RecipeManager manager,
             List<EmiRecipe> current) {
+        return dispatch(registry, query, manager, null, current);
+    }
+
+    static List<EmiRecipe> dispatch(
+            DynamicLookupRegistry registry,
+            FocusQuery query,
+            @Nullable RecipeManager manager,
+            @Nullable HolderLookup.Provider registries,
+            List<EmiRecipe> current) {
         List<EmiRecipe> working = current;
-        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager, true);
+        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager, true, registries);
         if (!batch.isEmpty()) {
             working = applyCraftingBatch(working, batch);
         }
@@ -253,7 +264,7 @@ public final class EmiDynamicLookupBridge {
         }
         try {
             var batch = DynamicLookupRegistry.global()
-                    .lookupCrafting(FocusQuery.outputItem(output), currentRecipeManager());
+                    .lookupCrafting(FocusQuery.outputItem(output), currentRecipeManager(), false, currentRegistries());
             for (CraftingDisplaySpec spec : batch.specs()) {
                 if (id.equals(spec.id())) {
                     return UnifiedCraftingEmiRecipe.dynamic(spec);
@@ -268,6 +279,11 @@ public final class EmiDynamicLookupBridge {
     private static @Nullable RecipeManager currentRecipeManager() {
         var level = Minecraft.getInstance().level;
         return level == null ? null : level.getRecipeManager();
+    }
+
+    private static HolderLookup.Provider currentRegistries() {
+        var level = Minecraft.getInstance().level;
+        return DynamicLookupRegistry.nonNullRegistries(level == null ? null : level.registryAccess());
     }
 
     private static Object describeIngredient(EmiIngredient ingredient) {

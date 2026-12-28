@@ -151,6 +151,11 @@ public final class FormConversionRules {
         };
     }
 
+    /** Monotonic revision incremented whenever a rule filter is added or removed. */
+    public static long filterRevision() {
+        return FILTER_REVISION.get();
+    }
+
     static void invalidateCache() {
         FILTER_REVISION.incrementAndGet();
         cachedEntries = null;

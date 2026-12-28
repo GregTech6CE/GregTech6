@@ -261,4 +261,82 @@ final class UnifiedCraftingEmiAdapterTest {
                 EmiDynamicSupport.mergeUniqueRecipes(
                         base, List.of(first, duplicateId, second, noId, secondNoId), FakeEmiRow::id));
     }
+
+    @Test
+    void applyCraftingBatchRespectsFilteredStaticTemplatesAndNeverResurrectsFilteredWireModes() {
+        var splitSummaryId = gregtech.compat.common.dynamic.families.WireSizeRecipeFamily.SPLIT_SUMMARY_ID;
+        var mergeSummaryId = gregtech.compat.common.dynamic.families.WireSizeRecipeFamily.MERGE_SUMMARY_ID;
+        var splitSummary = new FakeEmiRow(splitSummaryId, "wire_size", true);
+        var mergeSummary = new FakeEmiRow(mergeSummaryId, "wire_size", true);
+        var unrelated = new FakeEmiRow(Mc.gregtechId("/vanilla/other"), "other", false);
+
+        var splitDynamic = new CraftingDisplaySpec(
+                Mc.gregtechId("/wire_split_u/copper/8"),
+                "wire_size",
+                GridShape.shapeless(1),
+                List.of(SlotSpec.Exact.of(new ItemStack(Items.COPPER_INGOT))),
+                new ItemStack(Items.COPPER_INGOT, 8),
+                List.of(),
+                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                false,
+                false,
+                null,
+                null,
+                splitSummaryId);
+        var mergeDynamic = new CraftingDisplaySpec(
+                Mc.gregtechId("/wire_merge_u/copper/8"),
+                "wire_size",
+                GridShape.shapeless(2),
+                List.of(
+                        SlotSpec.Exact.of(new ItemStack(Items.COPPER_INGOT)),
+                        SlotSpec.Exact.of(new ItemStack(Items.COPPER_INGOT))),
+                new ItemStack(Items.COPPER_BLOCK),
+                List.of(),
+                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                false,
+                false,
+                null,
+                null,
+                mergeSummaryId);
+        var batch = new DynamicLookupRegistry.CraftingLookupBatch(
+                List.of(splitDynamic, mergeDynamic), Set.of("wire_size"));
+
+        // Filtered EMI state with only merge summary surviving: split must not be resurrected.
+        List<FakeEmiRow> mergeOnly = EmiDynamicSupport.applyCraftingBatch(
+                List.of(unrelated, mergeSummary),
+                batch,
+                FakeEmiRow::staticSummary,
+                FakeEmiRow::familyId,
+                FakeEmiRow::id,
+                spec -> new FakeEmiRow(spec.id(), spec.familyId(), false),
+                (spec, failure) -> {});
+        assertEquals(
+                List.of(unrelated.id(), mergeDynamic.id()),
+                mergeOnly.stream().map(FakeEmiRow::id).toList());
+
+        // Filtered EMI state with empty list: neither template is resurrected.
+        List<FakeEmiRow> emptyInput = List.of();
+        List<FakeEmiRow> emptyOut = EmiDynamicSupport.applyCraftingBatch(
+                emptyInput,
+                batch,
+                FakeEmiRow::staticSummary,
+                FakeEmiRow::familyId,
+                FakeEmiRow::id,
+                spec -> new FakeEmiRow(spec.id(), spec.familyId(), false),
+                (spec, failure) -> {});
+        assertSame(emptyInput, emptyOut);
+
+        // Both templates surviving: both expand and replace their respective summaries.
+        List<FakeEmiRow> bothOut = EmiDynamicSupport.applyCraftingBatch(
+                List.of(splitSummary, mergeSummary),
+                batch,
+                FakeEmiRow::staticSummary,
+                FakeEmiRow::familyId,
+                FakeEmiRow::id,
+                spec -> new FakeEmiRow(spec.id(), spec.familyId(), false),
+                (spec, failure) -> {});
+        assertEquals(
+                List.of(splitDynamic.id(), mergeDynamic.id()),
+                bothOut.stream().map(FakeEmiRow::id).toList());
+    }
 }

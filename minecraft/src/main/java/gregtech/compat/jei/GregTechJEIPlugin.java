@@ -89,7 +89,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
             var recipeManager = level == null ? null : level.getRecipeManager();
             JeiBridge.hideCraftingRecipes(
                     runtime.getRecipeManager(),
-                    id -> DynamicLookupRegistry.global().hidesNativeRecipe(id, recipeManager));
+                    id -> DynamicLookupRegistry.global().hidesNativeRecipeInJei(id, recipeManager));
         }
     }
 

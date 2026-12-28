@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +22,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class DynamicLookupRegistry {
     private static final DynamicLookupRegistry GLOBAL = new DynamicLookupRegistry();
+    private static final RegistryAccess.Frozen BUILTIN_REGISTRIES =
+            RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 
     private record OrderedCategoryLookup(long order, DynamicCategoryLookup<?> lookup) {}
 
@@ -132,7 +137,7 @@ public final class DynamicLookupRegistry {
         return snapshot.categoryLookups();
     }
 
-    /** Returns {@code true} if any registered family requests hiding {@code recipeId}. */
+    /** Returns {@code true} if any registered family requests hiding {@code recipeId} in EMI. */
     public boolean hidesNativeRecipe(@Nullable ResourceLocation recipeId, @Nullable RecipeManager manager) {
         if (recipeId == null) {
             return false;
@@ -154,9 +159,49 @@ public final class DynamicLookupRegistry {
         return false;
     }
 
+    /** Returns {@code true} if any registered family requests hiding {@code recipeId} in JEI. */
+    public boolean hidesNativeRecipeInJei(@Nullable ResourceLocation recipeId, @Nullable RecipeManager manager) {
+        if (recipeId == null) {
+            return false;
+        }
+        for (DynamicRecipeFamily family : snapshot.families()) {
+            try {
+                if (family.hidesNativeRecipeInJei(recipeId, manager)) {
+                    return true;
+                }
+            } catch (RuntimeException failure) {
+                Mc.logger()
+                        .warn(
+                                "[gregtech] DynamicRecipeFamily '{}' failed hidesNativeRecipeInJei({})",
+                                family.familyId(),
+                                recipeId,
+                                failure);
+            }
+        }
+        return false;
+    }
+
     /** Monotonic epoch incremented on cache invalidation or family registration changes. */
     public long cacheEpoch() {
         return cacheEpoch.get();
+    }
+
+    /**
+     * Combined cache-validity version folding {@link #cacheEpoch()} with every registered family's
+     * {@link DynamicRecipeFamily#stateVersion()}, so live rule/filter updates invalidate viewer
+     * hot caches immediately without requiring a full reload.
+     */
+    public long lookupStateVersion() {
+        long version = cacheEpoch.get();
+        for (DynamicRecipeFamily family : snapshot.families()) {
+            version = 31L * version + family.stateVersion();
+        }
+        return version;
+    }
+
+    /** Returns {@code registries} when non-null, otherwise a live built-in {@link RegistryAccess}. */
+    public static HolderLookup.Provider nonNullRegistries(@Nullable HolderLookup.Provider registries) {
+        return registries != null ? registries : BUILTIN_REGISTRIES;
     }
 
     /** Invalidates per-reload lookup caches across all registered crafting families. */
@@ -175,14 +220,21 @@ public final class DynamicLookupRegistry {
 
     /** Collects all static EMI fallback/core specs across registered crafting families. */
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+        return staticEmiSpecs(manager, null);
+    }
+
+    /** Collects all static EMI fallback/core specs with an active {@link HolderLookup.Provider}. */
+    public List<CraftingDisplaySpec> staticEmiSpecs(
+            @Nullable RecipeManager manager, @Nullable HolderLookup.Provider registries) {
         var current = snapshot.families();
         if (current.isEmpty()) {
             return List.of();
         }
+        HolderLookup.Provider activeRegistries = nonNullRegistries(registries);
         var collected = new ArrayList<CraftingDisplaySpec>();
         for (DynamicRecipeFamily family : current) {
             try {
-                var specs = family.staticEmiSpecs(manager);
+                var specs = family.staticEmiSpecs(manager, activeRegistries);
                 if (specs != null && !specs.isEmpty()) {
                     collected.addAll(specs);
                 }
@@ -196,7 +248,7 @@ public final class DynamicLookupRegistry {
 
     /** Dispatches a focus query across all registered crafting families in registration order. */
     public CraftingLookupBatch lookupCrafting(FocusQuery query, @Nullable RecipeManager manager) {
-        return lookupCrafting(query, manager, false);
+        return lookupCrafting(query, manager, false, null);
     }
 
     /**
@@ -206,11 +258,21 @@ public final class DynamicLookupRegistry {
      */
     public CraftingLookupBatch lookupCrafting(
             FocusQuery query, @Nullable RecipeManager manager, boolean skipCompleteStaticFamilies) {
+        return lookupCrafting(query, manager, skipCompleteStaticFamilies, null);
+    }
+
+    /** Dispatches a focus query with an explicit {@link HolderLookup.Provider}. */
+    public CraftingLookupBatch lookupCrafting(
+            FocusQuery query,
+            @Nullable RecipeManager manager,
+            boolean skipCompleteStaticFamilies,
+            @Nullable HolderLookup.Provider registries) {
         Objects.requireNonNull(query, "query");
         var current = snapshot.families();
         if (current.isEmpty() || query.isEmpty()) {
             return CraftingLookupBatch.EMPTY;
         }
+        HolderLookup.Provider activeRegistries = nonNullRegistries(registries);
         var specs = new ArrayList<CraftingDisplaySpec>();
         var replaced = new LinkedHashSet<String>();
         for (DynamicRecipeFamily family : current) {
@@ -218,7 +280,7 @@ public final class DynamicLookupRegistry {
                 continue;
             }
             try {
-                var result = family.lookup(query, manager);
+                var result = family.lookup(query, manager, activeRegistries);
                 if (result == null || result.isEmpty()) {
                     continue;
                 }

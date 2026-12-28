@@ -28,6 +28,8 @@ public final class ConfiguredRecipeRules {
                 .removeIf(entry -> !GregTechConfig.recipeEnabled(entry.getKey().toString())
                         || (!GregTechConfig.Rule.VANILLA_STORAGE_BLOCK_RECIPES.enabled()
                                 && isVanillaStorageBlockRecipe(entry.getKey()))
+                        || (!GregTechConfig.Rule.TOOL_MERGING.enabled()
+                                && GTToolRepairRecipe.RECIPE_ID.equals(entry.getKey()))
                         || disabled(entry.getValue()));
     }
 

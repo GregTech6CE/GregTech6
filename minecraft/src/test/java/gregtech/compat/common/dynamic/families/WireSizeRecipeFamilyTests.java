@@ -8,6 +8,7 @@ import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.recipe.WireSizeRules;
+import java.util.HashSet;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -108,17 +109,37 @@ public final class WireSizeRecipeFamilyTests {
         helper.assertTrue(
                 splitSpec.transferPolicy() == TransferPolicy.FULL_CRAFTING_AND_PATTERN
                         && !splitSpec.exposeInOutputIndex()
+                        && WireSizeRecipeFamily.SPLIT_SUMMARY_ID.equals(splitSpec.requiredStaticSummaryId())
                         && splitSpec.output().is(copper1x)
                         && splitSpec.output().getCount() == 8
                         && SyntheticRecipeFactory.create(splitSpec) instanceof ShapelessRecipe,
-                "8x U split is transferable, hidden from output index, and yields 8x 1x copper");
+                "8x U split is transferable, bound to split summary, hidden from output index, and yields 8x 1x copper");
         var mergeFrom8 = eightXU.specs().get(1);
         helper.assertTrue(
                 mergeFrom8.transferPolicy() == TransferPolicy.DISPLAY_ONLY
                         && !mergeFrom8.exposeInOutputIndex()
+                        && WireSizeRecipeFamily.MERGE_SUMMARY_ID.equals(mergeFrom8.requiredStaticSummaryId())
                         && mergeFrom8.inputs().get(0) instanceof SlotSpec.Exact exact
                         && exact.stack().is(copper8x),
-                "8x U merge pins slot 0 to 8x copper and hides from output index");
+                "8x U merge pins slot 0 to 8x copper, binds to merge summary, and hides from output index");
+
+        // 1x U -> balanced merge frames keep cycle compact and showcase every target size 2x..16x in the first 15 frames.
+        var oneXU = family.lookup(FocusQuery.inputItem(new ItemStack(copper1x)), manager);
+        helper.assertTrue(oneXU.specs().size() == 1, "1x U resolves 1 balanced merge spec");
+        var oneXCycle = (CycleSpec.CorrelatedFrames) oneXU.specs().get(0).cycle();
+        helper.assertTrue(
+                oneXCycle != null && oneXCycle.frameCount() <= 80 && oneXCycle.frameCount() >= 15,
+                "1x U cycle stays compact instead of 600+ frames, got "
+                        + (oneXCycle == null ? -1 : oneXCycle.frameCount()));
+        var openingTargets = new HashSet<Integer>();
+        for (int i = 0; i < 15; i++) {
+            var outWire = WireSizeRules.bareWireSpec(oneXCycle.frames().get(i).output());
+            helper.assertTrue(outWire != null, "1x U frame " + i + " outputs a valid bare wire");
+            openingTargets.add(outWire.size());
+        }
+        helper.assertTrue(
+                openingTargets.size() == 15,
+                "first 15 frames of 1x U must showcase all 15 target sizes 2x..16x, got " + openingTargets);
 
         // 15x U -> unique merge sample (15x + 1x -> 16x) is also deterministic FULL_CRAFTING_AND_PATTERN.
         var fifteenXU = family.lookup(FocusQuery.inputItem(new ItemStack(copper15x)), manager);

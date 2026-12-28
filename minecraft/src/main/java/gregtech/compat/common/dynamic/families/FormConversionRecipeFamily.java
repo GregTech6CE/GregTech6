@@ -2,6 +2,7 @@ package gregtech.compat.common.dynamic.families;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
@@ -21,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +46,11 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
     private record LegacyPositioned(
             ResourceLocation id, ToolShapelessRecipe recipe, List<Ingredient> layout, ItemStack output) {}
 
-    private record LegacyIndex(WeakReference<RecipeManager> owner, long generation, List<LegacyPositioned> entries) {}
+    private record LegacyIndex(
+            WeakReference<RecipeManager> owner,
+            WeakReference<HolderLookup.Provider> registries,
+            long generation,
+            List<LegacyPositioned> entries) {}
 
     private final AtomicLong cacheGeneration = new AtomicLong();
     private volatile @Nullable LegacyIndex legacyIndex;
@@ -57,6 +63,11 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
     @Override
     public boolean staticSpecsAreComplete() {
         return true;
+    }
+
+    @Override
+    public long stateVersion() {
+        return FormConversionRules.filterRevision();
     }
 
     @Override
@@ -78,14 +89,27 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
     }
 
     @Override
+    public boolean hidesNativeRecipeInJei(ResourceLocation id, @Nullable RecipeManager manager) {
+        // JEI renders positioned ToolShapelessRecipe entries (such as minecraft:white_dye) natively
+        // through ToolCraftingDisplay; hiding and re-emitting under the same RecipeHolder ID would
+        // drop both entries after JEI's distinct + hidden-set filtering on 1.21.1.
+        return manager != null && FormConversionRules.RECIPE_ID.equals(id) && FormConversionRules.isActive(manager);
+    }
+
+    @Override
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+        return staticEmiSpecs(manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager, HolderLookup.Provider registries) {
         if (manager == null) {
             return List.of();
         }
         var specs = new ArrayList<CraftingDisplaySpec>();
         var seenIds = new LinkedHashSet<ResourceLocation>();
 
-        for (LegacyPositioned legacy : legacyPositionedEntries(manager)) {
+        for (LegacyPositioned legacy : legacyPositionedEntries(manager, registries)) {
             CraftingDisplaySpec spec = fromLegacyPositioned(legacy);
             if (spec != null && seenIds.add(spec.id())) {
                 specs.add(spec);
@@ -108,39 +132,31 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
 
     @Override
     public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
+        return lookup(query, manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager, HolderLookup.Provider registries) {
         ItemStack focus = ToolFamilySupport.singleItemFocus(query);
-        if (focus == null || manager == null) {
+        if (focus == null || manager == null || !FormConversionRules.isActive(manager)) {
             return LookupResult.EMPTY;
         }
 
-        var specs = new ArrayList<CraftingDisplaySpec>();
-        var seenIds = new LinkedHashSet<ResourceLocation>();
-
-        List<LegacyPositioned> legacies = legacyPositionedEntries(manager);
-        if (!legacies.isEmpty()) {
-            for (LegacyPositioned legacy : legacies) {
-                if (matchesLegacy(legacy, query.isOutput(), focus)) {
-                    CraftingDisplaySpec spec = fromLegacyPositioned(legacy);
-                    if (spec != null && seenIds.add(spec.id())) {
-                        specs.add(spec);
-                    }
-                }
-            }
+        List<FormConversionRules.Entry> entries = query.isOutput()
+                ? FormConversionRules.entriesForOutput(focus)
+                : FormConversionRules.entriesForInput(focus);
+        if (entries.isEmpty()) {
+            return LookupResult.EMPTY;
         }
 
-        if (FormConversionRules.isActive(manager)) {
-            List<FormConversionRules.Entry> entries = query.isOutput()
-                    ? FormConversionRules.entriesForOutput(focus)
-                    : FormConversionRules.entriesForInput(focus);
-            if (!entries.isEmpty()) {
-                Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
-                Map<ItemMaterialForm, SlotSpec> slotCache = new HashMap<>();
-                for (FormConversionRules.Entry entry : entries) {
-                    CraftingDisplaySpec spec = fromRuleEntry(entry, aliases, slotCache);
-                    if (spec != null && seenIds.add(spec.id())) {
-                        specs.add(spec);
-                    }
-                }
+        var specs = new ArrayList<CraftingDisplaySpec>(entries.size());
+        var seenIds = new LinkedHashSet<ResourceLocation>(entries.size());
+        Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
+        Map<ItemMaterialForm, SlotSpec> slotCache = new HashMap<>();
+        for (FormConversionRules.Entry entry : entries) {
+            CraftingDisplaySpec spec = fromRuleEntry(entry, aliases, slotCache);
+            if (spec != null && seenIds.add(spec.id())) {
+                specs.add(spec);
             }
         }
 
@@ -230,24 +246,14 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
                 RemainderSpec.ofBacking(legacy.recipe()));
     }
 
-    private static boolean matchesLegacy(LegacyPositioned legacy, boolean outputRole, ItemStack focus) {
-        if (outputRole) {
-            return ItemStack.isSameItem(legacy.output(), focus);
-        }
-        for (Ingredient ingredient : legacy.layout()) {
-            if (!ingredient.isEmpty() && ingredient.test(focus)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private List<LegacyPositioned> legacyPositionedEntries(RecipeManager manager) {
+    private List<LegacyPositioned> legacyPositionedEntries(RecipeManager manager, HolderLookup.Provider registries) {
+        HolderLookup.Provider activeRegistries = DynamicLookupRegistry.nonNullRegistries(registries);
         long generation = cacheGeneration.get();
         LegacyIndex cached = legacyIndex;
         if (cached != null
                 && cached.generation() == generation
-                && cached.owner().get() == manager) {
+                && cached.owner().get() == manager
+                && cached.registries().get() == activeRegistries) {
             return cached.entries();
         }
         var collected = new ArrayList<LegacyPositioned>();
@@ -255,13 +261,14 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
             if (!(entry.recipe() instanceof ToolShapelessRecipe conversion)) continue;
             var layout = FormConversionDisplay.layout(conversion);
             if (layout.isEmpty()) continue;
-            ItemStack output = ToolFamilySupport.safeResultItem(conversion);
+            ItemStack output = ToolFamilySupport.resultItem(conversion, activeRegistries);
             if (output.isEmpty()) continue;
             collected.add(new LegacyPositioned(entry.id(), conversion, layout.get(), output.copy()));
         }
         List<LegacyPositioned> frozen = collected.isEmpty() ? List.of() : List.copyOf(collected);
         if (cacheGeneration.get() == generation) {
-            legacyIndex = new LegacyIndex(new WeakReference<>(manager), generation, frozen);
+            legacyIndex = new LegacyIndex(
+                    new WeakReference<>(manager), new WeakReference<>(activeRegistries), generation, frozen);
         }
         return frozen;
     }

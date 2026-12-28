@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic.families;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
+import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.DynamicRecipeFamily;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -35,10 +37,13 @@ import org.jetbrains.annotations.Nullable;
 public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
     public static final String FAMILY_ID = "wooden_bucket_lookup";
 
+    private record RawBucketMatch(RecipeLookupCompat.CraftingEntry entry, WoodenBucketItem bucket, ItemStack output) {}
+
     private record BucketEntry(String bandId, ItemStack emptyOutput, CraftingDisplaySpec spec) {}
 
     private record BucketIndex(
             WeakReference<RecipeManager> owner,
+            WeakReference<HolderLookup.Provider> registries,
             long generation,
             Map<String, List<BucketEntry>> byBand,
             List<BucketEntry> allEntries) {}
@@ -59,10 +64,15 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
 
     @Override
     public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+        return staticEmiSpecs(manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager, HolderLookup.Provider registries) {
         if (manager == null) {
             return List.of();
         }
-        BucketIndex current = bucketIndex(manager);
+        BucketIndex current = bucketIndex(manager, registries);
         if (current.allEntries().isEmpty()) {
             return List.of();
         }
@@ -72,6 +82,11 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
 
     @Override
     public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
+        return lookup(query, manager, DynamicLookupRegistry.nonNullRegistries(null));
+    }
+
+    @Override
+    public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager, HolderLookup.Provider registries) {
         if (manager == null || !query.isOutput()) {
             return LookupResult.EMPTY;
         }
@@ -84,7 +99,7 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
             return LookupResult.EMPTY;
         }
         List<BucketEntry> matches =
-                bucketIndex(manager).byBand().get(bucket.band().id());
+                bucketIndex(manager, registries).byBand().get(bucket.band().id());
         if (matches == null || matches.isEmpty()) {
             return LookupResult.EMPTY;
         }
@@ -95,45 +110,47 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
         return LookupResult.exact(specs);
     }
 
-    private BucketIndex bucketIndex(RecipeManager manager) {
+    private BucketIndex bucketIndex(RecipeManager manager, HolderLookup.Provider registries) {
+        HolderLookup.Provider activeRegistries = DynamicLookupRegistry.nonNullRegistries(registries);
         long generation = cacheGeneration.get();
         BucketIndex cached = index;
         if (cached != null
                 && cached.generation() == generation
-                && cached.owner().get() == manager) {
+                && cached.owner().get() == manager
+                && cached.registries().get() == activeRegistries) {
             return cached;
         }
-        var rawMatches = new ArrayList<RecipeLookupCompat.CraftingEntry>();
+        var rawMatches = new ArrayList<RawBucketMatch>();
         for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
-            ItemStack output = ToolFamilySupport.safeResultItem(entry.recipe());
+            ItemStack output = ToolFamilySupport.resultItem(entry.recipe(), activeRegistries);
             if (output.getItem() instanceof WoodenBucketItem bucket
                     && bucket.content().empty()) {
-                rawMatches.add(entry);
+                rawMatches.add(new RawBucketMatch(entry, bucket, output.copy()));
             }
         }
-        rawMatches.sort(Comparator.comparing(e -> e.id().toString()));
+        rawMatches.sort(Comparator.comparing(match -> match.entry().id().toString()));
 
         var byBand = new LinkedHashMap<String, List<BucketEntry>>();
         var all = new ArrayList<BucketEntry>(rawMatches.size());
         var countsByBand = new LinkedHashMap<String, Integer>();
-        for (var entry : rawMatches) {
-            ItemStack output = ToolFamilySupport.safeResultItem(entry.recipe());
-            if (!(output.getItem() instanceof WoodenBucketItem bucket)
-                    || !bucket.content().empty()) continue;
-            String bandId = bucket.band().id();
+        for (var match : rawMatches) {
+            String bandId = match.bucket().band().id();
             int ordinal = countsByBand.merge(bandId, 1, Integer::sum);
             String path =
                     ordinal == 1 ? "wooden_bucket_lookup/" + bandId : "wooden_bucket_lookup/" + bandId + "/" + ordinal;
-            CraftingDisplaySpec spec =
-                    toDisplaySpec(ToolFamilySupport.syntheticId(path), entry.recipe(), output.copy());
+            CraftingDisplaySpec spec = toDisplaySpec(
+                    ToolFamilySupport.syntheticId(path),
+                    match.entry().recipe(),
+                    match.output().copy());
             if (spec == null) continue;
-            var bucketEntry = new BucketEntry(bandId, output.copy(), spec);
+            var bucketEntry = new BucketEntry(bandId, match.output().copy(), spec);
             byBand.computeIfAbsent(bandId, ignored -> new ArrayList<>()).add(bucketEntry);
             all.add(bucketEntry);
         }
         byBand.replaceAll((band, list) -> List.copyOf(list));
         var built = new BucketIndex(
                 new WeakReference<>(manager),
+                new WeakReference<>(activeRegistries),
                 generation,
                 byBand.isEmpty() ? Map.of() : Map.copyOf(byBand),
                 all.isEmpty() ? List.of() : List.copyOf(all));
@@ -198,28 +215,22 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
                     remainder);
         }
 
-        int width = 1;
-        while (width < 3 && !recipe.canCraftInDimensions(width, 3)) width++;
-        int height = Math.min(3, Math.max(1, (ingredients.size() + width - 1) / width));
-        var grid = ToolFamilySupport.nineGrid();
-        boolean anyNonEmpty = false;
-        for (int i = 0; i < ingredients.size(); i++) {
-            int x = i % width;
-            int y = i / width;
-            if (x >= 3 || y >= 3) break;
-            SlotSpec slot = ToolFamilySupport.slotFromIngredient(ingredients.get(i), false);
-            grid.set(y * 3 + x, slot);
-            if (!slot.isEmpty()) anyNonEmpty = true;
+        // Unknown custom CraftingRecipe subclasses have no provable shaped layout: never guess a
+        // grid width or truncate inputs while claiming FULL_CRAFTING_AND_PATTERN transfer.
+        var inputs = new ArrayList<SlotSpec>(ingredients.size());
+        for (Ingredient ingredient : ingredients) {
+            SlotSpec slot = ToolFamilySupport.slotFromIngredient(ingredient, false);
+            if (!slot.isEmpty()) inputs.add(slot);
         }
-        if (!anyNonEmpty) return null;
+        if (inputs.isEmpty() || inputs.size() > 9) return null;
         return new CraftingDisplaySpec(
                 id,
                 FAMILY_ID,
-                GridShape.shaped(width, height),
-                grid,
+                GridShape.shapeless(inputs.size()),
+                inputs,
                 emptyBucket,
                 List.of(),
-                TransferPolicy.FULL_CRAFTING_AND_PATTERN,
+                TransferPolicy.DISPLAY_ONLY,
                 false,
                 true,
                 null,

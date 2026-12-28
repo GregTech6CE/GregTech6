@@ -46,6 +46,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -214,6 +215,66 @@ public final class WireSizeJeiTransferTests {
                     contextCalls.get() == 3 && legacyCalls.get() == 0,
                     "expected 3 context transfers and 0 legacy calls, got " + contextCalls.get() + " / "
                             + legacyCalls.get());
+
+            // 3b) Player 2x2 InventoryMenu guard blocks DynamicSummaryJeiRecipe, forwards valid 2x2, rejects 3x3.
+            var playerContextCalls = new AtomicInteger();
+            var playerLegacyCalls = new AtomicInteger();
+            var playerFilteredCount = new AtomicInteger();
+            var playerDelegate = new RecordingHandler<InventoryMenu, Object>(
+                    InventoryMenu.class,
+                    playerContextCalls,
+                    playerLegacyCalls,
+                    ctx -> playerFilteredCount.set(
+                            ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT).size()));
+            var playerGuard = new UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard<>(helperStub, playerDelegate);
+            IRecipeSlotsView emptyNine = () -> List.of(
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0));
+            helper.assertTrue(
+                    playerGuard.transferRecipe(new StubContext<>(30, wrappedSummary, emptyNine, null), false)
+                            == INTERNAL_ERROR,
+                    "player 2x2 guard blocks wrapped DynamicSummaryJeiRecipe");
+            IRecipeSlotsView validTwoByTwo = () -> List.of(
+                    new StubSlotView(1),
+                    new StubSlotView(1),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0));
+            helper.assertTrue(
+                    playerGuard.transferRecipe(
+                                    new StubContext<>(
+                                            31, wrapForJei(twoXOut.get(0).id(), deterministicMerge), validTwoByTwo, null),
+                                    true)
+                            == null,
+                    "player 2x2 guard forwards deterministic 2x2 merge");
+            helper.assertTrue(
+                    playerContextCalls.get() == 1 && playerFilteredCount.get() == 4,
+                    "player 2x2 guard filters 9-slot view down to 4 player grid slots");
+            IRecipeSlotsView threeByThree = () -> List.of(
+                    new StubSlotView(1),
+                    new StubSlotView(0),
+                    new StubSlotView(1),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0),
+                    new StubSlotView(0));
+            helper.assertTrue(
+                    playerGuard.transferRecipe(new StubContext<>(32, plainRecipe, threeByThree, null), false)
+                            == USER_ERROR,
+                    "player 2x2 guard rejects recipes using slots outside 2x2");
 
             // 4) 1x split R summary leaves real input slots empty and cycles paired 2x..16x display overrides.
             var splitRecorder = new SplitGridRecorder();

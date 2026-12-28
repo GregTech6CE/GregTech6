@@ -115,14 +115,35 @@ final class EmiDynamicSupport {
             Function<R, @Nullable ResourceLocation> idOf,
             Function<CraftingDisplaySpec, @Nullable R> recipeFactory,
             BiConsumer<CraftingDisplaySpec, Throwable> onFailure) {
+        var survivingStaticIds = new HashSet<ResourceLocation>();
+        for (R recipe : current) {
+            if (isStaticSummary.test(recipe)) {
+                ResourceLocation id = idOf.apply(recipe);
+                if (id != null) {
+                    survivingStaticIds.add(id);
+                }
+            }
+        }
+
         var liveRecipes = new ArrayList<R>(batch.specs().size());
-        var succeededFamilies = new HashSet<String>();
+        var replacedWholeFamilies = new HashSet<String>();
+        var replacedTemplateIds = new HashSet<ResourceLocation>();
         for (CraftingDisplaySpec spec : batch.specs()) {
+            ResourceLocation requiredTemplate = spec.requiredStaticSummaryId();
+            if (requiredTemplate != null && !survivingStaticIds.contains(requiredTemplate)) {
+                continue;
+            }
             try {
                 R built = recipeFactory.apply(spec);
                 if (built != null) {
                     liveRecipes.add(built);
-                    succeededFamilies.add(spec.familyId());
+                    if (batch.replacedFamilyIds().contains(spec.familyId())) {
+                        if (requiredTemplate != null) {
+                            replacedTemplateIds.add(requiredTemplate);
+                        } else {
+                            replacedWholeFamilies.add(spec.familyId());
+                        }
+                    }
                 }
             } catch (RuntimeException | LinkageError failure) {
                 onFailure.accept(spec, failure);
@@ -131,15 +152,17 @@ final class EmiDynamicSupport {
         if (liveRecipes.isEmpty()) {
             return current;
         }
-        var replacedFamilies = new HashSet<String>(batch.replacedFamilyIds());
-        replacedFamilies.retainAll(succeededFamilies);
 
         var merged = new ArrayList<R>(current.size() + liveRecipes.size());
         var existingIds = new HashSet<ResourceLocation>(current.size());
         int insertIndex = -1;
         boolean removedAny = false;
         for (R recipe : current) {
-            if (isStaticSummary.test(recipe) && replacedFamilies.contains(familyIdOf.apply(recipe))) {
+            ResourceLocation id = idOf.apply(recipe);
+            boolean replaceSummary = isStaticSummary.test(recipe)
+                    && (replacedWholeFamilies.contains(familyIdOf.apply(recipe))
+                            || (id != null && replacedTemplateIds.contains(id)));
+            if (replaceSummary) {
                 if (insertIndex < 0) {
                     insertIndex = merged.size();
                 }
@@ -147,7 +170,6 @@ final class EmiDynamicSupport {
                 continue;
             }
             merged.add(recipe);
-            ResourceLocation id = idOf.apply(recipe);
             if (id != null) {
                 existingIds.add(id);
             }
