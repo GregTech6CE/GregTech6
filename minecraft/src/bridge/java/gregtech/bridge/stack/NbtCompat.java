@@ -155,6 +155,19 @@ public final class NbtCompat {
 //?}
     }
 
+    /**
+     * Reads a {@link FluidAmount} when {@code lookup} satisfies the active node's codec
+     * requirements (or the tag uses the legacy {@code FluidName} envelope), returning {@code null}
+     * only on 1.21.1 when a modern fluid tag arrives without a registry lookup.
+     */
+    public static @Nullable FluidAmount readFluidOrNull(
+            CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+//? if >=1.21.1 {
+/*        if (lookup == null && !tag.contains("FluidName")) return null;
+*///?}
+        return readFluid(tag, lookup);
+    }
+
     /** Writes a {@link GTFluidTank} into {@code tag} using the exact native {@code FluidTank} format. */
     public static CompoundTag writeTank(
             GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {

@@ -45,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  * configured exclusively through its GUI (Creative mode only).</p>
  */
 public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
-        implements GTFluidHandler, FluidToolTarget, PanelCoverHost, MenuProvider {
+        implements GTFluidHandler, AutoOutputFluidTank, FluidToolTarget, PanelCoverHost, MenuProvider {
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
 
     private final ComponentCoverStorage componentCovers = new ComponentCoverStorage(this);
@@ -71,18 +71,12 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
 
     private void autoOutputFluid(FluidAmount fluid) {
         if (level == null) return;
-        boolean gas = FluidHazards.isGas(fluid.fluid());
-        Direction normalDirection = normalOutputDirection(fluid.fluid());
-        Direction[] outputs = gas ? new Direction[] {Direction.UP, Direction.DOWN} : new Direction[] {normalDirection};
         FluidAmount offered = fluid.withAmount(Integer.MAX_VALUE);
-        for (Direction side : outputs) {
+        for (Direction side : AutoOutputFluidTank.outputDirections(fluid.fluid())) {
             BlockPos targetPos = worldPosition.relative(side);
             BlockEntity be = level.getBlockEntity(targetPos);
             if (be == null || be instanceof CreativeFluidTankBlockEntity) continue;
-            if (gas
-                    && side != normalDirection
-                    && be instanceof TankBlockEntity targetBarrel
-                    && targetBarrel.isAutoOutput()) continue;
+            if (AutoOutputFluidTank.blocksGasReturn(fluid.fluid(), side, be)) continue;
             if (be instanceof FluidPipeBlockEntity) {
                 BlockState pipeState = level.getBlockState(targetPos);
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
@@ -209,14 +203,12 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
 
     // ── Capability & sync ────────────────────────────────────────────────────
 
-    private static Direction normalOutputDirection(Fluid fluid) {
-        return FluidHazards.isLighterThanAir(fluid) ? Direction.UP : Direction.DOWN;
-    }
-
     private int blockedFluidMask() {
         if (!autoOutput || lockedFluid.isEmpty()) return 0;
         Fluid fluid = lockedFluid.fluid();
-        return FluidHazards.isGas(fluid) ? 0 : 1 << normalOutputDirection(fluid).ordinal();
+        return FluidHazards.isGas(fluid)
+                ? 0
+                : 1 << AutoOutputFluidTank.normalOutputDirection(fluid).ordinal();
     }
 
     @Override

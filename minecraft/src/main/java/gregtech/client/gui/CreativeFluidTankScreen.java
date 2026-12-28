@@ -4,6 +4,7 @@ import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluidType;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.CreativeFluidTankMenu;
 import gregtech.network.PacketSetCreativeTankFluid;
@@ -75,12 +76,18 @@ public final class CreativeFluidTankScreen extends MachineContainerScreen<Creati
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 1
-                && isOverFluidSlot(mouseX, mouseY)
-                && canEdit()
-                && !menu.lockedFluid().isEmpty()) {
-            requestSetFluid(FluidAmount.EMPTY);
-            return true;
+        if (isOverFluidSlot(mouseX, mouseY) && canEdit()) {
+            if (button == 1 && !menu.lockedFluid().isEmpty()) {
+                requestSetFluid(FluidAmount.EMPTY);
+                return true;
+            }
+            if (button == 0) {
+                FluidAmount sampled = CreativeFluidTankData.sampleFromItem(menu.getCarried());
+                if (!sampled.isEmpty()) {
+                    requestSetFluid(sampled);
+                    return true;
+                }
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }

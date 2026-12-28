@@ -25,12 +25,12 @@ public final class CreativeFluidTankData {
 
     private CreativeFluidTankData() {}
 
-    /** Normalizes any fluid stack to its source fluid with a canonical 1000 mB amount. */
+    /** Normalizes any fluid stack to its source fluid with a canonical 1000 mB amount, preserving fluid data. */
     public static FluidAmount normalize(@Nullable FluidAmount fluid) {
         if (fluid == null || fluid.isEmpty()) return FluidAmount.EMPTY;
-        Fluid source = ContainerFluidIdentity.source(fluid.fluid());
-        if (source == null || source == Fluids.EMPTY) return FluidAmount.EMPTY;
-        return source == fluid.fluid() ? fluid.withAmount(CANONICAL_AMOUNT) : FluidAmount.of(source, CANONICAL_AMOUNT);
+        FluidAmount canonical = ContainerFluidIdentity.canonical(fluid);
+        if (canonical.isEmpty()) return FluidAmount.EMPTY;
+        return canonical.withAmount(CANONICAL_AMOUNT);
     }
 
     public static boolean isCreativeTank(@Nullable ItemStack stack) {
@@ -79,8 +79,9 @@ public final class CreativeFluidTankData {
         if (tag == null || !tag.contains(TAG_FLUID, Tag.TAG_COMPOUND)) return FluidAmount.EMPTY;
         CompoundTag fluidTag = tag.getCompound(TAG_FLUID);
         if (fluidTag.isEmpty()) return FluidAmount.EMPTY;
-        if (lookup != null) {
-            return normalize(NbtCompat.readFluid(fluidTag, lookup));
+        FluidAmount decoded = NbtCompat.readFluidOrNull(fluidTag, lookup);
+        if (decoded != null) {
+            return normalize(decoded);
         }
         return readFluidWithoutLookup(fluidTag);
     }
@@ -121,6 +122,16 @@ public final class CreativeFluidTankData {
         if (fluid.isEmpty()) return "empty";
         ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid.fluid());
         return id + "/" + fluid.metadataKey();
+    }
+
+    /** Extracts the canonical fluid from a pre-filled creative tank or any fluid-holding container item. */
+    public static FluidAmount sampleFromItem(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return FluidAmount.EMPTY;
+        if (hasFluid(stack)) {
+            FluidAmount stored = readCurrent(stack);
+            if (!stored.isEmpty()) return stored;
+        }
+        return normalize(gregtech.bridge.stack.StackCompat.fluidContained(stack));
     }
 
     private static @Nullable Tag encodeFluid(FluidAmount normalized, @Nullable HolderLookup.Provider lookup) {

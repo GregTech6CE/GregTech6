@@ -44,10 +44,9 @@ public final class AtlasPanel {
         MACHINE
     }
 
-    private record Cell(
-            int x, int y, int size, ItemStack stack, Preview preview, CellKind kind, List<Component> notes) {
-        Cell(int x, int y, int size, ItemStack stack, Preview preview) {
-            this(x, y, size, stack, preview, CellKind.ITEM, List.of());
+    private record Cell(int x, int y, int size, Icon icon, Preview preview, CellKind kind, List<Component> notes) {
+        Cell(int x, int y, int size, Icon icon, Preview preview) {
+            this(x, y, size, icon, preview, CellKind.ITEM, List.of());
         }
     }
 
@@ -66,11 +65,11 @@ public final class AtlasPanel {
         height += 14;
     }
 
-    private void grid(List<ItemStack> stacks, List<Assembly> tools) {
-        for (int i = 0; i < stacks.size(); i++)
+    private void grid(List<Icon> icons, List<Assembly> tools) {
+        for (int i = 0; i < icons.size(); i++)
             cells.add(new Cell(
-                    3 + i % 9 * 18, height + i / 9 * 18, 18, stacks.get(i), tools.isEmpty() ? null : tools.get(i)));
-        height += (stacks.size() + 8) / 9 * 18 + 3;
+                    3 + i % 9 * 18, height + i / 9 * 18, 18, icons.get(i), tools.isEmpty() ? null : tools.get(i)));
+        height += (icons.size() + 8) / 9 * 18 + 3;
     }
 
     private void materialChart() {
@@ -100,15 +99,15 @@ public final class AtlasPanel {
         if (showsEnchantments(e, false)) enchantments(e, false);
         if (!e.forms.isEmpty()) {
             section(MaterialAtlas.label("forms", e.forms.size()));
-            grid(e.forms.stream().map(Form::stack).toList(), List.of());
+            grid(e.forms.stream().map(Form::icon).toList(), List.of());
         }
         if (!e.tools.isEmpty()) {
             section(MaterialAtlas.label("tools", e.tools.size()));
-            grid(e.tools.stream().map(Assembly::output).toList(), e.tools);
+            grid(e.tools.stream().map(tool -> Icon.of(tool.output())).toList(), e.tools);
         }
         if (!e.products.isEmpty()) {
             section(MaterialAtlas.label("products", e.products.size()));
-            grid(e.products, List.of());
+            grid(e.products.stream().map(Icon::of).toList(), List.of());
         }
     }
 
@@ -174,7 +173,8 @@ public final class AtlasPanel {
             section(MaterialAtlas.label("byproducts"));
             int columns = Math.max(1, (RIGHT - 3) / SLOT);
             for (int i = 0; i < byproducts.size(); i++) {
-                cells.add(new Cell(3 + i % columns * SLOT, height + i / columns * SLOT, SLOT, byproducts.get(i), null));
+                cells.add(new Cell(
+                        3 + i % columns * SLOT, height + i / columns * SLOT, SLOT, Icon.of(byproducts.get(i)), null));
             }
             height += (byproducts.size() + columns - 1) / columns * SLOT + 4;
             if (!entry.routes.isEmpty()) {
@@ -233,7 +233,7 @@ public final class AtlasPanel {
                 x = 3;
                 height += SLOT;
             }
-            cells.add(new Cell(x, height, SLOT, form.stack(), null));
+            cells.add(new Cell(x, height, SLOT, form.icon(), null));
             x += SLOT;
         }
         captions.add(new Caption(title, x + 3, height + 4, RIGHT - x - 3));
@@ -262,7 +262,8 @@ public final class AtlasPanel {
                 for (var machine : route.machines.values()) {
                     if (!firstMachine) x += 1;
                     firstMachine = false;
-                    cells.add(new Cell(x, height + 1, 14, machine.workstation(), machine, CellKind.MACHINE, List.of()));
+                    cells.add(new Cell(
+                            x, height + 1, 14, Icon.of(machine.workstation()), machine, CellKind.MACHINE, List.of()));
                     x += 14;
                 }
             } else {
@@ -476,7 +477,7 @@ public final class AtlasPanel {
             g.pose().translate(cell.x, cell.y, 0);
             float scale = cell.size / 16f;
             g.pose().scale(scale, scale, 1);
-            g.renderItem(cell.stack, 0, 0);
+            g.renderItem(cell.icon.item(), 0, 0);
             g.pose().popPose();
         } else if (cell.size != 18) {
             GuiTemplates.sprite("slot/item").panel(g, cell.x, cell.y, cell.size, cell.size);
@@ -484,10 +485,10 @@ public final class AtlasPanel {
             g.pose().translate(cell.x + 1, cell.y + 1, 0);
             float scale = (cell.size - 2) / 16f;
             g.pose().scale(scale, scale, 1);
-            item(g, cell.stack, 0, 0);
+            item(g, cell.icon, 0, 0);
             g.pose().popPose();
         } else {
-            slot(g, cell.stack, cell.x, cell.y);
+            slot(g, cell.icon, cell.x, cell.y);
         }
         if (selected) g.fill(cell.x + 1, cell.y + 1, cell.x + cell.size - 1, cell.y + cell.size - 1, 0x66ffffff);
     }
@@ -497,18 +498,22 @@ public final class AtlasPanel {
         g.drawString(font, font.substrByWidth(t, width).getString(), x, y, INK, false);
     }
 
-    static void item(GuiGraphics g, ItemStack s, int x, int y) {
-        if (s.isEmpty()) return;
-        FluidAmount fluid = MaterialAtlas.displayedFluid(s);
-        if (!fluid.isEmpty()) {
-            renderFluid(g, fluid, x, y);
+    static void item(GuiGraphics g, Icon target, int x, int y) {
+        if (target == null || target.isEmpty()) return;
+        if (target.isFluid()) {
+            renderFluid(g, target.fluid(), x, y);
             return;
         }
+        item(g, target.item(), x, y);
+    }
+
+    static void item(GuiGraphics g, ItemStack s, int x, int y) {
+        if (s.isEmpty()) return;
         g.renderItem(s, x, y);
         g.renderItemDecorations(Minecraft.getInstance().font, s, x, y);
     }
 
-    private static void renderFluid(GuiGraphics g, FluidAmount fluid, int x, int y) {
+    static void renderFluid(GuiGraphics g, FluidAmount fluid, int x, int y) {
         ResourceLocation stillTex = ClientFluidVisuals.stillTexture(fluid);
         if (stillTex == null) return;
         TextureAtlasSprite sprite = Minecraft.getInstance()
@@ -521,14 +526,19 @@ public final class AtlasPanel {
         g.blit(x, y, 0, 16, 16, sprite, r, gCol, b, 1.0F);
     }
 
+    static void slot(GuiGraphics g, Icon target, int x, int y) {
+        GuiTemplates.sprite("slot/item").draw(g, x, y);
+        item(g, target, x + 1, y + 1);
+    }
+
     static void slot(GuiGraphics g, ItemStack s, int x, int y) {
         GuiTemplates.sprite("slot/item").draw(g, x, y);
         item(g, s, x + 1, y + 1);
     }
 
-    public ItemStack hovered(double x, double y) {
+    public Icon hovered(double x, double y) {
         var cell = hit(x, y);
-        return cell == null ? ItemStack.EMPTY : cell.stack;
+        return cell == null ? Icon.EMPTY : cell.icon;
     }
 
     public List<Component> notes(double x, double y) {
@@ -539,7 +549,7 @@ public final class AtlasPanel {
     public AtlasRecipeCard card(double x, double y) {
         var cell = hit(x, y);
         if (cell == null || cell.kind != CellKind.ITEM) return null;
-        var preview = cell.preview != null ? cell.preview : page.entry().preview(cell.stack);
+        var preview = cell.preview != null ? cell.preview : page.entry().preview(cell.icon);
         if (preview == null) return null;
         if (card == null || card.preview() != preview || cardCell != cell) {
             card = new AtlasRecipeCard(preview, page.kind() == Kind.ORE && cell.preview instanceof MachineRow);

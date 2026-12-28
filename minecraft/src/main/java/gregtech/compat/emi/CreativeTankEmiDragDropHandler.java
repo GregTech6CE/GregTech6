@@ -48,10 +48,8 @@ final class CreativeTankEmiDragDropHandler implements EmiDragDropHandler<Creativ
                 if (!converted.isEmpty()) return converted;
             }
             var item = stack.getItemStack();
-            if (CreativeFluidTankData.hasFluid(item)) {
-                FluidAmount stored = CreativeFluidTankData.readCurrent(item);
-                if (!stored.isEmpty()) return stored;
-            }
+            FluidAmount sampled = CreativeFluidTankData.sampleFromItem(item);
+            if (!sampled.isEmpty()) return sampled;
         }
         return FluidAmount.EMPTY;
     }

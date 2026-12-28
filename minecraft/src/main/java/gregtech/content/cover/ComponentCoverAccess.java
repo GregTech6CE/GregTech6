@@ -106,6 +106,18 @@ public final class ComponentCoverAccess {
                 return inner.getTankCapacity(tank);
             }
 
+            public long getTankCapacityLong(int tank) {
+                return inner.getTankCapacityLong(tank);
+            }
+
+            public gregtech.engine.fluid.FluidKey getFluidKeyInTank(int tank) {
+                return inner.getFluidKeyInTank(tank);
+            }
+
+            public long getFluidAmountLong(int tank) {
+                return inner.getFluidAmountLong(tank);
+            }
+
             public boolean isFluidValid(int tank, FluidAmount stack) {
                 return allowed(true)
                         && CoverUtilityBehaviors.fluidFilterPermits(

@@ -1108,7 +1108,7 @@ public final class FluidToolAccessTests {
                         .is(tankItem));
         helper.assertTrue(!craftable, "gt6ce:creative_fluid_tank must have no crafting recipe");
 
-        // Data round-trip and source normalization.
+        // Data round-trip, source normalization preserving fluid metadata, and container sampling.
         var waterTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.WATER, 1000), lookup);
         var lavaTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
@@ -1130,6 +1130,35 @@ public final class FluidToolAccessTests {
                         && gregtech.engine.fluid.CreativeFluidTankData.read(nitrogenTank, lookup).fluid()
                                 == nitrogen.fluid(),
                 "CreativeFluidTankData failed to encode or normalize water/lava/flowing/GT6 fluids");
+
+        var taggedFlowingNbt = new net.minecraft.nbt.CompoundTag();
+        taggedFlowingNbt.putString("FluidName", "minecraft:flowing_water");
+        taggedFlowingNbt.putInt("Amount", 500);
+        var customFluidData = new net.minecraft.nbt.CompoundTag();
+        customFluidData.putString("gt_custom", "keep");
+        taggedFlowingNbt.put("Tag", customFluidData);
+        var taggedFlowing = gregtech.bridge.stack.NbtCompat.readFluid(taggedFlowingNbt, lookup);
+        var normalizedTagged = gregtech.engine.fluid.CreativeFluidTankData.normalize(taggedFlowing);
+        var plainWater = FluidAmount.of(Fluids.WATER, 1000);
+        helper.assertTrue(
+                normalizedTagged.fluid() == Fluids.WATER
+                        && normalizedTagged.amount() == 1000
+                        && !normalizedTagged.sameFluid(plainWater),
+                "CreativeFluidTankData.normalize dropped custom fluid NBT/components on flowing->source conversion");
+
+        var filledDrum = containerWithFluid(
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"))),
+                nitrogen);
+        helper.assertTrue(
+                gregtech.engine.fluid.CreativeFluidTankData.sampleFromItem(filledDrum).fluid() == nitrogen.fluid()
+                        && gregtech.engine.fluid.CreativeFluidTankData
+                                        .sampleFromItem(new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET))
+                                        .fluid()
+                                == Fluids.WATER
+                        && gregtech.engine.fluid.CreativeFluidTankData.sampleFromItem(nitrogenTank).fluid()
+                                == nitrogen.fluid()
+                        && containedFluid(filledDrum).amount() == 1000,
+                "CreativeFluidTankData.sampleFromItem failed to read fluid non-consumingly from drum/bucket/creative tank");
 
         // No dedicated creative fluids tab; fluid_containers lists empty, water, and lava creative tanks adjacently.
         helper.assertTrue(
@@ -1555,7 +1584,37 @@ public final class FluidToolAccessTests {
             player.closeContainer();
 
             GTFluidHandler cap = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, tankPos, Direction.NORTH);
-            helper.assertTrue(cap != null, "Creative tank missing GTFluidHandler block capability");
+            GTFluidHandler unsidedCap = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, tankPos, null);
+            helper.assertTrue(cap != null && unsidedCap != null, "Creative tank missing GTFluidHandler block capability");
+            var sidedInspection = gregtech.engine.fluid.FluidStorageInspection.read(tank, cap);
+            var unsidedInspection = gregtech.engine.fluid.FluidStorageInspection.read(tank, unsidedCap);
+            helper.assertTrue(
+                    cap.getFluidAmountLong(0) == Long.MAX_VALUE
+                            && cap.getTankCapacityLong(0) == Long.MAX_VALUE
+                            && unsidedCap.getFluidAmountLong(0) == Long.MAX_VALUE
+                            && unsidedCap.getTankCapacityLong(0) == Long.MAX_VALUE
+                            && sidedInspection.amount() == Long.MAX_VALUE
+                            && sidedInspection.capacity() == Long.MAX_VALUE
+                            && unsidedInspection.equals(sidedInspection),
+                    "Sided and unsided creative tank capabilities must both expose Long.MAX_VALUE amount and capacity");
+
+            // Block entity save/load must preserve custom fluid NBT/components (including 1.20.1 null-lookup load).
+            var customFluidTag = new net.minecraft.nbt.CompoundTag();
+            customFluidTag.putString("FluidName", "minecraft:water");
+            customFluidTag.putInt("Amount", 1000);
+            var extraData = new net.minecraft.nbt.CompoundTag();
+            extraData.putString("gt_trace", "reload_ok");
+            customFluidTag.put("Tag", extraData);
+            var customWater = gregtech.bridge.stack.NbtCompat.readFluid(customFluidTag, lookup);
+            tank.setLockedFluid(customWater);
+            var savedCustom = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(tank, lookup);
+            tank.setLockedFluid(FluidAmount.EMPTY);
+            gregtech.bridge.stack.NbtCompat.loadBlockEntity(tank, savedCustom, lookup);
+            helper.assertTrue(
+                    tank.lockedFluid().sameFluid(customWater)
+                            && !tank.lockedFluid().sameFluid(FluidAmount.of(Fluids.WATER, 1000)),
+                    "Creative tank lost custom fluid NBT/components across block entity save/load");
+            tank.setLockedFluid(FluidAmount.of(Fluids.WATER, 1000));
             // Locked tank accepts and voids matching fluid, while still rejecting mismatched fluids.
             helper.assertTrue(
                     cap.isFluidValid(0, FluidAmount.of(Fluids.WATER, 1000))
