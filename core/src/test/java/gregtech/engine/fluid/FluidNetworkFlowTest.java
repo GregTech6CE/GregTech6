@@ -51,10 +51,22 @@ class FluidNetworkFlowTest {
 
     @Test
     void distributedSupplyIsGatheredIntoOneDeliveryWithCumulativePipeUsage() {
-        int count = 4096;
-        var flow = line(count);
+        assertGatheredLine(4096, false);
+    }
+
+    @Test
+    void unusedHazardousSpurDoesNotDisableGatheringAcrossTheWholeLine() {
+        assertGatheredLine(4096, true);
+    }
+
+    private static void assertGatheredLine(int count, boolean spur) {
+        int[] links = links(spur ? count + 1 : count);
+        for (int i = 1; i < count; i++) link(links, i - 1, EAST, i);
+        if (spur) link(links, 0, SOUTH, count);
+        var flow = new FluidNetworkFlow(links);
         flow.reset();
         for (int i = 0; i < count; i++) flow.pipe(i, count, 1, OPEN, false);
+        if (spur) flow.pipe(count, count, 0, OPEN, true);
         flow.request(port(count - 1, UP), count);
         int[] calls = {0};
         flow.dispatch((target, offered) -> {
@@ -68,6 +80,7 @@ class FluidNetworkFlowTest {
             assertEquals(1, flow.drawn(i));
             assertEquals(i + 1, flow.used(i));
         }
+        if (spur) assertEquals(0, flow.used(count));
     }
 
     @Test
@@ -110,6 +123,37 @@ class FluidNetworkFlowTest {
         assertArrayEquals(new long[] {200, 200, 200}, received);
         assertDrawn(flow, 600, 0, 0);
         assertUsed(flow, 600, 400, 200);
+    }
+
+    @Test
+    void aConstrainedOutletReturnsItsExcessShareToAllOtherConsumers() {
+        var flow = line(3);
+        flow.reset();
+        for (int i = 0; i < 3; i++) {
+            flow.pipe(i, i == 2 ? 100 : 600, i == 0 ? 600 : 0, OPEN, false);
+            flow.request(port(i, UP), 600);
+        }
+        assertArrayEquals(new long[] {250, 250, 100}, receiveUp(flow, 3));
+        assertDrawn(flow, 600, 0, 0);
+        assertUsed(flow, 600, 350, 100);
+    }
+
+    @Test
+    void aSmallLocalSupplyDoesNotIsolateAnOutletFromItsNeighbors() {
+        var flow = line(2);
+        long[] totals = new long[2];
+        for (int tick = 0; tick < 2; tick++) {
+            flow.reset();
+            flow.pipe(0, 600, 100, OPEN, false);
+            flow.pipe(1, 600, 1, OPEN, false);
+            for (int i = 0; i < 2; i++) flow.request(port(i, UP), 600);
+            long[] received = receiveUp(flow, 2);
+            assertEquals(101, received[0] + received[1]);
+            assertEquals(1, Math.abs(received[0] - received[1]));
+            assertDrawn(flow, 100, 1);
+            for (int i = 0; i < 2; i++) totals[i] += received[i];
+        }
+        assertArrayEquals(new long[] {101, 101}, totals);
     }
 
     @Test
@@ -183,6 +227,70 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void twoSmallSuppliesCanCompleteOneOfTwoCompetingIncrements() {
+        var flow = line(2);
+        long[] totals = new long[2];
+        for (int tick = 0; tick < 2; tick++) {
+            flow.reset();
+            for (int i = 0; i < 2; i++) {
+                flow.pipe(i, 600, 200, OPEN, false);
+                flow.request(port(i, UP), 334, 334);
+            }
+            flow.dispatch((target, offered) -> {
+                assertEquals(UP, target % 6);
+                assertEquals(334, offered);
+                totals[target / 6] += offered;
+                return offered;
+            });
+            assertEquals(334, flow.drawn(0) + flow.drawn(1));
+            assertTrue(flow.drawn(0) <= 200 && flow.drawn(1) <= 200);
+        }
+        assertArrayEquals(new long[] {334, 334}, totals);
+    }
+
+    @Test
+    void continuousDemandDoesNotStarveAnAffordableIncrementBehindAFork() {
+        var flow = line(2);
+        long[] totals = new long[12];
+        for (int tick = 0; tick < 6; tick++) {
+            flow.reset();
+            flow.pipe(0, 600, 450, OPEN, false);
+            flow.pipe(1, 600, 0, OPEN, false);
+            flow.request(port(0, UP), 600);
+            flow.request(port(1, UP), 600);
+            flow.request(port(1, SOUTH), 334, 334);
+            flow.dispatch((target, offered) -> {
+                if (target == port(1, SOUTH)) assertEquals(334, offered);
+                totals[target] += offered;
+                return offered;
+            });
+            assertDrawn(flow, 450, 0);
+        }
+        assertEquals(6 * 450, Arrays.stream(totals).sum());
+        assertTrue(totals[port(1, SOUTH)] > 0);
+        assertTrue(totals[port(0, UP)] > 0 && totals[port(1, UP)] > 0);
+    }
+
+    @Test
+    void aRefilledDiscreteRequestCannotStarveAContinuousNeighbor() {
+        var flow = line(1);
+        long[] totals = new long[6];
+        for (int tick = 0; tick < 4; tick++) {
+            flow.reset();
+            flow.pipe(0, 600, 334, OPEN, false);
+            flow.request(UP, 334, 334);
+            flow.request(SOUTH, 600);
+            flow.dispatch((port, offered) -> {
+                totals[port] += offered;
+                return offered;
+            });
+            assertEquals(334, flow.drawn(0));
+        }
+        assertEquals(668, totals[UP]);
+        assertEquals(668, totals[SOUTH]);
+    }
+
+    @Test
     void indivisibleOutletsAlternateWhenTheBudgetOnlyCoversOneIncrement() {
         var flow = line(1);
         long[] totals = new long[6];
@@ -228,6 +336,39 @@ class FluidNetworkFlowTest {
             assertUsed(flow, received[0], 5, received[2]);
         }
         assertArrayEquals(new long[] {5, 0, 5}, totals);
+    }
+
+    @Test
+    void onlyUncappedOutletsTakeTurnsReceivingTheRemainder() {
+        var flow = line(1);
+        long[] totals = new long[3];
+        for (int tick = 0; tick < 6; tick++) {
+            flow.reset();
+            flow.pipe(0, 10, 10, OPEN, false);
+            flow.request(0, 1);
+            flow.request(1, 10);
+            flow.request(2, 10);
+            flow.dispatch((port, offered) -> {
+                totals[port] += offered;
+                return offered;
+            });
+        }
+        assertArrayEquals(new long[] {6, 27, 27}, totals);
+    }
+
+    @Test
+    void largeStocksConvergingOnASmallConsumerNeedNotFitInOneLong() {
+        int[] links = links(4);
+        link(links, 0, EAST, 1);
+        link(links, 0, SOUTH, 2);
+        link(links, 0, 0, 3);
+        var flow = new FluidNetworkFlow(links);
+        flow.reset();
+        flow.pipe(0, 600, 0, OPEN, false);
+        for (int i = 1; i < 4; i++) flow.pipe(i, Long.MAX_VALUE / 2, Long.MAX_VALUE, OPEN, false);
+        flow.request(UP, 600);
+        assertDelivery(flow, UP, 600);
+        assertDrawn(flow, 0, 200, 200, 200);
     }
 
     @Test
@@ -308,6 +449,114 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void aThinFirstRouteCannotHideAWiderRouteToADiscreteOutlet() {
+        var flow = square();
+        flow.reset();
+        for (int i = 0; i < 4; i++) flow.pipe(i, i == 2 ? 100 : 600, i == 0 ? 600 : 0, OPEN, false);
+        flow.request(port(3, UP), 334, 334);
+        flow.dispatch((target, offered) -> {
+            assertEquals(port(3, UP), target);
+            assertEquals(334, offered);
+            return offered;
+        });
+        assertDrawn(flow, 334, 0, 0, 0);
+        assertEquals(334, flow.used(1) + flow.used(2));
+        assertTrue(flow.used(2) <= 100);
+    }
+
+    @Test
+    void parallelThinRungsFeedTheSameOutletInOneDelivery() {
+        int width = 32;
+        int[] links = links(3 * width);
+        for (int i = 0; i < width; i++) {
+            link(links, i, SOUTH, width + i);
+            link(links, width + i, SOUTH, 2 * width + i);
+            if (i == 0) continue;
+            link(links, i - 1, EAST, i);
+            link(links, 2 * width + i - 1, EAST, 2 * width + i);
+        }
+        var flow = new FluidNetworkFlow(links);
+        flow.reset();
+        for (int i = 0; i < 3 * width; i++) flow.pipe(i, i / width == 1 ? 1 : width, i == 0 ? width : 0, OPEN, false);
+        int outlet = port(2 * width, UP);
+        flow.request(outlet, width);
+        flow.dispatch((target, offered) -> {
+            assertEquals(outlet, target);
+            assertEquals(width, offered);
+            return offered;
+        });
+        assertEquals(width, flow.drawn(0));
+        for (int i = 0; i < width; i++) assertEquals(1, flow.used(width + i));
+    }
+
+    @Test
+    void oneInletCanFeedBothTerminalPortsOverTwoParallelRoutes() {
+        var flow = square();
+        flow.reset();
+        flow.pipe(0, 600, 600, OPEN, false);
+        flow.pipe(1, 300, 0, OPEN, false);
+        flow.pipe(2, 300, 0, OPEN, false);
+        flow.pipe(3, 600, 0, OPEN, false);
+        flow.request(port(3, UP), 600);
+        flow.request(port(3, EAST), 600);
+        long[] received = new long[6];
+        flow.dispatch((target, offered) -> {
+            assertEquals(3, target / 6);
+            received[target % 6] += offered;
+            return offered;
+        });
+        assertEquals(300, received[UP]);
+        assertEquals(300, received[EAST]);
+        assertDrawn(flow, 600, 0, 0, 0);
+        assertUsed(flow, 600, 300, 300, 600);
+    }
+
+    @Test
+    void aSkippedOutletIsNotAReceiptWhenTheChosenOutletRefuses() {
+        var flow = line(1);
+        flow.reset();
+        flow.pipe(0, 600, 1, OPEN, false);
+        flow.request(UP, 600);
+        flow.request(SOUTH, 600);
+        int[] calls = {0};
+        flow.dispatch((port, offered) -> {
+            calls[0]++;
+            assertEquals(1, offered);
+            return 0;
+        });
+        assertEquals(2, calls[0]);
+        assertDrawn(flow, 0);
+        assertUsed(flow, 0);
+    }
+
+    @Test
+    void safetyStorageIsBoundedByHeadroomAndOnlyActualIntakeIsCharged() {
+        var flow = line(3);
+        flow.reset();
+        flow.pipe(0, 600, 600, OPEN, false);
+        flow.pipe(1, 600, 0, OPEN, true);
+        flow.storageLimit(1, 45);
+        flow.pipe(2, 600, 0, OPEN, false);
+        flow.request(port(2, UP), 600);
+        flow.dispatch(new FluidNetworkFlow.Delivery() {
+            @Override
+            public long deliver(int port, long offered) {
+                return fail("Cannot bypass the safety stop");
+            }
+
+            @Override
+            public long store(int node, int incomingMask, long offered) {
+                assertEquals(1, node);
+                assertEquals(1 << (EAST ^ 1), incomingMask);
+                assertEquals(45, offered);
+                return 30;
+            }
+        });
+        assertDrawn(flow, 30, 0, 0);
+        assertUsed(flow, 30, 30, 0);
+    }
+
+    @Test
     void incomingFluidStopsAtAHazardBeforeItCanLeaveAsLocalSupply() {
         var flow = line(3);
         flow.reset();
@@ -315,7 +564,9 @@ class FluidNetworkFlowTest {
         flow.pipe(1, 20, 0, OPEN, true);
         flow.pipe(2, 20, 0, OPEN, false);
         flow.request(port(2, UP), 20);
-        assertDelivery(flow, ~1, 12);
+        long[] stored = new long[3];
+        flow.dispatch(storage(stored));
+        assertArrayEquals(new long[] {0, 12, 0}, stored);
         assertDrawn(flow, 12, 0, 0);
         assertUsed(flow, 12, 12, 0);
 
@@ -339,14 +590,97 @@ class FluidNetworkFlowTest {
         flow.pipe(3, 20, 0, OPEN, false);
         flow.request(port(3, UP), 5);
         long[] stored = new long[4];
-        flow.dispatch((target, offered) -> {
-            assertTrue(target == ~1 || target == ~2);
-            stored[~target] += offered;
-            return offered;
-        });
+        flow.dispatch(storage(stored));
         assertEquals(5, stored[1] + stored[2]);
         assertDrawn(flow, 5, 0, 0, 0);
         assertUsed(flow, 5, stored[1], stored[2], 0);
+    }
+
+    @Test
+    void connectedGridFeedsAllConsumersEvenWhenInputsAndOutputsOccupyDifferentRows() {
+        var flow = new FluidNetworkFlow(grid(32, 32));
+        for (int firstOutput : new int[] {0, 16}) {
+            flow.reset();
+            int inputs = 32 - firstOutput;
+            long[] expected = new long[1024 * 6];
+            for (int node = 0; node < 1024; node++) {
+                int row = node / 32, column = node % 32;
+                flow.pipe(node, 600, column == 0 && row < inputs ? 600 : 0, OPEN, false);
+                if (row < firstOutput) continue;
+                // In the crossing case, row r can turn south at column 15-r to reach r+16.
+                // Even rows can divert 200 to the next odd row after its mid-line tap.
+                if (column == 31) expected[port(node, EAST)] = 400;
+                if (column == 15 && row % 2 == 1) expected[port(node, UP)] = 400;
+            }
+            for (int p = 0; p < expected.length; p++) if (expected[p] > 0) flow.request(p, 600);
+            long[] received = new long[expected.length];
+            flow.dispatch((target, offered) -> {
+                received[target] += offered;
+                return offered;
+            });
+            assertEquals(
+                    firstOutput == 0 ? 19_200 : 9_600, Arrays.stream(received).sum());
+            assertArrayEquals(expected, received);
+            for (int node = 0; node < 1024; node++) {
+                assertEquals(node % 32 == 0 && node / 32 < inputs ? 600 : 0, flow.drawn(node));
+                assertTrue(flow.drawn(node) <= flow.used(node) && flow.used(node) <= 600);
+            }
+        }
+    }
+
+    @Test
+    void allDirectedSquaresMatchAnExhaustiveVertexCut() {
+        int[] links = grid(2, 2);
+        var flow = new FluidNetworkFlow(links);
+        int[] supply = {4, 0, 0, 3}, demand = {0, 4, 3, 0}, budget = {4, 6, 5, 4};
+        for (int directions = 0; directions < 256; directions++) {
+            flow.reset();
+            int[] adjacent = new int[4];
+            int bit = 1;
+            for (int node = 0; node < 4; node++) {
+                int mask = 1 << UP;
+                for (int side = 0; side < 6; side++) {
+                    int next = links[port(node, side)];
+                    if (next < 0) continue;
+                    if ((directions & bit) != 0) {
+                        mask |= 1 << side;
+                        adjacent[node] |= 1 << next;
+                    }
+                    bit <<= 1;
+                }
+                flow.pipe(node, budget[node], supply[node], mask, false);
+                if (demand[node] > 0) flow.request(port(node, UP), demand[node]);
+            }
+            long[] received = receiveUp(flow, 4);
+            long drawn = 0;
+            for (int i = 0; i < 4; i++) {
+                assertTrue(received[i] <= demand[i] && flow.drawn(i) <= supply[i]);
+                assertTrue(Math.max(received[i], flow.drawn(i)) <= flow.used(i) && flow.used(i) <= budget[i]);
+                drawn += flow.drawn(i);
+            }
+            assertEquals(drawn, Arrays.stream(received).sum());
+            assertEquals(minCut(adjacent, budget, supply, demand), drawn, "directions " + directions);
+        }
+    }
+
+    // Enumerate both halves of each pipe on the source side. Cutting a pipe costs its bandwidth;
+    // an open link from an output to an input cannot itself be cut.
+    private static int minCut(int[] adjacent, int[] budget, int[] supply, int[] demand) {
+        int best = Integer.MAX_VALUE;
+        cuts:
+        for (int partition = 0; partition < 256; partition++) {
+            int inputs = partition & 15, outputs = partition >>> 4, cost = 0;
+            for (int node = 0; node < 4; node++) {
+                int bit = 1 << node;
+                if ((inputs & bit) == 0) cost += supply[node];
+                if ((inputs & ~outputs & bit) != 0) cost += budget[node];
+                if ((outputs & bit) == 0) continue;
+                if ((adjacent[node] & ~inputs) != 0) continue cuts;
+                cost += demand[node];
+            }
+            best = Math.min(best, cost);
+        }
+        return best;
     }
 
     @Test
@@ -361,6 +695,33 @@ class FluidNetworkFlowTest {
             assertEquals(i == 0 ? 7 : 0, flow.drawn(i));
             assertEquals(7, flow.used(i));
         }
+    }
+
+    private static long[] receiveUp(FluidNetworkFlow flow, int count) {
+        long[] received = new long[count];
+        flow.dispatch((target, offered) -> {
+            assertEquals(UP, target % 6);
+            assertTrue(offered > 0);
+            received[target / 6] += offered;
+            return offered;
+        });
+        return received;
+    }
+
+    private static FluidNetworkFlow.Delivery storage(long[] stored) {
+        return new FluidNetworkFlow.Delivery() {
+            @Override
+            public long deliver(int port, long offered) {
+                return fail("No delivery beyond a safety stop");
+            }
+
+            @Override
+            public long store(int node, int incomingMask, long offered) {
+                assertTrue(incomingMask != 0);
+                stored[node] += offered;
+                return offered;
+            }
+        };
     }
 
     private static void assertDelivery(FluidNetworkFlow flow, int target, long amount) {
@@ -383,18 +744,20 @@ class FluidNetworkFlowTest {
     }
 
     private static FluidNetworkFlow line(int count) {
-        int[] links = links(count);
-        for (int i = 1; i < count; i++) link(links, i - 1, EAST, i);
-        return new FluidNetworkFlow(links);
+        return new FluidNetworkFlow(grid(1, count));
     }
 
     private static FluidNetworkFlow square() {
-        int[] links = links(4);
-        link(links, 0, EAST, 1);
-        link(links, 0, SOUTH, 2);
-        link(links, 2, EAST, 3);
-        link(links, 1, SOUTH, 3);
-        return new FluidNetworkFlow(links);
+        return new FluidNetworkFlow(grid(2, 2));
+    }
+
+    private static int[] grid(int rows, int columns) {
+        int[] links = links(rows * columns);
+        for (int node = 0; node < rows * columns; node++) {
+            if (node % columns != 0) link(links, node - 1, EAST, node);
+            if (node >= columns) link(links, node - columns, SOUTH, node);
+        }
+        return links;
     }
 
     private static int[] links(int count) {
