@@ -161,7 +161,7 @@ final class SharedThermalRecyclingRows {
             Item item = entry.getKey();
             ItemComposition data = entry.getValue();
             if (data == null || data.components().isEmpty()) continue;
-            MaterialPrefix prefix = data.prefix();
+            MaterialPrefix prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(item);
             if (!allows(prefix)) continue;
             if (data.material() != null
                     && containerForm(prefix)

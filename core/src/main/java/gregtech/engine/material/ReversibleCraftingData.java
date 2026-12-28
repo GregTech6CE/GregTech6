@@ -34,7 +34,6 @@ public final class ReversibleCraftingData {
                 : components.get(0).material().resolve();
         String sourceId = source == null || source.isBlank() ? "gt6ce:recipe-reverse" : source;
         return new ItemComposition(
-                null,
                 components,
                 primary,
                 List.of(new ItemCompositionSource(

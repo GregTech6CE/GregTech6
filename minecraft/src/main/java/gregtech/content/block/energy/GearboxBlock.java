@@ -2,10 +2,10 @@ package gregtech.content.block.energy;
 
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
 import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTGearboxes;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.energy.GearboxSpec;
@@ -67,7 +67,7 @@ public class GearboxBlock extends CoveredBlock
                 ItemStack gear = GTItems.getStack(MaterialPrefix.gearGt, spec.material());
                 if (gear.isEmpty()) return InteractionResult.PASS;
                 if (!player.getAbilities().instabuild) {
-                    int slot = matchingGearSlot(player, spec);
+                    int slot = matchingGearSlot(player, gear);
                     if (slot < 0) {
                         player.sendSystemMessage(Component.literal("A matching large gear is required."));
                         return InteractionResult.CONSUME;
@@ -167,10 +167,10 @@ public class GearboxBlock extends CoveredBlock
                 : null;
     }
 
-    private static int matchingGearSlot(Player player, GearboxSpec spec) {
+    private static int matchingGearSlot(Player player, ItemStack gear) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack candidate = player.getInventory().getItem(i);
-            if (MaterialItem.isMaterialItem(candidate, MaterialPrefix.gearGt, spec.material())) return i;
+            if (StackCompat.sameItem(candidate, gear)) return i;
         }
         return -1;
     }

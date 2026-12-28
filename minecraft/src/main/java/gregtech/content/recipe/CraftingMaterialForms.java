@@ -3,8 +3,8 @@ package gregtech.content.recipe;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTShapedCraftingRecipe;
 import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
@@ -29,7 +29,7 @@ public final class CraftingMaterialForms {
     public static boolean positionSensitive(ItemStack stack) {
         if (stack.isEmpty()) return false;
         var form = ItemMaterialForms.form(stack);
-        return form != null && POSITIONED_INPUTS.contains(form.prefix());
+        return form != null && POSITIONED_INPUTS.contains(form.name());
     }
 
     private static final Set<String> POSITIONED_INPUTS = OriginalFormConversions.FIXED.stream()
@@ -40,12 +40,12 @@ public final class CraftingMaterialForms {
     public static Ingredient ingredient(ItemStack input) {
         var form = ItemMaterialForms.form(input);
         if (form == null) return Ingredient.of(input);
-        return ingredient(input, ItemMaterialForms.aliases(), form, id -> true);
+        return ingredient(input, ItemMaterialForms.aliases(), form.key(), id -> true);
     }
 
     /** A conversion also checks the declared form in ToolShapelessRecipe, even for a broad tag. */
-    static Ingredient conversionIngredient(
-            ItemStack input, Map<ItemMaterialForm, List<Item>> aliases, ItemMaterialForm expected) {
+    public static Ingredient conversionIngredient(
+            ItemStack input, Map<FormIdentity.Key, List<Item>> aliases, FormIdentity.Key expected) {
         return ingredient(
                 input,
                 aliases,
@@ -56,8 +56,8 @@ public final class CraftingMaterialForms {
 
     static Ingredient ingredient(
             ItemStack input,
-            Map<ItemMaterialForm, List<Item>> aliases,
-            ItemMaterialForm expected,
+            Map<FormIdentity.Key, List<Item>> aliases,
+            FormIdentity.Key expected,
             Predicate<ResourceLocation> accepts) {
         var explicitIds = new ArrayList<ResourceLocation>();
         for (var item : aliases.getOrDefault(expected, List.of(input.getItem()))) {
@@ -142,14 +142,14 @@ public final class CraftingMaterialForms {
     }
 
     /** Only a homogeneous slot can be represented by one form in a conversion grid. */
-    private static ItemMaterialForm ingredientForm(Ingredient ingredient) {
+    private static FormIdentity.Key ingredientForm(Ingredient ingredient) {
         var items = CraftingRecipeCompat.plainCandidates(ingredient);
         if (items == null) return null;
-        ItemMaterialForm form = null;
+        FormIdentity.Key form = null;
         for (var item : items) {
-            var candidate = ItemMaterialForms.plainForm(new ItemStack(item));
-            if (candidate == null || (form != null && !form.equals(candidate))) return null;
-            form = candidate;
+            var candidate = ItemMaterialForms.form(new ItemStack(item));
+            if (candidate == null || (form != null && !form.equals(candidate.key()))) return null;
+            form = candidate.key();
         }
         return form;
     }
@@ -171,16 +171,16 @@ public final class CraftingMaterialForms {
         if (!shapeless && !(recipe instanceof ShapedRecipe) && !(recipe instanceof ToolShapedRecipe)) return false;
         // A conversion always needs a material-form result; skip the ingredient forms when the
         // result cannot be one. Most generated tool and machine rows stop here.
-        var output = ItemMaterialForms.plainForm(recipe.getResultItem(access));
+        var output = ItemMaterialForms.form(recipe.getResultItem(access));
         if (output == null) return false;
         var ingredients = recipe.getIngredients();
         int occupied = 0;
         for (int slot = 0; slot < ingredients.size(); slot++) {
             if (ingredients.get(slot) != Ingredient.EMPTY) occupied++;
         }
-        if (!OriginalFormConversions.canReplaceOutput(output, occupied)) return false;
+        if (!OriginalFormConversions.canReplaceOutput(output.key(), occupied)) return false;
 
-        var cells = new ArrayList<ItemMaterialForm>(ingredients.size());
+        var cells = new ArrayList<FormIdentity.Key>(ingredients.size());
         for (var ingredient : ingredients) {
             if (ingredient == Ingredient.EMPTY) {
                 cells.add(null);
@@ -196,6 +196,6 @@ public final class CraftingMaterialForms {
         int height = shapeless
                 ? 1
                 : recipe instanceof ToolShapedRecipe tool ? tool.getHeight() : ((ShapedRecipe) recipe).getHeight();
-        return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output);
+        return OriginalFormConversions.replaces(cells, width, height, shapeless, gtOwned, output.key());
     }
 }

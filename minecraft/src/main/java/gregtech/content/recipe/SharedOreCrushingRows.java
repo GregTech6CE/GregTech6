@@ -8,7 +8,6 @@ import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.bridge.stack.BlockStateData;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.block.DenseOreBlock;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.stone.OreHostFacts;
@@ -17,16 +16,20 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.PublishedMaterialFacts;
+import gregtech.engine.material.VanillaUnificationDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.*;
 import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -60,47 +63,6 @@ public final class SharedOreCrushingRows {
     }
 
     private record Key(RecipeMap map, Item item) {}
-
-    private static final class VanillaOres {
-        static final Map<Item, String> MATERIALS = vanillaMaterials();
-
-        private static Map<Item, String> vanillaMaterials() {
-            var map = new LinkedHashMap<Item, String>();
-            map.put(Items.NETHER_QUARTZ_ORE, "NetherQuartz");
-            map.put(Items.NETHER_GOLD_ORE, "Gold");
-            map.put(Items.ANCIENT_DEBRIS, "AncientDebris");
-            map.put(Items.IRON_ORE, "Iron");
-            map.put(Items.DEEPSLATE_IRON_ORE, "Iron");
-            map.put(Items.GOLD_ORE, "Gold");
-            map.put(Items.DEEPSLATE_GOLD_ORE, "Gold");
-            map.put(Items.COPPER_ORE, "Copper");
-            map.put(Items.DEEPSLATE_COPPER_ORE, "Copper");
-            map.put(Items.COAL_ORE, "Coal");
-            map.put(Items.DEEPSLATE_COAL_ORE, "Coal");
-            map.put(Items.REDSTONE_ORE, "Redstone");
-            map.put(Items.DEEPSLATE_REDSTONE_ORE, "Redstone");
-            map.put(Items.LAPIS_ORE, "Lapis");
-            map.put(Items.DEEPSLATE_LAPIS_ORE, "Lapis");
-            map.put(Items.DIAMOND_ORE, "Diamond");
-            map.put(Items.DEEPSLATE_DIAMOND_ORE, "Diamond");
-            map.put(Items.EMERALD_ORE, "Emerald");
-            map.put(Items.DEEPSLATE_EMERALD_ORE, "Emerald");
-            return Collections.unmodifiableMap(map);
-        }
-
-        static final Map<Item, String> HOSTS = Map.ofEntries(
-                Map.entry(Items.DEEPSLATE_COAL_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_IRON_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_COPPER_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_GOLD_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_REDSTONE_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_EMERALD_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_LAPIS_ORE, "deepslate"),
-                Map.entry(Items.DEEPSLATE_DIAMOND_ORE, "deepslate"),
-                Map.entry(Items.NETHER_GOLD_ORE, "netherrack"),
-                Map.entry(Items.NETHER_QUARTZ_ORE, "netherrack"),
-                Map.entry(Items.ANCIENT_DEBRIS, "none"));
-    }
 
     private static final IdentityHashMap<RecipeMap, Set<Recipe>> OWNED = new IdentityHashMap<>();
     private static boolean initialized;
@@ -219,11 +181,11 @@ public final class SharedOreCrushingRows {
         for (GTMaterial m : materials) {
             if (!eligibleMaterial(m) || !MaterialPrefix.crushed.isValidFor(m)) continue;
             ItemStack ore = GTBlocks.getStack(BlockMaterialPrefix.ore, m);
-            if (!ore.isEmpty()
-                    && ore.getItem() instanceof BlockItem bi
-                    && bi.getBlock() instanceof OreBlock block
-                    && block.prefix() == BlockMaterialPrefix.ore
-                    && block.material().resolve() == m) {
+            var nativeOre = ItemMaterialForms.nativeBlockForm(ore.getItem());
+            if (nativeOre != null
+                    && nativeOre.blockPrefix() == BlockMaterialPrefix.ore
+                    && nativeOre.material() == m
+                    && ((BlockItem) ore.getItem()).getBlock() instanceof OreBlock) {
                 out.putIfAbsent(ore.getItem(), new Candidate(m, ore, NativeKind.HOST_ORE));
             }
         }
@@ -233,23 +195,22 @@ public final class SharedOreCrushingRows {
             ItemStack stack = new ItemStack(dense.block());
             if (!stack.isEmpty()) out.putIfAbsent(stack.getItem(), new Candidate(m, stack, NativeKind.DENSE));
         }
-        for (var entry : VanillaOres.MATERIALS.entrySet()) {
-            GTMaterial m = GTMaterialRegistry.get(entry.getValue());
-            if (m == null) continue;
-            GTMaterial resolved = m.resolve();
-            if (!eligibleMaterial(resolved)) continue;
-            ItemStack stack = new ItemStack(entry.getKey());
-            if (!stack.isEmpty())
-                out.putIfAbsent(stack.getItem(), new Candidate(resolved, stack, NativeKind.FIXED_STONE));
+        for (var entry : VanillaUnificationDefinitions.entries()) {
+            if (VanillaUnificationDefinitions.oreInputKind(entry.itemPath())
+                    != VanillaUnificationDefinitions.OreInputKind.ORE) continue;
+            var item = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(entry.itemPath()));
+            var stack = new ItemStack(item);
+            var form = ItemMaterialForms.form(stack);
+            if (form != null && form.hostId() != null && eligibleMaterial(form.material()))
+                out.putIfAbsent(item, new Candidate(form.material(), stack, NativeKind.FIXED_STONE));
         }
         for (GTMaterial m : materials) {
             if (!eligibleMaterial(m)) continue;
             ItemStack block = GTBlocks.getStack(BlockMaterialPrefix.blockRaw, m);
-            if (!block.isEmpty()
-                    && block.getItem() instanceof BlockItem bi
-                    && bi.getBlock() instanceof MaterialBlockLike physical
-                    && physical.prefix() == BlockMaterialPrefix.blockRaw
-                    && physical.material().resolve() == m) {
+            var physical = ItemMaterialForms.nativeBlockForm(block.getItem());
+            if (physical != null
+                    && physical.blockPrefix() == BlockMaterialPrefix.blockRaw
+                    && physical.material() == m) {
                 out.putIfAbsent(block.getItem(), new Candidate(m, block, NativeKind.RAW_BLOCK));
             }
         }
@@ -317,12 +278,11 @@ public final class SharedOreCrushingRows {
             default -> Kind.STANDARD;
         };
         var gangue = new ArrayList<Gangue>();
-        if (candidate.kind() == NativeKind.FIXED_STONE) {
-            String host = VanillaOres.HOSTS.getOrDefault(candidate.input().getItem(), "stone");
-            if (!"none".equals(host)) {
-                var profile = OreHostFacts.hostProfile(host);
-                if (profile != null) gangue.addAll(gangueList(profile));
-            }
+        // Ancient debris is hosted in netherrack but does not yield gangue.
+        if (candidate.kind() == NativeKind.FIXED_STONE && !candidate.input().is(Items.ANCIENT_DEBRIS)) {
+            var profile = OreHostFacts.hostProfile(
+                    ItemMaterialForms.form(candidate.input()).hostId());
+            if (profile != null) gangue.addAll(gangueList(profile));
         }
         Result result =
                 plan(new Request(machine, kind, input, false, gangue, capacity), SharedOreCrushingRows::hasDirect);

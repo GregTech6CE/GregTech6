@@ -2,8 +2,7 @@ package gregtech.content.item;
 
 import gregtech.GregTechConfig.Rule;
 import gregtech.api.material.MaterialProperty;
-import gregtech.content.block.MaterialBlockLike;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -21,16 +20,18 @@ public final class CatalogVisibility {
                 && (id.getPath().startsWith("sapling_small_") || id.getPath().startsWith("sapling_large_")))
             return false;
         if (item instanceof gregtech.content.block.misc.LegacyConstructionBlockItem) return false;
-        if (item instanceof MaterialFormItem form) {
-            if (!Rule.HIDDEN_MATERIALS.enabled() && form.getMaterial().has(MaterialProperty.HIDDEN)) return false;
-            if (!Rule.HIDDEN_PREFIXES.enabled() && form.getPrefix().isHiddenFromCreative()) return false;
-        }
-        if (item instanceof BlockItem block && block.getBlock() instanceof MaterialBlockLike form) {
+        var form = ItemMaterialForms.nativeItemForm(item);
+        if (form != null) {
             if (!Rule.HIDDEN_MATERIALS.enabled() && form.material().has(MaterialProperty.HIDDEN)) return false;
+            if (!Rule.HIDDEN_PREFIXES.enabled() && form.prefix().isHiddenFromCreative()) return false;
+        }
+        var blockForm = ItemMaterialForms.nativeBlockForm(item);
+        if (blockForm != null) {
+            if (!Rule.HIDDEN_MATERIALS.enabled() && blockForm.material().has(MaterialProperty.HIDDEN)) return false;
             // Keep normal stone ores, as original PrefixBlockItem does.
             if (!Rule.ORE_BLOCKS.enabled()
-                    && form.prefix().getName().startsWith("ore")
-                    && !form.prefix().getName().equals("ore")) return false;
+                    && blockForm.name().startsWith("ore")
+                    && !blockForm.name().equals("ore")) return false;
         }
         // Host variants follow the original OreBlocks rule, except the four loose-sediment hosts:
         // they are a distinct obtainable item with their own DUST_ORE sifting row, so they stay

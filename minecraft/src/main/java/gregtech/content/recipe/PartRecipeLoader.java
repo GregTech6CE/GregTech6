@@ -7,6 +7,7 @@ import gregtech.bootstrap.InitializationStep;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -220,25 +221,12 @@ public class PartRecipeLoader implements InitializationStep {
             GTMaterial resolved = material.resolve();
             var prefix = gregtech.engine.prefix.BlockMaterialPrefix.blockSolid;
             ItemStack canonical = gregtech.content.registry.GTBlocks.getStack(prefix, resolved);
-            if (canonical.isEmpty()
-                    || canonical.getItem() != stack.getItem()
-                    || !(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)
-                    || !(item.getBlock() instanceof gregtech.content.block.MaterialBlockLike block)
-                    || block.prefix() != prefix
-                    || block.material().resolve() != resolved) return false;
-            long units = 9 * GTValues.U;
-            var data = gregtech.engine.material.ItemMaterialRegistry.base(stack.getItem())
-                    .orElse(null);
-            if (data != null)
-                return data.prefix() == null
-                        && data.components().size() == 1
-                        && data.material().resolve() == resolved
-                        && data.amount() == units;
-            // Forge has no general block composition registration; inspect the actual known block.
-            var weights = gregtech.content.block.BlockMaterialWeights.contained(block.material(), block.prefix());
-            return weights.size() == 1
-                    && weights.get(0).material().resolve() == resolved
-                    && weights.get(0).amount() == units;
+            if (canonical.isEmpty() || canonical.getItem() != stack.getItem()) return false;
+            var block = MaterialEquivalence.pureBlockForm(stack);
+            return block != null
+                    && block.blockPrefix() == prefix
+                    && block.material() == resolved
+                    && prefix.getMaterialWeight() == 9 * GTValues.U;
         } catch (RuntimeException | LinkageError invalidBinding) {
             return false;
         }

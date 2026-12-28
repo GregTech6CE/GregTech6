@@ -2,7 +2,7 @@ package gregtech.compat.jei;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.FormConversionRules;
-import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,8 +48,8 @@ final class FormConversionJeiPlugin {
     private static <R> List<R> materialize(
             List<FormConversionRules.Entry> entries, BiFunction<FormConversionRules.Entry, CraftingRecipe, R> wrap) {
         if (entries.isEmpty()) return List.of();
-        Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
-        Map<ItemMaterialForm, Ingredient> ingredients = new HashMap<>();
+        Map<FormIdentity.Key, List<Item>> aliases = ItemMaterialForms.aliases();
+        Map<FormIdentity.Key, Ingredient> ingredients = new HashMap<>();
         var result = new ArrayList<R>(entries.size());
         for (var entry : entries) {
             Ingredient input = ingredients.computeIfAbsent(

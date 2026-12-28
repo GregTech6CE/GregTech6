@@ -2,7 +2,6 @@ package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.SelectorTagItem;
@@ -14,6 +13,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.recipe.Recipe;
@@ -146,7 +146,7 @@ public final class ArcWelderRecipes {
             int cfg = selectorConfig(stack);
             if (cfg >= 0) {
                 circuits.add(cfg);
-            } else {
+            } else if (!stack.isDamaged() && !gregtech.bridge.stack.StackData.hasAnyData(stack)) {
                 itemCounts.merge(stack.getItem(), (long) stack.getCount(), Long::sum);
             }
         }
@@ -173,7 +173,7 @@ public final class ArcWelderRecipes {
             for (var plateEntry : itemCounts.entrySet()) {
                 if (plateEntry.getValue() < 6L) continue;
                 Item plateItem = plateEntry.getKey();
-                var plateForm = MaterialEquivalence.form(new ItemStack(plateItem));
+                var plateForm = MaterialEquivalence.pureForm(plateItem);
                 if (plateForm == null || MachineCasingRecipes.gradeForPlate(plateForm.prefix()) == null) continue;
                 GTMaterial mat = plateForm.material().resolve();
                 if (!ArcWeldingRules.isWeldable(mat)) continue;
@@ -183,7 +183,7 @@ public final class ArcWelderRecipes {
                     if (rodItem == plateItem) continue;
                     long rodCount = rodEntry.getValue();
                     if (rodCount < 2L) continue;
-                    var rodForm = MaterialEquivalence.form(new ItemStack(rodItem));
+                    var rodForm = MaterialEquivalence.pureForm(rodItem);
                     if (rodForm == null || rodForm.material().resolve() != mat) continue;
                     boolean longRod = rodForm.prefix() == MaterialPrefix.stickLong;
                     if (!longRod && rodForm.prefix() != MaterialPrefix.stick) continue;
@@ -227,6 +227,8 @@ public final class ArcWelderRecipes {
     }
 
     private static @Nullable Recipe resolveSingleCached(Item item, int circuit, GasRoute gas) {
+        // Cache only process-static identities. A new tag generation can change the same item's weld.
+        if (ItemMaterialForms.registeredForms(item).isEmpty()) return buildSingle(item, circuit, gas);
         var key = new SingleKey(item, circuit, gas);
         Optional<Recipe> cached = SINGLE_CACHE.get(key);
         if (cached != null) return cached.orElse(null);
@@ -237,6 +239,9 @@ public final class ArcWelderRecipes {
     }
 
     private static @Nullable Recipe resolveCasingCached(Item plateItem, Item rodItem, GasRoute gas) {
+        if (ItemMaterialForms.registeredForms(plateItem).isEmpty()
+                || ItemMaterialForms.registeredForms(rodItem).isEmpty())
+            return buildCasingFromItems(plateItem, rodItem, gas);
         var key = new CasingKey(plateItem, rodItem, gas);
         Optional<Recipe> cached = CASING_CACHE.get(key);
         if (cached != null) return cached.orElse(null);
@@ -247,7 +252,7 @@ public final class ArcWelderRecipes {
     }
 
     private static @Nullable Recipe buildSingle(Item item, int circuit, GasRoute gas) {
-        var form = MaterialEquivalence.form(new ItemStack(item));
+        var form = MaterialEquivalence.pureForm(item);
         if (form == null) return null;
         GTMaterial material = form.material().resolve();
         if (!supportsGas(material, gas)) return null;
@@ -270,8 +275,8 @@ public final class ArcWelderRecipes {
     }
 
     private static @Nullable Recipe buildCasingFromItems(Item plateItem, Item rodItem, GasRoute gas) {
-        var formA = MaterialEquivalence.form(new ItemStack(plateItem));
-        var formB = MaterialEquivalence.form(new ItemStack(rodItem));
+        var formA = MaterialEquivalence.pureForm(plateItem);
+        var formB = MaterialEquivalence.pureForm(rodItem);
         if (formA == null || formB == null) return null;
         GTMaterial material = formA.material().resolve();
         if (material != formB.material().resolve() || !supportsGas(material, gas)) return null;
@@ -288,7 +293,7 @@ public final class ArcWelderRecipes {
         if (stack == null || stack.isEmpty()) return false;
         int circuit = selectorConfig(stack);
         if (circuit >= 0) return ADMITTED_CIRCUITS.contains(circuit);
-        var form = MaterialEquivalence.form(stack);
+        var form = MaterialEquivalence.pureForm(stack);
         if (form == null) return false;
         return ADMITTED_PREFIXES.contains(form.prefix()) && ArcWeldingRules.isWeldable(form.material());
     }
@@ -315,7 +320,7 @@ public final class ArcWelderRecipes {
             for (GasRoute gas : ArcWeldingRules.gasRoutes(material)) {
                 FluidAmount fluid = gasStack(gas, ArcWeldingRules.gasAmountMb(units, gas));
                 if (fluid.isEmpty()) continue;
-                Recipe recipe = applyGasChoices(
+                Recipe recipe = finishRecipe(
                         RecipeBuilder.of(ArcWeldingRules.BASE_EUT, ArcWeldingRules.wallTicks(gas))
                                 .itemInputs(plate.copy(), new ItemStack(GTTechnological.selectorTag(10)))
                                 .fluidInputs(fluid)
@@ -408,7 +413,7 @@ public final class ArcWelderRecipes {
         if (output == null || output.isEmpty()) return List.of();
         var results = new ArrayList<Recipe>();
 
-        var form = MaterialEquivalence.form(output);
+        var form = MaterialEquivalence.pureForm(output);
         if (form != null) {
             GTMaterial material = form.material().resolve();
             if (ArcWeldingRules.isWeldable(material)) {
@@ -422,17 +427,18 @@ public final class ArcWelderRecipes {
         }
 
         if (output.getItem() instanceof BlockItem blockItem) {
-            if (blockItem.getBlock() instanceof MaterialBlockLike block) {
+            var block = ItemMaterialForms.nativeBlockForm(blockItem);
+            if (block != null) {
                 GTMaterial material = block.material().resolve();
                 if (ArcWeldingRules.isWeldable(material)) {
-                    if (block.prefix() == BlockMaterialPrefix.blockSolid) {
+                    if (block.blockPrefix() == BlockMaterialPrefix.blockSolid) {
                         for (Row row : SINGLE_INPUT_ROWS) {
                             if (row.blockOutput() == BlockMaterialPrefix.blockSolid) {
                                 addGasRoutes(results, material, gas -> buildRowRecipe(material, row, gas));
                             }
                         }
                     } else {
-                        MachineCasingRecipes.Grade grade = MachineCasingRecipes.gradeForCasing(block.prefix());
+                        MachineCasingRecipes.Grade grade = MachineCasingRecipes.gradeForCasing(block.blockPrefix());
                         if (grade != null) {
                             addGasRoutes(results, material, gas -> buildCasingRecipe(material, grade, true, gas));
                             addGasRoutes(results, material, gas -> buildCasingRecipe(material, grade, false, gas));
@@ -468,7 +474,7 @@ public final class ArcWelderRecipes {
             return reps;
         }
 
-        var form = MaterialEquivalence.form(input);
+        var form = MaterialEquivalence.pureForm(input);
         if (form == null) return List.of();
         GTMaterial material = form.material().resolve();
         if (!ArcWeldingRules.isWeldable(material)) return List.of();
@@ -566,7 +572,7 @@ public final class ArcWelderRecipes {
                 .itemOutputs(output);
         if (row.circuit() > 0) builder.itemInputs(input, new ItemStack(GTTechnological.selectorTag(row.circuit())));
         else builder.itemInputs(input);
-        return applyGasChoices(builder.build(), gas);
+        return finishRecipe(builder.build(), gas);
     }
 
     private static @Nullable Recipe buildCasingRecipe(
@@ -596,7 +602,7 @@ public final class ArcWelderRecipes {
                 ticks,
                 ArcWeldingRules.BASE_EUT,
                 0);
-        return applyGasChoices(recipe, gas);
+        return finishRecipe(recipe, gas);
     }
 
     private static @Nullable Recipe buildPipeRecipe(GTMaterial material, PipeWeldingRules.Row row, GasRoute gas) {
@@ -622,7 +628,7 @@ public final class ArcWelderRecipes {
                 ticks,
                 ArcWeldingRules.BASE_EUT,
                 0);
-        return applyGasChoices(recipe, gas);
+        return finishRecipe(recipe, gas);
     }
 
     /**
@@ -681,8 +687,14 @@ public final class ArcWelderRecipes {
         return inert == null ? FluidAmount.EMPTY : inert.stack(amountMb);
     }
 
-    private static @Nullable Recipe applyGasChoices(@Nullable Recipe recipe, GasRoute gas) {
-        if (recipe == null || gas != GasRoute.INERT) return recipe;
+    private static @Nullable Recipe finishRecipe(@Nullable Recipe recipe, GasRoute gas) {
+        if (recipe == null) return null;
+        // Cached rows must also reject stacks excluded by find() during actual slot consumption.
+        for (int slot = 0; slot < recipe.itemInputs.length; slot++) {
+            if (selectorConfig(recipe.itemInputs[slot]) < 0)
+                recipe.withItemInputGuard(slot, stack -> MaterialEquivalence.pureForm(stack) != null);
+        }
+        if (gas != GasRoute.INERT) return recipe;
         var inert = RecipeInputGroups.inertShieldingGases();
         return inert == null ? recipe : inert.apply(recipe, 0);
     }

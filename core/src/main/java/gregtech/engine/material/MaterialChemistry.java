@@ -3,7 +3,6 @@ package gregtech.engine.material;
 import gregtech.api.material.*;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.material.Materials;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,88 +55,21 @@ public final class MaterialChemistry {
         return List.of(new MaterialComponent(material, prefixWeight));
     }
 
-    /** Tool-head prefixes whose registered item carries fixed secondary material components. */
-    public static boolean isCompositeHead(MaterialPrefix prefix) {
-        return prefix == MaterialPrefix.toolHeadWrench
-                || prefix == MaterialPrefix.toolHeadChainsaw
-                || prefix == MaterialPrefix.toolHeadDrill
-                || prefix == MaterialPrefix.toolHeadPickaxeGem;
-    }
-
-    /** Material prefixes whose registered item carries prefix-specific secondary components. */
     public static boolean hasCompositeComponents(MaterialPrefix prefix) {
-        return prefix != null && (prefix.hasEmptyAmmunitionForm() || isCompositeHead(prefix));
+        return prefix != null && !prefix.fixedComponents().isEmpty();
     }
 
-    /** Whether {@code data} matches the declared components of a genuine composite {@link MaterialFormItem}. */
-    public static boolean matchesCompositeForm(ItemComposition data, MaterialFormItem item) {
-        if (data == null || item == null) return false;
-        MaterialPrefix prefix = data.prefix();
-        if (!hasCompositeComponents(prefix) || item.getPrefix() != prefix) return false;
-        GTMaterial primary = data.material();
-        if (!primary.isValid()
-                || item.getMaterial() == null
-                || item.getMaterial().resolve() != primary) {
-            return false;
-        }
-        List<MaterialComponent> expected = prefixMaterialWeights(primary, prefix);
-        return !expected.isEmpty() && data.components().equals(ItemComposition.normalizeComponents(expected, primary));
-    }
-
-    /** F3+H rows including prefix-specific components (e.g. steel in wrench heads). */
+    /** Default physical composition produced from a declared form, not a test for form identity. */
     public static List<MaterialComponent> prefixMaterialWeights(GTMaterial material, MaterialPrefix prefix) {
-        if (prefix == null
-                || material == null
-                || (!material.isValid() && !("Empty".equals(material.getName()) && prefix.hasEmptyAmmunitionForm()))) {
-            return List.of();
+        if (prefix == null || material == null) return List.of();
+        var fixedComponents = prefix.fixedComponents(material);
+        if (fixedComponents.isEmpty()) return materialWeights(material, prefix.getMaterialWeight());
+        var parts = new ArrayList<MaterialComponent>(fixedComponents.size() + 1);
+        if (material.isValid()) parts.add(MaterialComponent.of(material, prefix.getMaterialWeight()));
+        for (var fixed : fixedComponents) {
+            parts.add(MaterialComponent.of(fixed.material(), fixed.amount()));
         }
-        if (prefix == MaterialPrefix.toolHeadWrench) {
-            return headComponents(material, GTValues.U * 4, Materials.Steel, GTValues.U4 + GTValues.U9 * 2);
-        }
-        if (prefix == MaterialPrefix.toolHeadChainsaw) {
-            return headComponents(material, GTValues.U * 2, Materials.Steel, GTValues.U * 9 / 2);
-        }
-        if (prefix == MaterialPrefix.toolHeadDrill) {
-            return headComponents(material, GTValues.U * 4, Materials.Steel, GTValues.U * 4);
-        }
-        if (prefix == MaterialPrefix.toolHeadPickaxeGem) {
-            // OP716: ANY.Iron targets MT.Fe, not the WroughtIron group member.
-            return headComponents(material, GTValues.U, Materials.Iron, GTValues.U9 * 26);
-        }
-        if (prefix == MaterialPrefix.arrowGtWood) {
-            List<MaterialComponent> out = new ArrayList<>(2);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(gregtech.content.material.generated.WoodMaterials.Wood, GTValues.U2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.arrowGtPlastic) {
-            List<MaterialComponent> out = new ArrayList<>(2);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Plastic, GTValues.U2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtSmall) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U9));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U9));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtMedium) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U9 * 2));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U9 * 2));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U9 * 2));
-            return List.copyOf(out);
-        }
-        if (prefix == MaterialPrefix.bulletGtLarge) {
-            List<MaterialComponent> out = new ArrayList<>(3);
-            if (material.isValid()) out.add(new MaterialComponent(material, GTValues.U3));
-            out.add(new MaterialComponent(Materials.Brass, GTValues.U3));
-            out.add(new MaterialComponent(Materials.Gunpowder, GTValues.U3));
-            return List.copyOf(out);
-        }
-        return materialWeights(material, prefix.getMaterialWeight());
+        return ItemComposition.normalizeComponents(parts, material.resolve());
     }
 
     private static String chemicalPart(GTMaterial material) {
@@ -195,15 +127,5 @@ public final class MaterialChemistry {
             }
         }
         return sb.toString();
-    }
-
-    /** Keep shared display and recoverable registration totals identical for composite heads. */
-    private static List<MaterialComponent> headComponents(
-            GTMaterial primary, long primaryUnits, GTMaterial secondary, long secondaryUnits) {
-        primary = primary.resolve();
-        secondary = secondary.resolve();
-        if (primary == secondary)
-            return List.of(new MaterialComponent(primary, Math.addExact(primaryUnits, secondaryUnits)));
-        return List.of(new MaterialComponent(primary, primaryUnits), new MaterialComponent(secondary, secondaryUnits));
     }
 }

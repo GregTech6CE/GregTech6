@@ -7,8 +7,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import java.util.*;
@@ -76,7 +76,7 @@ final class MoltenMetalUnitRecipes {
     }
 
     private static boolean isBullet(ItemStack stack) {
-        var form = MaterialEquivalence.form(stack);
+        var form = ItemMaterialForms.itemForm(stack);
         if (form != null && form.prefix().getName().toLowerCase(Locale.ROOT).startsWith("bullet")) return true;
         var path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         return path.startsWith("bullet_") || path.startsWith("bulletgt");

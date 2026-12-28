@@ -83,14 +83,12 @@ final class MaterialUnitRecipeIndex {
         var aliases = ItemMaterialForms.aliases();
         var extra = new LinkedHashMap<Item, ItemStack>();
         for (var source : sources) {
-            var form = ItemMaterialForms.plainForm(source);
-            if (form == null) continue;
-            for (var item : aliases.getOrDefault(form, List.of())) {
-                // Direct inputs use only the rules indexed for that exact item.
-                if (byItem.containsKey(item) || extra.containsKey(item)) continue;
-                var stack = new ItemStack(item);
-                if (candidates(stack).contains(rule) && rule.accepts(stack)) extra.put(item, stack);
+            for (var form : MaterialEquivalence.pureForms(source)) {
+                var key = form.key();
+                addAliases(rule, aliases.getOrDefault(key, List.of()), extra);
             }
+            var block = MaterialEquivalence.pureBlockForm(source);
+            if (block != null) addAliases(rule, aliases.getOrDefault(block.key(), List.of()), extra);
         }
         if (extra.isEmpty()) return sources;
         var members = new ArrayList<>(sources);
@@ -98,13 +96,22 @@ final class MaterialUnitRecipeIndex {
         return List.copyOf(members);
     }
 
+    private void addAliases(MaterialUnitRecipe rule, List<Item> aliases, Map<Item, ItemStack> extra) {
+        for (var item : aliases) {
+            // Direct inputs use only the rules indexed for that exact item.
+            if (byItem.containsKey(item) || extra.containsKey(item)) continue;
+            var stack = new ItemStack(item);
+            if (candidates(stack).contains(rule) && rule.accepts(stack)) extra.put(item, stack);
+        }
+    }
+
     private List<MaterialUnitRecipe> candidates(ItemStack stack) {
         var direct = byItem.get(stack.getItem());
         if (direct != null) return direct;
-        var form = MaterialEquivalence.form(stack);
-        return form == null
-                ? List.of()
-                : byMaterial.getOrDefault(form.material().resolve(), List.of());
+        var form = MaterialEquivalence.pureForm(stack);
+        if (form != null) return byMaterial.getOrDefault(form.material().resolve(), List.of());
+        var block = MaterialEquivalence.pureBlockForm(stack);
+        return block == null ? List.of() : byMaterial.getOrDefault(block.material(), List.of());
     }
 
     private boolean accepts(ItemStack stack) {

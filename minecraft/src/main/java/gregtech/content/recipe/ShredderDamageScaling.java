@@ -70,7 +70,7 @@ final class ShredderDamageScaling {
             if (input.isEmpty() || ItemMaterialRuntimeFacts.compositionDurability(input) == null) continue;
             var composition = ItemMaterialRegistry.get(input).orElse(null);
             if (composition == null || composition.components().isEmpty()) return null;
-            MaterialPrefix prefix = composition.prefix();
+            MaterialPrefix prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(input.getItem());
             if (prefix != null && !RecoveryFormCatalog.shredder(PrefixRegistry.sourceName(prefix.getName()))) {
                 return null;
             }

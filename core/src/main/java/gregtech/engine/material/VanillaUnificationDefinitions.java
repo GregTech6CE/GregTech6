@@ -78,7 +78,7 @@ public final class VanillaUnificationDefinitions {
                         MaterialPrefix.plate.getMaterialWeight(),
                         List.of(),
                         List.of(MaterialPrefix.plateGem)),
-                new Entry("flint", null, "Flint", GTValues.U),
+                new Entry("flint", MaterialPrefix.gem, "Flint", GTValues.U),
                 new Entry("sand", null, "Sand", 9L * GTValues.U),
                 new Entry("red_sand", null, "Sand", 9L * GTValues.U, List.of(new ExtraComponent("Fe2O3", GTValues.U))),
                 new Entry("glass", null, "Glass", 9L * GTValues.U),

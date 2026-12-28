@@ -13,7 +13,7 @@ public final class CanvasItem extends TechItem {
         super(variant.name(), new Item.Properties().stacksTo(64));
         this.variant = variant;
         gregtech.engine.material.ItemMaterialRegistry.register(
-                this, null, gregtech.engine.material.GTMaterialRegistry.get("Paper"), gregtech.api.material.GTValues.U);
+                this, gregtech.engine.material.GTMaterialRegistry.get("Paper"), gregtech.api.material.GTValues.U);
     }
 
     public CanvasRules.Variant variant() {

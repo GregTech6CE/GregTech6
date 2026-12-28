@@ -168,12 +168,7 @@ public final class MobDropEvents {
     }
 
     public static ItemStack lead(ItemStack stack) {
-        var form = MaterialEquivalence.form(stack);
-        // Vanilla composition rows describe recovery amounts, without a form prefix.
-        if (form == null && stack.is(Items.IRON_INGOT))
-            form = new MaterialEquivalence.Form(MaterialPrefix.ingot, GTMaterialRegistry.get("Iron"));
-        if (form == null && stack.is(Items.IRON_NUGGET))
-            form = new MaterialEquivalence.Form(MaterialPrefix.nugget, GTMaterialRegistry.get("Iron"));
+        var form = MaterialEquivalence.pureForm(stack);
         if (form == null || !OriginalToolMaterials.inFamily(form.material(), "AnyIronOrSteel")) return ItemStack.EMPTY;
         var prefix = form.prefix();
         if (prefix != MaterialPrefix.plate

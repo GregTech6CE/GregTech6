@@ -91,7 +91,7 @@ public class LootCrateBlock extends Block implements TooltipBlock, InteractableB
         // GT6 returns one generated stack, rather than all contents of a chest.
         return candidates.isEmpty()
                 ? List.of()
-                : List.of(gregtech.engine.material.ItemMaterialForms.canonical(
+                : List.of(gregtech.engine.material.MaterialUnification.canonicalOutput(
                         candidates.get(random.nextInt(candidates.size()))));
     }
 

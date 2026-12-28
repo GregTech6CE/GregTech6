@@ -7,10 +7,13 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.block.misc.FilterBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.logistics.FilterRules;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsItemRouter;
 import gregtech.content.logistics.LogisticsNetwork;
 import gregtech.content.material.Materials;
+import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.FilterMenu;
@@ -224,6 +227,31 @@ public final class ItemFilterTests {
         helper.assertTrue(filter.permitsItem(new ItemStack(Items.GOLD_INGOT))
                         && !filter.permitsItem(new ItemStack(Items.IRON_NUGGET)),
                 "a prefix spans materials and still distinguishes forms");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void prefixFilterAdmitsAliasesWithoutBridgingItsSample(GameTestHelper helper) {
+        var filter = placeFilter(helper, "filter_oredict");
+        var gemPlate = GTItems.getStack(MaterialPrefix.plateGem, Materials.Ruby);
+        var pane = new ItemStack(Items.GLASS_PANE);
+        filter.setTemplate(0, gemPlate);
+        helper.assertTrue("plateGem".equals(filter.selectedPrefix())
+                        && filter.permitsItem(pane) && filter.logisticsItemFilter().matches(pane),
+                "both the relay and dump reservation accept a pane's secondary plateGem form");
+        filter.setTemplate(0, pane);
+        helper.assertTrue("plate".equals(filter.selectedPrefix())
+                        && !filter.permitsItem(gemPlate) && !filter.logisticsItemFilter().matches(gemPlate),
+                "a pane sample selects only its primary plate prefix");
+        var empty = GTItems.getStack(MaterialPrefix.bulletGtSmall, Materials.Empty);
+        helper.assertTrue(!empty.isEmpty() && FilterRules.prefix(empty).isEmpty()
+                        && !FilterRules.matchesPrefix("bulletGtSmall", empty),
+                "an empty casing is not a usable bullet form");
+        helper.assertTrue("blockIngot".equals(FilterRules.prefix(new ItemStack(Items.IRON_BLOCK)))
+                        && "capcellcon".equals(FilterRules.prefix(item("fluid_cell_tin")))
+                        && "pipeTiny".equals(FilterRules.prefix(item("pipe_tiny_steel")))
+                        && "pipeMedium".equals(FilterRules.prefix(item("item_pipe_medium_brass"))),
+                "declared blocks and the logistics-only cell and pipe shapes keep their prefixes");
         helper.succeed();
     }
 

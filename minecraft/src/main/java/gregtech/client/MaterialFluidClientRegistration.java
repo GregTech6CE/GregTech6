@@ -4,7 +4,6 @@ import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.MaterialBlockItem;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.item.EnergyCrystalItem;
 import gregtech.content.item.FluidDisplayItemLike;
@@ -14,6 +13,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMaterialPiles;
 import gregtech.content.registry.GTProjectiles;
 import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialFormItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -30,7 +30,8 @@ public final class MaterialFluidClientRegistration {
 
     public static void registerBlockColors(ClientRegistrar.BlockColors colors) {
         for (Block block : Mc.blocks()) {
-            if (block instanceof MaterialBlockLike materialBlock) {
+            var materialBlock = ItemMaterialForms.nativeBlockForm(block);
+            if (materialBlock != null) {
                 colors.registerRgb(materialBlock.material().getColor(), block);
             }
         }

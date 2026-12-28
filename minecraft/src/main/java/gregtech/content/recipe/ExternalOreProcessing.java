@@ -14,7 +14,6 @@ import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Tag-bound source prefix handlers. GT registers metadata for these forms, never new owned items. */
 public final class ExternalOreProcessing {
@@ -97,16 +96,18 @@ public final class ExternalOreProcessing {
                     materialData
                             .computeIfAbsent(item, ignored -> new ArrayList<>())
                             .add(new ItemComposition(
-                                    prefix,
                                     List.of(MaterialComponent.of(material, prefix.getMaterialWeight())),
                                     material,
                                     List.of(source)));
             }
         oreCompositions = materialData.size();
-        taggedCompositions = bindTaggedForms(materialData);
+        var imported = ItemFormTags.collect();
+        ambiguousTaggedItems = imported.conflicts().size();
+        taggedCompositions = bindTaggedForms(imported.forms(), materialData);
         ItemMaterialRegistry.publishTagCandidates(materialData);
         publishedCompositions = materialData.size();
-        ItemMaterialForms.refreshTaggedAliases();
+        ItemMaterialForms.publishTags(imported);
+        MaterialFormContent.publish();
         boundTagGeneration = ItemMaterialRegistry.compositionState().tagGeneration();
     }
 
@@ -250,99 +251,33 @@ public final class ExternalOreProcessing {
         return added;
     }
 
-    /** Resolve every imported form together so aliases merge and conflicting tags are diagnosed once. */
-    private static int bindTaggedForms(Map<Item, List<ItemComposition>> materialData) {
-        var allowed = new HashSet<String>();
-        allowed.add(ExternalMaterialForms.TAGGED_ORE_FORM);
-        for (var prefix : ExternalMaterialForms.COMPOSITION_FORMS) allowed.add(prefix.getName());
-        for (var prefix : ExternalMaterialForms.TAGGED_MATERIAL_FORMS) allowed.add(prefix.getName());
+    /** Only quantity-stable identities produce default physical amounts. */
+    private static int bindTaggedForms(Map<Item, FormIdentity> forms, Map<Item, List<ItemComposition>> materialData) {
         int added = 0;
-        int ambiguous = 0;
-        for (var item : BuiltInRegistries.ITEM) {
-            var id = BuiltInRegistries.ITEM.getKey(item);
-            if (id == null || item == Items.AIR) continue;
-            String namespace = id.getNamespace();
-            if (namespace.equals("minecraft") || namespace.equals("gt6ce")) continue;
-            if (ItemMaterialRegistry.declared(item).isPresent() || materialData.containsKey(item)) continue;
-            var candidates = new ArrayList<ItemCompositionCandidate>();
-            var stack = new ItemStack(item);
-            for (var form : ItemMaterialForms.taggedForms(stack)) {
-                if (!allowed.contains(form.prefix())) continue;
-                var material = GTMaterialRegistry.get(form.material()).resolve();
-                if (!material.isValid()) continue;
-                var sourceId = "gt6ce:external-tag/" + id + "/" + form.prefix() + "/" + material.getName();
-                var source = new ItemCompositionSource(
-                        ItemCompositionSource.Kind.FORM_TAG, sourceId, TAGGED_COMPOSITION_SOURCE, "", "");
-                if (ExternalMaterialForms.TAGGED_ORE_FORM.equals(form.prefix())) {
-                    if (BlockMaterialPrefix.ore == null) continue;
-                    candidates.add(new ItemCompositionCandidate(
-                            new ItemComposition(
-                                    null,
-                                    List.of(MaterialComponent.of(
-                                            material, BlockMaterialPrefix.ore.getMaterialWeight())),
-                                    material,
-                                    List.of(source)),
-                            null));
-                    continue;
+        for (var entry : forms.entrySet()) {
+            var item = entry.getKey();
+            var form = entry.getValue();
+            var material = form.material();
+            long amount;
+            switch (form.name()) {
+                case ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP -> amount = 9 * GTValues.U;
+                case ExternalMaterialForms.TAGGED_CABLE_GROUP -> amount = GTValues.U / 2;
+                case ExternalMaterialForms.TAGGED_ORE_FORM -> amount = BlockMaterialPrefix.ore.getMaterialWeight();
+                default -> {
+                    if (!ExternalMaterialForms.isCompositionForm(form.name())) continue;
+                    amount = form.prefix().getMaterialWeight();
                 }
-                var prefix = gregtech.engine.prefix.PrefixRegistry.byName(form.prefix());
-                if (prefix == null || !prefix.isValidFor(material)) continue;
-                candidates.add(new ItemCompositionCandidate(
-                        new ItemComposition(
-                                prefix,
-                                List.of(MaterialComponent.of(material, prefix.getMaterialWeight())),
-                                material,
-                                List.of(source)),
-                        null));
             }
-            var seenSpecialTags = new HashSet<String>();
-            for (var tag : stack.getTags().map(itemTag -> itemTag.location()).toList()) {
-                String tagNamespace = tag.getNamespace(), path = tag.getPath();
-                if (!Set.of("forge", "c").contains(tagNamespace)) continue;
-                int slash = path.lastIndexOf('/');
-                if (slash < 0) continue;
-                String group = path.substring(0, slash);
-                long amount;
-                if (group.equals(ExternalMaterialForms.TAGGED_STORAGE_BLOCK_GROUP)) amount = 9 * GTValues.U;
-                else if (group.equals(ExternalMaterialForms.TAGGED_CABLE_GROUP)) amount = GTValues.U / 2;
-                else continue;
-                String materialName = ItemMaterialForms.tagMaterial(tag);
-                if (materialName == null || !seenSpecialTags.add(group + "/" + materialName)) continue;
-                var material = GTMaterialRegistry.get(materialName).resolve();
-                if (!material.isValid()) continue;
-                var sourceId = "gt6ce:external-tag/" + id + "/" + group + "/" + material.getName();
-                candidates.add(new ItemCompositionCandidate(
-                        new ItemComposition(
-                                null,
-                                List.of(MaterialComponent.of(material, amount)),
-                                material,
-                                List.of(new ItemCompositionSource(
-                                        ItemCompositionSource.Kind.FORM_TAG,
-                                        sourceId,
-                                        TAGGED_COMPOSITION_SOURCE,
-                                        "",
-                                        ""))),
-                        null));
-            }
-            if (candidates.isEmpty()) continue;
-            ItemComposition resolved;
-            try {
-                resolved = ItemCompositionResolver.resolve(Map.of(item, candidates))
-                        .get(item);
-            } catch (IllegalStateException conflict) {
-                ambiguous++;
-                LogUtils.getLogger()
-                        .warn(
-                                "[gregtech] Ignoring ambiguous external material tags for {}: {}",
-                                id,
-                                conflict.getMessage());
-                continue;
-            }
-            if (resolved == null) continue;
-            materialData.computeIfAbsent(item, ignored -> new ArrayList<>()).add(resolved);
+            var sourceId = "gt6ce:external-tag/" + BuiltInRegistries.ITEM.getKey(item) + "/" + form.name() + "/"
+                    + material.getName();
+            var source = new ItemCompositionSource(
+                    ItemCompositionSource.Kind.FORM_TAG, sourceId, TAGGED_COMPOSITION_SOURCE, "", "");
+            materialData
+                    .computeIfAbsent(item, ignored -> new ArrayList<>())
+                    .add(new ItemComposition(
+                            List.of(MaterialComponent.of(material, amount)), material, List.of(source)));
             added++;
         }
-        ambiguousTaggedItems = ambiguous;
         return added;
     }
 

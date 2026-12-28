@@ -231,7 +231,7 @@ public final class ToolBlockConversionEvents {
             if (recipe.itemOutputs[i] == null || recipe.itemOutputs[i].isEmpty()) continue;
             long count = recipe.rollOutputCount(i, 1, level.random::nextInt);
             if (count > 0)
-                result.add(gregtech.engine.material.ItemMaterialForms.canonical(
+                result.add(gregtech.engine.material.MaterialUnification.canonicalOutput(
                         recipe.itemOutputs[i].copyWithCount((int) Math.min(count, 64))));
         }
         return result;

@@ -1,8 +1,8 @@
 package gregtech.content.recipe;
 
+import gregtech.engine.material.FormIdentity;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.registry.GTToolItems;
-import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -42,21 +42,21 @@ public final class CraftingToolExpansionTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
     public static void craftingMaterialFormsBuildsCombinedTagAndItemIngredientWithoutJson(GameTestHelper helper) {
-        var ironForm = ItemMaterialForms.plainForm(new ItemStack(Items.IRON_INGOT));
+        var ironForm = ItemMaterialForms.form(new ItemStack(Items.IRON_INGOT));
         helper.assertTrue(ironForm != null, "iron ingot resolves to a material form");
 
         // An explicit alias item outside the canonical tag builds TagValue + ItemValue directly without JSON.
-        Map<ItemMaterialForm, List<Item>> customAliases =
-                Map.of(ironForm, List.of(Items.IRON_INGOT, Items.APPLE, Items.AIR));
+        Map<FormIdentity.Key, List<Item>> customAliases =
+                Map.of(ironForm.key(), List.of(Items.IRON_INGOT, Items.APPLE, Items.AIR));
         var combined = CraftingMaterialForms.ingredient(
-                new ItemStack(Items.IRON_INGOT), customAliases, ironForm, id -> true);
+                new ItemStack(Items.IRON_INGOT), customAliases, ironForm.key(), id -> true);
         helper.assertTrue(
                 combined.test(new ItemStack(Items.IRON_INGOT)) && combined.test(new ItemStack(Items.APPLE)),
                 "combined TagValue + ItemValue ingredient must match both canonical tag members and uncovered aliases");
         helper.assertFalse(combined.test(ItemStack.EMPTY), "air entries must be filtered out of combined ingredients");
 
         var filtered = CraftingMaterialForms.conversionIngredient(
-                new ItemStack(Items.IRON_INGOT), customAliases, ironForm);
+                new ItemStack(Items.IRON_INGOT), customAliases, ironForm.key());
         helper.assertTrue(
                 filtered.test(new ItemStack(Items.IRON_INGOT)) && !filtered.test(new ItemStack(Items.APPLE)),
                 "conversionIngredient must still enforce material-form filtering");

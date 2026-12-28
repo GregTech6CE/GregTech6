@@ -42,7 +42,6 @@ public final class MeatItemMaterials {
         ItemMaterialRegistry.register(
                 item,
                 new ItemComposition(
-                        null,
                         parts,
                         GTMaterialRegistry.get(material),
                         java.util.List.of(new ItemCompositionSource(

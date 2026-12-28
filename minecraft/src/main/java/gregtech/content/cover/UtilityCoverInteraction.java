@@ -66,16 +66,15 @@ public final class UtilityCoverInteraction {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (id == null) return InteractionResult.PASS;
+        var material = CoverItems.materialPlate(installed);
         if (GTToolHelper.matchesTool(held, GTToolType.CHISEL)
-                && (CoverUtilityBehaviors.designCount(id) > 0
-                        || installed.getItem() instanceof gregtech.engine.material.MaterialFormItem)) {
+                && (CoverUtilityBehaviors.designCount(id) > 0 || material != null)) {
             if (!level.isClientSide) {
                 CoverUtilityBehaviors.cycleDesign(
                         installed,
-                        installed.getItem() instanceof gregtech.engine.material.MaterialFormItem material
+                        material != null
                                 ? MaterialCoverRules.designCount(
-                                        material.getPrefix().getName(),
-                                        material.getMaterial().getName())
+                                        material.name(), material.material().getName())
                                 : CoverUtilityBehaviors.designCount(id));
                 host.panels().changed();
                 GTToolHelper.damageForUse(held, 1, player);

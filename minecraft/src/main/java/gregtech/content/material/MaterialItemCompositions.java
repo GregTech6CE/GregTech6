@@ -1,5 +1,6 @@
 package gregtech.content.material;
 
+import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialComponent;
 import gregtech.content.block.BlackSandBlock;
@@ -19,8 +20,11 @@ import gregtech.content.worldgen.SurfaceFloraRules;
 import gregtech.engine.fluid.PortableFluidContainerSpec;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRuntimeFacts;
+import gregtech.engine.material.MaterialChemistry;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,6 +54,7 @@ public final class MaterialItemCompositions {
         PanelMaterialCompositions.register();
         TransportMaterialCompositions.register();
         registerGlowtusCompositions();
+        ItemMaterialForms.freeze();
     }
 
     public static void registerVanillaBindings() {
@@ -62,28 +67,45 @@ public final class MaterialItemCompositions {
         for (var flower : BedrockFlowers.ALL) {
             if (flower.material() == null) continue;
             ItemMaterialRegistry.register(
-                    item(GregTechIdentity.REGISTRY_NAMESPACE + ":" + flower.id()), null, flower.material(), GTValues.U);
+                    item(GregTechIdentity.REGISTRY_NAMESPACE + ":" + flower.id()), flower.material(), GTValues.U);
         }
     }
 
     private static void registerGlowtusCompositions() {
         for (String colour : SurfaceFloraRules.GLOWTUS_COLOURS) {
             var glowtus = item(GregTechIdentity.REGISTRY_NAMESPACE + ":glowtus_" + colour);
-            ItemMaterialRegistry.register(glowtus, null, Materials.Glowstone, GTValues.U4);
+            ItemMaterialRegistry.register(glowtus, Materials.Glowstone, GTValues.U4);
         }
+    }
+
+    /** Form declarations supply a default physical candidate once, never during a lookup. */
+    static void registerForm(Item item, MaterialPrefix prefix, GTMaterial material) {
+        ItemMaterialForms.register(item, prefix, material);
+        registerWeights(item, prefix, material);
+    }
+
+    private static void registerWeights(Item item, MaterialPrefix prefix, GTMaterial material) {
+        var parts = MaterialChemistry.prefixMaterialWeights(material, prefix);
+        if (parts.isEmpty()) return;
+        var source = new ItemCompositionSource(
+                ItemCompositionSource.Kind.EXPLICIT,
+                "gt6ce:item-form/" + BuiltInRegistries.ITEM.getKey(item) + "/" + prefix.getName(),
+                "GT6 item form",
+                prefix.getName(),
+                "");
+        ItemMaterialRegistry.registerDeclared(item, new ItemComposition(parts, material, List.of(source)));
     }
 
     private static void registerMaterialItemForms() {
         for (var holder : GTItems.allEntries()) {
             if (holder.isPresent() && holder.get() instanceof gregtech.engine.material.MaterialFormItem item)
-                ItemMaterialRegistry.register(holder.get(), item.getPrefix(), item.getMaterial());
+                registerForm(holder.get(), item.getPrefix(), item.getMaterial());
         }
         // GT6 treats the placeable treated plank as one plate of WoodTreated.
         var treated = GTItems.getStack(
                         MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated)
                 .getItem();
-        ItemMaterialRegistry.register(
-                treated, MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated);
+        registerForm(treated, MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated);
     }
 
     private static void registerBlockWeights() {
@@ -92,7 +114,7 @@ public final class MaterialItemCompositions {
             Block block = holder.get();
             if (block instanceof OreBlock || block instanceof DenseOreBlock) continue;
             if (block instanceof BlackSandBlock sand) {
-                ItemMaterialRegistry.register(sand.asItem(), null, sand.material(), GTValues.U * 9);
+                ItemMaterialRegistry.register(sand.asItem(), sand.material(), GTValues.U * 9);
                 continue;
             }
             List<MaterialComponent> weights;
@@ -113,7 +135,6 @@ public final class MaterialItemCompositions {
                 ItemMaterialRegistry.registerDeclared(
                         block.asItem(),
                         new ItemComposition(
-                                null,
                                 components,
                                 components.get(0).material(),
                                 List.of(new ItemCompositionSource(
@@ -138,10 +159,7 @@ public final class MaterialItemCompositions {
         }
     }
 
-    /**
-     * Gives an actual ore block the same material-form identity independent of which loader-specific
-     * registry owns it.
-     */
+    /** Submit the default physical weight for both regular and separately registered ore blocks. */
     public static boolean registerOreBlockComposition(Block block) {
         MaterialPrefix prefix;
         gregtech.api.material.GTMaterial material;
@@ -155,7 +173,7 @@ public final class MaterialItemCompositions {
             return false;
         }
         if (material == null || !material.isValid()) return false;
-        ItemMaterialRegistry.register(block.asItem(), prefix, material);
+        registerWeights(block.asItem(), prefix, material);
         return true;
     }
 
@@ -165,7 +183,6 @@ public final class MaterialItemCompositions {
         for (var row : gregtech.content.loot.LootChestCatalog.ENTRIES) {
             ItemMaterialRegistry.register(
                     item(GregTechIdentity.REGISTRY_NAMESPACE + ":loot_chest_" + row.substring(0, row.indexOf('|'))),
-                    null,
                     stone,
                     GTValues.U * 8);
         }
@@ -174,38 +191,27 @@ public final class MaterialItemCompositions {
     private static void registerDiggableMaterials() {
         for (var row : gregtech.content.recipe.DiggableRecipes.packable()) {
             if (row.material() == null) continue;
-            ItemMaterialRegistry.register(item("gt6ce:" + row.block()), null, row.material(), GTValues.U * 4);
-            ItemMaterialRegistry.register(item("gt6ce:" + row.ball()), null, row.material(), GTValues.U);
+            ItemMaterialRegistry.register(item("gt6ce:" + row.block()), row.material(), GTValues.U * 4);
+            ItemMaterialRegistry.register(item("gt6ce:" + row.ball()), row.material(), GTValues.U);
         }
-        ItemMaterialRegistry.register(
-                item("gt6ce:turf"), null, gregtech.content.material.Materials.Peat, GTValues.U * 4);
+        ItemMaterialRegistry.register(item("gt6ce:turf"), gregtech.content.material.Materials.Peat, GTValues.U * 4);
     }
 
     private static void registerSingleItemMaterials() {
         ItemMaterialRegistry.register(
-                item("gt6ce:dry_bark"), null, gregtech.engine.material.GTMaterialRegistry.get("Bark"), GTValues.U / 2);
+                item("gt6ce:dry_bark"), gregtech.engine.material.GTMaterialRegistry.get("Bark"), GTValues.U / 2);
         for (var row : gregtech.content.recipe.OriginalSingleItemCatalog.COMPOUNDS) {
             ItemMaterialRegistry.register(
                     item("gt6ce:" + row.item()),
-                    null,
                     gregtech.engine.material.GTMaterialRegistry.get(row.material()),
                     GTValues.U / 9);
         }
         ItemMaterialRegistry.register(
-                item("gt6ce:scrap_meat"),
-                null,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"),
-                2 * GTValues.U);
-        ItemMaterialRegistry.register(
-                item("gt6ce:raw_meat_bar"),
+                item("gt6ce:scrap_meat"), gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"), 2 * GTValues.U);
+        MaterialUnification.FOOD_BARS.forEach((material, path) -> registerForm(
+                item("gt6ce:" + path),
                 MaterialPrefix.ingot,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatRaw"),
-                GTValues.U);
-        ItemMaterialRegistry.register(
-                item("gt6ce:cooked_meat_bar"),
-                MaterialPrefix.ingot,
-                gregtech.engine.material.GTMaterialRegistry.get("MeatCooked"),
-                GTValues.U);
+                gregtech.engine.material.GTMaterialRegistry.get(material)));
     }
 
     private static void registerCapsuleCells() {
@@ -216,7 +222,6 @@ public final class MaterialItemCompositions {
             ItemMaterialRegistry.registerDeclared(
                     item,
                     new ItemComposition(
-                            null,
                             List.of(MaterialComponent.of(spec.material(), GTValues.U9)),
                             spec.material(),
                             List.of(new ItemCompositionSource(

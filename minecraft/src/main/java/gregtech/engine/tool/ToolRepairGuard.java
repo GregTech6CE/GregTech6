@@ -1,7 +1,6 @@
 package gregtech.engine.tool;
 
 import gregtech.content.item.GTToolItem;
-import gregtech.engine.material.MaterialFormItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
@@ -31,9 +30,7 @@ public final class ToolRepairGuard {
 
     /** True for GT tools and material ammunition whose enchantments come from material stats. */
     public static boolean blocksDisenchant(ItemStack stack) {
-        return isGtTool(stack)
-                || stack.getItem() instanceof MaterialFormItem form
-                        && form.getPrefix().hasEmptyAmmunitionForm();
+        return isGtTool(stack) || MaterialEnchantmentStacks.ammunitionForm(stack) != null;
     }
 
     public static boolean isGtTool(ItemStack stack) {

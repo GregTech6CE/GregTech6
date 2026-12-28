@@ -2,6 +2,7 @@ package gregtech.content.recipe;
 
 import gregtech.api.addon.platform.AddonRecipes.InputChoices;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.recipe.Recipe;
@@ -17,13 +18,26 @@ import net.minecraft.world.level.material.Fluid;
 public final class RecipeInputGroups {
     private RecipeInputGroups() {}
 
-    public record Items(InputChoices<Item> choices, ItemStack representative) {
+    public record Items(InputChoices<Item> choices, ItemStack representative, Set<FormIdentity> equivalents) {
+        public Items(InputChoices<Item> choices, ItemStack representative) {
+            this(choices, representative, Set.of());
+        }
+
         public ItemStack stack(int count) {
             return representative.copyWithCount(count);
         }
 
         public Recipe apply(Recipe recipe, int slot) {
-            return recipe.withItemChoices(slot, choices);
+            recipe.withItemChoices(slot, choices);
+            // A derived tag is only an index key, unlike a tag explicitly chosen by the recipe author.
+            if (!equivalents.isEmpty()) recipe.withItemInputGuard(slot, this::acceptsAlias);
+            return recipe;
+        }
+
+        private boolean acceptsAlias(ItemStack stack) {
+            if (choices.values().contains(stack.getItem())) return true;
+            for (var form : MaterialEquivalence.pureForms(stack)) if (equivalents.contains(form)) return true;
+            return false;
         }
 
         public ResourceLocation tag() {
@@ -58,6 +72,7 @@ public final class RecipeInputGroups {
 
     private static Items collectItems(Collection<ItemStack> choices, boolean equivalents) {
         var items = new LinkedHashSet<Item>();
+        var forms = new HashSet<FormIdentity>();
         var tags = new LinkedHashSet<TagKey<Item>>();
         ItemStack representative = ItemStack.EMPTY;
         for (var stack : choices) {
@@ -67,14 +82,16 @@ public final class RecipeInputGroups {
             if (representative.isEmpty()) representative = stack.copyWithCount(1);
             // Mirror MaterialTagPack's preferred-item replacement for local members too.
             items.add(MaterialUnification.canonical(stack).getItem());
-            var form = equivalents ? MaterialEquivalence.form(stack) : null;
-            if (form == null) continue;
-            tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath(
-                    "gt6ce",
-                    form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()))));
-            MaterialEquivalence.addTagKeys(form, tags);
+            if (!equivalents) continue;
+            for (var form : MaterialEquivalence.pureForms(stack)) {
+                forms.add(form);
+                tags.add(ItemTags.create(ResourceLocation.fromNamespaceAndPath(
+                        "gt6ce",
+                        form.prefix().getRegistryName() + "/" + MaterialEquivalence.materialName(form.material()))));
+                MaterialEquivalence.addTagKeys(form, tags);
+            }
         }
-        return new Items(new InputChoices<>(items, tags), representative);
+        return new Items(new InputChoices<>(items, tags), representative, Set.copyOf(forms));
     }
 
     public static Fluids privateFluids(String... fields) {

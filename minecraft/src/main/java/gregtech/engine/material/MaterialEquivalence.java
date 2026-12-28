@@ -5,7 +5,6 @@ import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -14,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 /** Only equal material forms may substitute. Generic tags (all ingots/ores) never imply equality. */
 public final class MaterialEquivalence {
-    public record Form(MaterialPrefix prefix, GTMaterial material) {}
 
     /**
      * 1:1 equivalent common tag groups: safe both for exporting GT items into {@code #forge:}/{@code #c:}
@@ -61,43 +59,63 @@ public final class MaterialEquivalence {
 
     private MaterialEquivalence() {}
 
-    public static Form form(ItemStack stack) {
-        return formOf(ItemMaterialRegistry.get(stack).orElse(null));
+    /** Complete single-material equivalents only. A named part is not a substitute for its primary. */
+    public static List<FormIdentity> pureForms(ItemStack stack) {
+        if (stack.isEmpty() || stack.isDamaged() || StackData.hasAnyData(stack)) return List.of();
+        return pureForms(stack.getItem());
     }
 
-    /**
-     * Resolves a pure single-component form ({@link #form(ItemStack)}) or a genuine composite
-     * {@link MaterialFormItem} ({@link MaterialChemistry#hasCompositeComponents}) whose effective
-     * composition matches its prefix's declared components.
-     *
-     * <p>Composite prefixes never fall through to single-component matching, so a truncated or
-     * spoofed composite item cannot bypass its secondary-component check.</p>
-     */
-    public static Form formOrComposite(ItemStack stack) {
-        var data = ItemMaterialRegistry.get(stack).orElse(null);
-        if (data == null || data.prefix() == null) return null;
-        if (MaterialChemistry.hasCompositeComponents(data.prefix())) {
-            var materialItem = stack.getItem() instanceof MaterialFormItem item ? item : null;
-            return MaterialChemistry.matchesCompositeForm(data, materialItem)
-                    ? new Form(data.prefix(), data.material().resolve())
-                    : null;
-        }
-        return formOf(data);
+    private static List<FormIdentity> pureForms(Item item) {
+        var forms = ItemMaterialForms.itemForms(item);
+        if (forms.isEmpty()) return List.of();
+        var data = ItemMaterialRegistry.base(item).orElse(null);
+        if (data == null || data.components().size() != 1) return List.of();
+        if (forms.size() == 1) return pure(forms.get(0), data) ? forms : List.of();
+        return forms.stream().filter(form -> pure(form, data)).toList();
     }
 
-    /** Generated packs must not import tag-derived compositions from the previous reload. */
-    public static Form registeredForm(Item item) {
-        if (item instanceof MaterialFormItem materialItem)
-            return new Form(materialItem.getPrefix(), materialItem.getMaterial().resolve());
-        return formOf(ItemMaterialRegistry.declared(item).orElse(null));
+    private static boolean pure(FormIdentity form, ItemComposition data) {
+        return form.roles().isEmpty()
+                && !MaterialChemistry.hasCompositeComponents(form.prefix())
+                && data.material() == form.material()
+                && data.components().get(0).amount() == form.prefix().getMaterialWeight();
     }
 
-    private static Form formOf(ItemComposition data) {
-        if (data == null
-                || data.prefix() == null
-                || data.components().size() != 1
-                || data.amount() != data.prefix().getMaterialWeight()) return null;
-        return new Form(data.prefix(), data.material().resolve());
+    public static FormIdentity pureForm(ItemStack stack) {
+        var forms = pureForms(stack);
+        return forms.isEmpty() ? null : forms.get(0);
+    }
+
+    public static FormIdentity pureForm(Item item) {
+        var forms = pureForms(item);
+        return forms.isEmpty() ? null : forms.get(0);
+    }
+
+    public static FormIdentity pureBlockForm(ItemStack stack) {
+        if (stack.isEmpty() || stack.isDamaged() || StackData.hasAnyData(stack)) return null;
+        var form = ItemMaterialForms.form(stack);
+        if (form == null) return null;
+        var prefix = form.blockPrefix();
+        if (prefix == null || form.hostId() != null) return null;
+        var data = ItemMaterialRegistry.base(stack.getItem()).orElse(null);
+        return data != null
+                        && data.components().size() == 1
+                        && data.material() == form.material()
+                        && data.amount() == prefix.getMaterialWeight()
+                ? form
+                : null;
+    }
+
+    /** Also validate the substitution target: a physical override on it must not create material. */
+    static boolean samePureMaterial(Item from, Item to) {
+        var source = ItemMaterialRegistry.base(from).orElse(null);
+        var target = ItemMaterialRegistry.base(to).orElse(null);
+        return source != null
+                && target != null
+                && source.components().size() == 1
+                && source.material().isValid()
+                && source.material() == target.material()
+                && source.components().equals(target.components());
     }
 
     public static String materialName(GTMaterial m) {
@@ -164,13 +182,13 @@ public final class MaterialEquivalence {
                 path, registeredSnapshot().names()::contains);
     }
 
-    public static String tagPath(Form f) {
+    public static String tagPath(FormIdentity f) {
         String group = COMMON.get(f.prefix().getName());
         return group == null ? null : group + "/" + materialName(f.material());
     }
 
     /** Common tag path only for 1:1 equivalent groups safe to import into GT tags/ingredients. */
-    public static String equivalentTagPath(Form f) {
+    public static String equivalentTagPath(FormIdentity f) {
         String group = EQUIVALENT_COMMON.get(f.prefix().getName());
         return group == null ? null : group + "/" + materialName(f.material());
     }
@@ -230,7 +248,7 @@ public final class MaterialEquivalence {
     }
 
     /** Recipe groups and lookup keys use the same tags as {@link #hasForgeTag(ItemStack, String)}. */
-    public static void addTagKeys(Form form, Set<? super TagKey<Item>> out) {
+    public static void addTagKeys(FormIdentity form, Set<? super TagKey<Item>> out) {
         String path = equivalentTagPath(form);
         if (path != null) out.addAll(tagKeys(path));
     }
@@ -275,18 +293,9 @@ public final class MaterialEquivalence {
         if (canonicalRequired.getItem() == canonicalAvailable.getItem()
                 && (canonicalRequired.getItem() != required.getItem()
                         || canonicalAvailable.getItem() != available.getItem())) return true;
-        var expected = form(required);
-        if (expected == null) return false;
-        var actual = form(available);
-        if (actual != null) {
-            if (expected.prefix() == actual.prefix() && expected.material() == actual.material()) return true;
-            // A secondary registration makes one vanilla item supply more than one form.
-            var id = BuiltInRegistries.ITEM.getKey(available.getItem());
-            return id.getNamespace().equals("minecraft")
-                    && VanillaUnificationDefinitions.extraPrefixes(id.getPath()).contains(expected.prefix())
-                    && expected.material() == actual.material();
-        }
-        String path = equivalentTagPath(expected);
-        return path != null && hasForgeTag(available, path);
+        var expected = pureForms(required);
+        if (expected.isEmpty()) return false;
+        for (var actual : pureForms(available)) if (expected.contains(actual)) return true;
+        return false;
     }
 }

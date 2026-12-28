@@ -4,13 +4,13 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.bridge.platform.Mc;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -195,7 +195,8 @@ public final class ShredderRecyclingRecipes {
             skip("input");
             return null;
         }
-        if (data.prefix() != form.prefix() || !data.material().isValid()) {
+        if (gregtech.engine.material.ItemMaterialForms.processingPrefix(input.getItem()) != form.prefix()
+                || !data.material().isValid()) {
             skip("composition-override");
             return null;
         }
@@ -334,7 +335,7 @@ public final class ShredderRecyclingRecipes {
 
     private static RecyclableForm recyclableForm(ItemStack input, ItemComposition data) {
         if (data == null || data.material() == null || data.material().has(MaterialProperty.ANTIMATTER)) return null;
-        MaterialPrefix prefix = data.prefix();
+        MaterialPrefix prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(input.getItem());
         if (prefix != null) {
             return allows(prefix)
                             && !(containerForm(prefix)
@@ -342,13 +343,8 @@ public final class ShredderRecyclingRecipes {
                     ? new RecyclableForm(prefix, prefix.getName())
                     : null;
         }
-        if (input.getItem() instanceof BlockItem blockItem
-                && blockItem.getBlock() instanceof MaterialBlockLike block
-                && RecoveryFormCatalog.shredder(
-                        PrefixRegistry.sourceName(block.prefix().getName()))) {
-            return new RecyclableForm(
-                    null, PrefixRegistry.sourceName(block.prefix().getName()));
-        }
+        var block = ItemMaterialForms.nativeBlockForm(input.getItem());
+        if (block != null && RecoveryFormCatalog.shredder(block.name())) return new RecyclableForm(null, block.name());
         return null;
     }
 

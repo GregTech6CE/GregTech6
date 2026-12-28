@@ -85,8 +85,8 @@ public final class VanillaRecoveryRecipes {
             return;
         }
         var data = ItemMaterialRegistry.base(item).orElseThrow();
-        if (data.prefix() != null
-                && (data.prefix().getName().startsWith("dust") || data.prefix() == MaterialPrefix.oreRaw)) {
+        var prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(item);
+        if (prefix != null && (prefix.getName().startsWith("dust") || prefix == MaterialPrefix.oreRaw)) {
             skip(skipped, "existing-recovery-family");
             return;
         }

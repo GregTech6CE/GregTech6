@@ -82,6 +82,41 @@ public final class CraftingRecipeCompat {
         return items.isEmpty() ? null : items;
     }
 
+    /** Restrict only the selected tag branches of an expanded vanilla ingredient, preserving OR semantics. */
+    public static @Nullable Predicate<ItemStack> tagCandidateFilter(
+            Ingredient ingredient, Function<ResourceLocation, Predicate<ItemStack>> filterFor) {
+        if (isCustomIngredient(ingredient)) return null;
+//? if >=1.21.1 {
+        /*var values = ingredient.getValues();
+*///?} else {
+        if (!(ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor)) return null;
+        var values = accessor.gt6ce$values();
+//?}
+        boolean restricted = false;
+        var branches = values.length > 1 ? new java.util.ArrayList<Predicate<ItemStack>>() : null;
+        for (var value : values) {
+            if (value instanceof Ingredient.TagValue tagged) {
+//? if >=1.21.1 {
+                /*var tag = tagged.tag();
+*///?} else {
+                if (!(tagged instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor)) return null;
+                var tag = tagAccessor.gt6ce$tag();
+//?}
+                var filter = filterFor.apply(tag.location());
+                if (branches == null) return filter;
+                if (filter != null) restricted = true;
+                branches.add(stack -> stack.is(tag) && (filter == null || filter.test(stack)));
+            } else if (branches != null) {
+                for (var stack : value.getItems()) branches.add(candidate -> candidate.is(stack.getItem()));
+            }
+        }
+        if (!restricted) return null;
+        return candidate -> {
+            for (var branch : branches) if (branch.test(candidate)) return true;
+            return false;
+        };
+    }
+
     private static int adjustedSlot(int offset, int resultSlot) {
         return offset + (resultSlot >= 0 && resultSlot <= offset ? 1 : 0);
     }

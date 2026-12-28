@@ -3,15 +3,20 @@ package gregtech.content.data;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.api.material.MaterialProperty;
+import gregtech.api.material.MaterialSentinels;
 import gregtech.content.data.generated.MaterialForms;
+import gregtech.content.material.Materials;
+import gregtech.content.material.generated.WoodMaterials;
 import gregtech.content.tool.ElectricToolCatalog;
 import gregtech.engine.material.MaterialInfoRegistry;
 import gregtech.engine.material.MaterialProcessingFlag;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Item form prefix, analogous to GregTech {@code OreDictPrefix}.
@@ -306,6 +311,9 @@ public final class MaterialPrefix {
         // GT6 OP.toolHeadPickaxeGem: new And(gemFlawed, typemin(1)); Empty is handled by hasEmptyForm().
         toolHeadPickaxeGem = def(
                         "toolHeadPickaxeGem", "Gem Pickaxe Head", m -> gemFlawed.isValidFor(m) && TOOL_HEAD_1.test(m))
+                // ANY.Iron targets MT.Fe, not the WroughtIron group member.
+                .composite(GTValues.U, new FixedComponent("base", () -> Materials.Iron, GTValues.U9 * 26))
+                .emptyForm(EmptyForm.PLACEHOLDER)
                 .scannable();
         // GT6 OP.toolHeadConstructionPickaxe: new And(toolHeadPickaxe, typemin(2)).
         toolHeadConstructionPickaxe = def(
@@ -339,11 +347,17 @@ public final class MaterialPrefix {
                 child("toolHeadRawChisel", "Raw Chisel Head", toolHeadChisel).scannable();
         toolHeadSaw = def("toolHeadSaw", "Saw Blade", TOOL_HEAD_2).scannable();
         toolHeadRawSaw = child("toolHeadRawSaw", "Raw Saw Blade", toolHeadSaw).scannable();
-        toolHeadDrill = def("toolHeadDrill", "Drill Head", ELECTRIC_TOOL_HEAD).scannable();
-        toolHeadChainsaw =
-                def("toolHeadChainsaw", "Chainsaw Head", ELECTRIC_TOOL_HEAD).scannable();
-        toolHeadWrench =
-                def("toolHeadWrench", "Wrench Head", ELECTRIC_TOOL_HEAD).scannable();
+        toolHeadDrill = def("toolHeadDrill", "Drill Head", ELECTRIC_TOOL_HEAD)
+                .composite(GTValues.U * 4, new FixedComponent("base", () -> Materials.Steel, GTValues.U * 4))
+                .scannable();
+        toolHeadChainsaw = def("toolHeadChainsaw", "Chainsaw Head", ELECTRIC_TOOL_HEAD)
+                .composite(GTValues.U * 2, new FixedComponent("base", () -> Materials.Steel, GTValues.U * 9 / 2))
+                .scannable();
+        toolHeadWrench = def("toolHeadWrench", "Wrench Head", ELECTRIC_TOOL_HEAD)
+                .composite(
+                        GTValues.U * 4,
+                        new FixedComponent("base", () -> Materials.Steel, GTValues.U4 + GTValues.U9 * 2))
+                .scannable();
         toolHeadScrewdriver =
                 def("toolHeadScrewdriver", "Screwdriver Head", TOOL_HEAD_2).scannable();
         toolHeadUniversalSpade = def("toolHeadUniversalSpade", "Universal Spade Head", TOOL_HEAD_2)
@@ -364,11 +378,17 @@ public final class MaterialPrefix {
         toolHeadRawArrow = child("toolHeadRawArrow", "Raw Arrow Head", toolHeadArrow);
 
         // GT6 OP.arrowGtWood / OP.arrowGtPlastic: new Or(toolHeadArrow, EMPTY); Empty is handled by hasEmptyForm().
-        arrowGtWood = child("arrowGtWood", "Wood Arrow", toolHeadArrow).simplifiable();
-        arrowGtPlastic = child("arrowGtPlastic", "Plastic Arrow", toolHeadArrow).simplifiable();
-        bulletGtSmall = def("bulletGtSmall", "Small Bullet", HAS_PROJECTILES).simplifiable();
-        bulletGtMedium = def("bulletGtMedium", "Medium Bullet", HAS_PROJECTILES).simplifiable();
-        bulletGtLarge = def("bulletGtLarge", "Large Bullet", HAS_PROJECTILES).simplifiable();
+        arrowGtWood = child("arrowGtWood", "Wood Arrow", toolHeadArrow)
+                .composite(GTValues.U9, new FixedComponent("shaft", () -> WoodMaterials.Wood, GTValues.U2))
+                .emptyForm(EmptyForm.AMMUNITION)
+                .simplifiable();
+        arrowGtPlastic = child("arrowGtPlastic", "Plastic Arrow", toolHeadArrow)
+                .composite(GTValues.U9, new FixedComponent("shaft", () -> Materials.Plastic, GTValues.U2))
+                .emptyForm(EmptyForm.AMMUNITION)
+                .simplifiable();
+        bulletGtSmall = def("bulletGtSmall", "Small Bullet", HAS_PROJECTILES).bullet(GTValues.U9);
+        bulletGtMedium = def("bulletGtMedium", "Medium Bullet", HAS_PROJECTILES).bullet(GTValues.U9 * 2);
+        bulletGtLarge = def("bulletGtLarge", "Large Bullet", HAS_PROJECTILES).bullet(GTValues.U3);
     }
 
     static {
@@ -404,8 +424,24 @@ public final class MaterialPrefix {
     private final String textureFileName;
     private final boolean hiddenFromCreative;
     private final String registryName;
-    /** Null for a built-in prefix, which keeps the weight switch. Already multiplied by {@link GTValues#U}. */
-    private final Long explicitWeight;
+    /** Primary amount for composite and addon prefixes; other prefixes use the weight switch. */
+    private Long explicitWeight;
+
+    private List<FixedComponent> fixedComponents = List.of();
+    private EmptyForm emptyForm = EmptyForm.NONE;
+
+    private enum EmptyForm {
+        NONE,
+        PLACEHOLDER,
+        AMMUNITION
+    }
+
+    /** Resolve lazily: prefix definitions can load before the material catalog is installed. */
+    public record FixedComponent(String role, Supplier<GTMaterial> source, long amount) {
+        public GTMaterial material() {
+            return source.get().resolve();
+        }
+    }
 
     private final String displayPrefixText;
     private final String displaySuffixText;
@@ -515,7 +551,7 @@ public final class MaterialPrefix {
         return sb.toString();
     }
 
-    /** Amount of material (in {@link GTValues#U} units) represented by one item of this prefix. */
+    /** Primary amount (in {@link GTValues#U} units) before merging any same-material fixed components. */
     public long getMaterialWeight() {
         if (explicitWeight != null) return explicitWeight;
         return switch (registryName) {
@@ -597,16 +633,13 @@ public final class MaterialPrefix {
             case "tool_head_hammer" -> GTValues.U * 6;
             case "tool_head_file", "tool_head_raw_chisel" -> GTValues.U2 * 3;
             case "tool_head_chisel" -> GTValues.U2 * 3 - GTValues.U9;
-            case "tool_head_wrench" -> GTValues.U * 4;
             // OP250: the construction head has the same primary amount as a finished pickaxe.
             case "tool_head_pickaxe", "tool_head_sense", "tool_head_construction_pickaxe" -> GTValues.U9 * 26;
             // OP gives the builder's wand cap a whole unit, unlike the other pickaxe-shaped heads.
             case "tool_head_builderwand" -> GTValues.U;
             case "tool_head_plow" -> GTValues.U9 * 35;
             case "tool_head_arrow" -> GTValues.U9;
-            case "tool_head_buzz_saw", "tool_head_drill" -> GTValues.U * 4;
-            case "tool_head_chainsaw" -> GTValues.U * 2;
-            case "tool_head_pickaxe_gem" -> GTValues.U;
+            case "tool_head_buzz_saw" -> GTValues.U * 4;
             // tool heads — raw (unmachined, still have sprue material)
             case "tool_head_raw_sword", "tool_head_raw_hoe", "tool_head_raw_saw" -> GTValues.U * 2;
             case "tool_head_raw_shovel", "tool_head_raw_spade" -> GTValues.U;
@@ -618,10 +651,6 @@ public final class MaterialPrefix {
             case "tool_head_raw_arrow" -> GTValues.U / 8;
             // casing
             case "item_casing" -> GTValues.U2;
-            // projectiles
-            case "arrow_gt_wood", "arrow_gt_plastic", "bullet_gt_small" -> GTValues.U9;
-            case "bullet_gt_medium" -> GTValues.U9 * 2;
-            case "bullet_gt_large" -> GTValues.U3;
             default -> GTValues.U;
         };
     }
@@ -642,6 +671,36 @@ public final class MaterialPrefix {
     private MaterialPrefix simplifiable() {
         this.simplifiable = true;
         return this;
+    }
+
+    private MaterialPrefix composite(long primaryAmount, FixedComponent... components) {
+        explicitWeight = primaryAmount;
+        fixedComponents = List.of(components);
+        return this;
+    }
+
+    private MaterialPrefix emptyForm(EmptyForm form) {
+        emptyForm = form;
+        return this;
+    }
+
+    private MaterialPrefix bullet(long amount) {
+        return composite(
+                        amount,
+                        new FixedComponent("casing", () -> Materials.Brass, amount),
+                        new FixedComponent("propellant", () -> Materials.Gunpowder, amount))
+                .emptyForm(EmptyForm.AMMUNITION)
+                .simplifiable();
+    }
+
+    public List<FixedComponent> fixedComponents() {
+        return fixedComponents;
+    }
+
+    /** Empty ammunition retains its shaft or filled casing; a placeholder has no physical parts. */
+    public List<FixedComponent> fixedComponents(GTMaterial primary) {
+        if (primary == MaterialSentinels.EMPTY && hasEmptyAmmunitionForm()) return fixedComponents;
+        return primary != null && primary.isValid() ? fixedComponents : List.of();
     }
 
     /** Whether the Molecular Scanner accepts this item form. */
@@ -705,16 +764,12 @@ public final class MaterialPrefix {
     }
 
     public boolean hasEmptyAmmunitionForm() {
-        return this == arrowGtWood
-                || this == arrowGtPlastic
-                || this == bulletGtSmall
-                || this == bulletGtMedium
-                || this == bulletGtLarge;
+        return emptyForm == EmptyForm.AMMUNITION;
     }
 
     /** Empty-material ammunition and the forced empty gem pickaxe head ({@code OP}). */
     public boolean hasEmptyForm() {
-        return hasEmptyAmmunitionForm() || this == toolHeadPickaxeGem;
+        return emptyForm != EmptyForm.NONE;
     }
 
     public String getItemId(GTMaterial material) {

@@ -6,9 +6,8 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.misc.PileBlock;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialEquivalence;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -123,36 +122,17 @@ public class PileBlockEntity extends CoveredBlockEntity {
         return stored.isEmpty() ? List.of() : List.of(stored.copy());
     }
 
-    /**
-     * GT6's {@code OM.anydata(aStack).mPrefix} for any stack: the port's material items answer with
-     * their registered prefix, everything else - unified vanilla items included - through
-     * {@link ItemMaterialRegistry}.
-     *
-     * @return the prefix, or {@code null} when the stack carries no material form at all
-     */
+    /** Piles merge items interchangeably, so a role alone is insufficient. */
     @Nullable
     public static MaterialPrefix prefixOf(ItemStack stack) {
-        MaterialPrefix prefix = MaterialItem.getPrefix(stack);
-        if (prefix != null) return prefix;
-        return ItemMaterialRegistry.get(stack)
-                .map(gregtech.engine.material.ItemComposition::prefix)
-                .orElse(null);
+        var form = MaterialEquivalence.pureForm(stack);
+        return form == null ? null : form.prefix();
     }
 
-    /**
-     * GT6's {@code OM.anydata(aStack)} material lookup.
-     *
-     * @return the material of the stack, or {@code null} when the port has no material for it
-     */
     @Nullable
     public static GTMaterial materialOf(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem)
-            return materialItem.getMaterial();
-        return ItemMaterialRegistry.get(stack)
-                .map(gregtech.engine.material.ItemComposition::material)
-                .filter(GTMaterial::isValid)
-                .orElse(null);
+        var form = MaterialEquivalence.pureForm(stack);
+        return form == null ? null : form.material();
     }
 
     /**

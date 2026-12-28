@@ -43,6 +43,7 @@ public final class ExternalMaterialForms {
             MaterialPrefix.dustTiny,
             MaterialPrefix.plate,
             MaterialPrefix.stick,
+            MaterialPrefix.stickLong,
             MaterialPrefix.gearGt,
             MaterialPrefix.gearGtSmall,
             MaterialPrefix.ring,

@@ -408,9 +408,12 @@ public class Recipe {
         var group = itemChoices(index);
         if (group == null) return java.util.List.of(itemInputs[index]);
         var choices = new java.util.ArrayList<ItemStack>();
-        for (var item : group.members(BuiltInRegistries.ITEM))
-            if (item != net.minecraft.world.item.Items.AIR)
-                choices.add(new ItemStack(item, itemInputs[index].getCount()));
+        var guard = itemInputGuards.get(index);
+        for (var item : group.members(BuiltInRegistries.ITEM)) {
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            var stack = new ItemStack(item, itemInputs[index].getCount());
+            if (guard == null || guard.test(stack)) choices.add(stack);
+        }
         return java.util.List.copyOf(choices);
     }
 

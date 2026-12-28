@@ -11,7 +11,7 @@
 | `engine` | 执行层总体说明 | `package-info.java`；不继续使用旧 internal 命名扩张实现 |
 | `engine.addon` | 附属声明收集、校验、物化与共享服务绑定 | `AddonCoreServices`、`EarlyAddonContributors`、`AddonMaterials`、`AddonCrucibleReactions`、`AddonMachines`、`AddonPipes` |
 | `engine.definition` | 定义目录的组织与查询机制 | `DefinitionCatalog`；内容行放 content |
-| `engine.material` | 材料原子安装（`MaterialRegistryState`）、引用与组校验（`MaterialLinker`）、附属事实冻结、物品成分与回收纯裁决、多代发布版本号（`MaterialPublication`）、不可变视图 | `GTMaterialRegistry`、`MaterialRegistryState`、`MaterialLinker`、`MaterialInfoRegistry`、`ItemCompositionResolver`、`ItemRecoveryPlanner`、`MaterialPublication`、`MaterialViews` |
+| `engine.material` | 材料原子安装（`MaterialRegistryState`）、引用与组校验（`MaterialLinker`）、附属事实冻结、工艺形态值对象（`FormIdentity`）、物品成分与回收纯裁决、多代发布版本号（`MaterialPublication`）、不可变视图 | `GTMaterialRegistry`、`MaterialRegistryState`、`MaterialLinker`、`MaterialInfoRegistry`、`ItemCompositionResolver`、`ItemRecoveryPlanner`、`MaterialPublication`、`MaterialViews` |
 | `engine.prefix` | 材料形态/前缀的注册与解析 | `PrefixRegistry`、`BlockPrefixRegistry` |
 | `engine.recipe` | 配方成本、并行与输出空间拟合、燃料批次、精确单位换算与材料分解纯计划、可合成性和界面坐标等共享机制 | `MachineWorkCost`、`ParallelFit`、`FluidFuelChargeMath`、`UnitConversion`、`MaterialDecompositionPlanner`；不能夹带游戏栈 |
 | `engine.recipe.data` | 配方文档模型、组件、解析及校验 | `MachineRecipeDocuments`、`ItemComponent`、`FluidComponent` |
@@ -45,7 +45,7 @@
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
 | `engine.machine`、`engine.machine.crucible` | 机器基类、配方状态机（`RecipeProcessor`、`RecipeLookup`）、控制和坩埚物品输入 |
-| `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
+| `engine.material` | `ItemMaterialForms` 管理部件身份、别名及标签代次；`ItemMaterialRegistry` 独立裁决物理成分；`MaterialEquivalence` 联查两者校验纯材料替换 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
 | `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查 |
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |
@@ -82,6 +82,7 @@
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。
+  - `FormQueryArchitectureTest` 检查两端编译出的调用：游戏逻辑不得通过强转原生物品或方块接口绕过形态查询；形态索引与成分账本不能直接相互调用。原生注册、颜色和方块回调分别按其职责限定例外。
   - `core/src/test` 覆盖配方、机器、能源、物流、流体与材料等规则；其余为待补范围。
 - GameTest
   - 机器 tick、配方执行、多方块、能源传输等运行时场景由 content 的 GameTest 覆盖；本包不重复建用例。

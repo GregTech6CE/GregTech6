@@ -340,6 +340,11 @@ public final class ArcWelderTests {
                 fallbackCo2 != null && fallbackCo2.fluidInputs[0].fluid() == co2.fluid(),
                 "insufficient inert gas falls back to CO2 when CO2 is also available");
 
+        var markedPlate = GTItems.getStack(MaterialPrefix.plate, steel, 2);
+        gregtech.bridge.stack.StackData.putBoolean(markedPlate, "marked", true);
+        helper.assertTrue(!fallbackCo2.matchesItemInput(0, markedPlate),
+                "slot consumption must skip marked plates even after finding a plain stack");
+
         // 7) Every ArcWelder row requires shielding gas; no Laser Welder row gained a shielding gas requirement.
         for (Recipe row : arc.recipeRows) {
             helper.assertTrue(row.fluidInputs.length == 1, "every ArcWelder recipe requires 1 shielding gas input");

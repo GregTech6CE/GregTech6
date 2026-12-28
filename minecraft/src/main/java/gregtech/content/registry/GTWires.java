@@ -116,7 +116,7 @@ public final class GTWires {
             ElectricWireBlock block = holder.get();
             WireSpec spec = block.spec();
             if (spec.material() == null || !spec.material().isValid()) continue;
-            ItemMaterialRegistry.register(block.asItem(), null, spec.material(), spec.materialAmount());
+            ItemMaterialRegistry.register(block.asItem(), spec.material(), spec.materialAmount());
         }
     }
 }

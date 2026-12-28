@@ -8,6 +8,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.item.ChemicalBatteryItem;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.content.recipe.CraftingMaterialForms;
 import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
 import gregtech.content.recipe.ElectricToolModularRecipe;
@@ -17,9 +18,9 @@ import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialForms;
-import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -34,7 +35,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -324,22 +324,10 @@ public enum ElectricToolAssembly {
 
     /** Resolves the valid tool material represented by a candidate head-part item stack. */
     public @Nullable GTMaterial matchHeadInput(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        String expectedSource = PrefixRegistry.sourceName(inputHeadPrefix.getName());
-        for (var form : ItemMaterialForms.forms(stack)) {
-            if (!PrefixRegistry.sourceName(form.prefix()).equals(expectedSource)) continue;
-            var material = GTMaterialRegistry.get(form.material()).resolve();
-            if (supportsMaterial(material)) return material;
+        for (var form : ItemMaterialForms.itemForms(stack)) {
+            if (form.prefix() == inputHeadPrefix && supportsMaterial(form.material())) return form.material();
         }
-        GTMaterial taggedMatch = null;
-        for (var form : ItemMaterialForms.taggedForms(stack)) {
-            if (!PrefixRegistry.sourceName(form.prefix()).equals(expectedSource)) continue;
-            var material = GTMaterialRegistry.get(form.material()).resolve();
-            if (!supportsMaterial(material)) continue;
-            if (taggedMatch != null && taggedMatch != material) return null;
-            taggedMatch = material;
-        }
-        return taggedMatch;
+        return null;
     }
 
     /** Matches one non-variable slot of the 3x3 direct-assembly grid. */
@@ -518,16 +506,7 @@ public enum ElectricToolAssembly {
     }
 
     private boolean matchesChassisForm(MaterialPrefix prefix, ItemStack stack) {
-        String chassisMat = definition.chassisMaterial();
-        GTMaterial chassis = GTMaterialRegistry.get(chassisMat);
-        var canonicalTag = ItemTags.create(ResourceLocation.parse(
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(chassis))));
-        if (stack.is(canonicalTag)) return true;
-        if (ItemMaterialForms.matches(prefix.getName(), chassisMat, stack)) return true;
-        String source = PrefixRegistry.sourceName(prefix.getName());
-        if (!source.equals(prefix.getName()) && ItemMaterialForms.matches(source, chassisMat, stack)) return true;
-        String common = MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(prefix, chassis));
-        return common != null && MaterialEquivalence.hasForgeTag(stack, common);
+        return ItemMaterialForms.matches(prefix.getName(), definition.chassisMaterial(), stack);
     }
 
     private Ingredient fixedIngredient(char symbol) {
@@ -546,10 +525,12 @@ public enum ElectricToolAssembly {
     }
 
     private static Ingredient form(MaterialPrefix prefix, GTMaterial material) {
-        if (GTItems.getStack(prefix, material, 1).isEmpty()) return Ingredient.EMPTY;
-        String tag =
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material));
-        return Ingredient.of(ItemTags.create(ResourceLocation.parse(tag)));
+        var input = GTItems.getStack(prefix, material, 1);
+        if (input.isEmpty()) return Ingredient.EMPTY;
+        return CraftingMaterialForms.conversionIngredient(
+                input,
+                ItemMaterialForms.aliases(),
+                new FormIdentity.Key(prefix.getName(), material.resolve().getName()));
     }
 
     /** Registers the static empty-chassis recipes plus the dynamic modular and direct assembly recipes. */

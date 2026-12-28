@@ -6,7 +6,6 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.StackData;
 import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.bridge.tool.ToolDamage;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.misc.BarsBlock;
@@ -19,6 +18,7 @@ import gregtech.content.material.Materials;
 import gregtech.content.tool.ManualToolHarvest;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import javax.annotation.Nullable;
@@ -414,8 +414,9 @@ public final class GTToolHelper {
                 || block instanceof DustFunnelBlock
                 || block instanceof MoldBlock
                 || block instanceof CrucibleFaucetBlock) return true;
-        if (!(block instanceof MaterialBlockLike materialBlock)) return false;
-        var prefix = materialBlock.prefix();
+        var materialBlock = ItemMaterialForms.nativeBlockForm(block);
+        if (materialBlock == null) return false;
+        var prefix = materialBlock.blockPrefix();
         return prefix == BlockMaterialPrefix.casingMachine
                 || prefix == BlockMaterialPrefix.casingMachineDouble
                 || prefix == BlockMaterialPrefix.casingMachineQuadruple

@@ -1,7 +1,6 @@
 package gregtech.content.recipe;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.GenerificationTargets;
@@ -9,7 +8,7 @@ import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.VanillaUnificationDefinitions;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -19,7 +18,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,7 +69,7 @@ public final class GenerifierRecipeFamily {
         ItemStack input = null;
         for (ItemStack stack : items) {
             if (stack == null || stack.isEmpty()) continue;
-            if (input != null) return null;
+            if (input != null || stack.isDamaged()) return null;
             input = stack;
         }
         return input == null ? null : rowFor(input.getItem());
@@ -86,12 +84,15 @@ public final class GenerifierRecipeFamily {
     }
 
     private static Recipe build(ItemStack input) {
-        var form = MaterialEquivalence.formOrComposite(input);
-        if (form != null && GenerifyingRules.simplifiable(form.prefix())) return row(form.prefix(), form.material());
-        if (input.getItem() instanceof BlockItem item
-                && item.getBlock() instanceof MaterialBlockLike block
-                && GenerifyingRules.simplifiable(block.prefix()))
-            return row(block.prefix(), block.material().resolve());
+        // These exact-item rows are process-static. Never cache a mutable tag-derived identity.
+        if (ItemMaterialForms.origin(input.getItem()) == ItemMaterialForms.Origin.TAG) return null;
+        for (var form : ItemMaterialForms.forms(input)) {
+            var material = form.material();
+            var item = form.prefix();
+            if (GenerifyingRules.simplifiable(item)) return row(item, material);
+            var block = form.blockPrefix();
+            if (GenerifyingRules.simplifiable(block)) return row(block, material);
+        }
         return null;
     }
 
@@ -111,7 +112,7 @@ public final class GenerifierRecipeFamily {
                         GenerifyingRules.duration(prefix.getMaterialWeight()),
                         0,
                         0)
-                .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
+                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
     }
 
     private static Recipe row(BlockMaterialPrefix prefix, GTMaterial material) {
@@ -130,7 +131,7 @@ public final class GenerifierRecipeFamily {
                         GenerifyingRules.duration(prefix.getMaterialWeight()),
                         0,
                         0)
-                .withItemInputGuard(0, candidate -> candidate.getItem() == in.getItem());
+                .withItemInputGuard(0, candidate -> !candidate.isDamaged() && candidate.getItem() == in.getItem());
     }
 
     /**

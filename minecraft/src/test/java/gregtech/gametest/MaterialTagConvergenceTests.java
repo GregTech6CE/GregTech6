@@ -552,6 +552,8 @@ public final class MaterialTagConvergenceTests {
                 helper.assertTrue(
                         server.getRecipeManager().byKey(Mc.gregtechId("hand_material/rocks/marble")).isEmpty(),
                         "duplicate marble recipe survived with " + order);
+                helper.assertTrue(ItemMaterialForms.matches("rockGt", "Marble", MaterialTagProbeFixture.stack(external)),
+                        "a declared external rock participates in the current form generation");
                 assertMarbleCobble(helper, order, gt, gt);
                 assertMarbleCobble(helper, order, external, external);
                 assertMarbleCobble(helper, order, gt, external);
@@ -561,6 +563,8 @@ public final class MaterialTagConvergenceTests {
             server.reloadResources(packs).join();
         }
         helper.assertFalse(MaterialTagProbeFixture.stack(external).is(tag), "marble tag override was removed");
+        helper.assertTrue(ItemMaterialForms.forms(MaterialTagProbeFixture.stack(external)).isEmpty(),
+                "removed rock tags must not leave a stale form");
         helper.succeed();
     }
 
@@ -671,6 +675,7 @@ public final class MaterialTagConvergenceTests {
             boolean toggleExpected,
             String phase) {
         assertSteelPlateInputs(helper, toggleExpected, phase);
+        assertHandRodArbitration(helper, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
         helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,
@@ -684,6 +689,20 @@ public final class MaterialTagConvergenceTests {
         var paper = bath.findRecipe(List.of(bamboo), List.of(water), false, 9, 9);
         helper.assertTrue(paper != null && paper.hasItemAlternatives(0) && paper.itemOutputs[0].is(Items.PAPER),
                 phase + ": paper uses the local dust group");
+        var ambiguous = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_AMBIGUOUS_DUST);
+        helper.assertTrue(ambiguous.is(ItemTags.create(ResourceLocation.parse("c:dusts/bamboo"))) == toggleExpected
+                        && ambiguous.is(ItemTags.create(ResourceLocation.parse("c:ingots/iron"))) == toggleExpected,
+                phase + ": the conflicting tags follow the test pack");
+        helper.assertTrue(ItemMaterialForms.conflicts(ambiguous.getItem()).size() == (toggleExpected ? 2 : 0),
+                phase + ": the current generation diagnoses the conflicting simple forms only");
+        var drill = gregtech.content.tool.ElectricToolAssembly.MINING_DRILL;
+        helper.assertTrue(!drill.headIngredient(gregtech.content.material.Materials.Steel).test(ambiguous)
+                        && !Ingredient.of(ItemTags.create(Mc.gregtechId("tool_head_drill/steel"))).test(ambiguous),
+                phase + ": display ingredients may not import a drill head solely by tag");
+        helper.assertTrue(ItemMaterialForms.forms(ambiguous).isEmpty() && !RecipeInputs.matches(bamboo, ambiguous)
+                        && !paper.matchesItemInput(0, ambiguous)
+                        && paper.viewerInputAlternatives(0).stream().noneMatch(s -> s.is(ambiguous.getItem())),
+                phase + ": ambiguous tags cannot bypass arbitration through a private recipe group");
         for (var dust : List.of(MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST), commonDust)) {
             helper.assertTrue((bath.findRecipe(List.of(dust), List.of(water), false, 9, 9) == paper) == toggleExpected,
                     phase + ": the bath lookup follows current tags for " + dust);
@@ -718,6 +737,47 @@ public final class MaterialTagConvergenceTests {
                     toggleOut.isEmpty(),
                     phase + ": untagged external ore must not match ore_raw_iron conversion, got " + toggleOut);
         }
+    }
+
+    private static void assertHandRodArbitration(GameTestHelper helper, boolean conflict, String phase) {
+        var level = helper.getLevel();
+        var wire = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_WIRE);
+        helper.assertTrue(ItemMaterialForms.matches("wireGt01", "Copper", wire)
+                        && Ingredient.of(ItemTags.create(Mc.gregtechId("crafting_inputs/wires/copper"))).test(wire),
+                phase + ": a common single-wire tag can declare a crafting role without granting native behavior");
+        var rod = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_IRON_ROD);
+        var direct = ItemTags.create(Mc.gregtechId("stick/iron"));
+        var consumer = ItemTags.create(Mc.gregtechId("crafting_inputs/rods/iron"));
+        helper.assertTrue(rod.is(direct) && rod.is(consumer)
+                        && ItemMaterialForms.conflicts(rod.getItem()).size() == (conflict ? 2 : 0),
+                phase + ": raw rod tag membership persists when an ingot tag conflicts");
+        var recipe = (CraftingRecipe) RecipeLookupCompat.byKey(
+                level.getRecipeManager(), Mc.gregtechId("hand_material/craft/bolt/iron"));
+        helper.assertTrue(recipe != null, phase + ": found the iron bolt hand recipe");
+        var saw = GTToolHelper.displayTool(GTToolType.SAW);
+        var input = grid(2, 2, saw, ItemStack.EMPTY, ItemStack.EMPTY, rod);
+        helper.assertTrue(TestRecipeCompat.matches(recipe, input, level) == !conflict,
+                phase + ": the hand saw accepts an external iron rod only with unambiguous identity");
+        var slot = recipe.getIngredients().get(3);
+        var wooden = new ItemStack(Items.STICK);
+        helper.assertTrue(wooden.is(consumer) && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:rods/iron"))).test(wooden)
+                        && ItemMaterialForms.matches("stick", "Wood", wooden)
+                        && !slot.test(wooden)
+                        && !TestRecipeCompat.matches(recipe, grid(2, 2, saw.copy(), ItemStack.EMPTY, ItemStack.EMPTY, wooden), level),
+                phase + ": an incorrect iron tag must not turn a vanilla wooden stick into iron bolts");
+        var gemPlate = ItemTags.create(Mc.gregtechId("plate_gem/glass"));
+        helper.assertTrue(wooden.is(gemPlate) && !Ingredient.of(gemPlate).test(wooden)
+                        && Ingredient.of(gemPlate).test(new ItemStack(Items.GLASS_PANE)),
+                phase + ": non-importable prefix tags must preserve real aliases but reject unrelated items");
+        helper.assertTrue(slot.test(GTItems.getStack(MaterialPrefix.stick, Materials.Iron))
+                        && java.util.Arrays.stream(slot.getItems()).anyMatch(s -> s.is(rod.getItem())) == !conflict
+                        && Ingredient.of(direct).test(rod) == !conflict,
+                phase + ": direct form and consumer ingredients filter only the ambiguous candidate");
+        var union = Ingredient.fromValues(java.util.stream.Stream.of(
+                new Ingredient.TagValue(consumer), new Ingredient.ItemValue(rod)));
+        helper.assertTrue(union.test(rod)
+                        && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:ingots/iron"))).test(rod) == conflict,
+                phase + ": explicit alternatives and ordinary third-party tag predicates are unaffected");
     }
 
     private static void assertSteelPlateInputs(GameTestHelper helper, boolean toggleExpected, String phase) {

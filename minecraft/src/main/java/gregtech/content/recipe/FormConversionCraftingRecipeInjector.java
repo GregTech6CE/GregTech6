@@ -1,7 +1,7 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.platform.Mc;
-import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -227,7 +227,7 @@ public final class FormConversionCraftingRecipeInjector {
     private static int pipeRecipe(GeneratedCraftingSink sink, ItemStack input, ItemStack output, String path) {
         NonNullList<Ingredient> ingredients = NonNullList.withSize(input.getCount(), Ingredient.of(input));
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, path);
-        ItemStack result = ItemMaterialForms.canonical(output.copy());
+        ItemStack result = MaterialUnification.canonicalOutput(output.copy());
         sink.toolShapeless(
                 id, "gt.pipe_sizes", CraftingBookCategory.MISC, result, ingredients, FormConversionSelector.NONE);
         REGISTERED.add(id.toString());

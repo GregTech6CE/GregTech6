@@ -3,7 +3,7 @@ package gregtech.content.data;
 import com.google.gson.Gson;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.recipe.TechnologyIngredients;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialUnification;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -86,8 +86,8 @@ public final class VanillaCraftingRecipePack {
         var ids = new java.util.TreeSet<String>();
         ids.add("minecraft:iron_ingot");
         for (var item : Mc.items()) {
-            var form = MaterialEquivalence.registeredForm(item);
-            if (form == null || !TechnologyIngredients.pistonIngot(form.prefix(), form.material())) continue;
+            if (ItemMaterialForms.registeredForms(item).stream()
+                    .noneMatch(form -> TechnologyIngredients.pistonIngot(form.prefix(), form.material()))) continue;
             var ingot = MaterialUnification.canonical(new ItemStack(item));
             ids.add(BuiltInRegistries.ITEM.getKey(ingot.getItem()).toString());
         }

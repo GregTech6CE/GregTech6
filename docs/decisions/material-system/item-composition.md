@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | **1（显式层）** | `EXPLICIT`、`VANILLA_JSON`、`CORRECTION`、`BLOCK_WEIGHT`、`LEGACY` | 显式物品构造、原版成分 JSON、人工修正表、方块重量定义、废弃旧入口适配 | `LEGACY` 保留同物品最后写入兼容语义；其余结构化来源同级冲突且无覆盖声明时**直接报错**；内容与权威一致时合并溯源信息 |
 | **2（统一层）** | `UNIFICATION` | 原版与外部模组物品统一化映射（矿石、锭、储藏块等） | 仅当显式层缺失时生效 |
-| **3（标签层）** | `FORM_TAG` | 基于 `MaterialEquivalence` 从原生资源 Tag 派生的常见形态候选 | 前两层缺失时生效；单物品若命中多个不兼容常见形态 Tag，记录冲突详情并排除该歧义物品进入有效集 |
+| **3（标签层）** | `FORM_TAG` | 由 `ExternalOreProcessing` 按已知重量规则提交的形态候选 | 前两层缺失时生效；单物品若命中多个不兼容常见形态 Tag，记录冲突详情并排除该歧义物品进入有效集 |
 | **4（反推层）** | `RECIPE_REVERSE` | 由特定合成或逆向规则推导的兜底成分 | 最低优先级兜底，绝不覆盖前三层声明 |
 
 - **显式覆盖链检验**：有意覆盖同级前序声明必须显式填写 `replacesSourceId`。系统允许覆盖者先于目标注册，在全部显式生产端完成后由 `validateExplicitSnapshot()` 统一校验目标存在、禁止多候选争抢同一被覆盖目标，并拒绝覆盖环；`ItemCompositionSource` 同时保存完整覆盖链以供诊断溯源。
@@ -19,7 +19,8 @@
 ## 原版炉授权、纯形态识别与耐久缩放
 
 - **炉规则准入与成分描述分离**：拥有成分不代表有权改写原版熔炼或拆除原版高炉行。`CORRECTION`、`BLOCK_WEIGHT` 与常规描述性 `VANILLA_JSON` 的默认 `MaterialProcessingAuthority` 为 `DENY`（仅当 JSON 显式以 `inherit` 继承统一化规则时放行）；`hasMaterialProcessingRule(ItemStack)` 只考察**胜出来源**，被淘汰的底层候选不能激活炉规则。
-- **纯形态与复合形态判定边界**：`MaterialEquivalence.form()` 只承认单一完整材料形态为纯材料形态；类似复合工具头、复合弹药等含固定次要组分的条目即使具有主材料身份，也不会被误判为纯锭/纯工具头。需要同时接纳合法复合形态的消费端（如工具装配、通化机）统一通过 `MaterialEquivalence.formOrComposite()` 与 `MaterialChemistry.matchesCompositeForm()` 校验，要求目标为真实 `MaterialFormItem` 且规范化有效组分与前缀声明完全一致；属于复合前缀的条目绝不回退到纯单组分匹配路径，避免伪造或残缺复合数据绕过次要组分校验。
+- **物理成分不携带前缀**：`ItemComposition` 只保存组分、主材料和来源。注册时，`MaterialItemCompositions` 可用前缀的重量声明生成默认物理候选；回收覆盖与配方反推不能改变[部件身份](properties-forms-and-tags.md#物品形态与物理成分分离)。仅有成分也不会自动获得形态。
+- **纯材料等价**：`MaterialEquivalence.pureForms(stack)` 逐个校验已裁决的物品形态；`pureBlockForm(stack)` 校验方块形态。二者要求栈未损坏且无额外数据，账本只有一种材料、主材料一致且重量精确匹配。固定复合前缀即便同材合并为单组分，也不参与纯材料替换。统一化还须验证目标的成分，不能凭相同标签或重量放行。
 - **耐久缩放边界**：`ItemCompositionScaling.scale()` 按现存耐久与最大耐久的比例使用防溢出整数算法缩算剩余组分。若损坏导致原主材料余量降为 0 而副金属仍有剩余，缩放结果保持“无有效主材料”标识，绝不把残余副金属提拔伪装为主材料。
 
 ## 从当前配方反推成分
@@ -39,7 +40,7 @@
 `ItemMaterialRegistry` 将显式静态注册与随世界重载的资源 Tag 清晰隔开：
 
 - **显式层一次性封闭**：显式成分与统一化绑定在进程生命周期内不可重载；全部显式生产端注册并验证通过后，设置 `explicitClosed` 锁死，之后拒绝任何显式层写入。
-- **代次回滚**：每次资源重载触发 `beginTagGeneration()`，检查点保留有效成分、Tag 与配方反推候选、裁决诊断、`tagInputsReady` 和 `compositionRevision`。清掉旧候选后，依次发布新代 Tag 和配方反推候选。重载失败时按检查点恢复成分及其代次。
+- **代次回滚**：`MaterialTagGeneration` 同时为形态索引和物理账本打开检查点，分别保留形态别名与冲突诊断，以及有效成分、Tag 与配方反推候选、裁决诊断、`tagInputsReady` 和 `compositionRevision`。清掉旧候选后，依次发布新代 Tag 和配方反推候选。检查点保留至炉桥发布和配方替换完成；失败时恢复两套快照和绑定视图，形态缓存令牌递增以淘汰失败代的结果。如果机器配方退回基线，服务端从本次输入表重新生成工作台配方，避免发布按失败代别名展开的槽位。
 - **视图拆分**：`base()` 与 `entries()` 面向日常消费与回收生成；`declared()` 排除外部 Tag 派生，用于不接受外部 Tag 回导的内部生产端；`compositionDiagnosis()` 暴露胜出、覆盖与降级落选原因供审计与诊断。
 
 ## 容器、库存内容物与纯形状区分

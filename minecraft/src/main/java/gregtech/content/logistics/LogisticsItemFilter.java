@@ -35,7 +35,7 @@ public final class LogisticsItemFilter {
 
     public boolean matches(ItemStack candidate) {
         if (candidate.isEmpty()) return false;
-        if (prefix != null) return prefix.equals(FilterRules.prefix(candidate));
+        if (prefix != null) return FilterRules.matchesPrefix(prefix, candidate);
         for (Template template : items)
             if (FilterRules.itemMatches(template.stack(), candidate, template.ignoreItemData())) return true;
         return false;

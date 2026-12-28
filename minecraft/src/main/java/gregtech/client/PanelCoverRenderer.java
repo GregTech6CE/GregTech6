@@ -169,9 +169,10 @@ public final class PanelCoverRenderer {
                     spec.tint());
             return true;
         }
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem material) {
+        var material = CoverItems.materialPlate(stack);
+        if (material != null) {
             var stone = MaterialCoverRules.stoneTextures(
-                    material.getPrefix().getName(), material.getMaterial().getName());
+                    material.name(), material.material().getName());
             if (!stone.isEmpty()) {
                 var vertices = buffers.getBuffer(RenderType.cutout());
                 var sprite = ArmRenderHelper.getSprite(ResourceLocation.parse(
@@ -180,10 +181,10 @@ public final class PanelCoverRenderer {
                 CoverSurfaceRenderer.draw(owner, pose, vertices, side, sprite, light, 0);
                 return true;
             }
-            var textures = MaterialCoverRules.textures(material.getPrefix().getName());
+            var textures = MaterialCoverRules.textures(material.name());
             if (!textures.isEmpty()) {
                 String file = textures.get(Math.floorMod(CoverUtilityBehaviors.design(stack), textures.size()));
-                var set = MaterialIcons.resolveTextureSet(material.getMaterial());
+                var set = MaterialIcons.resolveTextureSet(material.material());
                 var base = ArmRenderHelper.findSprite(BlockMaterialIcons.resolveTexture(set, file));
                 if (base == null) return false;
                 ResourceLocation detailTexture = BlockMaterialIcons.resolveOverlayTexture(set, file);
@@ -196,7 +197,7 @@ public final class PanelCoverRenderer {
                         vertices,
                         base,
                         light,
-                        material.getMaterial().getColor());
+                        material.material().getColor());
                 CoverSurfaceRenderer.draw(
                         owner,
                         pose,
@@ -205,7 +206,7 @@ public final class PanelCoverRenderer {
                         base,
                         light,
                         0,
-                        material.getMaterial().getColor());
+                        material.material().getColor());
                 if (detail == null) return true;
                 CoverSurfaceRenderer.draw(owner, pose, vertices, side, detail, light, 1);
                 if (CoverSurfaceRenderer.needsAttachment(host.coverOwner(), side))

@@ -8,7 +8,7 @@ import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.recipe.ToolShapelessRecipe;
-import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -97,7 +97,7 @@ final class FormConversionEmiRecipe extends EmiBridge.BackingCraftingRecipe {
 
     private static void registerDynamicConversions(EmiRegistry registry) {
         var aliases = ItemMaterialForms.aliases();
-        var inputCache = new HashMap<ItemMaterialForm, EmiIngredient>();
+        var inputCache = new HashMap<FormIdentity.Key, EmiIngredient>();
         for (var entry : FormConversionRules.allEntries()) {
             EmiIngredient input = inputCache.computeIfAbsent(entry.inputForm(), ignored -> {
                 Ingredient ingredient = FormConversionRules.inputIngredient(entry, aliases);

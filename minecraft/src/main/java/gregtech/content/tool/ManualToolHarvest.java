@@ -1,11 +1,11 @@
 package gregtech.content.tool;
 
 import gregtech.bridge.platform.Mc;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.BarsBlock;
 import gregtech.content.block.misc.BumbleHiveBlock;
 import gregtech.content.block.plant.GTPlantSign;
 import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -160,8 +160,9 @@ public final class ManualToolHarvest {
                 || block == Blocks.EMERALD_BLOCK
                 || block == Blocks.REDSTONE_BLOCK
                 || block == Blocks.COAL_BLOCK) return true;
-        if (!(block instanceof MaterialBlockLike materialBlock)) return false;
-        return switch (materialBlock.prefix().getName()) {
+        var materialBlock = ItemMaterialForms.nativeBlockForm(block);
+        if (materialBlock == null) return false;
+        return switch (materialBlock.blockPrefix().getName()) {
             case "blockRaw", "blockGem", "blockDust", "blockIngot", "blockPlate", "blockPlateGem" -> true;
             default -> false;
         };

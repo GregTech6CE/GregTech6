@@ -24,7 +24,7 @@
 | **`MaterialCatalog` / `Material`**<br>（`GregTechMaterials.catalog()`） | 进程静态 `READY` 后发布，由 `revision()` 标定版本 | 提供已安装规范材料（不含替代组）及强类型 `MaterialMetadata`、`PropertyKey<T>`（熔点、沸点、密度、化学式等）、只读分类与单个材料的加工规则；禁止把配方来源列表、世界生成或 UI 数据堆砌在材料对象上 |
 | **`Material.tags()` / `MaterialGroup`** | 同 `MaterialCatalog` | 提供带命名空间隔离的分类 Tag 包含查询，以及取代 `Any*` 传统符号的材料替代组 `MaterialGroupKey` 成员与嵌套查询 |
 | **`Material.formRules()`** | 定义期规则（`READY` 后可读） | 按 `FormKey` 与 `MaterialFormKind`（`ITEM`、`BLOCK`、`FLUID`）暴露定义期形态规则 `MaterialFormRule`、默认材料单位与显式请求来源（`MaterialRegistrar.registerForm`） |
-| **`MaterialFormBindings`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含经显式统一化或有效 `FORM_TAG` 吸纳的等效表示） |
+| **`MaterialFormBindings`** | 平台注册及外部 Tag 裁决之后发布，随 Tag 重载同步刷新 | 通过 `MaterialFormBinding` 返回各材料在游戏中实际注册且经认证的物品、方块与流体绑定（包含原版铁块等统一化别名、玻璃板的两个物品形态和当前代通过形态仲裁的外部物品前缀；没有对应类型前缀的内部工艺键不冒充公共规则） |
 | **`AddonMaterialContributor` & `MaterialRegistrar`** | 材料声明期，在首个 `link()` 前关闭 | 附属声明自有命名空间的元数据、分类/组与过程规则（如 1.8 `MaterialProcessKeys.DECOMPOSITION`）；宿主通过 `MaterialProcessRule<T>` 保留自定义规则对象的扩展能力，自定义值按引用共享，提供方和读取方都必须遵守[只读范围](../../addon/contracts.md#材料与世界生成) |
 | **特殊工艺（API 1.9）** | 定义期注册，`READY` 后查询 | `SpecialProcessMethod` 关联 target／reagent 规则，`MaterialCatalog.specialProcesses()` 提供只读方法查询；具体机器行由宿主按已发布形态生成 |
 

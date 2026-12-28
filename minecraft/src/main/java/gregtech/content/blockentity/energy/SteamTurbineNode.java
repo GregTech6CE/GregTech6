@@ -12,7 +12,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import javax.annotation.Nullable;
@@ -51,9 +51,8 @@ final class SteamTurbineNode implements MachineControl {
     }
 
     static boolean isRotorItem(ItemStack stack) {
-        return !stack.isEmpty()
-                && stack.getItem() instanceof MaterialFormItem materialItem
-                && materialItem.getPrefix() == MaterialPrefix.rotor;
+        var form = ItemMaterialForms.nativeItemForm(stack);
+        return form != null && form.prefix() == MaterialPrefix.rotor;
     }
 
     boolean hasRotor() {

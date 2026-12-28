@@ -12,6 +12,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMassStorages;
 import gregtech.content.registry.GTSandwich;
 import gregtech.content.registry.GTStorageContainers;
+import gregtech.engine.inventory.MassStorageMaterialForms;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.bridge.stack.BlockEntityData;
 import gregtech.bridge.stack.NbtCompat;
@@ -244,6 +245,21 @@ public final class ItemDataPlacementSyncTests {
                 "client preview merges default gt.mode=0 and preserves template like server");
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void massStorageGlassPaneUsesStoredPlateFamily(GameTestHelper helper) {
+        var block = GTBlocks.getStack(BlockMaterialPrefix.blockPlateGem, Materials.Glass);
+        var pane = new ItemStack(Items.GLASS_PANE);
+        helper.assertTrue(MassStorageMaterialForms.templateUnits(block) == 9 * GTValues.U
+                        && MassStorageMaterialForms.compatibleUnits(block, pane) == GTValues.U
+                        && MassStorageMaterialForms.reserves(block, pane),
+                "a stored block of glass gem plates accepts panes as gem plates");
+        helper.assertTrue(MassStorageMaterialForms.compatibleUnits(pane, block) == 0,
+                "a pane template keeps its primary family and cannot bridge plate kinds");
+        var drops = MassStorageMaterialForms.partialDrops(block, 2 * GTValues.U);
+        helper.assertTrue(count(drops, pane) == 2, "a partial glass gem plate block must return its panes");
         helper.succeed();
     }
 

@@ -90,7 +90,7 @@ public final class ShapelessRecipeTooltipIndex {
                 continue;
             }
             ItemStack result = RecipeLookupCompat.resultItem(shapeless, lookup);
-            var outputItem = gregtech.engine.material.MaterialEquivalence.form(result);
+            var outputItem = gregtech.engine.material.MaterialEquivalence.pureForm(result);
             if (result.isEmpty() || outputItem == null) {
                 continue;
             }
@@ -105,7 +105,7 @@ public final class ShapelessRecipeTooltipIndex {
                 }
             }
             var inputItem =
-                    inputs.size() == 1 ? gregtech.engine.material.MaterialEquivalence.form(inputs.get(0)) : null;
+                    inputs.size() == 1 ? gregtech.engine.material.MaterialEquivalence.pureForm(inputs.get(0)) : null;
             if (inputItem == null) {
                 continue;
             }

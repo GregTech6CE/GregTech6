@@ -22,7 +22,7 @@ public final class RockItemPlacement {
 
     public static InteractionResult place(UseOnContext use) {
         ItemStack stack = use.getItemInHand();
-        var form = MaterialEquivalence.form(stack);
+        var form = MaterialEquivalence.pureForm(stack);
         if (use.getPlayer() == null
                 || !use.getPlayer().isShiftKeyDown()
                 || form == null

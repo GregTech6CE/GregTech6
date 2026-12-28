@@ -14,6 +14,7 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.engine.machine.MaterialFuelRules;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,30 @@ class FuelParityTest {
         assertEquals(100, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stick, GregTechConstants.U2));
         assertEquals(200, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.stickLong, GregTechConstants.U));
         assertEquals(50, MaterialFuelRules.getBurnValue(bamboo, MaterialPrefix.dust, GregTechConstants.U2));
+    }
+
+    @Test
+    void blockFuelUsesEffectiveComponentsAndKeepsSpecialPrefixRules() {
+        var charcoal = ImportedMaterialData.Charcoal;
+        var parts = List.of(
+                MaterialComponent.of(charcoal, GregTechConstants.U2),
+                MaterialComponent.of(ImportedMaterialData.Peat, GregTechConstants.U));
+        assertEquals(2800, MaterialFuelRules.blockBurnValue(charcoal, BlockMaterialPrefix.blockDust, parts));
+        assertEquals(0, MaterialFuelRules.blockBurnValue(charcoal, BlockMaterialPrefix.ore, parts));
+        assertEquals(0, MaterialFuelRules.blockBurnValue(charcoal, BlockMaterialPrefix.blockRaw, List.of()));
+        assertEquals(
+                16000,
+                MaterialFuelRules.blockBurnValue(
+                        charcoal,
+                        BlockMaterialPrefix.blockRaw,
+                        List.of(MaterialComponent.of(charcoal, BlockMaterialPrefix.blockRaw.getMaterialWeight()))));
+        var bamboo = GT6Materials.Woods.Bamboo;
+        assertEquals(
+                2700,
+                MaterialFuelRules.blockBurnValue(
+                        bamboo,
+                        BlockMaterialPrefix.blockPlate,
+                        List.of(MaterialComponent.of(bamboo, BlockMaterialPrefix.blockPlate.getMaterialWeight()))));
     }
 
     @Test
