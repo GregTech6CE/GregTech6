@@ -19,15 +19,15 @@
 package gregtech.content.block.misc;
 
 import gregtech.api.material.*;
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import net.minecraft.core.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 
-public class LongDistanceTransformerBlock extends GTDirectionalBlock
+public class LongDistanceTransformerBlock extends CoveredDirectionalBlock
         implements EntityBlock,
                 gregtech.engine.tool.ToolInteractionTarget,
                 gregtech.engine.machine.GTMachineBlock,

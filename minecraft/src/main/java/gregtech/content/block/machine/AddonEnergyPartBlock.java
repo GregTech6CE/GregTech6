@@ -2,8 +2,8 @@ package gregtech.content.block.machine;
 
 import gregtech.api.addon.machine.LayoutPart;
 import gregtech.api.energy.EnergyInput;
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.content.blockentity.machine.AddonEnergyPartBlockEntity;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * Input faces of this condition part are relative to {@link #FACING}.
  * {@link #SATISFIED} indicates whether the server paid the energy cost this tick.
  */
-public class AddonEnergyPartBlock extends GTHorizontalDirectionalBlock implements EntityBlock {
+public class AddonEnergyPartBlock extends CoveredHorizontalDirectionalBlock implements EntityBlock {
     public static final BooleanProperty SATISFIED = BooleanProperty.create("satisfied");
 
     private final LayoutPart declaration;

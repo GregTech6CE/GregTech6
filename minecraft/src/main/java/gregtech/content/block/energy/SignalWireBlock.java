@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.SignalWireBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.PipeGeometry;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
 /** Six independent ports; the common cutter spec also drives the client face overlay. */
-public final class SignalWireBlock extends Block
+public final class SignalWireBlock extends CoveredBlock
         implements EntityBlock,
                 ToolInteractionTarget,
                 SimpleWaterloggedBlock,
@@ -57,7 +58,7 @@ public final class SignalWireBlock extends Block
     private final boolean insulated;
 
     public SignalWireBlock(GTMaterial material, int range, boolean insulated, boolean luminous, Properties properties) {
-        super(properties.dynamicShape().lightLevel(state -> luminous ? state.getValue(POWER) : 0));
+        super(properties.lightLevel(state -> luminous ? state.getValue(POWER) : 0), false);
         this.material = material;
         this.range = range;
         this.insulated = insulated;
@@ -177,17 +178,13 @@ public final class SignalWireBlock extends Block
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
     public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         if (side == null) return false;
         var face = side.getOpposite();
         // Attachment placement deliberately closes the wire port. That blocks
         // wire-network intake, not vanilla dust connecting to the cover output.
-        if (level.getBlockEntity(pos) instanceof gregtech.content.cover.PanelCoverHost host) {
+        var host = gregtech.content.cover.CoverWorldInteraction.existingHost(level, pos);
+        if (host != null) {
             var cover = gregtech.content.cover.CoverItems.behavior(host.getCover(face));
             if (gregtech.content.cover.CoverItems.REDSTONE_TORCH.equals(cover)
                     || gregtech.content.cover.CoverItems.REDSTONE_REPEATER.equals(cover)) return true;
@@ -196,13 +193,16 @@ public final class SignalWireBlock extends Block
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
-        return level.getBlockEntity(pos) instanceof SignalWireBlockEntity wire ? wire.output(query.getOpposite()) : 0;
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof SignalWireBlockEntity wire
+                ? wire.output(query.getOpposite())
+                : 0;
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
-        return getSignal(state, level, pos, query);
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
+        return baseSignal(state, level, pos, query);
     }
 
     @Override
@@ -241,7 +241,7 @@ public final class SignalWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 
         if (context instanceof EntityCollisionContext entityContext
                 && entityContext.getEntity() instanceof Player playerHoldingTool
@@ -263,8 +263,9 @@ public final class SignalWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getShape(state, level, pos, CollisionContext.empty());
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return baseShape(state, level, pos, CollisionContext.empty());
     }
 
     @Override

@@ -3,6 +3,7 @@ package gregtech.content.block.energy;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.energy.GearboxBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTGearboxes;
@@ -40,7 +41,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 custom gearbox: wrench mounts physical gears; monkey wrench selects axle axis. */
-public class GearboxBlock extends Block implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
+public class GearboxBlock extends CoveredBlock
+        implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     @Override
     public InteractionResult useBlock(
             BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

@@ -1,9 +1,9 @@
 package gregtech.content.block;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.FluidSpringBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
  * {@link FluidSpringBlockEntity} then pushes its fluid upwards. Player placed springs work the same
  * way, so a spring head plus a pump is a real (if slow) infinite fluid source.
  */
-public class FluidSpringBlock extends GTBlock implements EntityBlock, TooltipBlock {
+public class FluidSpringBlock extends CoveredBlock implements EntityBlock, TooltipBlock {
     private final gregtech.content.worldgen.FluidSprings.Spring spring;
 
     public FluidSpringBlock(Properties properties) {

@@ -1,9 +1,9 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LogisticsCoreControllerBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.MachineRotationType;
@@ -33,7 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 /** GT6 17997: the outward-facing main block in a 5x5x5 Logistics Core. */
-public final class LogisticsCoreControllerBlock extends GTDirectionalBlock
+public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource,
                 ToolInteractionTarget,
                 TooltipBlock,
@@ -117,18 +117,13 @@ public final class LogisticsCoreControllerBlock extends GTDirectionalBlock
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
-        return true;
-    }
-
-    @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return gregtech.content.logistics.LogisticsCoverSignals.at(level, pos, side.getOpposite());
     }
 
     @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return getSignal(state, level, pos, side);
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return baseSignal(state, level, pos, side);
     }
 
     @Override

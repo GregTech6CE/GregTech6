@@ -2,21 +2,63 @@ package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.cover.CoverHostBlock;
+import gregtech.content.cover.CoverHostHooks;
+import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.tool.OriginalToolShapes;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Existing GT6 utility meshes with real manual recipe processing. */
-public final class ProcessingToolBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock {
+public final class ProcessingToolBlock extends ShapedToolBlock implements EntityBlock, TooltipBlock, CoverHostBlock {
 
     public ProcessingToolBlock(String id, Properties properties) {
-        super(id, properties);
+        super(id, CoverHostProperties.of(properties, isSolidTool(id)));
+    }
+
+    private static boolean isSolidTool(String id) {
+        VoxelShape shape = Shapes.empty();
+        for (int[] b : OriginalToolShapes.bounds(id))
+            shape = Shapes.or(shape, Block.box(b[0], b[1], b[2], b[3], b[4], b[5]));
+        return CoverHostProperties.isSolidShape(shape);
+    }
+
+    @Override
+    public boolean coverSignalHost() {
+        return false;
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (CoverHostHooks.fullSelection(state, level, pos, context)) return Shapes.block();
+        return CoverHostHooks.outline(level, pos, toolShape(state));
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return CoverHostHooks.collision(level, pos, super.getCollisionShape(state, level, pos, context));
+    }
+
+    @Override
+    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return CoverHostHooks.support(level, pos, super.getCollisionShape(state, level, pos, CollisionContext.empty()));
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+        CoverHostHooks.walk(level, pos, entity);
+        super.stepOn(level, pos, state, entity);
     }
 
     private boolean wooden() {

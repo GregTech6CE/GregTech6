@@ -135,6 +135,8 @@ public class CrucibleFaucetBlock extends GTHorizontalDirectionalBlock
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context))
+            return net.minecraft.world.phys.shapes.Shapes.block();
         return shapeFor(state.getValue(FACING));
     }
 

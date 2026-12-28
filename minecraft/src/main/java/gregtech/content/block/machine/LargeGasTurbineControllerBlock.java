@@ -1,9 +1,9 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
 import gregtech.engine.tool.MachineRotationType;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
-public class LargeGasTurbineControllerBlock extends GTDirectionalBlock
+public class LargeGasTurbineControllerBlock extends CoveredDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource,
                 gregtech.engine.tool.ToolInteractionTarget,
                 TooltipBlock,

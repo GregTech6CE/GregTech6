@@ -1240,6 +1240,294 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
+    // ── Phase 1 zero-mixin cover host regressions (#633) ────────────────────────
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void setLevelSendBlockUpdatedDoesNotRecurseOnForeignOrGtHost(GameTestHelper helper) {
+        var level = helper.getLevel();
+
+        // 1. Foreign (non-GT) EntityBlock calling sendBlockUpdated inside setLevel before chunk.blockEntities.put
+        var foreignPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var chestState = Blocks.CHEST.defaultBlockState();
+        level.setBlockAndUpdate(foreignPos, chestState);
+        var foreignChunk = level.getChunkAt(foreignPos);
+        foreignChunk.removeBlockEntity(foreignPos);
+        var foreignDepth = new int[] {0};
+        var foreignBe = new net.minecraft.world.level.block.entity.ChestBlockEntity(foreignPos, chestState) {
+            @Override
+            public void setLevel(net.minecraft.world.level.Level world) {
+                super.setLevel(world);
+                foreignDepth[0]++;
+                if (foreignDepth[0] > 4) throw new AssertionError("re-entrant setLevel recursion on foreign block");
+                world.sendBlockUpdated(foreignPos, chestState, chestState, Block.UPDATE_ALL);
+                chestState.getSignal(world, foreignPos, Direction.NORTH);
+                chestState.isFaceSturdy(world, foreignPos, Direction.UP);
+                // Assert inside setLevel before LevelChunk#setBlockEntity puts foreignBe into blockEntities:
+                // on unpatched global mixins, sendBlockUpdated lazily creates a second vanilla ChestBlockEntity here.
+                helper.assertFalse(
+                        foreignChunk.getBlockEntities().containsKey(foreignPos),
+                        "foreign sendBlockUpdated/signal query created a block entity during setLevel");
+            }
+        };
+        foreignChunk.setBlockEntity(foreignBe);
+        helper.assertTrue(foreignDepth[0] == 1, "foreign setLevel should run once, ran " + foreignDepth[0]);
+        helper.assertTrue(
+                foreignChunk.getBlockEntities().get(foreignPos) == foreignBe,
+                "foreign block entity was replaced during setLevel");
+
+        // 2. GT cover host calling sendBlockUpdated/getSignal/isFaceSturdy inside setLevel before put
+        var gtPos = place(helper, 3, 1, "steam_boiler_bronze");
+        var boilerState = level.getBlockState(gtPos);
+        var gtChunk = level.getChunkAt(gtPos);
+        gtChunk.removeBlockEntity(gtPos);
+        var gtDepth = new int[] {0};
+        var gtBe = new gregtech.content.blockentity.machine.BoilerTankBlockEntity(gtPos, boilerState) {
+            @Override
+            public void setLevel(net.minecraft.world.level.Level world) {
+                super.setLevel(world);
+                gtDepth[0]++;
+                if (gtDepth[0] > 4) throw new AssertionError("re-entrant setLevel recursion on GT cover host");
+                world.sendBlockUpdated(gtPos, boilerState, boilerState, Block.UPDATE_ALL);
+                boilerState.getSignal(world, gtPos, Direction.NORTH);
+                boilerState.getDirectSignal(world, gtPos, Direction.NORTH);
+                boilerState.isFaceSturdy(world, gtPos, Direction.UP);
+                helper.assertFalse(
+                        gtChunk.getBlockEntities().containsKey(gtPos),
+                        "GT cover host sendBlockUpdated/signal query created a block entity during setLevel");
+            }
+        };
+        gtChunk.setBlockEntity(gtBe);
+        helper.assertTrue(gtDepth[0] == 1, "GT cover host setLevel should run once, ran " + gtDepth[0]);
+        helper.assertTrue(
+                gtChunk.getBlockEntities().get(gtPos) == gtBe,
+                "GT cover host block entity was replaced during setLevel");
+
+        // 3. Read-only collision queries through Level and PathNavigationRegion must not promote pendingBlockEntities
+        gtChunk.removeBlockEntity(gtPos);
+        var pendingTag = new net.minecraft.nbt.CompoundTag();
+        pendingTag.putString("id", "DUMMY");
+        pendingTag.putInt("x", gtPos.getX());
+        pendingTag.putInt("y", gtPos.getY());
+        pendingTag.putInt("z", gtPos.getZ());
+        gtChunk.setBlockEntityNbt(pendingTag);
+        boilerState.getCollisionShape(level, gtPos);
+        helper.assertFalse(
+                gtChunk.getBlockEntities().containsKey(gtPos),
+                "Level collision query promoted pending block entity");
+        helper.assertTrue(
+                gtChunk.getBlockEntityNbt(gtPos) != null,
+                "Level collision query consumed pending block entity tag");
+
+        var navRegion = new net.minecraft.world.level.PathNavigationRegion(
+                level, gtPos.offset(-1, -1, -1), gtPos.offset(1, 1, 1));
+        net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getFloorLevel(navRegion, gtPos.above());
+        helper.assertFalse(
+                gtChunk.getBlockEntities().containsKey(gtPos),
+                "PathNavigationRegion collision query promoted pending block entity");
+        helper.assertTrue(
+                gtChunk.getBlockEntityNbt(gtPos) != null,
+                "PathNavigationRegion collision query consumed pending block entity tag");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void everyAdmittedCoverHostImplementsCoverHostBlockWithDynamicShape(GameTestHelper helper) {
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var missingHost = new ArrayList<String>();
+        var missingDynamic = new ArrayList<String>();
+        for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
+            var id = entry.getKey().location();
+            if (!"gt6ce".equals(id.getNamespace())) continue;
+            Block block = entry.getValue();
+            if (!(block instanceof net.minecraft.world.level.block.EntityBlock entityBlock)) continue;
+            BlockState state = block.defaultBlockState();
+            BlockEntity be = entityBlock.newBlockEntity(pos, state);
+            if (be == null) continue;
+            boolean admitted = gregtech.content.cover.CoverAdmission.allowAnyCover(be)
+                    || be instanceof gregtech.content.blockentity.misc.PileBlockEntity
+                    || be instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+            if (!admitted) continue;
+            if (!(block instanceof gregtech.content.cover.CoverHostBlock)) missingHost.add(id.getPath());
+            if (!block.hasDynamicShape()) missingDynamic.add(id.getPath());
+        }
+        helper.assertTrue(missingHost.isEmpty(), "admitted cover hosts missing CoverHostBlock: " + missingHost);
+        helper.assertTrue(missingDynamic.isEmpty(), "admitted cover hosts missing dynamicShape(): " + missingDynamic);
+
+        // Verify solid hosts retain isSolid()/blocksMotion() after enabling dynamicShape()
+        for (var solidId : List.of("mixer_bronze", "steam_boiler_bronze", "canner_galvanized_steel")) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", solidId));
+            helper.assertTrue(block != Blocks.AIR, "missing expected solid fixture " + solidId);
+            BlockState state = block.defaultBlockState();
+            helper.assertTrue(state.isSolid(), solidId + " must stay solid after enabling dynamicShape()");
+            helper.assertTrue(state.blocksMotion(), solidId + " must block motion after enabling dynamicShape()");
+        }
+        // Verify non-solid pipe hosts stay non-solid
+        for (var nonSolidId : List.of("item_pipe_medium_brass", "pipe_medium_steel")) {
+            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", nonSolidId));
+            helper.assertTrue(block != Blocks.AIR, "missing expected non-solid fixture " + nonSolidId);
+            helper.assertFalse(block.defaultBlockState().isSolid(), nonSolidId + " should remain non-solid");
+        }
+        // Verify refused non-signal GT EntityBlocks are no longer forced to isSignalSource() == true
+        Block refusedBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "ender_garbage_dump"));
+        helper.assertTrue(refusedBlock != Blocks.AIR, "missing refused fixture ender_garbage_dump");
+        helper.assertFalse(
+                refusedBlock.defaultBlockState().isSignalSource(),
+                "ender_garbage_dump must not report isSignalSource() without cover support");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void coverHostCollisionSupportSignalAndWalkWorkWithoutGlobalMixins(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pipePos = place(helper, 1, 1, "item_pipe_medium_brass");
+        var pipeState = level.getBlockState(pipePos);
+        var pipe = (ItemPipeBlockEntity) level.getBlockEntity(pipePos);
+        helper.assertTrue(pipe != null, "missing pipe block entity");
+
+        helper.assertFalse(
+                pipeState.isFaceSturdy(level, pipePos, Direction.UP),
+                "bare item pipe top face should not be sturdy");
+        double bareMaxY = pipeState.getCollisionShape(level, pipePos).max(Direction.Axis.Y);
+        helper.assertTrue(bareMaxY < 1.0D, "bare item pipe collision should stay below y=1, got " + bareMaxY);
+
+        helper.assertTrue(
+                pipe.attachCover(Direction.UP, new ItemStack(item("shutter_cover"))),
+                "attaching shutter cover to pipe top failed");
+        helper.assertTrue(
+                pipeState.getCollisionShape(level, pipePos).max(Direction.Axis.Y) == 1.0D,
+                "2-arg getCollisionShape must include attached cover without CoverCollisionMixin");
+        helper.assertTrue(
+                pipeState.isFaceSturdy(level, pipePos, Direction.UP),
+                "isFaceSturdy must return true on solid-covered pipe face without CoverCollisionMixin");
+
+        // Redstone signal via PanelCover on non-BasicMachine cover host
+        var boilerPos = place(helper, 3, 2, "steam_boiler_bronze");
+        var boilerState = level.getBlockState(boilerPos);
+        var boiler = (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(boilerPos);
+        helper.assertTrue(boiler != null, "missing boiler block entity");
+        helper.assertTrue(boilerState.isSignalSource(), "cover host must report isSignalSource");
+        level.setBlockAndUpdate(boilerPos.south(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        helper.assertTrue(
+                boiler.attachCover(Direction.SOUTH, new ItemStack(item("redstone_conductor_cover_accept"))),
+                "attaching redstone accept cover failed");
+        helper.assertTrue(
+                boiler.attachCover(Direction.NORTH, new ItemStack(item("redstone_conductor_cover_emit"))),
+                "attaching redstone emit cover failed");
+        boiler.panels().afterTick();
+        helper.assertTrue(
+                boilerState.getSignal(level, boilerPos, Direction.SOUTH) == 15,
+                "weak redstone signal from cover failed without CoverSignalMixin");
+
+        // Asphalt cover walk boost via Block.stepOn without CoverWalkMixin
+        var asphaltPos = place(helper, 5, 2, "steam_boiler_bronze");
+        var asphaltState = level.getBlockState(asphaltPos);
+        var asphaltBoiler =
+                (gregtech.content.blockentity.machine.BoilerTankBlockEntity) level.getBlockEntity(asphaltPos);
+        helper.assertTrue(asphaltBoiler != null, "missing asphalt boiler");
+        helper.assertTrue(
+                asphaltBoiler.attachCover(Direction.UP, new ItemStack(item("panel_asphalt"))),
+                "attaching asphalt panel failed");
+        var walker = mockPlayer(helper);
+        walker.setOnGround(true);
+        walker.setDeltaMovement(0.1D, 0.0D, 0.0D);
+        asphaltState.getBlock().stepOn(level, asphaltPos, asphaltState, walker);
+        helper.assertTrue(
+                walker.getDeltaMovement().x > 0.1D,
+                "asphalt cover walk boost failed without CoverWalkMixin, dx=" + walker.getDeltaMovement().x);
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void bottleCrateAndCantileverScaffoldKeepWrenchFullSelection(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = mockPlayer(helper);
+        var wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
+
+        // 1. gt6ce:bottle_crate (default outline 0..6/16, collision 0..10/16)
+        var cratePos = place(helper, 1, 1, "bottle_crate");
+        var crateState = level.getBlockState(cratePos);
+        var crateFrom = new Vec3(cratePos.getX() - 0.5D, cratePos.getY() + 0.5D, cratePos.getZ() + 0.5D);
+        var crateTo = new Vec3(cratePos.getX() + 1.5D, cratePos.getY() + 0.5D, cratePos.getZ() + 0.5D);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bareCrateHit = level.clip(new net.minecraft.world.level.ClipContext(
+                crateFrom,
+                crateTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                bareCrateHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS,
+                "bare-hand mid-height ray must miss bottle_crate default outline");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        var wrenchCrateHit = level.clip(new net.minecraft.world.level.ClipContext(
+                crateFrom,
+                crateTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                wrenchCrateHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && wrenchCrateHit.getBlockPos().equals(cratePos),
+                "wrench mid-height ray must hit bottle_crate full selection");
+        helper.assertTrue(
+                crateState
+                                .getCollisionShape(
+                                        level,
+                                        cratePos,
+                                        net.minecraft.world.phys.shapes.CollisionContext.of(player))
+                                .max(Direction.Axis.Y)
+                        == 10.0D / 16.0D,
+                "bottle_crate physical collision must remain 10/16 high while holding wrench");
+
+        // 2. gt6ce:scaffold_lead[design=0] (cantilever ledge outline 10..16/16, collision 14..16/16)
+        var scaffoldPos = helper.absolutePos(new BlockPos(3, 1, 1));
+        Block scaffoldBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "scaffold_lead"));
+        helper.assertTrue(
+                scaffoldBlock instanceof gregtech.content.block.tool.ScaffoldBlock,
+                "missing scaffold_lead fixture");
+        var scaffoldState = scaffoldBlock
+                .defaultBlockState()
+                .setValue(gregtech.content.block.tool.ScaffoldBlock.DESIGN, 0);
+        level.setBlockAndUpdate(scaffoldPos, scaffoldState);
+        var scaffoldFrom = new Vec3(scaffoldPos.getX() - 0.5D, scaffoldPos.getY() + 0.5D, scaffoldPos.getZ() + 0.5D);
+        var scaffoldTo = new Vec3(scaffoldPos.getX() + 1.5D, scaffoldPos.getY() + 0.5D, scaffoldPos.getZ() + 0.5D);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var bareScaffoldHit = level.clip(new net.minecraft.world.level.ClipContext(
+                scaffoldFrom,
+                scaffoldTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                bareScaffoldHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS,
+                "bare-hand mid-height ray must miss cantilever scaffold default outline");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        var wrenchScaffoldHit = level.clip(new net.minecraft.world.level.ClipContext(
+                scaffoldFrom,
+                scaffoldTo,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                player));
+        helper.assertTrue(
+                wrenchScaffoldHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && wrenchScaffoldHit.getBlockPos().equals(scaffoldPos),
+                "wrench mid-height ray must hit cantilever scaffold full selection");
+        var scaffoldCollision = scaffoldState.getCollisionShape(
+                level, scaffoldPos, net.minecraft.world.phys.shapes.CollisionContext.of(player));
+        helper.assertTrue(
+                scaffoldCollision.min(Direction.Axis.Y) == 14.0D / 16.0D
+                        && scaffoldCollision.max(Direction.Axis.Y) == 1.0D,
+                "cantilever scaffold physical collision must remain 14..16/16 while holding wrench");
+
+        helper.succeed();
+    }
+
     // ── Shared fixtures ─────────────────────────────────────────────────────────
 
     /** Places a GT block at a relative test position and returns its absolute position. */

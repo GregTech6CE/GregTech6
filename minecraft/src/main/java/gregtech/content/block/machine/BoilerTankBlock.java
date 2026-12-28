@@ -1,9 +1,9 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.tool.MachineRotationType;
@@ -36,7 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * material-tinted textures); HU in from any face, steam out the top.
  * The front face shows a pressure gauge; rotate with a wrench.
  */
-public class BoilerTankBlock extends GTBlock
+public class BoilerTankBlock extends CoveredBlock
         implements EntityBlock,
                 gregtech.engine.tool.ToolInteractionTarget,
                 gregtech.engine.machine.PipeGeometry.FluidConnectorGeometry,
@@ -57,7 +57,7 @@ public class BoilerTankBlock extends GTBlock
     }
     /** Source boiler collision bounds are inset two pixels so touching entities enter its heat surface. */
     @Override
-    public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(
+    protected net.minecraft.world.phys.shapes.VoxelShape baseCollisionShape(
             BlockState state,
             BlockGetter level,
             BlockPos pos,
@@ -72,9 +72,9 @@ public class BoilerTankBlock extends GTBlock
     }
 
     @Override
-    public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
         entityInside(state, level, pos, entity);
-        super.stepOn(level, pos, state, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;

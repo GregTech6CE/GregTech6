@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.misc.PileBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
@@ -77,7 +77,7 @@ import org.jetbrains.annotations.Nullable;
  *       already had.</li>
  * </ul>
  */
-public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
+public class PileBlock extends CoveredBlock implements EntityBlock, SimpleWaterloggedBlock, InteractableBlock {
     /**
      * The stack size GT6 draws, as a block state.
      *
@@ -134,7 +134,7 @@ public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
     private final Kind kind;
 
     public PileBlock(Kind kind, Properties properties) {
-        super(properties);
+        super(properties, false);
         this.kind = kind;
         registerDefaultState(
                 this.stateDefinition.any().setValue(STACK, 0).setValue(GTWaterloggable.WATERLOGGED, false));
@@ -153,14 +153,20 @@ public class PileBlock extends GTBlock implements EntityBlock, SimpleWaterlogged
 
     /** GT6 selects the partial top layer, but collides only with complete layers. */
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public boolean coverSignalHost() {
+        return false;
+    }
+
+    @Override
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int count = state.getValue(STACK);
         int height = gregtech.content.block.MaterialPileRules.outlineHeight(kind == Kind.INGOT, count);
         return Block.box(0, 0, 0, 16, height, 16);
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape baseCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         int height =
                 gregtech.content.block.MaterialPileRules.collisionHeight(kind == Kind.INGOT, state.getValue(STACK));
         return height == 0 ? Shapes.empty() : Block.box(0, 0, 0, 16, height, 16);

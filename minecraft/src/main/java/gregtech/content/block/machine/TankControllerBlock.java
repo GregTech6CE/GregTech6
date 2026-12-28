@@ -1,9 +1,9 @@
 package gregtech.content.block.machine;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.MultiblockTankControllerBlockEntity;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.multiblock.TankValveParameters;
 import gregtech.engine.tool.MachineRotationType;
 import java.util.List;
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** Multiblock tank controller (3x3x3 or 5x5x5). Size is determined by the block variant. */
-public class TankControllerBlock extends GTDirectionalBlock
+public class TankControllerBlock extends CoveredDirectionalBlock
         implements gregtech.engine.multiblock.StructurePreviewSource,
                 gregtech.engine.tool.ToolInteractionTarget,
                 TooltipBlock,

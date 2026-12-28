@@ -244,6 +244,7 @@ public final class ScaffoldBlock extends ShapedToolBlock implements SimpleWaterl
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (gregtech.content.cover.CoverPlacement.toolFullSelection(state, context)) return Shapes.block();
         // GT6 selects the whole cube for the three structural designs, even though their
         // entity collision is hollow or passable. Extend the cantilever ledge outline down to
         // the bottom of its underside ribs while keeping collision at the two-pixel deck.

@@ -7,6 +7,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 
 /** A full targeting cube for cover installation and wrenching, never physical collision. */
 public final class CoverPlacement {
@@ -27,7 +29,8 @@ public final class CoverPlacement {
         boolean previewing = placing(player) && CoverItems.isCover(stack);
         boolean removing = GTToolHelper.matchesTool(stack, GTToolType.CROWBAR);
         if (!previewing && !removing) return false;
-        return level.getBlockEntity(pos) instanceof PanelCoverHost host
+        var host = CoverWorldInteraction.existingHost(level, pos);
+        return host != null
                 // Existing covers stay reachable for crowbar removal even on hosts which no longer admit them.
                 && (previewing ? CoverAdmission.allowAnyCover(host.coverOwner()) : host.hasAttachedCovers());
     }
@@ -39,7 +42,8 @@ public final class CoverPlacement {
      */
     public static boolean canPlace(BlockGetter level, BlockPos pos, Direction side, ItemStack held) {
         if (level == null || side == null || held.isEmpty()) return false;
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)) return false;
+        var host = CoverWorldInteraction.existingHost(level, pos);
+        if (host == null) return false;
         if (gregtech.content.logistics.LogisticsCoverType.of(held) != null)
             return host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics
                     && logistics.canLogistics(side)
@@ -56,8 +60,22 @@ public final class CoverPlacement {
         return coverGrid(level, pos, player) || ToolInteractions.describe(state, held(player)) != null;
     }
 
+    public static boolean fullSelection(BlockGetter level, BlockPos pos, BlockState state, CollisionContext context) {
+        return context instanceof EntityCollisionContext entityContext
+                && entityContext.getEntity() instanceof Player player
+                && fullSelection(level, pos, state, player);
+    }
+
+    /** Full-cube targeting helper for non-cover-host blocks that implement {@link ToolInteractionTarget}. */
+    public static boolean toolFullSelection(BlockState state, CollisionContext context) {
+        return context instanceof EntityCollisionContext entityContext
+                && entityContext.getEntity() instanceof Player player
+                && ToolInteractions.describe(state, held(player)) != null;
+    }
+
     public static int attachedFaces(BlockGetter level, BlockPos pos) {
-        if (!(level.getBlockEntity(pos) instanceof PanelCoverHost host)) return 0;
+        var host = CoverWorldInteraction.existingHost(level, pos);
+        if (host == null) return 0;
         int faces = 0;
         for (var side : net.minecraft.core.Direction.values()) {
             boolean attached = !host.getCover(side).isEmpty();

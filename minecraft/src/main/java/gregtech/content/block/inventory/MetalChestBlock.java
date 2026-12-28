@@ -1,10 +1,10 @@
 package gregtech.content.block.inventory;
 
 import gregtech.api.material.GTMaterial;
-import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.inventory.MetalChestBlockEntity;
+import gregtech.content.cover.CoveredHorizontalDirectionalBlock;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -37,7 +37,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 metal chest (MultiTileEntityChest): 54 slots, material-tinted chest shell. */
-public class MetalChestBlock extends GTHorizontalDirectionalBlock
+public class MetalChestBlock extends CoveredHorizontalDirectionalBlock
         implements EntityBlock, SimpleWaterloggedBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
 
     @Override
@@ -182,7 +182,7 @@ public class MetalChestBlock extends GTHorizontalDirectionalBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
     }
 

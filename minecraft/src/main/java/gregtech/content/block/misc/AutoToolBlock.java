@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.cover.PanelCoverInteraction;
 import gregtech.content.cover.UtilityCoverInteraction;
 import gregtech.engine.tool.*;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Six-sided automatic tool housing, sharing wrench selection, cover panels, and preview with other machines. */
-public abstract class AutoToolBlock extends GTDirectionalBlock
+public abstract class AutoToolBlock extends CoveredDirectionalBlock
         implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     private final long input;
     private final int quality;

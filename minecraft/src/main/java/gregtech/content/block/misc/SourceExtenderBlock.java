@@ -1,8 +1,8 @@
 package gregtech.content.block.misc;
 
-import gregtech.bridge.block.GTDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.logistics.ExtenderSpec;
 import gregtech.engine.tool.*;
 import net.minecraft.core.*;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** GT6 double-facing extender; bridges independently forward each face straight across. */
-public final class SourceExtenderBlock extends GTDirectionalBlock
+public final class SourceExtenderBlock extends CoveredDirectionalBlock
         implements EntityBlock, ToolInteractionTarget, TooltipBlock, InteractableBlock {
     public static final DirectionProperty SECONDARY = DirectionProperty.create("secondary");
     private final ExtenderSpec spec;
@@ -99,18 +99,19 @@ public final class SourceExtenderBlock extends GTDirectionalBlock
     }
 
     @Override
-    public boolean isSignalSource(BlockState state) {
-        return true;
+    protected int baseSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof ExtenderBlockEntity relay
+                ? relay.signal(query)
+                : 0;
     }
 
     @Override
-    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
-        return level.getBlockEntity(pos) instanceof ExtenderBlockEntity relay ? relay.signal(query) : 0;
-    }
-
-    @Override
-    public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
-        return level.getBlockEntity(pos) instanceof ExtenderBlockEntity relay ? relay.coverStrongSignal(query) : 0;
+    protected int baseDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction query) {
+        return gregtech.content.cover.CoverWorldInteraction.existingBlockEntity(level, pos)
+                        instanceof ExtenderBlockEntity relay
+                ? relay.coverStrongSignal(query)
+                : 0;
     }
 
     @Override

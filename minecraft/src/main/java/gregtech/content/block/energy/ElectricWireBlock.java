@@ -4,6 +4,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.client.WireTooltips;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
+import gregtech.content.cover.CoveredBlock;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.energy.WireSpec;
 import gregtech.engine.machine.PipeGeometry;
@@ -45,7 +46,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** GT6 electric wire block with pipe-style 6-way BooleanProperty connections and dynamic thickness. */
-public class ElectricWireBlock extends Block
+public class ElectricWireBlock extends CoveredBlock
         implements EntityBlock,
                 SimpleWaterloggedBlock,
                 gregtech.engine.energy.WireMaterialLike,
@@ -84,7 +85,7 @@ public class ElectricWireBlock extends Block
     private final WireSpec spec;
 
     public ElectricWireBlock(WireSpec spec, Properties properties) {
-        super(properties);
+        super(properties, false);
         this.spec = spec;
         BlockState def = defaultBlockState();
         for (BooleanProperty prop : CONNECTIONS) def = def.setValue(prop, false);
@@ -135,7 +136,7 @@ public class ElectricWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         if (ctx instanceof EntityCollisionContext entityCtx
                 && entityCtx.getEntity() instanceof Player player
                 && (GTToolHelper.isWireCutter(player.getMainHandItem())
@@ -146,7 +147,7 @@ public class ElectricWireBlock extends Block
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape baseCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return shapeFor(state, level, pos);
     }
 
