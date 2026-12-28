@@ -46,26 +46,24 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (seenItems != null) seenItems.add(stack.getItem());
                 continue;
             }
-            var fluid = MaterialAtlas.displayedFluid(stack);
-            if (!fluid.isEmpty()) {
-                stacks.add(MachineEmiRecipe.fluid(fluid));
-                continue;
-            }
             var item = EmiStack.of(stack);
             if (MaterialAtlas.toolMaterial(stack) != null) item.comparison(TOOL_HEAD);
             stacks.add(item);
             if (seenItems != null) seenItems.add(stack.getItem());
         }
+        for (var fluid : page.fluidLookup()) {
+            stacks.add(MachineEmiRecipe.fluid(fluid));
+        }
         this.inputs = List.copyOf(stacks);
         if (isOreChart()) {
             var outputStacks = new java.util.ArrayList<EmiStack>(stacks);
             for (var stack : page.oreOutputs()) {
-                var fluid = MaterialAtlas.displayedFluid(stack);
-                if (!fluid.isEmpty()) {
-                    outputStacks.add(MachineEmiRecipe.fluid(fluid));
-                } else if (seenItems.add(stack.getItem())) {
+                if (seenItems.add(stack.getItem())) {
                     outputStacks.add(EmiStack.of(stack));
                 }
+            }
+            for (var fluid : page.oreFluidOutputs()) {
+                outputStacks.add(MachineEmiRecipe.fluid(fluid));
             }
             this.outputs = List.copyOf(outputStacks);
         } else {
@@ -81,9 +79,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
         return page.kind() == MaterialAtlas.Kind.ORE;
     }
 
-    private static EmiStack ingredient(net.minecraft.world.item.ItemStack stack) {
-        var fluid = MaterialAtlas.displayedFluid(stack);
-        return fluid.isEmpty() ? EmiStack.of(stack) : EmiBridge.displayFluid(fluid);
+    private static EmiStack ingredient(MaterialAtlas.Icon hovered) {
+        if (hovered == null || hovered.isEmpty()) return EmiStack.EMPTY;
+        return hovered.isFluid() ? EmiBridge.displayFluid(hovered.fluid()) : EmiStack.of(hovered.item());
     }
 
     static void register(EmiRegistry registry, MaterialAtlas atlas) {
@@ -208,9 +206,9 @@ public final class AtlasEmiRecipe implements EmiRecipe {
             @Override
             public List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> getTooltip(
                     int x, int y) {
-                var stack = panel.hovered(x, y);
-                if (stack.isEmpty()) return List.of();
-                var lines = new java.util.ArrayList<>(ingredient(stack).getTooltip());
+                var hovered = panel.hovered(x, y);
+                if (hovered.isEmpty()) return List.of();
+                var lines = new java.util.ArrayList<>(ingredient(hovered).getTooltip());
                 for (var note : panel.notes(x, y))
                     lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(
                             note.getVisualOrderText()));

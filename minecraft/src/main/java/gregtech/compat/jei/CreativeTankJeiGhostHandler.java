@@ -40,8 +40,9 @@ final class CreativeTankJeiGhostHandler implements IGhostIngredientHandler<Creat
             return nativeFluid.get();
         }
         var item = ingredient.getIngredient(VanillaTypes.ITEM_STACK);
-        if (item.isPresent() && CreativeFluidTankData.hasFluid(item.get())) {
-            return CreativeFluidTankData.readCurrent(item.get());
+        if (item.isPresent()) {
+            FluidAmount sampled = CreativeFluidTankData.sampleFromItem(item.get());
+            if (!sampled.isEmpty()) return sampled;
         }
         return FluidAmount.EMPTY;
     }

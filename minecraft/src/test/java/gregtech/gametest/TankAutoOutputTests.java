@@ -3,7 +3,9 @@ package gregtech.gametest;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 
+import gregtech.content.block.machine.CreativeFluidTankBlock;
 import gregtech.content.block.machine.TankBlock;
+import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverStackData;
 import gregtech.content.registry.GTBlockEntities;
@@ -149,6 +151,56 @@ public final class TankAutoOutputTests {
         /*helper.assertTrue(cache.getCapability() != null, "the cache sees the bottom reopen when empty");
 *///?}
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "tank_auto_output")
+    public static void creativeTankAndAutoOutputDrumsTransferGasWithoutVoiding(GameTestHelper helper) {
+        // Air flows downward: [CreativeTank(Air, auto)] -> [BronzeDrum(auto)] -> [EmptyBronzeDrum].
+        var airCreative = placeCreativeTank(helper, new BlockPos(1, 3, 2), "Air");
+        var airMiddle = placeDrum(helper, new BlockPos(1, 2, 2));
+        var airBottom = placeDrum(helper, new BlockPos(1, 1, 2));
+        airCreative.toggleAutoOutput();
+        airMiddle.toggleAutoOutput();
+
+        tick(airCreative);
+        tick(airMiddle);
+        helper.assertTrue(
+                amount(airBottom) == airBottom.getTankCapacity(0),
+                "auto-output middle drum must forward Air downward instead of voiding it back into the creative tank");
+
+        // Hydrogen rises upward: [EmptyBronzeDrum] <- [BronzeDrum(auto)] <- [CreativeTank(Hydrogen, auto)].
+        var h2Creative = placeCreativeTank(helper, new BlockPos(3, 1, 2), "Hydrogen");
+        var h2Middle = placeDrum(helper, new BlockPos(3, 2, 2));
+        var h2Top = placeDrum(helper, new BlockPos(3, 3, 2));
+        h2Creative.toggleAutoOutput();
+        h2Middle.toggleAutoOutput();
+
+        tick(h2Creative);
+        tick(h2Middle);
+        helper.assertTrue(
+                amount(h2Top) == h2Top.getTankCapacity(0),
+                "auto-output middle drum must forward Hydrogen upward instead of voiding it back into the creative tank");
+        helper.succeed();
+    }
+
+    private static CreativeFluidTankBlockEntity placeCreativeTank(
+            GameTestHelper helper, BlockPos relative, String fluidName) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(relative);
+        level.setBlockAndUpdate(pos, GTTanks.CREATIVE_FLUID_TANK.get().defaultBlockState());
+        var tank = (CreativeFluidTankBlockEntity) level.getBlockEntity(pos);
+        FluidAmount fluid = GTFluids.amount(fluidName, 1000);
+        helper.assertTrue(tank != null && !fluid.isEmpty(), "creative tank fixture for " + fluidName);
+        tank.setLockedFluid(fluid);
+        return tank;
+    }
+
+    private static void tick(CreativeFluidTankBlockEntity tank) {
+        var level = tank.getLevel();
+        var state = tank.getBlockState();
+        var block = (CreativeFluidTankBlock) state.getBlock();
+        block.getTicker(level, state, GTBlockEntities.CREATIVE_FLUID_TANK.get())
+                .tick(level, tank.getBlockPos(), state, tank);
     }
 
     private static TankBlockEntity placeDrum(GameTestHelper helper, BlockPos relative) {

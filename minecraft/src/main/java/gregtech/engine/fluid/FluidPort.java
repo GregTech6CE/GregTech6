@@ -23,6 +23,16 @@ public record FluidPort(GTFluidHandler delegate, boolean accepts, boolean extrac
     }
 
     @Override
+    public FluidKey getFluidKeyInTank(int tank) {
+        return delegate.getFluidKeyInTank(tank);
+    }
+
+    @Override
+    public long getFluidAmountLong(int tank) {
+        return delegate.getFluidAmountLong(tank);
+    }
+
+    @Override
     public boolean isFluidValid(int tank, FluidAmount stack) {
         return accepts && delegate.isFluidValid(tank, stack);
     }
