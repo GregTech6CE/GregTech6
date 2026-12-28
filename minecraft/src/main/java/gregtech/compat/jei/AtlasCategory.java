@@ -75,11 +75,14 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
                         && block.getBlock() instanceof gregtech.content.block.OreBlock))
                 .filter(stack -> MaterialAtlas.toolMaterial(stack) == null)
                 .toList();
-        var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(stacks);
+        var itemStacks = stacks.stream()
+                .filter(stack -> MaterialAtlas.displayedFluid(stack).isEmpty())
+                .toList();
+        var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(itemStacks);
         // Kind.ORE outputs are served dynamically by AtlasVariantLookup so each material's own ore page comes first.
         var outputs = kind == MaterialAtlas.Kind.ORE
                 ? null
-                : builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(stacks);
+                : builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(itemStacks);
         for (var stack : stacks) {
             var fluid = MaterialAtlas.displayedFluid(stack);
             if (!fluid.isEmpty()) {

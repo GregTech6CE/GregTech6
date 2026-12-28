@@ -1,19 +1,15 @@
 package gregtech.client;
 
-import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.RegistryContext;
 import gregtech.content.block.MaterialBlockItem;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.blockentity.misc.PileBlockEntity;
 import gregtech.content.item.EnergyCrystalItem;
-import gregtech.content.item.FluidDisplayItemLike;
-import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTMaterialPiles;
 import gregtech.content.registry.GTProjectiles;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.material.MaterialFormItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -62,20 +58,6 @@ public final class MaterialFluidClientRegistration {
             if (raw instanceof MaterialFormItem materialItem && !(raw instanceof EnergyCrystalItem)) {
                 colors.registerRgb(materialItem.getTintColor(), raw);
             }
-        }
-        for (var entry : GTFluidItems.allEntries()) {
-            if (!entry.isPresent() || !(entry.get() instanceof FluidDisplayItemLike fluidItem)) continue;
-            colors.registerArgb(
-                    (stack, layer) -> {
-                        if (layer != 0) return 0xFFFFFFFF;
-                        if (FluidDisplayBinding.hasPayload(stack)) {
-                            var actual = FluidDisplayBinding.resolveCurrent(stack);
-                            if (!actual.isEmpty()) return ClientFluidVisuals.tintColor(actual);
-                        }
-                        return FluidAppearance.appearance(fluidItem.fluidEntry())
-                                .tint();
-                    },
-                    (Item) fluidItem);
         }
         FluidSpringClient.registerItemColors(colors);
     }

@@ -46,12 +46,15 @@ public final class AtlasEmiRecipe implements EmiRecipe {
                 if (seenItems != null) seenItems.add(stack.getItem());
                 continue;
             }
+            var fluid = MaterialAtlas.displayedFluid(stack);
+            if (!fluid.isEmpty()) {
+                stacks.add(MachineEmiRecipe.fluid(fluid));
+                continue;
+            }
             var item = EmiStack.of(stack);
             if (MaterialAtlas.toolMaterial(stack) != null) item.comparison(TOOL_HEAD);
             stacks.add(item);
-            var fluid = MaterialAtlas.displayedFluid(stack);
-            if (!fluid.isEmpty()) stacks.add(MachineEmiRecipe.fluid(fluid));
-            else if (seenItems != null) seenItems.add(stack.getItem());
+            if (seenItems != null) seenItems.add(stack.getItem());
         }
         this.inputs = List.copyOf(stacks);
         if (isOreChart()) {
@@ -59,7 +62,6 @@ public final class AtlasEmiRecipe implements EmiRecipe {
             for (var stack : page.oreOutputs()) {
                 var fluid = MaterialAtlas.displayedFluid(stack);
                 if (!fluid.isEmpty()) {
-                    outputStacks.add(EmiStack.of(stack));
                     outputStacks.add(MachineEmiRecipe.fluid(fluid));
                 } else if (seenItems.add(stack.getItem())) {
                     outputStacks.add(EmiStack.of(stack));
@@ -81,9 +83,7 @@ public final class AtlasEmiRecipe implements EmiRecipe {
 
     private static EmiStack ingredient(net.minecraft.world.item.ItemStack stack) {
         var fluid = MaterialAtlas.displayedFluid(stack);
-        return fluid.isEmpty()
-                ? EmiStack.of(stack)
-                : new FluidDisplayEmiStack(MachineEmiRecipe.fluid(fluid), EmiStack.of(stack));
+        return fluid.isEmpty() ? EmiStack.of(stack) : EmiBridge.displayFluid(fluid);
     }
 
     static void register(EmiRegistry registry, MaterialAtlas atlas) {

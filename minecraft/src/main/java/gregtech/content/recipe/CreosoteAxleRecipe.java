@@ -5,10 +5,9 @@ import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.stream.Stream;
@@ -85,10 +84,7 @@ public final class CreosoteAxleRecipe extends ToolShapedRecipe {
 
         @Override
         public boolean test(@Nullable ItemStack input) {
-            if (input == null
-                    || input.isEmpty()
-                    || input.getItem() instanceof FluidDisplayItemLike
-                    || FluidDisplayBinding.hasPayload(input)) return false;
+            if (input == null || input.isEmpty() || CreativeFluidTankData.isCreativeTank(input)) return false;
             var need = FluidAmount.of(GTFluids.stillFluid("Oil_Creosote"), 1000);
             if (need.isEmpty()) return false;
             var one = input.copyWithCount(1);

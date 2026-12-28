@@ -13,13 +13,12 @@ import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -526,12 +525,12 @@ public final class MaterialAtlas {
     private void indexOreForms(Entry entry) {
         var wholeItems = new HashMap<String, Item>();
         for (var form : entry.forms) {
-            if (!(form.stack().getItem() instanceof FluidDisplayItemLike))
+            if (!CreativeFluidTankData.hasFluid(form.stack()))
                 wholeItems.putIfAbsent(form.prefix(), form.stack().getItem());
         }
         for (var form : entry.forms) {
+            if (CreativeFluidTankData.hasFluid(form.stack())) continue;
             var item = form.stack().getItem();
-            if (item instanceof FluidDisplayItemLike) continue;
             var prefix = form.prefix();
             String whole = OreRoute.whole(prefix);
             var icon = whole.equals(prefix) ? item : wholeItems.getOrDefault(whole, item);
@@ -571,13 +570,11 @@ public final class MaterialAtlas {
     }
 
     public static ItemStack fluid(FluidAmount fluid) {
-        return FluidDisplayBinding.display(fluid, RegistryContext.current());
+        return CreativeFluidTankData.createStack(fluid, RegistryContext.current());
     }
 
     public static FluidAmount displayedFluid(ItemStack stack) {
-        return stack.getItem() instanceof FluidDisplayItemLike
-                ? FluidDisplayBinding.resolveCurrent(stack)
-                : FluidAmount.EMPTY;
+        return CreativeFluidTankData.hasFluid(stack) ? CreativeFluidTankData.readCurrent(stack) : FluidAmount.EMPTY;
     }
 
     public void accept(RecipeMap map, Recipe recipe, int index) {

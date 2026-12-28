@@ -2,20 +2,21 @@ package gregtech.compat.common.dynamic;
 
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.compat.common.ElectricToolModularCatalog;
 import gregtech.content.block.OreBlock;
+import gregtech.content.block.machine.CreativeFluidTankBlockItem;
 import gregtech.content.item.CannedFoodItem;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
-import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.recipe.UsbRecipeDisplayBinding;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -90,6 +91,9 @@ public final class ViewerSubtypeSpecs {
         if (item instanceof PortableFluidContainerItem || item instanceof WoodenBucketItem) {
             return ViewerSubtypeSpecs::vesselSubtype;
         }
+        if (item instanceof CreativeFluidTankBlockItem) {
+            return ViewerSubtypeSpecs::creativeTankSubtype;
+        }
         if (item instanceof ElectricToolItem) {
             return ViewerSubtypeSpecs::electricToolSubtype;
         }
@@ -140,11 +144,11 @@ public final class ViewerSubtypeSpecs {
         return fluidId + "/" + amount + "/" + (metadataKey == null ? "" : metadataKey);
     }
 
-    /** Subtype key for JEI fluid display items ({@code GTFluidItems}). */
-    public static String fluidDisplaySubtype(@Nullable ItemStack stack, @Nullable HolderLookup.Provider lookup) {
+    /** Semantic viewer subtype key for {@link CreativeFluidTankBlockItem} stacks. */
+    public static String creativeTankSubtype(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return "";
         }
-        return FluidDisplayBinding.subtype(stack, lookup);
+        return CreativeFluidTankData.subtype(stack, RegistryContext.current());
     }
 }

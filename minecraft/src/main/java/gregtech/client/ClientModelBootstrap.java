@@ -22,7 +22,6 @@ public final class ClientModelBootstrap {
 
     public static void registerAdditional(Consumer<ResourceLocation> registrar) {
         CrucibleClientModels.registerSharedModels(registrar);
-        FluidItemClientModels.registerSharedModels(registrar);
         GTToolModel.registerIconsetModels(registrar);
         MachineBlockClientModels.registerSharedModels(registrar);
         MaterialBlockClientModels.registerSharedModels(registrar);
@@ -47,7 +46,7 @@ public final class ClientModelBootstrap {
         CrucibleClientModels.onModifyBakingResult(models);
         CreativeTabIconClientModels.onModifyBakingResult(models);
         GTToolModel.onModifyBakingResult(models);
-        FluidItemClientModels.onModifyBakingResult(models);
+        FluidAppearance.clearCache();
         FluidSpringClient.models(models);
         SurfaceRockModels.bake(models);
         SurfaceTwigModels.bake(models);

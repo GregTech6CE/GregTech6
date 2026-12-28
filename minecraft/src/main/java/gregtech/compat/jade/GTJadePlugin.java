@@ -36,6 +36,9 @@ public class GTJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(
                 FluidVesselJadeProvider.INSTANCE, gregtech.content.blockentity.machine.TankBlockEntity.class);
         registration.registerBlockDataProvider(
+                FluidVesselJadeProvider.INSTANCE,
+                gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity.class);
+        registration.registerBlockDataProvider(
                 FluidVesselJadeProvider.INSTANCE, gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity.class);
         registration.registerBlockDataProvider(
                 MagicFieldAbsorberJadeProvider.INSTANCE,
@@ -84,6 +87,8 @@ public class GTJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(OmniJadeProvider.INSTANCE, net.minecraft.world.level.block.Block.class);
         registration.registerBlockComponent(
                 FluidVesselJadeProvider.INSTANCE, gregtech.content.block.machine.TankBlock.class);
+        registration.registerBlockComponent(
+                FluidVesselJadeProvider.INSTANCE, gregtech.content.block.machine.CreativeFluidTankBlock.class);
         registration.registerBlockComponent(
                 FluidVesselJadeProvider.INSTANCE, gregtech.content.transport.pipe.fluid.FluidPipeBlock.class);
         registration.registerBlockComponent(

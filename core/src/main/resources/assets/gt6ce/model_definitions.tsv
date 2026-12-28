@@ -1806,6 +1806,7 @@ item/creative_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/creative_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee
 item/creative_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/creative_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
+item/creative_fluid_tank	gt6ce:block/machine/tank_creative		
 item/crusher_wheels	gt6ce:block/machine/multiblock/crusher_wheels		
 item/cryo_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/cryo_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble
@@ -2202,7 +2203,6 @@ item/fluid_funnel_plastic	gt6ce:block/tool/fluid_funnel
 item/fluid_funnel_stainless_steel	gt6ce:block/tool/fluid_funnel		
 item/fluid_funnel_tantalum_hafnium_carbide	gt6ce:block/tool/fluid_funnel		
 item/fluid_funnel_tungsten	gt6ce:block/tool/fluid_funnel		
-item/fluid_item	minecraft:item/generated		layer0=gt6ce:block/void
 item/fluid_jug	gt6ce:block/machine/container/jug		
 item/fluid_measuring_pot	gt6ce:block/machine/container/measuring_pot		
 item/fluid_measuring_pot_stainless_steel	gt6ce:block/machine/container/measuring_pot		

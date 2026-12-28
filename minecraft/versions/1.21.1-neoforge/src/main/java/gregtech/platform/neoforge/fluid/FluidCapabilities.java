@@ -32,10 +32,9 @@ public final class FluidCapabilities {
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
                 (stack, context) -> FluidAdapters.toNativeItem(
-                        ((gregtech.content.item.FluidDisplayItem) stack.getItem()).createFluidHandler(stack)),
-                gregtech.content.registry.GTFluidItems.allEntries().stream()
-                        .map(holder -> holder.get())
-                        .toArray(net.minecraft.world.item.Item[]::new));
+                        ((gregtech.content.block.machine.CreativeFluidTankBlockItem) stack.getItem())
+                                .createFluidHandler(stack)),
+                gregtech.content.registry.GTTanks.CREATIVE_FLUID_TANK.get().asItem());
         event.registerItem(
                 Capabilities.FluidHandler.ITEM,
                 (stack, context) -> FluidAdapters.toNativeItem(

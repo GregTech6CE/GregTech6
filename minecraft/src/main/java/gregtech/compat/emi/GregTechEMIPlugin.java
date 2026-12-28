@@ -17,6 +17,7 @@ import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.client.gui.CreativeFluidTankScreen;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -49,8 +50,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
 
     @Override
     public void initialize(EmiInitRegistry registry) {
-        registry.addIngredientSerializer(FluidDisplayEmiStack.class, new FluidDisplayEmiStack.Serializer());
-        registry.addIngredientSerializer(NativeFluidEmiStack.class, new NativeFluidEmiStack.Serializer());
+        registry.addIngredientSerializer(CreativeFluidEmiStack.class, new CreativeFluidEmiStack.Serializer());
     }
 
     /** The client overlay calls this before EMI re-registers, so this pass reads the live maps. */
@@ -84,6 +84,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         FluidContainerDisplayBinding.invalidate();
         FluidScreenStackProvider.register(registry);
+        registry.addDragDropHandler(CreativeFluidTankScreen.class, new CreativeTankEmiDragDropHandler());
         VesselCraftingEmiRecipe.register(registry);
         registerGuideBookRecipe(registry);
         DynamicFillTransferHandler.register(registry);
@@ -114,28 +115,26 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
+        for (var entry : ViewerSubtypeSpecs.allEntries()) {
+            registry.setDefaultComparison(
+                    entry.item(), Comparison.compareData(stack -> entry.key(stack.getItemStack())));
+        }
         EmiCatalogRepair.apply(registry);
-        // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
-        var genericDisplay = gregtech.content.registry.GTFluidItems.generic();
-        var lavaDisplay = Mc.item(Mc.gregtechId("fluid_item_lava"));
+        // Creative fluid proxies carry a tank payload only in cheat mode; never filter them out.
         registry.removeEmiStacks(stack -> {
-            if (stack instanceof NativeFluidEmiStack) return false;
+            if (stack instanceof CreativeFluidEmiStack) return false;
             var item = stack.getItemStack();
             if (item.getItem() instanceof ElectricToolItem electric && !electric.hasHead(item)) {
                 if (!gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric)) return true;
             }
-            return item.getItem() == genericDisplay
-                    || item.getItem() == lavaDisplay
+            return (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(item)
+                            && !gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(item))
                     || !CatalogVisibility.visible(item);
         });
         // EMI synthesizes crafting-grid, anvil, and grindstone entries from TieredItem /
         // canBeDepleted(), bypassing ToolRepairGuard and isValidRepairItem().
         registry.removeRecipes(GregTechEMIPlugin::isBlockedVanillaToolRecipe);
         var candidates = new EmiItemCandidates();
-        for (var entry : ViewerSubtypeSpecs.allEntries()) {
-            registry.setDefaultComparison(
-                    entry.item(), Comparison.compareData(stack -> entry.key(stack.getItemStack())));
-        }
         var machines = RecipeMachines.collectGroups();
         var materialAtlas = new gregtech.compat.common.MaterialAtlas(activeAssemblies, machines);
         MoldChiselEmiRecipe.register(registry);

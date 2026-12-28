@@ -8,8 +8,8 @@ import gregtech.content.logistics.FilterPolicy;
 import gregtech.content.logistics.FilterRules;
 import gregtech.content.logistics.LogisticsItemFilter;
 import gregtech.content.logistics.LogisticsSemiFilteredItem;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import java.util.BitSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -155,7 +155,7 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
         for (int slot = 0; slot < FilterPolicy.TEMPLATES && !found; slot++) {
             var template = templates.getItem(slot);
             var fluid =
-                    level == null ? FluidAmount.EMPTY : FluidDisplayBinding.resolve(template, level.registryAccess());
+                    level == null ? FluidAmount.EMPTY : CreativeFluidTankData.read(template, level.registryAccess());
             if (fluid.isEmpty()) fluid = StackCompat.fluidContained(template);
             found = !fluid.isEmpty() && fluid.fluid() == stack.fluid();
         }

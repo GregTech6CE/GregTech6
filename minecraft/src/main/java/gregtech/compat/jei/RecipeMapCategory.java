@@ -2,7 +2,6 @@ package gregtech.compat.jei;
 
 import gregtech.client.gui.RecipeGuiLayout;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.recipe.*;
 import java.util.Locale;
@@ -151,20 +150,13 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             boolean catalyst = input && (presence || recipe.isCatalystFluidInput(i));
             var fluidRole = catalyst ? RecipeIngredientRole.CATALYST : role;
             var fluidSlot = slot(builder, layout, fluidRole, input, true, i);
-            var lookup = gregtech.bridge.stack.RegistryContext.current();
             for (var shown : input ? recipe.viewerFluidInputAlternatives(i) : java.util.List.of(fluid)) {
-                var display = FluidDisplayBinding.display(shown, lookup);
                 if (input) {
                     var containers = gregtech.engine.fluid.FluidContainerDisplayBinding.containers(shown);
                     if (!containers.isEmpty())
                         builder.addInvisibleIngredients(fluidRole).addItemStacks(containers);
                 }
                 JeiBridge.addFluidIngredient(fluidSlot, shown);
-                if (!display.isEmpty()) {
-                    builder.addInvisibleIngredients(fluidRole).addItemStack(display);
-                    if (display.getItem() != gregtech.content.registry.GTFluidItems.generic())
-                        builder.addInvisibleIngredients(fluidRole).addItemStack(new ItemStack(display.getItem()));
-                }
             }
             if (visual) {
                 fluidSlot.setFluidRenderer(Math.max(1L, fluid.amount()), false, 16, 16);
