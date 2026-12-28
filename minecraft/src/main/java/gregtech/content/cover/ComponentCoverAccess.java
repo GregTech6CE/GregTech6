@@ -18,9 +18,11 @@
  */
 package gregtech.content.cover;
 
+import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -32,12 +34,46 @@ import net.minecraft.world.item.ItemStack;
 public final class ComponentCoverAccess {
     private ComponentCoverAccess() {}
 
+    public static boolean allowsItem(PanelCoverHost host, Direction side, ItemStack stack, boolean inserting) {
+        return itemOpen(host, side, inserting) && itemFilter(host, side, stack);
+    }
+
+    private static boolean itemOpen(PanelCoverHost host, Direction side, boolean inserting) {
+        return !host.coverOwner().isRemoved()
+                && !host.panels().shuttered(side)
+                && ComponentCoverRuntime.allowsItem(host.getCover(side), inserting);
+    }
+
+    private static boolean itemFilter(PanelCoverHost host, Direction side, ItemStack stack) {
+        return CoverUtilityBehaviors.itemFilterPermits(
+                host.getCover(side),
+                host.panels().stopped(),
+                stack,
+                host.coverOwner().getLevel().registryAccess());
+    }
+
+    public static boolean allowsFluid(PanelCoverHost host, Direction side, FluidAmount stack, boolean filling) {
+        return fluidOpen(host, side, filling) && fluidFilter(host, side, stack);
+    }
+
+    private static boolean fluidOpen(PanelCoverHost host, Direction side, boolean filling) {
+        return !host.coverOwner().isRemoved()
+                && !host.panels().shuttered(side)
+                && ComponentCoverRuntime.allowsFluid(host.getCover(side), filling);
+    }
+
+    private static boolean fluidFilter(PanelCoverHost host, Direction side, FluidAmount stack) {
+        return CoverUtilityBehaviors.fluidFilterPermits(
+                host.getCover(side),
+                host.panels().stopped(),
+                stack,
+                host.coverOwner().getLevel().registryAccess());
+    }
+
     public static GTItemHandler items(PanelCoverHost host, Direction side, GTItemHandler inner) {
-        return new GTItemHandler() {
-            private boolean allowed(boolean insert) {
-                return !host.coverOwner().isRemoved()
-                        && !host.panels().shuttered(side)
-                        && ComponentCoverRuntime.allowsItem(host.getCover(side), insert);
+        return new TransferSource.Items() {
+            public Object transferOwner() {
+                return TransferSource.ownerOf(inner, host.coverOwner());
             }
 
             public int getSlots() {
@@ -53,33 +89,15 @@ public final class ComponentCoverAccess {
             }
 
             public boolean isItemValid(int slot, ItemStack stack) {
-                return allowed(true)
-                        && CoverUtilityBehaviors.itemFilterPermits(
-                                host.getCover(side),
-                                host.panels().stopped(),
-                                stack,
-                                host.coverOwner().getLevel().registryAccess())
-                        && inner.isItemValid(slot, stack);
+                return allowsItem(host, side, stack, true) && inner.isItemValid(slot, stack);
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return allowed(true)
-                                && CoverUtilityBehaviors.itemFilterPermits(
-                                        host.getCover(side),
-                                        host.panels().stopped(),
-                                        stack,
-                                        host.coverOwner().getLevel().registryAccess())
-                        ? inner.insertItem(slot, stack, simulate)
-                        : stack;
+                return allowsItem(host, side, stack, true) ? inner.insertItem(slot, stack, simulate) : stack;
             }
 
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return allowed(false)
-                                && CoverUtilityBehaviors.itemFilterPermits(
-                                        host.getCover(side),
-                                        host.panels().stopped(),
-                                        inner.getStackInSlot(slot),
-                                        host.coverOwner().getLevel().registryAccess())
+                return itemOpen(host, side, false) && itemFilter(host, side, inner.getStackInSlot(slot))
                         ? inner.extractItem(slot, amount, simulate)
                         : ItemStack.EMPTY;
             }
@@ -87,68 +105,55 @@ public final class ComponentCoverAccess {
     }
 
     public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
-        return new GTFluidHandler() {
-            private boolean allowed(boolean fill) {
-                return !host.coverOwner().isRemoved()
-                        && !host.panels().shuttered(side)
-                        && ComponentCoverRuntime.allowsFluid(host.getCover(side), fill);
-            }
+        return new CoveredFluids(host, side, inner);
+    }
 
-            public int getTanks() {
-                return inner.getTanks();
-            }
+    /** NeoForge may recreate the cover on a fresh lookup of the same sided capability. */
+    public static boolean sameFluidPort(GTFluidHandler original, GTFluidHandler current) {
+        if (original instanceof CoveredFluids a && current instanceof CoveredFluids b)
+            return a.host == b.host && a.side == b.side && FluidAdapters.sameHandler(a.inner, b.inner);
+        return FluidAdapters.sameHandler(original, current);
+    }
 
-            public FluidAmount getFluidInTank(int tank) {
-                return inner.getFluidInTank(tank);
-            }
+    private record CoveredFluids(PanelCoverHost host, Direction side, GTFluidHandler inner)
+            implements TransferSource.Fluids {
+        public Object transferOwner() {
+            return TransferSource.ownerOf(inner, host.coverOwner());
+        }
 
-            public int getTankCapacity(int tank) {
-                return inner.getTankCapacity(tank);
-            }
+        public int getTanks() {
+            return inner.getTanks();
+        }
 
-            public boolean isFluidValid(int tank, FluidAmount stack) {
-                return allowed(true)
-                        && CoverUtilityBehaviors.fluidFilterPermits(
-                                host.getCover(side),
-                                host.panels().stopped(),
-                                stack,
-                                host.coverOwner().getLevel().registryAccess())
-                        && inner.isFluidValid(tank, stack);
-            }
+        public FluidAmount getFluidInTank(int tank) {
+            return inner.getFluidInTank(tank);
+        }
 
-            public int fill(FluidAmount stack, FluidAction action) {
-                return allowed(true)
-                                && CoverUtilityBehaviors.fluidFilterPermits(
-                                        host.getCover(side),
-                                        host.panels().stopped(),
-                                        stack,
-                                        host.coverOwner().getLevel().registryAccess())
-                        ? inner.fill(stack, action)
-                        : 0;
-            }
+        public int getTankCapacity(int tank) {
+            return inner.getTankCapacity(tank);
+        }
 
-            public FluidAmount drain(FluidAmount stack, FluidAction action) {
-                return allowed(false)
-                                && CoverUtilityBehaviors.fluidFilterPermits(
-                                        host.getCover(side),
-                                        host.panels().stopped(),
-                                        stack,
-                                        host.coverOwner().getLevel().registryAccess())
-                        ? inner.drain(stack, action)
-                        : FluidAmount.EMPTY;
-            }
+        public long getTankCapacityLong(int tank) {
+            return inner.getTankCapacityLong(tank);
+        }
 
-            public FluidAmount drain(int amount, FluidAction action) {
-                if (!allowed(false)) return FluidAmount.EMPTY;
-                var sample = inner.drain(amount, FluidAction.SIMULATE);
-                return CoverUtilityBehaviors.fluidFilterPermits(
-                                host.getCover(side),
-                                host.panels().stopped(),
-                                sample,
-                                host.coverOwner().getLevel().registryAccess())
-                        ? inner.drain(amount, action)
-                        : FluidAmount.EMPTY;
-            }
-        };
+        public boolean isFluidValid(int tank, FluidAmount stack) {
+            return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
+        }
+
+        public int fill(FluidAmount stack, FluidAction action) {
+            return allowsFluid(host, side, stack, true) ? inner.fill(stack, action) : 0;
+        }
+
+        public FluidAmount drain(FluidAmount stack, FluidAction action) {
+            return allowsFluid(host, side, stack, false) ? inner.drain(stack, action) : FluidAmount.EMPTY;
+        }
+
+        public FluidAmount drain(int amount, FluidAction action) {
+            if (!fluidOpen(host, side, false)) return FluidAmount.EMPTY;
+            var sample = inner.drain(amount, FluidAction.SIMULATE);
+            if (!fluidFilter(host, side, sample)) return FluidAmount.EMPTY;
+            return action.execute() ? inner.drain(amount, action) : sample;
+        }
     }
 }

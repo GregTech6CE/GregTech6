@@ -10,6 +10,8 @@
 
 材料分层另用 JDK 17 的 `jdeps` 检查交付 JAR 的类依赖，覆盖私有字段、继承和方法体引用。`gregtech.api.material` 及其子包不能直接依赖 `gregtech.api.addon`，`gregtech.api.addon.material` 不得直接依赖配方或世界生成 SPI。
 
+直接继承主模组实现的附属不属于公共契约消费者，另用[主模组开发包编译检查](compile.md)。
+
 ## 注意事项
 
 - 不借用 main 输出或 core 类；测试通过不代表主模组行为已验证。

@@ -1,5 +1,6 @@
 package gregtech.engine.multiblock.tracking;
 
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -143,6 +144,7 @@ public final class StructureTracking {
 
     public static StructureTracker attach(TrackedMultiblock machine) {
         BlockEntity entity = machine.trackedEntity();
+        if (entity instanceof MachineBlockEntity host && host.structureSuspended()) return null;
         Level level = entity.getLevel();
         if (level == null || level.isClientSide || entity.isRemoved()) return null;
         if (!(level instanceof ServerLevel server)) return null;

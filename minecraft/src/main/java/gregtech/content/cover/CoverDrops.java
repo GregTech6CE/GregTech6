@@ -17,6 +17,15 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Detaches covers on removal and includes them in their host's player-break loot. */
 public final class CoverDrops {
+    /** A machine shell does not carry its working state. Opt in only fields restored on placement. */
+    public interface Machine {
+        Machine EMPTY_SHELL = new Machine() {};
+
+        default boolean keepsMachineItemField(String key) {
+            return false;
+        }
+    }
+
     private record Removal(ServerPlayer player, BlockEntity owner, List<ItemStack> covers) {
         private static final Removal NONE = new Removal(null, null, List.of());
     }

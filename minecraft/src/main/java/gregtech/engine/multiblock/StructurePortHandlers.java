@@ -8,6 +8,7 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -86,7 +87,12 @@ public final class StructurePortHandlers {
     }
 
     public static GTItemHandler items(Supplier<View> current) {
-        return new GTItemHandler() {
+        return new TransferSource.Snapshot() {
+            public Object transferOwner() {
+                var view = current.get();
+                return view == null ? null : view.owner();
+            }
+
             public int getSlots() {
                 var v = current.get();
                 var h = v == null ? null : v.items();
@@ -99,7 +105,7 @@ public final class StructurePortHandlers {
                 var v = current.get();
                 var h = v == null ? null : v.items();
                 return valid(h, slot) && (v.slot(PortChannel.ITEM_INPUT, slot) || v.slot(PortChannel.ITEM_OUTPUT, slot))
-                        ? h.getStackInSlot(slot).copy()
+                        ? GTItemHandler.snapshot(h, slot)
                         : ItemStack.EMPTY;
             }
 
@@ -142,7 +148,13 @@ public final class StructurePortHandlers {
     }
 
     public static GTFluidHandler fluids(Supplier<View> current) {
-        return new GTFluidHandler() {
+        return new TransferSource.Fluids() {
+            @Override
+            public Object transferOwner() {
+                var view = current.get();
+                return view == null ? null : view.owner();
+            }
+
             @Override
             public int getTanks() {
                 var v = current.get();

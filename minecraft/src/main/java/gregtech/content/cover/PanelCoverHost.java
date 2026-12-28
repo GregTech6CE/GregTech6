@@ -2,6 +2,7 @@ package gregtech.content.cover;
 
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
@@ -10,6 +11,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Small host boundary: storage and machine capabilities are independent of cover behavior. */
 public interface PanelCoverHost {
+    /** Owners that sample switches and run attachments themselves, on their own machine clock. */
+    interface Controlled extends PanelCoverHost {
+        MachineCoverSpec.State coverState();
+    }
+
     ItemStack getCover(Direction side);
 
     boolean attachCover(Direction side, ItemStack stack);
@@ -73,7 +79,7 @@ public interface PanelCoverHost {
     }
 
     default MachineControl coverControl(Direction side) {
-        var c = MachineControl.find(coverOwner(), side);
+        var c = ProtocolSlot.control(coverOwner(), side);
         return c != null ? c : CoverProgress.control(this, side);
     }
 

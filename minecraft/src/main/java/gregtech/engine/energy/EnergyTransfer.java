@@ -2,6 +2,7 @@ package gregtech.engine.energy;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
 import gregtech.util.GTEnergySides;
@@ -26,7 +27,7 @@ public final class EnergyTransfer {
             }
             if (emitter.isEnergyEmittingTo(energyType, side, false)) {
                 used += emitEnergyToSide(energyType, side, size, amount - used, blockEntity);
-                if (used >= amount) {
+                if (used >= amount || emitter instanceof MachineBlockEntity host && !host.permitsTransfer(false)) {
                     break;
                 }
             }
@@ -43,7 +44,10 @@ public final class EnergyTransfer {
         if (receiver == null) {
             return 0;
         }
-        return insertEnergyInto(energyType, GTEnergySides.receiverSide(sideOutOf), size, amount, receiver);
+        long accepted = insertEnergyInto(energyType, GTEnergySides.receiverSide(sideOutOf), size, amount, receiver);
+        // Even a rejected offer may replace the emitter. Keep the receipt for its final settlement.
+        if (emitter instanceof MachineBlockEntity host) host.revalidateAfterCallback();
+        return accepted;
     }
 
     public static long insertEnergyInto(

@@ -15,6 +15,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Face auto-I/O and the item/fluid transfer helpers used by a basic machine. */
 public final class MachineAutoIO {
+    public record Routes(Runnable itemInput, Runnable itemOutput, Runnable fluidInput, Runnable fluidOutput) {
+        public static final Runnable NONE = () -> {};
+
+        public Routes withOutputs(Runnable items, Runnable fluids) {
+            return new Routes(itemInput, items, fluidInput, fluids);
+        }
+    }
+
     public interface Host {
         MachineInventory autoIOInventory();
 

@@ -44,10 +44,11 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | 机器基类、配方状态机（`RecipeProcessor`、`RecipeLookup`）、控制和坩埚物品输入 |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：库存与罐、按面端口、供能与控制；另含坩埚物品输入 |
+| `engine.machine.runtime` | 主库内部的 `DefaultMachineRuntime` 负责宿主挂接、暂停与移除、端口有效性、扁平读档期间的访问控制和变更合并。`PartContext` 供组件检查宿主及报告变化。运行时不调度组件，不拥有存档格式，不进入 SDK |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
-| `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查 |
+| `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查，`StructureLink` 管理单个主控的绑定和条件部件引用 |
 | `engine.recipe` | 游戏配方对象、输入匹配、查询表、产出与 GUI 布局 |
 | `engine.sensor` | 将游戏物品质量、机器进度等转为传感器源 |
 | `engine.tool` | 游戏工具类型、附魔、交互目标与实际操作适配；跨版本适配门面位于 `bridge.tool`（`ToolDamage`、`ToolAttributeCompat`、`ShearableCompat`） |
@@ -56,6 +57,8 @@
 版本节点仅保留加载器相关的少量同包补充；检查[平台指南](platforms.md)及两个节点的实际类，不把共享包直接搬进 core。
 
 ## 多方块运行时
+
+`StructureTracking` 决定是否成型。`StructureLink` 在匹配回调中按主控选定的整组或逐格策略更新 `PartBindings`，包括成型位未变但部件换了实例的情况。工作条件按需询问当前部件，不在 tick 中重扫结构。工具可定位到未成型主控，不代表其资源端口开放。
 
 结构数量与同类方块规则从公共 `StructureConstraint` 进入统一匹配缓存，不再由具体主控重复扫描世界。`SameBlock` 还要求监视方块身份变化，即使旧、新方块同属一个标签也不能沿用先前结果。区块卸载造成的失效不是物品掉落事件。
 
@@ -79,6 +82,7 @@
 ## 自动化测试范围
 
 - JUnit
+  - 机器生命周期、调度和变更合并，端口权限和结构绑定。
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。

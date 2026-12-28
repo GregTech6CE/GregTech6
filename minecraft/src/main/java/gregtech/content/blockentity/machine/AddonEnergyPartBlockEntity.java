@@ -7,6 +7,7 @@ import gregtech.content.block.machine.AddonEnergyPartBlock;
 import gregtech.engine.addon.PartEnergyRules;
 import gregtech.engine.machine.BasicMachineEnergy;
 import gregtech.engine.machine.MachineDirections;
+import gregtech.engine.multiblock.tracking.StructureLink;
 import java.util.Collection;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A condition part pays its own per-tick energy cost, independently of the controller's buffer. */
-public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
+public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity implements StructureLink.Condition {
     private long inputStored;
     private boolean satisfied;
     private boolean satisfiedStateSynced;
@@ -39,6 +40,7 @@ public class AddonEnergyPartBlockEntity extends MultiblockPortBlockEntity {
         if (changed) part.setChanged();
     }
 
+    @Override
     public boolean satisfied() {
         return satisfied;
     }

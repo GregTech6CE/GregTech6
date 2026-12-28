@@ -34,8 +34,9 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[LayoutPart](../../api/common/src/main/java/gregtech/api/addon/machine/LayoutPart.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)。
 
-- **机器声明**：通过 `recipeTables()` 提交配方表和燃料表，通过 `addonMachines()` 提交 [RecipeMachine](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeMachine.java)（标准加工或换皮）和 [FuelGenerator](../../api/common/src/main/java/gregtech/api/addon/machine/FuelGenerator.java)（标准燃料发电）。宿主负责注册和运行。声明阶段只返回数据，不注册方块、方块实体或菜单，也不扫描世界。
-- **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，按需接入[互操作协议](#互操作与查询)。宿主不提供机器或部件行为回调。
+- **机器声明**：通过 `recipeTables()` 提交 [RecipeTable](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeTable.java) 配方表和燃料表，通过 `addonMachines()` 提交 [RecipeMachine](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeMachine.java)（标准加工或换皮）和 [FuelGenerator](../../api/common/src/main/java/gregtech/api/addon/machine/FuelGenerator.java)（标准燃料发电）。宿主负责注册和运行。声明阶段只返回数据，不注册方块、方块实体或菜单，也不扫描世界。
+- **动态配方**：在 `onRecipesReady` 用 [AddonRecipes](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonRecipes.java)`.map(name).addDynamic(provider)` 添加无状态查询。根据输入返回具体批次，不匹配时返回 `null`，不在查询中扣料或推进机器。动态匹配不改变自动化投料、空罐注液的准入规则或罐容量。例如，空表仅注册耗水的动态配方时，`find` 能匹配水，机器的空罐却仍会拒绝注水。
+- **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，可只接[互操作协议](#互操作与查询)，也可[直接复用主库](#直接复用主库)。声明式机器不提供行为注入。
 - **内置机器调参**：`MachineTuningContributor` 仅覆盖内置机器变体（`machineName + tier`），在启动期重建规格且不写入存档；多个附属对同一字段提交不同值会直接启动失败，不可用于附属自有机器或运行期动态改参。
 - **显式多方块绑定**：配方机选择 `largeRecipe()`，燃料发电机选择 `multi()`，构建后通过 `controller.withStructure(layout)` 提交。多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
 - **结构部件**：`layoutParts()` 可提交普通外壳或耗能条件部件。后者须同时声明 `energyInput(input)` 和 `condition(perTick)`，指定输入面、包大小范围和容量。条件部件每 tick 从自己的缓冲扣能，不依赖主控是否运行。大型配方机要求所有条件部件均满足供能条件才能加工。
@@ -45,23 +46,35 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
   - 主动输出与被管道抽取共用同一套端口限制。缓存能力每次访问都会复验成型状态与规则，不能在结构失效或重载后沿用旧权限。
 - **预览、开窗与界面资源**：GuideME 多方块指南与建筑之杖共享同一份编译布局；已成型且归属唯一的有效部件支持在 8 格服务端距离内打开主控界面。自定义机器背景模板遵循 [GUI 模板指南](../development/gui-templates.md)（客户端资源机制，不属于公共 API）。
 
+### 直接复用主库
+
+这条路径使用[主模组开发包](README.md#主模组开发包)，不属于 SDK 契约。[SoakingBasin](../../minecraft/src/addonSample/java/example/addon/SoakingBasin.java) 演示如何在附属包中复用 GT 盖板、长量储罐、结构跟踪和菜单。它是编译示例，方块、实体类型、服务端 ticker 和开窗交互由附属注册。
+
+- **构造**：继承 [MachineBlockEntity](../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java)，按[机器组合机制](../decisions/machine-system/README.md)在构造期装配组件。放置和读档使用同一工厂，最外层用 `MachineDefinition.finish` 或 `fixed` 冻结端口。
+- **结构**：多方块实现 `TrackedMultiblock` 并调用 `installStructure(this)`。布局数据可以共享，`LayoutStructures.definition(this, ...)` 绑定当前主控的位置和朝向，不能跨实例复用。通过结构部件传输时还需实现 [MultiblockPortOwner](../../minecraft/src/main/java/gregtech/engine/multiblock/MultiblockPortOwner.java)，按角色提供端口。
+- **加工与菜单**：在 `tickServer` 检查结构、条件部件和停机信号。继承的盖板由宿主调度。菜单和自动化共用槽罐，产物槽禁止放入，快捷移入范围只包含输入槽。
+- **存档与拆除**：在 `writeMachine/readMachine` 中保存和还原库存、作业及私有字段。区块卸载只暂停访问；换块时关闭旧端口并结算掉落。
+- **加载器能力**：Forge 复用 [GTBlockEntity](../../minecraft/src/bridge/java/gregtech/bridge/blockentity/GTBlockEntity.java) 的能力查询。NeoForge 的 [NeoContent](../../minecraft/versions/1.21.1-neoforge/src/main/java/gregtech/platform/neoforge/registry/NeoContent.java) 只为 GT 登记的类型注册。附属须为自己的类型注册 provider，可委托继承的 `resolveItemCapability`、`resolveFluidCapability`、`resolveEnergyCapability`。
+
 ## 互操作与查询
 
 核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
 
-- **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要继承或伪造宿主内部实现类。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
+- **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要求继承 GT 基类，已有其他基类的实体也能使用。附属自己负责服务端 tick、库存、原生储罐、`Codec` 存档、同步和加载器能力，GT 不接管其生命周期。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
 - **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。
 - **能源传输**：附属自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。向 GT 机器或线缆供能时，调用目标的 `doEnergyInjection`，传入**接收方的面**，按实际接受的包数扣能。模拟不预留容量；`null` 面表示无方向调用，电线要求指定已连接的面。
   - 平台服务绑定后，[AddonEnergy](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonEnergy.java) 的 `inject`、`extract` 和 `EnergyBlock` 的默认注入、抽取在能源类型未知或为 `null` 时返回 `0`，不调用存储逻辑。
   - 对内置能源，`AddonEnergy` 调用 GT 原生端点自身的传输入口；对附属端点，按默认能量包规则判断是否调用 `doInject` 或 `doExtract`。附属若自行覆写注入或抽取入口，直接调用该入口时由覆写实现负责校验。
+- **热量**：按需实现 [HeatHandler](../../api/common/src/main/java/gregtech/api/machine/HeatHandler.java)，按带符号 HU 结算；`simulate=true` 时不得改变状态。
 - **信号**：GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
-- **控制面边界**：`MachineControl.Provider` 仅向覆盖板、中继器与放大镜暴露声明的能力位与只读状态，不隐含完整 GT6 检测器细分状态；未实现该接口的普通方块不会被宿主包装为可控机器。
+- **控制面边界**：用 `MachineControl.Provider` 按世界面返回控制视图，拒绝访问的面返回 `null`。调用方用 `MachineControl.find` 查询当前实体，检查可用性和支持的操作再发出控制请求。进度和能量只读；不要从运行状态推断刚刚完成或可开工。
 - **自定义数据包配方接入 overlay**：
   1. 在模组构造阶段调用 `MachineRecipeDocumentTypes.register(...)` 注册自定义文档类型。使用附属自己的命名空间，避开保留的 `gt6ce`、`gregtech6` 和 `minecraft`。注册窗口在 `GregTechAddons.dispatchRecipesReady` 开始时关闭。文档类型只负责将 `Map<String, Object>` 树转为追加或移除文档，不可访问世界或执行注册。API 不内置 JSON 解析器。
   2. 附属自有配方类实现 `MachineRecipeDocumentProvider`，宿主会在配方重载时按与内置类型相同的应用顺序、优先级与校验规则合并进机器配方表。字段语义见 [机器配方数据包](../modpack/machine-recipes.md)。
 - **运行期查询与诊断**：
   - `AddonItems`、`AddonFluids`、`AddonTools`、`AddonRecipes` 与 `GregTechMaterials.catalog()` 均要求宿主对应服务已就绪。
   - `AddonFluids` 与 `AddonRecipes` 统一使用版本中立不可变值对象 `AddonFluidStack`（不暴露加载器原生 `FluidStack`）；`null`、`Fluids.EMPTY` 或非正数量均归一化为 `AddonFluidStack.EMPTY`。
+  - 独立机器用 `AddonRecipes.map(name).find(items, fluids, needsOutputs, inputSlots, outputSlots)` 查询匹配行，未匹配时返回 `null`。查询不消费输入，附属负责实际扣料和交付。
   - `AddonRecipes.RecipeMap#addDynamic` 固定以中立优先级 `0` 运行，并只接收分离物品快照与不可变流体列表；动态配方必须返回具体批次，不能返回材料单位规则（材料级规则使用 `RecipeMap#addMaterial`）。
   - 在逻辑服务端主线程按需调用 `AddonStructures.diagnose` 和 `AddonStructures.notifyChanged`。两者都不会强制加载区块。诊断会重新扫描结构，避免每 tick 调用。
   - `diagnose` 返回空列表表示本次扫描未发现问题。目标或主控所在区块未加载时返回 `StructureProblem.Unloaded`。找不到可诊断的主控或在客户端调用时返回 `StructureProblem.Unavailable`。
