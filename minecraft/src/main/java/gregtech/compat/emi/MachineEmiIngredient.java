@@ -90,4 +90,16 @@ class MachineEmiIngredient implements EmiIngredient {
         tooltip.addAll(decorated().getTooltip());
         return tooltip;
     }
+
+    // Identity compares only the immutable alternatives list (matching EMI's EmiStack / TagEmiIngredient
+    // contract so mutating amount/chance via EmiIngredient setters never breaks hash-based collections).
+    @Override
+    public boolean equals(Object other) {
+        return this == other || (other instanceof MachineEmiIngredient that && alternatives.equals(that.alternatives));
+    }
+
+    @Override
+    public int hashCode() {
+        return alternatives.hashCode();
+    }
 }

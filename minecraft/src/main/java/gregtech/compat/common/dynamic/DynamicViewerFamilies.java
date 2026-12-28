@@ -1,7 +1,11 @@
 package gregtech.compat.common.dynamic;
 
 import gregtech.compat.common.dynamic.families.ElectricToolRecipeFamily;
+import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
 import gregtech.compat.common.dynamic.families.ManualToolRecipeFamily;
+import gregtech.compat.common.dynamic.families.ToolRepairRecipeFamily;
+import gregtech.compat.common.dynamic.families.WireSizeRecipeFamily;
+import gregtech.compat.common.dynamic.families.WoodenBucketLookupFamily;
 import java.util.function.Supplier;
 
 /**
@@ -21,6 +25,10 @@ public final class DynamicViewerFamilies {
     static void ensureRegistered(DynamicLookupRegistry registry) {
         register(registry, ManualToolRecipeFamily.FAMILY_ID, ManualToolRecipeFamily::new);
         register(registry, ElectricToolRecipeFamily.FAMILY_ID, ElectricToolRecipeFamily::new);
+        register(registry, WireSizeRecipeFamily.FAMILY_ID, WireSizeRecipeFamily::new);
+        register(registry, FormConversionRecipeFamily.FAMILY_ID, FormConversionRecipeFamily::new);
+        register(registry, WoodenBucketLookupFamily.FAMILY_ID, WoodenBucketLookupFamily::new);
+        register(registry, ToolRepairRecipeFamily.FAMILY_ID, ToolRepairRecipeFamily::new);
     }
 
     private static void register(

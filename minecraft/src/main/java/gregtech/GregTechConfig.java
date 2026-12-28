@@ -150,6 +150,7 @@ public final class GregTechConfig {
     private static FluidDistribution fluidDistributionOverride;
 
     private static Boolean tanksRequireFluidToolsOverride;
+    private static volatile Boolean toolMergingOverride;
     private static volatile MachineEnvironmentalRules.RuleState environmentalRulesOverride;
     private static volatile Boolean overloadBreakingOverride;
     private static volatile Boolean overloadExplosionsOverride;
@@ -238,6 +239,7 @@ public final class GregTechConfig {
         public boolean enabled() {
             if (this == TANKS_REQUIRE_FLUID_TOOLS && tanksRequireFluidToolsOverride != null)
                 return tanksRequireFluidToolsOverride;
+            if (this == TOOL_MERGING && toolMergingOverride != null) return toolMergingOverride;
             if (isEnvironmentalRule(this))
                 return MachineEnvironmentalRules.effectiveRule(
                         RULES.get(this).getAsBoolean(), environmentalRuleOverride(this));
@@ -508,6 +510,11 @@ public final class GregTechConfig {
     /** Runtime tests only: override {@link Rule#TANKS_REQUIRE_FLUID_TOOLS} without rewriting config files. */
     public static void overrideTanksRequireFluidToolsForTesting(Boolean enabled) {
         tanksRequireFluidToolsOverride = enabled;
+    }
+
+    /** Runtime tests only: override {@link Rule#TOOL_MERGING} without rewriting config files; {@code null} clears it. */
+    public static void overrideToolMergingForTesting(Boolean enabled) {
+        toolMergingOverride = enabled;
     }
 
     /** Runtime tests only: override all eight machine environmental rules without rewriting config files; {@code null} clears it. */

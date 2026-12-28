@@ -86,18 +86,18 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         FluidContainerDisplayBinding.invalidate();
         FluidScreenStackProvider.register(registry);
-        WoodenBucketLookupRecipe.register(registry);
-        FormConversionEmiRecipe.register(registry);
         VesselCraftingEmiRecipe.register(registry);
-        WireSizeEmiRecipes.register(registry);
         registerGuideBookRecipe(registry);
         DynamicFillTransferHandler.register(registry);
         registry.addRecipeHandler(GTMenuTypes.ADVANCED_CRAFTING.get(), new AdvancedCraftingEmiHandler());
         DynamicViewerFamilies.ensureRegistered();
         var dynamicRegistry = DynamicLookupRegistry.global();
         dynamicRegistry.invalidateCaches();
+        VesselEmiFocusLookup.install(dynamicRegistry);
         EmiDynamicLookupBridge.clearLastOutputRecipes();
         var manager = registry.getRecipeManager();
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var registries = DynamicLookupRegistry.nonNullRegistries(level == null ? null : level.registryAccess());
         var allAssemblies = gregtech.content.recipe.ToolAssemblyCatalog.build();
         var activeAssemblies = allAssemblies.stream()
                 .filter(row -> gregtech.compat.common.dynamic.families.ManualToolRecipeFamily.isRowActive(row, manager))
@@ -105,7 +105,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         for (var family : dynamicRegistry.families()) {
             var specs = family instanceof gregtech.compat.common.dynamic.families.ManualToolRecipeFamily manual
                     ? manual.staticEmiSpecs(manager, activeAssemblies)
-                    : family.staticEmiSpecs(manager);
+                    : family.staticEmiSpecs(manager, registries);
             for (var spec : specs) {
                 registry.addRecipe(UnifiedCraftingEmiRecipe.staticSummary(spec));
             }

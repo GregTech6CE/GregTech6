@@ -1,6 +1,7 @@
 package gregtech.compat.common.dynamic;
 
 import java.util.List;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
 import org.jetbrains.annotations.Nullable;
@@ -14,11 +15,30 @@ public interface DynamicRecipeFamily {
 
     /**
      * Returns {@code true} for native vanilla/custom representative recipes that should be hidden
-     * from EMI and JEI because this family owns their display and the live recipe in
-     * {@code manager} is still the expected native recipe type.
+     * from EMI because this family owns their display and the live recipe in {@code manager} is
+     * still the expected native recipe type.
      */
     default boolean hidesNativeRecipe(ResourceLocation id, @Nullable RecipeManager manager) {
         return false;
+    }
+
+    /**
+     * Returns {@code true} for native recipes that should be hidden from JEI. Defaults to
+     * {@link #hidesNativeRecipe(ResourceLocation, RecipeManager)}; families whose native recipes
+     * already have a dedicated JEI category extension can narrow this to avoid colliding with
+     * JEI's ID-based hiding.
+     */
+    default boolean hidesNativeRecipeInJei(ResourceLocation id, @Nullable RecipeManager manager) {
+        return hidesNativeRecipe(id, manager);
+    }
+
+    /**
+     * Monotonic state version for dynamic rule/filter changes external to {@link DynamicLookupRegistry}
+     * cache invalidation (for example {@code FormConversionRules.addFilter}). Viewers incorporate
+     * this into hot-lookup cache keys so live rule updates take effect immediately.
+     */
+    default long stateVersion() {
+        return 0L;
     }
 
     /** Clears any per-reload lookup caches held by this family. */
@@ -27,8 +47,37 @@ public interface DynamicRecipeFamily {
     /** Compact fallback summary/cycling specs registered statically during EMI reload. */
     List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager);
 
+    /**
+     * Registry-aware variant of {@link #staticEmiSpecs(RecipeManager)} passing an active
+     * {@link HolderLookup.Provider} for recipes whose {@code getResultItem} requires registries.
+     */
+    default List<CraftingDisplaySpec> staticEmiSpecs(
+            @Nullable RecipeManager manager, HolderLookup.Provider registries) {
+        return staticEmiSpecs(manager);
+    }
+
+    /**
+     * Returns {@code true} when {@link #staticEmiSpecs(RecipeManager)} already registers every
+     * exact recipe for this family (for example {@code FormConversion} keeping static EMI BoM
+     * trees). Viewers that preload {@code staticEmiSpecs} skip runtime focus lookups for complete
+     * static families so static BoM identity and resource-pack filters remain authoritative, while
+     * lazy viewers (such as JEI) continue querying {@link #lookup(FocusQuery, RecipeManager)}.
+     */
+    default boolean staticSpecsAreComplete() {
+        return false;
+    }
+
     /** Resolves focus-specific recipes on demand for both JEI and EMI focus lookups. */
     LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager);
+
+    /**
+     * Registry-aware variant of {@link #lookup(FocusQuery, RecipeManager)} passing an active
+     * {@link HolderLookup.Provider} for recipes whose {@code getResultItem} or assembly logic
+     * requires registries.
+     */
+    default LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager, HolderLookup.Provider registries) {
+        return lookup(query, manager);
+    }
 
     /**
      * Result of a per-family focus lookup. When {@code specs} is non-empty and

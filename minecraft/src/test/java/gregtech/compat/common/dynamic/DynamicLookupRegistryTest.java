@@ -107,6 +107,33 @@ final class DynamicLookupRegistryTest {
         assertEquals(List.of(s1, s2), batch.specs());
         assertEquals(Set.of("family_a"), batch.replacedFamilyIds());
 
+        var staticCompleteSpec = spec("family_static/exact", "family_static");
+        registry.registerFamily(new DynamicRecipeFamily() {
+            @Override
+            public String familyId() {
+                return "family_static";
+            }
+
+            @Override
+            public boolean staticSpecsAreComplete() {
+                return true;
+            }
+
+            @Override
+            public List<CraftingDisplaySpec> staticEmiSpecs(@Nullable RecipeManager manager) {
+                return List.of(staticCompleteSpec);
+            }
+
+            @Override
+            public LookupResult lookup(FocusQuery query, @Nullable RecipeManager manager) {
+                return LookupResult.exact(List.of(staticCompleteSpec));
+            }
+        });
+        var allBatch = registry.lookupCrafting(FocusQuery.outputItem(new ItemStack(Items.IRON_NUGGET)), null, false);
+        assertEquals(List.of(s1, s2, staticCompleteSpec), allBatch.specs());
+        var skippedBatch = registry.lookupCrafting(FocusQuery.outputItem(new ItemStack(Items.IRON_NUGGET)), null, true);
+        assertEquals(List.of(s1, s2), skippedBatch.specs());
+
         assertTrue(registry.unregisterFamily("family_a"));
         assertFalse(registry.hidesNativeRecipe(hiddenNative, null));
     }

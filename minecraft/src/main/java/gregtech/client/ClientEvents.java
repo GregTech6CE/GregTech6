@@ -30,6 +30,7 @@ public final class ClientEvents {
     }
 
     public static void onRecipesUpdatedHighest(RecipeManager recipes) {
+        gregtech.compat.common.dynamic.DynamicLookupRegistry.global().invalidateCaches();
         MachineRecipeClient.recipes(recipes);
     }
 

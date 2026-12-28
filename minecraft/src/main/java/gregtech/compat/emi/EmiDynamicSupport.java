@@ -1,16 +1,19 @@
 package gregtech.compat.emi;
 
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -112,14 +115,35 @@ final class EmiDynamicSupport {
             Function<R, @Nullable ResourceLocation> idOf,
             Function<CraftingDisplaySpec, @Nullable R> recipeFactory,
             BiConsumer<CraftingDisplaySpec, Throwable> onFailure) {
+        var survivingStaticIds = new HashSet<ResourceLocation>();
+        for (R recipe : current) {
+            if (isStaticSummary.test(recipe)) {
+                ResourceLocation id = idOf.apply(recipe);
+                if (id != null) {
+                    survivingStaticIds.add(id);
+                }
+            }
+        }
+
         var liveRecipes = new ArrayList<R>(batch.specs().size());
-        var succeededFamilies = new HashSet<String>();
+        var replacedWholeFamilies = new HashSet<String>();
+        var replacedTemplateIds = new HashSet<ResourceLocation>();
         for (CraftingDisplaySpec spec : batch.specs()) {
+            ResourceLocation requiredTemplate = spec.requiredStaticSummaryId();
+            if (requiredTemplate != null && !survivingStaticIds.contains(requiredTemplate)) {
+                continue;
+            }
             try {
                 R built = recipeFactory.apply(spec);
                 if (built != null) {
                     liveRecipes.add(built);
-                    succeededFamilies.add(spec.familyId());
+                    if (batch.replacedFamilyIds().contains(spec.familyId())) {
+                        if (requiredTemplate != null) {
+                            replacedTemplateIds.add(requiredTemplate);
+                        } else {
+                            replacedWholeFamilies.add(spec.familyId());
+                        }
+                    }
                 }
             } catch (RuntimeException | LinkageError failure) {
                 onFailure.accept(spec, failure);
@@ -128,15 +152,17 @@ final class EmiDynamicSupport {
         if (liveRecipes.isEmpty()) {
             return current;
         }
-        var replacedFamilies = new HashSet<String>(batch.replacedFamilyIds());
-        replacedFamilies.retainAll(succeededFamilies);
 
         var merged = new ArrayList<R>(current.size() + liveRecipes.size());
         var existingIds = new HashSet<ResourceLocation>(current.size());
         int insertIndex = -1;
         boolean removedAny = false;
         for (R recipe : current) {
-            if (isStaticSummary.test(recipe) && replacedFamilies.contains(familyIdOf.apply(recipe))) {
+            ResourceLocation id = idOf.apply(recipe);
+            boolean replaceSummary = isStaticSummary.test(recipe)
+                    && (replacedWholeFamilies.contains(familyIdOf.apply(recipe))
+                            || (id != null && replacedTemplateIds.contains(id)));
+            if (replaceSummary) {
                 if (insertIndex < 0) {
                     insertIndex = merged.size();
                 }
@@ -144,7 +170,6 @@ final class EmiDynamicSupport {
                 continue;
             }
             merged.add(recipe);
-            ResourceLocation id = idOf.apply(recipe);
             if (id != null) {
                 existingIds.add(id);
             }
@@ -169,6 +194,18 @@ final class EmiDynamicSupport {
             }
         }
         return merged;
+    }
+
+    /** Matches two finite fluid-vessel stacks by item identity and semantic subtype key. */
+    static boolean matchesVesselStack(ItemStack candidate, ItemStack focused) {
+        if (candidate.isEmpty() || focused.isEmpty() || candidate.getItem() != focused.getItem()) {
+            return false;
+        }
+        var extractor = ViewerSubtypeSpecs.extractorFor(candidate.getItem());
+        if (extractor != null) {
+            return Objects.equals(extractor.extract(candidate), extractor.extract(focused));
+        }
+        return Objects.equals(StackData.read(candidate), StackData.read(focused));
     }
 
     /**

@@ -4,8 +4,6 @@ import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
-import gregtech.content.recipe.WireMergeCraftingRecipe;
-import gregtech.content.recipe.WireSplitCraftingRecipe;
 import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
@@ -94,71 +92,7 @@ final class ToolCraftingDisplay {
                         return UnifiedCraftingJeiExtension.height(holder.value());
                     }
                 });
-        // EMI registers WireSizeEmiRecipes natively; exposing wire CustomRecipe extensions to JEI
-        // lets JEMI bridge empty-focus static recipes that collide with EMI's dynamic wire pages.
         if (!LoaderHooks.isModLoaded("emi")) {
-            registration
-                    .getCraftingCategory()
-                    .addExtension(
-                            WireMergeCraftingRecipe.class, new ICraftingCategoryExtension<WireMergeCraftingRecipe>() {
-                                @Override
-                                public void setRecipe(
-                                        RecipeHolder<WireMergeCraftingRecipe> holder,
-                                        IRecipeLayoutBuilder builder,
-                                        ICraftingGridHelper grid,
-                                        IFocusGroup focuses) {
-                                    WireSizeJeiPlugin.layoutMerge(builder, grid, focuses);
-                                }
-
-                                @Override
-                                public void onDisplayedIngredientsUpdate(
-                                        RecipeHolder<WireMergeCraftingRecipe> holder,
-                                        List<IRecipeSlotDrawable> recipeSlots,
-                                        IFocusGroup focuses) {
-                                    WireSizeJeiPlugin.updateMerge(recipeSlots, focuses);
-                                }
-
-                                @Override
-                                public int getWidth(RecipeHolder<WireMergeCraftingRecipe> holder) {
-                                    return 0;
-                                }
-
-                                @Override
-                                public int getHeight(RecipeHolder<WireMergeCraftingRecipe> holder) {
-                                    return 0;
-                                }
-                            });
-            registration
-                    .getCraftingCategory()
-                    .addExtension(
-                            WireSplitCraftingRecipe.class, new ICraftingCategoryExtension<WireSplitCraftingRecipe>() {
-                                @Override
-                                public void setRecipe(
-                                        RecipeHolder<WireSplitCraftingRecipe> holder,
-                                        IRecipeLayoutBuilder builder,
-                                        ICraftingGridHelper grid,
-                                        IFocusGroup focuses) {
-                                    WireSizeJeiPlugin.layoutSplit(builder, grid, focuses);
-                                }
-
-                                @Override
-                                public void onDisplayedIngredientsUpdate(
-                                        RecipeHolder<WireSplitCraftingRecipe> holder,
-                                        List<IRecipeSlotDrawable> recipeSlots,
-                                        IFocusGroup focuses) {
-                                    WireSizeJeiPlugin.updateSplit(recipeSlots, focuses);
-                                }
-
-                                @Override
-                                public int getWidth(RecipeHolder<WireSplitCraftingRecipe> holder) {
-                                    return 0;
-                                }
-
-                                @Override
-                                public int getHeight(RecipeHolder<WireSplitCraftingRecipe> holder) {
-                                    return 0;
-                                }
-                            });
             registration
                     .getCraftingCategory()
                     .addExtension(

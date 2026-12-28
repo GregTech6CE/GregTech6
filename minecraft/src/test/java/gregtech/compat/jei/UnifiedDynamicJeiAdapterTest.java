@@ -26,23 +26,30 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IIngredientConsumer;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
+import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -188,13 +195,13 @@ final class UnifiedDynamicJeiAdapterTest {
         lookup.getRecipesForOutput(swordFocus);
         assertEquals(2, lookupCalls.get());
 
-        // WireTransferGuard rejects DynamicSummaryJeiRecipe before delegating to vanilla/advanced crafting transfer.
+        // DynamicCraftingTransferGuard rejects DynamicSummaryJeiRecipe before delegating to crafting transfer.
         var helper = mock(IRecipeTransferHandlerHelper.class);
         var internalError = mock(IRecipeTransferError.class);
         when(helper.createInternalError()).thenReturn(internalError);
         @SuppressWarnings("unchecked")
         IRecipeTransferHandler<CraftingMenu, Object> delegate = mock(IRecipeTransferHandler.class);
-        var guard = new WireSizeJeiPlugin.WireTransferGuard<>(helper, delegate);
+        var guard = new UnifiedDynamicJeiPlugin.DynamicCraftingTransferGuard<>(helper, delegate);
         var slotsView = mock(IRecipeSlotsView.class);
         assertEquals(
                 internalError,
@@ -364,6 +371,118 @@ final class UnifiedDynamicJeiAdapterTest {
                 registry, sword, List.of(matched, hidden, unrelated), null);
         assertEquals(1, uses.size());
         assertEquals(matchedId, uses.get(0).id());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "removal"})
+    void playerCraftingTransferGuardBlocksDynamicSummaryAndPreservesValid2x2Transfers() {
+        var helper = mock(IRecipeTransferHandlerHelper.class);
+        var internalError = mock(IRecipeTransferError.class);
+        var userError = mock(IRecipeTransferError.class);
+        when(helper.createInternalError()).thenReturn(internalError);
+        when(helper.createUserErrorWithTooltip(any(Component.class))).thenReturn(userError);
+        when(helper.recipeTransferHasServerSupport()).thenReturn(true);
+        when(helper.createRecipeSlotsView(any())).thenAnswer(inv -> {
+            List<IRecipeSlotView> filtered = inv.getArgument(0);
+            var view = mock(IRecipeSlotsView.class);
+            when(view.getSlotViews()).thenReturn(filtered);
+            when(view.getSlotViews(RecipeIngredientRole.INPUT)).thenReturn(filtered);
+            return view;
+        });
+
+        var capturedFiltered = new AtomicReference<List<IRecipeSlotView>>();
+        var delegateCalls = new AtomicInteger();
+        IRecipeTransferHandler<InventoryMenu, Object> delegate = mock(IRecipeTransferHandler.class);
+        when(delegate.getRecipeType()).thenReturn((mezz.jei.api.recipe.RecipeType) RecipeTypes.CRAFTING);
+        when(delegate.transferRecipe(any(IRecipeTransferContext.class), eq(true))).thenAnswer(inv -> {
+            IRecipeTransferContext<Object, InventoryMenu> ctx = inv.getArgument(0);
+            capturedFiltered.set(ctx.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT));
+            ctx.completeRecipeTransfer(RecipeTransferResult.SUCCESS);
+            delegateCalls.incrementAndGet();
+            return null;
+        });
+
+        var guard = new UnifiedDynamicJeiPlugin.PlayerCraftingTransferGuard<>(helper, delegate);
+        var summarySpec = new CraftingDisplaySpec(
+                Mc.gregtechId("/tool_repair/bronze_pickaxe"),
+                "tool_repair",
+                GridShape.shapeless(2),
+                List.of(
+                        SlotSpec.Exact.of(new ItemStack(Items.IRON_PICKAXE)),
+                        SlotSpec.Exact.of(new ItemStack(Items.IRON_PICKAXE))),
+                new ItemStack(Items.IRON_PICKAXE),
+                List.of(),
+                TransferPolicy.DISPLAY_ONLY,
+                false,
+                true,
+                null,
+                null);
+        var summaryRecipe = new DynamicSummaryJeiRecipe(summarySpec);
+
+        // 1) DISPLAY_ONLY summary with empty real 9-slot view is rejected before reaching player grid delegate.
+        var emptyNineSlots = nineInputSlotViews();
+        var summaryCtx = mockContext(summaryRecipe, emptyNineSlots, new AtomicReference<>());
+        assertEquals(internalError, guard.transferRecipe(summaryCtx, false));
+        assertEquals(
+                internalError,
+                guard.transferRecipe(mock(InventoryMenu.class), summaryRecipe, emptyNineSlots, null, false, false));
+        assertEquals(0, delegateCalls.get());
+
+        // 2) Normal 2x2 recipe (only indexes 0, 1, 3, 4 populated) filters to 4 slots and preserves completion.
+        var valid2x2Slots = nineInputSlotViews(0, 4);
+        var completed = new AtomicReference<RecipeTransferResult>();
+        var plain2x2 = RecipeLookupCompat.shapeless(
+                Mc.gregtechId("test/valid_2x2"),
+                "",
+                CraftingBookCategory.MISC,
+                new ItemStack(Items.STICK),
+                NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.OAK_PLANKS), Ingredient.of(Items.OAK_PLANKS)));
+        var validCtx = mockContext(plain2x2, valid2x2Slots, completed);
+        assertEquals(null, guard.transferRecipe(validCtx, true));
+        assertEquals(1, delegateCalls.get());
+        assertEquals(4, capturedFiltered.get().size());
+        assertFalse(capturedFiltered.get().get(0).isEmpty());
+        assertTrue(capturedFiltered.get().get(1).isEmpty());
+        assertTrue(capturedFiltered.get().get(2).isEmpty());
+        assertFalse(capturedFiltered.get().get(3).isEmpty());
+        assertEquals(RecipeTransferResult.SUCCESS, completed.get());
+
+        // 3) 3x3 recipe with an ingredient outside {0, 1, 3, 4} (slot 2) fails with too-large user error.
+        var tooLargeSlots = nineInputSlotViews(0, 2);
+        var largeCtx = mockContext(plain2x2, tooLargeSlots, new AtomicReference<>());
+        assertEquals(userError, guard.transferRecipe(largeCtx, false));
+        assertEquals(1, delegateCalls.get());
+    }
+
+    private static IRecipeSlotsView nineInputSlotViews(int... populatedIndices) {
+        var populated = new java.util.HashSet<Integer>();
+        for (int idx : populatedIndices) populated.add(idx);
+        var slots = new ArrayList<IRecipeSlotView>(9);
+        for (int i = 0; i < 9; i++) {
+            var slot = mock(IRecipeSlotView.class);
+            when(slot.isEmpty()).thenReturn(!populated.contains(i));
+            slots.add(slot);
+        }
+        var view = mock(IRecipeSlotsView.class);
+        when(view.getSlotViews(RecipeIngredientRole.INPUT)).thenReturn(slots);
+        when(view.getSlotViews()).thenReturn(slots);
+        return view;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static IRecipeTransferContext<Object, InventoryMenu> mockContext(
+            Object recipe, IRecipeSlotsView slotsView, AtomicReference<RecipeTransferResult> completed) {
+        IRecipeTransferContext<Object, InventoryMenu> ctx = mock(IRecipeTransferContext.class);
+        when(ctx.getRecipe()).thenReturn(recipe);
+        when(ctx.getRecipeSlots()).thenReturn(slotsView);
+        when(ctx.getRecipeType()).thenReturn((mezz.jei.api.recipe.RecipeType) RecipeTypes.CRAFTING);
+        doAnswer(inv -> {
+                    completed.set(inv.getArgument(0));
+                    return null;
+                })
+                .when(ctx)
+                .completeRecipeTransfer(any(RecipeTransferResult.class));
+        return ctx;
     }
 
     private static IRecipeSlotDrawable mockSlot(RecipeIngredientRole role, List<ItemStack> sink) {

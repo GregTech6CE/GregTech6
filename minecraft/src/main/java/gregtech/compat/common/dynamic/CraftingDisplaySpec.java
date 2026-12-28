@@ -23,7 +23,35 @@ public record CraftingDisplaySpec(
         boolean allowBomTree,
         boolean exposeInOutputIndex,
         @Nullable CycleSpec cycle,
-        @Nullable RemainderSpec remainder) {
+        @Nullable RemainderSpec remainder,
+        @Nullable ResourceLocation requiredStaticSummaryId) {
+
+    public CraftingDisplaySpec(
+            ResourceLocation id,
+            String familyId,
+            GridShape shape,
+            List<SlotSpec> inputs,
+            ItemStack output,
+            List<ItemStack> indexOutputs,
+            TransferPolicy transferPolicy,
+            boolean allowBomTree,
+            boolean exposeInOutputIndex,
+            @Nullable CycleSpec cycle,
+            @Nullable RemainderSpec remainder) {
+        this(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                null);
+    }
 
     public CraftingDisplaySpec {
         Objects.requireNonNull(id, "id");
