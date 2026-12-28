@@ -154,7 +154,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
         side(widgets, false, recipe.itemOutputs, recipe.fluidOutputs, scale, offset, layout);
     }
     /** Retain SlotWidget identity, recipe context, shortcuts and tooltips at the fitted coordinates. */
-    private static final class FittedSlot extends dev.emi.emi.api.widget.SlotWidget {
+    private static final class FittedSlot extends CyclingIngredientSlotWidget {
         private final float scale, offset;
         private boolean drawing;
 

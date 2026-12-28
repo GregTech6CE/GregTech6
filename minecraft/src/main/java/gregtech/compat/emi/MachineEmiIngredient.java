@@ -20,7 +20,7 @@ class MachineEmiIngredient implements EmiIngredient {
     private float renderedChance;
 
     /** Reuse the current decorated candidate until rotation or amount/chance actually changes. */
-    private EmiStack decorated() {
+    EmiStack decorated() {
         var source = current();
         if (source != renderedSource || amount != renderedAmount || chance != renderedChance) {
             renderedSource = source;

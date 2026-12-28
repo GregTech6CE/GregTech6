@@ -71,7 +71,9 @@ final class MaterialUnitEmiRecipe extends EmiIngredientRecipe {
     @Override
     public void addWidgets(WidgetHolder widgets) {
         super.addWidgets(widgets);
-        if (!molds.isEmpty()) widgets.addSlot(new MachineEmiIngredient(molds, 1), 83, 0);
+        if (!molds.isEmpty()) {
+            widgets.add(new CyclingIngredientSlotWidget(new MachineEmiIngredient(molds, 1), 83, 0));
+        }
     }
 
     @Override

@@ -92,12 +92,6 @@ final class VesselCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
-        if (!focusedCopy) {
-            super.addWidgets(widgets);
-            return;
-        }
-        // Focused copies are dynamically created outside EmiRecipeManager and must not attach
-        // recipeContext(this) so EMI's "View Recipe Tree" keybind cannot push them into BoM.
         widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
         if (shapeless) {
             widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
@@ -110,12 +104,17 @@ final class VesselCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         for (int i = 0; i < 9; i++) {
             int s = i + sOff;
             if (s >= 0 && s < input.size()) {
-                widgets.addSlot(input.get(s), i % 3 * 18, i / 3 * 18);
+                widgets.add(CyclingIngredientSlotWidget.of(input.get(s), i % 3 * 18, i / 3 * 18));
             } else {
                 widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
             }
         }
-        widgets.addSlot(output, 92, 14).large(true);
+        // Focused copies are dynamically created outside EmiRecipeManager and must not attach
+        // recipeContext(this) so EMI's "View Recipe Tree" keybind cannot push them into BoM.
+        var outputSlot = widgets.addSlot(output, 92, 14).large(true);
+        if (!focusedCopy) {
+            outputSlot.recipeContext(this);
+        }
     }
 
     private static boolean vessel(Ingredient ingredient) {

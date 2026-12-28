@@ -11,12 +11,12 @@ import net.minecraftforge.network.NetworkHooks;
 //?}
 
 /** Shared dual-node registry bootstrap for JUnit tests constructing vanilla {@code ItemStack}s. */
-final class DynamicTestBootstrap {
+public final class DynamicTestBootstrap {
     private static volatile boolean bootstrapped;
 
     private DynamicTestBootstrap() {}
 
-    static void ensureBootstrapped() {
+    public static void ensureBootstrapped() {
         if (bootstrapped) {
             return;
         }

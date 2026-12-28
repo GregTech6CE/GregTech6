@@ -125,4 +125,44 @@ public record CraftingDisplaySpec(
         }
         return indexOutputs.isEmpty() ? List.of(output) : indexOutputs;
     }
+
+    /** Returns a copy of this spec with {@code inputs} replaced, preserving all other fields. */
+    public CraftingDisplaySpec withInputs(List<SlotSpec> inputs) {
+        return new CraftingDisplaySpec(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                requiredStaticSummaryId);
+    }
+
+    /**
+     * Returns a copy of this spec with {@code requiredStaticSummaryId} replaced, preserving all
+     * other fields.
+     */
+    public CraftingDisplaySpec withRequiredStaticSummaryId(@Nullable ResourceLocation requiredStaticSummaryId) {
+        if (Objects.equals(this.requiredStaticSummaryId, requiredStaticSummaryId)) {
+            return this;
+        }
+        return new CraftingDisplaySpec(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                requiredStaticSummaryId);
+    }
 }

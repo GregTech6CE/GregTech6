@@ -185,7 +185,6 @@ public final class MaterialTagConvergenceTests {
         var level = helper.getLevel();
         var manager = level.getRecipeManager();
         int checked = 0;
-        CraftingRecipe copperPlateTiny = null;
         CraftingRecipe smallSteelAxle = null;
 
         for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
@@ -193,10 +192,8 @@ public final class MaterialTagConvergenceTests {
             CraftingRecipe recipe = entry.recipe();
             if (!"gt6ce".equals(id.getNamespace())) continue;
             String path = id.getPath();
-            if (path.equals("hand_material/craft/plate_tiny/copper")) copperPlateTiny = recipe;
             if (path.equals("hand/axle/axle_steel_1")) smallSteelAxle = recipe;
-            if (!path.startsWith("hand_material/")
-                    && !path.startsWith("hand/axle/")
+            if (!path.startsWith("hand/axle/")
                     && !path.startsWith("hand/storage/")
                     && !path.startsWith("hand/cell/")
                     && !path.startsWith("machines/basic/")) {
@@ -217,8 +214,20 @@ public final class MaterialTagConvergenceTests {
             }
             checked++;
         }
-        helper.assertTrue(checked > 50, "checked hand_material/axle recipes (found " + checked + ")");
-        helper.assertTrue(copperPlateTiny != null, "found gt6ce:hand_material/craft/plate_tiny/copper");
+        helper.assertTrue(checked > 50, "checked hand/axle/storage/basic recipes (found " + checked + ")");
+        helper.assertTrue(
+                gregtech.content.recipe.HandMaterialRules.isActive(manager),
+                "found dynamic gt6ce:hand_material crafting recipe");
+        var handMaterialFamily = new gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily();
+        var copperPlateTinySpecs = handMaterialFamily
+                .lookup(
+                        gregtech.compat.common.dynamic.FocusQuery.outputItem(stack("plate_tiny_copper")),
+                        manager)
+                .specs();
+        helper.assertTrue(!copperPlateTinySpecs.isEmpty(), "resolved dynamic hand_material craft/plate_tiny/copper");
+        CraftingRecipe copperPlateTiny =
+                gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(copperPlateTinySpecs.get(0));
+        helper.assertTrue(copperPlateTiny != null, "synthesized transient recipe for plate_tiny_copper");
         helper.assertTrue(smallSteelAxle != null, "found gt6ce:hand/axle/axle_steel_1");
 
         // Verify representative recipes serialize to the single acyclic consumer tag and match native forms.
@@ -550,7 +559,8 @@ public final class MaterialTagConvergenceTests {
                 }
                 helper.assertTrue(loaded.equals(order), "expected marble tag " + order + ", got " + loaded);
                 helper.assertTrue(
-                        server.getRecipeManager().byKey(Mc.gregtechId("hand_material/rocks/marble")).isEmpty(),
+                        gregtech.content.recipe.HandMaterialRules.entryByPath("rocks/marble") == null
+                                && server.getRecipeManager().byKey(Mc.gregtechId("hand_material/rocks/marble")).isEmpty(),
                         "duplicate marble recipe survived with " + order);
                 assertMarbleCobble(helper, order, gt, gt);
                 assertMarbleCobble(helper, order, external, external);

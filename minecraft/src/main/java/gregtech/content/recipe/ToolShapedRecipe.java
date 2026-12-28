@@ -150,28 +150,7 @@ public class ToolShapedRecipe extends GTShapedCraftingRecipe {
     @Override
     protected NonNullList<ItemStack> onGetRemainingItems(CraftingGridView grid) {
         var result = super.onGetRemainingItems(grid);
-        for (int slot = 0; slot < grid.size(); slot++) {
-            var original = grid.getItem(slot);
-            if (original.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
-                var copy = original.copyWithCount(1);
-                electric.consumeInteractionEnergy(
-                        copy, gregtech.content.tool.ElectricToolWear.craftEnergy(electric), null);
-                if (gregtech.content.tool.ElectricToolWear.broken(electric, copy)) {
-                    copy = electric.normalizedHeadless(copy);
-                }
-                result.set(slot, copy);
-                continue;
-            }
-            int cost = GTToolHelper.craftDamage(original);
-            if (cost <= 0) continue;
-            var copy = original.copyWithCount(1);
-            long damage = (long) copy.getDamageValue() + cost;
-            if (damage >= copy.getMaxDamage()) result.set(slot, ItemStack.EMPTY);
-            else {
-                copy.setDamageValue((int) damage);
-                result.set(slot, copy);
-            }
-        }
+        CraftingTools.applyCraftingToolRemainders(grid, result);
         drainFiniteIngredients(grid, result);
         return result;
     }

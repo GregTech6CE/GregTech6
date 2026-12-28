@@ -8,6 +8,7 @@ import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
+import gregtech.engine.tool.ToolRepairGuard;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -33,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Kept free of {@code dev.emi.*} imports so unit tests can exercise the exact production logic
  * without requiring the EMI runtime jar on {@code testRuntimeClasspath}.</p>
  */
-final class EmiDynamicSupport {
+public final class EmiDynamicSupport {
     private EmiDynamicSupport() {}
 
     static @Nullable RecipeLookupCompat.CraftingEntry resolveBackingFor(CraftingDisplaySpec spec) {
@@ -241,5 +242,33 @@ final class EmiDynamicSupport {
             merged.add(recipe);
         }
         return merged == null ? base : merged;
+    }
+
+    /**
+     * Pure predicate deciding whether a synthesized EMI recipe in the {@code emi} namespace is a
+     * vanilla crafting-grid repair, anvil repair, or grindstone recipe blocked by
+     * {@link ToolRepairGuard}.
+     */
+    public static boolean isBlockedVanillaToolRecipe(
+            @Nullable ResourceLocation id,
+            boolean patternRepair,
+            boolean anvilRepair,
+            boolean grinding,
+            List<ItemStack> outputs) {
+        if (id == null || !"emi".equals(id.getNamespace())) {
+            return false;
+        }
+        if (!patternRepair && !anvilRepair && !grinding) {
+            return false;
+        }
+        for (ItemStack output : outputs) {
+            if (output == null || output.isEmpty()) {
+                continue;
+            }
+            if (ToolRepairGuard.isGtTool(output) || (grinding && ToolRepairGuard.blocksDisenchant(output))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

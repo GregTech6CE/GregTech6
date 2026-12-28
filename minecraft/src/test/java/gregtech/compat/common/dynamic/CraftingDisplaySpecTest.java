@@ -2,6 +2,7 @@ package gregtech.compat.common.dynamic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -141,5 +142,49 @@ final class CraftingDisplaySpecTest {
                         true,
                         cycle,
                         null));
+    }
+
+    @Test
+    void withersReplaceSingleFieldWhilePreservingAllMetadata() {
+        var summaryId = Mc.gregtechId("/test/summary");
+        var otherSummaryId = Mc.gregtechId("/test/summary_other");
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(new CycleSpec.CorrelatedFrames.Frame(
+                List.of(new ItemStack(Items.IRON_INGOT)), new ItemStack(Items.IRON_NUGGET))));
+        RemainderSpec remainder = RemainderSpec.ofBacking(
+                SyntheticRecipeFactory.create(buildShapeless(TransferPolicy.FULL_CRAFTING_AND_PATTERN, false, true)));
+        var base = new CraftingDisplaySpec(
+                Mc.gregtechId("test/wither"),
+                "test_family",
+                GridShape.shapeless(2),
+                List.of(
+                        new SlotSpec.Cycled(0, List.of(new ItemStack(Items.IRON_INGOT)), false),
+                        new SlotSpec.Candidates(
+                                List.of(new ItemStack(Items.STICK), new ItemStack(Items.BLAZE_ROD)), true)),
+                new ItemStack(Items.IRON_NUGGET),
+                List.of(new ItemStack(Items.IRON_NUGGET)),
+                TransferPolicy.DISPLAY_ONLY,
+                false,
+                true,
+                cycle,
+                remainder,
+                summaryId);
+
+        var narrowedInputs =
+                List.<SlotSpec>of(base.inputs().get(0), new SlotSpec.Exact(new ItemStack(Items.STICK), true));
+        var withInputs = base.withInputs(narrowedInputs);
+        assertEquals(narrowedInputs, withInputs.inputs());
+        assertEquals(base.id(), withInputs.id());
+        assertEquals(base.familyId(), withInputs.familyId());
+        assertEquals(base.shape(), withInputs.shape());
+        assertSame(base.cycle(), withInputs.cycle());
+        assertSame(base.remainder(), withInputs.remainder());
+        assertEquals(summaryId, withInputs.requiredStaticSummaryId());
+
+        assertSame(base, base.withRequiredStaticSummaryId(summaryId));
+        var withOtherSummary = base.withRequiredStaticSummaryId(otherSummaryId);
+        assertEquals(otherSummaryId, withOtherSummary.requiredStaticSummaryId());
+        assertEquals(base.inputs(), withOtherSummary.inputs());
+        assertSame(base.cycle(), withOtherSummary.cycle());
+        assertSame(base.remainder(), withOtherSummary.remainder());
     }
 }

@@ -1238,6 +1238,41 @@ public final class ElectricToolModularTests {
                 "empty power-unit lookup returns 3 aggregated cycling modular rows, found "
                         + powerUnit.specs().size());
 
+        // Legacy or command-given bare power-unit tool chassis (e.g. headless electric_chainsaw)
+        // is accepted by ElectricToolModularRecipe, so U lookup resolves the same 3 modular rows.
+        var bareChainsawUses = electricFamily.lookup(
+                FocusQuery.inputItem(GTElectricItems.ELECTRIC_CHAINSAW.get().emptyChassis()), manager);
+        helper.assertTrue(
+                bareChainsawUses.specs().size() == 3
+                        && bareChainsawUses.specs().stream()
+                                .allMatch(spec -> isElectricSummary(spec) && spec.shape() instanceof GridShape.Shapeless),
+                "headless non-canonical electric chainsaw lookup returns 3 modular rows, found "
+                        + bareChainsawUses.specs().size());
+
+        // EMI synthesized vanilla repair/anvil/grindstone filter blocks GT manual tools, electric
+        // tools, and power units while leaving vanilla tools and non-emi recipes untouched.
+        var emiAnvilId = ResourceLocation.fromNamespaceAndPath("emi", "/anvil/repairing/material/test");
+        var emiGrindId = ResourceLocation.fromNamespaceAndPath("emi", "/grindstone/repairing/test");
+        var emiCraftRepairId = ResourceLocation.fromNamespaceAndPath("emi", "/crafting/repairing/test");
+        var gtId = Mc.gregtechId("electric_tools/chassis/power_unit_lv");
+        var lvPowerUnitStack = ElectricToolAssembly.MINING_DRILL.canonicalEmptyChassis();
+        var steelHammerStack = GTToolHelper.displayTool(GTToolType.HARD_HAMMER);
+        var vanillaPick = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        helper.assertTrue(
+                gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                emiAnvilId, false, true, false, java.util.List.of(lvPowerUnitStack))
+                        && gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                emiGrindId, false, false, true, java.util.List.of(lvPowerUnitStack))
+                        && gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                emiCraftRepairId, true, false, false, java.util.List.of(steelHammerStack))
+                        && gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                emiAnvilId, false, true, false, java.util.List.of(steelHammerStack))
+                        && !gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                emiAnvilId, false, true, false, java.util.List.of(vanillaPick))
+                        && !gregtech.compat.emi.EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                                gtId, false, true, false, java.util.List.of(lvPowerUnitStack)),
+                "EMI vanilla repair/anvil/grindstone filter must block GT tools & power units only");
+
         var liCo = GTChemicalBatteries.item(ChemicalBatterySpec.Chemistry.LITHIUM_COBALT, 1);
         var liCoSummaries = electricFamily.lookup(FocusQuery.inputItem(new ItemStack(liCo)), manager);
         helper.assertTrue(

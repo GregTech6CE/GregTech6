@@ -339,4 +339,20 @@ final class UnifiedCraftingEmiAdapterTest {
                 List.of(splitDynamic.id(), mergeDynamic.id()),
                 bothOut.stream().map(FakeEmiRow::id).toList());
     }
+
+    @Test
+    void blockedVanillaToolRecipeGuardsNamespaceCategoryAndVanillaOutputs() {
+        var emiAnvil = ResourceLocation.fromNamespaceAndPath("emi", "/anvil/repairing/material/test");
+        var emiGrind = ResourceLocation.fromNamespaceAndPath("emi", "/grindstone/repairing/test");
+        var gtId = Mc.gregtechId("test/tool");
+        var vanillaPick = new ItemStack(Items.IRON_PICKAXE);
+
+        assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(null, false, true, false, List.of(vanillaPick)));
+        assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(gtId, false, true, false, List.of(vanillaPick)));
+        assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(emiAnvil, false, false, false, List.of(vanillaPick)));
+        assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(emiAnvil, false, true, false, List.of(vanillaPick)));
+        assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(emiGrind, false, false, true, List.of(vanillaPick)));
+        assertFalse(
+                EmiDynamicSupport.isBlockedVanillaToolRecipe(emiGrind, false, false, true, List.of(ItemStack.EMPTY)));
+    }
 }

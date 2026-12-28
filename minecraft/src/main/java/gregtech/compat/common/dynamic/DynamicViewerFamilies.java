@@ -2,6 +2,7 @@ package gregtech.compat.common.dynamic;
 
 import gregtech.compat.common.dynamic.families.ElectricToolRecipeFamily;
 import gregtech.compat.common.dynamic.families.FormConversionRecipeFamily;
+import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
 import gregtech.compat.common.dynamic.families.ManualToolRecipeFamily;
 import gregtech.compat.common.dynamic.families.ToolRepairRecipeFamily;
 import gregtech.compat.common.dynamic.families.WireSizeRecipeFamily;
@@ -27,6 +28,7 @@ public final class DynamicViewerFamilies {
         register(registry, ElectricToolRecipeFamily.FAMILY_ID, ElectricToolRecipeFamily::new);
         register(registry, WireSizeRecipeFamily.FAMILY_ID, WireSizeRecipeFamily::new);
         register(registry, FormConversionRecipeFamily.FAMILY_ID, FormConversionRecipeFamily::new);
+        register(registry, HandMaterialRecipeFamily.FAMILY_ID, HandMaterialRecipeFamily::new);
         register(registry, WoodenBucketLookupFamily.FAMILY_ID, WoodenBucketLookupFamily::new);
         register(registry, ToolRepairRecipeFamily.FAMILY_ID, ToolRepairRecipeFamily::new);
     }

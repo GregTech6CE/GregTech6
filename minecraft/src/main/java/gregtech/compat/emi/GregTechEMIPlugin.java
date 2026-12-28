@@ -30,12 +30,12 @@ import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.book.GTBooks;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
@@ -130,8 +130,9 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                     || item.getItem() == lavaDisplay
                     || !CatalogVisibility.visible(item);
         });
-        // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
-        registry.removeRecipes(GregTechEMIPlugin::repairedGtTool);
+        // EMI synthesizes crafting-grid, anvil, and grindstone entries from TieredItem /
+        // canBeDepleted(), bypassing ToolRepairGuard and isValidRepairItem().
+        registry.removeRecipes(GregTechEMIPlugin::isBlockedVanillaToolRecipe);
         var candidates = new EmiItemCandidates();
         for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registry.setDefaultComparison(
@@ -271,15 +272,22 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                 });
     }
 
-    /** Match EMI's built-in tool-repair pattern recipe through its public API contract. */
-    private static boolean repairedGtTool(EmiRecipe recipe) {
-        if (!(recipe instanceof EmiPatternCraftingRecipe)) return false;
-        var id = recipe.getId();
-        if (id == null || !"emi".equals(id.getNamespace())) return false;
-        for (EmiStack stack : recipe.getOutputs()) {
-            var item = stack.getItemStack().getItem();
-            if (item instanceof GTToolItem || item instanceof ElectricToolItem) return true;
+    /**
+     * Match EMI's synthesized crafting-repair, anvil-repair, and grindstone recipes for GT tools
+     * (and material-enchanted ammunition on grindstones) through public EMI APIs.
+     */
+    static boolean isBlockedVanillaToolRecipe(EmiRecipe recipe) {
+        var category = recipe.getCategory();
+        boolean patternRepair = recipe instanceof EmiPatternCraftingRecipe;
+        boolean anvilRepair = VanillaEmiRecipeCategories.ANVIL_REPAIRING.equals(category);
+        boolean grinding = VanillaEmiRecipeCategories.GRINDING.equals(category);
+        if (!patternRepair && !anvilRepair && !grinding) return false;
+        var outputs = recipe.getOutputs();
+        var stacks = new ArrayList<ItemStack>(outputs.size());
+        for (EmiStack stack : outputs) {
+            stacks.add(stack.getItemStack());
         }
-        return false;
+        return EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                recipe.getId(), patternRepair, anvilRepair, grinding, stacks);
     }
 }

@@ -161,17 +161,6 @@ final class ToolFamilySupport {
             pinned.set(i, new SlotSpec.Exact(match.copy(), candidates.returnsRemainder()));
         }
         if (pinned == null) return spec;
-        return new CraftingDisplaySpec(
-                spec.id(),
-                spec.familyId(),
-                spec.shape(),
-                List.copyOf(pinned),
-                spec.output(),
-                spec.indexOutputs(),
-                spec.transferPolicy(),
-                spec.allowBomTree(),
-                spec.exposeInOutputIndex(),
-                spec.cycle(),
-                spec.remainder());
+        return spec.withInputs(pinned);
     }
 }

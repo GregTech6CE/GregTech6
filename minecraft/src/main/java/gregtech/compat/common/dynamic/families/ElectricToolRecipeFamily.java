@@ -224,7 +224,7 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
     private static LookupResult lookupInput(
             ItemStack focus, boolean modular, boolean direct, @Nullable RecipeManager manager) {
         if (focus.getItem() instanceof ElectricToolItem electric && !electric.hasHead(focus)) {
-            if (!modular || !ElectricToolAssembly.isCanonicalChassisItem(electric)) return LookupResult.EMPTY;
+            if (!modular) return LookupResult.EMPTY;
             var found = new LinkedHashMap<ResourceLocation, CraftingDisplaySpec>();
             for (var target : ElectricToolAssembly.headTargetsFor(electric)) {
                 collect(found, summaries(target, null, true, false));

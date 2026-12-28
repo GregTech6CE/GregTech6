@@ -36,6 +36,9 @@ public final class ShapelessRecipeTooltipIndex {
             if (FormConversionRules.isActive(recipes)) {
                 registerDynamicFormConversions();
             }
+            if (HandMaterialRules.isActive(recipes)) {
+                registerDynamicHandMaterials();
+            }
             scanShapelessRecipes(recipes, lookup);
         }
         INPUT_COUNTS.replaceAll((k, v) -> List.copyOf(new TreeSet<>(v)));
@@ -70,6 +73,20 @@ public final class ShapelessRecipeTooltipIndex {
             if (outputPrefix != null) {
                 add(outputPrefix, entry.material(), 1);
             }
+        }
+    }
+
+    private static void registerDynamicHandMaterials() {
+        for (var entry : HandMaterialRules.allEntries()) {
+            if (entry.shaped() || entry.slots().size() != 1) continue;
+            var outputItem = gregtech.engine.material.MaterialEquivalence.form(entry.output());
+            if (outputItem == null) continue;
+            var slot = entry.slots().get(0);
+            if (!(slot instanceof HandMaterialRules.SlotMatcher.ExactItem exact)) continue;
+            var inputItem = gregtech.engine.material.MaterialEquivalence.form(new ItemStack(exact.item()));
+            if (inputItem == null) continue;
+            if (inputItem.material().resolve() != outputItem.material().resolve()) continue;
+            add(outputItem.prefix(), outputItem.material(), 1);
         }
     }
 

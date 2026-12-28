@@ -124,7 +124,7 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
                 widgets.add(new SyncedCycleSlotWidget(
                         correlated, recipeSeed, cycledInputFrames(correlated, source, cycled), x, y));
             } else {
-                widgets.addSlot(input.get(source), x, y);
+                widgets.add(CyclingIngredientSlotWidget.of(input.get(source), x, y));
             }
         }
 

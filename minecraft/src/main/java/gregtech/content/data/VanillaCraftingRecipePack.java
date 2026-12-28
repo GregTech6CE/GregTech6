@@ -59,11 +59,6 @@ public final class VanillaCraftingRecipePack {
                         ResourceLocation.fromNamespaceAndPath(
                                 id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
                         GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
-        gregtech.content.recipe.HandMaterialCraftingRecipes.recipes()
-                .forEach((id, json) -> generated.put(
-                        ResourceLocation.fromNamespaceAndPath(
-                                id.getNamespace(), GeneratedRecipeJson.recipePath(id.getPath())),
-                        GSON.toJson(json).getBytes(StandardCharsets.UTF_8)));
         for (var recipeId : REPLACED_PLANK_RECIPES) disablePlanks(generated, recipeId);
         com.mojang.logging.LogUtils.getLogger()
                 .info("[gregtech] Original vanilla overrides: {} rows", generated.size() - before);

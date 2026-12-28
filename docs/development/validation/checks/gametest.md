@@ -26,7 +26,7 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `CrucibleFluidTests` 对照水瓶的物品能力、手持倒罐和罐装机选方。坩埚只保存材料量，指定抽取时不能从请求复制附加数据；用普通水、流动水和按量抽取核对实际扣量。`ToolRotationTests` 通过附属配方接口注册双工件配方，比较通用扣料、手锤和动力锤在镜像摆放时保留的工件。
 
-`ManualToolRecipeFamilyTests`、`ElectricToolRecipeFamilyTests`、`WireSizeRecipeFamilyTests`、`WoodenBucketLookupFamilyTests`、`ToolRepairRecipeFamilyTests` 与 `FormConversionJeiTests` 覆盖各动态工作台配方家族在真实注册表下的精确焦点查询、瞬态原版配方构造（供 `+` 填格与 AE2 合成样板编码）、展开工具催化剂的可用性与余料绑定、紧凑 `DISPLAY_ONLY` 同步轮播摘要以及原生代表样本隐藏范围；实际 EMI/JEI 渲染、轮播相位、工具提示排版与 AE2 终端交互仍需游戏内确认。
+`ManualToolRecipeFamilyTests`、`ElectricToolRecipeFamilyTests`、`WireSizeRecipeFamilyTests`、`HandMaterialRecipeFamilyTests`、`WoodenBucketLookupFamilyTests`、`ToolRepairRecipeFamilyTests` 与 `FormConversionJeiTests` 覆盖各动态工作台配方家族在真实注册表下的精确焦点查询、瞬态原版配方构造（供 `+` 填格与 AE2 合成样板编码）、展开工具催化剂的可用性与余料绑定、紧凑 `DISPLAY_ONLY` 同步轮播摘要以及原生代表样本隐藏范围；实际 EMI/JEI 渲染、轮播相位、工具提示排版与 AE2 终端交互仍需游戏内确认。
 
 物品管道的 `ItemPipeRoutingTests` 覆盖最近出口饱和后续搜、逐路径带宽、库存更换与提前唤醒、含水状态和普通盖板不重建、取回器与 I/O 失效、拆管恢复及卸载回调保护。夹具使用竖直柱避免相邻测试互相连接；卸载用例只验证回调使快照失效，真实跨区块卸载与重新加载仍需游戏内确认。
 
@@ -97,7 +97,7 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 **`recipe`**
 
 - 精确 id：如 `minecraft:paper`、`gt6ce:tool_blocks/sap_bag`。
-- `prefix:<path>`：同前缀的配方族，如 `prefix:hand_material/craft/rotor/`。测试只扫描 `gt6ce` 命名空间，按 `RecipeManager` 迭代顺序取第一个 serializer 和 ingredients 都匹配的配方；需要稳定选择时写精确 id。适合一个 issue 对应整族材料变体、表里只放代表行的情况。
+- `prefix:<path>`：同前缀的配方族，如 `prefix:hand/machine_casing/`。测试只扫描 `gt6ce` 命名空间，按 `RecipeManager` 迭代顺序取第一个 serializer 和 ingredients 都匹配的配方；需要稳定选择时写精确 id。适合一个 issue 对应整族材料变体、表里只放代表行的情况。
 - 位置敏感的多物品配方：写精确 recipe id；同一组输入的不同相对位置是不同 recipe。
 
 **`level`**
