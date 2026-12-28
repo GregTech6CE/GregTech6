@@ -39,7 +39,9 @@ public final class TestGameCompat {
 
 //? if >=1.21.1 {
     /*public static Player mockPlayer(GameTestHelper helper, GameType gameType) {
-        return helper.makeMockPlayer(gameType);
+        var player = helper.makeMockPlayer(gameType);
+        player.getAbilities().instabuild = gameType == GameType.CREATIVE;
+        return player;
     }
 
     public static ServerPlayer serverPlayer(

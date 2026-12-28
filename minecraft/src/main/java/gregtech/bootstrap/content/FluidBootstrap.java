@@ -9,19 +9,15 @@ import gregtech.bridge.registry.GTFlowingFluid;
 import gregtech.content.block.GTWorldFluidBlock;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.fluid.FluidDefinitions;
-import gregtech.content.item.FluidDisplayItem;
 import gregtech.content.registry.ContentRegistrar;
-import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTGasFluid;
 import gregtech.content.registry.RegisteredBlock;
-import gregtech.content.registry.RegisteredItem;
 import gregtech.engine.fluid.FluidPhysicalProperties;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -32,7 +28,7 @@ import net.minecraft.world.level.material.PushReaction;
 import org.slf4j.Logger;
 
 /**
- * Registers GT6 fluids, world fluid blocks, and fluid display items.
+ * Registers GT6 fluids and world fluid blocks.
  * Definitions are prepared by {@link FluidDefinitions}.
  */
 public final class FluidBootstrap {
@@ -64,33 +60,20 @@ public final class FluidBootstrap {
         FluidDefinitions.prepare();
 
         Set<String> seenPaths = new HashSet<>();
-        Set<String> seenItemPaths = new HashSet<>();
         int count = 0;
         for (var entry : RegisteredFluids.all().entrySet()) {
             String field = entry.getKey();
             RegisteredFluids.FluidEntry flEntry = entry.getValue();
 
             if (flEntry.usesVanillaFluid()) {
-                String displayPath = RegisteredFluids.sanitizePath(flEntry.registryName());
-                if (seenItemPaths.add("fluid_item_" + displayPath)) {
-                    GTFluidItems.registerEntry(registrar.item(
-                            REGISTRY_NAMESPACE,
-                            "fluid_item_" + displayPath,
-                            () -> new FluidDisplayItem(flEntry, new Item.Properties())));
-                }
                 continue;
             }
 
             String path = GTFluids.sanitizePath(flEntry.registryName());
-            String itemPath = RegisteredFluids.sanitizePath(flEntry.registryName());
             String namespace = GTFluids.namespace(flEntry);
 
             if (!seenPaths.add(path)) {
                 LOGGER.warn("Skipping duplicate fluid path '{}' from field '{}'", path, field);
-                continue;
-            }
-            if (!seenItemPaths.add("fluid_item_" + itemPath)) {
-                LOGGER.warn("Skipping duplicate fluid item path 'fluid_item_{}' from field '{}'", itemPath, field);
                 continue;
             }
 
@@ -144,22 +127,10 @@ public final class FluidBootstrap {
             GTFluids.bindFluid(
                     field, stillEntry, flowingEntry, ResourceLocation.fromNamespaceAndPath(namespace, path), flEntry);
 
-            // Fluid item
-            RegisteredItem<FluidDisplayItem> itemRO = registrar.item(
-                    namespace, "fluid_item_" + itemPath, () -> new FluidDisplayItem(flEntry, new Item.Properties()));
-            GTFluidItems.registerEntry(itemRO);
-
             count++;
         }
 
         LOGGER.info("Registered {} GT6 fluids", count);
-        // Generic carrier for fluids without a dedicated item (vanilla and third-party alike). It
-        // stays out of the field/fluid lookup maps so getFirst() keeps returning a real fluid item.
-        var genericItem = registrar.item(
-                REGISTRY_NAMESPACE,
-                "fluid_display",
-                () -> new FluidDisplayItem(new RegisteredFluids.FluidEntry("fluid_display"), new Item.Properties()));
-        GTFluidItems.registerGeneric(genericItem);
         RegisteredFluids.closeDefinitions();
     }
 }

@@ -7,7 +7,6 @@ import gregtech.api.material.process.SpecialProcessValue;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.resource.BuiltInPackResources;
 import gregtech.content.block.MaterialBlockLike;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.recipe.RecipeInputTags;
 import gregtech.content.recipe.SpecialProcessForms;
 import gregtech.content.recipe.TechnologicalItemDefinitions;
@@ -297,13 +296,6 @@ public final class MaterialTagPack extends BuiltInPackResources {
             if (item instanceof gregtech.content.item.GTToolItem tool)
                 for (String toolKind : gregtech.content.tool.ToolTagIdentities.all(
                         tool.toolType().id())) addCommon(tags, "items", "tools/" + toolKind, id.toString());
-            // Display items belong to the material index. A gas and a melt are distinct recipe inputs.
-            if (item instanceof FluidDisplayItemLike fluidItem) {
-                String bound = fluidItem.fluidEntry().boundMaterialName();
-                if (bound != null)
-                    addMaterial(byMaterial, gregtech.engine.material.GTMaterialRegistry.get(bound), id.toString());
-                continue;
-            }
             if (item instanceof BlockItem b && b.getBlock() instanceof MaterialBlockLike m) {
                 String name = MaterialEquivalence.materialName(m.material());
                 String common = switch (m.prefix().getName()) {

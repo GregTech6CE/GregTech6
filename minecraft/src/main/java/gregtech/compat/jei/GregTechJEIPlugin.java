@@ -3,6 +3,7 @@ package gregtech.compat.jei;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.bridge.platform.Mc;
 import gregtech.client.RecipeViewerRefresh;
+import gregtech.client.gui.CreativeFluidTankScreen;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -19,7 +20,6 @@ import gregtech.content.item.CatalogVisibility;
 import gregtech.content.loot.LootViewerData;
 import gregtech.content.recipe.MachineRecipeOverlay;
 import gregtech.content.recipe.ToolAssemblyCatalog;
-import gregtech.content.registry.GTFluidItems;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.content.worldgen.OreSourceCatalog;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
@@ -61,7 +61,9 @@ import net.minecraft.world.item.ItemStack;
  * JEI integration for GT6: one generic {@link RecipeMapCategory} per {@link RecipeMap}
  * that contains recipes, populated from the map's recipe list.
  *
- * <p>Fluid lookups use JEI's native fluid ingredients. Display items remain available in the creative tab.</p>
+ * <p>Fluid lookups use JEI's native fluid ingredients. Empty, water, and lava creative fluid tanks
+ * are listed together in the fluid containers tab and viewer sidebars; all other fluids are
+ * configured via drag-and-drop.</p>
  */
 @JeiPlugin
 public final class GregTechJEIPlugin implements IModPlugin {
@@ -76,7 +78,8 @@ public final class GregTechJEIPlugin implements IModPlugin {
         });
         var ingredients = runtime.getIngredientManager();
         var hidden = ingredients.getAllIngredients(VanillaTypes.ITEM_STACK).stream()
-                .filter(stack -> stack.getItem() instanceof gregtech.content.item.FluidDisplayItemLike
+                .filter(stack -> (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(stack)
+                                && !gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(stack))
                         || (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric
                                 && !electric.hasHead(stack)
                                 && !gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric))
@@ -111,6 +114,7 @@ public final class GregTechJEIPlugin implements IModPlugin {
                         return tab.getWidth() > 0 ? List.of(tab) : List.of();
                     }
                 });
+        registration.addGhostIngredientHandler(CreativeFluidTankScreen.class, new CreativeTankJeiGhostHandler());
     }
 
     @Override
@@ -330,15 +334,6 @@ public final class GregTechJEIPlugin implements IModPlugin {
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registration.registerSubtypeInterpreter(entry.item(), (stack, context) -> entry.key(stack));
-        }
-
-        for (var entry : GTFluidItems.allEntries()) {
-            if (entry.isPresent()) {
-                registration.registerSubtypeInterpreter(entry.get(), (stack, context) -> {
-                    var level = Minecraft.getInstance().level;
-                    return ViewerSubtypeSpecs.fluidDisplaySubtype(stack, level == null ? null : level.registryAccess());
-                });
-            }
         }
     }
 

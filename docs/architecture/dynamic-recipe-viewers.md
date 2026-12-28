@@ -119,11 +119,10 @@
 | `GTToolItem` | 常量 `""`（按物品本身比较，忽略材料与耐久） | 保证任意材质与磨损状态的手工工具均可匹配工作台催化剂槽位；具体材料的 `R`/`U` 焦点查询直接读取 `ItemStack` 的 `GT.ToolStats` |
 | `ElectricToolItem` | `ElectricToolModularCatalog.viewerSubtype`（区分 `"empty"` / `"headed_unpowered"` / `"headed_powered"`，忽略工具头材质与具体电量数值） | 允许任意材质的有电电动工具匹配工作台工具槽，同时阻止 `+` 将 0 EU 不可用电动工具误填入工作台；`R`/`U` 查询 0 EU 有头工具时经 `ElectricToolModularCatalog.chargedLookupStack` 按满电口径检索来源与用途 |
 | `PortableFluidContainerItem` / `WoodenBucketItem` | `fluidId/amount/metadataKey`（`vesselSubtype`） | 精准区分不同流体与装量容器 |
+| `CreativeFluidTankBlockItem` | `CreativeFluidTankData.subtype`（`"empty"` 或 `fluidId/metadataKey`） | 区分空创造无限流体储罐与预填流体变体 |
 | `OreBlock` | `OreBlock.viewerSubtype`（宿主岩身份） | 区分不同宿主岩矿石变体 |
 | `UsbRecipeDisplayBinding` | 数据棒绑定键 | 区分已扫描配方数据棒 |
 | `CannedFoodItem` | 常量 `""` | 避免风味附加数据拆碎配方查询 |
-
-> JEI 的流体展示物品（`GTFluidItems`）额外经 `ViewerSubtypeSpecs.fluidDisplaySubtype` 委托 `FluidDisplayBinding.subtype` 提供子类型键。
 
 ---
 
@@ -132,7 +131,7 @@
 ### 4.1 EMI 薄适配（`gregtech.compat.emi`）
 
 - **`EmiFocusHook`**：保存 Mixin 安装状态（`markHookInstalled()` / `isHookInstalled()`）与配置门控（`isEnabled()` = `hookInstalled && GregTechConfig.emiFocusLookup()`），**零 `dev.emi.*` import**，保证 Mixin 插件记录状态时不提前加载 EMI 类。
-- **`EmiDynamicLookupBridge`**：承接 `EmiFocusHookMixin` 的 `onLookupOutputs`（`R`）与 `onLookupInputs`（`U`）。转换 `FocusQuery` 时优先识别流体键（防止 `FluidDisplayEmiStack` 与作弊态 `NativeFluidEmiStack` 误走物品分支），随后调用 `DynamicLookupRegistry#lookupCrafting` 仅在成功构造出新行后替换同 `familyId` 的静态摘要页（单家族构造抛异常时保留原静态摘要），再顺序执行 `applyCategoryLookups(..., EmiRecipe.class, ...)`，并记录本次 `onLookupOutputs` 产出的结果实例供 `AtlasEmiRecipe#focusInResults` 按引用精准定位。所有单家族及桥接层异常均被捕获并按错误键限流告警（上限 128 条），失败时原样回退当前列表。
+- **`EmiDynamicLookupBridge`**：承接 `EmiFocusHookMixin` 的 `onLookupOutputs`（`R`）与 `onLookupInputs`（`U`）。转换 `FocusQuery` 时优先识别流体键（防止作弊态 `CreativeFluidEmiStack` 误走物品分支），随后调用 `DynamicLookupRegistry#lookupCrafting` 仅在成功构造出新行后替换同 `familyId` 的静态摘要页（单家族构造抛异常时保留原静态摘要），再顺序执行 `applyCategoryLookups(..., EmiRecipe.class, ...)`，并记录本次 `onLookupOutputs` 产出的结果实例供 `AtlasEmiRecipe#focusInResults` 按引用精准定位。所有单家族及桥接层异常均被捕获并按错误键限流告警（上限 128 条），失败时原样回退当前列表。
 - **`UnifiedCraftingEmiRecipe` 与 `EmiSlots`**：`UnifiedCraftingEmiRecipe` 继承 `EmiBridge.BackingCraftingRecipe`，固定归属 `VanillaEmiRecipeCategories.CRAFTING`；委托 `GridShape#canFit`；经 `EmiCraftingRemainders` 按显式索引越界检查写入余料；`FULL_CRAFTING_AND_PATTERN` 经 `SyntheticRecipeFactory.create(spec)` 提供真实 `resolveBacking()`，`DISPLAY_ONLY` 返回 `createDisplayOnlyMarker(id)` 阻断 AE2 等第三方转移器回落为处理样板。所有 EMI 多候选、分组容器、材料单位与联动轮播槽位统一经 `EmiSlots`（底层复用 `BaseEmiSlotWidget` / `CyclingIngredientSlotWidget` / `SyncedCycleSlotWidget`）创建：统一由 `ViewerCycleClock` 驱动、仅在去重后候选数大于 1 时显示角标与输入端可接受列表、对外暴露当前显示帧的 `EmiStack` 以支持完整 `A`/`R`/`U` 交互，并共用同一套缩放拟合逻辑（`MachineEmiRecipe` 与 `ArcWelderEmiRecipe` 不再维护各自重复的缩放槽实现）。
 - **`DynamicFillTransferHandler` 与 `AdvancedCraftingEmiHandler`**：为所有可填格但关闭 `supportsRecipeTree()` 的 `UnifiedCraftingEmiRecipe` 统一注册 `MenuType.CRAFTING`、2×2 `InventoryMenu`（按 9 槽对齐有序配方）与 GT `AdvancedCraftingMenu` 的 `+` 填格支持，而无需开启 `supportsRecipeTree()`。
 

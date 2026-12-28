@@ -1600,9 +1600,9 @@ public final class FilterCoverTests {
         return LogisticsCoverInteraction.fluidFilter(wire.logisticsCovers().get(face), lookup);
     }
 
-    /** A creative fluid display carrier holding 1000 mB of {@code fluid}. */
+    /** A pre-filled creative fluid tank carrying 1000 mB of {@code fluid}. */
     private static ItemStack display(HolderLookup.Provider lookup, net.minecraft.world.level.material.Fluid fluid) {
-        return gregtech.engine.fluid.FluidDisplayBinding.display(FluidAmount.of(fluid, 1000), lookup);
+        return gregtech.engine.fluid.CreativeFluidTankData.createStack(FluidAmount.of(fluid, 1000), lookup);
     }
 
     private static boolean isFluid(FluidAmount stack, net.minecraft.world.level.material.Fluid fluid) {

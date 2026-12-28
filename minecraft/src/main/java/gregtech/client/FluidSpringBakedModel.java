@@ -63,7 +63,7 @@ public final class FluidSpringBakedModel extends GTBakedModel {
                 continue;
             }
             int[] vertices = quad.getVertices().clone();
-            FluidItemBakedModel.remapUv(vertices, quad.getSprite(), sprite);
+            BakedQuadCompat.remapUv(vertices, quad.getSprite(), sprite);
             result.add(BakedQuadCompat.withAmbientOcclusion(
                     vertices, 0, quad.getDirection(), sprite, quad.isShade(), quad.hasAmbientOcclusion()));
         }

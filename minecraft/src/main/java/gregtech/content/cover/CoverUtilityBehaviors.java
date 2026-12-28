@@ -5,9 +5,9 @@ import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackData;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.logistics.FilterRules;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidTankGT;
@@ -309,7 +309,7 @@ public final class CoverUtilityBehaviors {
                 && !cover.isEmpty()
                 && held != null
                 && !held.isEmpty()
-                && !(held.getItem() instanceof FluidDisplayItemLike);
+                && !CreativeFluidTankData.hasFluid(held);
     }
 
     /** Stores only the item type. Returns whether the template changed, not whether a click was handled. */

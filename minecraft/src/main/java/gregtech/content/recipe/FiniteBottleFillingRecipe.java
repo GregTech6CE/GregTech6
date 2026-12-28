@@ -10,9 +10,8 @@ import gregtech.bridge.recipe.GTShapelessCraftingRecipe;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.registry.GTFluids;
-import gregtech.engine.fluid.FluidDisplayBinding;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.Objects;
@@ -166,10 +165,7 @@ public final class FiniteBottleFillingRecipe extends GTShapelessCraftingRecipe {
 
         @Override
         public boolean test(@Nullable ItemStack input) {
-            if (input == null
-                    || input.isEmpty()
-                    || input.getItem() instanceof FluidDisplayItemLike
-                    || FluidDisplayBinding.hasPayload(input)) return false;
+            if (input == null || input.isEmpty() || CreativeFluidTankData.isCreativeTank(input)) return false;
             if (allowLubricantBottle && input.getItem() instanceof BottleItem bottle) return accepts(bottle.fluid());
             var one = input.copyWithCount(1);
             var handler = StackCompat.fluidHandler(one);

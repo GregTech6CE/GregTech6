@@ -1,5 +1,6 @@
 package gregtech.platform.neoforge.network;
 
+import gregtech.network.PacketSetCreativeTankFluid;
 import gregtech.network.PacketSyncComponentCovers;
 import gregtech.network.PacketSyncFluids;
 import gregtech.network.PacketSyncOreGeneration;
@@ -18,7 +19,7 @@ public final class MachinePayloads {
     private MachinePayloads() {}
 
     /** Bumped on breaking mod/recipe network format changes; rejects mismatched clients at handshake. */
-    public static final String PROTOCOL = "6";
+    public static final String PROTOCOL = "7";
 
     public record ComponentCoversPayload(PacketSyncComponentCovers data) implements CustomPacketPayload {
         public static final Type<ComponentCoversPayload> TYPE = new Type<>(PacketSyncComponentCovers.ID);
@@ -68,6 +69,19 @@ public final class MachinePayloads {
         }
     }
 
+    public record SetCreativeTankFluidPayload(PacketSetCreativeTankFluid data) implements CustomPacketPayload {
+        public static final Type<SetCreativeTankFluidPayload> TYPE = new Type<>(PacketSetCreativeTankFluid.ID);
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetCreativeTankFluidPayload> STREAM_CODEC =
+                StreamCodec.of(
+                        (buf, payload) -> PacketSetCreativeTankFluid.encode(payload.data(), buf),
+                        buf -> new SetCreativeTankFluidPayload(PacketSetCreativeTankFluid.decode(buf)));
+
+        @Override
+        public Type<SetCreativeTankFluidPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         var required = event.registrar(PROTOCOL);
         required.playToClient(
@@ -83,6 +97,14 @@ public final class MachinePayloads {
                 StructureLayoutsPayload.TYPE,
                 StructureLayoutsPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> payload.data().apply()));
+        required.playToServer(
+                SetCreativeTankFluidPayload.TYPE,
+                SetCreativeTankFluidPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
+                        payload.data().apply(serverPlayer);
+                    }
+                }));
         event.registrar("4")
                 .optional()
                 .playToClient(
@@ -120,6 +142,11 @@ public final class MachinePayloads {
                     && NetworkRegistry.hasChannel(player.connection, StructureLayoutsPayload.TYPE.id())) {
                 PacketDistributor.sendToPlayer(player, new StructureLayoutsPayload(packet));
             }
+        }
+
+        @Override
+        public void sendSetCreativeTankFluid(PacketSetCreativeTankFluid packet) {
+            PacketDistributor.sendToServer(new SetCreativeTankFluidPayload(packet));
         }
     }
 }

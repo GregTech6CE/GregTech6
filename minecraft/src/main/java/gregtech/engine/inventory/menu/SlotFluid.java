@@ -6,8 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Ghost slot that displays a fluid tank's contents as a FluidDisplayItem icon
- * with an amount overlay. Cannot be manipulated by the player.
+ * Ghost slot that displays a fluid tank's contents directly from its native {@link FluidAmount}
+ * sprite and tint with an amount overlay. Cannot be manipulated by the player.
  */
 public class SlotFluid extends GTItemSlot {
     private final int tankIndex;

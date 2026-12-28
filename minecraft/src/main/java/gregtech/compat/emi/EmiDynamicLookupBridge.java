@@ -28,9 +28,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Bridges {@code EmiFocusHookMixin} callbacks to {@link DynamicLookupRegistry}.
  *
- * <p>Converts EMI item and fluid contexts (including {@link FluidDisplayEmiStack} and
- * {@link NativeFluidEmiStack}) to {@link FocusQuery}, swaps replaced static summary entries with
- * live {@link UnifiedCraftingEmiRecipe} specs, dispatches non-crafting category lookups, and
+ * <p>Converts EMI item and fluid contexts (including {@link CreativeFluidEmiStack}) to
+ * {@link FocusQuery}, swaps replaced static summary entries with live
+ * {@link UnifiedCraftingEmiRecipe} specs, dispatches non-crafting category lookups, and
  * isolates faults with once-per-key warning logs so EMI lookups always degrade gracefully.</p>
  */
 public final class EmiDynamicLookupBridge {
@@ -231,8 +231,8 @@ public final class EmiDynamicLookupBridge {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-        // Check fluid key before getItemStack(): FluidDisplayEmiStack and cheat-mode
-        // NativeFluidEmiStack also expose a display/carrier ItemStack while representing fluids.
+        // Check fluid key before getItemStack(): cheat-mode CreativeFluidEmiStack also exposes a
+        // pre-filled creative tank ItemStack while representing a fluid.
         if (stack.getKey() instanceof Fluid fluid && fluid != Fluids.EMPTY) {
             int amount = stack.getAmount() > 0 ? (int) Math.min(stack.getAmount(), Integer.MAX_VALUE) : 1000;
             FluidAmount converted = EmiBridge.toFluidAmount(fluid, amount, stack);

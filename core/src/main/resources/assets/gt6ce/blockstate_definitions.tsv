@@ -380,6 +380,7 @@ concrete_yellow	SINGLETON	gt6ce:block/iconsets/concrete
 control_processor_unit	SINGLETON	gt6ce:block/machine/fusion/control_processor_unit
 conversion_processor_unit	SINGLETON	gt6ce:block/machine/matter/conversion_processor_unit
 crate	SINGLETON	gt6ce:block/decoration/crate
+creative_fluid_tank	SINGLETON	gt6ce:block/machine/tank_creative
 crusher_wheels	SINGLETON	gt6ce:block/machine/multiblock/crusher_wheels
 cryo_distillation_main	FACING_4_ROT	gt6ce:block/machine/multiblock/cryo_distillation_main
 crystal_ore_arsenopyrite	SINGLETON	gt6ce:block/iconsets/crystal_ore_arsenopyrite

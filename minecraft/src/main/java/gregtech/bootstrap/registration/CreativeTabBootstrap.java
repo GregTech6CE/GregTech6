@@ -22,7 +22,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluids;
 
 public final class CreativeTabBootstrap {
     private CreativeTabBootstrap() {}
@@ -45,22 +44,7 @@ public final class CreativeTabBootstrap {
             }
         }
         var page = OriginCreativeContents.contents(tabKey.location().getPath());
-        // The cached page can predate a usable registry lookup, so the fluids tab resolves its water
-        // entry against the event's own lookup instead of losing it.
-        if ("fluids".equals(tabKey.location().getPath())
-                && (page.isEmpty()
-                        || !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(
-                                page.iterator().next()))) {
-            var water = waterDisplay(lookup);
-            if (!water.isEmpty()) accept.accept(water.copyWithCount(1));
-        }
         for (var stack : page) accept.accept(stack.copyWithCount(1));
-    }
-
-    /** Water carrier resolved against the tab event's own registry lookup. */
-    private static ItemStack waterDisplay(@Nullable HolderLookup.Provider lookup) {
-        return gregtech.engine.fluid.FluidDisplayBinding.display(
-                gregtech.engine.fluid.FluidAmount.of(Fluids.WATER, 1000), lookup);
     }
 
     private static void populatePrefix(Consumer<ItemStack> accept, MaterialPrefix prefix) {

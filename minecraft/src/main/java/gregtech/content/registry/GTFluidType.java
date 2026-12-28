@@ -63,14 +63,6 @@ public final class GTFluidType {
         long flags = entry == null ? 0 : entry.flags();
         String registry = entry == null ? id.toString() : entry.registryName();
         boolean industrial = "lubricant".equals(registry) || "rc lubricant".equals(registry);
-        Owner owner = entry != null
-                ? Owner.GT6
-                : fluid == net.minecraft.world.level.material.Fluids.WATER
-                                || fluid == net.minecraft.world.level.material.Fluids.FLOWING_WATER
-                                || fluid == net.minecraft.world.level.material.Fluids.LAVA
-                                || fluid == net.minecraft.world.level.material.Fluids.FLOWING_LAVA
-                        ? Owner.VANILLA
-                        : Owner.OTHER;
         String formula = gregtech.GregTechConfig.chemicalFormulas() && material.isValid()
                 ? material.getResolvedTooltipChemical()
                 : "";
@@ -87,8 +79,7 @@ public final class GTFluidType {
                         .isEmpty();
         var traits =
                 new Traits(phase, flags, castable, FluidHazards.isAcid(fluid), FluidHazards.isMagic(fluid), industrial);
-        var facts =
-                new Facts(useRegistryId ? id.toString() : registry, formula, owner, amount, advanced, physical, traits);
+        var facts = new Facts(useRegistryId ? id.toString() : registry, formula, amount, advanced, physical, traits);
         var fuels = new ArrayList<Fuel>();
         if (!industrial)
             for (var map : FuelRecipeMaps.FUEL_MAP_LIST) {

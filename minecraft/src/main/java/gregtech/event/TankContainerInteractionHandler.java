@@ -18,8 +18,8 @@ public final class TankContainerInteractionHandler {
         if (!GregTechConfig.Rule.TANKS_REQUIRE_FLUID_TOOLS.enabled()
                 || event.player().isSpectator()) return;
         var held = event.itemStack();
-        // Fluid display items are a direct editing tool, not a survival bucket or vessel.
-        if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return;
+        // Pre-filled creative fluid tanks act as direct editing tools, not survival vessels.
+        if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) return;
         if (held.isEmpty()
                 || !tank(event.level().getBlockEntity(event.pos()))
                 || StackCompat.fluidHandler(held.copyWithCount(1)) == null) return;

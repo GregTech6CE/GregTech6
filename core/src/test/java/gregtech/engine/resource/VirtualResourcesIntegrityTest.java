@@ -50,12 +50,12 @@ final class VirtualResourcesIntegrityTest {
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
     private static final int EXPECTED_VIRTUAL_MODELS = 5816;
     private static final int EXPECTED_MODEL_TSV_ROWS = 4220;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1907;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1908;
+    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1229;
     private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 462;
-    private static final int EXPECTED_REGEX_GROUPS = 45;
+    private static final int EXPECTED_STACK_GROUPS = 461;
+    private static final int EXPECTED_REGEX_GROUPS = 44;
     private static final int EXPECTED_TAG_GROUPS = 111;
     private static final int EXPECTED_ITEM_GROUPS = 306;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
@@ -644,20 +644,16 @@ final class VirtualResourcesIntegrityTest {
         assertNotNull(realFluids);
         Pattern realFluidsPattern = Pattern.compile(realFluids.payload());
         assertTrue(realFluidsPattern.matcher("fluid:gt6ce:steam").matches());
-        assertTrue(realFluidsPattern.matcher("gt6ce:fluid_display:gt6ce:steam").matches());
+        assertTrue(realFluidsPattern.matcher("gt6ce:creative_fluid:gt6ce:steam").matches());
         assertTrue(realFluidsPattern
-                .matcher("gt6ce:fluid_display:gt6ce:molten.iron")
+                .matcher("gt6ce:creative_fluid:gt6ce:molten.iron")
                 .matches());
         assertFalse(realFluidsPattern.matcher("gt6ce:steam").matches());
         assertFalse(realFluidsPattern.matcher("item:gt6ce:steam").matches());
         assertFalse(realFluidsPattern
-                .matcher("gt6ce:fluid_display:gt6ce:fluid_item_steam")
+                .matcher("gt6ce:creative_fluid:minecraft:water")
                 .matches());
-        assertFalse(
-                realFluidsPattern.matcher("gt6ce:fluid_display:minecraft:water").matches());
-        assertFalse(realFluidsPattern
-                .matcher("gt6ce:native_fluid_display:minecraft:water")
-                .matches());
+        assertNull(StackGroupCatalog.entry("fluid_item"), "Legacy fluid_item regex stack group must be removed");
 
         StackGroupCatalog.Entry cfoam = StackGroupCatalog.entry("decor_cfoam");
         assertNotNull(cfoam);

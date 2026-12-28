@@ -1,14 +1,19 @@
 package gregtech.compat.common;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.client.PreviewViewport;
 import gregtech.client.gui.GuiTemplates;
 import gregtech.compat.common.MaterialAtlas.*;
+import gregtech.engine.fluid.FluidAmount;
 import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 
 /** One viewport and hit map for both viewers. All cells are positioned in document coordinates. */
@@ -401,7 +406,7 @@ public final class AtlasPanel {
             oreChart();
             position(scroll);
         }
-        g.renderItem(e.icon(), 2, 3);
+        item(g, e.icon(), 2, 3);
         if (hit(mouseX, mouseY) == header) g.fill(2, 3, 18, 19, 0x66ffffff);
         text(g, MaterialAtlas.name(e.material), 23, 1, WIDTH - 24);
         var detail = showsToolStats(page)
@@ -494,8 +499,26 @@ public final class AtlasPanel {
 
     static void item(GuiGraphics g, ItemStack s, int x, int y) {
         if (s.isEmpty()) return;
+        FluidAmount fluid = MaterialAtlas.displayedFluid(s);
+        if (!fluid.isEmpty()) {
+            renderFluid(g, fluid, x, y);
+            return;
+        }
         g.renderItem(s, x, y);
         g.renderItemDecorations(Minecraft.getInstance().font, s, x, y);
+    }
+
+    private static void renderFluid(GuiGraphics g, FluidAmount fluid, int x, int y) {
+        ResourceLocation stillTex = ClientFluidVisuals.stillTexture(fluid);
+        if (stillTex == null) return;
+        TextureAtlasSprite sprite = Minecraft.getInstance()
+                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(stillTex);
+        int color = ClientFluidVisuals.tintColor(fluid);
+        float r = ((color >> 16) & 0xFF) / 255.0F;
+        float gCol = ((color >> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+        g.blit(x, y, 0, 16, 16, sprite, r, gCol, b, 1.0F);
     }
 
     static void slot(GuiGraphics g, ItemStack s, int x, int y) {

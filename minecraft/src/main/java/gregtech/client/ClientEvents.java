@@ -21,7 +21,6 @@ public final class ClientEvents {
 
     public static void onItemTooltip(ItemStack stack, TooltipFlag flags, List<Component> tooltip) {
         BedrockFlowerTooltips.onItemTooltip(stack, tooltip);
-        FluidDisplayTooltips.onItemTooltip(stack, tooltip);
         MaterialTooltipHandler.onItemTooltip(stack, flags, tooltip);
     }
 

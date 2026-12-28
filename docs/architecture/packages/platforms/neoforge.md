@@ -11,7 +11,7 @@ NeoForge 节点是当前参考实现，Forge 对齐此行为。
 | 包/入口 | 职责 |
 | --- | --- |
 | `platform.neoforge` | `GregTechNeoForge` 生命周期入口，通过 `ModBus.of(modEventBus)` 启动 `GregTechBootstrap` |
-| `platform.neoforge.fluid` | 物品流体能力注册（`FluidCapabilities`，在 `RegisterCapabilitiesEvent` 中为便携罐、药水瓶及实现共享薄基类 `createFluidHandler` 的 `WoodenBucketItem`、`FluidDisplayItem`、`PortableFluidContainerItem` 绑定原生流体能力） |
+| `platform.neoforge.fluid` | 物品流体能力注册（`FluidCapabilities`，在 `RegisterCapabilitiesEvent` 中为便携罐、药水瓶及实现共享薄基类 `createFluidHandler` 的 `WoodenBucketItem`、`CreativeFluidTankBlockItem`、`PortableFluidContainerItem` 绑定原生流体能力） |
 | `platform.neoforge.registry` | `NeoContent` 实现 `PlatformBootstrap`（`bind()` 绑定 `PacketTransport` 与 `ConfigSpecBridge` 配置规格；`submit(ModBus)` 挂接附魔效果类型、`GTFluidComponents`、`MachinePayloads.register` 与经 `GTBlockEntities.allTypes()` 统一的 `GTBlockEntity` 块能力及 `FluidCapabilities` 注册）与 1.21.1 旧存档别名迁移（`RetiredStoneAliases`、`LegacyWaterAliases`、`LegacyWoodAliases`） |
 | `platform.neoforge.enchantment` | `GTEnchantmentEffectTypes` 等附魔效果类型 |
 | `platform.neoforge.recipe` | `NeoForgePotionBrewing`（1.21.1 酿造配方接入）与 1.21.1 `OriginalCraftingJson` 数据包输出 |

@@ -12,7 +12,6 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.behavior.AxeColumnHarvest;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
-import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.fluid.FluidAmount;
@@ -77,13 +76,10 @@ public final class MaterialTagConvergenceTests {
                             || id.equals("gt6ce:technology") || id.equals("gt6ce:ammunition")).toList();
             helper.assertTrue(unwanted.isEmpty(), "unexpected tag families " + unwanted);
         }
-        var material = ItemTags.create(Mc.gregtechId("material/astatine"));
         for (var entry : Map.of("GenGas_Astatine", "astatine", "GenMolten_Astatine", "molten_astatine").entrySet()) {
             var fluid = GTFluids.stillFluid(entry.getKey());
             helper.assertTrue(fluid != null && Mc.gregtechId(entry.getValue()).equals(BuiltInRegistries.FLUID.getKey(fluid)),
                     entry.getKey() + " retains its fluid identity");
-            helper.assertTrue(new ItemStack(GTFluidItems.get(entry.getKey())).is(material),
-                    entry.getKey() + " remains discoverable by material");
         }
         helper.assertTrue(new ItemStack(Items.STICK).is(ItemTags.create(Mc.gregtechId("ammunition/sticks_wood")))
                         && new ItemStack(Items.REDSTONE).is(ItemTags.create(Mc.gregtechId("technology/redstone"))),
