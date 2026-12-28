@@ -121,20 +121,20 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             }
             SlotSpec slotSpec = slotSpecs.get(source);
             if (correlated != null && slotSpec instanceof SlotSpec.Cycled cycled) {
-                widgets.add(new SyncedCycleSlotWidget(
-                        correlated, recipeSeed, cycledInputFrames(correlated, source, cycled), x, y));
+                widgets.add(EmiSlots.correlated(
+                        correlated, recipeSeed, cycledInputFrames(correlated, source, cycled), true, x, y));
             } else {
-                widgets.add(CyclingIngredientSlotWidget.of(input.get(source), x, y));
+                widgets.add(EmiSlots.of(input.get(source), x, y));
             }
         }
 
         SlotWidget outputWidget;
         if (correlated != null) {
-            outputWidget = new SyncedCycleSlotWidget(
-                            correlated, recipeSeed, buildCycledOutputFrames(correlated), 92, 14)
+            outputWidget = EmiSlots.correlated(
+                            correlated, recipeSeed, buildCycledOutputFrames(correlated), false, 92, 14)
                     .large(true);
         } else {
-            outputWidget = new SlotWidget(displayOutput, 92, 14).large(true);
+            outputWidget = EmiSlots.of(displayOutput, 92, 14).large(true);
         }
         // Only attach recipeContext when the recipe explicitly allows BoM trees so EMI's
         // "View Recipe Tree" keybind cannot push non-BoM/cycling rows into BoM.setGoal(this).
@@ -229,14 +229,14 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             if (!tagged.isEmpty() || tag.previewStacks().isEmpty()) {
                 return tagged;
             }
-            return ofItemStacks(tag.previewStacks());
+            return EmiSlots.ofItemStacks(tag.previewStacks());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
-            return ofItemStacks(candidates.stacks());
+            return EmiSlots.ofItemStacks(candidates.stacks());
         }
         if (slot instanceof SlotSpec.Cycled cycled) {
             if (!cycled.indexStacks().isEmpty()) {
-                return ofItemStacks(cycled.indexStacks());
+                return EmiSlots.ofItemStacks(cycled.indexStacks());
             }
             if (cycle instanceof CycleSpec.CorrelatedFrames correlated && correlated.frameCount() > 0) {
                 var frameStacks = new ArrayList<ItemStack>(correlated.frameCount());
@@ -246,29 +246,11 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
                         frameStacks.add(stack);
                     }
                 }
-                return ofItemStacks(frameStacks);
+                return EmiSlots.ofItemStacks(frameStacks);
             }
             return EmiStack.EMPTY;
         }
         return EmiStack.EMPTY;
-    }
-
-    private static EmiIngredient ofItemStacks(List<ItemStack> stacks) {
-        if (stacks.isEmpty()) {
-            return EmiStack.EMPTY;
-        }
-        var emiStacks = new ArrayList<EmiStack>(stacks.size());
-        for (ItemStack stack : stacks) {
-            if (!stack.isEmpty()) {
-                emiStacks.add(EmiStack.of(stack));
-            }
-        }
-        if (emiStacks.isEmpty()) {
-            return EmiStack.EMPTY;
-        }
-        // Use MachineEmiIngredient instead of EmiIngredient.of(List) so EMI does not silently fold
-        // multi-item tool/handle lists into a static, non-cycling TagEmiIngredient.
-        return emiStacks.size() == 1 ? emiStacks.get(0) : new MachineEmiIngredient(emiStacks, 1);
     }
 
     private static List<EmiStack> buildExposedOutputs(CraftingDisplaySpec spec, boolean staticSummary) {

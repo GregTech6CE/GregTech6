@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic.families;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
@@ -11,6 +12,7 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.CraftingToolIngredient;
 import gregtech.content.recipe.CraftingTools;
+import gregtech.engine.tool.GTToolHelper;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -136,31 +138,87 @@ final class ToolFamilySupport {
     }
 
     /**
-     * Narrows non-cycled multi-candidate slots containing {@code focusItem} (e.g. dyes, handle
-     * sticks, or tool catalysts) to an exact slot so both JEI and EMI display the queried item
-     * instead of cycling unrelated alternatives.
+     * Narrows non-cycled multi-candidate slots containing {@code focus} (e.g. dyes, handle sticks,
+     * or tool catalysts) and updates matching exact tool slots so both JEI and EMI display the
+     * queried item (including the focused tool's material) instead of cycling unrelated
+     * alternatives or falling back to a default steel tool representative.
      */
-    static CraftingDisplaySpec pinFocusedSlot(CraftingDisplaySpec spec, Item focusItem) {
+    static CraftingDisplaySpec pinFocusedSlot(CraftingDisplaySpec spec, ItemStack focus) {
+        if (focus == null || focus.isEmpty()) return spec;
         List<SlotSpec> inputs = spec.inputs();
         List<SlotSpec> pinned = null;
         for (int i = 0; i < inputs.size(); i++) {
             SlotSpec slot = inputs.get(i);
-            if (!(slot instanceof SlotSpec.Candidates candidates)
-                    || candidates.stacks().size() <= 1) {
-                continue;
-            }
-            ItemStack match = null;
-            for (ItemStack candidate : candidates.stacks()) {
-                if (candidate.is(focusItem)) {
-                    match = candidate;
-                    break;
+            if (slot instanceof SlotSpec.Candidates candidates
+                    && candidates.stacks().size() > 1) {
+                ItemStack match = null;
+                for (ItemStack candidate : candidates.stacks()) {
+                    if (matchesFocusedCandidate(candidate, focus)) {
+                        match = candidate;
+                        break;
+                    }
                 }
+                if (match == null) continue;
+                ItemStack pinnedStack = resolvePinnedStack(focus, match);
+                if (pinned == null) pinned = new ArrayList<>(inputs);
+                pinned.set(i, new SlotSpec.Exact(pinnedStack, candidates.returnsRemainder()));
+            } else if (slot instanceof SlotSpec.Exact exact && matchesFocusedCandidate(exact.stack(), focus)) {
+                ItemStack pinnedStack = resolvePinnedStack(focus, exact.stack());
+                if (ItemStack.matches(exact.stack(), pinnedStack)) continue;
+                if (pinned == null) pinned = new ArrayList<>(inputs);
+                pinned.set(i, new SlotSpec.Exact(pinnedStack, exact.returnsRemainder()));
             }
-            if (match == null) continue;
-            if (pinned == null) pinned = new ArrayList<>(inputs);
-            pinned.set(i, new SlotSpec.Exact(match.copy(), candidates.returnsRemainder()));
         }
         if (pinned == null) return spec;
         return spec.withInputs(pinned);
+    }
+
+    /**
+     * Stable cache key for the material/data component retained by {@link #pinFocusedSlot} when
+     * {@code focus} is a GT manual or electric tool; {@code null} for plain non-tool items.
+     */
+    static @Nullable Object pinCacheKey(ItemStack focus) {
+        if (focus == null || focus.isEmpty()) return null;
+        if (focus.getItem() instanceof GTToolItem) {
+            if (!GTToolHelper.isUsable(focus)) return null;
+            ItemStack normalized = focus.copyWithCount(1);
+            if (normalized.isDamaged()) normalized.setDamageValue(0);
+            return StackData.dataKey(normalized);
+        }
+        if (focus.getItem() instanceof ElectricToolItem electric) {
+            if (!electric.hasHead(focus)) return null;
+            ItemStack normalized = focus.copyWithCount(1);
+            if (normalized.isDamaged()) normalized.setDamageValue(0);
+            return StackData.dataKey(normalized);
+        }
+        return null;
+    }
+
+    private static boolean matchesFocusedCandidate(ItemStack candidate, ItemStack focus) {
+        if (!candidate.is(focus.getItem())) return false;
+        if (focus.getItem() instanceof ElectricToolItem electric) {
+            return electric.monkeyWrenchMode(candidate) == electric.monkeyWrenchMode(focus);
+        }
+        return true;
+    }
+
+    private static ItemStack resolvePinnedStack(ItemStack focus, ItemStack candidate) {
+        if (focus.getItem() instanceof GTToolItem) {
+            if (GTToolHelper.isUsable(focus)) {
+                ItemStack copy = focus.copyWithCount(1);
+                if (copy.isDamaged()) copy.setDamageValue(0);
+                return copy;
+            }
+            return candidate.copyWithCount(1);
+        }
+        if (focus.getItem() instanceof ElectricToolItem electric) {
+            if (electric.hasHead(focus)) {
+                ItemStack copy = focus.copyWithCount(1);
+                if (copy.isDamaged()) copy.setDamageValue(0);
+                return copy;
+            }
+            return candidate.copyWithCount(1);
+        }
+        return candidate.copy();
     }
 }

@@ -14,7 +14,6 @@ import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
-import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -38,7 +37,6 @@ import gregtech.engine.recipe.RecipeMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -144,7 +142,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         LootEmiRecipe.register(registry);
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         var unitPages = MaterialUnitEmiRecipe.register(registry, candidates);
-        var ingredients = new MachineEmiIngredients(candidates, unitPages);
+        var ingredients = new MachineIngredientResolver(candidates, unitPages);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
         // Reinstalled below with this reload's category; drop the previous reload's instance first.
@@ -252,18 +250,10 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                         widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
                         widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
                         widgets.addSlot(input.get(0), 0, 0);
-                        // ListEmiIngredient is @ApiStatus.Internal (omitted from EMI's :api jar), and
-                        // EmiIngredient.of folds rockGt into #gt6ce:rock_gt's static TagEmiIngredient.
-                        // Keep rockIngredient for indexing, recipe tree, and auto-fill; cycle only the icon.
-                        widgets.add(new SlotWidget(rockIngredient, 18, 0) {
-                            @Override
-                            public void drawStack(GuiGraphics draw, int mouseX, int mouseY, float delta) {
-                                int index = (int)
-                                        Math.floorMod(System.currentTimeMillis() / 1000L, (long) rockStacks.size());
-                                rockStacks.get(index).render(draw, x + 1, y + 1, delta, EmiIngredient.RENDER_ICON);
-                                stack.render(draw, x + 1, y + 1, delta, ~EmiIngredient.RENDER_ICON);
-                            }
-                        });
+                        // Keep rockIngredient on the recipe for indexing, recipe tree, and auto-fill;
+                        // render the displayed slot via EmiSlots so cycling, tooltip, and A/R/U all
+                        // stay aligned on the currently shown rock instead of folding into a static tag.
+                        widgets.add(EmiSlots.of(EmiSlots.candidates(rockStacks, 1), 18, 0));
                         for (int i = 2; i < 9; i++) {
                             widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
                         }

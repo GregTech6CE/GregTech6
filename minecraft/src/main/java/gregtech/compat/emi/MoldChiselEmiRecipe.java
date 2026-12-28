@@ -98,8 +98,9 @@ public final class MoldChiselEmiRecipe implements EmiRecipe {
                 .catalyst(true);
         // Omit recipeContext(this): supportsRecipeTree() is false, so attaching it would let
         // EMI's "View Recipe Tree" keybind push informational chisel patterns into BoM.setGoal.
-        widgets.addSlot(EmiIngredient.of(outputs), MoldChiselDisplay.OUTPUT_X - 1, MoldChiselDisplay.OUTPUT_Y - 1)
-                .drawBack(false);
+        widgets.add(EmiSlots.of(
+                        EmiSlots.candidates(outputs, 1), MoldChiselDisplay.OUTPUT_X - 1, MoldChiselDisplay.OUTPUT_Y - 1)
+                .drawBack(false));
         for (int row = 0; row < 5; row++)
             for (int col = 0; col < 5; col++) {
                 int x = MoldChiselDisplay.GRID_X + col * MoldChiselDisplay.CELL;

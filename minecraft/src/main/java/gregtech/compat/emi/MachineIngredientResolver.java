@@ -16,11 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 /** One cache per EMI reload; mutable amounts/chances are copied, alias lists are shared. */
-final class MachineEmiIngredients {
+final class MachineIngredientResolver {
     private final EmiItemCandidates candidates;
     private final Map<List<ItemStack>, MaterialUnitEmiRecipe> unitPages;
 
-    MachineEmiIngredients(EmiItemCandidates candidates, Map<List<ItemStack>, MaterialUnitEmiRecipe> unitPages) {
+    MachineIngredientResolver(EmiItemCandidates candidates, Map<List<ItemStack>, MaterialUnitEmiRecipe> unitPages) {
         this.candidates = candidates;
         this.unitPages = unitPages;
     }
@@ -44,7 +44,7 @@ final class MachineEmiIngredients {
                 return List.copyOf(choices);
             });
         } else aliases = fluidAliases(fluid);
-        return aliases.isEmpty() ? EmiStack.EMPTY : new MachineEmiIngredient(aliases, 1);
+        return EmiSlots.candidates(aliases, 1);
     }
 
     private List<EmiStack> fluidAliases(FluidAmount fluid) {
@@ -57,7 +57,7 @@ final class MachineEmiIngredients {
         });
     }
 
-    EmiIngredient ingredient(RecipeMap map, Recipe recipe, int index, boolean visible) {
+    EmiIngredient ingredient(RecipeMap map, Recipe recipe, int index) {
         var unit = recipe.materialInputDisplay(index);
         if (unit != null) {
             var stack = recipe.itemInputs[index];
@@ -80,9 +80,7 @@ final class MachineEmiIngredients {
             // Group members are fresh stacks. Normalize before sharing so only the slot owns its count.
             choices.forEach(stack -> stack.setCount(1));
             var options = candidates.of(choices);
-            int count = recipe.itemInputs[index].getCount();
-            // Only the visible slot needs EMI's native list for R and click navigation.
-            return visible ? EmiIngredient.of(options, count) : new MachineEmiIngredient(options, count);
+            return EmiSlots.candidates(options, recipe.itemInputs[index].getCount());
         }
         if (choices.isEmpty() && (recipe.exactItemInputs || recipe.hasItemInputGuard(index)))
             return EmiStack.of(recipe.itemInputs[index]);
@@ -95,7 +93,7 @@ final class MachineEmiIngredients {
             }
             expanded.add(stack.copyWithCount(1));
         }
-        return new MachineEmiIngredient(candidates.of(expanded), recipe.itemInputs[index].getCount());
+        return EmiSlots.candidates(candidates.of(expanded), recipe.itemInputs[index].getCount());
     }
 
     EmiIngredient ingredient(ItemStack stack) {

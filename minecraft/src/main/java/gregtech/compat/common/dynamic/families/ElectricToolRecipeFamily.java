@@ -243,7 +243,7 @@ public final class ElectricToolRecipeFamily implements DynamicRecipeFamily {
             if (battery != null) collect(exact, summaries(assembly, battery, modular, direct));
             if (direct && assembly.matchesAnyFixedSlot(focus)) {
                 for (var spec : summaries(assembly, null, false, true)) {
-                    var pinned = ToolFamilySupport.pinFocusedSlot(spec, focus.getItem());
+                    var pinned = ToolFamilySupport.pinFocusedSlot(spec, focus);
                     if (pinned != spec) replaceSummaries = true;
                     components.putIfAbsent(pinned.id(), pinned);
                 }

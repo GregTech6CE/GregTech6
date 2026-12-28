@@ -362,6 +362,37 @@ public final class HandMaterialRecipeFamilyTests {
             helper.assertTrue(hasPinnedSaw, "saw U pins queried saw in tool slot: " + spec.id());
         }
 
+        // Input U lookup on a damaged Copper saw pins the saw slot to a pristine Copper saw (not default Steel).
+        var copperSaw = GTToolItem.create(GTToolType.SAW, Materials.Copper, GTMaterialRegistry.get("Wood"));
+        helper.assertFalse(copperSaw.isEmpty(), "copper saw must be creatable");
+        copperSaw.setDamageValue(Math.min(100, Math.max(1, copperSaw.getMaxDamage() - 1)));
+        var copperSawU = family.lookup(FocusQuery.inputItem(copperSaw), manager, access);
+        helper.assertTrue(
+                !copperSawU.isEmpty() && copperSawU.specs().size() == sawU.specs().size(),
+                "copper saw U resolves the same compact summaries as steel saw");
+        for (CraftingDisplaySpec spec : copperSawU.specs()) {
+            boolean hasPinnedCopperSaw = spec.inputs().stream()
+                    .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
+                            && exact.stack().is(copperSaw.getItem())
+                            && GTToolHelper.getHead(exact.stack()) == Materials.Copper
+                            && exact.stack().getDamageValue() == 0);
+            helper.assertTrue(
+                    hasPinnedCopperSaw,
+                    "copper saw U must pin queried Copper material with reset damage: " + spec.id());
+        }
+
+        // Bare uninitialized saw falls back to a usable display saw rather than rendering a broken bare item.
+        var bareSaw = new ItemStack(GTToolItems.get(GTToolType.SAW));
+        var bareSawU = family.lookup(FocusQuery.inputItem(bareSaw), manager, access);
+        helper.assertFalse(bareSawU.isEmpty(), "bare saw U still resolves summaries");
+        for (CraftingDisplaySpec spec : bareSawU.specs()) {
+            boolean hasUsableSaw = spec.inputs().stream()
+                    .anyMatch(slot -> slot instanceof SlotSpec.Exact exact
+                            && exact.stack().is(bareSaw.getItem())
+                            && GTToolHelper.isUsable(exact.stack()));
+            helper.assertTrue(hasUsableSaw, "bare saw U falls back to a usable display saw: " + spec.id());
+        }
+
         // Unpowered empty electric tool chassis must not match hand-material tool catalyst slots.
         var emptyChainsaw = GTElectricItems.get(ElectricToolAssembly.CHAINSAW.id).emptyChassis();
         helper.assertTrue(

@@ -153,13 +153,13 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             if (hit instanceof GroupHit.Exact exactHit) {
                 CraftingDisplaySpec spec = exactSpec(exactHit.entry(), backing, toolCache, tagPreviewCache);
                 if (spec != null) {
-                    spec = ToolFamilySupport.pinFocusedSlot(spec, focusItem);
+                    spec = ToolFamilySupport.pinFocusedSlot(spec, focus);
                     if (seen.add(spec.id())) exact.add(spec);
                 }
             } else if (hit instanceof GroupHit.FullSummary full) {
                 CraftingDisplaySpec base = index.summaries().get(full.templateId());
                 if (base != null) {
-                    CraftingDisplaySpec pinned = ToolFamilySupport.pinFocusedSlot(base, focusItem)
+                    CraftingDisplaySpec pinned = ToolFamilySupport.pinFocusedSlot(base, focus)
                             .withRequiredStaticSummaryId(summaryId(full.templateId()));
                     if (seen.add(pinned.id())) summaries.add(pinned);
                 }
@@ -171,7 +171,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
                         toolCache,
                         tagPreviewCache);
                 if (sub != null) {
-                    sub = ToolFamilySupport.pinFocusedSlot(sub, focusItem);
+                    sub = ToolFamilySupport.pinFocusedSlot(sub, focus);
                     if (seen.add(sub.id())) summaries.add(sub);
                 }
             }

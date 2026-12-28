@@ -6,6 +6,7 @@ import gregtech.client.MaterialUnitDisplay;
 import gregtech.engine.recipe.Recipe;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 
@@ -29,6 +30,11 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
     @Override
     public List<EmiStack> getEmiStacks() {
         return aliases;
+    }
+
+    /** Serializable single-stack icon exposed to EMI's {@code A}/{@code R}/{@code U} handlers. */
+    EmiStack displayIcon() {
+        return icon.copy().setChance(chance);
     }
 
     public boolean openSources() {
@@ -78,5 +84,19 @@ public final class MaterialUnitEmiIngredient implements EmiIngredient {
         for (var line : MaterialUnitDisplay.tooltip(input))
             result.add(ClientTooltipComponent.create(line.getVisualOrderText()));
         return result;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other
+                || (other instanceof MaterialUnitEmiIngredient that
+                        && icon.equals(that.icon)
+                        && aliases.equals(that.aliases)
+                        && Objects.equals(input, that.input));
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(icon, aliases, input);
     }
 }

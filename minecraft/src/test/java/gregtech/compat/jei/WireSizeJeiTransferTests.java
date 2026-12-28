@@ -287,9 +287,16 @@ public final class WireSizeJeiTransferTests {
                     splitRecorder.outputs.isEmpty(),
                     "1x split R summary keeps real output empty for synchronized display overrides");
 
-            var inputSlot = new StubSlotDrawable(RecipeIngredientRole.INPUT);
+            var inputSlots = new ArrayList<StubSlotDrawable>(9);
+            var drawables = new ArrayList<IRecipeSlotDrawable>(10);
+            for (int i = 0; i < 9; i++) {
+                var slot = new StubSlotDrawable(RecipeIngredientRole.INPUT);
+                inputSlots.add(slot);
+                drawables.add(slot);
+            }
+            var centerInputSlot = inputSlots.get(4);
             var outputSlot = new StubSlotDrawable(RecipeIngredientRole.OUTPUT);
-            List<IRecipeSlotDrawable> drawables = List.of(inputSlot, outputSlot);
+            drawables.add(outputSlot);
             int seed = splitSummary.specId().hashCode();
             long baseStep = Math.floorMod(-Integer.toUnsignedLong(seed), 15L);
             for (int step = 0; step < 16; step++) {
@@ -298,9 +305,16 @@ public final class WireSizeJeiTransferTests {
                 Item expectedWire = WireSizeRules.wireItem("copper", expectedSize);
                 helper.assertTrue(expectedWire != null, "wire item exists for copper " + expectedSize + "x");
                 helper.assertTrue(
-                        inputSlot.overrideStack.is(expectedWire) && inputSlot.overrideStack.getCount() == 1,
-                        "1x split R step " + step + " input override expected " + expectedSize + "x copper, got "
-                                + inputSlot.overrideStack);
+                        centerInputSlot.overrideStack.is(expectedWire) && centerInputSlot.overrideStack.getCount() == 1,
+                        "1x split R step " + step + " center input override expected " + expectedSize
+                                + "x copper, got " + centerInputSlot.overrideStack);
+                for (int i = 0; i < 9; i++) {
+                    if (i != 4) {
+                        helper.assertTrue(
+                                inputSlots.get(i).overrideStack.isEmpty(),
+                                "1x split R step " + step + " non-center slot " + i + " must remain empty");
+                    }
+                }
                 helper.assertTrue(
                         outputSlot.overrideStack.is(copper1x) && outputSlot.overrideStack.getCount() == expectedSize,
                         "1x split R step " + step + " output override expected " + expectedSize + "x 1x copper, got "
@@ -364,6 +378,7 @@ public final class WireSizeJeiTransferTests {
         private static final class StubSlotDrawable extends StubSlotView implements IRecipeSlotDrawable {
             private final RecipeIngredientRole role;
             ItemStack overrideStack = ItemStack.EMPTY;
+            List<ItemStack> overrideStacks = List.of();
 
             StubSlotDrawable(RecipeIngredientRole role) {
                 super(0);
@@ -388,6 +403,14 @@ public final class WireSizeJeiTransferTests {
                         (proxy, method, args) -> switch (method.getName()) {
                             case "addItemStack" -> {
                                 overrideStack = ((ItemStack) args[0]).copy();
+                                overrideStacks = List.of(overrideStack);
+                                yield proxy;
+                            }
+                            case "addItemStacks" -> {
+                                @SuppressWarnings("unchecked")
+                                List<ItemStack> stacks = (List<ItemStack>) args[0];
+                                overrideStacks = stacks.stream().map(ItemStack::copy).toList();
+                                overrideStack = overrideStacks.isEmpty() ? ItemStack.EMPTY : overrideStacks.get(0);
                                 yield proxy;
                             }
                             default -> throw new UnsupportedOperationException(method.getName());
@@ -397,6 +420,7 @@ public final class WireSizeJeiTransferTests {
             @Override
             public void clearDisplayOverrides() {
                 overrideStack = ItemStack.EMPTY;
+                overrideStacks = List.of();
             }
 
             @Override

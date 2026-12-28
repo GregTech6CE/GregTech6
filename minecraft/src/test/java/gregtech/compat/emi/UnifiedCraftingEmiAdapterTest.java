@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.StackData;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
@@ -354,5 +355,86 @@ final class UnifiedCraftingEmiAdapterTest {
         assertFalse(EmiDynamicSupport.isBlockedVanillaToolRecipe(emiGrind, false, false, true, List.of(vanillaPick)));
         assertFalse(
                 EmiDynamicSupport.isBlockedVanillaToolRecipe(emiGrind, false, false, true, List.of(ItemStack.EMPTY)));
+    }
+
+    @Test
+    void fittedBoundsAndMouseUnscalingStayConsistentAcrossScales() {
+        var scaled = EmiDynamicSupport.scaleBounds(10, 20, 18, 18, 0.5f, 4.0f);
+        assertEquals(new EmiDynamicSupport.FittedBounds(9, 10, 9, 9), scaled);
+        assertEquals(10, EmiDynamicSupport.unscaleMouseX(9, 0.5f, 4.0f));
+        assertEquals(20, EmiDynamicSupport.unscaleMouseY(10, 0.5f));
+
+        // Non-positive scale degrades defensively without NaN/Infinity.
+        assertEquals(
+                new EmiDynamicSupport.FittedBounds(10, 20, 18, 18),
+                EmiDynamicSupport.scaleBounds(10, 20, 18, 18, 0f, 4.0f));
+        assertEquals(15, EmiDynamicSupport.unscaleMouseX(15, 0f, 4.0f));
+        assertEquals(25, EmiDynamicSupport.unscaleMouseY(25, -1f));
+    }
+
+    @Test
+    void distinctCandidatesBadgeAndAcceptsTooltipRulesPreserveDistinctItemDataAndSuppressSingleOptionNoise() {
+        var copperTool = new ItemStack(Items.IRON_PICKAXE);
+        StackData.putString(copperTool, "head", "Copper");
+        var copperToolDuplicate = new ItemStack(Items.IRON_PICKAXE);
+        StackData.putString(copperToolDuplicate, "head", "Copper");
+        var steelTool = new ItemStack(Items.IRON_PICKAXE);
+        StackData.putString(steelTool, "head", "Steel");
+        var steelToolCount2 = new ItemStack(Items.IRON_PICKAXE, 2);
+        StackData.putString(steelToolCount2, "head", "Steel");
+
+        // Same Item with different NBT/DataComponents (like GTToolItem / ElectricToolItem variants
+        // that share a coarse EMI default Comparison) must stay distinct, while identical data+count
+        // frames collapse cleanly.
+        var distinct = EmiDynamicSupport.distinctNonEmpty(
+                List.of(ItemStack.EMPTY, copperTool, copperToolDuplicate, steelTool, steelToolCount2),
+                ItemStack::isEmpty,
+                s -> EmiDynamicSupport.itemVisualKey(s, s.getCount()));
+        assertEquals(3, distinct.size());
+        assertEquals("Copper", StackData.getString(distinct.get(0), "head", ""));
+        assertEquals("Steel", StackData.getString(distinct.get(1), "head", ""));
+        assertEquals(1, distinct.get(1).getCount());
+        assertEquals(2, distinct.get(2).getCount());
+
+        // Constant frames across many entries collapse to 1 and suppress badge + accepts header.
+        var constant = EmiDynamicSupport.distinctNonEmpty(
+                List.of(new ItemStack(Items.STICK), new ItemStack(Items.STICK), ItemStack.EMPTY),
+                ItemStack::isEmpty,
+                s -> EmiDynamicSupport.itemVisualKey(s, s.getCount()));
+        assertEquals(1, constant.size());
+
+        assertFalse(EmiDynamicSupport.shouldShowCyclingBadge(0));
+        assertFalse(EmiDynamicSupport.shouldShowCyclingBadge(constant.size()));
+        assertTrue(EmiDynamicSupport.shouldShowCyclingBadge(distinct.size()));
+
+        assertFalse(EmiDynamicSupport.shouldShowAcceptsTooltip(true, constant.size()));
+        assertFalse(EmiDynamicSupport.shouldShowAcceptsTooltip(false, distinct.size()));
+        assertTrue(EmiDynamicSupport.shouldShowAcceptsTooltip(true, distinct.size()));
+    }
+
+    @Test
+    void groupedVesselCyclingRotatesAcrossShapesBeforeAdvancingMaterials() {
+        var groups = EmiDynamicSupport.groupByKey(
+                List.of("bowl:wood", "bowl:clay", "jug:clay", "bucket:oak", "bucket:birch"),
+                s -> s.substring(0, s.indexOf(':')));
+        assertEquals(3, groups.size());
+        assertEquals(List.of("bowl:wood", "bowl:clay"), groups.get(0));
+        assertEquals(List.of("jug:clay"), groups.get(1));
+        assertEquals(List.of("bucket:oak", "bucket:birch"), groups.get(2));
+
+        // Round 0 (steps 0..2): first member of each shape group.
+        assertEquals("bowl:wood", EmiDynamicSupport.pickGrouped(groups, 0L));
+        assertEquals("jug:clay", EmiDynamicSupport.pickGrouped(groups, 1L));
+        assertEquals("bucket:oak", EmiDynamicSupport.pickGrouped(groups, 2L));
+        assertEquals(List.of("bowl:wood", "jug:clay", "bucket:oak"), EmiDynamicSupport.currentGroupRound(groups, 0L));
+
+        // Round 1 (steps 3..5): second member of each shape group (wrapping 1-item jug group).
+        assertEquals("bowl:clay", EmiDynamicSupport.pickGrouped(groups, 3L));
+        assertEquals("jug:clay", EmiDynamicSupport.pickGrouped(groups, 4L));
+        assertEquals("bucket:birch", EmiDynamicSupport.pickGrouped(groups, 5L));
+        assertEquals(List.of("bowl:clay", "jug:clay", "bucket:birch"), EmiDynamicSupport.currentGroupRound(groups, 4L));
+
+        // Negative step stays valid and non-negative via floorDiv/floorMod.
+        assertEquals("bucket:birch", EmiDynamicSupport.pickGrouped(groups, -1L));
     }
 }

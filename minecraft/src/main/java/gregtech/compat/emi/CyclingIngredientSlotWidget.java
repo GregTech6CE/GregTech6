@@ -1,48 +1,56 @@
 package gregtech.compat.emi;
 
-import dev.emi.emi.api.render.EmiRender;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import dev.emi.emi.api.widget.SlotWidget;
+import dev.emi.emi.api.widget.Bounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 
 /**
- * {@link SlotWidget} base/wrapper whose {@link #getStack()} resolves {@link MachineEmiIngredient}
- * slots to the currently displayed {@link EmiStack}.
+ * Interactive {@link BaseEmiSlotWidget} for {@link MachineEmiIngredient} (including
+ * {@link VesselEmiIngredient}) and {@link MaterialUnitEmiIngredient}.
  *
  * <p>EMI's {@code A} (favorite), {@code R} (recipes), and {@code U} (uses) handlers require a
  * single {@link EmiStack}, a {@code TagEmiIngredient}, or an internal {@code ListEmiIngredient};
  * custom multi-stack {@link EmiIngredient} implementations are silently ignored. Exposing the live
- * cycled stack from {@link #getStack()} restores full slot interaction on the currently displayed
- * item while keeping the accepts-list tooltip and multi-option corner badge intact. Non-cycling
- * ingredients pass through to {@link SlotWidget} unchanged so scaled subclasses such as
- * {@code MachineEmiRecipe.FittedSlot} can extend this class directly.</p>
+ * cycled {@link EmiStack} (or material-unit icon) from {@link #getStack()} restores full slot
+ * interaction while preserving custom rendering, accepts-list tooltips, multi-option corner badges,
+ * and material-unit source navigation. Non-custom ingredients pass through unchanged.</p>
  */
-class CyclingIngredientSlotWidget extends SlotWidget {
+final class CyclingIngredientSlotWidget extends BaseEmiSlotWidget {
     CyclingIngredientSlotWidget(EmiIngredient ingredient, int x, int y) {
         super(ingredient, x, y);
     }
 
-    static SlotWidget of(EmiIngredient ingredient, int x, int y) {
-        return ingredient instanceof MachineEmiIngredient
-                ? new CyclingIngredientSlotWidget(ingredient, x, y)
-                : new SlotWidget(ingredient, x, y);
+    @Override
+    public EmiIngredient getStack() {
+        if (stack instanceof MachineEmiIngredient cycling) {
+            return cycling.decorated();
+        }
+        if (stack instanceof MaterialUnitEmiIngredient unit) {
+            return unit.displayIcon();
+        }
+        return super.getStack();
     }
 
     @Override
-    public EmiIngredient getStack() {
-        return stack instanceof MachineEmiIngredient cycling ? cycling.decorated() : super.getStack();
+    public void drawStack(GuiGraphics draw, int mouseX, int mouseY, float delta) {
+        if (stack instanceof MaterialUnitEmiIngredient unit) {
+            Bounds bounds = getBounds();
+            int xOff = (bounds.width() - 16) / 2;
+            int yOff = (bounds.height() - 16) / 2;
+            unit.render(draw, bounds.x() + xOff, bounds.y() + yOff, delta);
+            return;
+        }
+        super.drawStack(draw, mouseX, mouseY, delta);
     }
 
     @Override
     public void drawOverlay(GuiGraphics draw, int mouseX, int mouseY, float delta) {
-        if (stack instanceof MachineEmiIngredient cycling
-                && cycling.getEmiStacks().size() > 1) {
-            int offset = output ? 5 : 1;
-            EmiRender.renderIngredientIcon(cycling, draw, x + offset, y + offset);
+        if (stack instanceof MachineEmiIngredient cycling && cycling.isCycling()) {
+            renderMultiOptionBadge(draw, cycling);
         }
         super.drawOverlay(draw, mouseX, mouseY, delta);
     }
@@ -57,6 +65,25 @@ class CyclingIngredientSlotWidget extends SlotWidget {
             }
             return list;
         }
+        if (stack instanceof MaterialUnitEmiIngredient unit) {
+            var list = new ArrayList<ClientTooltipComponent>();
+            if (!unit.isEmpty()) {
+                list.addAll(unit.getTooltip());
+                addSlotTooltip(list);
+            }
+            return list;
+        }
         return super.getTooltip(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseClicked(int mouseX, int mouseY, int button) {
+        if ((button == 0 || button == 1)
+                && getBounds().contains(mouseX, mouseY)
+                && stack instanceof MaterialUnitEmiIngredient unit
+                && unit.openSources()) {
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 }

@@ -104,7 +104,7 @@ final class VesselCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
         for (int i = 0; i < 9; i++) {
             int s = i + sOff;
             if (s >= 0 && s < input.size()) {
-                widgets.add(CyclingIngredientSlotWidget.of(input.get(s), i % 3 * 18, i / 3 * 18));
+                widgets.add(EmiSlots.of(input.get(s), i % 3 * 18, i / 3 * 18));
             } else {
                 widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
             }

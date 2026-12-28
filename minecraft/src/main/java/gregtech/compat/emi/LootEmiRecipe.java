@@ -24,7 +24,7 @@ public final class LootEmiRecipe implements EmiRecipe {
         this.category = category;
         this.group = group;
         inputs = List.of(
-                EmiIngredient.of(group.inputs().stream().map(EmiStack::of).toList()));
+                EmiSlots.candidates(group.inputs().stream().map(EmiStack::of).toList(), 1));
         outputs = group.rows().stream().map(row -> EmiStack.of(row.output())).toList();
     }
 
@@ -95,7 +95,7 @@ public final class LootEmiRecipe implements EmiRecipe {
 
     @Override
     public void addWidgets(WidgetHolder widgets) {
-        widgets.addSlot(inputs.get(0), 2, 18);
+        widgets.add(EmiSlots.of(inputs.get(0), 2, 18));
         int height = widgets.getHeight();
         int visibleRows = Math.max(1, Math.min(LootPageCaptions.VISIBLE_ROWS, (height - 54) / 18));
         var grid = new Grid(visibleRows);
