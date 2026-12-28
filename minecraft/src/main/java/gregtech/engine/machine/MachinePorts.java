@@ -1,7 +1,6 @@
 package gregtech.engine.machine;
 
 import gregtech.api.multiblock.PortChannel;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.FaceConfig;
@@ -9,6 +8,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import java.util.EnumMap;
 import java.util.function.BooleanSupplier;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * Live views of one machine's stores. Cache the world face, never its current input/output rights.
  * A casing uses its role instead of the controller's face; the proxy further restricts each cell.
  */
-public final class MachinePorts {
+public final class MachinePorts implements FluidToolTarget {
     final BlockEntity owner;
     final MachineInventory inventory;
     private final MachineItemStore items;
@@ -149,10 +149,16 @@ public final class MachinePorts {
         return structureItems(Role.ITEM_IO);
     }
 
+    @Override
+    public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
+        return current() ? tool(filling) : null;
+    }
+
     public GTFluidHandler tool(boolean filling) {
-        return FluidToolTarget.relay(() -> !transferring && context.canMutate()
-                ? filling ? tanks.toolFillHandler() : tanks.toolDrainHandler()
-                : null);
+        return NativeMachinePorts.tool(
+                context,
+                () -> !transferring && context.canMutate(),
+                filling ? tanks.toolFillHandler() : tanks.toolDrainHandler());
     }
 
     @Nullable
@@ -216,7 +222,7 @@ public final class MachinePorts {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!isItemValid(slot, stack)) return stack;
+            if (!isItemValid(slot, stack) || !simulate && !context.revalidate()) return stack;
             return items.view().insertItem(slot, simulate ? stack : stack.copy(), simulate);
         }
 
@@ -228,6 +234,7 @@ public final class MachinePorts {
                     && (!face(side, faces.itemOutputs())
                             || !allowsItemTraffic(side, items.view().getStackInSlot(slot), false)))
                 return ItemStack.EMPTY;
+            if (!simulate && !context.revalidate()) return ItemStack.EMPTY;
             return items.view().extractItem(slot, amount, simulate);
         }
     }
@@ -283,7 +290,8 @@ public final class MachinePorts {
 
         @Override
         public int fill(FluidAmount stack, FluidAction action) {
-            return accepts(stack) ? store.fill(stack, action) : 0;
+            if (!accepts(stack) || action.execute() && !context.revalidate()) return 0;
+            return store.fill(stack, action);
         }
 
         private boolean canDrain() {
@@ -296,16 +304,21 @@ public final class MachinePorts {
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
             if (stack == null || stack.isEmpty() || !canDrain()) return FluidAmount.EMPTY;
             if (side != null && !allowsFluidTraffic(side, stack, false)) return FluidAmount.EMPTY;
+            if (action.execute() && !context.revalidate()) return FluidAmount.EMPTY;
             return store.drain(stack, action);
         }
 
         @Override
         public FluidAmount drain(int amount, FluidAction action) {
             if (amount <= 0 || !canDrain()) return FluidAmount.EMPTY;
-            if (side == null) return store.drain(amount, action);
+            if (side == null) {
+                if (action.execute() && !context.revalidate()) return FluidAmount.EMPTY;
+                return store.drain(amount, action);
+            }
             var sample = store.drain(amount, FluidAction.SIMULATE);
             if (sample.isEmpty() || !allowsFluidTraffic(side, sample, false)) return FluidAmount.EMPTY;
-            return action.execute() ? store.drain(sample, action) : sample;
+            if (action.simulate()) return sample;
+            return context.revalidate() ? store.drain(sample, action) : FluidAmount.EMPTY;
         }
     }
 }

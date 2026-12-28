@@ -5,6 +5,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.data.BlockHarvestPolicy;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -102,7 +103,7 @@ public final class BehaviorScanner {
         if (be != null) {
             // WD.scan charges each supported state interface separately. This adapter
             // currently treats every MachineControl as both on/off and running-capable.
-            MachineControl control = MachineControl.find(be, side);
+            MachineControl control = ProtocolSlot.control(be, side);
             if (control != null) {
                 if (control.supportsProgress() && control.progressMax() > 0) {
                     cost += COST_PER_SECTION;

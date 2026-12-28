@@ -13,8 +13,12 @@ public interface RecipeInspection extends RecipeDisplay {
 
     /** The visible input count includes potion slots. Only nonempty stacks are sent. */
     record Items(int slots, List<ItemStack> inputs, List<ItemStack> outputs, List<ItemStack> program) {
-        public static Items copyOf(GTItemHandler view, int inputs, GTItemHandler program) {
-            return new Items(inputs, copy(view, 0, inputs), copy(view, inputs, view.getSlots()), copy(program, 0, 1));
+        public static Items copyOf(GTItemHandler view, int inputs, @Nullable GTItemHandler program) {
+            return new Items(
+                    inputs,
+                    copy(view, 0, inputs),
+                    copy(view, inputs, view.getSlots()),
+                    program == null ? List.of() : copy(program, 0, 1));
         }
 
         private static List<ItemStack> copy(GTItemHandler handler, int first, int end) {

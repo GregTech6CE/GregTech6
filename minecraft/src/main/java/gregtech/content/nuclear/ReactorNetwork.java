@@ -3,6 +3,7 @@ package gregtech.content.nuclear;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import java.util.*;
 import net.minecraft.core.*;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 
@@ -12,7 +13,7 @@ public final class ReactorNetwork {
     /**
      * Cores enqueued during the current level tick, drained by {@link #end} at the end of that tick.
      *
-     * <p>The normal handler removes the entry before exchange and reaction. Weak keys alone do not
+     * <p>Keep the entry cancellable through the last reaction, then discard it. Weak keys alone do not
      * guarantee cleanup if a level stops ticking before that drain: each value strongly holds cores,
      * whose level field can refer back to the key. Unload and server-stop hooks discard unfinished
      * work without exchanging neutrons or reacting cores in a world that is shutting down.</p>
@@ -27,9 +28,13 @@ public final class ReactorNetwork {
                     .add(core);
     }
 
+    public static void cancel(ServerLevel level, ReactorCoreBlockEntity core) {
+        var pending = PENDING.get(level);
+        if (pending != null) pending.remove(core);
+    }
+
     public static void end(Level level) {
-        if (level.isClientSide) return;
-        finishTick(level);
+        if (level instanceof ServerLevel server) finishTick(server);
     }
 
     public static void unload(LevelAccessor level) {
@@ -40,21 +45,29 @@ public final class ReactorNetwork {
         PENDING.clear();
     }
 
-    private static void finishTick(Level level) {
-        var pending = PENDING.remove(level);
+    private static void finishTick(ServerLevel level) {
+        var pending = PENDING.get(level);
         if (pending == null) return;
-        var cores = pending.stream()
-                .filter(coreEntry -> !coreEntry.isRemoved() && level.hasChunkAt(coreEntry.getBlockPos()))
-                .sorted(Comparator.comparingLong(
-                        coreEntry -> coreEntry.getBlockPos().asLong()))
-                .toList();
-        if (level.getGameTime() % 20 == 19) exchange(cores);
-
-        for (var core : cores) core.react();
+        try {
+            // A prior reaction can unload and even reload the same instance. The snapshot orders
+            // the work, but only the live queue can still authorize a reaction from this tick.
+            var cores = new ArrayList<>(pending);
+            cores.sort(Comparator.comparingLong(core -> core.getBlockPos().asLong()));
+            if (level.getGameTime() % 20 == 19) {
+                cores.removeIf(core -> !core.participating(level));
+                // Validating a later core can detach one that already passed its check.
+                cores.retainAll(pending);
+                exchange(cores);
+            }
+            // Exchange does not notify the world mid-cycle. Each reaction publishes both phases.
+            for (var core : cores) if (pending.remove(core)) core.react(level);
+        } finally {
+            PENDING.remove(level);
+        }
     }
 
     /** Only the supplied, ticking cores participate; never loads a neighboring chunk. */
-    public static void exchange(List<ReactorCoreBlockEntity> cores) {
+    private static void exchange(List<ReactorCoreBlockEntity> cores) {
         Map<BlockPos, ReactorCoreBlockEntity> positions = new HashMap<>();
         Map<ReactorCoreBlockEntity, int[]> incoming = new IdentityHashMap<>();
         Map<ReactorCoreBlockEntity, int[]> emissions = new IdentityHashMap<>();
@@ -129,7 +142,6 @@ public final class ReactorNetwork {
         for (var coreEntry : cores) {
             System.arraycopy(incoming.get(coreEntry), 0, coreEntry.neutrons, 0, coreEntry.neutrons.length);
             for (var rod : coreEntry.rods) RodPhysics.finishCycle(rod);
-            coreEntry.setChanged();
         }
     }
 

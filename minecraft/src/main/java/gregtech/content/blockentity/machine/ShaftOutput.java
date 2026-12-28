@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.engine.energy.EnergyConversionMeter;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
 import net.minecraft.nbt.CompoundTag;

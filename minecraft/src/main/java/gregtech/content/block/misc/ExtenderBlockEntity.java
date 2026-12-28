@@ -2,6 +2,7 @@ package gregtech.content.block.misc;
 
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.MachineControls;
 import java.util.function.Function;
@@ -216,7 +217,8 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
             @Override
             protected <T> T forward(T absent, Function<MachineControl, T> operation) {
                 return withControlTarget(side, absent, destination -> {
-                    var control = MachineControl.find(level.getBlockEntity(destination.position()), destination.side());
+                    var control =
+                            ProtocolSlot.control(level.getBlockEntity(destination.position()), destination.side());
                     return control == null ? absent : operation.apply(control);
                 });
             }

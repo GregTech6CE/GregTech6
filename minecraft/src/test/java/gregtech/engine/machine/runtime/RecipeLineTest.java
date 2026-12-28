@@ -9,11 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gregtech.api.platform.machine.MachineEffects;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -129,13 +129,13 @@ class RecipeLineTest {
     }
 
     @Test
-    void idleLocalStepChecksTheHostOnceWithoutPolling() {
+    void idleLocalStepDoesNotRequeryItsHostOrPollNeighbors() {
         activity.stop();
         when(level.getGameTime()).thenReturn(5L);
         clearInvocations(level);
         line.step(level, false, false);
-        verify(level).hasChunkAt(BlockPos.ZERO);
-        verify(level).getBlockEntity(BlockPos.ZERO);
+        verify(level, never()).hasChunkAt(BlockPos.ZERO);
+        verify(level, never()).getBlockEntity(BlockPos.ZERO);
         verifyNoInteractions(primary, auxiliary, autoIO);
         assertEquals(8, line.processor().progress());
     }

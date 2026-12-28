@@ -10,11 +10,6 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GregTechMaterials;
 import gregtech.api.material.MaterialKey;
-import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.MachineRuntime;
-import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PlainFluidTank;
-import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
@@ -26,8 +21,6 @@ import gregtech.engine.energy.EnergyBlockDefaults;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
-import gregtech.engine.machine.runtime.DefaultMachineRuntime;
-import gregtech.engine.machine.runtime.DefaultPlainFluidTank;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -37,15 +30,12 @@ import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -55,41 +45,6 @@ public final class AddonPlatformServices extends AddonPlatform {
 
     public static void bind() {
         AddonPlatform.bind(new AddonPlatformServices());
-    }
-
-    @Override
-    public MachineRuntime openMachine(BlockEntity owner, MachineEffects effects) {
-        return new DefaultMachineRuntime(owner, effects);
-    }
-
-    @Override
-    public PlainFluidTank plainFluidTank(PartContext context, long capacity) {
-        return new DefaultPlainFluidTank(context, capacity);
-    }
-
-    @Override
-    public CompoundTag saveMachineItem(ItemStack stack, HolderLookup.Provider lookup) {
-        // Keep the full count separate from the native byte / bounded component codec.
-        var encoded = new CompoundTag();
-        if (!stack.isEmpty()) {
-            encoded.putInt("count", stack.getCount());
-            encoded.put("stack", NbtCompat.saveItem(stack.copyWithCount(1), lookup));
-        }
-        return encoded;
-    }
-
-    @Override
-    public ItemStack readMachineItem(CompoundTag tag, HolderLookup.Provider lookup) {
-        if (tag.isEmpty()) return ItemStack.EMPTY;
-        int count = tag.getInt("count");
-        if (count <= 0) throw new IllegalArgumentException("Invalid machine item count");
-        var item = NbtCompat.readItem(tag.getCompound("stack").copy(), lookup);
-        if (item.isEmpty()) throw new IllegalArgumentException("Missing or invalid machine item");
-        item.setCount(count);
-        // Native readers can silently discard unknown fields, invalid components or capabilities.
-        if (!tag.equals(saveMachineItem(item, lookup)))
-            throw new IllegalArgumentException("Cannot restore machine item losslessly");
-        return item;
     }
 
     @Override

@@ -109,12 +109,12 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
         for (var source : energySourceCells()) {
             if (!canMutate()) return;
             var pos = sourcePosition(source.right(), source.up(), source.back());
-            if (level.hasChunkAt(pos))
-                gregtech.engine.machine.AdjacentEnergyControl.update(
-                        level.getBlockEntity(pos),
-                        spec().energyTag(),
-                        energySourceFace(source.face()),
-                        machineControl(null).enabled());
+            if (level.hasChunkAt(pos)
+                    && gregtech.engine.machine.AdjacentEnergyControl.update(
+                            level.getBlockEntity(pos),
+                            spec().energyTag(),
+                            energySourceFace(source.face()),
+                            machineControl(null).enabled())) context.revalidate();
         }
     }
 
@@ -212,22 +212,7 @@ public class LargeRecipeMachineBlockEntity extends BasicMachineBlockEntity
 
     @Override
     public int structureDesign(LargeMachineLayouts.Cell cell, BlockPos pos) {
-        if (level == null
-                || gregtech.content.multiblock.SharedLargeMachineLayouts.overlaid()
-                        .contains(spec().machineName())) return cell.design();
-        var state = getBlockState();
-        return gregtech.content.multiblock.OriginalMultiblockDesigns.resolve(
-                spec().machineName(),
-                cell.part(),
-                cell.design(),
-                cell.right(),
-                cell.back(),
-                gregtech.api.machine.BlockFace.of(LayoutStructures.facing(this).ordinal()),
-                state.hasProperty(gregtech.content.block.machine.BasicMachineBlock.RUNNING)
-                        && state.getValue(gregtech.content.block.machine.BasicMachineBlock.RUNNING),
-                state.hasProperty(gregtech.content.block.machine.BasicMachineBlock.LIT)
-                        && state.getValue(gregtech.content.block.machine.BasicMachineBlock.LIT),
-                bound -> level.random.nextInt(bound));
+        return LayoutStructures.recipeDesign(this, spec().machineName(), cell);
     }
 
     @Override

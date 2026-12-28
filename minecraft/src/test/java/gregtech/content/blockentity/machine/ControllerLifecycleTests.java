@@ -168,6 +168,15 @@ public final class ControllerLifecycleTests {
                 .thenWaitUntil(() -> helper.assertTrue(second.isStructureOk(), "The same controller must reform"))
                 .thenExecute(() -> {
                     helper.assertTrue(first.strikeCandidates() == 2, "The reloaded rod competes exactly once");
+                    second.context.batch(() -> {
+                        second.onChunkUnloaded();
+                        second.onLoad();
+                        helper.assertTrue(first.strikeCandidates() == 1, "A deferred attachment is not yet live");
+                    });
+                })
+                .thenWaitUntil(() -> helper.assertTrue(second.isStructureOk(), "The deferred rod must reform"))
+                .thenExecute(() -> {
+                    helper.assertTrue(first.strikeCandidates() == 2, "Deferred attachment restores strike competition");
                     helper.getLevel().removeBlock(second.getBlockPos(), false);
                     helper.assertTrue(first.strikeCandidates() == 1, "A removed rod no longer competes");
                     helper.getLevel().removeBlock(first.getBlockPos(), false);
@@ -198,6 +207,10 @@ public final class ControllerLifecycleTests {
                     powerField(helper, machine);
                     var state = machine.getBlockState();
                     var saved = NbtCompat.saveWithoutMetadata(machine, level.registryAccess());
+                    NbtCompat.loadBlockEntity(machine, saved, level.registryAccess());
+                    helper.assertTrue(machine.currentRange() > 0 && !inhibits(helper, pos),
+                            "Reloading online must withdraw the old field until the next powered step");
+                    powerField(helper, machine);
                     level.removeBlock(pos, false);
                     helper.assertTrue(WorldStructureClaims.owner(level, pos.east()) == null,
                             "Removing the resumed controller releases its shell");

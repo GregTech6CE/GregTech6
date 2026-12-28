@@ -2,7 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.BlockFace;
-import gregtech.api.platform.machine.Change;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.machine.BoilerTankBlock;
 import gregtech.content.blockentity.WithMachineEnergy;
@@ -15,6 +14,7 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BoilerSpec;
 import gregtech.engine.machine.HeatBuffer;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;

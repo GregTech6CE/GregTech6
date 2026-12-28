@@ -2,6 +2,10 @@
 
 机器、能量节点、模具、管道与容器类方块实体中残留的旧 NBT 键迁移及超限兼容逻辑。
 
+### 自动抽液暂存
+
+`MachineAutoIO` 将待入罐的流体保存在机器自身的 `gt.pending_fluid_input` 中。该键只接受流体复合标签列表，空时省略，无旧格式读取分支。见[余量结算规则](../decisions/machine-system/README.md#自动输送与余量结算)。
+
 ### 粉尘漏斗旧槽位与模式迁移
 
 - 范围：`DustFunnelBlockEntity.loadProcess`

@@ -1,4 +1,4 @@
-package gregtech.api.platform.machine;
+package gregtech.engine.machine.runtime;
 
 /** Independent host notifications. Only {@link #INVENTORY} implies another flag. */
 public enum Change {

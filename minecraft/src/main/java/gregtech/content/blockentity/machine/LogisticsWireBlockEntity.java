@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.logistics.LogisticsCoverHost;
 import gregtech.content.logistics.LogisticsCovers;
 import gregtech.content.registry.GTBlockEntities;
@@ -12,11 +13,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Connections live in block state; installed covers are persisted and synchronized separately. */
-public final class LogisticsWireBlockEntity extends MachineBlockEntity implements LogisticsCoverHost {
+public final class LogisticsWireBlockEntity extends CoveredBlockEntity implements LogisticsCoverHost {
     private final LogisticsCovers covers = new LogisticsCovers(this, this);
 
     public LogisticsWireBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LOGISTICS_WIRE.get(), pos, state, StateFormat.FLAT);
+        super(GTBlockEntities.LOGISTICS_WIRE.get(), pos, state);
     }
 
     @Override
@@ -30,13 +31,18 @@ public final class LogisticsWireBlockEntity extends MachineBlockEntity implement
     }
 
     @Override
-    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.save(tag, lookup);
     }
 
     @Override
-    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         covers.load(tag, lookup);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

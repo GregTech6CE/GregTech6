@@ -84,8 +84,9 @@ public class ReactorCoreBlock extends Block
             boolean moving) {
         if (!state.is(next.getBlock())
                 && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof gregtech.engine.inventory.BlockContents contents) {
-            contents.dropContents();
+                && level.getBlockEntity(pos) instanceof ReactorCoreBlockEntity core) {
+            core.replaced();
+            core.dropContents();
             level.updateNeighbourForOutputSignal(pos, this);
         }
         super.onRemove(state, level, pos, next, moving);

@@ -1,5 +1,8 @@
 package gregtech.content.blockentity.machine;
 
+import static gregtech.api.energy.EnergyType.EU;
+import static gregtech.content.blockentity.machine.LightningRodControllerBlockEntity.PACKET;
+import static gregtech.content.multiblock.OriginalMultiblockOutputRules.LIGHTNING_ENERGY;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import static net.minecraft.core.Direction.DOWN;
@@ -9,16 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import gregtech.api.multiblock.PortChannel;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -26,6 +32,7 @@ import gregtech.util.GTItemDrops;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -78,6 +85,28 @@ class StructureOutputSettlementTest {
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(controller);
         when(context.canRead()).thenReturn(true);
         when(context.canMutate()).thenReturn(true);
+    }
+
+    @Test
+    void lightningOutputCannotBeExtractedAgainDuringDelivery() {
+        var rod = mock(LightningRodControllerBlockEntity.class, CALLS_REAL_METHODS);
+        doReturn(true).when(rod).isStructureOk();
+        doReturn(true).when(rod).permitsTransfer(true);
+        doNothing().when(rod).setChanged();
+        var saved = new CompoundTag();
+        saved.putLong("gt.energy", 2 * PACKET);
+        rod.readMachine(saved, null);
+        try (var outputs = mockStatic(StructureOutputs.class)) {
+            outputs.when(() -> StructureOutputs.energy(rod, LIGHTNING_ENERGY, EU, PACKET, 2))
+                    .thenAnswer(call -> {
+                        assertEquals(0, rod.doEnergyExtraction(EU, DOWN, PACKET, 2, true));
+                        return 1L;
+                    });
+            rod.tickServer(level);
+            outputs.verify(() -> StructureOutputs.energy(rod, LIGHTNING_ENERGY, EU, PACKET, 2));
+        }
+        assertEquals(1, rod.doEnergyExtraction(EU, DOWN, PACKET, 2, true));
+        assertEquals(0, rod.getEnergyStored(EU, DOWN));
     }
 
     @ParameterizedTest

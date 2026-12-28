@@ -15,7 +15,7 @@ public abstract class CoverSignalMixin {
         var owner = level.getBlockEntity(pos);
         if (owner == null
                 || !ComponentCoverFallback.ownClass(owner)
-                || owner instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity
+                || owner instanceof gregtech.content.blockentity.machine.RecipePanels
                 || owner instanceof gregtech.content.blockentity.energy.SignalWireBlockEntity
                 || !(owner instanceof PanelCoverHost host)) return null;
         var cover = host.getCover(query.getOpposite());

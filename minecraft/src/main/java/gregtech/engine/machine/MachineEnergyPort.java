@@ -2,8 +2,7 @@ package gregtech.engine.machine;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
+import gregtech.content.blockentity.WithMachineEnergy;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.machine.MachineInputAverage;
 import gregtech.engine.energy.EnergyGate;
@@ -11,6 +10,8 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec.AuxiliaryEnergy;
 import gregtech.engine.machine.BasicMachineSpec.Energy;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.BoundMachinePort;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -26,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * A rated per-tick input and an optional persistent startup buffer. The block entity remains the
  * network endpoint: only its raw injection hook delegates here, after the native packet gate.
  */
-public final class MachineEnergyPort {
+public final class MachineEnergyPort implements WithMachineEnergy.InputView {
     private static final String NBT_ENERGY = "gt.energy";
     private static final String NBT_AUX_ENERGY = "gt.aux_energy";
     private static final String NBT_STARTUP_ENERGY = "gt.startup_energy";
@@ -87,6 +88,7 @@ public final class MachineEnergyPort {
     private final Supplier<Direction> facing;
     private final BooleanSupplier stopped;
     private final LongSupplier maximum;
+    private final LongSupplier recommended;
     private final PartContext context;
     private final Energy primary;
     private final int primaryFaces;
@@ -110,6 +112,19 @@ public final class MachineEnergyPort {
             Energy primary,
             int primaryFaces,
             @Nullable AuxiliaryEnergy auxiliary) {
+        this(context, facing, stopped, maximum, primary, primaryFaces, auxiliary, primary::inputPerTick);
+    }
+
+    public MachineEnergyPort(
+            PartContext context,
+            Supplier<Direction> facing,
+            BooleanSupplier stopped,
+            LongSupplier maximum,
+            Energy primary,
+            int primaryFaces,
+            @Nullable AuxiliaryEnergy auxiliary,
+            LongSupplier recommended) {
+        this.recommended = recommended;
         this.context = context;
         this.owner = context.owner();
         if (!(owner instanceof EnergyBlock energy)) throw new IllegalArgumentException("Expected an EnergyBlock host");
@@ -198,7 +213,7 @@ public final class MachineEnergyPort {
     }
 
     public long recommended(EnergyType type, @Nullable Direction side) {
-        return recommended(type, side, primary.inputPerTick());
+        return recommended(type, side, recommended.getAsLong());
     }
 
     public long recommended(EnergyType type, @Nullable Direction side, long primaryRating) {
@@ -213,6 +228,18 @@ public final class MachineEnergyPort {
     public long maximum(EnergyType type, @Nullable Direction side) {
         if (auxiliary(type, side)) return auxiliary.max();
         return maximum.getAsLong();
+    }
+
+    @Override
+    public long stored(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxStored;
+        return type == primary.type() ? stored : 0;
+    }
+
+    @Override
+    public long capacity(EnergyType type, @Nullable Direction side) {
+        if (auxiliary(type, side)) return auxiliary.capacity();
+        return type == primary.type() ? maximum.getAsLong() : 0;
     }
 
     public long demanded(EnergyType type, @Nullable Direction side, long size) {
@@ -239,7 +266,9 @@ public final class MachineEnergyPort {
 
     /** A structure input has its own faces and always addresses the primary bank, not the unsided route. */
     public long injectPrimary(EnergyType type, long size, long amount, boolean execute) {
-        if (type != primary.type() || !canInject(type, null, size, amount, execute)) return 0;
+        if (type != primary.type()
+                || !canInject(type, null, size, amount, execute)
+                || owner.getLevel() != null && !context.revalidate()) return 0;
         long minimum = primary.range().min();
         if (execute && !GregTechTags.Energy.isSizeIrrelevant(type) && Math.abs(size) < minimum)
             lastInsufficientTick = owner.getLevel().getGameTime();
@@ -257,6 +286,7 @@ public final class MachineEnergyPort {
                 Level level = owner.getLevel();
                 if (level != null) lastOverloadTick = level.getGameTime();
                 MachineOverload.apply(owner, magnitude, type);
+                context.revalidate();
             }
             return amount;
         }
@@ -300,9 +330,10 @@ public final class MachineEnergyPort {
             if (!context.canMutate()) return;
             if (!endpoint.isEnergyAcceptingFrom(primary.type(), side, true)) continue;
             var target = owner.getBlockPos().relative(side);
-            if (level.hasChunkAt(target))
-                AdjacentEnergyControl.update(
-                        level.getBlockEntity(target), primary.type(), side.getOpposite(), !stopped.getAsBoolean());
+            if (level.hasChunkAt(target)
+                    && AdjacentEnergyControl.update(
+                            level.getBlockEntity(target), primary.type(), side.getOpposite(), !stopped.getAsBoolean()))
+                context.revalidate();
         }
     }
 
@@ -336,7 +367,8 @@ public final class MachineEnergyPort {
             if (requested <= 0 || entity.isRemoved()) continue;
             if (stopped.getAsBoolean() || !context.canMutate()) return;
             long extracted = source.doEnergyExtraction(type, output, size, requested, true);
-            if (extracted > 0 && context.canMutate()) receive(aux, size, Math.min(extracted, requested), capacity);
+            if (context.revalidate() && extracted > 0 && context.canMutate())
+                receive(aux, size, Math.min(extracted, requested), capacity);
         }
     }
 

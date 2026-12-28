@@ -6,8 +6,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.engine.machine.HeatBuffer;
 import org.junit.jupiter.api.Test;
 

@@ -1,13 +1,15 @@
 package gregtech.gametest;
 
 import gregtech.api.addon.recipe.MaterialUnitIngredient;
-import gregtech.api.energy.EnergyType;
+import gregtech.api.machine.BlockFace;
 import gregtech.api.material.GTValues;
+import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.multiblock.ControllerDeclarations;
@@ -19,10 +21,15 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BasicMachineSpec;
+import gregtech.engine.machine.RecipeDisplay;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
+import gregtech.testcompat.TestGameCompat;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,15 +38,20 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 //? if >=1.21.1 {
 /*import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -253,6 +265,100 @@ public final class MachineRecipeExecutionTests {
     }
 
     @GameTest(template = "test_empty")
+    public static void basicMachinePressureReportsOnlyInputTanks(GameTestHelper helper) {
+        var machine = (BasicMachineBlockEntity) place(helper, "centrifuge_titanium");
+        machine.getTanksInput()[0].setFluid(FluidAmount.of(Fluids.WATER, 125));
+        machine.getTanksOutput()[0].setFluid(FluidAmount.of(Fluids.LAVA, 500));
+        assertPressure(helper, machine, 125);
+        helper.succeed();
+    }
+
+    private static void assertPressure(GameTestHelper helper, RecipeDisplay target, long amount) {
+        long capacity = 0;
+        for (int tank = 0; tank < target.spec().recipeMap().fluidInputTanks; tank++)
+            capacity += target.getTankCapacityLong(tank);
+        for (var side : Direction.values()) {
+            var face = BlockFace.of(side.ordinal());
+            helper.assertTrue(target instanceof CompressionSensorSource source
+                            && ProtocolSlot.COMPRESSION.find(target, side) == source
+                            && source.gibblValue(face) == amount && source.gibblMaximum(face) == capacity,
+                    "Public pressure source and sensor lookup must agree on " + side);
+        }
+    }
+
+    @GameTest(template = "test_empty")
+    public static void fusionScrewdriverGatesInputMergingAndNewReactions(GameTestHelper helper) {
+        var machine = (FusionReactorControllerBlockEntity) place(helper, "fusion_reactor_main");
+        var level = helper.getLevel();
+        var player = TestGameCompat.mockPlayer(helper);
+        var pos = machine.getBlockPos();
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        Runnable cycle = () -> {
+            var tool = GTToolHelper.displayTool(GTToolType.SCREWDRIVER);
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+            helper.assertTrue(machine.consumesTool(tool) && TestGameCompat.useItemOn(
+                    machine.getBlockState(), tool, level, player, InteractionHand.MAIN_HAND, hit),
+                    "A screwdriver on the bare controller must change processing mode");
+        };
+        var map = machine.spec().recipeMap();
+        var row = new Recipe(new ItemStack[] {new ItemStack(Items.ECHO_SHARD)}, null, null,
+                new FluidAmount[] {FluidAmount.of(Fluids.WATER, 100)},
+                new FluidAmount[] {FluidAmount.of(Fluids.LAVA, 50)}, 1, 0, 0);
+        try {
+            helper.assertTrue(map.addRecipe(row) == row, "Fusion fixture row rejected");
+            machine.structureFormedChanged(true);
+            var items = machine.componentItems(Direction.UP);
+            var fluids = machine.componentFluids(Direction.UP);
+            var shard = new ItemStack(Items.ECHO_SHARD);
+            helper.assertTrue(items.insertItem(0, new ItemStack(Items.ECHO_SHARD, 2), false).isEmpty()
+                            && fluids.fill(FluidAmount.of(Fluids.WATER, 300), GTFluidHandler.FluidAction.EXECUTE) == 300,
+                    "Could not supply the reactor");
+
+            cycle.run();
+            int outputSlot = machine.inputSlots();
+            int outputTank = map.fluidInputTanks;
+            machine.inventory().setStackInSlot(outputSlot, new ItemStack(Items.DIAMOND));
+            machine.tick();
+            helper.assertTrue(items.getStackInSlot(0).getCount() == 2 && items.insertItem(0, shard, true).isEmpty(),
+                    "Mode 1 must wait for item outputs but permit input merging");
+            machine.inventory().setStackInSlot(outputSlot, ItemStack.EMPTY);
+            machine.tick();
+            helper.assertTrue(items.getStackInSlot(0).getCount() == 1 && machine.getFluidInTank(outputTank).amount() == 50,
+                    "A filled output tank must prevent an immediate second reservation");
+            assertPressure(helper, machine, 200);
+
+            cycle.run();
+            helper.assertTrue(!items.insertItem(0, shard, false).isEmpty(), "Mode 2 must reject input merging");
+            machine.tick();
+            helper.assertTrue(items.getStackInSlot(0).isEmpty() && machine.getFluidInTank(outputTank).amount() == 100,
+                    "Mode 2 must allow a new reaction with occupied outputs");
+
+            cycle.run();
+            helper.assertTrue(items.insertItem(0, shard.copy(), false).isEmpty()
+                            && !items.insertItem(0, shard, true).isEmpty(), "Mode 3 must fill only empty slots");
+            machine.tick();
+            helper.assertTrue(items.getStackInSlot(0).getCount() == 1, "Mode 3 must also wait for fluid outputs");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, GTToolHelper.displayTool(GTToolType.MAGNIFYING_GLASS));
+            var messages = new ArrayList<Component>();
+            machine.useMultiblockTool(new UseOnContext(player, InteractionHand.MAIN_HAND, hit), messages);
+            helper.assertTrue(messages.size() >= 3
+                            && messages.get(0).equals(Component.translatable("message.gt6ce.machine.output_empty"))
+                            && messages.get(1).equals(Component.translatable("message.gt6ce.machine.input_empty")),
+                    "The magnifier must report both settings before the structure status");
+
+            cycle.run();
+            helper.assertTrue(items.insertItem(0, shard, true).isEmpty(), "Default mode must allow merging again");
+            machine.tick();
+            helper.assertTrue(machine.getFluidInTank(outputTank).amount() == 150, "Default mode must resume processing");
+        } finally {
+            machine.structureFormedChanged(false);
+            map.removeAll(List.of(row));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
     public static void fusionWaitsForChargeAndFinishesOnlyAfterDelivery(GameTestHelper helper) {
         var machine = (FusionReactorControllerBlockEntity) place(helper, "fusion_reactor_main");
         var level = helper.getLevel();
@@ -274,11 +380,10 @@ public final class MachineRecipeExecutionTests {
         NbtCompat.loadBlockEntity(machine, saved, lookup);
         var control = machine.machineControl(null);
         helper.assertTrue(!control.active(), "A stale processing latch must not bypass unpaid startup energy");
-        helper.assertTrue(machine.getEnergyTypes(null).isEmpty()
-                        && !machine.isEnergyAcceptingFrom(EnergyType.LU, null, true)
-                        && machine.doInject(EnergyType.LU, null, 8, 1, true) == 0
-                        && machine.doEnergyInjection(EnergyType.TU, Direction.UP, 1, 1, true) == 0
-                        && machine.getEnergyDemanded(EnergyType.TU, null, 1) == 0
+        var inspection = ProtocolSlot.INSPECTION.find(machine, null);
+        helper.assertTrue(!gregtech.api.addon.platform.EnergyBlock.class.isInstance(machine)
+                        && inspection != null && inspection.inspectionItems().program().isEmpty()
+                        && machine.autocraftingProgram() == null
                         && control.energy() == 0 && control.energyCapacity() == 0 && machine.chargeRemaining() == 8,
                 "The controller must not offer a second input alongside its LU structure ports");
 
@@ -289,13 +394,14 @@ public final class MachineRecipeExecutionTests {
         tick.run();
         helper.assertTrue(control.running() && !control.active() && !machine.isRunning()
                         && control.progress() == 0 && control.progressMax() == 2 && control.progressPerTick() == 0
-                        && machine.chargeRemaining() == 8 && machine.inspectionPendingItemCount() == 1,
+                        && machine.chargeRemaining() == 8 && inspection.inspectionPendingItemCount() == 1,
                 "Waiting for LU must keep the reserved job without advancing it");
         control.setEnabled(false);
         tick.run();
         saved = NbtCompat.saveWithoutMetadata(machine, lookup);
         helper.assertTrue(saved.contains("gt.fusion") && saved.contains("gt.energy") && saved.getLong("gt.energy") == 0
-                        && !saved.contains("gt.machine")
+                        && !saved.contains("gt.machine") && !saved.contains("gt.machine_tools")
+                        && !saved.contains("gt.autocrafting.program")
                         && !saved.contains("gt.progress") && !saved.contains("gt.pending_outputs"),
                 "Only the fusion executor may own the reserved job");
         NbtCompat.loadBlockEntity(machine, saved, lookup);
@@ -328,8 +434,8 @@ public final class MachineRecipeExecutionTests {
         tick.run();
         helper.assertTrue(control.progress() == 2 && machine.isRunning() && !machine.coverState().success()
                         && inventory.getStackInSlot(first).getCount() == 64
-                        && machine.inspectionPendingItemCount() == 1
-                        && machine.inspectionPendingItems().get(0).getCount() == 1,
+                        && inspection.inspectionPendingItemCount() == 1
+                        && inspection.inspectionPendingItems().get(0).getCount() == 1,
                 "The switch must let the last pulse run, but partial delivery is not completion");
         saved = NbtCompat.saveWithoutMetadata(machine, lookup);
         NbtCompat.loadBlockEntity(machine, saved, lookup);
@@ -342,7 +448,7 @@ public final class MachineRecipeExecutionTests {
         inventory.setStackInSlot(first + 1, ItemStack.EMPTY);
         tick.run();
         var delivered = inventory.getStackInSlot(first + 1);
-        helper.assertTrue(machine.coverState().success() && machine.inspectionPendingItemCount() == 0
+        helper.assertTrue(machine.coverState().success() && inspection.inspectionPendingItemCount() == 0
                         && delivered.is(Items.DIAMOND) && delivered.getCount() == 1,
                 "Opening an outlet must deliver only the retained remainder");
         tick.run();
@@ -386,7 +492,7 @@ public final class MachineRecipeExecutionTests {
             helper.assertTrue(
                     machine.recipeDetails() != null
                             && machine.getTanksInput()[0].getAmount() == 0
-                            && !machine.inspectionPendingFluids().isEmpty(),
+                            && !ProtocolSlot.INSPECTION.find(machine, null).inspectionPendingFluids().isEmpty(),
                     "Centrifuge did not start isotope processing and consume 100,000 mB of " + field);
         }
         helper.succeed();
@@ -458,8 +564,9 @@ public final class MachineRecipeExecutionTests {
             helper.assertTrue(machine.doInject(machine.spec().energyTag(), null, machine.spec().energyInMax(), 1, true) == 1,
                     "Compressor did not accept its rated energy packet");
             BasicMachineBlockEntity.serverTick(helper.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+            var inspection = ProtocolSlot.INSPECTION.find(machine, null);
             helper.assertTrue(items.getStackInSlot(0).is(Items.ECHO_SHARD) && machine.recipeDetails() == null
-                    && machine.inspectionPendingFluids().isEmpty() && machine.inspectionPendingItemCount() == 0,
+                    && inspection.inspectionPendingFluids().isEmpty() && inspection.inspectionPendingItemCount() == 0,
                     "Machine started a batch that cannot deliver all its products");
         } finally {
             map.removeAll(List.of(row));
@@ -469,7 +576,7 @@ public final class MachineRecipeExecutionTests {
     /** Exercise custom ratings and layouts on a new sealed host, never reconfigure a live store. */
     static BasicMachineBlockEntity replaceMachine(BasicMachineBlockEntity previous, BasicMachineSpec spec) {
         var level = previous.getLevel();
-        var machine = ControllerDeclarations.recipe(spec).create(
+        var machine = (BasicMachineBlockEntity) ControllerDeclarations.recipe(spec).create(
                 previous.getType(), previous.getBlockPos(), previous.getBlockState());
         level.setBlockEntity(machine);
         return machine;

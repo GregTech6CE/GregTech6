@@ -1,9 +1,9 @@
 package gregtech.content.blockentity.energy;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.engine.energy.EnergyNodeSpec;
 import gregtech.engine.energy.MachineOverload;
+import gregtech.engine.machine.runtime.PartContext;
 import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;

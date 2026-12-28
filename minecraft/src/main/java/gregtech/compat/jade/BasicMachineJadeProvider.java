@@ -3,6 +3,7 @@ package gregtech.compat.jade;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.machine.RecipeInspection;
 import java.math.BigDecimal;
@@ -26,15 +27,16 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
     static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath("gt6ce", "basic_machine");
     static final String DATA_KEY = "gt_machine";
 
-    static RecipeInspection machine(BlockEntity entity) {
+    private static BlockEntity target(BlockEntity entity) {
         // Only use an existing binding. Inspection must not scan or form a multiblock.
         if (entity instanceof MultiblockPortBlockEntity port) entity = port.sensorTarget();
-        return entity instanceof RecipeInspection machine ? machine : null;
+        return entity;
     }
 
     @Override
     public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
-        var machine = machine(accessor.getBlockEntity());
+        var entity = target(accessor.getBlockEntity());
+        var machine = ProtocolSlot.INSPECTION.find(entity, null);
         if (machine == null || machine.spec() == null) return;
         var spec = machine.spec();
         var control = machine.inspectionStatus();
@@ -46,7 +48,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         data.putBoolean("insufficient", machine.isEnergyInsufficient());
         // Fusion's controller counts ticks; ordinary machines count energy work.
         data.putBoolean(
-                "timed", machine instanceof gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity);
+                "timed", entity instanceof gregtech.content.blockentity.machine.FusionReactorControllerBlockEntity);
         data.putBoolean("enabled", control.enabled());
         data.putBoolean("active", control.active());
         data.putLong("progress", control.progress());
@@ -74,7 +76,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         data.put("programItems", items(contents.program(), accessor));
         data.put("inputFluids", fluids(machine, true, accessor));
         data.put("outputFluids", fluids(machine, false, accessor));
-        if (machine instanceof CokeOvenControllerBlockEntity coke && !control.active() && control.progressMax() == 0) {
+        if (entity instanceof CokeOvenControllerBlockEntity coke && !control.active() && control.progressMax() == 0) {
             data.putBoolean("cokeHint", true);
             data.putBoolean("ignition", !coke.ignitionReady());
         }

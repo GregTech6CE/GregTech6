@@ -4,7 +4,6 @@ import static gregtech.content.data.FuelRecipeMaps.*;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.*;
-import gregtech.api.platform.machine.Change;
 import gregtech.bridge.inventory.ItemHandlerCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.BurningBoxBlock;
@@ -12,6 +11,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.machine.*;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.recipe.FluidFuelChargeMath;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeInputs;

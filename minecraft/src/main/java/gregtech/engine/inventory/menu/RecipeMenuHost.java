@@ -4,6 +4,7 @@ import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.machine.RecipeDisplay;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import org.jetbrains.annotations.Nullable;
@@ -15,11 +16,19 @@ public interface RecipeMenuHost extends MenuProvider, RecipeDisplay {
     @Nullable
     GTItemHandlerModifiable potionInput();
 
-    GTItemHandlerModifiable autocraftingProgram();
+    @Nullable
+    default GTItemHandlerModifiable autocraftingProgram() {
+        return null;
+    }
 
     void inventoryChanged();
 
     double getProgressFraction();
+
+    @Override
+    default Component getDisplayName() {
+        return Component.translatable("block." + spec().namespace() + "." + spec().id());
+    }
 
     /** Direct clicks, spectators and validated part clicks must send the same opening payload. */
     default void openRecipeMenu(ServerPlayer player) {

@@ -41,6 +41,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
@@ -440,13 +442,16 @@ public final class FilterCoverTests {
         var machine = (BasicMachineBlockEntity) level.getBlockEntity(pos);
         var water = FluidAmount.of(Fluids.WATER, 375);
         var tag = NbtCompat.saveWithoutMetadata(machine, lookup);
-        tag.put("gt.pending_fluid_input", NbtCompat.saveFluid(water, lookup));
+        var pending = new ListTag();
+        pending.add(NbtCompat.saveFluid(water, lookup));
+        tag.put("gt.pending_fluid_input", pending);
         NbtCompat.loadBlockEntity(machine, tag, lookup);
         helper.assertTrue(machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))), "attach filter");
         tickCanner(machine);
         var waiting = NbtCompat.saveWithoutMetadata(machine, lookup);
         helper.assertTrue(machine.getTanksInput()[0].isEmpty()
-                        && water.equals(NbtCompat.readFluid(waiting.getCompound("gt.pending_fluid_input"), lookup)),
+                        && water.equals(NbtCompat.readFluid(
+                                waiting.getList("gt.pending_fluid_input", Tag.TAG_COMPOUND).getCompound(0), lookup)),
                 "Closed input must retain the receipt outside the working tanks");
         machine.clickFilterCover(Direction.UP, new ItemStack(Items.WATER_BUCKET));
         tickCanner(machine);

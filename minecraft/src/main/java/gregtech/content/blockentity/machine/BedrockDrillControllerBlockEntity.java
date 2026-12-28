@@ -2,8 +2,6 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.api.material.GTMaterial;
-import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.SidedPort;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
@@ -19,6 +17,8 @@ import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.NativeMachinePorts;
+import gregtech.engine.machine.runtime.PartContext;
+import gregtech.engine.machine.runtime.SidedPort;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.PatternMatch;
 import gregtech.engine.multiblock.tracking.StructureDefinition.ClaimPolicy;

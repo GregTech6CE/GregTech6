@@ -8,21 +8,29 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+import gregtech.api.addon.platform.EnergyBlock;
+import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartContext;
+import gregtech.api.sensor.CompressionSensorSource;
+import gregtech.api.sensor.ProgressSensorSource;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.FuelGeneratorBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
+import gregtech.content.cover.CoverDrops;
+import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
@@ -31,8 +39,10 @@ import gregtech.engine.multiblock.tracking.StructureScheduler;
 import gregtech.engine.multiblock.tracking.StructureTracking;
 import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import gregtech.engine.sensor.ProgressSources;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -75,6 +85,10 @@ class MachineBlockEntityTest {
 
         void reload() {
             loadData(new CompoundTag(), null);
+        }
+
+        <T> void bind(ProtocolSlot<T> slot, SidedPort<T> route) {
+            expose(slot, route);
         }
 
         void installItems(GTItemHandler view) {
@@ -132,6 +146,117 @@ class MachineBlockEntityTest {
         when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
         host.setLevel(level);
         return host;
+    }
+
+    @Test
+    void directAddonWinsEvenWhenItDeclinesTheFaceAndSlotsRemainSided() {
+        var direct = new HostWithControl();
+        direct.bind(ProtocolSlot.CONTROL, face -> ignored -> mock(MachineControl.class));
+        attach(direct);
+        assertSame(direct.control, ProtocolSlot.control(direct, Direction.NORTH));
+        assertNull(ProtocolSlot.control(direct, Direction.SOUTH));
+
+        var host = new Host();
+        var control = mock(MachineControl.class);
+        when(control.available()).thenReturn(true);
+        when(control.supportsProgress()).thenReturn(true);
+        when(control.progress()).thenReturn(12L);
+        var progress = mock(ProgressSensorSource.class);
+        when(progress.progressValue(gregtech.api.machine.BlockFace.NORTH)).thenReturn(5L);
+        host.bind(ProtocolSlot.PROGRESS, side -> side == Direction.NORTH ? progress : null);
+        var pressure = mock(CompressionSensorSource.class);
+        host.bind(ProtocolSlot.COMPRESSION, side -> side == Direction.SOUTH ? pressure : null);
+        host.bind(ProtocolSlot.CONTROL, side -> side == null ? null : face -> face == side ? control : null);
+        host.bind(ProtocolSlot.DROPS, side -> CoverDrops.Machine.EMPTY_SHELL);
+        assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.PROGRESS, side -> null));
+        attach(host);
+        assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.WEIGHT, side -> null));
+        assertEquals(5, ProgressSources.find(host, Direction.NORTH).value());
+        assertEquals(12, ProgressSources.find(host, Direction.SOUTH).value());
+        assertNull(ProgressSources.find(host, null));
+        assertSame(pressure, ProtocolSlot.COMPRESSION.find(host, Direction.SOUTH));
+        assertNull(ProtocolSlot.COMPRESSION.find(host, Direction.NORTH));
+        assertNull(ProtocolSlot.COMPRESSION.find(host, null));
+        host.onChunkUnloaded();
+        assertNull(ProgressSources.find(host, Direction.NORTH));
+        host.onLoad();
+        assertSame(progress, ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
+        host.replaced();
+        assertNull(ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
+        assertSame(CoverDrops.Machine.EMPTY_SHELL, ProtocolSlot.DROPS.find(host, null));
+    }
+
+    private static final class HostWithControl extends Host implements MachineControl.Provider {
+        final MachineControl control = mock(MachineControl.class);
+
+        @Override
+        public MachineControl machineControl(Direction side) {
+            return side == Direction.NORTH ? control : null;
+        }
+    }
+
+    @Test
+    void aMissingChunkClosesHeldAndFreshPortsUntilTheLoaderResumesTheMachine() {
+        var host = new Host();
+        attach(host);
+        var level = host.getLevel();
+        var pipe = host.resolveGTFluidCapability(Direction.UP);
+        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(false);
+        assertFalse(host.revalidateAfterCallback());
+        when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
+        assertEquals(0, pipe.getTanks());
+        assertNull(host.resolveGTFluidCapability(Direction.UP));
+        host.onLoad();
+        assertEquals(1, pipe.getTanks());
+    }
+
+    @Test
+    void receiverReplacementRevokesTheEmitterButKeepsTheAcceptedReceipt() {
+        var host = new Host();
+        attach(host);
+        var level = host.getLevel();
+        var receiver = mock(BlockEntity.class, withSettings().extraInterfaces(EnergyBlock.class));
+        var replacement = mock(BlockEntity.class);
+        when(level.hasChunkAt(BlockPos.ZERO.above())).thenReturn(true);
+        when(level.getBlockEntity(BlockPos.ZERO.above())).thenReturn(receiver);
+        when(((EnergyBlock) receiver).doEnergyInjection(EnergyType.EU, Direction.DOWN, 32, 2, true))
+                .thenAnswer(ignored -> {
+                    when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
+                    return 1L;
+                });
+        assertEquals(1, EnergyTransfer.emitEnergyToSide(EnergyType.EU, Direction.UP, 32, 2, host));
+        assertFalse(host.partContext().canMutate());
+    }
+
+    @Test
+    void nativeIdleFleetAndCachedReadsDoNotWalkTheChunkMap() {
+        for (int i = 0; i < 256; i++) {
+            var machine = new Host();
+            attach(machine);
+            var level = machine.getLevel();
+            var pipe = machine.resolveGTFluidCapability(Direction.UP);
+            clearInvocations(level);
+            for (int tick = 0; tick < 4; tick++) {
+                MachineBlockEntity.serverTick(level, BlockPos.ZERO, machine.getBlockState(), machine);
+                assertTrue(machine.permitsTransfer(false));
+                assertTrue(machine.partContext().canMutate());
+                assertSame(pipe, machine.resolveGTFluidCapability(Direction.UP));
+                assertEquals(1, pipe.getTanks());
+            }
+            verify(level, never()).hasChunkAt(BlockPos.ZERO);
+            verify(level, never()).getBlockEntity(BlockPos.ZERO);
+        }
+    }
+
+    @Test
+    void addonControlsNeedOnlyThePublicProviderAndAreNotFoundAfterRemoval() {
+        var entity = mock(BlockEntity.class, withSettings().extraInterfaces(MachineControl.Provider.class));
+        var control = mock(MachineControl.class);
+        when(((MachineControl.Provider) entity).machineControl(Direction.NORTH)).thenReturn(control);
+        assertSame(control, MachineControl.find(entity, Direction.NORTH));
+        assertNull(MachineControl.find(entity, Direction.SOUTH));
+        when(entity.isRemoved()).thenReturn(true);
+        assertNull(MachineControl.find(entity, Direction.NORTH));
     }
 
     @Test

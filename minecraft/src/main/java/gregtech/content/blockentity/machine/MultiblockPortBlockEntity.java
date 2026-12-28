@@ -76,7 +76,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
         if (!canRead()) return null;
         var target = owner();
         return target instanceof net.minecraft.world.level.block.entity.BlockEntity entity && target.isStructureOk()
-                ? MachineControl.find(entity, side)
+                ? ProtocolSlot.control(entity, side)
                 : null;
     }
 
@@ -137,8 +137,8 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
             if (!canMutate()) return null;
             var host = owner();
             if (host == null || !host.isStructureOk()) return null;
-            if (host instanceof gregtech.engine.fluid.FluidToolTarget tools)
-                return tools.fluidToolHandler(side, filling);
+            var tools = ProtocolSlot.FLUID_TOOL.find(host, side);
+            if (tools != null) return tools.fluidToolHandler(side, filling);
             // Preserve existing access for controllers whose original tool path is not ported yet.
             return gregtech.bridge.capability.BlockCapabilities.fluidHandler(this, side);
         });
@@ -454,7 +454,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
     public boolean isEnergyAcceptingFrom(EnergyType t, Direction side, boolean theoretical) {
         var o = owner();
         if (o == null || !accepts(o, t, side) || !o.isStructureOk()) return false;
-        return !(o instanceof LargeRecipeMachineBlockEntity machine && machine.hasRecipeLine())
+        return !(o instanceof LargeRecipeMachineBlockEntity machine)
                 || machine.isEnergyAcceptingFrom(t, null, theoretical);
     }
 
@@ -516,7 +516,7 @@ public class MultiblockPortBlockEntity extends MachineBlockEntity
             EnergyType type, Direction side, long size, long amount, boolean execute) {
         if (!permitsTransfer(execute)) return 0;
         var o = owner();
-        if (!(o instanceof LargeRecipeMachineBlockEntity machine && machine.hasRecipeLine()))
+        if (!(o instanceof LargeRecipeMachineBlockEntity machine))
             return EnergyBlockDefaults.doEnergyInjection(this, type, side, size, amount, execute);
         // The controller's structure entry already gates the primary bank, including undersized packets.
         return EnergyBlockDefaults.validPacket(type, size, amount)

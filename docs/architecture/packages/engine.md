@@ -44,8 +44,8 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/runtime.md#主库内部组件)：库存与罐（`MachineItemStore`、`MachineTanks`、`MachineInventory`）、按面端口与自动输送（`NativeMachinePorts` 保护已有原生处理器，配方机使用 `MachinePorts`、`MachineAutoIO`）、配方线及状态机（`RecipeLine`、`RecipeProcessor`、`RecipeLookup`）、额定输入、热量交换（`HeatBuffer`）、发电缓冲与燃料批次、开关、检查信息；另含坩埚物品输入 |
-| `engine.machine.runtime` | 主库和 SDK 共用 `DefaultMachineRuntime`，负责宿主访问检查、端口失效与变更合并。`PartTable` 管理分区声明和按面端口；按需创建的 `PartState` 负责组件改名、分区迁移、回滚与跟踪。`DefaultPlainFluidTank` 复用长罐提供无附加数据的 SDK 存储。无组件调度或依赖查找，不替宿主注册 ticker |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：库存与罐、按面端口、自动输送、配方线、供能与控制；另含坩埚物品输入 |
+| `engine.machine.runtime` | 主库内部的 `DefaultMachineRuntime` 负责宿主挂接、暂停与移除、端口有效性、扁平读档期间的访问控制和变更合并。`PartContext` 供组件检查宿主及报告变化。运行时不调度组件，不拥有存档格式，不进入 SDK |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
 | `engine.multiblock.tracking` | 结构模式编译、足迹、世界变化跟踪、聚合及客户端成形同步；`StructureConstraints` 把公共约束编译为缓存检查，`StructureLink` 管理单个主控的绑定和条件部件引用 |
@@ -82,13 +82,10 @@
 ## 自动化测试范围
 
 - JUnit
-  - `MachineRuntimeTest`、`MachineBlockEntityTest`、`MachineRuntimeStateTest` 验证分区和端口冲突、宿主接入与卸载、扁平重读的重入限制、换块异常清理、服务端批处理、分区迁移、重读结果和通知失败后的访问关闭；`PlainFluidTankTest` 验证双罐、长量、空跟踪包与按面权限。
-  - `MachineEnergyPortTest`、`LargeRecipeEnergyTest`、`GeneratedEnergyTest`、`ControlPanelTest`、`MachineInfoTest` 覆盖主副输入和旧档、轮询与模拟、按回执扣账、过载移除、充能、外部信号与只读检查。
-  - `RecipeLineTest` 检查能源口独占、取能回调中停机后的进度和欠费；`StructureOutputSettlementTest` 检查结构输出回调中的重复提取、异常释放和拆机余量；`MachineAutoIOTest` 检查路线顺序、重入、定点拉取、真实回执、换块掉落与目标失效；`StructureLinkTest` 检查认领冲突、未加载单元、同位替换和重复拆除。
+  - 机器生命周期、调度和变更合并，端口权限、结构绑定及输送回调中的资源结算。
   - 配方成本、并行、输出空间与燃料批次；机器供能、燃烧与状态机。
   - 能源转换、门控与存储状态；物流路由与批量存储。
   - 流体状态、物性与管道安全；材料化学与形态解析。
   - `core/src/test` 覆盖配方、机器、能源、物流、流体与材料等规则；其余为待补范围。
 - GameTest
-  - `MachineRuntimeTests` 从平台 SDK 进入，验证双罐和带数据物品重读，以及真实宿主在步骤中被替换后，已发出的视图、查询和待发通知失效。
   - 机器 tick、配方执行、多方块、能源传输等运行时场景由 content 的 GameTest 覆盖；本包不重复建用例。

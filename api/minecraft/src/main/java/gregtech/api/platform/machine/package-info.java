@@ -1,4 +1,4 @@
-/** Machine controls and experimental host-driven assembly via {@link gregtech.api.platform.machine.Machines}. */
+/** Optional machine controls exposed by a block entity on a world face. */
 @NullMarked
 package gregtech.api.platform.machine;
 

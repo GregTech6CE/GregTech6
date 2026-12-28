@@ -4,6 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.PortRule;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
@@ -156,6 +157,7 @@ public final class StructureOutputs {
         target = fluids(machine, outlet);
         if (target == null) return 0;
         int accepted = target.fill(transfer, GTFluidHandler.FluidAction.EXECUTE);
+        if (machine.trackedEntity() instanceof MachineBlockEntity host) host.revalidateAfterCallback();
         if (accepted < 0 || accepted > transfer.amountInt())
             throw new IllegalStateException("Invalid fluid receiver amount: " + accepted);
         if (accepted > 0) {
@@ -177,18 +179,20 @@ public final class StructureOutputs {
         var controller = machine.trackedEntity();
         var level = controller.getLevel();
         var pos = controller.getBlockPos();
-        BooleanSupplier current =
-                () -> !controller.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == controller;
+        BooleanSupplier current = controller instanceof MachineBlockEntity host
+                ? host::revalidateAfterCallback
+                : () -> !controller.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == controller;
         var sourceEntity = level.getBlockEntity(outlet.target().relative(outlet.receiver()));
         Direction side = outlet.receiver().getOpposite();
         var gated =
                 sourceEntity instanceof PanelCoverHost host ? ComponentCoverAccess.items(host, side, source) : source;
         int moved = 0;
-        for (int slot = firstSlot; slot < source.getSlots() && current.getAsBoolean(); slot++) {
+        for (int slot = firstSlot; slot < source.getSlots(); slot++) {
             if (!outlet.slot(slot)) continue;
             var offer = gated.extractItem(slot, Integer.MAX_VALUE, true);
             if (!StructurePortHandlers.matches(outlet.rule(), offer)
                     || !StructurePortHandlers.matches(outlet.cellRule(), offer)) continue;
+            if (!current.getAsBoolean()) break;
             if (output.dropIntoAir() && level.isEmptyBlock(outlet.target())) {
                 var extracted = gated.extractItem(slot, offer.getCount(), false);
                 if (!extracted.isEmpty()) {
@@ -205,6 +209,7 @@ public final class StructureOutputs {
                                 level, outlet.target(), outlet.receiver());
                     },
                     current);
+            if (result.accepted() == 0 && !current.getAsBoolean()) break;
             if (result.accepted() > 0) {
                 // Removal may have closed the cover, but the receiver already owns these items.
                 source.extractItem(slot, result.accepted(), false);
@@ -225,14 +230,16 @@ public final class StructureOutputs {
         var receiver = entity.getLevel().getBlockEntity(outlet.target());
         if (receiver == null) return 0;
         var source = outlet.target().relative(outlet.receiver());
-        if (output.requiresPort() && !source.equals(entity.getBlockPos()))
-            return StructurePortHandlers.emitEnergy(
-                    machine, source, outlet.receiver().getOpposite(), type, size, packets);
-        return Math.max(
-                0,
-                Math.min(
-                        packets,
-                        gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
-                                type, outlet.receiver(), size, packets, receiver)));
+        long accepted = output.requiresPort() && !source.equals(entity.getBlockPos())
+                ? StructurePortHandlers.emitEnergy(
+                        machine, source, outlet.receiver().getOpposite(), type, size, packets)
+                : Math.max(
+                        0,
+                        Math.min(
+                                packets,
+                                gregtech.engine.energy.EnergyTransfer.insertEnergyInto(
+                                        type, outlet.receiver(), size, packets, receiver)));
+        if (entity instanceof MachineBlockEntity host) host.revalidateAfterCallback();
+        return accepted;
     }
 }

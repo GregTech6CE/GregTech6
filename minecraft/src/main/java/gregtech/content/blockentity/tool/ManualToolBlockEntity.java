@@ -2,9 +2,11 @@ package gregtech.content.blockentity.tool;
 
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.NativeMachinePorts;
+import gregtech.engine.machine.runtime.SidedPort;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
@@ -13,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Manual tool stations (GT6 mortar / grind stone / sifting table): one work
  * slot for sifting; mortar and grindstone process the item in the player's hand.
  */
-public class ManualToolBlockEntity extends MachineBlockEntity {
+public class ManualToolBlockEntity extends CoveredBlockEntity {
 
     public enum Kind {
         MORTAR("Mortar"),
@@ -55,7 +58,8 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
     private final Kind kind;
     private ItemStack work = ItemStack.EMPTY;
     private int progress;
-    private final GTItemHandler automation = new AutomationHandler();
+    private final @Nullable SidedPort<GTItemHandler> automation;
+    private boolean attached, suspended, loading;
 
     public int workProgress() {
         return progress;
@@ -121,19 +125,60 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
     }
 
     public ManualToolBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.MANUAL_TOOL.get(), pos, state, StateFormat.FLAT);
-        exposeItems(this::itemPort);
+        super(gregtech.content.registry.GTBlockEntities.MANUAL_TOOL.get(), pos, state);
         this.kind = state.getBlock() instanceof gregtech.content.block.tool.ManualToolBlock tool
                 ? tool.kind()
                 : Kind.MORTAR;
+        if (kind == Kind.SIFTING) {
+            var slots = new AutomationHandler();
+            automation = NativeMachinePorts.items(
+                    this::accessible, () -> level instanceof ServerLevel && accessible(), side -> slots);
+        } else automation = null;
     }
 
     public Kind kind() {
         return kind;
     }
 
-    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
-        return kind == Kind.SIFTING ? automation : null;
+    private boolean accessible() {
+        if (loading
+                || suspended
+                || isRemoved()
+                || level == null
+                || level instanceof ServerLevel server && !server.getServer().isSameThread()) return false;
+        // Placement may query the table before onLoad, but setLevel alone is not a binding.
+        if (!attached) attached = level.hasChunkAt(worldPosition) && level.getBlockEntity(worldPosition) == this;
+        return attached;
+    }
+
+    @Override
+    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
+        return automation != null && accessible() ? automation.view(side) : null;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (automation == null) return;
+        suspended = false;
+        attached = false;
+        invalidateBlockCapabilities();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        suspended = true;
+        try {
+            if (automation != null) invalidateBlockCapabilities();
+        } finally {
+            super.onChunkUnloaded();
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        suspended = true;
+        super.setRemoved();
     }
 
     public ItemStack work() {
@@ -301,9 +346,10 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
         return (sum + 1) / 2;
     }
 
-    @Override
-    protected void tickServer(ServerLevel level) {
+    public void tickSifting() {
         if (kind != Kind.SIFTING
+                || !(level instanceof ServerLevel)
+                || !accessible()
                 || siftingPlayer == null
                 || !gregtech.engine.tool.ManualWorkRules.siftDue(level.getGameTime())) return;
         Player player = level.getPlayerByUUID(siftingPlayer);
@@ -404,25 +450,20 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
     }
 
     public void dropContents() {
-        if (level != null)
-            for (int i = 0; i < outputs.size(); i++) {
-                gregtech.util.GTItemDrops.dropItemStack(
-                        level,
-                        worldPosition.getX() + .5,
-                        worldPosition.getY() + .5,
-                        worldPosition.getZ() + .5,
-                        outputs.get(i));
-                outputs.set(i, ItemStack.EMPTY);
-            }
-        if (level != null && !work.isEmpty()) {
+        // onRemove runs before native removal, and spawning an item can reenter a retained handler.
+        suspended = true;
+        if (level == null || level.isClientSide) return;
+        var input = work;
+        work = ItemStack.EMPTY;
+        var center = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
+        for (int i = 0; i < outputs.size(); i++)
             gregtech.util.GTItemDrops.dropItemStack(
-                    level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, work);
-            work = ItemStack.EMPTY;
-        }
+                    level, center.x, center.y, center.z, outputs.set(i, ItemStack.EMPTY));
+        gregtech.util.GTItemDrops.dropItemStack(level, center.x, center.y, center.z, input);
     }
 
     @Override
-    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt("gt.progress", progress);
         tag.putInt("gt.stone_uses", stoneUses);
         NbtCompat.saveAllItems(tag, outputs, lookup);
@@ -430,11 +471,21 @@ public class ManualToolBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        progress = tag.getInt("gt.progress");
-        stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
-        NbtCompat.loadAllItems(tag, outputs, lookup);
-        work = tag.contains("gt.work") ? NbtCompat.readItem(tag.getCompound("gt.work"), lookup) : ItemStack.EMPTY;
+    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        loading = true;
+        try {
+            progress = tag.getInt("gt.progress");
+            stoneUses = Math.max(0, tag.getInt("gt.stone_uses"));
+            NbtCompat.loadAllItems(tag, outputs, lookup);
+            work = tag.contains("gt.work") ? NbtCompat.readItem(tag.getCompound("gt.work"), lookup) : ItemStack.EMPTY;
+        } finally {
+            loading = false;
+        }
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

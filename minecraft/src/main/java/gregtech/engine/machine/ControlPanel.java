@@ -1,10 +1,10 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.Change;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.content.cover.MachineCoverSpec;
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import net.minecraft.core.Direction;
@@ -92,7 +92,7 @@ public final class ControlPanel {
             }
 
             public boolean setEnabled(boolean value) {
-                if (context.canMutate()) {
+                if (context.canMutate() && context.revalidate()) {
                     ControlPanel.this.setEnabled(value);
                     if (!value && context.canMutate()) onStop.run();
                 }
@@ -132,7 +132,8 @@ public final class ControlPanel {
             }
 
             public boolean setExternalSignal(Direction side, int strength) {
-                if (side == null || strength < 0 || strength > 15 || !context.canMutate()) return false;
+                if (side == null || strength < 0 || strength > 15 || !context.canMutate() || !context.revalidate())
+                    return false;
                 if (externalSignal(side) != strength) {
                     int shift = side.ordinal() * 4;
                     signals = (signals & ~(15 << shift)) | (strength << shift);

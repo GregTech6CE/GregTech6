@@ -1,9 +1,6 @@
 package gregtech.gametest;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.Machines;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.HandlerNbt;
 import gregtech.bridge.stack.NbtCompat;
@@ -23,6 +20,9 @@ import gregtech.engine.machine.MachineItemStore;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.machine.RecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.DefaultMachineRuntime;
+import gregtech.engine.machine.runtime.MachineEffects;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
@@ -394,7 +394,7 @@ public final class RecipeProcessorJobStateTests {
     static RecipeProcessor processor(GameTestHelper helper, RecipeMap map, MachineInventory inventory, boolean limitFluids) {
         var owner = new AddonEnergyPort(helper.absolutePos(BlockPos.ZERO), 16);
         owner.setLevel(helper.getLevel());
-        var runtime = Machines.open(owner, new MachineEffects() {
+        var runtime = new DefaultMachineRuntime(owner, new MachineEffects() {
             @Override public void flushChanges(Set<Change> changes) {}
             @Override public void invalidatePorts() {}
         });

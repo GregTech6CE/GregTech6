@@ -6,6 +6,8 @@
 
 修改 `minecraft/src/**` 共享输入（尤其是带 Stonecutter `//?` 条件的文件）、`minecraft/versions/<node>/src/**` 版本专属实现、`api/minecraft/src/**` 中含 Minecraft 类型的公开 API，或 core 中被游戏层调用的跨层签名时执行。
 
+双端 `compileAddonSampleJava` 使用[主模组开发包](../../../addon/README.md#主模组开发包)独立编译 [SoakingBasin](../../../../minecraft/src/addonSample/java/example/addon/SoakingBasin.java)，检查附属包能否访问宿主和组件。节点 `compileTestJava` 也会触发该任务。
+
 ## 注意事项
 
 - 编译通过不等于行为验证；世界、机器 tick、交互、渲染、Mixin、网络和可选集成仍需游戏内验证。
@@ -22,4 +24,6 @@
 ./gradlew :minecraft:1.21.1-neoforge:compileJava
 ./gradlew :api-platform:1.20.1-forge:compileJava
 ./gradlew :api-platform:1.21.1-neoforge:compileJava
+./gradlew :minecraft:1.20.1-forge:compileAddonSampleJava
+./gradlew :minecraft:1.21.1-neoforge:compileAddonSampleJava
 ```

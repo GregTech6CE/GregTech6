@@ -3,7 +3,7 @@ package gregtech.content.registry;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.BasicMachineItem;
 import gregtech.content.block.machine.MultiblockControllerBlock;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.machine.BasicMachineDefinitions;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.engine.machine.BasicMachineSpec;
@@ -20,13 +20,13 @@ public final class GTBasicMachines {
     private GTBasicMachines() {}
 
     private static final List<RegisteredBlock<BasicMachineBlock>> ALL = new ArrayList<>();
-    private static final List<RegisteredBlockEntity<BasicMachineBlockEntity>> TYPES = new ArrayList<>();
+    private static final List<RegisteredBlockEntity<MachineBlockEntity>> TYPES = new ArrayList<>();
 
     public static List<RegisteredBlock<BasicMachineBlock>> all() {
         return List.copyOf(ALL);
     }
 
-    public static List<RegisteredBlockEntity<BasicMachineBlockEntity>> types() {
+    public static List<RegisteredBlockEntity<MachineBlockEntity>> types() {
         return List.copyOf(TYPES);
     }
 
@@ -46,7 +46,7 @@ public final class GTBasicMachines {
                             factory,
                             bare -> new BasicMachineItem(bare, new Item.Properties().stacksTo(16))));
             ALL.add(block);
-            var type = registrar.<BasicMachineBlockEntity>blockEntity(
+            var type = registrar.<MachineBlockEntity>blockEntity(
                     spec.namespace(), definition.entityId().getPath(), () -> {
                         var registeredBlock = block.get();
                         var built = BlockEntityType.Builder.of(registeredBlock::newBlockEntity, registeredBlock)

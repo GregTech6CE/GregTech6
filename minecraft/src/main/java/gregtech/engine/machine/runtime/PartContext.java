@@ -1,4 +1,4 @@
-package gregtech.api.platform.machine;
+package gregtech.engine.machine.runtime;
 
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -11,21 +11,20 @@ public interface PartContext {
      * Whether a held view can read this current, attached instance on the owning side outside
      * state I/O. Includes client display access; never use this check to authorize a transfer.
      */
-    default boolean canRead() {
-        return canMutate();
-    }
+    boolean canRead();
 
-    /** True only on the server thread for an attached, loaded and current host outside state I/O. */
+    /** Local lifecycle and server-thread check only; use revalidate after external writes. */
     boolean canMutate();
+
+    /** Recheck chunk and owner identity at a world boundary, especially after a foreign write callback. */
+    boolean revalidate();
 
     /**
      * Runs a synchronous server operation only if {@link #canMutate()} is true. The machine runtime
      * coalesces changes until the outermost batch or server step exits, including on exceptional exit.
      * Not a transaction: committed writes are not undone. Recheck liveness after external callbacks.
      */
-    default void batch(Runnable operation) {
-        if (canMutate()) operation.run();
-    }
+    void batch(Runnable operation);
 
     /**
      * Reports a committed change on the server. Coalesced during a server step or batch, immediate otherwise;

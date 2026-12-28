@@ -71,7 +71,7 @@ public final class PanelCoverInteraction {
         if ((cutter || screw || chisel)
                 && (host.panels().configure(side, cutter, chisel)
                         || !chisel
-                                && host instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity machine
+                                && host instanceof gregtech.content.blockentity.machine.RecipePanels machine
                                 && machine.configureControlCover(side, cutter))) {
             // Fixed one-point charge; original cover tool-return costs differ by action.
             if (!level.isClientSide) {

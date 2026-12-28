@@ -7,6 +7,7 @@ import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.FuelTurbineBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.recipe.RecipeMapSpec;
@@ -140,7 +141,7 @@ public final class FluidToolAccessTests {
 
         var tap = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "tap_ceramic"));
-        var tapAccess = tap.access(machine.fluidToolHandler(Direction.UP, false));
+        var tapAccess = tap.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, false));
         helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.SIMULATE).amount() == 200,
                 "A tap did not drain a liquid from an input tank");
         helper.assertTrue(tapAccess.drain(200, GTFluidHandler.FluidAction.EXECUTE).amount() == 200,
@@ -162,7 +163,7 @@ public final class FluidToolAccessTests {
 
         var funnel = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_funnel"));
-        var funnelAccess = funnel.access(machine.fluidToolHandler(Direction.UP, true));
+        var funnelAccess = funnel.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, true));
         helper.assertTrue(funnelAccess.drain(100, GTFluidHandler.FluidAction.EXECUTE).isEmpty(),
                 "A funnel drained the machine");
 
@@ -174,7 +175,7 @@ public final class FluidToolAccessTests {
                 "A tap drained a gas");
         var nozzle = (FluidAttachmentBlock) BuiltInRegistries.BLOCK.get(
                 ResourceLocation.fromNamespaceAndPath("gt6ce", "nozzle_steel"));
-        var nozzleAccess = nozzle.access(machine.fluidToolHandler(Direction.UP, false));
+        var nozzleAccess = nozzle.access(ProtocolSlot.FLUID_TOOL.find(machine, Direction.UP).fluidToolHandler(Direction.UP, false));
         helper.assertTrue(nozzleAccess.drain(300, GTFluidHandler.FluidAction.EXECUTE).fluid() == steam.fluid(),
                 "A nozzle did not drain a gas from an input tank");
         helper.succeed();
@@ -502,7 +503,7 @@ public final class FluidToolAccessTests {
         var data = new GarbageData();
         var water = FluidAmount.of(Fluids.WATER, 500);
         var lava = FluidAmount.of(Fluids.LAVA, 500);
-        data.recoverInput(water);
+        data.trash(water);
         var drum = MachineDefinition.finish(new TankBlockEntity(pos, state) {
             @Override
             public int fill(FluidAmount resource, FluidAction action) {
@@ -518,12 +519,12 @@ public final class FluidToolAccessTests {
         drum.onChunkUnloaded();
         data.pushFluid(target, 16_000);
         helper.assertTrue(data.viewFluid(0).equals(water) && drum.getFluidInTank(0).isEmpty(),
-                "a paused port cannot spend the recovery");
+                "a paused port cannot drain the pile");
         drum.onLoad();
         data.pushFluid(target, 16_000);
         data.pushFluid(target, 16_000);
         helper.assertTrue(drum.getFluidInTank(0).equals(water) && data.fluidCount() == 1 && data.viewFluid(0).equals(lava),
-                "the drum receives the recovery once and rejects the newly inserted lava");
+                "the drum receives the water once and rejects the newly inserted lava");
         helper.succeed();
     }
 

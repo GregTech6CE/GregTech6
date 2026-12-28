@@ -1,10 +1,18 @@
 # Java 附属开发指南
 
-本目录面向依赖 GT6CE 公共 API 与平台 SDK 的 Java 附属开发者。仅需通过数据包、KubeJS 或资源包进行魔改时，见 [整合包与脚本扩展](../modpack/README.md)；主库内部 API 模块划分与验收见 [API 包职责](../architecture/packages/api.md)。
+本目录面向 Java 附属开发者，区分公共 API、平台 SDK 和直接依赖主模组的开发方式。仅需通过数据包、KubeJS 或资源包进行魔改时，见 [整合包与脚本扩展](../modpack/README.md)；主库内部 API 模块划分与验收见 [API 包职责](../architecture/packages/api.md)。
 
 > **稳定性声明**：GT6CE 公共 API 尚未定型，`public` 不等价于长期二进制、源码或数据兼容承诺。单个类的方法签名、构造约束与异常语义以源码及 `-javadoc.jar` 为唯一事实源；本目录只维护 SDK 构建、生命周期、跨类契约与迁移记录。
 
-导航：[SDK 构建与依赖](#sdk-构建与依赖) · [身份、生命周期与 SPI](#身份生命周期与-spi) · [契约与边界](contracts.md) · [版本与迁移](migration.md)。
+导航：[机器接入选择](#机器接入选择) · [SDK 构建与依赖](#sdk-构建与依赖) · [身份、生命周期与 SPI](#身份生命周期与-spi) · [契约与边界](contracts.md) · [版本与迁移](migration.md)。
+
+## 机器接入选择
+
+| 需求 | 接入方式 | 实例与状态归谁 |
+| --- | --- | --- |
+| 标准加工、燃料发电、多方块变体 | [提交声明](contracts.md#机器与多方块)：公共库的 `AddonMachineContributor`；对机器已接收的输入，可用平台 SDK 的 `AddonRecipes` 补充动态匹配 | GT 注册和运行，复用内置盖板、菜单与结构预览；附属不写方块实体 |
+| 独立玩法、跨模组桥接，或必须继承别的基类 | [只接协议](contracts.md#互操作与查询)：按需实现能源、热、控制、信号、传感器或管道接口 | 附属自行注册，维护 tick、库存、储罐、持久化、同步与加载器能力 |
+| 需要 GT 宿主的重型特机 | [直接复用主库](contracts.md#直接复用主库)：用目标节点的[主模组开发包](#主模组开发包)继承 `MachineBlockEntity` | 附属持有真实组件并安排工作顺序，随主模组升级重新编译 |
 
 ## SDK 构建与依赖
 
@@ -35,6 +43,25 @@
 - 运行时由 GT6CE 主模组携带唯一一份 API 类，附属严禁 shadow / 重打包 API 类，也不能将 SDK JAR 放进 `mods/`。
 - 两平台 SDK 不能互换；版本约束通过加载器依赖范围与配套 SDK 固定，不在运行时按版本号分支。
 
+## 主模组开发包
+
+[直接复用主库](contracts.md#直接复用主库)的附属需要与目标 MC、加载器和开发映射匹配的开发包。在仓库根目录按目标平台运行：
+
+```bash
+./gradlew :minecraft:1.20.1-forge:addonDevJar
+./gradlew :minecraft:1.21.1-neoforge:addonDevJar
+```
+
+将对应的 `minecraft/versions/<node>/build/addon-dev/*-dev.jar` 复制到附属工程，例如：
+
+```groovy
+dependencies {
+    compileOnly files('libs/gt6ce-dev.jar')
+}
+```
+
+[开发包](../../gradle/addon-sdk.gradle)包含主库、core 和两层 API 的开发映射类，无需再添加 API 或 SDK JAR。它不含资源和模组注册元数据，不能放进 `mods/` 或打入附属。运行时安装匹配版本的 GT6CE 主模组，升级后重新编译附属。
+
 ## 身份、生命周期与 SPI
 
 ### 显式注册（`GregTechAddon`）
@@ -63,10 +90,10 @@
 
 SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API JAR。不得将客户端类型泄漏到公共 API 或服务端路径。
 
-标准加工和燃料发电使用[声明式机器](contracts.md#机器与多方块)。需要自定义 tick、库存、界面或渲染的机器由附属自行注册和实现，再通过[互操作协议](contracts.md#互操作与查询)接入 GT 能源、信号等系统。原行为机附属请先阅读[迁移说明](migration.md#1190-机器扩展迁移)。
+原行为机附属请先阅读[迁移说明](migration.md#1190-机器扩展迁移)。
 
 ## 参考实现与验证入口
 
-- 仓库当前不维护独立的完整附属样例工程（未来计划放于仓库根 `examples/`）；仓库内仅依赖公共 API 的双平台消费者可参考 [StructureApiTestAddon.java](../../minecraft/src/test/java/gregtech/gametest/StructureApiTestAddon.java)。
+- 声明和布局见 [StructureApiTestAddon.java](../../minecraft/src/test/java/gregtech/gametest/StructureApiTestAddon.java)，按面提供机器控制的示例见 [MachineConsumerTest](../../api/minecraft/src/test/java/gregtech/api/contracts/MachineConsumerTest.java)。
 - 附属开发与升级时，重点核对：SDK 平台与 Java 版本匹配、`META-INF/services/` 可加载且无重复、专用服务端不加载客户端类型、以及数据包重载与区块卸载下的行为一致性。
 - 主库内修改 API 或 SDK 后的检查命令见 [API 契约检查](../development/validation/checks/api-contracts.md) 与 [验证与验收](../development/validation/README.md)。

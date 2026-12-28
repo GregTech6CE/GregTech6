@@ -111,7 +111,7 @@ public final class ControllerDeclarations {
         return binding(REGISTRY_NAMESPACE, entity, name, type, factory, null);
     }
 
-    public static MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> recipe(BasicMachineSpec spec) {
+    public static MachineDefinition<BasicMachineSpec, ? extends MachineBlockEntity> recipe(BasicMachineSpec spec) {
         String namespace = spec.namespace(), path = spec.id(), entity = "be_" + path;
         boolean builtIn = REGISTRY_NAMESPACE.equals(namespace);
         if (builtIn && spec.machineName().equals("fusionreactor"))

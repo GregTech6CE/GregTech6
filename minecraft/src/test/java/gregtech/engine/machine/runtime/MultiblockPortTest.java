@@ -74,9 +74,10 @@ class MultiblockPortTest {
         var machine = LargeRecipeEnergyTest.controller(EU, true);
         var wall = energyInput(machine.getLevel());
         try (var ignored = mockStatic(StructureTracking.class)) {
-            assertEquals(1, wall.doEnergyInjection(EU, NORTH, 4, 1, false));
+            assertEquals(3, wall.doEnergyInjection(EU, NORTH, 4, 3, false));
+            assertEquals(0, machine.getEnergyTick());
             assertFalse(machine.isEnergyInsufficient());
-            assertEquals(1, wall.doEnergyInjection(EU, NORTH, 4, 1, true));
+            assertEquals(3, wall.doEnergyInjection(EU, NORTH, 4, 3, true));
             assertTrue(machine.isEnergyInsufficient());
             assertEquals(0, machine.getEnergyTick());
             assertEquals(32, machine.getEnergyDemanded(EU, SOUTH, 4));
@@ -90,20 +91,50 @@ class MultiblockPortTest {
         try (var ignored = mockStatic(StructureTracking.class)) {
             var control = machine.machineControl(null);
             control.setEnabled(false);
-            assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, EU, 4, 1, true));
-            assertEquals(0, wall.doEnergyInjection(EU, NORTH, 4, 1, true));
-            assertEquals(0, wall.doEnergyInjection(EU, NORTH, 4, 1, false));
-            assertEquals(0, wall.doEnergyInjection(EU, NORTH, 256, 1, true));
+            for (boolean execute : new boolean[] {false, true}) {
+                assertEquals(0, machine.injectPortEnergy(ENERGY_INPUT, EU, 4, 1, execute));
+                assertEquals(0, wall.doEnergyInjection(EU, NORTH, 4, 1, execute));
+                assertEquals(0, wall.doEnergyInjection(EU, NORTH, 256, 1, execute));
+            }
+            assertEquals(0, machine.getEnergyTick());
+            assertEquals(0, machine.getEnergyStored(EU, SOUTH));
             assertFalse(wall.isEnergyAcceptingFrom(EU, NORTH, false));
             assertTrue(wall.isEnergyAcceptingFrom(EU, NORTH, true));
             assertEquals(0, wall.getEnergyDemanded(EU, NORTH, 256));
             assertFalse(machine.isEnergyInsufficient());
             control.setEnabled(true);
+            assertTrue(wall.isEnergyAcceptingFrom(EU, NORTH, false));
+            assertEquals(1, wall.doEnergyInjection(EU, NORTH, 256, 1, false));
+            assertEquals(0, machine.getEnergyTick());
             assertEquals(1, wall.doEnergyInjection(EU, NORTH, 256, 1, true));
             assertEquals(256, machine.getEnergyTick());
             machine.formed = false;
             assertEquals(0, wall.doEnergyInjection(EU, NORTH, 4, 1, true));
             assertFalse(machine.isEnergyInsufficient());
+        }
+    }
+
+    @Test
+    void restartingRestoresTheSameUndervoltageBoundaryAtWallAndController() {
+        var machine = LargeRecipeEnergyTest.controller(null, true);
+        var wall = energyInput(machine.getLevel());
+        try (var ignored = mockStatic(StructureTracking.class)) {
+            var control = machine.machineControl(null);
+            control.setEnabled(false);
+            for (boolean execute : new boolean[] {false, true}) {
+                assertEquals(0, machine.doEnergyInjection(EU, NORTH, 127, 2, execute));
+                assertEquals(0, wall.doEnergyInjection(EU, NORTH, 127, 2, execute));
+            }
+            control.setEnabled(true);
+            assertEquals(2, machine.doEnergyInjection(EU, NORTH, 127, 2, false));
+            assertEquals(2, wall.doEnergyInjection(EU, NORTH, 127, 2, false));
+            assertFalse(machine.isEnergyInsufficient());
+            assertEquals(2, wall.doEnergyInjection(EU, NORTH, 127, 2, true));
+            assertTrue(machine.isEnergyInsufficient());
+            assertEquals(2, machine.doEnergyInjection(EU, NORTH, 127, 2, true));
+            assertEquals(0, machine.getEnergyTick());
+            assertEquals(1, wall.doEnergyInjection(EU, NORTH, 128, 1, true));
+            assertEquals(128, machine.getEnergyTick());
         }
     }
 

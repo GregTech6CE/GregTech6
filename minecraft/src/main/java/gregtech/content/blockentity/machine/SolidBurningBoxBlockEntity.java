@@ -1,7 +1,6 @@
 package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.platform.machine.Change;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.data.GregTechConstants;
@@ -9,6 +8,7 @@ import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.inventory.GTItemHandlers;
 import gregtech.engine.machine.FurnaceFuelHelper;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.util.GTEntityHelper;

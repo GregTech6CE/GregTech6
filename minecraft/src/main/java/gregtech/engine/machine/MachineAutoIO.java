@@ -3,20 +3,20 @@ package gregtech.engine.machine;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 
-import gregtech.api.platform.machine.Change;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.inventory.ItemHandlerAdapters;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.transport.ItemPipeTransferAdapter;
-import gregtech.content.world.GarbageData;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.multiblock.BoundMachinePort;
 import java.util.ArrayList;
 import java.util.List;
@@ -97,8 +97,6 @@ public final class MachineAutoIO {
 
     public void save(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (pendingInputs.isEmpty()) tag.remove(NBT_PENDING_INPUT);
-        else if (pendingInputs.size() == 1)
-            tag.put(NBT_PENDING_INPUT, NbtCompat.saveFluid(pendingInputs.get(0), lookup));
         else {
             var list = new ListTag();
             for (var fluid : pendingInputs) list.add(NbtCompat.saveFluid(fluid, lookup));
@@ -108,16 +106,12 @@ public final class MachineAutoIO {
 
     public void load(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         pendingInputs.clear();
-        var pending = tag.get(NBT_PENDING_INPUT);
-        if (pending instanceof ListTag list) {
-            for (Tag entry : list) loadInput(entry, lookup);
-        } else if (pending != null) loadInput(pending, lookup);
-    }
-
-    private void loadInput(Tag entry, @Nullable HolderLookup.Provider lookup) {
-        if (!(entry instanceof CompoundTag saved)) return;
-        var fluid = NbtCompat.readFluid(saved, lookup);
-        if (!fluid.isEmpty()) pendingInputs.add(fluid);
+        var pending = tag.getList(NBT_PENDING_INPUT, Tag.TAG_COMPOUND);
+        int limit = inventory.tanksInput().length;
+        for (int i = 0; i < pending.size() && pendingInputs.size() < limit; i++) {
+            var fluid = NbtCompat.readFluid(pending.getCompound(i), lookup);
+            if (!fluid.isEmpty() && !waitingFor(fluid)) pendingInputs.add(fluid);
+        }
     }
 
     /** A neighbour may replace the machine before returning its receipt. */
@@ -126,11 +120,7 @@ public final class MachineAutoIO {
             dropPending = true;
             return;
         }
-        if (!pendingInputs.isEmpty()) {
-            var recovery = GarbageData.get(owner.getLevel());
-            for (var fluid : pendingInputs) recovery.recoverInput(fluid);
-            pendingInputs.clear();
-        }
+        pendingInputs.clear();
         BlockContents.drop(owner, inventory.items());
     }
 
@@ -189,6 +179,17 @@ public final class MachineAutoIO {
         };
     }
 
+    // The receiver's adjacent cache shuts down on removal. A refund still has to go through
+    // the original neighbour's live sided capability, never through the retired cached handle.
+    private @Nullable GTItemHandler itemSource(BlockEntity entity, Direction face) {
+        return owner.isRemoved() ? BlockCapabilities.itemHandler(entity, face) : adjacentItems.get(entity, face);
+    }
+
+    private static boolean sameItemPort(GTItemHandler original, GTItemHandler current) {
+        // A fresh lookup may have wrapped the same native handler in a new GT adapter.
+        return original == current || ItemHandlerAdapters.toNative(original) == ItemHandlerAdapters.toNative(current);
+    }
+
     private void pullItems(@Nullable BlockPos position, Direction face) {
         if (!inventory.hasItemInputSpace() || !ports.beginTransfer()) return;
         try {
@@ -202,7 +203,7 @@ public final class MachineAutoIO {
             // on every native lookup. Loader invalidation, not a fresh wrapper, changes the binding.
             var source = adjacentItems.get(entity, face);
             if (source == null) return;
-            var original = bindSource(entity, source, () -> adjacentItems.get(entity, face), (a, b) -> a == b);
+            var original = bindSource(entity, source, () -> itemSource(entity, face), MachineAutoIO::sameItemPort);
             if (original == null) return;
             GTItemHandler target = inventory.itemView();
             int inputs = inventory.itemStore().visibleInputs();
@@ -220,6 +221,7 @@ public final class MachineAutoIO {
                             || !ports.canTransfer()
                             || !inputRouteOpen(Transfer.ITEM_INPUT, declaredFront, side)) return;
                     var taken = current.extractItem(src, count, false);
+                    ports.context.revalidate();
                     if (taken.isEmpty()) {
                         if (original.get() == null) return;
                         continue;
@@ -249,6 +251,7 @@ public final class MachineAutoIO {
         var returned = ItemPipeTransferAdapter.transfer(leftover, source, () -> source.get() != null);
         var remainder = leftover.copyWithCount(leftover.getCount() - returned.accepted());
         if (!remainder.isEmpty()) Block.popResource(owner.getLevel(), owner.getBlockPos(), remainder);
+        ports.context.revalidate();
     }
 
     public void outputItems(Direction side) {
@@ -271,7 +274,10 @@ public final class MachineAutoIO {
                 if (drop) {
                     if (!ports.canTransfer() || !level.hasChunkAt(pos) || !level.isEmptyBlock(pos)) return;
                     var extracted = items.extractItem(slot, offered.getCount(), false);
-                    if (!extracted.isEmpty()) dropOutput(level, pos, side, extracted);
+                    if (!extracted.isEmpty()) {
+                        dropOutput(level, pos, side, extracted);
+                        ports.context.revalidate();
+                    }
                     continue;
                 }
                 var result = ItemPipeTransferAdapter.transfer(
@@ -279,7 +285,8 @@ public final class MachineAutoIO {
                         () -> current(entity) && ports.allowsItemTraffic(side, offered, false)
                                 ? adjacentItems.get(entity, side.getOpposite())
                                 : null,
-                        () -> !dropPending && current(entity));
+                        () -> !dropPending && ports.context.revalidate() && current(entity));
+                ports.context.revalidate();
                 if (result.accepted() > 0) items.extractItem(slot, result.accepted(), false);
             }
         } finally {
@@ -326,12 +333,15 @@ public final class MachineAutoIO {
     }
 
     private @Nullable GTFluidHandler fluidSource(BlockEntity entity, Direction face, boolean declared) {
-        return declared ? BlockCapabilities.fluidHandler(entity, face) : adjacentFluids.get(entity, face);
+        return declared || owner.isRemoved()
+                ? BlockCapabilities.fluidHandler(entity, face)
+                : adjacentFluids.get(entity, face);
     }
 
-    private void settleInput(Level level, @Nullable GTFluidHandler source, FluidAmount remainder, boolean expected) {
+    private void settleInput(@Nullable GTFluidHandler source, FluidAmount remainder, boolean expected) {
         if (source != null) {
             int returned = source.fill(remainder, EXECUTE);
+            ports.context.revalidate();
             if (returned < 0 || returned > remainder.amount())
                 throw new IllegalStateException("Invalid fluid refund amount: " + returned);
             remainder = remainder.minus(returned);
@@ -341,7 +351,7 @@ public final class MachineAutoIO {
         if (expected && !dropPending && ports.context.canMutate()) {
             pendingInputs.add(remainder);
             ports.context.changed(Change.SAVE);
-        } else GarbageData.get(level).recoverInput(remainder);
+        }
     }
 
     /** A full tank must not hide the source's other fluids and starve the remaining inputs. */
@@ -374,8 +384,8 @@ public final class MachineAutoIO {
                 if (current == null
                         || !ports.canTransfer()
                         || !inputRouteOpen(Transfer.FLUID_INPUT, declaredFront, side)) return;
-                Level level = owner.getLevel();
                 var drained = current.drain(candidate.withAmount(capacity), EXECUTE);
+                ports.context.revalidate();
                 if (drained.isEmpty()) {
                     if (original.get() == null) return;
                     continue;
@@ -387,7 +397,7 @@ public final class MachineAutoIO {
                         && (declared || ports.allowsFluidTraffic(side, drained, true));
                 var remainder = drained.minus(allowed ? inventory.fill(drained, EXECUTE) : 0);
                 if (!remainder.isEmpty()) {
-                    settleInput(level, original.get(), remainder, expected);
+                    settleInput(original.get(), remainder, expected);
                     return;
                 }
                 if (!ports.canTransfer() || original.get() == null) return;
@@ -415,6 +425,7 @@ public final class MachineAutoIO {
             target = adjacentFluids.get(entity, side.getOpposite());
             if (target == null) return;
             int accepted = target.fill(offered, EXECUTE);
+            ports.context.revalidate();
             if (accepted < 0 || accepted > offered.amountInt())
                 throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + accepted);
             if (accepted > 0) inventory.drain(offered.withAmount(accepted), EXECUTE);

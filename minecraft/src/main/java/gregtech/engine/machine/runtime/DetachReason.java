@@ -1,4 +1,4 @@
-package gregtech.api.platform.machine;
+package gregtech.engine.machine.runtime;
 
 /** Explicit reason supplied by the host. A generic removal callback does not imply block destruction. */
 public enum DetachReason {

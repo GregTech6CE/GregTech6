@@ -13,6 +13,26 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class LayoutStructures {
     private LayoutStructures() {}
 
+    public static int recipeDesign(BlockEntity host, String name, LargeMachineLayouts.Cell cell) {
+        var level = host.getLevel();
+        if (level == null
+                || gregtech.content.multiblock.SharedLargeMachineLayouts.overlaid()
+                        .contains(name)) return cell.design();
+        var state = host.getBlockState();
+        return gregtech.content.multiblock.OriginalMultiblockDesigns.resolve(
+                name,
+                cell.part(),
+                cell.design(),
+                cell.right(),
+                cell.back(),
+                gregtech.api.machine.BlockFace.of(facing(host).ordinal()),
+                state.hasProperty(gregtech.content.block.machine.BasicMachineBlock.RUNNING)
+                        && state.getValue(gregtech.content.block.machine.BasicMachineBlock.RUNNING),
+                state.hasProperty(gregtech.content.block.machine.BasicMachineBlock.LIT)
+                        && state.getValue(gregtech.content.block.machine.BasicMachineBlock.LIT),
+                bound -> level.random.nextInt(bound));
+    }
+
     @FunctionalInterface
     public interface PartMatch {
         boolean matches(LargeMachineLayouts.Cell cell, Block expected, Block actual);

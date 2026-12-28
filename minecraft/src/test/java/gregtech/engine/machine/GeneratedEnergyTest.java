@@ -11,10 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.MachineStates;
-import gregtech.api.platform.machine.PartContext;
-import net.minecraft.nbt.CompoundTag;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import org.junit.jupiter.api.Test;
 
 class GeneratedEnergyTest {
@@ -83,11 +81,10 @@ class GeneratedEnergyTest {
         assertFalse(output.generate(Long.MAX_VALUE));
         assertEquals(12, output.stored());
         assertTrue(output.generate(Long.MAX_VALUE - 12));
-        var tag = new CompoundTag();
-        output.save(MachineStates.writer(tag));
-        output.load(MachineStates.reader(new CompoundTag()));
+        long saved = output.stored();
+        output.restore(-1);
         assertEquals(0, output.stored());
-        output.load(MachineStates.reader(tag));
+        output.restore(saved);
         assertEquals(Long.MAX_VALUE, output.stored());
         verify(context).changed(Change.SAVE);
         verifyNoInteractions(outlet);

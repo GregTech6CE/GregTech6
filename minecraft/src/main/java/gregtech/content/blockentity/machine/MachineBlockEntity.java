@@ -1,18 +1,17 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PortKey;
-import gregtech.api.platform.machine.ServerStep;
-import gregtech.api.platform.machine.SidedPort;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.NativeMachinePorts;
+import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
+import gregtech.engine.machine.runtime.DetachReason;
+import gregtech.engine.machine.runtime.MachineEffects;
+import gregtech.engine.machine.runtime.PartContext;
+import gregtech.engine.machine.runtime.ServerStep;
+import gregtech.engine.machine.runtime.SidedPort;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.multiblock.tracking.StructureLink;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
@@ -33,10 +32,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Native lifecycle only. The concrete machine owns its protocols, work order and drop policy. */
 public abstract class MachineBlockEntity extends CoveredBlockEntity {
-    private static final PortKey<GTItemHandler> ITEMS = new PortKey<>("gt6ce:items", GTItemHandler.class);
-    private static final PortKey<GTFluidHandler> FLUIDS = new PortKey<>("gt6ce:fluids", GTFluidHandler.class);
-
-    private static final PortKey<GTEnergyStorage> ENERGY = new PortKey<>("gt6ce:flux", GTEnergyStorage.class);
+    @Nullable
+    private SidedPort<?>[] protocols;
 
     /** Flat saves keep published keys. FLAT mirrors them to clients; FLAT_LOCAL has no implicit update. */
     protected enum StateFormat {
@@ -54,10 +51,18 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         public void flushChanges(Set<Change> changes) {
             if (changes.contains(Change.INVENTORY)) MachineBlockEntity.super.setChanged();
             else if (changes.contains(Change.SAVE)) level.blockEntityChanged(worldPosition);
-            if (changes.contains(Change.TRACKING) && canMutate()) {
+            if (changes.contains(Change.TRACKING) && canMutate() && context.revalidate()) {
                 BlockState state = getBlockState();
                 level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
             }
+        }
+
+        @Override
+        public void detached(ServerLevel level) {
+            // A failed world check can precede the loader's unload notification.
+            suspended = true;
+            resumeTracking = false;
+            onServerDetached(level);
         }
 
         @Override
@@ -83,25 +88,45 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         return shell;
     }
 
+    protected final <T> void expose(ProtocolSlot<T> slot, SidedPort<T> route) {
+        if (protocols == null) protocols = new SidedPort<?>[ProtocolSlot.COUNT];
+        protocols[slot.index] = runtime.bindPort(route(slot), route);
+    }
+
+    // The closed slot constructor and expose() pair each index with exactly one route type.
+    @SuppressWarnings("unchecked")
+    private <T> @Nullable SidedPort<T> route(ProtocolSlot<T> slot) {
+        return protocols == null ? null : (SidedPort<T>) protocols[slot.index];
+    }
+
+    final <T> @Nullable T protocol(ProtocolSlot<T> slot, @Nullable Direction side) {
+        var route = route(slot);
+        if (route == null) return null;
+        // Loot can be assembled after permanent removal. This is metadata, never a live port.
+        if (slot == ProtocolSlot.DROPS) return route.view(side);
+        connect();
+        return runtime.port(route, side);
+    }
+
     /** Already guarded views (e.g. recipe ports) check the host and routing on every operation. */
     protected final void exposeGuardedItems(SidedPort<GTItemHandler> route) {
-        runtime.parts().expose(ITEMS, route);
+        expose(ProtocolSlot.ITEMS, route);
     }
 
     protected final void exposeGuardedFluids(SidedPort<GTFluidHandler> route) {
-        runtime.parts().expose(FLUIDS, route);
+        expose(ProtocolSlot.FLUIDS, route);
     }
 
     protected final void exposeItems(SidedPort<GTItemHandler> route) {
-        exposeGuardedItems(NativeMachinePorts.items(this::canRead, this::canMutate, route));
+        exposeGuardedItems(NativeMachinePorts.items(context, route));
     }
 
     protected final void exposeFluids(SidedPort<GTFluidHandler> route) {
-        exposeGuardedFluids(NativeMachinePorts.fluids(this::canRead, this::canMutate, route));
+        exposeGuardedFluids(NativeMachinePorts.fluids(context, route));
     }
 
     protected final void exposeEnergy(SidedPort<GTEnergyStorage> route) {
-        runtime.parts().expose(ENERGY, NativeMachinePorts.energy(this::canRead, this::canMutate, route));
+        expose(ProtocolSlot.FE, NativeMachinePorts.energy(context, route));
     }
 
     /** Called by the outer factory, never by a superclass constructor. */
@@ -117,8 +142,12 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         if (resumeTracking && !runtime.busy() && canMutate()) {
             resumeTracking = false;
             shell.attach();
+            if (canMutate()) onStructureAttached();
         }
     }
+
+    /** A load inside a batch may defer this controller's registration until the next connect. */
+    protected void onStructureAttached() {}
 
     /** A tracker may not exist yet when publication synchronously unloads the controller. */
     public final boolean structureSuspended() {
@@ -133,12 +162,17 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         return context.canMutate();
     }
 
+    /** Structure outlets can call a neighbour that unloads or replaces the controller synchronously. */
+    public final boolean revalidateAfterCallback() {
+        return context.revalidate();
+    }
+
     /** Worldless GT probes keep their per-device rules, but never expose a native capability. */
     public final boolean permitsTransfer(boolean execute) {
         if (suspended || isRemoved()) return false;
         if (level == null) return !runtime.inStateIo();
         connect();
-        return execute ? canMutate() : canRead();
+        return execute ? canMutate() && context.revalidate() : canRead();
     }
 
     protected final void changed(Change change) {
@@ -207,7 +241,12 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
-        if (level instanceof ServerLevel server && machine.level == server) machine.tick();
+        if (!(level instanceof ServerLevel server)
+                || machine.level != server
+                || machine.isRemoved()
+                || !pos.equals(machine.worldPosition)) return;
+        machine.connect();
+        machine.runtime.nativeTick(server, machine.step);
     }
 
     public final void tick() {
@@ -216,25 +255,30 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         runtime.serverTick(server, step);
     }
 
+    /** World schedulers must not reconnect a suspended host or join a previous local batch. */
+    protected final void networkStep(ServerLevel level, ServerStep action) {
+        runtime.serverTick(level, action);
+    }
+
+    /** Withdraw world indices before capability listeners see the detached machine. */
+    protected void onServerDetached(ServerLevel level) {}
+
     /** Passive hosts register no ticker. Active hosts choose the order of their own steps. */
     protected void tickServer(ServerLevel level) {}
 
     @Override
     protected final @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
-        connect();
-        return runtime.port(ENERGY, side);
+        return protocol(ProtocolSlot.FE, side);
     }
 
     @Override
     protected final @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        connect();
-        return runtime.port(ITEMS, side);
+        return protocol(ProtocolSlot.ITEMS, side);
     }
 
     @Override
     protected final @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        connect();
-        return runtime.port(FLUIDS, side);
+        return protocol(ProtocolSlot.FLUIDS, side);
     }
 
     // Existing machines override both hooks to keep their published flat keys, never dual-write.
@@ -290,6 +334,7 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         if (!canMutate()) return;
         BlockState state = getBlockState();
         server.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        if (!context.revalidate()) return;
         ClientboundBlockEntityDataPacket packet = null;
         for (ServerPlayer player : server.players()) {
             if (player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5)

@@ -5,6 +5,7 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.fluid.FluidCompat;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.tool.FluidAttachmentSpec;
 import gregtech.engine.fluid.FluidAmount;
@@ -178,8 +179,8 @@ public class FluidAttachmentBlock extends Block
         if (!level.hasChunkAt(targetPos)) return null;
         var target = level.getBlockEntity(targetPos);
         if (target == null || target.isRemoved()) return null;
-        if (target instanceof gregtech.engine.fluid.FluidToolTarget tools)
-            return tools.fluidToolHandler(side, spec.fillsTarget());
+        var tools = ProtocolSlot.FLUID_TOOL.find(target, side);
+        if (tools != null) return tools.fluidToolHandler(side, spec.fillsTarget());
         return BlockCapabilities.fluidHandler(target, side);
     }
 

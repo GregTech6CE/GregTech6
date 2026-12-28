@@ -1,12 +1,12 @@
 package gregtech.content.blockentity.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.multiblock.StructureOutput;
 import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;

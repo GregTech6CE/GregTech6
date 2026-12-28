@@ -22,9 +22,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.MachineEffects;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;

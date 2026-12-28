@@ -64,17 +64,13 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | `content.tool` | 工具和砧的游戏配方、工作输入、几何及交互适配 |
 | `content.nuclear`、`content.hazard`、`content.damage` | 核网络、辐射、冷却、危险效果与游戏伤害类型 |
 | `content.worldgen` | Feature、放置与原生生成注册；`center` 为原点设施与生成事件，`dungeon` 为具体地牢房间与内容 |
-| `content.world` | 世界级持久数据，如 `GarbageData`；不是世界生成目录 |
+| `content.world` | 世界级持久数据，如 `GarbageData`；[自动抽液暂存](../../decisions/machine-system/README.md#自动输送与余量结算)由机器自己保存 |
 | `content.plant`、`content.bumble` | 植物及蜜蜂的原生内容与世界交互 |
 | `content.food`、`content.book`、`content.loot` | 游戏食物、书籍、战利品对象与注入/显示数据 |
 
 `misc` 是既有内容分组，不是任何新业务的默认落点。新增内容先找明确领域；同类逻辑若可共享，应抽取/复用规则，而非在多个 BlockEntity 中复制。
 
-配方机、燃料机、各类转换器、引擎、热机、专用主控和被动端口共用[组合式机器宿主](../../decisions/machine-system/runtime.md#当前试点)。`content.multiblock.MachineDefinition` 将规格注入或方块自带规格的创建路径收口，在构造完成后冻结。`MachineBlockEntity` 把原生加载与卸载转交宿主运行时；具体 BE 自行维护世界索引。普通组件直接构造为字段，需要访问宿主时传入 `context`。主动机器在 `tickServer` 里显式调用组件，被动机器不注册 ticker。新机不要为“带能源”“有结构”增加父类，按需实现 `WithMachineEnergy` 或装配 `StructureLink`。
-
-燃料单机与涡轮通过 `FuelTanks` 共享罐视图；引擎与换热器按需使用 `ProcessTanks`，转换设备通过 `EnergyDeviceSlot` 选择行为。机器仍负责自己的工作顺序、旧存档键和跟踪数据；线网和管道不改用机器逐块调度。
-
-`BasicMachineBlockEntity` 在构造器中装配库存、端口、自动输送、能源与控制，标准工作流直接构造 `new RecipeLine(context, ...)`；聚变堆直接管理自己的作业。菜单与加工共用槽罐，外部能力通过 `MachinePorts` 按世界面查询。大型配方机选择定点来源和结构出口，焦炉与蒸馏塔单独替换输出路线。结构绑定交给 `StructureLink`，主控仍决定额外开工条件、提前排液和停机行为。协议与掉落的显式选择见[主库内部组件](../../decisions/machine-system/runtime.md#主库内部组件)。
+`content.multiblock.MachineDefinition` 统一机器的构造与规格校验。`MachineBlockEntity` 管理挂接、暂停和端口，具体机型按需组合组件，在 `tickServer` 中安排工作顺序。组件选择和结算规则见[主库机器的组合机制](../../decisions/machine-system/README.md)。
 
 `MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断。继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`；自带槽位的设备自行处理覆盖板访问。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
@@ -128,9 +124,7 @@ EMI 用所有实际候选建立用途索引。按 `U` 查到配方后，输入�
 - GameTest
   - 配方加载、合成匹配、tag 成员、`RecipeMap` 注册与机器配方执行。
   - 方块实体 tick、输入消耗、输出阻塞、能量不足与错误流体；多方块成形、失效与恢复。
-  - `FluidToolAccessTests` 覆盖声明式燃料机旧档、超额保存、缓存视图、转向、卸载与恢复回调、同位替换，以及涡轮仅同步成型位。
-  - `MachineRecipeExecutionTests` 检查配方机转向、卸载及同位替换后的缓存面权限；`RecipeProcessorJobStateTests` 检查普通槽、药水槽和带数据长量罐的完整重读。
-  - `EnergyNodePortRulesTests`、`FluidToolAccessTests` 检查同类主副口、启动欠费恢复、尾气堵塞和发电扣账。`MachineRecipeExecutionTests` 用成型回调夹具检查焦炉续火、聚变充能等待、自动开关与部分交付读档，不替代完整结构和能量环实测。`RecipeProcessorJobStateTests` 还检查同 tick 换表和完整重读。
+  - 机器转向、卸载和替换后的端口权限，读档后的库存、作业进度与剩余产物。
   - 线缆、管道、轴、电池、覆盖板与储罐的实际传输、断开与方向变化。
   - 材料物品/方块注册与统一化；矿脉或结构的注册存在性。
 - 现有测试集

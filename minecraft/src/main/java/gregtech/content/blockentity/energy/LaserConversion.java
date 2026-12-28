@@ -1,12 +1,12 @@
 package gregtech.content.blockentity.energy;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.content.energy.LaserSpec;
 import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.LaserWorkRules;
 import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 
 /** GT packets and FE share one input budget; a laser spends the entire tick even with no receiver. */
 final class LaserConversion implements GTEnergyStorage {

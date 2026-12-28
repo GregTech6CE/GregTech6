@@ -1,7 +1,7 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 
 /**
  * Nonnegative HU with signed transfers. A boiler's rated limit triggers a hazard in its own

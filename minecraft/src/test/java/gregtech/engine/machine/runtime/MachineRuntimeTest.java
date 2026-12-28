@@ -1,10 +1,7 @@
 package gregtech.engine.machine.runtime;
 
-import static gregtech.api.platform.machine.MachineStates.reader;
-import static gregtech.api.platform.machine.MachineStates.writer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,22 +11,11 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.MachineEffects;
-import gregtech.api.platform.machine.MachineParts;
-import gregtech.api.platform.machine.MachineRuntime;
-import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.PartKey;
-import gregtech.api.platform.machine.PortKey;
-import gregtech.api.platform.machine.StateReader;
-import gregtech.api.platform.machine.StateWriter;
-import gregtech.api.platform.machine.StoredPart;
-import gregtech.api.platform.machine.TrackedPart;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +24,6 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,29 +37,13 @@ import net.minecraftforge.network.NetworkHooks;
 //?}
 
 class MachineRuntimeTest {
-    private record Probe(PartContext context) implements TrackedPart {
-        @Override
-        public void writeTracking(StateWriter out) {
-            out.putInt("value", 1);
-        }
-
-        @Override
-        public void readTracking(StateReader in) {
-            assertEquals(1, in.getInt("value", 0));
-        }
-    }
-
-    private static final PartKey<Probe> FEED = new PartKey<>("demo:feed", Probe.class);
-    private static final PartKey<Probe> WATER = new PartKey<>("demo:water", Probe.class);
-    private static final PortKey<BooleanSupplier> PORT = new PortKey<>("demo:feed", BooleanSupplier.class);
-
     private final BlockEntity owner = mock(BlockEntity.class);
     private final List<Set<Change>> changes = new ArrayList<>();
     private final List<BooleanSupplier> invalidations = new ArrayList<>();
     private Runnable onFlush = () -> {};
     private Runnable onInvalidate = () -> {};
-    private int reloads;
-    private final MachineRuntime runtime = new DefaultMachineRuntime(owner, new MachineEffects() {
+    private SidedPort<BooleanSupplier> port;
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, new MachineEffects() {
         @Override
         public void flushChanges(Set<Change> batch) {
             changes.add(batch);
@@ -83,16 +52,10 @@ class MachineRuntimeTest {
 
         @Override
         public void invalidatePorts() {
-            invalidations.add(runtime.port(PORT, Direction.UP));
+            invalidations.add(runtime.port(port, Direction.UP));
             onInvalidate.run();
         }
-
-        @Override
-        public void afterReload() {
-            reloads++;
-        }
     });
-    private final MachineParts parts = runtime.parts();
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -122,86 +85,22 @@ class MachineRuntimeTest {
     }
 
     @Test
-    void namedSectionsAreLocalAndFrozenWithoutAWorld() {
-        Probe feed = parts.add(FEED, Probe::new);
-        Probe water = parts.add(WATER, Probe::new);
-        assertSame(owner, water.context().owner());
-        assertNotSame(feed, water);
-        assertFalse(feed.context().canMutate());
-        runtime.seal();
-        var tag = new CompoundTag();
-        runtime.writeTracking(writer(tag));
-        assertEquals(Set.of(FEED.id(), WATER.id()), tag.getCompound("gt.tracking").getAllKeys());
-        runtime.readTracking(reader(tag));
-        assertThrows(IllegalStateException.class, () -> parts.add(new PartKey<>("demo:new", Probe.class), Probe::new));
-        assertThrows(IllegalStateException.class, () -> parts.expose(PORT, face -> null));
-        MachineParts other = new DefaultMachineRuntime(mock(BlockEntity.class), mock(MachineEffects.class)).parts();
-        assertNotSame(feed, other.add(FEED, Probe::new));
-    }
-
-    @Test
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    void rejectsRecursiveAssemblyAndInvalidResultsWithoutInstallingAnything() {
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, null));
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> {
-            runtime.seal();
-            return new Probe(c);
-        }));
-        var plain = new PartKey<>("demo:plain", Object.class);
-        assertThrows(IllegalStateException.class, () -> parts.add(plain, c -> new Object()));
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> parts.add(WATER, Probe::new)));
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> {
-            parts.expose(PORT, face -> null);
-            return new Probe(c);
-        }));
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> null));
-        assertThrows(IllegalStateException.class, () -> parts.add((PartKey) FEED, c -> "not a probe"));
-        var failure = new IllegalArgumentException("factory");
-        var error = assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> {
-            throw failure;
-        }));
-        assertSame(failure, error.getCause());
-        assertTrue(error.getMessage().contains(FEED.id()));
-        assertNotSame(parts.add(FEED, Probe::new), parts.add(WATER, Probe::new));
-    }
-
-    @Test
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    void reusedPartsAndInvalidPortsAreDiagnosedBeforeUse() {
+    void portsAreBoundOnlyOnceAndClosedWhenTheirProviderRemovesTheHost() {
         serverLevel(owner);
-        Probe first = parts.add(FEED, Probe::new);
-        assertThrows(IllegalStateException.class, () -> parts.add(WATER, context -> first));
-        var error = assertThrows(IllegalStateException.class, () -> parts.expose(PORT, null));
-        assertTrue(error.getMessage().contains(PORT.id()));
-        assertTrue(error.getMessage().contains("[assembly]"));
-        var bad = new PortKey<>("demo:bad", BooleanSupplier.class);
-        parts.expose((PortKey) bad, side -> "not a view");
+        assertSame(owner, runtime.context().owner());
+        port = runtime.bindPort(null, face -> {
+            if (face == null) return null;
+            if (face == Direction.DOWN) runtime.detach(DetachReason.REMOVE);
+            return runtime.context()::canMutate;
+        });
+        assertThrows(IllegalStateException.class, () -> runtime.bindPort(port, side -> null));
         runtime.seal();
+        assertThrows(IllegalStateException.class, () -> runtime.bindPort(null, side -> null));
         runtime.attach();
-        var wrong = assertThrows(IllegalStateException.class, () -> runtime.port(bad, null));
-        assertTrue(wrong.getMessage().contains(bad.id()));
-        assertTrue(wrong.getMessage().contains(BooleanSupplier.class.getName()));
-        assertTrue(wrong.getMessage().contains(String.class.getName()));
-    }
-
-    @Test
-    void duplicateIdsAndConflictingTypesNeverReplaceOrSilentlyHideTheOriginal() {
-        Probe first = parts.add(FEED, Probe::new);
-        assertThrows(IllegalStateException.class, () -> parts.add(FEED, c -> fail()));
-        var conflict = new PartKey<>(FEED.id(), Object.class);
-        assertThrows(IllegalStateException.class, () -> parts.add(conflict, Probe::new));
-        var level = serverLevel(owner);
-        parts.expose(PORT, side -> side == null ? null : first.context()::canMutate);
-        assertThrows(IllegalStateException.class, () -> parts.expose(PORT, side -> null));
-        runtime.seal();
-        runtime.attach();
-        assertTrue(runtime.port(PORT, Direction.UP).getAsBoolean());
-        assertNull(runtime.port(PORT, null));
-        clearInvocations(level);
-        assertNull(runtime.port(new PortKey<>("demo:missing", Object.class), Direction.UP));
-        verifyNoInteractions(level);
-        var wrongPort = new PortKey<>(PORT.id(), Object.class);
-        assertThrows(IllegalStateException.class, () -> runtime.port(wrongPort, Direction.UP));
+        assertTrue(runtime.port(port, Direction.UP).getAsBoolean());
+        assertNull(runtime.port(port, null));
+        assertNull(runtime.port(port, Direction.DOWN));
+        assertFalse(runtime.context().canRead());
     }
 
     @Test
@@ -271,13 +170,12 @@ class MachineRuntimeTest {
         runtime.attach();
         onInvalidate = () -> {
             if (!runtime.context().canMutate()) return;
-            assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
+            assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {}));
             runtime.detach(DetachReason.UNLOAD);
             runtime.attach();
             assertFalse(runtime.context().canMutate());
         };
-        runtime.load(reader(new CompoundTag()));
-        assertEquals(0, reloads);
+        runtime.loadFlat(() -> {});
         assertFalse(runtime.context().canRead());
         onInvalidate = () -> {};
         runtime.attach();
@@ -290,12 +188,12 @@ class MachineRuntimeTest {
         PartContext context = runtime.context();
         BooleanSupplier view = context::canMutate;
         var route = new AtomicReference<>(view);
-        parts.expose(PORT, side -> route.get());
+        port = runtime.bindPort(null, side -> route.get());
         runtime.seal();
-        assertNull(runtime.port(PORT, Direction.UP));
+        assertNull(runtime.port(port, Direction.UP));
         runtime.attach();
         runtime.attach();
-        assertSame(view, runtime.port(PORT, Direction.UP));
+        assertSame(view, runtime.port(port, Direction.UP));
         assertTrue(view.getAsBoolean());
         assertEquals(List.of(view), invalidations);
         runtime.serverTick(level, l -> {
@@ -335,9 +233,7 @@ class MachineRuntimeTest {
         runtime.serverTick(level, l -> fail());
         context.batch(() -> fail());
         assertThrows(IllegalStateException.class, () -> runtime.detach(DetachReason.UNLOAD));
-        assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
-        assertThrows(IllegalStateException.class, () -> runtime.save(writer(new CompoundTag())));
-        assertThrows(IllegalStateException.class, () -> runtime.writeTracking(writer(new CompoundTag())));
+        assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {}));
         assertFalse(context.canMutate());
         when(level.getServer().isSameThread()).thenReturn(true);
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(false);
@@ -346,10 +242,14 @@ class MachineRuntimeTest {
         assertFalse(context.canMutate());
         verify(level, never()).getBlockEntity(BlockPos.ZERO);
         when(level.hasChunkAt(BlockPos.ZERO)).thenReturn(true);
+        // Losing the chunk withdrew the previous attachment. Reattach before the independent
+        // same-position replacement case so the load is an online read, not initial decoding.
+        runtime.attach();
+        assertTrue(context.canMutate());
         BlockEntity replacement = mock(BlockEntity.class);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
         runtime.serverTick(level, l -> fail());
-        assertThrows(IllegalStateException.class, () -> runtime.load(reader(new CompoundTag())));
+        assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {}));
         assertFalse(context.canMutate());
     }
 
@@ -381,6 +281,20 @@ class MachineRuntimeTest {
     }
 
     @Test
+    void batchDoesNotPublishChangesAfterTheWorldReplacesTheOwner() {
+        var level = serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var replacement = mock(BlockEntity.class);
+        runtime.context().batch(() -> {
+            runtime.context().changed(Change.INVENTORY);
+            when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
+        });
+        assertTrue(changes.isEmpty());
+        assertFalse(runtime.context().canMutate());
+    }
+
+    @Test
     void redundantSaveSkipsTheWorldButEachSubsequentNotificationRechecksTheHost() {
         var level = serverLevel(owner);
         var context = runtime.context();
@@ -392,7 +306,7 @@ class MachineRuntimeTest {
             context.changed(Change.SAVE);
             verifyNoInteractions(level);
         });
-        verify(level).getBlockEntity(BlockPos.ZERO);
+        verify(level, times(2)).getBlockEntity(BlockPos.ZERO);
         onFlush = () -> {
             context.changed(Change.TRACKING);
             when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
@@ -410,7 +324,6 @@ class MachineRuntimeTest {
         var operation = new IllegalArgumentException("operation");
         var notification = new IllegalStateException("notify");
         onFlush = () -> {
-            runtime.writeTracking(writer(new CompoundTag()));
             if (changes.size() == 1) context.batch(() -> context.changed(Change.TRACKING));
             else throw notification;
         };
@@ -427,68 +340,40 @@ class MachineRuntimeTest {
     }
 
     @Test
-    void explicitEmptyRootStillRejectsUnknownStateAndKeepsLiveDefaults() {
+    void flatReloadRejectsReentryAndRemovalButAllowsDetachedReads() {
+        var level = serverLevel(owner);
+        var read = mock(Runnable.class);
         runtime.seal();
-        var tag = new CompoundTag();
-        runtime.save(writer(tag));
-        var root = tag.getCompound("gt.machine");
-        assertEquals(1, root.getInt("version"));
-        assertTrue(root.contains("parts") && root.getCompound("parts").isEmpty());
-        root.putInt("version", 2);
-        runtime.load(reader(tag));
-        assertTrue(runtime.isQuarantined());
-        var saved = new CompoundTag();
-        runtime.save(writer(saved));
-        assertEquals(tag, saved);
-
-        var active = new DefaultMachineRuntime(owner, mock(MachineEffects.class));
-        serverLevel(owner);
-        active.seal();
-        active.attach();
-        active.load(reader(tag));
-        assertFalse(active.isQuarantined());
-        assertTrue(active.context().canMutate());
+        runtime.loadFlat(read);
+        verify(read).run();
+        clearInvocations(read);
+        Runnable reject = () -> assertThrows(IllegalStateException.class, () -> runtime.loadFlat(read));
+        onInvalidate = reject;
+        onFlush = reject;
+        runtime.attach();
+        runtime.serverTick(level, l -> reject.run());
+        runtime.context().batch(reject);
+        runtime.context().changed(Change.SAVE);
+        assertEquals(List.of(Set.of(Change.SAVE)), changes);
+        runtime.detach(DetachReason.REMOVE);
+        reject.run();
+        verify(read, never()).run();
     }
 
     @Test
-    void stateCallbacksCannotMutateOrRecursivelyObservePartialSnapshots() {
-        class StateProbe implements StoredPart, TrackedPart {
-            @Override
-            public void save(StateWriter out) {
-                assertFalse(runtime.context().canMutate());
-                assertThrows(IllegalStateException.class, () -> runtime.writeTracking(out));
-            }
-
-            @Override
-            public void load(StateReader in) {
-                assertThrows(IllegalStateException.class, () -> runtime.readTracking(in));
-            }
-
-            @Override
-            public void writeTracking(StateWriter out) {
-                runtime.context().changed(Change.TRACKING);
-                assertThrows(IllegalStateException.class, () -> runtime.save(out));
-            }
-
-            @Override
-            public void readTracking(StateReader in) {
-                assertThrows(IllegalStateException.class, () -> runtime.load(in));
-            }
-        }
-        parts.add(new PartKey<>("demo:state", StateProbe.class), context -> new StateProbe());
-        runtime.seal();
-        CompoundTag tag = new CompoundTag();
-        runtime.load(reader(tag));
+    void aFailedReloadNotificationClosesPortsAndPreservesTheOriginalFailure() {
         serverLevel(owner);
+        runtime.seal();
         runtime.attach();
-        runtime.save(writer(tag));
-        runtime.writeTracking(writer(tag));
-        assertTrue(changes.isEmpty());
+        var failure = new IllegalStateException("listener");
+        onInvalidate = () -> {
+            if (runtime.context().canMutate()) throw failure;
+        };
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {})));
+        assertFalse(runtime.context().canRead());
+        onInvalidate = () -> {};
+        runtime.attach();
         assertTrue(runtime.context().canMutate());
-        runtime.detach(DetachReason.UNLOAD);
-        when(owner.getLevel()).thenReturn(null);
-        runtime.readTracking(reader(tag));
-        runtime.save(writer(tag));
     }
 
     @Test
@@ -524,15 +409,15 @@ class MachineRuntimeTest {
     void removalDuringStepClosesPreviouslyIssuedViewsAndSuppressesPendingNotifications() {
         ServerLevel level = serverLevel(owner);
         PartContext context = runtime.context();
-        parts.expose(PORT, side -> context::canMutate);
+        port = runtime.bindPort(null, side -> context::canMutate);
         runtime.seal();
         runtime.attach();
-        BooleanSupplier view = runtime.port(PORT, Direction.UP);
+        BooleanSupplier view = runtime.port(port, Direction.UP);
         runtime.serverTick(level, current -> {
             context.changed(Change.INVENTORY);
             when(owner.isRemoved()).thenReturn(true);
             assertFalse(view.getAsBoolean());
-            assertNull(runtime.port(PORT, Direction.UP));
+            assertNull(runtime.port(port, Direction.UP));
         });
         assertTrue(changes.isEmpty());
     }

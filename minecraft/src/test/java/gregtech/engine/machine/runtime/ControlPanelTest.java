@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gregtech.api.platform.machine.MachineEffects;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import net.minecraft.core.BlockPos;

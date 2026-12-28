@@ -1,15 +1,12 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
-import gregtech.api.platform.machine.StateReader;
-import gregtech.api.platform.machine.StateWriter;
-import gregtech.api.platform.machine.StoredPart;
 import gregtech.engine.energy.EnergyConversionMeter;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import java.util.Objects;
 
 /** Fixed-size GT packet output. Only a receiver's actual receipt spends the buffer. */
-public final class GeneratedEnergy implements StoredPart {
+public final class GeneratedEnergy {
     @FunctionalInterface
     public interface Outlet {
         /** Routes through the real emitting block entity and returns a packet count, not energy. */
@@ -79,22 +76,13 @@ public final class GeneratedEnergy implements StoredPart {
             return accepted;
         } finally {
             sending = false;
+            context.revalidate();
         }
     }
 
-    /** Hosts with an existing flat save format map their energy field here instead of saving twice. */
+    /** Restore the host's own flat energy field without notifying listeners. */
     public void restore(long energy) {
         if (sending) throw new IllegalStateException("Cannot replace energy during emission");
         stored = Math.max(0, energy);
-    }
-
-    @Override
-    public void save(StateWriter out) {
-        out.putLong("energy", stored);
-    }
-
-    @Override
-    public void load(StateReader in) {
-        restore(in.boundedLong("energy", 0, Long.MAX_VALUE, 0));
     }
 }

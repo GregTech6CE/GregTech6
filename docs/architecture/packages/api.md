@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | `api.addon.platform` | 附属使用的物品、流体（含版本中立 `AddonFluidStack`）、工具、能源、配方和结构接口 | 允许使用 Minecraft 公共类型，禁止加载器导入。`EnergyBlock` 接入能源网络，`AddonStructures` 提供结构诊断与变更通知，`MachineRecipeDocumentProvider` 让附属自有 RecipeType 的配方对象进入机器配方 overlay |
 | `api.addon.platform.internal` | 宿主与平台查询入口之间的内部桥接 | 宿主在材料初始化前绑定一次 `AddonPlatform`。附属通过 `api.addon.platform` 的公开接口访问服务 |
-| `api.platform.machine` | 机器控制、自有 BE 的宿主接入、状态分区与受限端口 | `MachineControl`；试验入口 `Machines.open` 返回 `MachineRuntime`。`MachineParts.add` 登记分区存档或跟踪，`expose` 登记按面协议，不提供依赖查找、组件调度或原生能力注册。状态迁移和无附加数据流体接口见[自有机器运行时](../../addon/contracts.md#自有机器运行时试验) |
+| `api.platform.machine` | 按面查询机器控制 | `MachineControl`、`MachineControl.Provider`；仅提供控制协议，不托管附属的组件、端口、存档或生命周期。重型附属可[直接复用主库](../../addon/contracts.md#直接复用主库)，实现不进入 SDK |
 | `api.transport` | 游戏世界中管道的连接契约 | `FluidPipeConnectable`、`ItemPipeConnectable`；避免公开整个内部网络 |
 
 ## 宿主接入
@@ -62,7 +62,7 @@
 
 - JUnit
   - `api/common/src/test`：公共契约、能源、机器、材料、多方块与附属声明；包含显式结构绑定、数量与同类方块约束的失败校验。
-  - `api/minecraft/src/test`：使用平台 SDK 和公共 API 的 JAR 编译并运行。通过 `MachineConsumerTest` 编译含双罐和按面路由的自有 BE，验证键与未绑定行为；`MachineStatesTest` 覆盖基本值和分区读写。
+  - `api/minecraft/src/test`：针对平台 SDK 和公共 API 的 JAR 验证公开契约与服务绑定。
   - `apiContracts` 用打包后的 API JAR 运行外部消费者，检查签名闭包、材料字节码依赖方向、能源契约与宿主未绑定时的失败行为；它不属于 JUnit，但属于公共 API 的自动检查。
 - GameTest
   - 公共契约层不使用 GameTest；平台运行期由 `MultiblockDeclarationTests` 检查原版主控声明、实体工厂与预览一致性，`MultiblockStructureApiTests` 检查附属声明注册、数量约束、同类方块、重复层及结构诊断，`MultiblockPortApiTests` 检查真实能力调用、四向旋转、槽位/资源过滤、模拟守恒、失效后的缓存视图、耗能条件部件与燃料发电。

@@ -1,5 +1,6 @@
 package gregtech.content.cover;
 
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class CoverDrops {
     /** A machine shell does not carry its working state. Opt in only fields restored on placement. */
     public interface Machine {
+        Machine EMPTY_SHELL = new Machine() {};
+
         default boolean keepsMachineItemField(String key) {
             return false;
         }
@@ -138,7 +141,8 @@ public final class CoverDrops {
             // Preserve intentional contents of portable tanks, but never duplicate their covers.
             withoutCovers(tag);
             // Retain only the data that the corresponding machine restores on placement.
-            if (owner instanceof Machine machine) keepMachineItemData(machine, tag);
+            var machine = ProtocolSlot.DROPS.find(owner, null);
+            if (machine != null) keepMachineItemData(machine, tag);
             boolean empty = tag.isEmpty() || tag.size() == 1 && tag.contains("id");
             if (empty) gregtech.bridge.stack.BlockEntityData.remove(stack);
             else gregtech.bridge.stack.BlockEntityData.write(stack, tag);

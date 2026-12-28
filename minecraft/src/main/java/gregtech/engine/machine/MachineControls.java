@@ -1,7 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.platform.machine.PartContext;
+import gregtech.engine.machine.runtime.PartContext;
 import java.util.function.*;
 
 /** Small adapters owned by each machine definition; no central instanceof registry. */

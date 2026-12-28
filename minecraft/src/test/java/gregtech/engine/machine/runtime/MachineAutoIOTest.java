@@ -15,6 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -27,9 +28,6 @@ import static org.mockito.Mockito.withSettings;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortChannel;
 import gregtech.api.multiblock.StructurePorts;
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.DetachReason;
-import gregtech.api.platform.machine.MachineEffects;
 import gregtech.bridge.capability.AdjacentCapabilityCache;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.inventory.ItemHandlerAdapters;
@@ -69,6 +67,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -127,13 +126,99 @@ class MachineAutoIOTest {
         configureIO(ports);
     }
 
+    @Test
+    void onlyCommittedFillsCheckIdentityAndALostOwnerCannotCommitAfterExtraction() {
+        var input = ports.fluidCapability(EAST);
+        var water = FluidAmount.of(Fluids.WATER, 100);
+        clearInvocations(level);
+        assertEquals(100, input.fill(water, SIMULATE));
+        assertTrue(input.getFluidInTank(0).isEmpty());
+        verify(level, never()).hasChunkAt(BlockPos.ZERO);
+        verify(level, never()).getBlockEntity(BlockPos.ZERO);
+        assertEquals(100, input.fill(water, EXECUTE));
+        assertEquals(100, input.getFluidInTank(0).amount());
+        verify(level).hasChunkAt(BlockPos.ZERO);
+        verify(level).getBlockEntity(BlockPos.ZERO);
+        when(fluids.getTanks()).thenReturn(1);
+        when(fluids.getFluidInTank(0)).thenReturn(water);
+        when(fluids.drain(any(FluidAmount.class), eq(EXECUTE))).thenAnswer(call -> {
+            when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(neighbor);
+            return water;
+        });
+        when(fluids.fill(water, EXECUTE)).thenReturn(100);
+        io.inputFluids(EAST);
+        verify(fluids).fill(water, EXECUTE);
+        assertEquals(100, tanks.inputs()[0].getAmount());
+        assertEquals(0, input.getTanks());
+        assertEquals(0, input.fill(water, EXECUTE));
+    }
+
+    private enum PortWrite {
+        INSERT,
+        EXTRACT,
+        FILL,
+        DRAIN_STACK,
+        DRAIN_AMOUNT,
+        STRUCTURE_TANK,
+        FUNNEL,
+        TAP
+    }
+
+    @ParameterizedTest
+    @EnumSource(PortWrite.class)
+    void firstWriteAfterSilentReplacementRejectsAndRevokesCachedRecipeViews(PortWrite write) {
+        var stack = new ItemStack(Items.IRON_INGOT, 3);
+        var water = FluidAmount.of(Fluids.WATER, 100);
+        items.items().setStackInSlot(1, stack.copy());
+        tanks.outputs()[0].setFluid(water);
+        var slots = ports.itemCapability(EAST);
+        var pipe = ports.fluidCapability(EAST);
+        var tank = ports.structureTank(MultiblockLayout.Role.ITEM_FLUID_IO, 2);
+        var funnel = ports.tool(true);
+        var tap = ports.tool(false);
+        clearInvocations(level);
+        assertTrue(slots.insertItem(0, stack, true).isEmpty());
+        assertEquals(3, slots.extractItem(items.visibleInputs(), 3, true).getCount());
+        assertEquals(100, pipe.fill(water, SIMULATE));
+        assertEquals(water, pipe.drain(water, SIMULATE));
+        assertEquals(water, pipe.drain(100, SIMULATE));
+        assertEquals(water, tank.drain(100, SIMULATE));
+        assertEquals(100, funnel.fill(water, SIMULATE));
+        assertEquals(water, tap.drain(100, SIMULATE));
+        verify(level, never()).hasChunkAt(BlockPos.ZERO);
+        verify(level, never()).getBlockEntity(BlockPos.ZERO);
+
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(neighbor);
+        switch (write) {
+            case INSERT -> assertEquals(3, slots.insertItem(0, stack, false).getCount());
+            case EXTRACT ->
+                assertTrue(slots.extractItem(items.visibleInputs(), 3, false).isEmpty());
+            case FILL -> assertEquals(0, pipe.fill(water, EXECUTE));
+            case DRAIN_STACK -> assertTrue(pipe.drain(water, EXECUTE).isEmpty());
+            case DRAIN_AMOUNT -> assertTrue(pipe.drain(100, EXECUTE).isEmpty());
+            case STRUCTURE_TANK -> assertTrue(tank.drain(100, EXECUTE).isEmpty());
+            case FUNNEL -> assertEquals(0, funnel.fill(water, EXECUTE));
+            case TAP -> assertTrue(tap.drain(100, EXECUTE).isEmpty());
+        }
+        assertTrue(items.items().getStackInSlot(0).isEmpty());
+        assertEquals(3, items.items().getStackInSlot(1).getCount());
+        assertTrue(tanks.inputs()[0].isEmpty());
+        assertEquals(water, tanks.outputs()[0].getFluid());
+        assertEquals(0, slots.getSlots());
+        assertEquals(0, pipe.getTanks());
+        assertEquals(0, tap.getTanks());
+        verify(level).hasChunkAt(BlockPos.ZERO);
+        verify(level).getBlockEntity(BlockPos.ZERO);
+    }
+
     @SuppressWarnings("unchecked")
     private void configureIO(MachinePorts configured) {
         AdjacentCapabilityCache<GTItemHandler> adjacentItems = mock(AdjacentCapabilityCache.class);
         AdjacentCapabilityCache<GTFluidHandler> adjacentFluids = mock(AdjacentCapabilityCache.class);
-        when(adjacentItems.get(neighbor, WEST)).thenAnswer(call -> itemSource);
-        when(adjacentItems.get(neighbor, UP)).thenAnswer(call -> itemSource);
-        when(adjacentFluids.get(neighbor, WEST)).thenAnswer(call -> source);
+        // The real adjacent cache is scoped to the receiving host, including while settling a pull.
+        when(adjacentItems.get(neighbor, WEST)).thenAnswer(call -> owner.isRemoved() ? null : itemSource);
+        when(adjacentItems.get(neighbor, UP)).thenAnswer(call -> owner.isRemoved() ? null : itemSource);
+        when(adjacentFluids.get(neighbor, WEST)).thenAnswer(call -> owner.isRemoved() ? null : source);
         try (var caches = mockStatic(AdjacentCapabilityCache.class)) {
             caches.when(() -> AdjacentCapabilityCache.items(owner)).thenReturn(adjacentItems);
             caches.when(() -> AdjacentCapabilityCache.fluids(owner)).thenReturn(adjacentFluids);
@@ -289,6 +374,9 @@ class MachineAutoIOTest {
         runtime.detach(DetachReason.UNLOAD);
         var saved = new CompoundTag();
         io.save(saved, lookup);
+        var waiting = saved.getList("gt.pending_fluid_input", Tag.TAG_COMPOUND);
+        assertEquals(1, waiting.size());
+        assertEquals(water.withAmount(375), NbtCompat.readFluid(waiting.getCompound(0), lookup));
         io.load(new CompoundTag(), lookup);
         var empty = new CompoundTag();
         io.save(empty, lookup);
@@ -308,42 +396,82 @@ class MachineAutoIOTest {
 
     @ParameterizedTest
     @EnumSource(DetachReason.class)
-    void losingTheHostBeforeTheReceiptReturnsSettlesOnlyTheUnreturnedPart(DetachReason reason) {
+    void losingTheHostStillRefundsTheSourceWithoutWritingToTheWorld(DetachReason reason) {
         var water = FluidAmount.of(Fluids.WATER, 500);
-        var recovery = new GarbageData();
         try (var garbage = mockStatic(GarbageData.class)) {
-            garbage.when(() -> GarbageData.get(level)).thenReturn(recovery);
             when(fluids.fill(water, EXECUTE)).thenReturn(125);
             drainDuring(water, () -> {
                 runtime.detach(reason);
                 if (reason == DetachReason.REMOVE) io.dropContents();
             });
-            if (reason == DetachReason.REMOVE) io.dropContents();
-            assertTrue(tanks.inputs()[0].isEmpty());
-            assertEquals(water.withAmount(375), recovery.viewFluid(0));
             verify(fluids).drain(water, EXECUTE);
+            verify(fluids).fill(water, EXECUTE);
+            assertTrue(tanks.inputs()[0].isEmpty());
+            assertTrue(savedInputs().isEmpty());
+            garbage.verifyNoInteractions();
+        }
+    }
+
+    private CompoundTag savedInputs() {
+        var tag = new CompoundTag();
+        io.save(tag, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        return tag;
+    }
+
+    @Test
+    void aReplacementDuringTheRefundCannotLeaveAPendingReceiptOnTheOldHost() {
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        when(fluids.fill(water, EXECUTE)).thenAnswer(call -> {
+            when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(neighbor);
+            return 125;
+        });
+        drainDuring(water, () -> formed = false);
+        verify(fluids).fill(water, EXECUTE);
+        assertTrue(savedInputs().isEmpty());
+        assertTrue(tanks.inputs()[0].isEmpty());
+    }
+
+    @Test
+    void removingAMachineDiscardsOnlyItsPendingInput() {
+        var water = FluidAmount.of(Fluids.WATER, 500);
+        try (var garbage = mockStatic(GarbageData.class)) {
+            drainDuring(water, () -> formed = false);
+            verify(fluids).fill(water, EXECUTE);
+            assertFalse(savedInputs().isEmpty());
+            runtime.detach(DetachReason.REMOVE);
+            io.dropContents();
+            io.dropContents();
+            assertTrue(savedInputs().isEmpty());
+            assertTrue(tanks.inputs()[0].isEmpty());
+            garbage.verifyNoInteractions();
         }
     }
 
     @Test
-    void removingAMachineWithPendingInputSettlesItOnlyOnce() {
+    void malformedReceiptsAreOfferedBackButNeverBecomePendingInputs() {
         var water = FluidAmount.of(Fluids.WATER, 500);
-        drainDuring(water, () -> formed = false);
-        var recovery = new GarbageData();
+        var excess = water.withAmount(501);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        when(fluids.getTanks()).thenReturn(1);
+        when(fluids.getFluidInTank(0)).thenReturn(water);
+        when(fluids.drain(water, EXECUTE)).thenReturn(excess, lava);
         try (var garbage = mockStatic(GarbageData.class)) {
-            garbage.when(() -> GarbageData.get(level)).thenReturn(recovery);
-            runtime.detach(DetachReason.REMOVE);
-            io.dropContents();
-            io.dropContents();
-            assertEquals(water, recovery.viewFluid(0));
+            io.inputFluids(EAST);
+            io.inputFluids(EAST);
+            verify(fluids).fill(excess, EXECUTE);
+            verify(fluids).fill(lava, EXECUTE);
             assertTrue(tanks.inputs()[0].isEmpty());
+            assertTrue(savedInputs().isEmpty());
+            garbage.verifyNoInteractions();
         }
     }
 
-    private static final class Recovery extends GarbageData {
+    private static final class Bin extends GarbageData {
         GarbageData reload() {
             var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-            return GarbageData.load(saveData(new CompoundTag(), lookup), lookup);
+            var saved = saveData(new CompoundTag(), lookup);
+            assertEquals(Set.of("Items", "Fluids"), saved.getAllKeys());
+            return GarbageData.load(saved, lookup);
         }
     }
 
@@ -362,11 +490,11 @@ class MachineAutoIOTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1000, 125})
-    void dumpChargesRecoveredWaterEvenWhenLavaBecomesTheFirstPile(int capacity) {
-        var data = new Recovery();
+    void dumpChargesTheOriginalWaterPileWhenLavaIsAddedDuringFill(int capacity) {
+        var data = new Bin();
         var water = FluidAmount.of(Fluids.WATER, 500);
         var lava = FluidAmount.of(Fluids.LAVA, 500);
-        data.recoverInput(water);
+        data.trash(water);
         var target = new FluidTankGT(capacity);
         target.setOnChanged(() -> {
             target.setOnChanged(() -> {});
@@ -378,43 +506,44 @@ class MachineAutoIOTest {
         dumpTo(data, target, 10);
         var second = List.of(target.getFluid(), data.viewFluid(0), data.viewFluid(1));
         var accepted = Math.min(500, capacity);
-        var expected = List.of(water.withAmount(accepted), lava, water.minus(accepted));
-        assertEquals(
-                List.of(expected, expected), List.of(first, second), "target, ordinary pile, recovery at t=0 and 10");
+        var expected = accepted == 500
+                ? List.of(water, lava, FluidAmount.EMPTY)
+                : List.of(water.withAmount(accepted), water.minus(accepted), lava);
+        assertEquals(List.of(expected, expected), List.of(first, second), "target and queue at t=0 and 10");
 
         var reloaded = data.reload();
+        if (accepted < 500) assertEquals(water.minus(accepted), reloaded.drain(500, false));
         assertEquals(lava, reloaded.drain(500, false));
-        assertEquals(water.minus(accepted), reloaded.drain(500, false));
         assertEquals(0, reloaded.fluidCount());
     }
 
     @Test
-    void dumpKeepsRefusedWaterInRecoveryEvenWhenIdenticalTrashFillsTheBin() {
-        var data = new Recovery();
+    void dumpMergesIdenticalTrashAndEvictsTheOldestPileAtTheLimit() {
+        var data = new Bin();
         var water = taggedWater("feed");
-        data.recoverInput(water);
+        data.trash(water);
         var target = new FluidTankGT(125).setOnChanged(() -> data.trash(water));
         dumpTo(data, target, 0);
         assertEquals(water.withAmount(125), target.getFluid());
-        assertEquals(water, data.viewFluid(0));
-        assertEquals(water.withAmount(375), data.viewFluid(1));
+        assertEquals(water.withAmount(875), data.viewFluid(0));
+        assertEquals(1, data.fluidCount());
 
         for (int i = 0; i < GarbageData.MAX_ENTRIES; i++) data.trash(taggedWater("other" + i));
         var reloaded = data.reload();
-        assertEquals(GarbageData.MAX_ENTRIES + 1, reloaded.fluidCount());
-        assertEquals(water.withAmount(375), reloaded.viewFluid(GarbageData.MAX_ENTRIES));
+        assertEquals(GarbageData.MAX_ENTRIES, reloaded.fluidCount());
+        assertEquals(taggedWater("other0"), reloaded.viewFluid(0));
     }
 
     @Test
     void dumpOnlyExposesTheUnreservedRemainderDuringFill() {
-        var data = new Recovery();
+        var data = new Bin();
         var water = FluidAmount.of(Fluids.WATER, 16_010);
-        data.recoverInput(water);
+        data.trash(water);
         var target = new FluidTankGT(125).setOnChanged(() -> {
             assertEquals(water.withAmount(10), data.viewFluid(0));
             assertEquals(water.withAmount(10), data.drain(500, false));
             assertTrue(data.drainAt(0, 500, false).isEmpty());
-            data.recoverInput(water.withAmount(20));
+            data.trash(water.withAmount(20));
         });
         dumpTo(data, target, 0);
         assertEquals(water.withAmount(125), target.getFluid());
@@ -423,7 +552,7 @@ class MachineAutoIOTest {
 
     @Test
     void dumpDoesNotDebitTheNextPileIfTheBinEvictsTheSourceDuringFill() {
-        var data = new Recovery();
+        var data = new Bin();
         for (int i = 0; i < GarbageData.MAX_ENTRIES; i++) data.trash(taggedWater("pile" + i));
         var newest = taggedWater("new");
         var target = new FluidTankGT(500).setOnChanged(() -> data.trash(newest));
@@ -436,64 +565,15 @@ class MachineAutoIOTest {
 
     @Test
     void dumpReleasesTheOfferWhenTheReceiverFails() {
-        var data = new Recovery();
+        var data = new Bin();
         var water = FluidAmount.of(Fluids.WATER, 500);
-        data.recoverInput(water);
+        data.trash(water);
         when(fluids.fill(water, EXECUTE))
                 .thenThrow(new IllegalArgumentException())
                 .thenReturn(501);
         assertThrows(IllegalArgumentException.class, () -> dumpTo(data, fluids, 0));
         assertThrows(IllegalStateException.class, () -> dumpTo(data, fluids, 10));
         assertEquals(water, data.drain(500, false));
-    }
-
-    @Test
-    void repeatedRecoveryKeepsLongAmountsAcrossIntSizedDrains() {
-        var recovery = new Recovery();
-        var water = taggedWater("feed");
-        recovery.recoverInput(water.withAmount(Integer.MAX_VALUE));
-        recovery.recoverInput(water);
-        var reloaded = recovery.reload();
-        assertEquals(1, reloaded.fluidCount());
-        assertEquals(Integer.MAX_VALUE, reloaded.drain(Integer.MAX_VALUE, true).amount());
-        assertEquals(Integer.MAX_VALUE, reloaded.drain(Integer.MAX_VALUE, false).amount());
-        assertEquals(water, reloaded.drain(500, false));
-        assertEquals(0, reloaded.fluidCount());
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void recoverySurvivesFullGarbagePilesAndReload(boolean removeAfterReceipt) {
-        var recovery = new Recovery();
-        var water = taggedWater("feed");
-        var existing = water.withAmount(Integer.MAX_VALUE - 100L);
-        recovery.trash(existing);
-        try (var garbage = mockStatic(GarbageData.class)) {
-            garbage.when(() -> GarbageData.get(level)).thenReturn(recovery);
-            when(fluids.fill(water, EXECUTE)).thenReturn(125);
-            drainDuring(water, () -> {
-                if (removeAfterReceipt) formed = false;
-                else runtime.detach(DetachReason.UNLOAD);
-            });
-            if (removeAfterReceipt) {
-                runtime.detach(DetachReason.REMOVE);
-                io.dropContents();
-                io.dropContents();
-            }
-        }
-        var reloaded = recovery.reload();
-        long total = 0;
-        while (reloaded.fluidCount() > 0) {
-            var drained = reloaded.drain(Integer.MAX_VALUE, false);
-            assertTrue(water.sameFluid(drained));
-            total += drained.amount();
-        }
-        assertEquals(existing.amount() + 375, total);
-
-        for (int i = 0; i < GarbageData.MAX_ENTRIES; i++) recovery.trash(taggedWater("garbage" + i));
-        reloaded = recovery.reload();
-        assertEquals(GarbageData.MAX_ENTRIES + 1, reloaded.fluidCount());
-        assertEquals(water.withAmount(375), reloaded.drainAt(GarbageData.MAX_ENTRIES, 500, false));
     }
 
     @Test
@@ -509,6 +589,8 @@ class MachineAutoIOTest {
         var lookup = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         var saved = new CompoundTag();
         io.save(saved, lookup);
+        assertEquals(
+                2, saved.getList("gt.pending_fluid_input", Tag.TAG_COMPOUND).size());
         io.load(saved, lookup);
         formed = true;
         io.inputFluids(EAST);
@@ -555,6 +637,94 @@ class MachineAutoIOTest {
         StructurePortHandlers.View view() {
             return new StructurePortHandlers.View(
                     current, MultiblockLayout.Role.ITEM_FLUID_IO, StructurePorts.DEFAULT, MachineFace.FRONT);
+        }
+    }
+
+    private enum RefundRoute {
+        SAME,
+        REPLACED_ENTITY,
+        REPLACED_PORT,
+        REBOUND_CONTROLLER
+    }
+
+    private void removeReceiverDuringPull(SourcePort port, RefundRoute route) {
+        when(owner.isRemoved()).thenReturn(true);
+        runtime.detach(DetachReason.REMOVE);
+        io.dropContents();
+        switch (route) {
+            case SAME -> {}
+            case REPLACED_ENTITY -> {
+                var replacement = mock(BlockEntity.class);
+                when(replacement.getBlockPos()).thenReturn(pos);
+                when(level.getBlockEntity(pos)).thenReturn(replacement);
+            }
+            case REPLACED_PORT -> {
+                source = StructurePortHandlers.fluids(port::view);
+                itemSource = StructurePortHandlers.items(port::view);
+            }
+            case REBOUND_CONTROLLER -> port.current = port.second;
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(RefundRoute.class)
+    void removalDuringAdjacentDrainRefundsOnlyTheSameLivePortAndController(RefundRoute route) {
+        var port = new SourcePort();
+        var water = taggedWater("refund");
+        var first = new FluidTankGT(1000);
+        var second = new FluidTankGT(1000);
+        when(port.first.portFluids(any(), any())).thenReturn(first);
+        when(port.second.portFluids(any(), any())).thenReturn(second);
+        first.setFluid(water);
+        first.setOnChanged(() -> {
+            if (first.isEmpty()) removeReceiverDuringPull(port, route);
+        });
+        source = StructurePortHandlers.fluids(port::view);
+        try (var capabilities = mockStatic(BlockCapabilities.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.fluidHandler(neighbor, WEST))
+                    .thenAnswer(call -> source);
+            io.inputFluids(EAST);
+        }
+        assertTrue(owner.isRemoved());
+        assertEquals(route == RefundRoute.SAME ? water : FluidAmount.EMPTY, first.getFluid());
+        assertTrue(second.isEmpty());
+        assertTrue(tanks.inputs()[0].isEmpty());
+        assertTrue(savedInputs().isEmpty());
+    }
+
+    @ParameterizedTest
+    @EnumSource(RefundRoute.class)
+    void removalDuringAdjacentExtractionRefundsOrDropsExactlyOnce(RefundRoute route) {
+        var port = new SourcePort();
+        var first = new GTItemStackHandler() {
+            @Override
+            protected void onContentsChanged(int slot) {
+                if (getStackInSlot(slot).isEmpty()) removeReceiverDuringPull(port, route);
+            }
+        };
+        first.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+        var second = new GTItemStackHandler();
+        when(port.first.portItems(any(), any())).thenReturn(first);
+        when(port.second.portItems(any(), any())).thenReturn(second);
+        itemSource = StructurePortHandlers.items(port::view);
+        try (var capabilities = mockStatic(BlockCapabilities.class);
+                var drops = mockStatic(Block.class)) {
+            capabilities
+                    .when(() -> BlockCapabilities.itemHandler(neighbor, WEST))
+                    .thenAnswer(call -> itemSource);
+            io.inputItems(EAST);
+            assertTrue(owner.isRemoved());
+            assertEquals(
+                    route == RefundRoute.SAME ? 3 : 0, first.getStackInSlot(0).getCount());
+            assertTrue(second.getStackInSlot(0).isEmpty());
+            assertTrue(items.items().getStackInSlot(0).isEmpty());
+            if (route != RefundRoute.SAME)
+                drops.verify(() -> Block.popResource(
+                        eq(level),
+                        eq(BlockPos.ZERO),
+                        argThat(stack -> stack.is(Items.IRON_INGOT) && stack.getCount() == 3)));
+            drops.verifyNoMoreInteractions();
         }
     }
 

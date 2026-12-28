@@ -1,10 +1,10 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.recipe.MachineWorkCost;
 import gregtech.engine.recipe.MachineWorkOutputs;
 import gregtech.engine.recipe.ParallelFit;

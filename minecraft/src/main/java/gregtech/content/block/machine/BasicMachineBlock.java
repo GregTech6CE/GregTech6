@@ -1,8 +1,11 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.MachineDefinition;
+import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.menu.RecipeMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineSpec;
@@ -33,7 +36,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
     public static final BooleanProperty RUNNING = BooleanProperty.create("running");
 
-    private final MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> definition;
+    private final MachineDefinition<BasicMachineSpec, ? extends MachineBlockEntity> definition;
 
     private Supplier<BlockEntityType<?>> beTypeSupplier = () -> null;
 
@@ -49,12 +52,12 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         ItemStack held = player.getItemInHand(hand);
         BlockEntity be = level.getBlockEntity(pos);
 
-        if (be instanceof BasicMachineBlockEntity panelHost) {
+        if (be instanceof RecipePanels panelHost) {
             var result = gregtech.content.cover.PanelCoverInteraction.use(panelHost, player, hand, hit, false);
             if (result != InteractionResult.PASS) return result;
         }
         // Covers: attach a cover item to the clicked face; crowbar removes it.
-        if (be instanceof BasicMachineBlockEntity coverBe) {
+        if (be instanceof RecipePanels coverBe) {
             if (gregtech.content.cover.CoverPlacement.placing(player) && isCoverItem(held)) {
                 if (!level.isClientSide && coverBe.attachCover(hit.getDirection(), held)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
@@ -79,7 +82,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         // CoverRetrieverItem), the screwdriver flips whitelist/blacklist and the soft hammer
         // clears it (CoverFilterItem, CoverRetrieverItem). Nothing here fires when no such cover is on
         // the clicked face - the checks are all keyed on the face's cover id.
-        if (be instanceof BasicMachineBlockEntity utilityBe) {
+        if (be instanceof RecipePanels utilityBe) {
             Direction side = hit.getDirection();
             String coverId = gregtech.content.cover.CoverItems.behavior(utilityBe.getCover(side));
 
@@ -107,17 +110,18 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             }
         }
 
-        if (be instanceof BasicMachineBlockEntity machine) {
+        if (be instanceof RecipePanels machine) {
             var result = machine.useMachineTool(player, hand, hit);
             if (result != InteractionResult.PASS) return result;
         }
         // Fluid injection from held fluid container (GT6: right-click machine with fluid cell)
-        if (be instanceof BasicMachineBlockEntity basicBe
-                && basicBe.getTanksInput().length > 0
+        if (be instanceof RecipePanels basicBe
+                && basicSpec().recipeMap().fluidInputTanks > 0
                 && gregtech.engine.fluid.FluidContainerInteraction.canInteract(player, hand)) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
-            if (gregtech.engine.fluid.FluidContainerInteraction.pour(player, hand, basicBe)) {
-                basicBe.setChanged();
+            if (gregtech.engine.fluid.FluidContainerInteraction.pour(
+                    player, hand, basicBe.componentFluids(hit.getDirection()))) {
+                be.setChanged();
                 return InteractionResult.CONSUME;
             }
         }
@@ -126,7 +130,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     public BasicMachineBlock(
-            MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> definition, Properties properties) {
+            MachineDefinition<BasicMachineSpec, ? extends MachineBlockEntity> definition, Properties properties) {
 
         super(
                 new MachineSpec(
@@ -177,7 +181,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     @Override
-    public BasicMachineBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+    public MachineBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return definition.create(beType(), pos, state);
     }
 
@@ -231,9 +235,9 @@ public class BasicMachineBlock extends GTFacingMachineBlock
 
         BlockEntity be = level.getBlockEntity(pos);
 
-        if (be instanceof BasicMachineBlockEntity bmbe) {
+        if (be instanceof RecipePanels bmbe) {
 
-            return bmbe.getRedstoneSignal(side.getOpposite());
+            return bmbe.panels().signal(side.getOpposite());
         }
 
         return 0;
@@ -242,8 +246,8 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     @Override
     public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
 
-        return level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine
-                ? machine.getStrongRedstoneSignal(side.getOpposite())
+        return level.getBlockEntity(pos) instanceof RecipePanels machine
+                ? machine.panels().strongSignal(side.getOpposite())
                 : 0;
     }
 
@@ -288,15 +292,20 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             net.minecraft.world.level.block.state.BlockState next,
             boolean moving) {
 
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof BasicMachineBlockEntity machine) {
+        if (!state.is(next.getBlock())
+                && level.getBlockEntity(pos) instanceof MachineBlockEntity machine
+                && machine instanceof BlockContents contents) {
             Runnable remove = () -> super.onRemove(state, level, pos, next, moving);
             // Release adjacent sources before disabling the machine's ports and settling its contents.
             if (level.isClientSide) finishRemoval(machine::replaced, remove);
             else
                 finishRemoval(
-                        () -> machine.machineControl(null).setEnabled(true),
+                        () -> {
+                            if (machine instanceof BasicMachineBlockEntity basic)
+                                basic.machineControl(null).setEnabled(true);
+                        },
                         machine::replaced,
-                        machine::dropContents,
+                        contents::dropContents,
                         () -> level.updateNeighbourForOutputSignal(pos, this),
                         remove);
             return;

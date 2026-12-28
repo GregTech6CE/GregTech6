@@ -49,13 +49,13 @@ class MachineInfoTest {
     @Test
     void magnifierReadsCurrentSettingsAndOnlyConfiguredTransfersWithoutTouchingMachine() {
         var owner = mock(BasicMachineBlockEntity.class);
-        var tools = new BasicMachineTools(owner, () -> fail("inspection changed the machine"));
+        var tools = new BasicMachineTools(owner);
         var messages = new ArrayList<Component>();
         tools.appendInspection(messages, FaceConfig.ALL_SIDES);
         assertEquals(List.of("message.gt6ce.machine.output_space", "message.gt6ce.machine.input_all"), keys(messages));
 
         var settings = new MachineToolSettings();
-        settings.cycleMode();
+        settings.mode().cycle();
         settings.toggle(MachineToolSettings.Transfer.FLUID_OUTPUT);
         var saved = new CompoundTag();
         settings.save(saved);

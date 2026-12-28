@@ -1,9 +1,9 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.Change;
-import gregtech.api.platform.machine.PartContext;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidTank;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.recipe.FluidFuelBatch;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;

@@ -1,7 +1,7 @@
 package gregtech.content.block.machine;
 
 import gregtech.bridge.block.TooltipBlock;
-import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.BlockGetter;
 public class MultiblockControllerBlock extends BasicMachineBlock implements TooltipBlock {
 
     public MultiblockControllerBlock(
-            MachineDefinition<BasicMachineSpec, ? extends BasicMachineBlockEntity> definition, Properties properties) {
+            MachineDefinition<BasicMachineSpec, ? extends MachineBlockEntity> definition, Properties properties) {
         super(definition, properties);
     }
 

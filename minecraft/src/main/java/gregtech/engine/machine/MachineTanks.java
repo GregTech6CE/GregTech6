@@ -1,5 +1,7 @@
 package gregtech.engine.machine;
 
+import gregtech.api.machine.BlockFace;
+import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -10,7 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 /** Long mB stores shared by machine operations, normal transfers and fluid attachments. */
-public final class MachineTanks {
+public final class MachineTanks implements CompressionSensorSource {
     private final FluidTankGT[] inputs;
     private final FluidTankGT[] outputs;
     private final long inputCapacity;
@@ -46,6 +48,20 @@ public final class MachineTanks {
 
     public FluidTankGT[] outputs() {
         return outputs;
+    }
+
+    @Override
+    public long gibblValue(BlockFace side) {
+        long amount = 0;
+        for (var tank : inputs) amount += tank.getAmount();
+        return amount;
+    }
+
+    @Override
+    public long gibblMaximum(BlockFace side) {
+        long capacity = 0;
+        for (var tank : inputs) capacity += tank.capacity();
+        return capacity;
     }
 
     public GTFluidHandler port() {

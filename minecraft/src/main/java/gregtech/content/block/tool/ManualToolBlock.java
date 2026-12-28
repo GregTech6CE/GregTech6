@@ -4,7 +4,6 @@ import gregtech.bridge.block.GTHorizontalDirectionalBlock;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.tool.ManualToolBlockEntity;
-import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ToolInteractionSpec;
@@ -128,8 +127,10 @@ public class ManualToolBlock extends GTHorizontalDirectionalBlock
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        if (kind != ManualToolBlockEntity.Kind.SIFTING) return null;
-        return MachineDefinition.serverTicker(level, type, GTBlockEntities.MANUAL_TOOL.get());
+        if (level.isClientSide
+                || kind != ManualToolBlockEntity.Kind.SIFTING
+                || type != GTBlockEntities.MANUAL_TOOL.get()) return null;
+        return (world, pos, current, entity) -> ((ManualToolBlockEntity) entity).tickSifting();
     }
 
     @Override

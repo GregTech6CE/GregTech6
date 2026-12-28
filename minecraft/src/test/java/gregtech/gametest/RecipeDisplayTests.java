@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;
@@ -44,7 +45,7 @@ public final class RecipeDisplayTests {
             player.containerMenu = menu;
             menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 4));
             machine.inventory().setStackInSlot(machine.inputSlots(), new ItemStack(Items.DIAMOND, 2));
-            RecipeInspection view = machine;
+            RecipeInspection view = ProtocolSlot.INSPECTION.find(machine, null);
             var snapshot = view.inspectionItems();
             helper.assertTrue(snapshot.inputs().get(0).is(Items.IRON_INGOT)
                             && snapshot.outputs().get(0).is(Items.DIAMOND),

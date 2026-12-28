@@ -84,8 +84,10 @@ public final class LaserConverterBlockEntity extends MachineBlockEntity
         if (emitted) conversion.meter.output(level.getGameTime(), output, 1);
         conversion.dissipate();
         if (!canMutate()) return;
-        if (getBlockState().getValue(LaserConverterBlock.ACTIVE) != active)
+        if (getBlockState().getValue(LaserConverterBlock.ACTIVE) != active) {
             level.setBlockAndUpdate(worldPosition, getBlockState().setValue(LaserConverterBlock.ACTIVE, active));
+            if (!context.revalidate()) return;
+        }
         if (active) MachineEnvironmentalChecks.tick(this);
     }
 

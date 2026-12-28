@@ -3,11 +3,10 @@ package gregtech.content.blockentity.energy;
 import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.signal.GtSignalCarrier;
-import gregtech.api.signal.GtSignalReceiver;
-import gregtech.api.signal.GtSignalSource;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.*;
 import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.engine.transport.PipeConnections;
 import java.util.*;
@@ -192,7 +191,7 @@ public final class SignalWireBlockEntity extends CoveredBlockEntity
             if (!level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
             if (receiver(state) || !state.isRedstoneConductor(level, pos)) continue;
-            if (level.getBlockEntity(pos) instanceof GtSignalReceiver) continue;
+            if (ProtocolSlot.SIGNAL_RECEIVER.find(level.getBlockEntity(pos), side.getOpposite()) != null) continue;
             // Solve wires on both sides of one vanilla conductor together. Sampling the old
             // wire output here either loses strong power or feeds a disconnected loop back into itself.
             for (var face : Direction.values()) {
@@ -241,8 +240,9 @@ public final class SignalWireBlockEntity extends CoveredBlockEntity
                         long emitted;
                         if (state.hasBlockEntity()) {
                             var entity = level.getBlockEntity(pos);
-                            if (entity instanceof GtSignalReceiver) continue;
-                            if (entity instanceof GtSignalSource source)
+                            if (ProtocolSlot.SIGNAL_RECEIVER.find(entity, side.getOpposite()) != null) continue;
+                            var source = ProtocolSlot.SIGNAL_SOURCE.find(entity, side.getOpposite());
+                            if (source != null)
                                 emitted = GtSignalCarrier.clamp(source.gtSignal(BlockFace.of(side.ordinal())));
                             else emitted = level.getSignal(pos, side) * UNIT;
                         } else emitted = level.getSignal(pos, side) * UNIT;

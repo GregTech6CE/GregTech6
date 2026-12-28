@@ -60,8 +60,6 @@ public class GarbageData extends GTSavedData {
 
     private final List<Entry> items = new ArrayList<>();
     private final List<FluidPile> fluids = new ArrayList<>();
-    // Unsettled transfers are not voluntary trash. A full bin must never truncate or evict them.
-    private final List<FluidPile> recoveredInputs = new ArrayList<>();
 
     public static GarbageData get(Level level) {
         MinecraftServer server = level.getServer();
@@ -98,20 +96,6 @@ public class GarbageData extends GTSavedData {
         }
         trim(fluids);
         fluids.add(new FluidPile(fluid));
-        setDirty();
-    }
-
-    /** Take ownership of an entire machine receipt, exposed after ordinary piles through the dump. */
-    public void recoverInput(FluidAmount fluid) {
-        if (fluid.isEmpty()) return;
-        for (var pile : recoveredInputs) {
-            if (pile.stored.sameFluid(fluid) && fluid.amount() <= Long.MAX_VALUE - pile.stored.amount()) {
-                pile.stored = pile.stored.plus(fluid.amount());
-                setDirty();
-                return;
-            }
-        }
-        recoveredInputs.add(new FluidPile(fluid));
         setDirty();
     }
 
@@ -155,7 +139,7 @@ public class GarbageData extends GTSavedData {
     }
 
     public int fluidCount() {
-        return fluids.size() + recoveredInputs.size();
+        return fluids.size();
     }
 
     /** One garbage fluid pile clamped to an int amount, or empty when the index is unused. */
@@ -166,20 +150,15 @@ public class GarbageData extends GTSavedData {
     /** Drains the pile at {@code index}, preserving the insertion order the dump exposes. */
     public FluidAmount drainAt(int index, int maxDrain, boolean simulate) {
         if (index < 0 || index >= fluidCount() || maxDrain <= 0) return FluidAmount.EMPTY;
-        var piles = fluids;
-        if (index >= fluids.size()) {
-            index -= fluids.size();
-            piles = recoveredInputs;
-        }
-        var pile = piles.get(index);
+        var pile = fluids.get(index);
         var out = pile.available(maxDrain);
-        if (!simulate && !out.isEmpty()) debit(piles, pile, out.amount());
+        if (!simulate && !out.isEmpty()) debit(pile, out.amount());
         return out;
     }
 
-    private void debit(List<FluidPile> piles, FluidPile pile, long amount) {
+    private void debit(FluidPile pile, long amount) {
         pile.stored = pile.stored.minus(amount);
-        if (pile.stored.isEmpty()) piles.remove(pile);
+        if (pile.stored.isEmpty()) fluids.remove(pile);
         setDirty();
     }
 
@@ -194,11 +173,7 @@ public class GarbageData extends GTSavedData {
 
     /** Offer only the first available pile, even if the receiver refuses it. */
     public void pushFluid(GTFluidHandler target, int limit) {
-        if (!offerFirst(fluids, target, limit)) offerFirst(recoveredInputs, target, limit);
-    }
-
-    private boolean offerFirst(List<FluidPile> piles, GTFluidHandler target, int limit) {
-        for (var pile : piles) {
+        for (var pile : fluids) {
             var offered = pile.available(limit);
             if (offered.isEmpty()) continue;
             // A fill callback can change the queue head or drain this pile through another dump.
@@ -211,10 +186,9 @@ public class GarbageData extends GTSavedData {
             }
             if (filled < 0 || filled > offered.amount())
                 throw new IllegalStateException("Invalid fluid receiver amount: " + filled);
-            if (filled > 0) debit(piles, pile, filled);
-            return true;
+            if (filled > 0) debit(pile, filled);
+            return;
         }
-        return false;
     }
 
     // ── persistence ──────────────────────────────────────────────────────
@@ -236,11 +210,6 @@ public class GarbageData extends GTSavedData {
             FluidAmount storedFluid = gregtech.bridge.stack.NbtCompat.readFluid((CompoundTag) savedTag, lookup);
             if (!storedFluid.isEmpty()) data.fluids.add(new FluidPile(storedFluid));
         }
-        for (Tag savedTag : tag.getList("RecoveredInputs", Tag.TAG_COMPOUND)) {
-            var pile = (CompoundTag) savedTag;
-            var fluid = NbtCompat.readFluid(pile.getCompound("Fluid"), lookup).withAmount(pile.getLong("Amount"));
-            if (!fluid.isEmpty()) data.recoveredInputs.add(new FluidPile(fluid));
-        }
         return data;
     }
 
@@ -259,14 +228,6 @@ public class GarbageData extends GTSavedData {
         ListTag fluidList = new ListTag();
         for (var pile : fluids) fluidList.add(NbtCompat.saveFluid(pile.stored, lookup));
         tag.put("Fluids", fluidList);
-        ListTag recovered = new ListTag();
-        for (var input : recoveredInputs) {
-            var pile = new CompoundTag();
-            pile.put("Fluid", NbtCompat.saveFluid(input.stored.withAmount(1), lookup));
-            pile.putLong("Amount", input.stored.amount());
-            recovered.add(pile);
-        }
-        tag.put("RecoveredInputs", recovered);
         return tag;
     }
 }

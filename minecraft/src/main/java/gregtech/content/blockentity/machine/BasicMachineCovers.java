@@ -21,11 +21,11 @@ import net.minecraft.world.level.Level;
 
 /** Cover lifecycle, controller inputs and redstone outputs of a basic machine. */
 final class BasicMachineCovers {
-    private final BasicMachineBlockEntity machine;
+    private final MachineBlockEntity machine;
     private final CoverStore store;
     private final ControlPanel control;
 
-    BasicMachineCovers(BasicMachineBlockEntity machine, ControlPanel control) {
+    <T extends MachineBlockEntity & RecipePanels> BasicMachineCovers(T machine, ControlPanel control) {
         this.control = control;
         this.machine = machine;
         this.store = new CoverStore(machine);
@@ -85,10 +85,15 @@ final class BasicMachineCovers {
                     ComponentCoverRuntime.tick(machine, side, level.getGameTime());
                 // The drain and vent use the persisted machine clock in place of the GT6 global clock.
                 case CoverAttachmentBehaviors.DRAIN ->
-                    CoverAttachmentBehaviors.tickDrain(level, pos, side, machine, control.ticks());
+                    CoverAttachmentBehaviors.tickDrain(
+                            level, pos, side, machine.componentFluids(side), control.ticks());
                 case CoverAttachmentBehaviors.AIR_VENT ->
-                    CoverAttachmentBehaviors.tickVent(level, pos, side, machine, control.ticks());
+                    CoverAttachmentBehaviors.tickVent(level, pos, side, machine.componentFluids(side), control.ticks());
+                default -> {
+                    continue;
+                }
             }
+            if (!machine.context.revalidate()) return;
         }
     }
 
@@ -112,7 +117,7 @@ final class BasicMachineCovers {
         tag.putBoolean(key, !tag.getBoolean(key));
         CoverStackData.write(stack, tag);
         syncCover(level, pos);
-        machine.updateCoverSignals();
+        if (machine.canMutate()) machine.panels().afterTick();
         return true;
     }
 

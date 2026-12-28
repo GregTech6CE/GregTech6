@@ -48,21 +48,21 @@ public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
     /** The saved display range must never register a field before a server tick validates the shell. */
     private void updateField(boolean enabled) {
         if (enabled == fieldActive || !(level instanceof ServerLevel server)) return;
-        if (enabled) VonDaGraaggSpawnInhibitor.register(server, worldPosition);
-        else VonDaGraaggSpawnInhibitor.unregister(server, worldPosition);
+        if (enabled) VonDaGraaggSpawnInhibitor.register(server, this);
+        else VonDaGraaggSpawnInhibitor.unregister(server, this);
         fieldActive = enabled;
     }
 
     @Override
-    public void onChunkUnloaded() {
-        updateField(false);
-        super.onChunkUnloaded();
+    protected void onServerDetached(ServerLevel level) {
+        if (fieldActive) VonDaGraaggSpawnInhibitor.unregister(level, this);
+        fieldActive = false;
     }
 
     @Override
-    public void setRemoved() {
+    public void onStructureBroken() {
         updateField(false);
-        super.setRemoved();
+        structure.broken();
     }
 
     public long storedEnergy() {
@@ -256,7 +256,7 @@ public final class VonDaGraaggControllerBlockEntity extends MachineBlockEntity
 
     @Override
     protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readMachine(tag, lookup);
+        updateField(false);
         energy = Math.max(0, tag.getLong("gt.energy"));
         range = Math.max(0, Math.min(255, tag.getInt("gt.range")));
     }

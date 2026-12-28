@@ -406,8 +406,7 @@ public final class GTBlockEntities {
     /** GT6 24901: six-way cuttable logistics connector. */
     public static final Supplier<BlockEntityType<LogisticsWireBlockEntity>> LOGISTICS_WIRE = BLOCK_ENTITIES.register(
             "logistics_wire",
-            () -> BlockEntityType.Builder.of(
-                            MachineDefinition.fixed(LogisticsWireBlockEntity::new), GTLogisticsWire.WIRE.get())
+            () -> BlockEntityType.Builder.of(LogisticsWireBlockEntity::new, GTLogisticsWire.WIRE.get())
                     .build(null));
 
     public static final Supplier<BlockEntityType<LongDistEndpointBlockEntity>> LONG_DIST_ENDPOINT =
@@ -430,7 +429,7 @@ public final class GTBlockEntities {
     public static final Supplier<BlockEntityType<ManualToolBlockEntity>> MANUAL_TOOL = BLOCK_ENTITIES.register(
             "manual_tool",
             () -> BlockEntityType.Builder.of(
-                            MachineDefinition.fixed(ManualToolBlockEntity::new),
+                            ManualToolBlockEntity::new,
                             GTManualStations.MANUAL.stream()
                                     .map(RegisteredBlock::get)
                                     .toArray(Block[]::new))

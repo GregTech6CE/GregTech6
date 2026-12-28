@@ -84,7 +84,7 @@ public final class EnergyDeviceBehaviorTests {
         helper.assertTrue(source.heatStored() == 0, "heat dissipates even without a receiver");
 
         var receiver = new AddonEnergyPort(pos.above(), 1) {
-            long limit = 8, received, extracted;
+            long limit, offered, received, extracted;
             int deliveries;
             boolean replace;
 
@@ -93,6 +93,7 @@ public final class EnergyDeviceBehaviorTests {
                 helper.assertTrue(type == EnergyType.HU && side == Direction.DOWN && size == 1 && execute,
                         "the top outlet delivers unit HU packets");
                 deliveries++;
+                offered = amount;
                 received = Math.min(limit, amount);
                 if (replace) getLevel().setBlockAndUpdate(source.getBlockPos(), Blocks.STONE.defaultBlockState());
                 else if (received == amount) extracted = source.extractHeat(32, false);
@@ -101,9 +102,16 @@ public final class EnergyDeviceBehaviorTests {
         };
         level.setBlockAndUpdate(pos.above(), Blocks.BARREL.defaultBlockState());
         level.setBlockEntity(receiver);
-        source.insertHeat(32, false);
+        source.insertHeat(80, false);
         source.tick();
-        helper.assertTrue(receiver.received == 8 && source.heatStored() == 0, "unaccepted HU are not refunded");
+        helper.assertTrue(receiver.offered == 64 && receiver.received == 0 && source.heatStored() == 16,
+                "a rejecting receiver dissipates only the rated output");
+
+        receiver.limit = 8;
+        source.insertHeat(16, false);
+        source.tick();
+        helper.assertTrue(receiver.offered == 32 && receiver.received == 8 && source.heatStored() == 0,
+                "only available HU are offered and the unaccepted 24 HU are not refunded");
 
         receiver.limit = 64;
         source.insertHeat(32, false);
@@ -121,7 +129,7 @@ public final class EnergyDeviceBehaviorTests {
         source.tick();
         helper.assertTrue(receiver.received == 32 && source.heatStored() == 0 && level.getBlockState(pos).is(Blocks.STONE),
                 "replacing the exchanger during delivery cannot leave the spent heat on the old host");
-        helper.assertTrue(receiver.deliveries == 4, "each connected tick makes exactly one GT delivery");
+        helper.assertTrue(receiver.deliveries == 5, "each connected tick makes exactly one GT delivery");
         helper.succeed();
     }
 

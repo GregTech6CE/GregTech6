@@ -1,10 +1,11 @@
 package gregtech.engine.machine;
 
-import gregtech.api.platform.machine.SidedPort;
 import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.runtime.PartContext;
+import gregtech.engine.machine.runtime.SidedPort;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -30,7 +31,9 @@ public final class NativeMachinePorts {
         }
 
         boolean transfer(boolean simulate) {
-            return simulate ? read() : writable.getAsBoolean() && route.view(face) == handler;
+            // Resolve the current binding before the final commit check. Reads and simulations
+            // only use the local lifecycle guard, even on a long-lived cached view.
+            return read() && (simulate || writable.getAsBoolean());
         }
 
         @Nullable
@@ -58,6 +61,14 @@ public final class NativeMachinePorts {
                 return (A) views[slot];
             }
         };
+    }
+
+    private static BooleanSupplier commitGuard(PartContext context) {
+        return () -> context.canMutate() && context.revalidate();
+    }
+
+    public static SidedPort<GTItemHandler> items(PartContext context, SidedPort<GTItemHandler> route) {
+        return items(context::canRead, commitGuard(context), route);
     }
 
     public static SidedPort<GTItemHandler> items(
@@ -100,9 +111,22 @@ public final class NativeMachinePorts {
         });
     }
 
+    public static SidedPort<GTFluidHandler> fluids(PartContext context, SidedPort<GTFluidHandler> route) {
+        return fluids(context::canRead, commitGuard(context), route);
+    }
+
     public static SidedPort<GTFluidHandler> fluids(
             BooleanSupplier read, BooleanSupplier write, SidedPort<GTFluidHandler> route) {
-        return guarded(read, write, route, access -> new TransferSource.Fluids() {
+        return guarded(read, write, route, NativeMachinePorts::fluidView);
+    }
+
+    /** A tool binds one fixed tank view, without a second set of per-face caches. */
+    static GTFluidHandler tool(PartContext context, BooleanSupplier available, GTFluidHandler handler) {
+        return fluidView(new Access<>(available, commitGuard(context), side -> handler, null, handler));
+    }
+
+    private static GTFluidHandler fluidView(Access<GTFluidHandler> access) {
+        return new TransferSource.Fluids() {
             @Override
             public Object transferOwner() {
                 return access.transferOwner();
@@ -147,7 +171,11 @@ public final class NativeMachinePorts {
             public FluidAmount drain(int amount, FluidAction action) {
                 return access.transfer(action.simulate()) ? access.handler.drain(amount, action) : FluidAmount.EMPTY;
             }
-        });
+        };
+    }
+
+    public static SidedPort<GTEnergyStorage> energy(PartContext context, SidedPort<GTEnergyStorage> route) {
+        return energy(context::canRead, commitGuard(context), route);
     }
 
     public static SidedPort<GTEnergyStorage> energy(

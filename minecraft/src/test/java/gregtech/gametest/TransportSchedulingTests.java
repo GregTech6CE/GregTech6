@@ -551,6 +551,29 @@ public final class TransportSchedulingTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void siftingAutomationRequiresThePlacedTableAndClosesBeforeRemoval(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var state = BuiltInRegistries.BLOCK.get(id("sifting_table")).defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var detached = new ManualToolBlockEntity(pos, state);
+        detached.setLevel(level);
+        helper.assertTrue(detached.resolveItemCapability(Direction.UP) == null,
+                "An unplaced table at the same coordinates must not publish a handler");
+        var table = (ManualToolBlockEntity) level.getBlockEntity(pos);
+        var held = itemHandler(helper, pos, Direction.UP);
+        var input = deterministicSiftingInput();
+        helper.assertTrue(held != null && !input.isEmpty() && held.insertItem(0, input.copy(), false).isEmpty(),
+                "The placed table accepts one input");
+        table.dropContents();
+        helper.assertTrue(table.work().isEmpty() && held.getSlots() == 0
+                        && held.insertItem(0, input.copy(), false).getCount() == 1,
+                "The old handler must reject input even before native removal");
+        level.removeBlock(pos, false);
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 120)
     public static void siftingTableAcceptsAutomationInputAndOutput(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -566,6 +589,10 @@ public final class TransportSchedulingTests {
             return;
         }
 
+        table.onChunkUnloaded();
+        helper.assertTrue(handler.getSlots() == 0, "Suspension closes a cached sifting handler");
+        table.onLoad();
+        helper.assertTrue(handler.getSlots() == 13, "The original sifting table can resume its stable slots");
         ItemStack input = deterministicSiftingInput();
         helper.assertFalse(input.isEmpty(), "a deterministic sifting row exists");
         helper.assertTrue(handler.insertItem(0, new ItemStack(Items.STICK), false).getCount() == 1,
