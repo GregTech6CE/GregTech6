@@ -111,18 +111,17 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
     }
 
     private BucketIndex bucketIndex(RecipeManager manager, HolderLookup.Provider registries) {
-        HolderLookup.Provider activeRegistries = DynamicLookupRegistry.nonNullRegistries(registries);
         long generation = cacheGeneration.get();
         BucketIndex cached = index;
         if (cached != null
                 && cached.generation() == generation
                 && cached.owner().get() == manager
-                && cached.registries().get() == activeRegistries) {
+                && cached.registries().get() == registries) {
             return cached;
         }
         var rawMatches = new ArrayList<RawBucketMatch>();
         for (var entry : RecipeLookupCompat.craftingEntries(manager)) {
-            ItemStack output = ToolFamilySupport.resultItem(entry.recipe(), activeRegistries);
+            ItemStack output = ToolFamilySupport.resultItem(entry.recipe(), registries);
             if (output.getItem() instanceof WoodenBucketItem bucket
                     && bucket.content().empty()) {
                 rawMatches.add(new RawBucketMatch(entry, bucket, output.copy()));
@@ -150,7 +149,7 @@ public final class WoodenBucketLookupFamily implements DynamicRecipeFamily {
         byBand.replaceAll((band, list) -> List.copyOf(list));
         var built = new BucketIndex(
                 new WeakReference<>(manager),
-                new WeakReference<>(activeRegistries),
+                new WeakReference<>(registries),
                 generation,
                 byBand.isEmpty() ? Map.of() : Map.copyOf(byBand),
                 all.isEmpty() ? List.of() : List.copyOf(all));

@@ -281,9 +281,9 @@ public final class EmiDynamicLookupBridge {
         return level == null ? null : level.getRecipeManager();
     }
 
-    private static HolderLookup.Provider currentRegistries() {
+    private static @Nullable HolderLookup.Provider currentRegistries() {
         var level = Minecraft.getInstance().level;
-        return DynamicLookupRegistry.nonNullRegistries(level == null ? null : level.registryAccess());
+        return level == null ? null : level.registryAccess();
     }
 
     private static Object describeIngredient(EmiIngredient ingredient) {

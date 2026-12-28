@@ -64,7 +64,6 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
         if (!hasRepairRecipe(manager)) {
             return List.of();
         }
-        HolderLookup.Provider activeRegistries = DynamicLookupRegistry.nonNullRegistries(registries);
         var toolItems = new ArrayList<GTToolItem>();
         for (var holder : GTToolItems.all().values()) {
             Item item = holder.get();
@@ -79,7 +78,7 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
         var outputIndexStacks = new ArrayList<ItemStack>();
         for (GTToolItem tool : toolItems) {
             ItemStack sample = CraftingTools.displayStackFor(tool);
-            RepairPair pair = repairPairFor(sample, activeRegistries);
+            RepairPair pair = repairPairFor(sample, registries);
             if (pair == null) continue;
             inputIndexStacks.add(sample.copy());
             if (ItemStack.isSameItem(pair.repaired(), sample)) {
@@ -135,7 +134,7 @@ public final class ToolRepairRecipeFamily implements DynamicRecipeFamily {
                 return LookupResult.EMPTY;
             }
         }
-        RepairPair pair = repairPairFor(focus, DynamicLookupRegistry.nonNullRegistries(registries));
+        RepairPair pair = repairPairFor(focus, registries);
         if (pair == null) {
             return LookupResult.EMPTY;
         }

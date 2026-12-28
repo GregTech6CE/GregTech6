@@ -4,7 +4,6 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.compat.common.dynamic.CraftingDisplaySpec;
-import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.FocusQuery;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
@@ -124,10 +123,10 @@ final class ToolFamilySupport {
         return false;
     }
 
-    /** Reads {@code recipe.getResultItem} using a live non-null {@link HolderLookup.Provider}. */
-    static ItemStack resultItem(@Nullable Recipe<?> recipe, @Nullable HolderLookup.Provider registries) {
+    /** Reads {@code recipe.getResultItem} using the caller's non-null {@link HolderLookup.Provider}. */
+    static ItemStack resultItem(@Nullable Recipe<?> recipe, HolderLookup.Provider registries) {
         if (recipe == null) return ItemStack.EMPTY;
-        ItemStack out = RecipeLookupCompat.resultItem(recipe, DynamicLookupRegistry.nonNullRegistries(registries));
+        ItemStack out = RecipeLookupCompat.resultItem(recipe, registries);
         return out == null ? ItemStack.EMPTY : out;
     }
 
