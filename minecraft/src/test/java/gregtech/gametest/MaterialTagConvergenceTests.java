@@ -111,6 +111,28 @@ public final class MaterialTagConvergenceTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void vanillaPrismarineIsAnInputAliasNotAnOutputReplacement(GameTestHelper helper) {
+        var crystals = grid(3, 3);
+        for (int i = 0; i < 9; i++) crystals.setItem(i, new ItemStack(Items.PRISMARINE_CRYSTALS));
+        var block = craftViaRecipeManager(helper, crystals);
+        helper.assertTrue(block.is(item("block_gem_prismarine")) && block.getCount() == 1,
+                "nine vanilla crystals pack into one prismarine gem block");
+        var gems = craftViaRecipeManager(helper, grid(3, 3, block));
+        helper.assertTrue(gems.is(item("gem_prismarine")) && gems.getCount() == 9,
+                "unpacking the gem block must still produce GT gems");
+
+        var tiny = craftViaRecipeManager(helper, grid(3, 3, new ItemStack(Items.PRISMARINE_SHARD)));
+        helper.assertTrue(tiny.is(item("dust_tiny_prismarine")) && tiny.getCount() == 9,
+                "a vanilla shard in the upper-left slot yields nine tiny prismarine dusts");
+        var piles = grid(3, 3);
+        for (int i = 0; i < 9; i++) piles.setItem(i, tiny.copyWithCount(1));
+        var dust = craftViaRecipeManager(helper, piles);
+        helper.assertTrue(dust.is(item("dust_prismarine")) && dust.getCount() == 1,
+                "recombining the tiny piles must still produce GT dust");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void commonStorageBlocksKeepOneReversibleFormPerMaterial(GameTestHelper helper) {
         for (String namespace : List.of("c", "forge")) {
             var selected = new HashMap<String, String>();
@@ -778,6 +800,13 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(union.test(rod)
                         && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:ingots/iron"))).test(rod) == conflict,
                 phase + ": explicit alternatives and ordinary third-party tag predicates are unaffected");
+        var mixed = Ingredient.fromValues(java.util.stream.Stream.of(
+                new Ingredient.ItemValue(new ItemStack(Items.APPLE)), new Ingredient.TagValue(ItemTags.PLANKS),
+                new Ingredient.TagValue(consumer), new Ingredient.TagValue(gemPlate)));
+        helper.assertTrue(mixed.test(new ItemStack(Items.APPLE)) && mixed.test(new ItemStack(Items.OAK_PLANKS))
+                        && mixed.test(rod) == !conflict && mixed.test(new ItemStack(Items.GLASS_PANE))
+                        && !mixed.test(wooden),
+                phase + ": earlier ordinary branches survive, while each restricted tag is arbitrated independently");
     }
 
     private static void assertSteelPlateInputs(GameTestHelper helper, boolean toggleExpected, String phase) {

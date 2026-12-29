@@ -69,13 +69,14 @@ public final class MaterialEquivalence {
         var forms = ItemMaterialForms.itemForms(item);
         if (forms.isEmpty()) return List.of();
         var data = ItemMaterialRegistry.base(item).orElse(null);
-        if (data == null || data.components().size() != 1) return List.of();
         if (forms.size() == 1) return pure(forms.get(0), data) ? forms : List.of();
         return forms.stream().filter(form -> pure(form, data)).toList();
     }
 
     private static boolean pure(FormIdentity form, ItemComposition data) {
-        return form.roles().isEmpty()
+        return data != null
+                && data.components().size() == 1
+                && form.roles().isEmpty()
                 && !MaterialChemistry.hasCompositeComponents(form.prefix())
                 && data.material() == form.material()
                 && data.components().get(0).amount() == form.prefix().getMaterialWeight();
@@ -84,6 +85,18 @@ public final class MaterialEquivalence {
     public static FormIdentity pureForm(ItemStack stack) {
         var forms = pureForms(stack);
         return forms.isEmpty() ? null : forms.get(0);
+    }
+
+    /**
+     * Full-weight material for consumers that keep the stack or process its actual contents.
+     * Metadata such as a custom name is allowed, so this is not permission to substitute items.
+     */
+    public static FormIdentity pureFormWithMetadata(ItemStack stack) {
+        var forms = ItemMaterialForms.itemForms(stack);
+        if (forms.isEmpty() || ItemMaterialRegistry.hasStoredContents(stack)) return null;
+        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        for (var form : forms) if (pure(form, data)) return form;
+        return null;
     }
 
     public static FormIdentity pureForm(Item item) {

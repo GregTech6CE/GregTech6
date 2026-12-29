@@ -6,6 +6,7 @@ import gregtech.content.blockentity.inventory.MassStorageBlockEntity;
 import gregtech.content.blockentity.misc.SandwichBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
+import gregtech.content.material.generated.StoneMaterials;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
@@ -245,6 +246,23 @@ public final class ItemDataPlacementSyncTests {
                 "client preview merges default gt.mode=0 and preserves template like server");
 
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void massStorageAcceptsVanillaPrismarineInTheMatchingFamily(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (var prefix : List.of(MaterialPrefix.gem, MaterialPrefix.dust)) {
+            var template = GTItems.getStack(prefix, StoneMaterials.Prismarine);
+            var alias = prefix == MaterialPrefix.gem ? Items.PRISMARINE_CRYSTALS : Items.PRISMARINE_SHARD;
+            level.setBlockAndUpdate(pos, GTMassStorages.MASS_STORAGE.get().defaultBlockState());
+            var store = (MassStorageBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(store.insert(template) == 1 && store.insert(new ItemStack(alias)) == 1
+                            && store.stored() == 2 && store.template().is(template.getItem()),
+                    "a vanilla " + alias + " adds a full unit without replacing the GT template");
+            level.removeBlock(pos, false);
+        }
         helper.succeed();
     }
 

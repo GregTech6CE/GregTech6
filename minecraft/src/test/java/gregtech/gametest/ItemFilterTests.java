@@ -233,6 +233,15 @@ public final class ItemFilterTests {
     @GameTest(template = "test_empty")
     public static void prefixFilterAdmitsAliasesWithoutBridgingItsSample(GameTestHelper helper) {
         var filter = placeFilter(helper, "filter_oredict");
+        var crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
+        var shard = new ItemStack(Items.PRISMARINE_SHARD);
+        filter.setTemplate(0, new ItemStack(Items.DIAMOND));
+        helper.assertTrue(filter.permitsItem(crystals) && !filter.permitsItem(shard),
+                "a gem filter accepts prismarine crystals but not shards");
+        filter.setTemplate(0, new ItemStack(Items.REDSTONE));
+        helper.assertTrue(filter.permitsItem(shard) && !filter.permitsItem(crystals),
+                "a dust filter accepts prismarine shards but not crystals");
+
         var gemPlate = GTItems.getStack(MaterialPrefix.plateGem, Materials.Ruby);
         var pane = new ItemStack(Items.GLASS_PANE);
         filter.setTemplate(0, gemPlate);

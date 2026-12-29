@@ -122,16 +122,16 @@ public class PileBlockEntity extends CoveredBlockEntity {
         return stored.isEmpty() ? List.of() : List.of(stored.copy());
     }
 
-    /** Piles merge items interchangeably, so a role alone is insufficient. */
+    /** Piles retain the original stack; matching metadata is required only when merging. */
     @Nullable
     public static MaterialPrefix prefixOf(ItemStack stack) {
-        var form = MaterialEquivalence.pureForm(stack);
+        var form = MaterialEquivalence.pureFormWithMetadata(stack);
         return form == null ? null : form.prefix();
     }
 
     @Nullable
     public static GTMaterial materialOf(ItemStack stack) {
-        var form = MaterialEquivalence.pureForm(stack);
+        var form = MaterialEquivalence.pureFormWithMetadata(stack);
         return form == null ? null : form.material();
     }
 
@@ -145,13 +145,10 @@ public class PileBlockEntity extends CoveredBlockEntity {
      * from then on ({@code MultiTileEntityPlaceable}).</p>
      */
     public boolean canAccept(ItemStack held) {
-        if (held.isEmpty() || prefixOf(held) != kind.prefix()) return false;
+        var form = MaterialEquivalence.pureFormWithMetadata(held);
+        if (form == null || form.prefix() != kind.prefix()) return false;
         if (stored.isEmpty()) return true;
-        GTMaterial heldMaterial = materialOf(held);
-        GTMaterial storedMaterial = materialOf(stored);
-        return heldMaterial != null
-                && storedMaterial != null
-                && heldMaterial.resolve() == storedMaterial.resolve()
+        return form.equals(MaterialEquivalence.pureFormWithMetadata(stored))
                 && gregtech.bridge.stack.StackData.sameData(held, stored);
     }
 

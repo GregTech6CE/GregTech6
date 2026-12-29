@@ -33,6 +33,7 @@
 采用 [#589 方案 C](https://github.com/GregTech6CE/GregTech6/issues/589)。`ItemMaterialForms` 回答“它能当什么部件”，[成分账本](item-composition.md)回答“它实际含有什么”。两者不从对方的运行时结果推导身份。公共材料目录和附属 SPI 保持原契约，不在此处引入可变部件存档格式。
 
 - **身份与别名**：所有形态查询共用 `FormIdentity`。`identities(stack)` 按主形态、别名顺序返回完整身份，含物品或方块前缀（若有）、主材料、命名角色和矿石宿主 ID。`FormIdentity.Key` 只投影前缀名与主材料名，适用于转换规则和反查，不足以证明部件等价。玻璃板同时提供 `plate` 和 `plateGem`；电线与信号线按尺寸、绝缘状态区分 `wireGtNN` / `cableGtNN`，不因此共享电气行为。
+- **静态注册**：原生 `MaterialFormItem` 的形态由 `ItemMaterialForms.freeze()` 统一登记，`MaterialItemCompositions` 遍历这些物品时只提交重量。原版物品不从外部标签反推身份。例如，`vanilla_compositions.json` 用 `prefix` 将海晶砂粒、海晶碎片分别声明为 `gem/Prismarine`、`dust/Prismarine` 输入别名，不改变 GT 宝石和粉末的默认输出。
 - **矿石宿主**：按栈上母岩状态选择工艺键，保留原生普通矿或小矿的方块前缀。已知母岩材料放入 `host`；即使砾石和泥都没有对应材料，`hostId` 仍区分它们，不能只比 `oreDust` 键。`processingPrefix(item)` 仅投影加工规则所用前缀，原版石底矿的形态键不授予 GT 矿石的加工倍率。
 - **固定部件**：工具头、箭、子弹的主材料用量和固定副材料由 `MaterialPrefix` 声明。钢钻头的主材料与底座虽同为钢，形态仍保留 `base`，只有物理账本合并重量。空弹药可有箭杆或弹壳、发射药；不能因此把它们认作主材料。
 - **消费口径**：完整身份保留显式 `Empty` 和受损物品。装配、通化机和形态转换用 `forms(stack)` / `matches` 或物品前缀投影 `itemForm(stack)`，默认排除空材料与受损栈。只接受 GT 原生实现的装弹、覆盖板等用 `nativeItemForm(stack)` 或 `nativeBlockForm`，不把统一化或标签别名当成有原生行为的对象。需要纯材料替换、单位换算或统一化时才用 `MaterialEquivalence.pureForms` / `pureBlockForm` 联查两套事实。

@@ -26,13 +26,13 @@ public final class CrucibleItemInput {
         for (var part : parts) {
             if (temperatureK >= part.material.getMeltingPoint()) return parts;
         }
-        var form = MaterialEquivalence.pureForm(stack);
+        var form = MaterialEquivalence.pureFormWithMetadata(stack);
         if (form != null && form.prefix() == MaterialPrefix.scrapGt) return parts;
         return isDust(stack, form) ? parts : List.of();
     }
 
     public static boolean isDust(ItemStack stack) {
-        return isDust(stack, MaterialEquivalence.pureForm(stack));
+        return isDust(stack, MaterialEquivalence.pureFormWithMetadata(stack));
     }
 
     private static boolean isDust(ItemStack stack, FormIdentity form) {

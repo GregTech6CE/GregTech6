@@ -176,7 +176,8 @@ public final class MaterialReloadTests {
                 && ItemMaterialForms.form(drill).material() == Materials.Steel
                 && ItemMaterialForms.form(drill).roles().equals(Map.of("base", Materials.Steel))
                 && ItemMaterialRegistry.get(drill).orElseThrow().components().size() == 1
-                && MaterialEquivalence.pureForm(drill) == null,
+                && MaterialEquivalence.pureForm(drill) == null
+                && MaterialEquivalence.pureFormWithMetadata(drill) == null,
                 "a same-material drill keeps both roles even though its physical components merge");
         var emptyHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty);
         helper.assertTrue(ItemMaterialForms.identities(emptyHead).equals(List.of(
@@ -333,12 +334,14 @@ public final class MaterialReloadTests {
                     && ItemMaterialForms.origin(item("planks_treated")) == ItemMaterialForms.Origin.EXPLICIT
                     && ItemMaterialForms.processingPrefix(item("planks_treated")) == MaterialPrefix.plate,
                     "tags cannot displace either unified or explicit forms");
-            helper.assertTrue(MaterialEquivalence.pureForm(new ItemStack(first)) == null
-                    && MaterialEquivalence.pureForm(new ItemStack(second)) == null
-                    && MaterialEquivalence.pureForm(sword) == null,
-                    "pure equivalence checks amount, primary identity and component count");
+            for (var invalid : List.of(new ItemStack(first), new ItemStack(second), sword)) {
+                helper.assertTrue(MaterialEquivalence.pureForm(invalid) == null
+                                && MaterialEquivalence.pureFormWithMetadata(invalid) == null,
+                        "both purity checks require matching amount, material and component count: " + invalid);
+            }
             sword.setDamageValue(1);
-            helper.assertTrue(!ItemMaterialForms.identities(sword).isEmpty() && ItemMaterialForms.forms(sword).isEmpty(),
+            helper.assertTrue(!ItemMaterialForms.identities(sword).isEmpty() && ItemMaterialForms.forms(sword).isEmpty()
+                            && MaterialEquivalence.pureFormWithMetadata(sword) == null,
                     "damage preserves declared identity but excludes usable recipe forms");
         } finally {
             ItemMaterialForms.restoreTagGeneration(checkpoint);

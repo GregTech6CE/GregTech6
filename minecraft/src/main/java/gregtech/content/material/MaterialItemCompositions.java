@@ -39,7 +39,7 @@ public final class MaterialItemCompositions {
 
     public static void registerCommon() {
         ItemMaterialRuntimeFacts.install(ItemMaterialContentFacts.INSTANCE);
-        registerMaterialItemForms();
+        registerMaterialItemWeights();
         registerOwnedOreCompositions();
         registerBlockWeights();
         registerLootChestCompositions();
@@ -96,16 +96,12 @@ public final class MaterialItemCompositions {
         ItemMaterialRegistry.registerDeclared(item, new ItemComposition(parts, material, List.of(source)));
     }
 
-    private static void registerMaterialItemForms() {
+    // ItemMaterialForms.freeze() binds native identities; WoodMaterialCompositions handles treated planks.
+    private static void registerMaterialItemWeights() {
         for (var holder : GTItems.allEntries()) {
             if (holder.isPresent() && holder.get() instanceof gregtech.engine.material.MaterialFormItem item)
-                registerForm(holder.get(), item.getPrefix(), item.getMaterial());
+                registerWeights(holder.get(), item.getPrefix(), item.getMaterial());
         }
-        // GT6 treats the placeable treated plank as one plate of WoodTreated.
-        var treated = GTItems.getStack(
-                        MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated)
-                .getItem();
-        registerForm(treated, MaterialPrefix.plate, gregtech.content.material.generated.WoodMaterials.WoodTreated);
     }
 
     private static void registerBlockWeights() {
