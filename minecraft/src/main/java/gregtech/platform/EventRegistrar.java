@@ -96,6 +96,8 @@ public final class EventRegistrar {
         EventBusBridge.onLevelTickPre(Priority.NORMAL, FluidPipeTickPhases::start);
 
         // Level tick (POST)
+        // Empty the previous coolant output before the reactor attempts another conversion.
+        EventBusBridge.onLevelTickPost(Priority.NORMAL, FluidPipeTickPhases::end);
         EventBusBridge.onLevelTickPost(Priority.NORMAL, ReactorNetwork::end);
         EventBusBridge.onLevelTickPost(Priority.NORMAL, ItemPipeNetworks::end);
         EventBusBridge.onLevelTickPost(Priority.NORMAL, ComponentCoverFallbackEvents::onLevelTickPost);

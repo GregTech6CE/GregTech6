@@ -1,15 +1,18 @@
 package gregtech.content.transport.pipe.fluid;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * A snapshot of one connected, loaded fluid pipe network. NETWORK and SHARED reuse the same
- * physical membership; only NETWORK needs a routing workspace. Storage stays in the local tanks.
+ * A snapshot of one connected, loaded fluid pipe network. Only topology and solver
+ * workspace are shared; channel bandwidth is charged to the physical pipes.
  *
  * <p>Any layout change invalidates the whole snapshot; the next operation rebuilds it.</p>
  */
@@ -94,29 +97,54 @@ public final class FluidPipeNetwork {
         return topology;
     }
 
-    void route(long generation, List<FluidPipeBlockEntity> ready) {
+    private boolean routing;
+
+    private FluidNetworkTransfer transfer() {
         if (transfer == null) transfer = new FluidNetworkTransfer(level, this);
-        transfer.route(generation, ready);
+        return transfer;
     }
 
-    /** Start one pool pass; chunk liveness is checked once per touched chunk per pass. */
+    void route(List<FluidNetworkSources.Inlet> sources) {
+        routing = true;
+        try {
+            transfer().route(sources);
+        } finally {
+            routing = false;
+        }
+    }
+
+    int push(FluidPipeBlockEntity pipe, Direction face, FluidAmount fluid, FluidAction action) {
+        // Endpoint relays can expose a face of this very component.
+        if (routing) return 0;
+        routing = true;
+        try {
+            return transfer().push(topology.indexOf(pipe), face, fluid, action);
+        } finally {
+            routing = false;
+        }
+    }
+
+    /** Start one routing pass; chunk liveness is checked once per touched chunk per pass. */
     void beginPass() {
         availabilityEpoch++;
     }
 
-    boolean live(int pipe) {
+    boolean ticking(int pipe) {
         if (!valid) return false;
         if (topology.pipe(pipe).isRemoved()) {
             invalidate();
             return false;
         }
         int chunk = pipeChunks[pipe];
-        if (checkedChunks[chunk] != availabilityEpoch && !level.hasChunkAt(chunkPositions[chunk])) {
+        if (checkedChunks[chunk] == availabilityEpoch) return true;
+        if (checkedChunks[chunk] == -availabilityEpoch) return false;
+        if (!level.hasChunkAt(chunkPositions[chunk])) {
             invalidate();
             return false;
         }
-        checkedChunks[chunk] = availabilityEpoch;
-        return true;
+        boolean ticking = level.shouldTickBlocksAt(chunkPositions[chunk]);
+        checkedChunks[chunk] = ticking ? availabilityEpoch : -availabilityEpoch;
+        return ticking;
     }
 
     void invalidate() {

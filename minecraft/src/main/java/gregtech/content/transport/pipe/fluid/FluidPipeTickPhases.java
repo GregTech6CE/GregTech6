@@ -26,14 +26,14 @@ public final class FluidPipeTickPhases {
         final Set<FluidPipeBlockEntity> active = new LinkedHashSet<>();
         /** Idle pipes, keyed by the tick at which their heartbeat is due. */
         final Map<FluidPipeBlockEntity, Long> sleeping = new LinkedHashMap<>();
-        /** Pipes that just loaded; shared-pool snapshots around them are stale. */
+        /** Pipes that just loaded; routing snapshots around them are stale. */
         final Set<FluidPipeBlockEntity> joined = new LinkedHashSet<>();
         /** Sleeping pipes woken during the first phase, still due in this tick's second phase. */
         final Set<FluidPipeBlockEntity> woken = new LinkedHashSet<>();
         /** NETWORK stages all sources before routing; cold transit-only pipes join only on delivery. */
         final List<FluidPipeBlockEntity> ready = new ArrayList<>();
 
-        final Set<FluidPipeNetwork> components = new LinkedHashSet<>();
+        final FluidNetworkSources sources = new FluidNetworkSources();
         /** The queue being iterated, so a wake does not add the running pipe again. */
         Set<FluidPipeBlockEntity> current;
 
@@ -148,8 +148,16 @@ public final class FluidPipeTickPhases {
         queue.woken.remove(pipe);
     }
 
+    static FluidNetworkSources sources(Level level) {
+        return stateOf(level).sources;
+    }
+
     public static void start(Level level) {
-        tick(level);
+        if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.LOCAL) tick(level);
+    }
+
+    public static void end(Level level) {
+        if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK) tick(level);
     }
 
     public static void unload(LevelAccessor level) {
@@ -175,7 +183,7 @@ public final class FluidPipeTickPhases {
             queue.current = queued;
             queue.ticking = true;
             queue.woken.clear();
-            if (queued.isEmpty()) return;
+            if (queued.isEmpty() && !queue.sources.pending()) return;
             boolean scheduling = GregTechConfig.fluidIdleScheduling();
             long now = level.getGameTime();
             if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK) {
@@ -204,7 +212,7 @@ public final class FluidPipeTickPhases {
             }
         } finally {
             queue.ready.clear();
-            queue.components.clear();
+            queue.sources.clear();
             queue.ticking = false;
             queue.phase = 2;
             queue.current = null;
@@ -214,20 +222,12 @@ public final class FluidPipeTickPhases {
     }
 
     private static void tickNetworks(State queue, Set<FluidPipeBlockEntity> queued, boolean scheduling, long now) {
-        // Repair connections and run every source's safety checks before taking any routing snapshot.
+        // Run covers and repair connections before grouping the producers that ticked this level.
         for (FluidPipeBlockEntity pipe : queued) {
-            if (eligible(queue.level, queue, pipe, scheduling, now) && pipe.beginNetworkTick()) {
+            if (eligible(queue.level, queue, pipe, scheduling, now) && pipe.beginNetworkTick(queue.sources))
                 queue.ready.add(pipe);
-            }
         }
-        for (FluidPipeBlockEntity pipe : queue.ready) {
-            if (!pipe.networkSupply() || pipe.isRemoved()) continue;
-            FluidPipeNetwork component = FluidPipeNetworks.networkOf(pipe);
-            if (component != null) queue.components.add(component);
-        }
-        for (FluidPipeNetwork component : queue.components) {
-            if (component.valid()) component.route(queue.generation, queue.ready);
-        }
+        if (queue.sources.pending()) queue.sources.route();
         for (FluidPipeBlockEntity pipe : queue.ready) {
             if (pipe.isRemoved()) continue;
             pipe.finishNetworkTick();

@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.bridge.capability.AdjacentCapabilityCache;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -180,6 +181,16 @@ public final class MachineAutoIO {
         if (target == null) return;
         FluidAmount drained = inventory.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.SIMULATE);
         if (drained.isEmpty() || !host.autoIOAllowsFluidTraffic(absolute, drained, false)) return;
+        var neighbor = level.getBlockEntity(pos.relative(absolute));
+        if (FluidNetworkSources.isTarget(neighbor)) {
+            // The same first output tank as MachineInventory.drain; do not expose recipe inputs.
+            for (var tank : inventory.tanksOutput()) {
+                if (!tank.contains(drained) || tank.isEmpty()) continue;
+                FluidNetworkSources.offer(
+                        host.autoIOOwner(), neighbor, absolute.getOpposite(), tank, drained.amountInt());
+                return;
+            }
+        }
         int filled = target.fill(drained, GTFluidHandler.FluidAction.SIMULATE);
         if (filled <= 0) return;
         FluidAmount offered = drained.withAmount(Math.min(filled, drained.amountInt()));

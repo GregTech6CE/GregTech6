@@ -12,29 +12,29 @@ public final class FluidNetworkFlow {
 
     @FunctionalInterface
     public interface Delivery {
-        long deliver(int port, long offered);
-
-        /** Incoming fluid may not leave this segment before its next safety check. */
-        default long store(int node, int incomingMask, long offered) {
-            throw new UnsupportedOperationException("Missing safety storage");
-        }
+        /**
+         * Execute one source-to-receiver transfer. Return the actual source debit in mB,
+         * including any loss in transit. The borrowed path contains both physical endpoints
+         * in traversal order and is reused immediately after this call.
+         */
+        long deliver(int source, int port, long offered, int[] path, int length);
     }
 
     private final int[] links, neighbors, outputs;
     private final long[] bandwidth, supply, used, drawn;
-    private final boolean[] stop;
-    private final long[] room;
     private final int[] ports, request, minimum;
-    private int requests, rotation = -1;
-    private boolean hazards, increments;
+    private int requests, discrete, rotation = -1;
     private FluidFlowGraph graph;
     private FluidFlowTerminals stocks, sinks;
     private final boolean[] transit, groupedTransit;
-    private final int[] segment, first, boundary, boundaryStart;
+    private final int[] segment, boundary, boundaryStart, linkArc;
     private final long[] capacity;
     private int segments;
-    private final int[] pipeArc, linkArc, incoming;
-    private final long[] passing;
+    private final int[] path, pathArcs, towardOutlet, firstSink;
+    private int[] nextSink;
+    private boolean shared;
+    private int[] groupOf, groupVertex, inletArc;
+    private long[] groupSupply;
 
     /** Each node has six ordered ports, -1 for external faces. */
     public FluidNetworkFlow(int[] links) {
@@ -52,22 +52,20 @@ public final class FluidNetworkFlow {
         supply = new long[count];
         used = new long[count];
         drawn = new long[count];
-        stop = new boolean[count];
-        room = new long[count];
         ports = new int[links.length - edges];
         request = new int[links.length];
         minimum = new int[links.length];
         transit = new boolean[count];
         groupedTransit = new boolean[count];
         segment = new int[count];
-        first = new int[count];
         boundaryStart = new int[count + 1];
         boundary = new int[edges];
         capacity = new long[count];
-        pipeArc = new int[count];
         linkArc = new int[edges];
-        passing = new long[count];
-        incoming = new int[count];
+        path = new int[count];
+        pathArcs = new int[count];
+        towardOutlet = new int[count];
+        firstSink = new int[count];
     }
 
     public void reset() {
@@ -79,26 +77,40 @@ public final class FluidNetworkFlow {
         rotation = turn;
         Arrays.fill(used, 0);
         Arrays.fill(drawn, 0);
-        hazards = false;
         requests = 0;
-        increments = false;
+        discrete = 0;
+        shared = false;
     }
 
-    public void pipe(int node, long rate, long available, int outputMask, boolean mustStore) {
+    /** Available mB must come from one supplier, not a sum of competing input faces. */
+    public void pipe(int node, long rate, long available, int outputMask) {
         bandwidth[node] = rate;
         supply[node] = Math.min(rate, available);
         outputs[node] = outputMask;
-        stop[node] = mustStore;
-        room[node] = rate;
-        hazards |= mustStore;
         transit[node] = available == 0
-                && !mustStore
                 && Integer.bitCount(neighbors[node]) == 2
                 && (outputMask & neighbors[node]) == neighbors[node];
     }
 
-    public void storageLimit(int node, long capacity) {
-        room[node] = Math.min(room[node], capacity);
+    /** Inlets of the same tank share one withdrawal limit in mB. The caller identifies
+     * the tank by one of its inlet node indices; each face still has its own pipe limit. */
+    public void share(int node, int group, long limit) {
+        if (!shared) {
+            if (groupOf == null) {
+                groupOf = new int[supply.length];
+                groupVertex = new int[supply.length];
+                inletArc = new int[supply.length];
+                groupSupply = new long[supply.length];
+            }
+            Arrays.fill(groupOf, -1);
+            shared = true;
+        }
+        groupOf[node] = group;
+        groupSupply[group] = limit;
+    }
+
+    private long available(int node) {
+        return shared && groupOf[node] >= 0 ? Math.min(supply[node], groupSupply[groupOf[node]]) : supply[node];
     }
 
     public boolean open(int port) {
@@ -110,26 +122,17 @@ public final class FluidNetworkFlow {
     }
 
     public void request(int port, int amount, int minimumOffer) {
-        if (amount >= minimumOffer && open(port)) register(port, amount, minimumOffer);
-    }
-
-    private void register(int port, int amount, int step) {
+        if (amount < minimumOffer || !open(port)) return;
         transit[port / SIDES] = false;
         ports[requests++] = port;
         request[port] = amount;
-        minimum[port] = step;
-        increments |= step > 1;
+        minimum[port] = minimumOffer;
+        if (minimumOffer > 1) discrete++;
     }
 
-    /** Keep unused bandwidth and unspent supplies; valves only receive surplus. */
+    /** Replace ordinary receivers without renewing the supply or any pipe's bandwidth. */
     public void beginOverflow() {
-        requests = 0;
-        increments = false;
-    }
-
-    public void requestOverflow(int port, int capacity) {
-        supply[port / SIDES] = 0;
-        if (capacity > 0) register(port, capacity, 1);
+        requests = discrete = 0;
     }
 
     public long used(int node) {
@@ -142,37 +145,83 @@ public final class FluidNetworkFlow {
 
     public void dispatch(Delivery delivery) {
         if (requests == 0) return;
-        groupPipes();
-        // Ordinary networks need one terminal per actual request, not every unconnected face.
-        // The safety pass can instead stop at any unsafe segment.
-        int exits = hazards ? Math.max(requests, segments) : requests;
-        if (sinks == null || sinks.id.length < exits) {
-            sinks = new FluidFlowTerminals(sinks == null ? exits : Math.max(exits, 2 * sinks.id.length), false);
+        if (discrete == 0) {
+            continuous(delivery);
+            return;
         }
-        // A continuously emptied discrete receiver must not reserve the entire line
-        // forever. Rotate first refusal with ordinary consumers, then reuse the surplus.
-        if (increments && minimum[ports[Math.floorMod(rotation, requests)]] == 1) {
-            deliverDirect(delivery, true);
+        // Rotate first refusal across both kinds of receiver, then spend the surplus.
+        int index = Math.floorMod(rotation, requests);
+        boolean continuousFirst = minimum[ports[index]] == 1;
+        if (continuousFirst) continuous(delivery);
+        for (int i = 0; i < requests; i++) {
+            int port = ports[index];
+            if (++index == requests) index = 0;
+            if (minimum[port] > 1) deliverWhole(delivery, port);
         }
-        deliverDirect(delivery, false);
-        if (hazards && plan(true, false)) {
-            stageStops();
-            commit(delivery, true);
+        if (!continuousFirst && requests > discrete) continuous(delivery);
+    }
+
+    /** A whole casting or cauldron level cannot be assembled from several sources or paths.
+     * Search upstream, omitting any pipe that cannot carry the whole minimum in this tick. */
+    private void deliverWhole(Delivery delivery, int port) {
+        int outlet = port / SIDES;
+        int required = minimum[port];
+        if (bandwidth[outlet] < required) return;
+        Arrays.fill(towardOutlet, -1);
+        towardOutlet[outlet] = outlet;
+        // The BFS queue is no longer needed once it becomes the physical delivery path.
+        path[0] = outlet;
+        int end = 1;
+        for (int i = 0; i < end; i++) {
+            int node = path[i];
+            long available = available(node);
+            if (available >= required) {
+                long amount = Math.min(available, request[port]);
+                int length = 0;
+                for (int at = node; ; at = towardOutlet[at]) {
+                    path[length++] = at;
+                    amount = Math.min(amount, bandwidth[at]);
+                    if (at == outlet) break;
+                }
+                transfer(delivery, port, amount, length);
+                return;
+            }
+            for (int mask = neighbors[node]; mask != 0; mask &= mask - 1) {
+                int side = Integer.numberOfTrailingZeros(mask);
+                int next = links[node * SIDES + side];
+                if (towardOutlet[next] >= 0 || bandwidth[next] < required || !open(next * SIDES + (side ^ 1))) continue;
+                towardOutlet[next] = node;
+                path[end++] = next;
+            }
         }
     }
 
-    private void deliverDirect(Delivery delivery, boolean continuousOnly) {
-        // First exhaust routes which can deliver immediately. Only a rejected or partial
-        // offer requires replanning: the simulation otherwise already found a maximum flow.
-        while (plan(false, continuousOnly)) {
-            if (!commit(delivery, false)) break;
+    private void continuous(Delivery delivery) {
+        groupPipes();
+        // Each segment needs a split vertex pair. Only multi-face suppliers need an
+        // additional vertex and arc, even if the physical grouping did not change.
+        int vertices = shared ? 3 : 2;
+        if (graph == null || segments > stocks.id.length || graph.source < vertices * segments) {
+            int count = stocks == null ? segments : stocks.id.length;
+            if (segments > count) count = Math.min(segment.length, Math.max(segments, 2 * count));
+            graph = new FluidFlowGraph(vertices * count, (SIDES + vertices) * count);
+            if (stocks == null || count > stocks.id.length) stocks = new FluidFlowTerminals(count, true);
+        }
+        int exits = requests - discrete;
+        if (sinks == null || sinks.id.length < exits) {
+            sinks = new FluidFlowTerminals(sinks == null ? exits : Math.max(exits, 2 * sinks.id.length), false);
+            nextSink = new int[sinks.id.length];
+        }
+        // Only a rejected or partial offer requires replanning.
+        while (plan()) {
+            if (!commit(delivery)) break;
         }
     }
 
     /**
-     * A bidirectional chain with no local supply, outlet or safety stop carries the same
+     * A bidirectional chain with no local supply or outlet carries the same
      * net flow through every member. Collapse it to one capacity arc. Eligibility is per
-     * dispatch: a cover, a second fluid or even an overflow request can split a chain.
+     * dispatch: a cover, a second fluid or a change in supply can split a chain.
      */
     private void groupPipes() {
         if (segments != 0 && Arrays.equals(transit, groupedTransit)) return;
@@ -183,7 +232,6 @@ public final class FluidNetworkFlow {
         for (int node = 0; node < segment.length; node++) {
             if (segment[node] >= 0) continue;
             segment[node] = segments;
-            first[segments] = node;
             // Keep physical exit faces: the far end of a bend can face any direction.
             for (int mask = neighbors[node]; mask != 0; mask &= mask - 1) {
                 int port = node * SIDES + Integer.numberOfTrailingZeros(mask);
@@ -201,14 +249,6 @@ public final class FluidNetworkFlow {
             }
             boundaryStart[++segments] = edges;
         }
-        // Size the reusable solver by segments, not the length of the physical pipeline.
-        if (graph == null || segments > stocks.id.length) {
-            int count = graph == null ? segments : Math.min(segment.length, 2 * stocks.id.length);
-            count = Math.max(count, segments);
-            // Per segment: six outgoing faces, one capacity, one supply and one safety stop.
-            graph = new FluidFlowGraph(2 * count, (SIDES + 3) * count);
-            stocks = new FluidFlowTerminals(count, true);
-        }
     }
 
     private int input(int node) {
@@ -219,145 +259,156 @@ public final class FluidNetworkFlow {
         return input(node) + 1;
     }
 
-    private boolean plan(boolean stage, boolean continuousOnly) {
+    private void addSources(long demand) {
+        stocks.size = 0;
+        int vertex = 2 * segments;
+        if (shared) {
+            Arrays.fill(groupVertex, -1);
+            Arrays.fill(inletArc, -1);
+        }
+        for (int i = 0; i < supply.length; i++) {
+            // A long tank can dwarf the combined int-sized offers. Never inject unused
+            // inventory into the graph just to return it at the end of the solve.
+            long limit = Math.min(demand, Math.min(available(i), bandwidth[i]));
+            if (limit == 0) continue;
+            if (!shared || groupOf[i] < 0) {
+                stocks.add(i, input(i), limit);
+                continue;
+            }
+            // Balance by physical tank, not by the number of faces exposing it.
+            int group = groupOf[i];
+            if (groupVertex[group] < 0) {
+                groupVertex[group] = vertex++;
+                stocks.add(-1, groupVertex[group], Math.min(demand, groupSupply[group]));
+            }
+            inletArc[i] = graph.add(groupVertex[group], input(i), limit);
+        }
+    }
+
+    /** Expand each tank's final share into the actual inlets chosen by the solver. */
+    private void readInlets() {
+        int count = 0;
+        for (int i = 0; i < stocks.size; i++) {
+            if (stocks.id[i] < 0) continue;
+            stocks.id[count] = stocks.id[i];
+            stocks.amount[count++] = stocks.amount[i];
+        }
+        for (int i = 0; i < inletArc.length; i++) {
+            if (inletArc[i] < 0) continue;
+            stocks.id[count] = i;
+            stocks.amount[count++] = graph.flow(inletArc[i]);
+        }
+        stocks.size = count;
+    }
+
+    private boolean plan() {
         sinks.size = 0;
         long demand = 0;
-        int index = increments ? Math.floorMod(rotation, requests) : 0;
         for (int k = 0; k < requests; k++) {
-            int port = ports[index];
-            if (++index == requests) index = 0;
-            if (request[port] < minimum[port] || continuousOnly && minimum[port] > 1) continue;
+            int port = ports[k];
+            if (request[port] == 0 || minimum[port] > 1) continue;
             sinks.add(port, output(port / SIDES), request[port]);
             demand += request[port];
         }
         if (sinks.size == 0) return false;
-        stocks.size = 0;
-        for (int i = 0; i < supply.length; i++) {
-            // A long tank can dwarf the combined int-sized offers. Never inject unused
-            // inventory into the graph just to return it at the end of the solve.
-            long available = Math.min(demand, Math.min(supply[i], bandwidth[i]));
-            if (available > 0) stocks.add(i, input(i), available);
-        }
-        if (stocks.size == 0) return false;
-
         graph.clear();
+        addSources(demand);
+        if (stocks.size == 0) return false;
         Arrays.fill(capacity, 0, segments, demand);
         for (int i = 0; i < supply.length; i++) {
-            long cap = stage && stop[i] && supply[i] == 0 ? Math.min(room[i], bandwidth[i]) : bandwidth[i];
-            capacity[segment[i]] = Math.min(capacity[segment[i]], cap);
+            capacity[segment[i]] = Math.min(capacity[segment[i]], bandwidth[i]);
         }
-        for (int s = 0; s < segments; s++) pipeArc[s] = graph.add(2 * s, 2 * s + 1, capacity[s]);
+        for (int s = 0; s < segments; s++) graph.add(2 * s, 2 * s + 1, capacity[s]);
         for (int k = 0; k < boundaryStart[segments]; k++) {
             int port = boundary[k];
             int from = port / SIDES;
             int next = links[port];
             linkArc[k] = -1;
-            if (!open(port) || stop[next] && (!stage || supply[next] > 0)) continue;
+            if (!open(port)) continue;
             long limit = Math.min(capacity[segment[from]], capacity[segment[next]]);
             if (limit > 0) linkArc[k] = graph.add(output(from), input(next), limit);
         }
         int mark = graph.mark();
         stocks.connect(graph);
-        if (increments && !continuousOnly) {
-            for (int i = 0; i < sinks.size; i++) {
-                int step = minimum[sinks.id[i]];
-                if (step > 1) sinks.reserve(graph, i, step);
-            }
-        }
         sinks.connect(graph);
-        graph.augment();
+        if (graph.augment() == 0) return false;
         stocks.read(graph);
         sinks.read(graph);
         graph.truncate(mark);
-        boolean any = false;
-        for (int i = 0; i < sinks.size; i++) any |= sinks.amount[i] > 0;
-        if (!any) return false;
-
         sinks.balance(graph, rotation);
         stocks.balance(graph, rotation);
-        int[] order = graph.removeCycles();
-        if (stage) trace(order);
+        graph.removeCycles();
+        if (shared) readInlets();
         return true;
     }
 
-    /** Truncate each planned path at its first unsafe segment. Everything downstream was
-     * used to bound the demand, but will not be charged or reported as transit. */
-    private void trace(int[] order) {
-        Arrays.fill(passing, 0);
-        Arrays.fill(incoming, 0);
-        for (int i = 0; i < stocks.size; i++) passing[segment[stocks.id[i]]] = stocks.amount[i];
-        for (int k = 0; k < graph.source; k++) {
-            int vertex = order[k];
-            if ((vertex & 1) == 0) continue;
-            int s = vertex / 2;
-            if (s >= segments) continue;
-            if (stop[first[s]] && supply[first[s]] == 0) {
-                // No path in the final settlement may cross a safety stop.
-                graph.cutAfter(vertex);
-                continue;
-            }
-            long remaining = passing[s];
-            for (int b = boundaryStart[s]; b < boundaryStart[s + 1] && remaining > 0; b++) {
-                if (linkArc[b] < 0) continue;
-                long sent = Math.min(remaining, graph.flow(linkArc[b]));
-                if (sent > 0) {
-                    int port = boundary[b];
-                    int next = links[port];
-                    passing[segment[next]] += sent;
-                    incoming[next] |= 1 << ((port % SIDES) ^ 1);
-                    remaining -= sent;
-                }
-            }
+    /** The acyclic positive flow can be peeled one source-to-receiver path at a time.
+     * Consume the planned share here, but only charge what the caller actually withdrew. */
+    private boolean commit(Delivery delivery) {
+        Arrays.fill(firstSink, -1);
+        for (int i = sinks.size - 1; i >= 0; i--) {
+            if (sinks.amount[i] == 0) continue;
+            int node = sinks.id[i] / SIDES;
+            nextSink[i] = firstSink[node];
+            firstSink[node] = i;
         }
-    }
-
-    private void stageStops() {
-        sinks.size = 0;
-        for (int i = 0; i < supply.length; i++) {
-            if (!stop[i] || incoming[i] == 0) continue;
-            sinks.add(i, output(i), passing[segment[i]]);
-            sinks.amount[sinks.size - 1] = passing[segment[i]];
-        }
-    }
-
-    private boolean commit(Delivery delivery, boolean stage) {
         boolean partial = false;
-        for (int i = 0; i < sinks.size; i++) {
-            int key = sinks.id[i];
-            long offered = sinks.amount[i];
-            sinks.limit[i] = 0;
-            if (offered == 0) continue;
-            long accepted = stage ? delivery.store(key, incoming[key], offered) : delivery.deliver(key, offered);
-            if (stage) room[key] -= accepted;
-            else request[key] = accepted == offered ? request[key] - (int) accepted : 0;
-            sinks.limit[i] = accepted;
-            partial |= accepted != offered;
-        }
-        if (partial || stage) settle();
-        for (int i = 0; i < supply.length; i++) {
-            long actual = graph.flow(pipeArc[segment[i]]);
-            used[i] += actual;
-            bandwidth[i] -= actual;
-        }
+        int index = Math.floorMod(rotation, stocks.size);
         for (int i = 0; i < stocks.size; i++) {
-            int node = stocks.id[i];
-            drawn[node] += stocks.amount[i];
-            supply[node] -= stocks.amount[i];
+            int source = stocks.id[index];
+            long remaining = stocks.amount[index];
+            if (++index == stocks.size) index = 0;
+            while (remaining > 0) {
+                int node = source;
+                int length = 0, arcs = 0;
+                long amount = remaining;
+                path[length++] = source;
+                int entrance = 0;
+                while (firstSink[node] < 0) {
+                    int b = boundaryStart[segment[node]];
+                    while (linkArc[b] < 0 || graph.flow(linkArc[b]) == 0) b++;
+                    pathArcs[arcs++] = linkArc[b];
+                    amount = Math.min(amount, graph.flow(linkArc[b]));
+
+                    // Walk the original bends up to the chosen boundary. Only a compressed
+                    // segment can have its exit on a pipe other than the one just entered.
+                    int exit = boundary[b];
+                    while (node != exit / SIDES) {
+                        int side = Integer.numberOfTrailingZeros(neighbors[node] & ~(1 << entrance));
+                        node = links[node * SIDES + side];
+                        path[length++] = node;
+                        entrance = side ^ 1;
+                    }
+                    entrance = (exit % SIDES) ^ 1;
+                    node = links[exit];
+                    path[length++] = node;
+                }
+                int sink = firstSink[node];
+                amount = Math.min(amount, sinks.amount[sink]);
+                remaining -= amount;
+                for (int a = 0; a < arcs; a++) graph.consume(pathArcs[a], amount);
+                sinks.amount[sink] -= amount;
+                if (sinks.amount[sink] == 0) firstSink[node] = nextSink[sink];
+                partial |= transfer(delivery, sinks.id[sink], amount, length) < amount;
+            }
         }
         return partial;
     }
 
-    /** A receiver changed between simulation and execution. Keep only the paid subset of
-     * the original paths, without invoking any external handler a second time. */
-    private void settle() {
-        graph.restrictToFlow();
-        int mark = graph.mark();
-        for (int i = 0; i < stocks.size; i++) stocks.limit[i] = stocks.amount[i];
-        stocks.connect(graph);
-        for (int i = 0; i < sinks.size; i++) graph.add(sinks.vertex[i], graph.sink, sinks.limit[i]);
-        graph.augment();
-        stocks.read(graph);
-        graph.truncate(mark);
-        stocks.balance(graph, rotation);
+    private long transfer(Delivery delivery, int port, long amount, int length) {
+        int source = path[0];
+        long actual = delivery.deliver(source, port, amount, path, length);
+        drawn[source] += actual;
+        supply[source] -= actual;
+        if (shared && groupOf[source] >= 0) groupSupply[groupOf[source]] -= actual;
+        for (int i = 0; i < length; i++) {
+            int node = path[i];
+            used[node] += actual;
+            bandwidth[node] -= actual;
+        }
+        // A partial offer invalidates this end's simulated demand for any further solve.
+        if (actual < amount) request[port] = 0;
+        else if (request[port] > 0) request[port] -= (int) actual;
+        return actual;
     }
 }

@@ -6,40 +6,39 @@ import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources.Inlet;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources.Stock;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.fluid.FluidNetworkFlow;
 import gregtech.engine.fluid.FluidPipeChannels;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.machine.PipeSpec;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-/**
- * The component caches physical links and valve locations, not endpoint capabilities, face
- * permissions, tank availability or channel reservations. External fills/drains and covers
- * still see the original local tanks.
- */
+/** Physical faces are cached. A request, a source offer and a solver path never outlive their pass. */
 final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private static final Direction[] SIDES = Direction.values();
-    private static final int CAULDRON_STEP = FluidPipeChannels.cauldronCost(2, 1000);
+    private static final int STEP = FluidPipeChannels.cauldronCost(2, 1000);
     private final Level level;
     private final FluidPipeNetwork network;
-    private final int[] links;
-    private final int[] faces;
-    private final int[] ports;
-    private final int[] valves;
-    private final int[] occupied;
-    private final int[] channel;
+    private final int[] links, faces, ports, valves;
+    private final int[] channel, loss, inputs;
+    private final Inlet[] inlets;
     private final FluidNetworkFlow flow;
-    private int firstVariant;
+    private final List<FluidKey> variants = new ArrayList<>();
     private int[] turns = new int[1];
+    private int firstVariant, firstInlet;
     private FluidAmount fluid;
-    private boolean water;
-    private boolean overflow;
+    private FluidAction action;
+    private long tick, kelvin;
+    private boolean water, overflow;
 
     FluidNetworkTransfer(Level level, FluidPipeNetwork network) {
         this.level = level;
@@ -48,31 +47,28 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         links = new int[size * SIDES.length];
         Arrays.fill(links, -1);
         faces = new int[size];
-        occupied = new int[size];
         channel = new int[size];
-        // Ordinary outlets and valve faces are disjoint. A valve is a local storage request,
-        // not an invitation to fill an external handler on the other side of its cover.
+        loss = new int[size];
+        inputs = new int[size];
+        inlets = new Inlet[size];
         int[] external = new int[links.length];
         int count = 0;
         int valveStart = external.length;
         for (int node = 0; node < size; node++) {
             FluidPipeBlockEntity pipe = network.pipe(node);
-            boolean hasValve = false;
             for (Direction side : SIDES) {
                 int port = node * SIDES.length + side.ordinal();
                 if (pipe.hasCovers()
                         && pipe.supportsPressureValve()
                         && CoverUtilityBehaviors.PRESSURE_VALVE.equals(CoverItems.behavior(pipe.getCover(side)))) {
-                    // Multiple valves on the same tank still share a single headroom reservation.
-                    if (!hasValve) external[--valveStart] = port;
-                    hasValve = true;
-                    continue;
+                    external[--valveStart] = port;
+                } else {
+                    if (!pipe.connected(side)) continue;
+                    FluidPipeBlockEntity next = FluidPipeTopology.connectedNeighbor(level, pipe, side);
+                    if (next == null) external[count++] = port;
+                    else links[port] = network.topology().indexOf(next);
                 }
-                if (!pipe.connected(side)) continue;
                 faces[node] |= 1 << side.ordinal();
-                FluidPipeBlockEntity next = FluidPipeTopology.connectedNeighbor(level, pipe, side);
-                if (next == null) external[count++] = port;
-                else links[port] = network.topology().indexOf(next);
             }
         }
         ports = Arrays.copyOf(external, count);
@@ -80,99 +76,155 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         flow = new FluidNetworkFlow(links);
     }
 
-    void route(long generation, List<FluidPipeBlockEntity> ready) {
-        if (ports.length == 0 && valves.length == 0) return;
-        network.beginPass();
-        for (int node = 0; node < network.size(); node++) {
-            if (!network.live(node)) return;
-            // Loaded but outside the ticking region: no traffic, even through a previously warm route.
-            occupied[node] = network.pipe(node).schedulerGeneration() == generation ? 0 : -1;
+    /** External callers cannot be debited later: finish the single offer before returning. */
+    int push(int source, Direction face, FluidAmount offered, FluidAction operation) {
+        if (offered.isEmpty() || ports.length + valves.length == 0) return 0;
+        inputs[source] = face == null ? 0 : 1 << face.ordinal();
+        try {
+            action = operation;
+            fluid = offered;
+            int result = run(source, turns[0]);
+            if (result > 0 && operation.execute()) turns[0]++;
+            return result;
+        } finally {
+            inputs[source] = 0;
+            fluid = null;
         }
-        List<FluidAmount> variants = FluidPipeContents.variants(network.topology());
-        if (variants.isEmpty()) return;
-        // Index by physical scan order, not rotating priority. A global turn can always give
-        // the odd mB to the same outlet when two fluids alternate on one shared channel.
-        if (turns.length < variants.size()) turns = Arrays.copyOf(turns, variants.size());
-        if (firstVariant >= variants.size()) firstVariant = 0;
-        for (int i = 0; i < variants.size() && network.valid(); i++) {
-            int variant = (firstVariant + i) % variants.size();
-            fluid = variants.get(variant);
-            routeFluid(variant, ready);
-        }
-        fluid = null;
-        firstVariant = (firstVariant + 1) % variants.size();
     }
 
-    private void routeFluid(int variant, List<FluidPipeBlockEntity> ready) {
-        flow.reset(turns[variant]);
+    void route(List<Inlet> sources) {
+        if (ports.length + valves.length == 0) return;
+        action = EXECUTE;
+        for (Inlet inlet : sources) {
+            FluidKey key = inlet.stock().fluid.key();
+            if (!variants.contains(key)) variants.add(key);
+            if (inlet.face() != null) inputs[index(inlet)] |= 1 << inlet.face().ordinal();
+        }
+        int count = variants.size();
+        if (turns.length < count) turns = Arrays.copyOf(turns, count);
+        try {
+            for (int i = 0; i < count && network.valid(); i++) {
+                int variant = (firstVariant + i) % count;
+                routeVariant(sources, variant);
+            }
+            firstVariant = (firstVariant + 1) % count;
+            firstInlet = (firstInlet + 1) % sources.size();
+        } finally {
+            variants.clear();
+            Arrays.fill(inputs, 0);
+            Arrays.fill(inlets, null);
+            fluid = null;
+        }
+    }
+
+    private int index(Inlet inlet) {
+        return network.topology().indexOf(inlet.pipe());
+    }
+
+    private void routeVariant(List<Inlet> sources, int variant) {
+        fluid = FluidAmount.of(variants.get(variant), 1);
+        // Two covers on one pipe must not impersonate a single source for a whole casting.
+        // Group independent pipes in one solve, then give remaining faces the spare bandwidth.
+        List<Inlet> pending = sources;
+        int start = firstInlet % sources.size();
+        boolean delivered = false;
+        while (pending != null && network.valid()) {
+            List<Inlet> extra = null;
+            for (int i = 0; i < pending.size(); i++) {
+                Inlet inlet = pending.get((start + i) % pending.size());
+                if (!fluid.sameFluid(inlet.stock().fluid)) continue;
+                int node = index(inlet);
+                if (inlets[node] == null) {
+                    inlets[node] = inlet;
+                    inlet.stock().group = node;
+                } else {
+                    if (extra == null) extra = new ArrayList<>();
+                    extra.add(inlet);
+                }
+            }
+            run(-1, turns[variant]);
+            for (Inlet inlet : pending) {
+                int node = index(inlet);
+                delivered |= flow.drawn(node) != 0;
+                inlets[node] = null;
+            }
+            pending = extra;
+            start = 0;
+        }
+        if (delivered) turns[variant]++;
+    }
+
+    private int run(int direct, int turn) {
+        flow.reset(turn);
+        tick = level.getGameTime();
+        kelvin = FluidPipeBlockEntity.fluidTemperature(fluid);
         water = FluidPipeBlockEntity.isWater(fluid);
-        long kelvin = FluidPipeBlockEntity.fluidTemperature(fluid);
-        PipeSpec lastSpec = null;
-        boolean stop = false;
+        network.beginPass();
+        PipeSpec previous = null;
+        int leakage = 0;
         boolean supplied = false;
         for (int node = 0; node < network.size(); node++) {
-            FluidPipeBlockEntity pipe = network.pipe(node);
-            int index = occupied[node] == -1 ? -1 : pipe.fillableChannel(fluid, occupied[node]);
-            channel[node] = index;
-            if (index < 0) {
-                flow.pipe(node, 0, 0, 0, false);
+            if (!network.ticking(node)) {
+                if (!network.valid()) return 0;
+                flow.pipe(node, 0, 0, 0);
                 continue;
             }
-            FluidTankGT tank = pipe.channelTanks()[index];
-            long supply = pipe.networkSupply() ? tank.getAmount() : 0;
-            supplied |= supply > 0;
-            if (pipe.spec() != lastSpec) {
-                lastSpec = pipe.spec();
-                stop = pipe.requiresSafetyStop(fluid, kelvin);
-            }
-            flow.pipe(node, lastSpec.bandwidthPerTank(), supply, openOutputs(node, pipe, index), stop);
-            if (stop) flow.storageLimit(node, storageRoom(tank));
-        }
-        if (!supplied) return;
-        for (int port : ports) {
-            int node = port / SIDES.length;
-            if (!flow.open(port)) continue;
-            int probe = FluidTankGT.bindInt(network.pipe(node).spec().bandwidthPerTank());
-            offer(port, probe, SIMULATE);
-        }
-        overflow = false;
-        flow.dispatch(this);
-        if (valves.length > 0 && network.valid()) routeOverflow();
-        boolean transferred = false;
-        for (int node = 0; node < network.size(); node++) {
-            long actual = flow.used(node);
-            if (actual == 0) continue;
-            transferred = true;
-            occupied[node] |= 1 << channel[node];
             FluidPipeBlockEntity pipe = network.pipe(node);
-            long debit = flow.drawn(node);
-            if (debit > 0) pipe.channelTanks()[channel[node]].remove(debit);
-            pipe.recordFlow(actual, kelvin, ready);
+            int slot = pipe.channel(fluid.key(), tick);
+            channel[node] = slot;
+            long rate = pipe.remaining(slot, tick);
+            if (rate == 0) {
+                flow.pipe(node, 0, 0, 0);
+                continue;
+            }
+            if (pipe.spec() != previous) {
+                previous = pipe.spec();
+                var protections = previous.protections();
+                var losses = FluidHazards.pipeLosses(fluid.fluid(), protections);
+                leakage = FluidHazards.magicLoss(fluid.fluid(), protections)
+                        + losses.gas()
+                        + losses.acid()
+                        + losses.plasma();
+            }
+            loss[node] = (int) Math.max(0L, leakage - (previous.bandwidthPerTank() - rate));
+            long available = node == direct ? fluid.amountInt() : available(node);
+            supplied |= available > 0;
+            flow.pipe(node, rate, available, openOutputs(node, pipe));
+            if (node != direct && available > 0 && inlets[node].stock().shared) {
+                Stock stock = inlets[node].stock();
+                flow.share(node, stock.group, stock.available());
+            }
         }
-        if (transferred) turns[variant]++;
+        if (!supplied) return 0;
+        overflow = false;
+        dispatch(ports);
+        if (valves.length != 0 && network.valid()) {
+            overflow = true;
+            flow.beginOverflow();
+            dispatch(valves);
+        }
+        return direct < 0 ? 0 : (int) flow.drawn(direct);
     }
 
-    private long storageRoom(FluidTankGT tank) {
-        return Math.max(0, tank.capacity(fluid) - tank.getAmount());
+    private long available(int node) {
+        Inlet inlet = inlets[node];
+        if (inlet == null || !inlet.attached()) return 0;
+        return Math.min(inlet.portLimit(), inlet.stock().available());
     }
 
-    /** Reuse only unspent supply and bandwidth; the normal cover tick handles actual release. */
-    private void routeOverflow() {
-        flow.beginOverflow();
-        for (int port : valves) {
+    private void dispatch(int[] endpoints) {
+        for (int port : endpoints) {
+            if (!flow.open(port)) continue;
             int node = port / SIDES.length;
-            if (channel[node] < 0) continue;
-            FluidPipeBlockEntity host = network.pipe(node);
-            FluidTankGT tank = host.channelTanks()[channel[node]];
-            int room = host.panels().stopped() ? 0 : FluidTankGT.bindInt(storageRoom(tank));
-            flow.requestOverflow(port, room);
+            FluidPipeBlockEntity pipe = network.pipe(node);
+            int amount = FluidTankGT.bindInt(pipe.remaining(channel[node], tick));
+            offer(port, amount, SIMULATE, true);
         }
-        overflow = true;
         flow.dispatch(this);
     }
 
-    private int openOutputs(int node, FluidPipeBlockEntity pipe, int index) {
-        int allowed = faces[node] & ~pipe.receivedMask(index);
+    private int openOutputs(int node, FluidPipeBlockEntity pipe) {
+        int allowed = faces[node] & ~inputs[node];
         for (int mask = allowed; mask != 0; mask &= mask - 1) {
             int side = Integer.numberOfTrailingZeros(mask);
             int next = links[node * SIDES.length + side];
@@ -185,45 +237,68 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         return allowed;
     }
 
-    private int offer(int port, int amount, FluidAction action) {
+    private int offer(int port, int amount, FluidAction operation, boolean register) {
         FluidPipeBlockEntity pipe = network.pipe(port / SIDES.length);
         Direction side = SIDES[port % SIDES.length];
-        BlockPos pos = pipe.getBlockPos().relative(side);
-        if (!level.hasChunkAt(pos)) return 0;
-        // A one-sided pipe connection must not be treated as an ordinary external capability.
+        var pos = pipe.getBlockPos().relative(side);
+        if (!level.hasChunkAt(pos) || overflow && !pipe.canRelieve()) return 0;
         var target = level.getBlockEntity(pos);
         if (target instanceof FluidPipeBlockEntity) return 0;
         var state = level.getBlockState(pos);
-        // NeoForge's generic cauldron capability only accepts whole buckets. Preserve GT's
-        // individual water levels before asking the loader about any other type of receiver.
         if (water) {
-            int paid = FluidPipeBlockEntity.fillCauldron(level, pos, state, amount, action);
+            int paid = FluidPipeBlockEntity.fillCauldron(level, pos, state, amount, operation);
             if (paid >= 0) {
-                if (action.simulate()) flow.request(port, paid, CAULDRON_STEP);
+                if (register) flow.request(port, paid, STEP);
                 return paid;
             }
         }
         var handler = BlockCapabilities.fluidHandler(level, pos, state, target, side.getOpposite());
-        if (handler == null) return 0;
-        int accepted = handler.fill(fluid.withAmount(amount), action);
-        if (action.simulate() && accepted > 0) flow.request(port, accepted, handler.minimumFillAmount(accepted));
-        return accepted;
-    }
-
-    @Override
-    public long deliver(int port, long offered) {
-        if (!network.valid()) return 0;
-        if (overflow) {
-            int node = port / SIDES.length;
-            return network.pipe(node).channelTanks()[channel[node]].fill(fluid.withAmount(offered), EXECUTE);
+        if (handler != null) {
+            int accepted = handler.fill(fluid.withAmount(amount), operation);
+            if (register && accepted > 0) flow.request(port, accepted, handler.minimumFillAmount(accepted));
+            return accepted;
         }
-        return offer(port, (int) offered, EXECUTE);
+        if (!overflow
+                || !FluidHazards.isGas(fluid.fluid())
+                || !state.getCollisionShape(level, pos).isEmpty()) return 0;
+        if (register) flow.request(port, amount);
+        if (operation.execute()) CoverUtilityBehaviors.vent(level, pipe.getBlockPos(), fluid);
+        return amount;
     }
 
     @Override
-    public long store(int node, int incomingMask, long offered) {
-        return network.valid()
-                ? network.pipe(node).storeForSafety(channel[node], incomingMask, fluid.withAmount(offered))
-                : 0;
+    public long deliver(int source, int port, long offered, int[] path, int length) {
+        if (!network.valid()) return 0;
+        Inlet inlet = inlets[source];
+        Stock stock = inlet == null ? null : inlet.stock();
+        if (stock != null) offered = Math.min(offered, available(source));
+        if (offered == 0) return 0;
+        // Probe the actual slice, not the earlier full-rate request. Several faces may share
+        // one tank. Losses are paid once per active channel and are part of the source debit.
+        int net = (int) offered;
+        for (int i = 0; i < length && net > 0; i++) net = Math.max(0, net - loss[path[i]]);
+        int leak = (int) offered - net;
+        int accepted = net == 0 ? 0 : offer(port, net, SIMULATE, false);
+        if (net > 0 && accepted == 0) return 0;
+        int debit = accepted + leak;
+        if (action.execute()) {
+            if (stock != null) stock.tank.remove(debit);
+            int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
+            if (stock != null) {
+                if (paid < accepted) stock.tank.fill(fluid.withAmount(accepted - paid), EXECUTE);
+                stock.remaining -= paid + leak;
+                stock.owner.setChanged();
+            }
+            debit = paid + leak;
+        }
+        int passing = debit;
+        for (int i = 0; i < length && passing > 0; i++) {
+            int at = path[i];
+            if (action.execute()) network.pipe(at).recordFlow(fluid, passing, channel[at], tick, kelvin, loss[at] > 0);
+            int lost = Math.min(passing, loss[at]);
+            passing -= lost;
+            loss[at] -= lost;
+        }
+        return debit;
     }
 }

@@ -6,6 +6,7 @@ import gregtech.content.block.energy.PumpBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -191,7 +192,12 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
         if (level.isClientSide) return;
         // GT6 exports existing contents before checking its RU buffer. Fluid left inside
         // prevents another world source from being removed until an output accepts it.
-        pump.pushFluidToNeighbors();
+        boolean deferred = pump.pushFluidToNeighbors();
+        if (deferred) FluidNetworkSources.afterRouting(pump, () -> scan(level, pos, state, pump));
+        else scan(level, pos, state, pump);
+    }
+
+    private static void scan(Level level, BlockPos pos, BlockState state, PumpBlockEntity pump) {
         if (pump.energyBuffer < ENERGY_TO_START_DRAIN || !pump.tank.isEmpty()) return;
         if (pump.scanCooldown > 0) {
             pump.scanCooldown--;
@@ -247,14 +253,19 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
         pump.scanCooldown = 2;
     }
 
-    private void pushFluidToNeighbors() {
-        if (level == null || tank.isEmpty()) return;
+    private boolean pushFluidToNeighbors() {
+        if (level == null || tank.isEmpty()) return false;
+        boolean deferred = false;
         Direction facing = getBlockState().getValue(PumpBlock.FACING);
         for (Direction side : Direction.values()) {
             if (side == facing || side == facing.getOpposite() || tank.isEmpty()) continue;
             if (!level.hasChunkAt(worldPosition.relative(side))) continue;
             BlockEntity be = level.getBlockEntity(worldPosition.relative(side));
             if (be == null) continue;
+            if (FluidNetworkSources.offer(this, be, side.getOpposite(), tank, tank.getAmount(), 1000)) {
+                deferred = true;
+                continue;
+            }
             GTFluidHandler handler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (handler == null) continue;
             var offer = tank.drain(1000, GTFluidHandler.FluidAction.SIMULATE);
@@ -265,5 +276,6 @@ public class PumpBlockEntity extends GTEnergyBlockEntity {
             int received = handler.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
             if (received > 0) tank.drain(Math.min(received, toSend.amountInt()), GTFluidHandler.FluidAction.EXECUTE);
         }
+        return deferred;
     }
 }

@@ -456,7 +456,7 @@ public final class CoverUtilityBehaviors {
         // A full pipe can vent gas into open air. Liquid requires a receiving tank.
         return FluidHazards.isGas(content.fluid())
                 && level.getBlockState(front).getCollisionShape(level, front).isEmpty()
-                && vent(level, machinePos, tank, content);
+                && ventTank(level, machinePos, tank, content);
     }
 
     /** GT6 {@code CoverPressureValve} {@code FL.move(tTank, tDelegator)}: as much as fits. */
@@ -486,15 +486,19 @@ public final class CoverUtilityBehaviors {
      * {@link #fluidTemperature}. The fizz is vanilla's {@code FIRE_EXTINGUISH}, the same substitution
      * {@code FluidPipeBlockEntity} makes for the same GT6 sound.</p>
      */
-    private static boolean vent(Level level, BlockPos machinePos, FluidTankGT tank, FluidAmount content) {
+    private static boolean ventTank(Level level, BlockPos machinePos, FluidTankGT tank, FluidAmount content) {
+        vent(level, machinePos, content);
+        tank.setEmpty();
+        return true;
+    }
+
+    public static void vent(Level level, BlockPos machinePos, FluidAmount content) {
         level.playSound(null, machinePos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
         long temperature = fluidTemperature(content.fluid());
         for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(machinePos).inflate(VALVE_VENT_INFLATE))) {
             GTEntityHelper.applyTemperatureDamage(
                     entity, temperature, FluidHazards.PIPE_TEMPERATURE_MULTIPLIER, FluidHazards.PIPE_TEMPERATURE_CAP);
         }
-        tank.setEmpty(); // GarbageGT.trash(tTank)
-        return true;
     }
 
     /**

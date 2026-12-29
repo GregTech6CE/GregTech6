@@ -304,10 +304,6 @@ public class FluidPipeBlock extends MaterialPipeBlock
         if (side != null && level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
             pipe.tryConnectTo(side);
             FluidPipeTickPhases.wakeAround(pipe);
-            // A changed connection invalidates its snapshot in connectionsChanged(). Other
-            // neighbor updates only change demand; do not reset NETWORK's arbitration order.
-            if (gregtech.GregTechConfig.fluidDistribution() != gregtech.GregTechConfig.FluidDistribution.NETWORK)
-                FluidPipeNetworks.invalidate(pipe);
         }
     }
 

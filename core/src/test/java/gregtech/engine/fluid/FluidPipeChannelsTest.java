@@ -1,24 +1,21 @@
 package gregtech.engine.fluid;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class FluidPipeChannelsTest {
     @Test
-    void balancedTargetsRespectCapacityAndTraversalOrder() {
-        var capacities = new long[] {30, 99, 4, 40};
-        assertArrayEquals(
-                new long[] {16, 0, 4, 17}, FluidPipeChannels.balancedTargets(List.of(3, 2, 0), capacities, 37));
+    void localLevelIncludesTheSourceAndCountsMachinesAsEmptyTargets() {
+        assertEquals(34, FluidPipeChannels.distributionLevel(80, new long[] {21}, 1));
+        long full = Long.MAX_VALUE;
+        assertEquals(full, FluidPipeChannels.distributionLevel(full, new long[] {full}, 0));
     }
 
     @Test
-    void balancedTargetsCanSumToTheLargestLong() {
-        long half = Long.MAX_VALUE / 2;
-        var capacities = new long[] {Long.MAX_VALUE, Long.MAX_VALUE};
-        assertArrayEquals(
-                new long[] {half, half + 1},
-                FluidPipeChannels.balancedTargets(List.of(1, 0), capacities, Long.MAX_VALUE));
+    void localPressureOnlySharesTheExcessAboveHalfCapacityWithPipes() {
+        assertEquals(0, FluidPipeChannels.pressureShare(600, 1200, 2));
+        assertEquals(100, FluidPipeChannels.pressureShare(801, 1200, 2));
+        assertEquals(0, FluidPipeChannels.pressureShare(801, 1200, 0));
     }
 }

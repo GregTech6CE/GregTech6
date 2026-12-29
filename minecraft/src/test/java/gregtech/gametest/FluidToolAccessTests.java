@@ -1,5 +1,6 @@
 package gregtech.gametest;
 
+import gregtech.GregTechConfig;
 import gregtech.content.block.tool.FluidAttachmentBlock;
 import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
@@ -23,9 +24,12 @@ import gregtech.testcompat.TestGameCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
@@ -41,6 +45,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("gt6ce")
 @PrefixGameTestTemplate(false)
 public final class FluidToolAccessTests {
+
+    private static final String LOCAL_BATCH = "local_pipe_tool_access";
 
     private FluidToolAccessTests() {}
 
@@ -69,6 +75,16 @@ public final class FluidToolAccessTests {
         CoverDrops.capture(state, level, shell, java.util.List.of(item));
         helper.assertTrue(BlockEntityData.read(item) == null, "A removed machine kept its internal data on the item");
         helper.succeed();
+    }
+
+    @BeforeBatch(batch = LOCAL_BATCH)
+    public static void enableLocalFluidDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
+    }
+
+    @AfterBatch(batch = LOCAL_BATCH)
+    public static void restoreFluidDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(null);
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
@@ -397,7 +413,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 40)
     public static void creativeEmptyBucketDrainsTankAndPipeEvenWithExistingWaterBucket(GameTestHelper helper) {
         var level = helper.getLevel();
         var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
@@ -454,7 +470,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 40)
     public static void creativeStackedGlassBottlesExtractRepeatedlyIntoInventory(GameTestHelper helper) {
         var level = helper.getLevel();
         var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
@@ -778,7 +794,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 40)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 40)
     public static void partialPortableContainerFunnelFullTankAndNearlyFullTank(GameTestHelper helper) {
         var level = helper.getLevel();
         var drumPos = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -1345,7 +1361,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 60)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 60)
     public static void creativeFluidTankSurvivalFilterRoutingAndAntiDupe(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
@@ -1530,7 +1546,7 @@ public final class FluidToolAccessTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 60)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 60)
     public static void creativeFluidTankPlacedBehaviorPermissionsAndAutoOutput(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();

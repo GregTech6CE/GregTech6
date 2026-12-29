@@ -1,6 +1,7 @@
 package gregtech.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import gregtech.GregTechConfig;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
@@ -36,11 +37,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -103,7 +107,19 @@ public final class FilterCoverTests {
             GTToolType.CROWBAR,
             GTToolType.WIRE_CUTTER);
 
+    private static final String LOCAL_BATCH = "local_pipe_filter_covers";
+
     private FilterCoverTests() {}
+
+    @BeforeBatch(batch = LOCAL_BATCH)
+    public static void enableLocalFluidDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
+    }
+
+    @AfterBatch(batch = LOCAL_BATCH)
+    public static void restoreFluidDistribution(ServerLevel level) {
+        GregTechConfig.overrideFluidDistributionForTesting(null);
+    }
 
     // ── Item filter ─────────────────────────────────────────────────────────────
 
@@ -497,7 +513,7 @@ public final class FilterCoverTests {
                 && sink.getFluidInTank(0).amount() == moved, mode + " auto output");
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
     public static void fluidFilterOverwritesOnPipesAndMachines(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
@@ -600,7 +616,7 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
     public static void fluidPipeChunkAndPacketSyncApplyTankAndCoverState(GameTestHelper helper) {
         var lookup = helper.getLevel().registryAccess();
         var pos = place(helper, 1, 2, "pipe_medium_steel");
@@ -884,7 +900,7 @@ public final class FilterCoverTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
     public static void renamedCoversAndCoverSampleUseItemOnPath(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();

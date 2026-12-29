@@ -53,11 +53,7 @@ public final class GregTechConfig {
     public enum FluidDistribution {
         /** Original per-tick local diffusion; unchanged behaviour. */
         LOCAL,
-        /** Level each component's per-channel fill over a spanning tree. */
-        BALANCED,
-        /** Treat each component's per-channel tanks as one virtual pool for endpoint fill/drain. */
-        SHARED,
-        /** Route stored fluid to consumers on demand, respecting each pipe channel's bandwidth. */
+        /** Route directly between endpoints without storing fluid in the pipes. */
         NETWORK
     }
 
@@ -143,11 +139,8 @@ public final class GregTechConfig {
             "fluid.distribution",
             FluidDistribution.NETWORK,
             "How fluid moves between the pipes of one component.",
-            "NETWORK (default): route fluid on demand across multiple pipes in one tick to connected machines and cauldrons. Consumers share the available flow fairly, limited by each pipe channel's rated bandwidth. Fluid stays stored in individual pipes.",
-            "LOCAL: original GT6 per-tick six-neighbour diffusion. Each pipe moves fluid one hop toward its local target level and pressure share.",
-            "BALANCED: every 10 ticks, level the component per fluid over a spanning tree. Filters, shutters and either blocked pump direction cut the component; pressure valve, drain and air vent hosts are excluded. Machine and cauldron pushes stay per tick, and pressureShare is not used.",
-            "SHARED: endpoint fill/drain acts on the whole component while each pipe tank remains the only storage. Local diffusion stays for machine pushes. Pressure valve hosts are excluded.",
-            "Changing this mode affects runtime distribution only; stored fluids are not migrated.");
+            "NETWORK (default): pipes deliver fluid directly to consumers without storing it. Each channel can carry up to its rated bandwidth per tick.",
+            "LOCAL: original GT6 behaviour. Each pipe stores fluid and distributes it to adjacent pipes and machines based on local levels and pressure.");
 
     /** Set only by runtime tests that need a mode different from the loaded config file. */
     private static FluidDistribution fluidDistributionOverride;

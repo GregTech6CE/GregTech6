@@ -1,14 +1,14 @@
 package gregtech.engine.fluid;
 
 /**
- * One side of a transport plan: local suppliers or receiving faces. The max flow determines
+ * One side of a transport plan: external suppliers or receiving faces. The max flow determines
  * how much can travel. Residual exchanges then redistribute that fixed amount without
  * preselecting paths, changing the other side's totals, or reducing throughput.
  */
 final class FluidFlowTerminals {
     final int[] id, vertex;
     final long[] amount, limit;
-    private final long[] floor, target;
+    private final long[] target;
     private final int[] edge, order, partitions;
     private final boolean sources;
     int size;
@@ -19,7 +19,6 @@ final class FluidFlowTerminals {
         vertex = new int[count];
         amount = new long[count];
         limit = new long[count];
-        floor = new long[count];
         target = new long[count];
         edge = new int[count];
         order = new int[count];
@@ -29,25 +28,18 @@ final class FluidFlowTerminals {
     void add(int key, int v, long capacity) {
         id[size] = key;
         vertex[size] = v;
-        limit[size] = capacity;
-        floor[size++] = 0;
-    }
-
-    void reserve(FluidFlowGraph graph, int i, int minimum) {
-        if (graph.reserve(vertex[i], minimum)) floor[i] = minimum;
-        else limit[i] = 0;
+        limit[size++] = capacity;
     }
 
     void connect(FluidFlowGraph graph) {
         for (int i = 0; i < size; i++) {
-            edge[i] = sources
-                    ? graph.add(graph.source, vertex[i], limit[i])
-                    : graph.add(vertex[i], graph.sink, limit[i] - floor[i]);
+            edge[i] =
+                    sources ? graph.add(graph.source, vertex[i], limit[i]) : graph.add(vertex[i], graph.sink, limit[i]);
         }
     }
 
     void read(FluidFlowGraph graph) {
-        for (int i = 0; i < size; i++) amount[i] = floor[i] + graph.flow(edge[i]);
+        for (int i = 0; i < size; i++) amount[i] = graph.flow(edge[i]);
     }
 
     void balance(FluidFlowGraph graph, int rotation) {
@@ -89,13 +81,13 @@ final class FluidFlowTerminals {
             if (amount[i] < limit[i]) full = false;
         }
         if (full || total == 0) return false;
-        // Find the common integer level. Capped demands and reserved increments don't
-        // compete for the remainder with consumers that can actually use another mB.
+        // Find the common integer level. Capped demands don't compete for the remainder
+        // with consumers that can actually use another mB.
         long low = 0, high = Math.min(maximum, total);
         while (low < high) {
             long level = low + (high - low + 1) / 2;
             long remaining = total;
-            for (int j = lo; j < hi && remaining >= 0; j++) remaining -= share(order[j], level);
+            for (int j = lo; j < hi && remaining >= 0; j++) remaining -= Math.min(limit[order[j]], level);
             if (remaining >= 0) low = level;
             else high = level - 1;
         }
@@ -103,7 +95,7 @@ final class FluidFlowTerminals {
         int eligible = 0;
         for (int j = lo; j < hi; j++) {
             int i = order[j];
-            target[i] = share(i, low);
+            target[i] = Math.min(limit[i], low);
             remainder -= target[i];
             if (target[i] == low && low < limit[i]) eligible++;
         }
@@ -132,9 +124,5 @@ final class FluidFlowTerminals {
             else if (target[i] < amount[i]) amount[i] -= graph.flow(edge[i]);
         }
         return moved < requested;
-    }
-
-    private long share(int i, long level) {
-        return Math.min(limit[i], Math.max(floor[i], level));
     }
 }

@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-/** On-demand access to physical snapshots used by routing and shared pools. */
+/** On-demand access to physical snapshots used by NETWORK routing. */
 public final class FluidPipeNetworks {
     private FluidPipeNetworks() {}
 

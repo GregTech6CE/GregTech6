@@ -18,7 +18,6 @@ final class FluidFlowGraph {
     private final long[] excess;
     private final int[] height, current, queue, order, active;
     private int highest;
-    private long[] saved;
 
     FluidFlowGraph(int vertices, int arcs) {
         source = vertices;
@@ -69,29 +68,10 @@ final class FluidFlowGraph {
         }
     }
 
-    // An indivisible offer either fits in its entirety or leaves the previous plan intact.
-    boolean reserve(int vertex, int minimum) {
-        if (saved == null) saved = new long[residual.length];
-        System.arraycopy(residual, 0, saved, 0, size);
-        int offer = add(vertex, sink, minimum);
-        boolean accepted = augment() == minimum;
-        truncate(offer);
-        if (!accepted) System.arraycopy(saved, 0, residual, 0, size);
-        return accepted;
-    }
-
-    void cutAfter(int vertex) {
-        for (int e = head[vertex]; e >= 0; e = next[e]) {
-            if ((e & 1) == 0) residual[e ^ 1] = 0;
-        }
-    }
-
-    /** Restrict another solve to a subset of the last plan, e.g. after partial execution. */
-    void restrictToFlow() {
-        for (int e = 0; e < size; e += 2) {
-            residual[e] = residual[e + 1];
-            residual[e + 1] = 0;
-        }
+    /** Remove one path's share from a positive arc during flow decomposition. */
+    void consume(int edge, long amount) {
+        residual[edge] += amount;
+        residual[edge ^ 1] -= amount;
     }
 
     long augment() {
@@ -209,14 +189,10 @@ final class FluidFlowGraph {
         return height[v] >= 0;
     }
 
-    /**
-     * Cancel circulations: they consume no stock but must not be reported as traffic or
-     * feed a safety stop. Iterative DFS; the returned order visits upstream vertices first.
-     */
-    int[] removeCycles() {
+    /** Cancel circulations so every positive path terminates at a receiver. */
+    void removeCycles() {
         Arrays.fill(height, -1);
         System.arraycopy(head, 0, current, 0, head.length);
-        int pos = source;
         for (int root = 0; root < source; root++) {
             if (height[root] != -1) continue;
             int top = 0;
@@ -227,7 +203,6 @@ final class FluidFlowGraph {
                 int e = current[v];
                 if (e < 0) {
                     height[v] = -2;
-                    order[--pos] = v;
                     top--;
                     continue;
                 }
@@ -243,8 +218,7 @@ final class FluidFlowGraph {
                     for (int i = first; i < top; i++) amount = Math.min(amount, flow(current[queue[i]]));
                     for (int i = top; i >= first; i--) {
                         int arc = current[queue[i]];
-                        residual[arc] += amount;
-                        residual[arc ^ 1] -= amount;
+                        consume(arc, amount);
                         if (flow(arc) == 0) {
                             while (top > i) height[queue[top--]] = -1;
                         }
@@ -252,6 +226,5 @@ final class FluidFlowGraph {
                 }
             }
         }
-        return order;
     }
 }

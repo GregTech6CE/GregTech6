@@ -4,6 +4,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.nuclear.*;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -268,6 +269,7 @@ public class ReactorCoreBlockEntity extends CoveredBlockEntity
         if (tank.isEmpty() || limit <= 0) return;
         var pos = worldPosition.relative(side);
         if (!level.hasChunkAt(pos)) return;
+        if (FluidNetworkSources.offer(this, level.getBlockEntity(pos), side.getOpposite(), tank, limit)) return;
         var handler = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, pos, side.getOpposite());
         if (handler == null) return;
         var available = tank.drain((int) Math.min(Integer.MAX_VALUE, limit), GTFluidHandler.FluidAction.SIMULATE);

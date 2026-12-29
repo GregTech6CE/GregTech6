@@ -86,6 +86,10 @@ public final class ComponentCoverRuntime {
     }
 
     public static void tick(PanelCoverHost host, Direction side, long serverTime) {
+        tick(host, side, serverTime, null);
+    }
+
+    public static void tick(PanelCoverHost host, Direction side, long serverTime, GTFluidHandler intake) {
         var stack = host.getCover(side);
         var kind = kind(stack);
         if (kind == null
@@ -103,7 +107,7 @@ public final class ComponentCoverRuntime {
                 && part.isBoundTo(owner.getBlockPos())) return;
         boolean input = visual(stack) != 0;
         if (kind == ComponentCoverRules.Kind.PUMP) {
-            var own = host.componentFluids(side);
+            var own = input && intake != null ? intake : host.componentFluids(side);
             var adjacent = fluid(neighbor, side.getOpposite());
             if (own != null && adjacent != null)
                 moveFluid(input ? adjacent : own, input ? own : adjacent, CoverItems.pumpThroughput(stack));

@@ -17,14 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-/** Contents in physical pipe and channel order, independent of the shared-pool cursor. */
+/** Contents in physical pipe and channel order. */
 public final class FluidPipeContents {
     private FluidPipeContents() {}
-
-    /** Identifies each distinct stack once, retaining the first sample for display and balancing. */
-    static List<FluidAmount> variants(FluidPipeTopology topology) {
-        return scanVariants(topology, null);
-    }
 
     private static List<FluidAmount> scanVariants(
             FluidPipeTopology topology, @Nullable ObjLongConsumer<FluidAmount> count) {
