@@ -7,7 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.content.material.MaterialTestFixture;
+import gregtech.content.transport.fluid.FluidTransportDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.recipe.data.JsonMaps;
+import gregtech.engine.resource.VirtualBlockstateCatalog;
+import gregtech.engine.resource.VirtualModelCatalog;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -97,6 +102,79 @@ class MachineModelIntegrityTest {
         }
         assertTrue(problems.isEmpty(), "Malformed machine_models.tsv: " + problems);
         assertEquals(seen, rows.keySet(), "Rows the parser skipped or invented instead of reading the file");
+    }
+
+    @Test
+    void burningBoxesKeepTheSameSidesWhenViewedFromTheFront() {
+        // World faces in clockwise order, starting at NORTH.
+        List<String> facings = List.of("north", "east", "south", "west");
+        int[] faces = {2, 5, 3, 4};
+        for (int i = 0; i < facings.size(); i++) {
+            int left = faces[(i + 1) % 4];
+            int right = faces[(i + 3) % 4];
+            for (String family : List.of("burning_box_solid", "burning_fluidbed", "burning_gas", "burning_liquid")) {
+                String path = "block/machine/" + family + "/" + facings.get(i);
+                var idle = OrthogonalMachineModels.get(path + "_off");
+                assertEquals("shared_overlay/burning_fluidbed_overlay_left", idle.overlayFace(left), path);
+                assertEquals("shared_overlay/burning_fluidbed_overlay_right", idle.overlayFace(right), path);
+                for (String suffix : List.of("_off", "_on")) {
+                    var legacy = OrthogonalMachineModels.resolveLegacyTextures(
+                            OrthogonalMachineModels.get(path + suffix), texture -> 1);
+                    assertTrue(legacy.baseFace(left).endsWith("/left"), legacy.modelPath());
+                    assertTrue(legacy.baseFace(right).endsWith("/right"), legacy.modelPath());
+                    assertTrue(legacy.overlayFace(left).endsWith("/left"), legacy.modelPath());
+                    assertTrue(legacy.overlayFace(right).endsWith("/right"), legacy.modelPath());
+                }
+            }
+        }
+    }
+
+    @Test
+    void onlyTheHorseshoeOverlaysTurnWithRespectToTheShell() {
+        for (String machine : List.of("magneticseparator", "polarizer")) {
+            for (String suffix : List.of("", "_active", "_running")) {
+                var model = OrthogonalMachineModels.get("block/machine/basic/" + machine + suffix);
+                var legacy = OrthogonalMachineModels.resolveLegacyTextures(model, texture -> 1);
+                for (int face = 0; face < 6; face++) {
+                    boolean magnet = face == 1 || (face == 0 && machine.equals("polarizer"));
+                    assertEquals(magnet ? 180 : 0, model.overlayRotation(face), model.modelPath());
+                    assertEquals(model.overlayRotation(face), legacy.overlayRotation(face), legacy.modelPath());
+                }
+            }
+        }
+    }
+
+    @Test
+    void canisterAndDrumsUseTheWorldModelWithAnUntintedCap() {
+        MaterialTestFixture.ensureInitialized();
+        int checked = 0;
+        for (TankSpec tank : FluidTransportDefinitions.tanks()) {
+            if (tank.type() != TankSpec.TankType.METAL_DRUM && tank.type() != TankSpec.TankType.PLASTIC_CANISTER)
+                continue;
+            String parent =
+                    VirtualModelCatalog.entries().get("item/" + tank.id()).parent();
+            assertEquals(
+                    List.of(parent),
+                    VirtualBlockstateCatalog.entries().get(tank.id()).models(),
+                    tank.id());
+            var model = OrthogonalMachineModels.get(parent.substring(parent.indexOf(':') + 1));
+            String folder = tank.type() == TankSpec.TankType.METAL_DRUM ? "drum" : "plasticcan";
+            assertEquals("tanks/" + folder + "/colored/top", model.baseFace(1), tank.id());
+            assertEquals("tanks/" + folder + "/overlay/top", model.overlayFace(1), tank.id());
+            checked++;
+        }
+        assertEquals(15, checked);
+    }
+
+    @Test
+    void staticEnginesPresentTheirNorthFaceInTheGui() throws IOException {
+        for (String name : List.of("engine_steam", "engine_electric", "engine_flux")) {
+            Path path = minecraftAssets().resolve("models/block/machine/engine/" + name + ".json");
+            var display =
+                    (Map<?, ?>) JsonMaps.strictObject(Files.readString(path)).get("display");
+            var gui = (Map<?, ?>) display.get("gui");
+            assertEquals(List.of(30L, 225L, 0L), gui.get("rotation"), name);
+        }
     }
 
     @Test
