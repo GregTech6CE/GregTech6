@@ -55,6 +55,11 @@ public interface GTFluidHandler {
         return action.simulate() || canCommit.getAsBoolean() ? fill(resource, action) : 0;
     }
 
+    /** Smallest useful offer for a positive simulated fill. This is a minimum, not a multiple. */
+    default int minimumFillAmount(int simulatedFill) {
+        return 1;
+    }
+
     FluidAmount drain(FluidAmount resource, FluidAction action);
 
     FluidAmount drain(int maxDrain, FluidAction action);

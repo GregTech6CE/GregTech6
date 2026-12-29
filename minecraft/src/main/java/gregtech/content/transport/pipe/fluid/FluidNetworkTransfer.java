@@ -206,7 +206,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         var handler = BlockCapabilities.fluidHandler(level, pos, state, target, side.getOpposite());
         if (handler == null) return 0;
         int accepted = handler.fill(fluid.withAmount(amount), action);
-        if (action.simulate()) flow.request(port, accepted);
+        if (action.simulate() && accepted > 0) flow.request(port, accepted, handler.minimumFillAmount(accepted));
         return accepted;
     }
 

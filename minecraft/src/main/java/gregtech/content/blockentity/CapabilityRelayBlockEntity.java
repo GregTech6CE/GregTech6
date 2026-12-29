@@ -231,6 +231,11 @@ public abstract class CapabilityRelayBlockEntity extends CoveredBlockEntity {
         }
 
         @Override
+        public int minimumFillAmount(int simulatedFill) {
+            return forwardFluids(side, 1, handler -> handler.minimumFillAmount(simulatedFill));
+        }
+
+        @Override
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
             return supportsFluidExtraction()
                     ? forwardFluids(

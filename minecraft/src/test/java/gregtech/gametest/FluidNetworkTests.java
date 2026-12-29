@@ -7,9 +7,11 @@ import static net.minecraft.core.Direction.SOUTH;
 import static net.minecraft.core.Direction.WEST;
 
 import gregtech.GregTechConfig;
+import gregtech.api.material.GTValues;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.registry.GTFluids;
@@ -348,6 +350,36 @@ public final class FluidNetworkTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void networkReservesAWholeIngotForOneOfTwoMolds(GameTestHelper helper) {
+        var source = pipe(helper, 1, MEDIUM, NORTH, SOUTH);
+        var north = ingotMold(helper, source.getBlockPos().north());
+        var south = ingotMold(helper, source.getBlockPos().south());
+        var tin = GTFluids.amount("GenMolten_Tin", 200);
+        helper.runAfterDelay(3, () -> {
+            var face = BlockCapabilities.fluidHandler(north, SOUTH);
+            int accepted = face.fill(tin, GTFluidHandler.FluidAction.SIMULATE);
+            helper.assertTrue(accepted == 144 && face.minimumFillAmount(accepted) == 144,
+                    "the covered face must expose one complete tin casting, simulated " + accepted);
+            fill(helper, source, tin);
+        });
+        helper.runAfterDelay(4, () -> {
+            long a = north.getMoldContentAmount();
+            long b = south.getMoldContentAmount();
+            helper.assertTrue((a == GTValues.U && b == 0) || (a == 0 && b == GTValues.U),
+                    "200 mB must fill one ingot mold rather than offering each an unusable 100 mB");
+            helper.assertTrue(source.getFluidInTank(0).equals(tin.withAmount(56)),
+                    "the first casting must consume exactly 144 mB of molten tin");
+            fill(helper, source, tin.withAmount(88));
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(north.getMoldContentAmount() == GTValues.U && south.getMoldContentAmount() == GTValues.U
+                            && amount(source) == 0,
+                    "the second mold receives the remaining 56 mB plus the next 88 mB");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void networkCombinesSmallSourcesForOneCauldron(GameTestHelper helper) {
         var left = pipe(helper, 1, MEDIUM, EAST, NORTH);
         var right = pipe(helper, 2, MEDIUM, WEST, NORTH);
@@ -521,6 +553,14 @@ public final class FluidNetworkTests {
         for (Direction face : faces) state = state.setValue(FluidPipeBlock.propFor(face), true);
         helper.getLevel().setBlockAndUpdate(pos, state);
         return (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
+    }
+
+    private static MoldBlockEntity ingotMold(GameTestHelper helper, BlockPos pos) {
+        var block = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "mold_ceramic"));
+        helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+        var mold = (MoldBlockEntity) helper.getLevel().getBlockEntity(pos);
+        helper.assertTrue(mold.setDungeonShape(0b01110_01110_01110_01110_01110), "registered 3x5 ingot cavity");
+        return mold;
     }
 
     private static TankBlockEntity drum(GameTestHelper helper, BlockPos pos) {

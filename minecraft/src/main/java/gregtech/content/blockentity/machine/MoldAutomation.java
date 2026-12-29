@@ -114,6 +114,12 @@ public final class MoldAutomation implements GTFluidHandler, GTItemHandler {
     }
 
     @Override
+    public int minimumFillAmount(int simulatedFill) {
+        // Simulation already priced exactly one casting, including fluid ratios and basin redirects.
+        return simulatedFill;
+    }
+
+    @Override
     public FluidAmount drain(FluidAmount fluid, FluidAction action) {
         return FluidAmount.EMPTY;
     }

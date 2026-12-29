@@ -165,6 +165,11 @@ public final class ComponentCoverAccess {
             return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
         }
 
+        @Override
+        public int minimumFillAmount(int simulatedFill) {
+            return inner.minimumFillAmount(simulatedFill);
+        }
+
         public int fill(FluidAmount stack, FluidAction action) {
             return fill(stack, action, () -> true);
         }
