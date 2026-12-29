@@ -4,6 +4,8 @@ import gregtech.content.block.misc.FilterBlockEntity;
 import gregtech.content.logistics.FilterPolicy;
 import gregtech.content.logistics.FilterRules;
 import gregtech.content.registry.GTMenuTypes;
+import gregtech.engine.fluid.FluidAmount;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
@@ -22,6 +24,7 @@ public class FilterMenu extends AbstractContainerMenu {
     private final int templateSlots;
     private final Container templates;
     private final ContainerData data;
+    private final ContainerData fluidIds;
 
     public FilterMenu(int id, Inventory inventory) {
         this(id, inventory, null);
@@ -70,6 +73,15 @@ public class FilterMenu extends AbstractContainerMenu {
                     }
                 };
         addDataSlots(data);
+        // Registry numbers are only for the live menu. Keep the ghost item slots free of display stacks.
+        fluidIds = new SimpleContainerData(templateSlots) {
+            @Override
+            public int get(int slot) {
+                if (filter == null) return super.get(slot);
+                return BuiltInRegistries.FLUID.getId(filter.fluidTemplate(slot));
+            }
+        };
+        if (!prefixMode && (filter == null || filter.supportsFluids())) addDataSlots(new IntContainerData(fluidIds));
         for (int slot = 0; slot < templateSlots; slot++)
             addSlot(new Slot(templates, slot, prefixMode ? 80 : 8 + slot % COLUMNS * 18, 18 + slot / COLUMNS * 18) {
 
@@ -110,6 +122,11 @@ public class FilterMenu extends AbstractContainerMenu {
         return data.get(FLUIDS) != 0;
     }
 
+    public FluidAmount fluidTemplate(int slot) {
+        if (prefixMode || !supportsFluids()) return FluidAmount.EMPTY;
+        return FluidAmount.of(BuiltInRegistries.FLUID.byId(fluidIds.get(slot)), 1);
+    }
+
     public boolean ignoresItemData(int slot) {
         return supportsItemMatchModes() && (data.get(FIRST_MODE_ROW + slot / COLUMNS) & (1 << (slot % COLUMNS))) != 0;
     }
@@ -130,7 +147,7 @@ public class FilterMenu extends AbstractContainerMenu {
     private void setGhost(int slot, ItemStack stack) {
         if (prefixMode && !stack.isEmpty() && FilterRules.prefix(stack).isEmpty()) return;
         if (filter != null) filter.setTemplate(slot, stack);
-        else templates.setItem(slot, stack.copyWithCount(1));
+        else if (prefixMode || supportsItemMatchModes()) templates.setItem(slot, stack.copyWithCount(1));
     }
 
     @Override

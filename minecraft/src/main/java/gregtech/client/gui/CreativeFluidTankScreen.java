@@ -1,6 +1,5 @@
 package gregtech.client.gui;
 
-import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluidType;
 import gregtech.content.registry.GTFluids;
@@ -14,18 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
 
 /** Configuration GUI for {@code gt6ce:creative_fluid_tank} with JEI/EMI ghost fluid drop support. */
 public final class CreativeFluidTankScreen extends MachineContainerScreen<CreativeFluidTankMenu>
         implements FluidRecipeScreen {
     private static final int FLUID_SLOT_X = 80;
     private static final int FLUID_SLOT_Y = 26;
-    private static final int FLUID_SLOT_SIZE = 16;
 
     private Button clearButton;
 
@@ -100,32 +95,7 @@ public final class CreativeFluidTankScreen extends MachineContainerScreen<Creati
         for (var placed : menu.slots) {
             itemSlot.draw(graphics, leftPos + placed.x - 1, topPos + placed.y - 1);
         }
-        renderLockedFluid(graphics);
-    }
-
-    private void renderLockedFluid(GuiGraphics graphics) {
-        FluidAmount fluid = menu.lockedFluid();
-        if (fluid.isEmpty()) return;
-        ResourceLocation stillTex = ClientFluidVisuals.stillTexture(fluid);
-        if (stillTex == null) return;
-        TextureAtlasSprite sprite = Minecraft.getInstance()
-                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(stillTex);
-        int color = ClientFluidVisuals.tintColor(fluid);
-        float r = ((color >> 16) & 0xFF) / 255.0F;
-        float g = ((color >> 8) & 0xFF) / 255.0F;
-        float b = (color & 0xFF) / 255.0F;
-        graphics.blit(
-                leftPos + FLUID_SLOT_X,
-                topPos + FLUID_SLOT_Y,
-                0,
-                FLUID_SLOT_SIZE,
-                FLUID_SLOT_SIZE,
-                sprite,
-                r,
-                g,
-                b,
-                1.0F);
+        FluidSlotPresentation.icon(graphics, menu.lockedFluid(), leftPos + FLUID_SLOT_X, topPos + FLUID_SLOT_Y);
     }
 
     @Override

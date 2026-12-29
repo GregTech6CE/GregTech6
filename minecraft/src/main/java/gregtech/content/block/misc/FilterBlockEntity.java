@@ -1,5 +1,6 @@
 package gregtech.content.block.misc;
 
+import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.bridge.stack.StackData;
@@ -15,17 +16,22 @@ import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /** Ghost templates select cargo; front-side capability operations bypass template selection. */
 public class FilterBlockEntity extends CapabilityRelayBlockEntity implements MenuProvider, LogisticsSemiFilteredItem {
     private static final String IGNORE_ITEM_DATA = "IgnoreItemData";
+    private static final String FLUID = "Fluid";
     private boolean blacklist;
     private final BitSet ignoreItemData = new BitSet(FilterPolicy.TEMPLATES);
+    private final NonNullList<Fluid> fluids = NonNullList.withSize(FilterPolicy.TEMPLATES, Fluids.EMPTY);
     private final SimpleContainer templates = new SimpleContainer(FilterPolicy.TEMPLATES) {
 
         @Override
@@ -53,13 +59,30 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     }
 
     public void setTemplate(int slot, ItemStack stack) {
-        setTemplate(slot, stack, false);
+        if (!FilterPolicy.validSlot(slot)) return;
+        var sample = stack.copyWithCount(1);
+        if (supportsFluids() && !prefixMode()) {
+            var fluid = sampleFluid(sample, level == null ? null : level.registryAccess());
+            if (!supportsItems() && !sample.isEmpty() && fluid == Fluids.EMPTY) return;
+            fluids.set(slot, fluid);
+        }
+        setItemTemplate(slot, sample, false);
     }
 
-    private void setTemplate(int slot, ItemStack stack, boolean ignoreData) {
-        if (!FilterPolicy.validSlot(slot)) return;
+    private static Fluid sampleFluid(ItemStack sample, @Nullable HolderLookup.Provider lookup) {
+        if (sample.isEmpty()) return Fluids.EMPTY;
+        var stored = CreativeFluidTankData.read(sample, lookup);
+        return stored.isEmpty() ? StackCompat.fluidContained(sample).fluid() : stored.fluid();
+    }
+
+    public Fluid fluidTemplate(int slot) {
+        return fluids.get(slot);
+    }
+
+    private void setItemTemplate(int slot, ItemStack stack, boolean ignoreData) {
+        if (!supportsItems() || prefixMode() && slot != 0) stack = ItemStack.EMPTY;
         ignoreItemData.set(slot, ignoreData && !stack.isEmpty());
-        templates.setItem(slot, prefixMode() && slot != 0 ? ItemStack.EMPTY : stack.copyWithCount(1));
+        templates.setItem(slot, stack);
     }
 
     public boolean supportsItemMatchModes() {
@@ -85,6 +108,7 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     public void clearFilter() {
         blacklist = false;
         ignoreItemData.clear();
+        fluids.clear();
         templates.clearContent();
         setChanged();
     }
@@ -151,15 +175,7 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
     public boolean permitsFluid(FluidAmount stack) {
         if (stack.isEmpty()) return false;
         if (prefixMode()) return true;
-        boolean found = false;
-        for (int slot = 0; slot < FilterPolicy.TEMPLATES && !found; slot++) {
-            var template = templates.getItem(slot);
-            var fluid =
-                    level == null ? FluidAmount.EMPTY : CreativeFluidTankData.read(template, level.registryAccess());
-            if (fluid.isEmpty()) fluid = StackCompat.fluidContained(template);
-            found = !fluid.isEmpty() && fluid.fluid() == stack.fluid();
-        }
-        return FilterPolicy.allows(blacklist, found);
+        return FilterPolicy.allows(blacklist, fluids.contains(stack.fluid()));
     }
 
     @Override
@@ -179,10 +195,15 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
         var list = new ListTag();
         for (int slot = 0; slot < FilterPolicy.TEMPLATES; slot++) {
             var template = templates.getItem(slot);
-            if (template.isEmpty()) continue;
-            var entry = (CompoundTag) NbtCompat.saveItem(template, lookup);
+            var fluid = fluids.get(slot);
+            if (template.isEmpty() && fluid == Fluids.EMPTY) continue;
+            var entry = template.isEmpty() ? new CompoundTag() : (CompoundTag) NbtCompat.saveItem(template, lookup);
             entry.putInt("Slot", slot);
-            if (supportsItemMatchModes()) entry.putBoolean(IGNORE_ITEM_DATA, ignoreItemData.get(slot));
+            if (!template.isEmpty() && supportsItemMatchModes())
+                entry.putBoolean(IGNORE_ITEM_DATA, ignoreItemData.get(slot));
+            // Explicit empty identities keep item-only mixed slots from being sampled again on reload.
+            if (supportsFluids() && !prefixMode())
+                entry.putString(FLUID, Mc.fluidId(fluid).toString());
             list.add(entry);
         }
         tag.put("gt.filter_templates", list);
@@ -193,22 +214,30 @@ public class FilterBlockEntity extends CapabilityRelayBlockEntity implements Men
         super.loadData(tag, lookup);
         blacklist = tag.getBoolean("gt.blacklist");
         ignoreItemData.clear();
+        fluids.clear();
         templates.clearContent();
         for (var row : tag.getList("gt.filter_templates", Tag.TAG_COMPOUND)) {
             var entry = (CompoundTag) row;
-            var template = NbtCompat.readItem(entry, lookup);
+            var template =
+                    entry.contains("id") ? NbtCompat.readItem(entry, lookup).copyWithCount(1) : ItemStack.EMPTY;
             if (prefixMode()) {
-                if (!FilterRules.prefix(template).isEmpty()) {
-                    setTemplate(0, template);
-                    break;
-                }
-            } else {
-                setTemplate(
-                        entry.getInt("Slot"),
-                        template,
-                        supportsItemMatchModes() && readIgnoreItemData(entry, template));
+                if (FilterRules.prefix(template).isEmpty()) continue;
+                setItemTemplate(0, template, false);
+                break;
             }
+            int slot = entry.getInt("Slot");
+            if (!FilterPolicy.validSlot(slot)) continue;
+            if (supportsFluids()) fluids.set(slot, readFluidTemplate(entry, template, lookup));
+            setItemTemplate(slot, template, supportsItemMatchModes() && readIgnoreItemData(entry, template));
         }
+    }
+
+    private static Fluid readFluidTemplate(
+            CompoundTag entry, ItemStack template, @Nullable HolderLookup.Provider lookup) {
+        // Legacy rows contained only the sampled container, even for fluid-only filters.
+        if (!entry.contains(FLUID)) return sampleFluid(template, lookup);
+        var id = ResourceLocation.tryParse(entry.getString(FLUID));
+        return id == null ? Fluids.EMPTY : Mc.fluid(id);
     }
 
     private static boolean readIgnoreItemData(CompoundTag entry, ItemStack template) {
