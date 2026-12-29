@@ -4,6 +4,7 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
@@ -86,10 +87,11 @@ public final class OreHostHarvest {
                     .getKey(stack.getItem())
                     .getNamespace()
                     .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return Optional.empty();
-            var tag = GTToolHelper.getType(stack).harvestTag();
+            var type = GTToolHelper.getType(stack);
+            var tag = type.harvestTag();
             boolean tool = p.tool().equals("PICKAXE")
                     ? BlockTags.MINEABLE_WITH_PICKAXE.equals(tag)
-                    : BlockTags.MINEABLE_WITH_SHOVEL.equals(tag);
+                    : type == GTToolType.SPADE ? type.canHarvest(state) : BlockTags.MINEABLE_WITH_SHOVEL.equals(tag);
             return Optional.of(
                     tool && GTToolHelper.isUsable(stack) && GTToolHelper.getHarvestLevel(stack) >= p.harvest());
         }

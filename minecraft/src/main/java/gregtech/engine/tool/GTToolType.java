@@ -2,6 +2,7 @@ package gregtech.engine.tool;
 
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.content.tool.ManualToolHarvest;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -178,6 +179,7 @@ public enum GTToolType {
     }
 
     public boolean canHarvest(BlockState state) {
+        if (this == SPADE) return ManualToolHarvest.isSpadeTarget(state);
         var tag = harvestTag();
         return tag != null && state.is(tag);
     }
