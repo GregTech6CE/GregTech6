@@ -33,12 +33,12 @@ final class OreRoute {
     }
 
     static final class Output {
-        final ItemStack icon;
+        MaterialAtlas.Icon icon;
         final Map<Input, Integer> sources = new LinkedHashMap<>();
         MachineRow recipe;
         Role role;
 
-        Output(ItemStack icon, MachineRow recipe, Role role) {
+        Output(MaterialAtlas.Icon icon, MachineRow recipe, Role role) {
             this.icon = icon;
             this.recipe = recipe;
             this.role = role;
@@ -49,7 +49,7 @@ final class OreRoute {
         final Map<Input, Integer> inputs = new LinkedHashMap<>();
         final Map<Product, Output> outputs = new LinkedHashMap<>();
         MachineRow recipe;
-        ItemStack reagent = ItemStack.EMPTY;
+        MaterialAtlas.Icon reagent = MaterialAtlas.Icon.EMPTY;
 
         List<Output> orderedOutputs() {
             return outputs.values().stream()
@@ -74,20 +74,20 @@ final class OreRoute {
     static boolean collect(
             Map<Key, OreRoute> routes, Form feed, MachineRow row, Map<Item, Form> forms, List<ItemStack> rawOutputs) {
         var r = row.recipe();
-        var products = new LinkedHashMap<Product, ItemStack>();
+        var products = new LinkedHashMap<Product, MaterialAtlas.Icon>();
         for (int i = 0; i < r.itemOutputs.length; i++) {
             var stack = r.itemOutputs[i];
             if (stack == null || stack.isEmpty() || row.isHostDust(i)) continue;
             var form = forms.get(stack.getItem());
             var item = form == null ? stack.getItem() : form.display;
             var product = new Product(item, StackData.dataKey(stack));
-            products.computeIfAbsent(product, ignored -> icon(stack, item));
+            products.computeIfAbsent(product, ignored -> MaterialAtlas.Icon.of(icon(stack, item)));
             if (rawOutputs != null) rawOutputs.add(stack);
         }
         for (var fluid : r.fluidOutputs) {
             if (fluid == null || fluid.isEmpty() || fluid.fluid() == Fluids.WATER) continue;
             var product = new Product(fluid.fluid(), FluidCompat.metadataKey(fluid));
-            products.computeIfAbsent(product, ignored -> MaterialAtlas.fluid(fluid));
+            products.computeIfAbsent(product, ignored -> MaterialAtlas.Icon.of(fluid));
         }
         if (products.isEmpty()) return false;
 
@@ -116,11 +116,14 @@ final class OreRoute {
         }
         var input = new Input(feed.prefix, row.map());
         branch.inputs.merge(input, 1, Integer::sum);
-        products.forEach((product, stack) -> {
+        products.forEach((product, displayIcon) -> {
             var role = roleOf(product, primary, feed, main, forms);
-            var output = branch.outputs.computeIfAbsent(product, ignored -> new Output(stack, row, role));
+            var output = branch.outputs.computeIfAbsent(product, ignored -> new Output(displayIcon, row, role));
             if (role == Role.MAIN) output.role = role;
-            output.recipe = preferWhole(output.recipe, row, forms);
+            if (preferWhole(output.recipe, row, forms) == row) {
+                output.recipe = row;
+                output.icon = displayIcon;
+            }
             output.sources.merge(input, 1, Integer::sum);
         });
         return true;
@@ -138,21 +141,21 @@ final class OreRoute {
         return wholeItem == stack.getItem() ? stack.copyWithCount(1) : new ItemStack(wholeItem);
     }
 
-    private static ItemStack reagent(MachineRow row, Map<Item, Form> forms) {
+    private static MaterialAtlas.Icon reagent(MachineRow row, Map<Item, Form> forms) {
         var recipe = row.recipe();
         for (int i = 1; i < recipe.itemInputs.length; i++) {
             var stack = recipe.itemInputs[i];
             if (stack.isEmpty()) continue;
             var form = forms.get(stack.getItem());
-            return icon(stack, form == null ? stack.getItem() : form.display);
+            return MaterialAtlas.Icon.of(icon(stack, form == null ? stack.getItem() : form.display));
         }
         for (var fluid : recipe.fluidInputs) {
             if (fluid == null || fluid.isEmpty() || fluid.fluid() == Fluids.WATER) continue;
             var entry = GTFluids.entryForFluid(fluid.fluid());
             if (entry != FluidCatalog.DistW && entry != FluidCatalog.MnWtr && entry != FluidCatalog.Steam)
-                return MaterialAtlas.fluid(fluid);
+                return MaterialAtlas.Icon.of(fluid);
         }
-        return ItemStack.EMPTY;
+        return MaterialAtlas.Icon.EMPTY;
     }
 
     private static MachineRow preferWhole(MachineRow old, MachineRow candidate, Map<Item, Form> forms) {

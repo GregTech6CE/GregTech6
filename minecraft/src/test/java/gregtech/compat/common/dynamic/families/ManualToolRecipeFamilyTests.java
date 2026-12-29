@@ -202,6 +202,42 @@ public final class ManualToolRecipeFamilyTests {
                     "focused hammer catalyst slot is pinned to Exact: " + spec.id());
         }
 
+        // Subsequent lookup on a damaged Bronze hammer must bypass Steel's cache entry and pin Bronze at full durability.
+        var bronzeHammer = GTToolItem.create(GTToolType.HARD_HAMMER, bronze, GTMaterialRegistry.get("Wood"));
+        helper.assertFalse(bronzeHammer.isEmpty(), "bronze hammer must be creatable");
+        bronzeHammer.setDamageValue(Math.min(100, Math.max(1, bronzeHammer.getMaxDamage() - 1)));
+        var bronzeHammerUses = family.lookup(FocusQuery.inputItem(bronzeHammer), manager);
+        helper.assertTrue(
+                bronzeHammerUses.replaceStaticSummaries()
+                        && bronzeHammerUses.specs().size() == hammerUses.specs().size(),
+                "bronze hammer U resolves the same compact summaries and replaces static steel summaries");
+        for (var spec : bronzeHammerUses.specs()) {
+            helper.assertTrue(
+                    spec.inputs().stream()
+                            .anyMatch(slot -> slot instanceof SlotSpec.Exact e
+                                    && e.stack().is(bronzeHammer.getItem())
+                                    && GTToolHelper.getHead(e.stack()) == bronze
+                                    && e.stack().getDamageValue() == 0),
+                    "bronze hammer U pins focused Bronze material with reset damage: " + spec.id());
+        }
+
+        var copperFile = GTToolItem.create(
+                GTToolType.FILE, GTMaterialRegistry.get("Copper"), GTMaterialRegistry.get("Wood"));
+        helper.assertFalse(copperFile.isEmpty(), "copper file must be creatable");
+        var copperFileUses = family.lookup(FocusQuery.inputItem(copperFile), manager);
+        helper.assertTrue(
+                copperFileUses.replaceStaticSummaries() && !copperFileUses.isEmpty(),
+                "copper file U resolves compact summaries and replaces static steel summaries");
+        for (var spec : copperFileUses.specs()) {
+            helper.assertTrue(
+                    spec.inputs().stream()
+                            .anyMatch(slot -> slot instanceof SlotSpec.Exact e
+                                    && e.stack().is(copperFile.getItem())
+                                    && GTToolHelper.getHead(e.stack()) == GTMaterialRegistry.get("Copper")
+                                    && e.stack().getDamageValue() == 0),
+                    "copper file U pins focused Copper material: " + spec.id());
+        }
+
         // Empty electric tool chassis must never match manual tool catalyst slots.
         var emptyElectricScrewdriver = ElectricToolAssembly.SCREWDRIVER.canonicalEmptyChassis();
         helper.assertTrue(

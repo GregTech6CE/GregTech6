@@ -1,14 +1,19 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.stack.StackData;
+import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.tool.CraftingToolDefinitions;
+import gregtech.content.tool.ElectricToolWear;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.mod.GregTechIdentity;
+import gregtech.engine.tool.GTToolHelper;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -240,5 +245,39 @@ public final class CraftingTools {
             return electric.emptyChassis();
         }
         return new ItemStack(item);
+    }
+
+    /**
+     * Applies GT manual/electric crafting-tool wear to {@code remaining} at {@code slot} when
+     * {@code original} is an electric tool or a GT crafting tool with positive craft damage; leaves
+     * {@code remaining} untouched for non-tool slots so caller-managed remainders stay intact.
+     */
+    public static void applyCraftingToolRemainder(NonNullList<ItemStack> remaining, int slot, ItemStack original) {
+        if (original.getItem() instanceof ElectricToolItem electric) {
+            ItemStack copy = original.copyWithCount(1);
+            electric.consumeInteractionEnergy(copy, ElectricToolWear.craftEnergy(electric), null);
+            if (ElectricToolWear.broken(electric, copy)) {
+                copy = electric.normalizedHeadless(copy);
+            }
+            remaining.set(slot, copy);
+            return;
+        }
+        int cost = GTToolHelper.craftDamage(original);
+        if (cost <= 0) return;
+        ItemStack copy = original.copyWithCount(1);
+        long damage = (long) copy.getDamageValue() + cost;
+        if (damage >= copy.getMaxDamage()) {
+            remaining.set(slot, ItemStack.EMPTY);
+        } else {
+            copy.setDamageValue((int) damage);
+            remaining.set(slot, copy);
+        }
+    }
+
+    /** Applies GT manual/electric crafting-tool wear across every slot in {@code grid}. */
+    public static void applyCraftingToolRemainders(CraftingGridView grid, NonNullList<ItemStack> remaining) {
+        for (int slot = 0; slot < grid.size(); slot++) {
+            applyCraftingToolRemainder(remaining, slot, grid.getItem(slot));
+        }
     }
 }

@@ -322,10 +322,11 @@ public final class FluidToolAccessTests {
                         creative, net.minecraft.world.InteractionHand.MAIN_HAND, tank),
                 "Creative water bucket did not fill the tank");
         helper.assertTrue(
-                creative.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
-                        && countItem(creative, net.minecraft.world.item.Items.WATER_BUCKET) == 0
+                creative.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                        && countItem(creative, net.minecraft.world.item.Items.WATER_BUCKET) == 1
+                        && countItem(creative, net.minecraft.world.item.Items.BUCKET) == 0
                         && tank.getFluidInTank(0).amount() == 1000,
-                "Creative fill did not swap to an empty bucket or fill 1000 mB");
+                "Creative external water bucket fill did not preserve water bucket or fill 1000 mB");
 
         creative.setItemInHand(
                 net.minecraft.world.InteractionHand.MAIN_HAND,
@@ -335,11 +336,13 @@ public final class FluidToolAccessTests {
                         creative, net.minecraft.world.InteractionHand.MAIN_HAND, tank),
                 "Creative empty bucket did not drain the tank");
         helper.assertTrue(
-                creative.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
-                        && countItem(creative, net.minecraft.world.item.Items.BUCKET) == 0
+                creative.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                        && countItem(creative, net.minecraft.world.item.Items.BUCKET) == 1
+                        && countItem(creative, net.minecraft.world.item.Items.WATER_BUCKET) == 1
                         && tank.getFluidInTank(0).isEmpty(),
-                "Creative drain did not swap to a water bucket and empty the tank");
+                "Creative external bucket drain did not preserve empty bucket and deliver one water bucket");
 
+        creative.getInventory().clearContent();
         creative.setItemInHand(
                 net.minecraft.world.InteractionHand.MAIN_HAND,
                 new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
@@ -399,9 +402,9 @@ public final class FluidToolAccessTests {
                     drumRes.consumesAction()
                             && drum.getFluidInTank(0).amount() == 1000
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
-                            && player.getMainHandItem().getCount() == 1
-                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 2,
-                    "Creative drum drain did not shrink stacked bucket and deliver a second water bucket");
+                            && player.getMainHandItem().getCount() == 2
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Creative drum drain did not preserve stacked bucket and deduplicate existing water bucket");
 
             var pipeHit = new net.minecraft.world.phys.BlockHitResult(
                     pipePos.getCenter(), Direction.UP, pipePos, false);
@@ -410,10 +413,10 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     pipeRes.consumesAction()
                             && pipe.getFluidInTank(0).amount() == 1000
-                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
-                            && countItem(player, net.minecraft.world.item.Items.BUCKET) == 0
-                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 3,
-                    "Creative pipe drain did not swap last bucket to water bucket");
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && player.getMainHandItem().getCount() == 2
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Creative pipe drain did not preserve stacked bucket and deduplicate existing water bucket");
         } finally {
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
@@ -477,11 +480,37 @@ public final class FluidToolAccessTests {
 
             helper.assertTrue(
                     player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)
-                            && player.getMainHandItem().getCount() == 1
+                            && player.getMainHandItem().getCount() == 4
                             && drum.getFluidInTank(0).amount() == 500
                             && pipe.getFluidInTank(0).amount() == 750
-                            && countWaterBottles(player) == 3,
-                    "Stacked creative glass bottles did not consume 3 bottles to count 1 and deliver 3 water bottles");
+                            && countWaterBottles(player) == 1,
+                    "Stacked creative glass bottles did not stay intact and deliver one deduplicated water bottle");
+
+            // Survival glass bottles still consume per fill and deliver every water bottle.
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 4));
+            helper.assertTrue(
+                    player.gameMode
+                                    .useItemOn(
+                                            player,
+                                            level,
+                                            player.getMainHandItem(),
+                                            net.minecraft.world.InteractionHand.MAIN_HAND,
+                                            drumHit)
+                                    .consumesAction()
+                            && player.gameMode
+                                    .useItemOn(
+                                            player,
+                                            level,
+                                            player.getMainHandItem(),
+                                            net.minecraft.world.InteractionHand.MAIN_HAND,
+                                            pipeHit)
+                                    .consumesAction()
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)
+                            && player.getMainHandItem().getCount() == 2
+                            && countWaterBottles(player) == 2,
+                    "Survival glass bottles did not consume per fill");
         } finally {
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
             player.discard();
@@ -538,7 +567,8 @@ public final class FluidToolAccessTests {
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
         try {
             player.initInventoryMenu();
-            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+            // Creative external bucket with no existing water bucket: keeps empty bucket untouched and
+            // delivers one water bucket immediately synced to the remote client.
             player.getInventory().selected = 1;
             player.getInventory().setItem(1, new ItemStack(net.minecraft.world.item.Items.BUCKET));
             player.inventoryMenu.broadcastChanges();
@@ -565,8 +595,19 @@ public final class FluidToolAccessTests {
                 }
             }
             helper.assertTrue(
-                    syncedWaterBucket && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 2,
-                    "Server useItemOn did not immediately flush the added water bucket to the remote client");
+                    syncedWaterBucket
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && countItem(player, net.minecraft.world.item.Items.BUCKET) == 1
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Server useItemOn did not preserve creative empty bucket and immediately sync water bucket");
+
+            // Clicking again when inventory already contains a water bucket must not duplicate it.
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Creative external bucket duplicated an already-carried water bucket");
 
             sent.clear();
             player.inventoryMenu.broadcastChanges();
@@ -939,7 +980,8 @@ public final class FluidToolAccessTests {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 
-            // 1. Migrated BurningBoxBlockEntity + PortableContainerBlockEntity creative extraction matches survival.
+            // 1. Migrated BurningBoxBlockEntity + PortableContainerBlockEntity: creative external bucket
+            //    preserves empty stack and delivers one deduplicated water bucket.
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET, 2));
             var burningHit = new net.minecraft.world.phys.BlockHitResult(
                     burningPos.getCenter(), Direction.UP, burningPos, false);
@@ -949,9 +991,9 @@ public final class FluidToolAccessTests {
                     burningRes.consumesAction()
                             && burningCap.getFluidInTank(0).isEmpty()
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
-                            && player.getMainHandItem().getCount() == 1
+                            && player.getMainHandItem().getCount() == 2
                             && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
-                    "Migrated BurningBox did not shrink stacked creative bucket and deliver water bucket");
+                    "Migrated BurningBox did not preserve creative bucket stack and deliver one water bucket");
 
             var potHit = new net.minecraft.world.phys.BlockHitResult(potPos.getCenter(), Direction.UP, potPos, false);
             var potRes = player.gameMode.useItemOn(
@@ -959,12 +1001,13 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     potRes.consumesAction()
                             && potCap.getFluidInTank(0).isEmpty()
-                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
-                            && countItem(player, net.minecraft.world.item.Items.BUCKET) == 0
-                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 2,
-                    "Migrated PortableContainer did not swap last creative bucket to second water bucket");
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && player.getMainHandItem().getCount() == 2
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Migrated PortableContainer did not keep creative bucket stack and deduplicate water bucket");
 
             // Unformed LargeBoiler passes cleanly without eating held bucket.
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
             var boilerHit = new net.minecraft.world.phys.BlockHitResult(
                     boilerPos.getCenter(), Direction.UP, boilerPos, false);
             var boilerRes = player.gameMode.useItemOn(
@@ -974,7 +1017,7 @@ public final class FluidToolAccessTests {
                             && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET),
                     "Unformed LargeBoiler unexpectedly consumed bucket");
 
-            // 2. Creative bucket exchange and stacked survival pours through the same machine input.
+            // 2. Creative external bucket pour preserves held water bucket; stacked survival pours exchange normally.
             var secondMixerHit = new net.minecraft.world.phys.BlockHitResult(
                     secondMixerPos.getCenter(), Direction.UP, secondMixerPos, false);
             player.getInventory().clearContent();
@@ -983,9 +1026,10 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, secondMixerHit);
             helper.assertTrue(
                     creativePour.consumesAction()
-                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && countItem(player, net.minecraft.world.item.Items.BUCKET) == 0
                             && secondMixer.getTanksInput()[0].getAmount() == 1000,
-                    "Creative mixer pour did not swap water bucket to empty bucket");
+                    "Creative mixer pour did not preserve external water bucket while filling 1000 mB");
 
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             player.getInventory().clearContent();
@@ -1040,62 +1084,119 @@ public final class FluidToolAccessTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
-    public static void genericFluidDisplayResolvesWaterLavaAndCreativeCatalog(GameTestHelper helper) {
+    public static void creativeFluidTankRegistrationCatalogAndLegacyRemoval(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
-        var generic = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_display"));
-        helper.assertTrue(
-                generic instanceof gregtech.content.item.FluidDisplayItemLike
-                        && generic == gregtech.content.registry.GTFluidItems.generic(),
-                "gt6ce:fluid_display is not registered as the generic FluidDisplayItemLike carrier");
 
-        var bare = new ItemStack(generic);
+        // Legacy FluidDisplayItem (fluid_display and fluid_item_*) must be completely removed.
         helper.assertTrue(
-                !gregtech.content.item.CatalogVisibility.visible(bare),
-                "Bare gt6ce:fluid_display shell must remain hidden from CatalogVisibility");
+                !BuiltInRegistries.ITEM.containsKey(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_display")),
+                "Legacy gt6ce:fluid_display item must be removed");
+        boolean anyLegacyFluidItem = BuiltInRegistries.ITEM.keySet().stream()
+                .anyMatch(id -> "gt6ce".equals(id.getNamespace()) && id.getPath().startsWith("fluid_item_"));
+        helper.assertTrue(!anyLegacyFluidItem, "Legacy gt6ce:fluid_item_* items must be removed");
 
-        var waterDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var tankItem = BuiltInRegistries.ITEM.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "creative_fluid_tank"));
+        helper.assertTrue(
+                tankItem instanceof gregtech.content.block.machine.CreativeFluidTankBlockItem,
+                "gt6ce:creative_fluid_tank must be registered as CreativeFluidTankBlockItem");
+
+        // Survival uncraftable: no crafting recipe may output gt6ce:creative_fluid_tank.
+        boolean craftable = gregtech.bridge.recipe.RecipeLookupCompat.entries(level.getRecipeManager()).stream()
+                .anyMatch(entry -> gregtech.bridge.recipe.RecipeLookupCompat.resultItem(entry.recipe(), lookup)
+                        .is(tankItem));
+        helper.assertTrue(!craftable, "gt6ce:creative_fluid_tank must have no crafting recipe");
+
+        // Data round-trip, source normalization preserving fluid metadata, and container sampling.
+        var waterTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.WATER, 1000), lookup);
-        var lavaDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var lavaTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.LAVA, 1000), lookup);
-        var flowingWaterDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var flowingWaterTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.FLOWING_WATER, 1000), lookup);
-        helper.assertTrue(
-                waterDisplay.is(generic)
-                        && lavaDisplay.is(generic)
-                        && flowingWaterDisplay.is(generic),
-                "Vanilla water/lava/fallback fluids did not resolve onto gt6ce:fluid_display");
-
-        var resolvedWater = gregtech.engine.fluid.FluidDisplayBinding.resolve(waterDisplay, lookup);
-        var resolvedLava = gregtech.engine.fluid.FluidDisplayBinding.resolve(lavaDisplay, lookup);
         var nitrogen = GTFluids.amount("Nitrogen", 1000);
         helper.assertTrue(!nitrogen.isEmpty(), "Nitrogen test fluid missing");
-        var nitrogenDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(nitrogen, lookup);
+        var nitrogenTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(nitrogen, lookup);
         helper.assertTrue(
-                resolvedWater.fluid() == Fluids.WATER
-                        && resolvedLava.fluid() == Fluids.LAVA
-                        && gregtech.content.item.CatalogVisibility.visible(waterDisplay)
-                        && BuiltInRegistries.ITEM.getKey(nitrogenDisplay.getItem())
-                                .getPath()
-                                .equals("fluid_item_nitrogen"),
-                "Payload resolution or dedicated GT fluid_item_* lookup failed");
+                waterTank.is(tankItem)
+                        && lavaTank.is(tankItem)
+                        && flowingWaterTank.is(tankItem)
+                        && nitrogenTank.is(tankItem)
+                        && gregtech.engine.fluid.CreativeFluidTankData.read(waterTank, lookup).fluid() == Fluids.WATER
+                        && gregtech.engine.fluid.CreativeFluidTankData.read(lavaTank, lookup).fluid() == Fluids.LAVA
+                        && gregtech.engine.fluid.CreativeFluidTankData.read(flowingWaterTank, lookup).fluid()
+                                == Fluids.WATER
+                        && gregtech.engine.fluid.CreativeFluidTankData.read(nitrogenTank, lookup).fluid()
+                                == nitrogen.fluid(),
+                "CreativeFluidTankData failed to encode or normalize water/lava/flowing/GT6 fluids");
 
-        var fluidsPage = gregtech.bootstrap.registration.OriginCreativeContents.contents("fluids");
-        var techPage = gregtech.bootstrap.registration.OriginCreativeContents.contents("technology");
-        boolean hasBareInCatalog = fluidsPage.stream()
-                        .anyMatch(s -> s.is(generic) && !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(s))
-                || techPage.stream().anyMatch(s -> s.is(generic));
-        boolean hasWaterInFluids = fluidsPage.stream()
-                .anyMatch(s -> s.is(generic)
-                        && gregtech.engine.fluid.FluidDisplayBinding.resolve(s, lookup).fluid() == Fluids.WATER);
+        var taggedFlowingNbt = new net.minecraft.nbt.CompoundTag();
+        taggedFlowingNbt.putString("FluidName", "minecraft:flowing_water");
+        taggedFlowingNbt.putInt("Amount", 500);
+        var customFluidData = new net.minecraft.nbt.CompoundTag();
+        customFluidData.putString("gt_custom", "keep");
+        taggedFlowingNbt.put("Tag", customFluidData);
+        var taggedFlowing = gregtech.bridge.stack.NbtCompat.readFluid(taggedFlowingNbt, lookup);
+        var normalizedTagged = gregtech.engine.fluid.CreativeFluidTankData.normalize(taggedFlowing);
+        var plainWater = FluidAmount.of(Fluids.WATER, 1000);
         helper.assertTrue(
-                !hasBareInCatalog && hasWaterInFluids,
-                "Creative fluids tab must contain water-loaded gt6ce:fluid_display and never bare shell");
+                normalizedTagged.fluid() == Fluids.WATER
+                        && normalizedTagged.amount() == 1000
+                        && !normalizedTagged.sameFluid(plainWater),
+                "CreativeFluidTankData.normalize dropped custom fluid NBT/components on flowing->source conversion");
+
+        var filledDrum = containerWithFluid(
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "drum_bronze"))),
+                nitrogen);
+        helper.assertTrue(
+                gregtech.engine.fluid.CreativeFluidTankData.sampleFromItem(filledDrum).fluid() == nitrogen.fluid()
+                        && gregtech.engine.fluid.CreativeFluidTankData
+                                        .sampleFromItem(new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET))
+                                        .fluid()
+                                == Fluids.WATER
+                        && gregtech.engine.fluid.CreativeFluidTankData.sampleFromItem(nitrogenTank).fluid()
+                                == nitrogen.fluid()
+                        && containedFluid(filledDrum).amount() == 1000,
+                "CreativeFluidTankData.sampleFromItem failed to read fluid non-consumingly from drum/bucket/creative tank");
+
+        // No dedicated creative fluids tab; fluid_containers lists empty, water, and lava creative tanks adjacently.
+        helper.assertTrue(
+                !gregtech.content.creative.CreativeTabCatalog.FAMILIES.contains("fluids"),
+                "Dedicated creative fluids tab must be removed");
+        var containerTabStacks = java.util.List.copyOf(
+                gregtech.bootstrap.registration.OriginCreativeContents.contents("fluid_containers"));
+        int emptyIdx = -1;
+        int creativeTankCount = 0;
+        for (int i = 0; i < containerTabStacks.size(); i++) {
+            var s = containerTabStacks.get(i);
+            if (!s.is(tankItem)) continue;
+            creativeTankCount++;
+            if (!gregtech.engine.fluid.CreativeFluidTankData.hasFluid(s)) emptyIdx = i;
+        }
+        helper.assertTrue(
+                creativeTankCount == 3
+                        && emptyIdx >= 0
+                        && emptyIdx + 2 < containerTabStacks.size()
+                        && gregtech.engine.fluid.CreativeFluidTankData
+                                        .read(containerTabStacks.get(emptyIdx + 1), lookup)
+                                        .fluid()
+                                == Fluids.WATER
+                        && gregtech.engine.fluid.CreativeFluidTankData
+                                        .read(containerTabStacks.get(emptyIdx + 2), lookup)
+                                        .fluid()
+                                == Fluids.LAVA
+                        && gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(
+                                containerTabStacks.get(emptyIdx + 1))
+                        && gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(
+                                containerTabStacks.get(emptyIdx + 2))
+                        && !gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(nitrogenTank),
+                "fluid_containers tab must include empty, water, and lava creative tanks adjacently and no others");
         helper.succeed();
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 40)
-    public static void creativeFluidDisplayFillsAttachmentsAndCrucibleWithoutConsuming(GameTestHelper helper) {
+    public static void creativeFluidTankHandheldFillsAttachmentsAndCrucible(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
         var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
@@ -1126,12 +1227,12 @@ public final class FluidToolAccessTests {
         var crucible = (gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity) level.getBlockEntity(cruciblePos);
         helper.assertTrue(drum != null && gasDrum != null && crucible != null, "Attachment/crucible fixture missing");
 
-        var waterDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var waterTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.WATER, 1000), lookup);
         var nitrogen = GTFluids.amount("Nitrogen", 1000);
         helper.assertTrue(!nitrogen.isEmpty(), "Nitrogen fluid missing");
-        var nitrogenDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(nitrogen, lookup);
-        var lavaDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var nitrogenTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(nitrogen, lookup);
+        var lavaTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.LAVA, 1000), lookup);
 
         var player = GameTestPlayers.menuPlayer(helper);
@@ -1139,12 +1240,12 @@ public final class FluidToolAccessTests {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 
-            // Tap must never accept creative display fills; fluid_funnel fills full tank and preserves carrier.
-            player.getInventory().setItem(0, waterDisplay.copy());
+            // Tap must never accept creative tank fills; fluid_funnel fills full tank and preserves handheld tank.
+            player.getInventory().setItem(0, waterTank.copy());
             var tapHit = new net.minecraft.world.phys.BlockHitResult(tapPos.getCenter(), Direction.NORTH, tapPos, false);
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tapHit);
-            helper.assertTrue(drum.getFluidInTank(0).isEmpty(), "Creative display carrier unexpectedly filled tap");
+            helper.assertTrue(drum.getFluidInTank(0).isEmpty(), "Creative fluid tank unexpectedly filled tap");
 
             var funnelHit = new net.minecraft.world.phys.BlockHitResult(
                     funnelPos.getCenter(), Direction.EAST, funnelPos, false);
@@ -1153,12 +1254,12 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     funnelRes.consumesAction()
                             && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0)
-                            && player.getMainHandItem().is(waterDisplay.getItem())
-                            && gregtech.engine.fluid.FluidDisplayBinding
-                                            .resolve(player.getMainHandItem(), lookup)
+                            && player.getMainHandItem().is(waterTank.getItem())
+                            && gregtech.engine.fluid.CreativeFluidTankData
+                                            .read(player.getMainHandItem(), lookup)
                                             .fluid()
                                     == Fluids.WATER,
-                    "Creative display carrier failed to fill tank through fluid_funnel");
+                    "Creative fluid tank failed to fill drum through fluid_funnel");
 
             // cap_nozzle rejects liquid water and fills full tank with gas Nitrogen.
             var capNozzleHit = new net.minecraft.world.phys.BlockHitResult(
@@ -1167,22 +1268,22 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, capNozzleHit);
             helper.assertTrue(gasDrum.getFluidInTank(0).isEmpty(), "cap_nozzle accepted liquid water");
 
-            player.getInventory().setItem(0, nitrogenDisplay.copy());
+            player.getInventory().setItem(0, nitrogenTank.copy());
             var capGasRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, capNozzleHit);
             helper.assertTrue(
                     capGasRes.consumesAction()
                             && gasDrum.getFluidInTank(0).amount() == gasDrum.getTankCapacity(0)
                             && gasDrum.getFluidInTank(0).fluid() == nitrogen.fluid()
-                            && player.getMainHandItem().is(nitrogenDisplay.getItem())
-                            && gregtech.engine.fluid.FluidDisplayBinding
-                                            .resolve(player.getMainHandItem(), lookup)
+                            && player.getMainHandItem().is(nitrogenTank.getItem())
+                            && gregtech.engine.fluid.CreativeFluidTankData
+                                            .read(player.getMainHandItem(), lookup)
                                             .fluid()
                                     == nitrogen.fluid(),
-                    "Creative display carrier failed to fill gas through cap_nozzle");
+                    "Creative fluid tank failed to fill gas through cap_nozzle");
 
-            // Creative regular water bucket on crucible swaps cleanly to empty bucket (survival parity),
-            // whereas creative lava display carrier fills crucible without consuming itself.
+            // Creative external water bucket on crucible preserves water bucket without consuming it,
+            // and pre-filled creative lava tank fills crucible without consuming itself.
             var crucibleHit = new net.minecraft.world.phys.BlockHitResult(
                     cruciblePos.getCenter(), Direction.UP, cruciblePos, false);
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
@@ -1190,24 +1291,24 @@ public final class FluidToolAccessTests {
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, crucibleHit);
             helper.assertTrue(
                     bucketCrucibleRes.consumesAction()
-                            && player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET),
-                    "Creative water bucket on crucible did not swap to empty bucket");
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET),
+                    "Creative water bucket on crucible unexpectedly consumed the held bucket");
 
-            player.getInventory().setItem(0, lavaDisplay.copy());
+            player.getInventory().setItem(0, lavaTank.copy());
             var lavaCrucibleRes = player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, crucibleHit);
             helper.assertTrue(
                     lavaCrucibleRes.consumesAction()
-                            && player.getMainHandItem().is(lavaDisplay.getItem())
-                            && gregtech.engine.fluid.FluidDisplayBinding
-                                            .resolve(player.getMainHandItem(), lookup)
+                            && player.getMainHandItem().is(lavaTank.getItem())
+                            && gregtech.engine.fluid.CreativeFluidTankData
+                                            .read(player.getMainHandItem(), lookup)
                                             .fluid()
                                     == Fluids.LAVA
                             && crucible.getContentView().stream()
                                     .anyMatch(s -> (s.material == gregtech.content.material.Materials.Lava
                                                     || s.material == gregtech.content.material.Materials.Obsidian)
                                             && s.amount > 0),
-                    "Creative lava display carrier failed to pour into crucible cleanly");
+                    "Creative lava tank failed to pour into crucible cleanly");
         } finally {
             player.discard();
         }
@@ -1215,7 +1316,7 @@ public final class FluidToolAccessTests {
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 60)
-    public static void survivalFluidDisplayFillsBlocksDisablesDrinkingAndFilterRouting(GameTestHelper helper) {
+    public static void creativeFluidTankSurvivalFilterRoutingAndAntiDupe(GameTestHelper helper) {
         var level = helper.getLevel();
         var lookup = level.registryAccess();
         var drumPos = helper.absolutePos(new BlockPos(1, 1, 2));
@@ -1263,7 +1364,7 @@ public final class FluidToolAccessTests {
         helper.assertTrue(
                 drum != null && tapDrum != null && barePipe != null && fluidFilteredPipe != null
                         && creativeFilteredPipe != null && itemPipe != null && mixer != null && crucible != null,
-                "Fluid display fixture incomplete");
+                "Creative fluid tank fixture incomplete");
 
         var fluidFilterItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "fluid_filter"));
         var itemFilterItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "item_filter"));
@@ -1275,19 +1376,19 @@ public final class FluidToolAccessTests {
                         && itemPipe.attachCover(Direction.DOWN, new ItemStack(retrieverItem)),
                 "Failed to attach test filter covers");
 
-        var waterDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var waterTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.WATER, 1000), lookup);
-        var lavaDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(
+        var lavaTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(
                 FluidAmount.of(Fluids.LAVA, 1000), lookup);
-        var drinkDisplayItem = gregtech.content.registry.GTFluidItems.allEntries().stream()
-                .filter(gregtech.content.registry.RegisteredItem::isPresent)
-                .map(gregtech.content.registry.RegisteredItem::get)
-                .filter(item -> item instanceof gregtech.content.item.FluidDisplayItemLike display
-                        && gregtech.content.food.GTDrinks.rowFor(
-                                        gregtech.content.food.GTDrinks.fluidOf(display.fluidEntry()))
-                                != null)
-                .findFirst()
-                .orElseThrow();
+        var creosote = GTFluids.amount("Oil_Creosote", 1000);
+        var creosoteTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(creosote, lookup);
+
+        // Anti-dupe: finite crafting fluid ingredients must reject creative fluid tanks.
+        helper.assertTrue(
+                !new gregtech.content.recipe.FiniteBottleFillingRecipe.ContainerIngredient("Water").test(waterTank)
+                        && !new gregtech.content.recipe.QuarterFluidCraftingIngredient("Water").test(waterTank)
+                        && !gregtech.content.recipe.CreosoteAxleRecipe.creosote().test(creosoteTank),
+                "Finite crafting fluid ingredients unexpectedly accepted gt6ce:creative_fluid_tank");
 
         var player = GameTestPlayers.menuPlayer(helper);
         gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(true);
@@ -1295,9 +1396,9 @@ public final class FluidToolAccessTests {
             player.initInventoryMenu();
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 
-            // 1. Survival right-click with held display carrier fills funnel, pipe, mixer, crucible without consuming it,
+            // 1. Handheld pre-filled creative tank fills funnel, pipe, mixer, crucible without consuming itself,
             //    even when TANKS_REQUIRE_FLUID_TOOLS is enabled; tap stays drain-only.
-            player.getInventory().setItem(0, waterDisplay.copy());
+            player.getInventory().setItem(0, waterTank.copy());
             for (BlockPos target : java.util.List.of(tapPos, funnelPos, barePipePos, mixerPos)) {
                 var hit = new net.minecraft.world.phys.BlockHitResult(target.getCenter(), Direction.UP, target, false);
                 player.gameMode.useItemOn(
@@ -1309,14 +1410,14 @@ public final class FluidToolAccessTests {
                             && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0)
                             && barePipe.getFluidInTank(0).fluid() == Fluids.WATER
                             && mixer.getTanksInput()[0].getFluid().fluid() == Fluids.WATER
-                            && player.getMainHandItem().is(waterDisplay.getItem())
-                            && gregtech.engine.fluid.FluidDisplayBinding
-                                            .resolve(player.getMainHandItem(), lookup)
+                            && player.getMainHandItem().is(waterTank.getItem())
+                            && gregtech.engine.fluid.CreativeFluidTankData
+                                            .read(player.getMainHandItem(), lookup)
                                             .fluid()
                                     == Fluids.WATER,
-                    "Survival display carrier failed to fill targets without consuming itself");
+                    "Pre-filled creative tank failed to fill targets without consuming itself");
 
-            // Drum direct click (not just funnel) also works in Survival even with TANKS_REQUIRE_FLUID_TOOLS=true.
+            // Drum direct click also works with TANKS_REQUIRE_FLUID_TOOLS=true.
             drum.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
             var drumHit = new net.minecraft.world.phys.BlockHitResult(drumPos.getCenter(), Direction.UP, drumPos, false);
             player.gameMode.useItemOn(
@@ -1324,9 +1425,9 @@ public final class FluidToolAccessTests {
             helper.assertTrue(
                     drum.getFluidInTank(0).fluid() == Fluids.WATER
                             && drum.getFluidInTank(0).amount() == drum.getTankCapacity(0),
-                    "Survival display carrier failed to fill drum directly with TANKS_REQUIRE_FLUID_TOOLS=true");
+                    "Pre-filled creative tank failed to fill drum directly with TANKS_REQUIRE_FLUID_TOOLS=true");
 
-            player.getInventory().setItem(0, lavaDisplay.copy());
+            player.getInventory().setItem(0, lavaTank.copy());
             var crucibleHit = new net.minecraft.world.phys.BlockHitResult(
                     cruciblePos.getCenter(), Direction.UP, cruciblePos, false);
             var crucibleRes = player.gameMode.useItemOn(
@@ -1337,24 +1438,15 @@ public final class FluidToolAccessTests {
                                     .anyMatch(s -> (s.material == gregtech.content.material.Materials.Lava
                                                     || s.material == gregtech.content.material.Materials.Obsidian)
                                             && s.amount > 0)
-                            && player.getMainHandItem().is(lavaDisplay.getItem()),
-                    "Survival lava display carrier failed to fill crucible cleanly");
+                            && player.getMainHandItem().is(lavaTank.getItem()),
+                    "Pre-filled creative lava tank failed to fill crucible cleanly");
 
-            // 2. Survival air-use with drink display item must pass without drinking or producing glass bottles.
-            player.getInventory().setItem(0, new ItemStack(drinkDisplayItem));
-            var drinkRes = player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            helper.assertTrue(
-                    drinkRes.getResult() == net.minecraft.world.InteractionResult.PASS
-                            && player.getMainHandItem().is(drinkDisplayItem)
-                            && countItem(player, net.minecraft.world.item.Items.GLASS_BOTTLE) == 0,
-                    "FluidDisplayItemLike unexpectedly allowed drinking on right-click");
-
-            // 3. Survival AND Creative clicks on fluid_filter cover sample 1000 mB without filling the pipe.
-            player.getInventory().setItem(0, waterDisplay.copy());
-            var sampled = gregtech.content.cover.UtilityCoverInteraction.sample(waterDisplay);
+            // 2. Survival AND Creative clicks on fluid_filter cover sample 1000 mB without filling the pipe.
+            player.getInventory().setItem(0, waterTank.copy());
+            var sampled = gregtech.content.cover.UtilityCoverInteraction.sample(waterTank);
             helper.assertTrue(
                     sampled.fluid() == Fluids.WATER && sampled.amount() == 1000,
-                    "UtilityCoverInteraction.sample did not normalize display carrier to 1000 mB");
+                    "UtilityCoverInteraction.sample did not normalize pre-filled creative tank to 1000 mB");
             var coverHit = new net.minecraft.world.phys.BlockHitResult(
                     fluidFilteredPipePos.getCenter(), Direction.UP, fluidFilteredPipePos, false);
             var coverRes = player.gameMode.useItemOn(
@@ -1366,7 +1458,7 @@ public final class FluidToolAccessTests {
                             && storedFilter.fluid() == Fluids.WATER
                             && storedFilter.amount() == 1000
                             && fluidFilteredPipe.getFluidInTank(0).isEmpty(),
-                    "Survival display click on fluid_filter cover failed to sample or leaked into pipe tank");
+                    "Survival click on fluid_filter cover failed to sample or leaked into pipe tank");
 
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             var creativeCoverHit = new net.minecraft.world.phys.BlockHitResult(
@@ -1380,9 +1472,9 @@ public final class FluidToolAccessTests {
                             && creativeStoredFilter.fluid() == Fluids.WATER
                             && creativeStoredFilter.amount() == 1000
                             && creativeFilteredPipe.getFluidInTank(0).isEmpty(),
-                    "Creative display click on fluid_filter cover failed to sample or leaked into pipe tank");
+                    "Creative click on fluid_filter cover failed to sample or leaked into pipe tank");
 
-            // 4. Item filter & retriever covers must reject FluidDisplayItemLike in both Survival and Creative.
+            // 3. Item filter & retriever covers must reject pre-filled creative tanks.
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             for (Direction face : java.util.List.of(Direction.UP, Direction.DOWN)) {
                 var itemFilterHit = new net.minecraft.world.phys.BlockHitResult(
@@ -1394,17 +1486,218 @@ public final class FluidToolAccessTests {
                                 && gregtech.content.cover.CoverUtilityBehaviors.itemFilter(
                                                 itemPipe.getCover(face), lookup)
                                         .isEmpty(),
-                        "Item filter/retriever accepted FluidDisplayItemLike on " + face);
+                        "Item filter/retriever accepted pre-filled creative tank on " + face);
             }
             helper.assertTrue(
                     !gregtech.content.cover.CoverUtilityBehaviors.setItemFilter(
-                                    new ItemStack(itemFilterItem), waterDisplay, lookup)
-                            && !gregtech.content.cover.CoverUtilityBehaviors.setItemFilter(
-                                    new ItemStack(itemFilterItem), new ItemStack(drinkDisplayItem), lookup),
-                    "CoverUtilityBehaviors.setItemFilter unexpectedly accepted FluidDisplayItemLike");
+                            new ItemStack(itemFilterItem), waterTank, lookup),
+                    "CoverUtilityBehaviors.setItemFilter unexpectedly accepted pre-filled creative tank");
         } finally {
             player.closeContainer();
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(null);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 60)
+    public static void creativeFluidTankPlacedBehaviorPermissionsAndAutoOutput(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lookup = level.registryAccess();
+        var tankPos = helper.absolutePos(new BlockPos(2, 2, 2));
+        var pipeBelowPos = tankPos.below();
+        var floorPos = helper.absolutePos(new BlockPos(4, 1, 2));
+
+        Block creativeTankBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "creative_fluid_tank"));
+        Block fluidPipeBlock = BuiltInRegistries.BLOCK.get(
+                ResourceLocation.fromNamespaceAndPath("gt6ce", "pipe_large_steel"));
+
+        level.setBlockAndUpdate(tankPos, creativeTankBlock.defaultBlockState());
+        level.setBlockAndUpdate(
+                pipeBelowPos,
+                fluidPipeBlock.defaultBlockState().setValue(gregtech.content.transport.pipe.fluid.FluidPipeBlock.UP, true));
+        level.setBlockAndUpdate(floorPos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+
+        var tank = (gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity) level.getBlockEntity(tankPos);
+        var pipe = (gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity) level.getBlockEntity(pipeBelowPos);
+        helper.assertTrue(tank != null && pipe != null, "Placed creative tank fixture incomplete");
+
+        // External fill is always rejected.
+        helper.assertTrue(
+                tank.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE) == 0
+                        && tank.lockedFluid().isEmpty(),
+                "Placed creative tank accepted external fill");
+
+        var player = GameTestPlayers.menuPlayer(helper);
+        try {
+            player.initInventoryMenu();
+            player.setPos(tankPos.getX() + 0.5, tankPos.getY(), tankPos.getZ() + 0.5);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+
+            // Right-clicking an empty placed creative tank with a water bucket must NOT set its fluid; it opens GUI.
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+            var tankHit = new net.minecraft.world.phys.BlockHitResult(tankPos.getCenter(), Direction.NORTH, tankPos, false);
+            var openRes = player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tankHit);
+            helper.assertTrue(
+                    openRes.consumesAction()
+                            && tank.lockedFluid().isEmpty()
+                            && player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && player.containerMenu instanceof gregtech.engine.inventory.menu.CreativeFluidTankMenu,
+                    "Empty creative tank must open GUI rather than accept container right-click setting");
+
+            // Survival player attempting to mutate fluid via C2S packet must be rejected (anti-dupe).
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            new gregtech.network.PacketSetCreativeTankFluid(
+                            player.containerMenu.containerId, FluidAmount.of(Fluids.LAVA, 1000))
+                    .apply(player);
+            helper.assertTrue(
+                    tank.lockedFluid().isEmpty(),
+                    "Survival player was able to configure placed creative tank via packet");
+
+            // Creative player configuring hazardous hot/acid/power-conducting fluids via packet succeeds without meltdown.
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var acidFluid = BuiltInRegistries.FLUID.stream()
+                    .filter(gregtech.engine.fluid.FluidHazards::isAcid)
+                    .findFirst()
+                    .orElse(Fluids.EMPTY);
+            var steam = GTFluids.amount("Steam", 1000);
+            helper.assertTrue(acidFluid != Fluids.EMPTY && !steam.isEmpty(), "Acid/steam fluids missing");
+            for (var hazardous : java.util.List.of(
+                    FluidAmount.of(Fluids.LAVA, 1000), FluidAmount.of(acidFluid, 1000), steam)) {
+                new gregtech.network.PacketSetCreativeTankFluid(player.containerMenu.containerId, hazardous)
+                        .apply(player);
+                gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity.serverTick(
+                        level, tankPos, level.getBlockState(tankPos), tank);
+                helper.assertTrue(
+                        !tank.isRemoved()
+                                && level.getBlockState(tankPos).is(creativeTankBlock)
+                                && tank.lockedFluid().fluid() == hazardous.fluid(),
+                        "Creative tank failed hazard immunity for " + hazardous.fluid());
+            }
+
+            // Lock to Water and verify infinite capability drain + auto-output into connected pipe.
+            new gregtech.network.PacketSetCreativeTankFluid(
+                            player.containerMenu.containerId, FluidAmount.of(Fluids.WATER, 1000))
+                    .apply(player);
+            player.closeContainer();
+
+            GTFluidHandler cap = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, tankPos, Direction.NORTH);
+            GTFluidHandler unsidedCap = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, tankPos, null);
+            helper.assertTrue(cap != null && unsidedCap != null, "Creative tank missing GTFluidHandler block capability");
+            var sidedInspection = gregtech.engine.fluid.FluidStorageInspection.read(tank, cap);
+            var unsidedInspection = gregtech.engine.fluid.FluidStorageInspection.read(tank, unsidedCap);
+            helper.assertTrue(
+                    cap.getFluidAmountLong(0) == Long.MAX_VALUE
+                            && cap.getTankCapacityLong(0) == Long.MAX_VALUE
+                            && unsidedCap.getFluidAmountLong(0) == Long.MAX_VALUE
+                            && unsidedCap.getTankCapacityLong(0) == Long.MAX_VALUE
+                            && sidedInspection.amount() == Long.MAX_VALUE
+                            && sidedInspection.capacity() == Long.MAX_VALUE
+                            && unsidedInspection.equals(sidedInspection),
+                    "Sided and unsided creative tank capabilities must both expose Long.MAX_VALUE amount and capacity");
+
+            // Block entity save/load must preserve custom fluid NBT/components (including 1.20.1 null-lookup load).
+            var customFluidTag = new net.minecraft.nbt.CompoundTag();
+            customFluidTag.putString("FluidName", "minecraft:water");
+            customFluidTag.putInt("Amount", 1000);
+            var extraData = new net.minecraft.nbt.CompoundTag();
+            extraData.putString("gt_trace", "reload_ok");
+            customFluidTag.put("Tag", extraData);
+            var customWater = gregtech.bridge.stack.NbtCompat.readFluid(customFluidTag, lookup);
+            tank.setLockedFluid(customWater);
+            var savedCustom = gregtech.bridge.stack.NbtCompat.saveWithoutMetadata(tank, lookup);
+            tank.setLockedFluid(FluidAmount.EMPTY);
+            gregtech.bridge.stack.NbtCompat.loadBlockEntity(tank, savedCustom, lookup);
+            helper.assertTrue(
+                    tank.lockedFluid().sameFluid(customWater)
+                            && !tank.lockedFluid().sameFluid(FluidAmount.of(Fluids.WATER, 1000)),
+                    "Creative tank lost custom fluid NBT/components across block entity save/load");
+            tank.setLockedFluid(FluidAmount.of(Fluids.WATER, 1000));
+            // Locked tank accepts and voids matching fluid, while still rejecting mismatched fluids.
+            helper.assertTrue(
+                    cap.isFluidValid(0, FluidAmount.of(Fluids.WATER, 1000))
+                            && cap.fill(FluidAmount.of(Fluids.WATER, 2500), GTFluidHandler.FluidAction.EXECUTE) == 2500
+                            && !cap.isFluidValid(0, FluidAmount.of(Fluids.LAVA, 1000))
+                            && cap.fill(FluidAmount.of(Fluids.LAVA, 1000), GTFluidHandler.FluidAction.EXECUTE) == 0
+                            && tank.lockedFluid().fluid() == Fluids.WATER,
+                    "Locked creative tank failed matching-fluid voiding or mismatched-fluid rejection");
+            var firstDrain = cap.drain(4000, GTFluidHandler.FluidAction.EXECUTE);
+            var secondDrain = cap.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(
+                    firstDrain.fluid() == Fluids.WATER
+                            && firstDrain.amount() == 4000
+                            && secondDrain.fluid() == Fluids.WATER
+                            && secondDrain.amount() == Integer.MAX_VALUE
+                            && tank.lockedFluid().fluid() == Fluids.WATER,
+                    "Creative tank did not supply infinite fluid on repeated drains");
+
+            // Enable auto-output and tick: fills pipe below without depleting creative tank.
+            tank.toggleAutoOutput();
+            gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity.serverTick(
+                    level, tankPos, level.getBlockState(tankPos), tank);
+            helper.assertTrue(
+                    pipe.getFluidInTank(0).fluid() == Fluids.WATER
+                            && pipe.getFluidInTank(0).amount() == pipe.getTankCapacity(0)
+                            && tank.lockedFluid().fluid() == Fluids.WATER,
+                    "Creative tank auto-output failed to fill connected fluid pipe below");
+
+            // Container extraction rules on locked creative tank:
+            // 1) Creative external bucket keeps empty bucket and deduplicates filled water bucket.
+            player.getInventory().clearContent();
+            player.getInventory().selected = 0;
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tankHit);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tankHit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET)
+                            && countItem(player, net.minecraft.world.item.Items.WATER_BUCKET) == 1,
+                    "Locked creative tank violated creative external bucket non-consumption/dedup rule");
+
+            // 2) Creative GT6CE wooden bucket still exchanges like survival.
+            var emptyWoodBucket = BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("gt6ce", "wooden_bucket_oak_empty"));
+            var waterWoodBucket = BuiltInRegistries.ITEM.get(
+                    ResourceLocation.fromNamespaceAndPath("gt6ce", "wooden_bucket_oak_water"));
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(emptyWoodBucket));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tankHit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(waterWoodBucket) && countItem(player, emptyWoodBucket) == 0,
+                    "Locked creative tank failed survival-equivalent exchange for GT6CE wooden bucket in Creative");
+
+            // 3) Survival external bucket consumes empty bucket and yields water bucket.
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, tankHit);
+            helper.assertTrue(
+                    player.getMainHandItem().is(net.minecraft.world.item.Items.WATER_BUCKET)
+                            && countItem(player, net.minecraft.world.item.Items.BUCKET) == 0,
+                    "Locked creative tank failed normal bucket exchange in Survival");
+
+            // 4) Clicking non-fluid block with pre-filled creative tank places it with locked fluid preserved.
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var prefilled = gregtech.engine.fluid.CreativeFluidTankData.createStack(
+                    FluidAmount.of(Fluids.LAVA, 1000), lookup);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, prefilled.copy());
+            var floorHit = new net.minecraft.world.phys.BlockHitResult(floorPos.getCenter(), Direction.UP, floorPos, false);
+            player.gameMode.useItemOn(
+                    player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, floorHit);
+            var placedPos = floorPos.above();
+            var placedBe = level.getBlockEntity(placedPos);
+            helper.assertTrue(
+                    placedBe instanceof gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity placedTank
+                            && placedTank.lockedFluid().fluid() == Fluids.LAVA,
+                    "Placing pre-filled creative tank on stone failed to preserve its locked fluid");
+        } finally {
+            player.closeContainer();
             player.discard();
         }
         helper.succeed();
@@ -1567,15 +1860,15 @@ public final class FluidToolAccessTests {
             player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             player.getInventory().selected = 0;
 
-            var rainbowDisplay = gregtech.engine.fluid.FluidDisplayBinding.display(rainbowSap, level.registryAccess());
-            player.getInventory().setItem(0, rainbowDisplay);
+            var rainbowTank = gregtech.engine.fluid.CreativeFluidTankData.createStack(rainbowSap, level.registryAccess());
+            player.getInventory().setItem(0, rainbowTank);
             var cheapHit = new net.minecraft.world.phys.BlockHitResult(
                     cheapBarrelPos.getCenter(), Direction.UP, cheapBarrelPos, false);
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, cheapHit);
             helper.assertTrue(
                     cheapBarrel.getFluidInTank(0).isEmpty(),
-                    "Creative fluid display must not fill ordinary wooden barrel with MAGIC Rainbow Sap");
+                    "Pre-filled creative tank must not fill ordinary wooden barrel with MAGIC Rainbow Sap");
 
             var filledAdamantium = containerWithFluid(new ItemStack(adamantiumDrumItem), rainbowSap.fluid(), 1000);
             gregtech.GregTechConfig.overrideTanksRequireFluidToolsForTesting(false);
@@ -1607,12 +1900,12 @@ public final class FluidToolAccessTests {
                             && player.getMainHandItem().is(adamantiumDrumItem),
                     "Wooden bathing pot must not absorb empty drum into item slots");
 
-            player.getInventory().setItem(0, rainbowDisplay.copy());
+            player.getInventory().setItem(0, rainbowTank.copy());
             player.gameMode.useItemOn(
                     player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, potHit);
             helper.assertTrue(
                     pot.inventory().getStackInSlot(0).isEmpty(),
-                    "Wooden bathing pot must not absorb fluid display item into item slots");
+                    "Wooden bathing pot must not absorb creative fluid tank into item slots");
 
             // Manual item insertion aligns with automation (isRecipeInput): non-recipe items are rejected, recipe inputs are accepted.
             player.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.BEDROCK));

@@ -11,7 +11,6 @@ public final class CreativeTabCatalog {
             "stones",
             "construction",
             "woods",
-            "fluids",
             "pipes",
             "item_pipes",
             "wires",

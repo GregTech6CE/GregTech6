@@ -48,11 +48,6 @@ public final class OriginalFluidDisplayRules {
         WHITE
     }
 
-    public enum Owner {
-        GT6,
-        VANILLA,
-        OTHER
-    }
     /** Null key denotes literal data (formula, registry identity or formatted number). */
     public record Part(String key, Color color, List<Object> arguments) {
         public Part {
@@ -84,7 +79,6 @@ public final class OriginalFluidDisplayRules {
     public record Facts(
             String registry,
             String formula,
-            Owner owner,
             long amount,
             boolean advanced,
             PhysicalProperties physical,
@@ -166,14 +160,6 @@ public final class OriginalFluidDisplayRules {
                 }
                 lines.add(new Line(parts));
             }
-        add(
-                lines,
-                switch (f.owner()) {
-                    case GT6 -> "owner_gt6";
-                    case VANILLA -> "owner_vanilla";
-                    case OTHER -> "owner_other";
-                },
-                Color.DARK_GRAY);
         return List.copyOf(lines);
     }
 

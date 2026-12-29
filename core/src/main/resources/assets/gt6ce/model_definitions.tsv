@@ -1806,6 +1806,7 @@ item/creative_bumblebee_scanned_dead	minecraft:item/generated		layer0=gt6ce:item
 item/creative_bumblebee_scanned_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee
 item/creative_bumblebee_scanned_princess	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_princess
 item/creative_bumblebee_scanned_queen	minecraft:item/generated		layer0=gt6ce:item/bumblebee/creative_bumblebee;layer1=gt6ce:item/bumblebee/overlay_queen
+item/creative_fluid_tank	gt6ce:block/machine/tank_creative		
 item/crusher_wheels	gt6ce:block/machine/multiblock/crusher_wheels		
 item/cryo_bumble_dead	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble;layer1=gt6ce:item/bumblebee/overlay_dead
 item/cryo_bumble_drone	minecraft:item/generated		layer0=gt6ce:item/bumblebee/cryo_bumble
@@ -1940,20 +1941,20 @@ item/drawer_quad_tungsten_carbide	gt6ce:block/machine/storage/drawer_quad_north
 item/drawer_quad_tungstensteel	gt6ce:block/machine/storage/drawer_quad_north		
 item/drawer_quad_ultimet	gt6ce:block/machine/storage/drawer_quad_north		
 item/dressing	minecraft:item/generated		layer0=gt6ce:item/bottles/dressing
-item/drum_adamantium	gt6ce:block/machine/tank_drum_item		
-item/drum_bronze	gt6ce:block/machine/tank_drum_item		
-item/drum_efrine	gt6ce:block/machine/tank_drum_item		
-item/drum_gaia_spirit	gt6ce:block/machine/tank_drum_item		
-item/drum_invar	gt6ce:block/machine/tank_drum_item		
-item/drum_manasteel	gt6ce:block/machine/tank_drum_item		
-item/drum_netherite	gt6ce:block/machine/tank_drum_item		
-item/drum_stainless_steel	gt6ce:block/machine/tank_drum_item		
-item/drum_steel	gt6ce:block/machine/tank_drum_item		
-item/drum_tantalum_hafnium_carbide	gt6ce:block/machine/tank_drum_item		
-item/drum_thaumium	gt6ce:block/machine/tank_drum_item		
-item/drum_titanium	gt6ce:block/machine/tank_drum_item		
-item/drum_tungsten	gt6ce:block/machine/tank_drum_item		
-item/drum_tungsten_steel	gt6ce:block/machine/tank_drum_item		
+item/drum_adamantium	gt6ce:block/machine/tank_drum		
+item/drum_bronze	gt6ce:block/machine/tank_drum		
+item/drum_efrine	gt6ce:block/machine/tank_drum		
+item/drum_gaia_spirit	gt6ce:block/machine/tank_drum		
+item/drum_invar	gt6ce:block/machine/tank_drum		
+item/drum_manasteel	gt6ce:block/machine/tank_drum		
+item/drum_netherite	gt6ce:block/machine/tank_drum		
+item/drum_stainless_steel	gt6ce:block/machine/tank_drum		
+item/drum_steel	gt6ce:block/machine/tank_drum		
+item/drum_tantalum_hafnium_carbide	gt6ce:block/machine/tank_drum		
+item/drum_thaumium	gt6ce:block/machine/tank_drum		
+item/drum_titanium	gt6ce:block/machine/tank_drum		
+item/drum_tungsten	gt6ce:block/machine/tank_drum		
+item/drum_tungsten_steel	gt6ce:block/machine/tank_drum		
 item/dry_bark	minecraft:item/generated		layer0=gt6ce:item/food/dry_bark
 item/dry_grass	minecraft:item/generated		layer0=gt6ce:item/food/dry_grass
 item/duct_tape	minecraft:item/generated		layer0=gt6ce:item/randomtools/duct_tape
@@ -2202,7 +2203,6 @@ item/fluid_funnel_plastic	gt6ce:block/tool/fluid_funnel
 item/fluid_funnel_stainless_steel	gt6ce:block/tool/fluid_funnel		
 item/fluid_funnel_tantalum_hafnium_carbide	gt6ce:block/tool/fluid_funnel		
 item/fluid_funnel_tungsten	gt6ce:block/tool/fluid_funnel		
-item/fluid_item	minecraft:item/generated		layer0=gt6ce:block/void
 item/fluid_jug	gt6ce:block/machine/container/jug		
 item/fluid_measuring_pot	gt6ce:block/machine/container/measuring_pot		
 item/fluid_measuring_pot_stainless_steel	gt6ce:block/machine/container/measuring_pot		
@@ -3266,7 +3266,7 @@ item/planks_willow	gt6ce:block/iconsets/planks_willow
 item/planks_wood	gt6ce:block/iconsets/planks_wood		
 item/plant_pot	gt6ce:block/tool/plant_pot		
 item/plant_remains	minecraft:item/generated		layer0=gt6ce:item/food/plant_remains
-item/plastic_canister	gt6ce:block/machine/tank_canister_item		
+item/plastic_canister	gt6ce:block/machine/tank_canister		
 item/plastic_key	minecraft:item/generated		layer0=gt6ce:item/randomtools/plastic_key
 item/plastic_lighter	minecraft:item/generated		layer0=gt6ce:item/randomtools/plastic_lighter
 item/plastic_lighter_broken	minecraft:item/generated		layer0=gt6ce:item/randomtools/plastic_lighter_broken

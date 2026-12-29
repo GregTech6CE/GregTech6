@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
  * <p>All correlated input slots and the output slot derive their current frame from the same
  * deterministic frame index so multi-slot previews never drift out of sync.</p>
  */
-public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
+public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames, CycleSpec.FixedCount {
     int frameCount();
 
     /**
@@ -18,13 +18,16 @@ public sealed interface CycleSpec permits CycleSpec.CorrelatedFrames {
      * Handles negative seeds and arbitrary {@code long} steps without signed overflow.
      */
     default int frameIndex(int recipeSeed, long step) {
-        int count = frameCount();
-        if (count <= 1) {
-            return 0;
+        return ViewerCycleClock.seededIndexFor(recipeSeed, step, frameCount());
+    }
+
+    /** Lightweight count-only cycle for non-crafting views whose slots carry their own frame lists. */
+    record FixedCount(int frameCount) implements CycleSpec {
+        public FixedCount {
+            if (frameCount < 0) {
+                throw new IllegalArgumentException("frameCount must be >= 0, got " + frameCount);
+            }
         }
-        long stepMod = Math.floorMod(step, (long) count);
-        long seedMod = Math.floorMod(Integer.toUnsignedLong(recipeSeed), (long) count);
-        return (int) ((seedMod + stepMod) % count);
     }
 
     /**

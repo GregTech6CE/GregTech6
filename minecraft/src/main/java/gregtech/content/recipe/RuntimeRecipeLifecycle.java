@@ -14,6 +14,8 @@ public final class RuntimeRecipeLifecycle {
     private RuntimeRecipeLifecycle() {}
 
     static void contribute(RecipeManager manager, RegistryAccess access) {
+        CraftingTools.clearCache();
+        HandMaterialRules.invalidateCache();
         var batch = RuntimeRecipeBatch.fromManager(manager);
         contributeAll(batch, access);
         batch.commitDeduped(manager, access);
@@ -21,6 +23,8 @@ public final class RuntimeRecipeLifecycle {
 
     /** Rebinds form conversions against refreshed tag-derived aliases without re-running static injectors. */
     static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
+        CraftingTools.clearCache();
+        HandMaterialRules.invalidateCache();
         var batch = RuntimeRecipeBatch.fromManager(manager);
         FormConversionCraftingRecipeInjector.apply(batch, access);
         batch.commitDeduped(manager, access);
@@ -34,6 +38,12 @@ public final class RuntimeRecipeLifecycle {
         // and remaining hand rows after form conversion.
         OriginalHandCraftingRows.addRodsAndCasings(batch.sink());
         FormConversionCraftingRecipeInjector.apply(batch, access);
+        batch.sink()
+                .custom(
+                        HandMaterialRules.RECIPE_ID,
+                        new HandMaterialCraftingRecipe(
+                                HandMaterialRules.RECIPE_ID,
+                                net.minecraft.world.item.crafting.CraftingBookCategory.MISC));
         OriginalHandCraftingRows.addRemaining(batch.sink());
         StoneCraftingRecipeInjector.add(batch.sink());
         ToolCraftingRecipeInjector.add(batch.sink());

@@ -1,54 +1,59 @@
 package gregtech.compat.emi;
 
+import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiStack;
+import gregtech.compat.common.dynamic.ViewerCycleClock;
 import gregtech.content.item.PortableFluidContainerItem;
 import gregtech.content.item.WoodenBucketItem;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.LongSupplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.network.chat.Component;
 
 final class VesselEmiIngredient extends MachineEmiIngredient {
     private final List<List<EmiStack>> shapes;
 
     VesselEmiIngredient(List<EmiStack> stacks, long amount) {
-        super(stacks, amount);
-        var groups = new LinkedHashMap<Object, List<EmiStack>>();
-        for (var stack : stacks) {
-            var item = stack.getItemStack().getItem();
-            Object shape = item instanceof PortableFluidContainerItem vessel
-                    ? vessel.shapeId()
-                    : item instanceof WoodenBucketItem ? WoodenBucketItem.class : item;
-            groups.computeIfAbsent(shape, ignored -> new ArrayList<>()).add(stack);
+        this(stacks, amount, ViewerCycleClock.WALL_CLOCK_SECONDS);
+    }
+
+    VesselEmiIngredient(List<EmiStack> stacks, long amount, LongSupplier clock) {
+        super(stacks, amount, clock);
+        this.shapes = EmiDynamicSupport.groupByKey(stacks, VesselEmiIngredient::shapeKey);
+    }
+
+    private static Object shapeKey(EmiStack stack) {
+        var item = stack.getItemStack().getItem();
+        if (item instanceof PortableFluidContainerItem vessel) {
+            return vessel.shapeId();
         }
-        shapes = List.copyOf(groups.values());
+        return item instanceof WoodenBucketItem ? WoodenBucketItem.class : item;
     }
 
     @Override
     public VesselEmiIngredient copy() {
-        var copy = new VesselEmiIngredient(getEmiStacks(), getAmount());
+        var copy = new VesselEmiIngredient(getEmiStacks(), getAmount(), clock());
         copy.setChance(getChance());
         return copy;
     }
 
     @Override
     EmiStack current() {
-        long second = System.currentTimeMillis() / 1000;
-        var group = shapes.get((int) (second % shapes.size()));
-        return group.get((int) (second / shapes.size() % group.size()));
+        return EmiDynamicSupport.pickGrouped(shapes, currentStep());
     }
 
     @Override
     public List<ClientTooltipComponent> getTooltip() {
-        var tooltip = super.getTooltip();
-        long round = System.currentTimeMillis() / 1000 / shapes.size();
-        tooltip.add(
-                1,
-                new Row(shapes.stream()
-                        .map(group -> group.get((int) (round % group.size())))
-                        .toList()));
+        if (!isCycling()) {
+            return new ArrayList<>(decorated().getTooltip());
+        }
+        var tooltip = new ArrayList<ClientTooltipComponent>();
+        tooltip.add(EmiTooltipComponents.of(Component.translatable("tooltip.emi.accepts")));
+        tooltip.add(new Row(EmiDynamicSupport.currentGroupRound(shapes, currentStep())));
+        tooltip.addAll(decorated().getTooltip());
         return tooltip;
     }
 

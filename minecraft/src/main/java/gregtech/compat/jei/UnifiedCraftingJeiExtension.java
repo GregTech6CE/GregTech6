@@ -5,9 +5,12 @@ import gregtech.compat.common.dynamic.CycleSpec;
 import gregtech.compat.common.dynamic.GridShape;
 import gregtech.compat.common.dynamic.SlotSpec;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.common.dynamic.ViewerCycleClock;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -21,12 +24,27 @@ import org.jetbrains.annotations.Nullable;
  * Version-neutral crafting extension helper for {@link DynamicSummaryJeiRecipe}, invoked by both
  * 1.20.1 Forge and 1.21.1 NeoForge {@code ToolCraftingDisplay} registrations.
  *
- * <p>Respects {@link GridShape} geometry (shapeless vs exact shaped dimensions), keeps real input
- * slots empty for {@link TransferPolicy#DISPLAY_ONLY} and cycled views so neither vanilla crafting
- * tables nor GT advanced crafting tables can pull mismatched placeholders, and drives synchronized
+ * <p>Matches JEI's {@code CraftingGridHelper} slot placement across all grid dimensions, keeps real
+ * input slots empty for {@link TransferPolicy#DISPLAY_ONLY} and cycled views so neither vanilla nor
+ * GT advanced crafting tables can pull mismatched placeholders, preserves native JEI multi-candidate
+ * and {@code #tag} badges/tooltips on uncorrelated slots, and drives jitter-free synchronized
  * multi-slot playback from {@link CycleSpec} via {@code createDisplayOverrides()}.</p>
  */
 final class UnifiedCraftingJeiExtension {
+    private static final long MIN_ADVANCE_NANOS = 500_000_000L;
+    private static final Map<IRecipeSlotDrawable, LayoutStepState> LAYOUT_STEPS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static final class LayoutStepState {
+        long step;
+        long lastAdvanceNanos;
+
+        LayoutStepState(long step, long lastAdvanceNanos) {
+            this.step = step;
+            this.lastAdvanceNanos = lastAdvanceNanos;
+        }
+    }
+
     private UnifiedCraftingJeiExtension() {}
 
     static int width(DynamicSummaryJeiRecipe recipe) {
@@ -82,7 +100,32 @@ final class UnifiedCraftingJeiExtension {
 
     static void onDisplayedIngredientsUpdate(
             DynamicSummaryJeiRecipe recipe, List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
-        applyDisplayOverrides(recipe.spec(), recipeSlots, currentStepSeconds());
+        long step = nextLayoutStep(recipeSlots, ViewerCycleClock.currentStep(), System.nanoTime());
+        applyDisplayOverrides(recipe.spec(), recipeSlots, step);
+    }
+
+    /**
+     * Advances a layout's correlated cycle step monotonically on JEI's 20-tick {@code CycleTicker}
+     * updates so tick jitter never skips or duplicates frames and holding Shift pauses and resumes
+     * cleanly from the exact next frame.
+     */
+    static long nextLayoutStep(List<IRecipeSlotDrawable> recipeSlots, long initialStep, long nowNanos) {
+        if (recipeSlots.isEmpty()) {
+            return initialStep;
+        }
+        IRecipeSlotDrawable key = recipeSlots.get(0);
+        synchronized (LAYOUT_STEPS) {
+            LayoutStepState state = LAYOUT_STEPS.get(key);
+            if (state == null) {
+                LAYOUT_STEPS.put(key, new LayoutStepState(initialStep, nowNanos));
+                return initialStep;
+            }
+            if (nowNanos - state.lastAdvanceNanos >= MIN_ADVANCE_NANOS) {
+                state.step++;
+                state.lastAdvanceNanos = nowNanos;
+            }
+            return state.step;
+        }
     }
 
     static void applyDisplayOverrides(CraftingDisplaySpec spec, List<IRecipeSlotDrawable> recipeSlots, long step) {
@@ -109,9 +152,11 @@ final class UnifiedCraftingJeiExtension {
             if (gridIndex < 0 || gridIndex >= inputSlots.size()) {
                 continue;
             }
-            ItemStack override = resolveOverrideStack(inputs.get(i), frame, step);
-            if (!override.isEmpty()) {
-                inputSlots.get(gridIndex).createDisplayOverrides().addItemStack(override);
+            List<ItemStack> overrideStacks = resolveOverrideStacks(inputs.get(i), frame);
+            if (overrideStacks.size() == 1) {
+                inputSlots.get(gridIndex).createDisplayOverrides().addItemStack(overrideStacks.get(0));
+            } else if (!overrideStacks.isEmpty()) {
+                inputSlots.get(gridIndex).createDisplayOverrides().addItemStacks(overrideStacks);
             }
         }
 
@@ -124,7 +169,7 @@ final class UnifiedCraftingJeiExtension {
     }
 
     static long currentStepSeconds() {
-        return Math.floorDiv(System.currentTimeMillis(), 1000L);
+        return ViewerCycleClock.currentStep();
     }
 
     private static boolean usesDisplayOverrides(CraftingDisplaySpec spec) {
@@ -160,26 +205,51 @@ final class UnifiedCraftingJeiExtension {
         GridShape shape = spec.shape();
         if (shape instanceof GridShape.Shapeless shapeless) {
             int count = shapeless.slotCount();
-            if (count == 1) {
-                return 0;
+            if (slotIndex < 0 || slotIndex >= count) {
+                return -1;
             }
-            int boxWidth = count <= 4 ? 2 : 3;
-            return (slotIndex / boxWidth) * 3 + (slotIndex % boxWidth);
+            int box = count > 4 ? 3 : count > 1 ? 2 : 1;
+            return craftingGridIndex(slotIndex, box, box);
         }
         int[] dims = layoutDimensions(spec);
         int width = dims[0];
         int height = dims[1];
         int x = slotIndex % 3;
         int y = slotIndex / 3;
-        if (width == 3 && height == 3) {
-            return slotIndex;
-        }
-        if (x >= width || y >= height) {
+        if (slotIndex < 0 || x >= width || y >= height) {
             return -1;
         }
-        int offsetX = width == 1 ? 1 : 0;
-        int offsetY = height == 1 ? 1 : 0;
-        return (y + offsetY) * 3 + (x + offsetX);
+        return craftingGridIndex(y * width + x, width, height);
+    }
+
+    /**
+     * Exact mirror of JEI's {@code CraftingGridHelper.getCraftingIndex(i, width, height)} across
+     * both JEI 15 (1.20.1) and JEI 19 (1.21.1).
+     */
+    static int craftingGridIndex(int compactIndex, int width, int height) {
+        if (width == 1) {
+            if (height == 3 || height == 2) {
+                return compactIndex * 3 + 1;
+            }
+            return 4;
+        }
+        if (height == 1) {
+            return compactIndex + 3;
+        }
+        if (width == 2) {
+            int idx = compactIndex;
+            if (compactIndex > 1) {
+                idx++;
+                if (compactIndex > 3) {
+                    idx++;
+                }
+            }
+            return idx;
+        }
+        if (height == 2) {
+            return compactIndex + 3;
+        }
+        return compactIndex;
     }
 
     private static List<ItemStack> staticOutputs(CraftingDisplaySpec spec) {
@@ -205,26 +275,31 @@ final class UnifiedCraftingJeiExtension {
         throw new AssertionError("Unhandled SlotSpec: " + slot);
     }
 
-    private static ItemStack resolveOverrideStack(
-            SlotSpec slot, @Nullable CycleSpec.CorrelatedFrames.Frame frame, long step) {
+    /**
+     * Resolves display-override stacks for one slot. Uncorrelated {@link SlotSpec.Tag} and
+     * {@link SlotSpec.Candidates} slots expose their full candidate list so JEI preserves native
+     * {@code #tag} tooltips, candidate icon grids, corner badges, and Shift-pause cycling, while
+     * correlated {@link SlotSpec.Cycled} slots expose the single synchronized frame stack.
+     */
+    static List<ItemStack> resolveOverrideStacks(SlotSpec slot, @Nullable CycleSpec.CorrelatedFrames.Frame frame) {
         if (slot instanceof SlotSpec.Empty) {
-            return ItemStack.EMPTY;
+            return List.of();
         }
         if (slot instanceof SlotSpec.Exact exact) {
-            return exact.stack().isEmpty() ? ItemStack.EMPTY : exact.stack().copy();
+            return exact.stack().isEmpty() ? List.of() : List.of(exact.stack().copy());
         }
         if (slot instanceof SlotSpec.Tag tag) {
-            return pickForStep(resolveTagStacks(tag), step);
+            return resolveTagStacks(tag);
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
-            return pickForStep(copyNonEmpty(candidates.stacks()), step);
+            return copyNonEmpty(candidates.stacks());
         }
         SlotSpec.Cycled cycled = (SlotSpec.Cycled) slot;
         if (frame != null && cycled.cycleSlotIndex() < frame.inputs().size()) {
             ItemStack stack = frame.inputAt(cycled.cycleSlotIndex());
-            return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+            return stack.isEmpty() ? List.of() : List.of(stack.copy());
         }
-        return pickForStep(copyNonEmpty(cycled.indexStacks()), step);
+        return copyNonEmpty(cycled.indexStacks());
     }
 
     private static List<ItemStack> resolveTagStacks(SlotSpec.Tag tag) {
@@ -255,14 +330,6 @@ final class UnifiedCraftingJeiExtension {
             }
         }
         return result;
-    }
-
-    private static ItemStack pickForStep(List<ItemStack> stacks, long step) {
-        if (stacks.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        int index = (int) Math.floorMod(step, (long) stacks.size());
-        return stacks.get(index).copy();
     }
 
     private static List<IRecipeSlotDrawable> slotsWithRole(

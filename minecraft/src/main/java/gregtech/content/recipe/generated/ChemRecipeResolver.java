@@ -9,7 +9,6 @@ import gregtech.content.data.MaterialPrefixes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.engine.recipe.UnitConversion;
 import gregtech.content.registry.GTBlocks;
-import gregtech.content.registry.GTFluidItems;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
@@ -274,9 +273,8 @@ public final class ChemRecipeResolver {
             Item value = id == null ? null : BuiltInRegistries.ITEM.get(id);
             return value == null || value == Items.AIR ? ItemStack.EMPTY : new ItemStack(value, item.count());
         }
-        if (ingredient instanceof ChemIngredient.FluidItem fluid) {
-            Item value = GTFluidItems.get(fluid.fluidKey());
-            return value == null ? ItemStack.EMPTY : new ItemStack(value, fluid.count());
+        if (ingredient instanceof ChemIngredient.FluidItem) {
+            return ItemStack.EMPTY;
         }
         if (ingredient instanceof ChemIngredient.Selector selector) {
             Item value = GTTechnological.selectorTag(selector.index());

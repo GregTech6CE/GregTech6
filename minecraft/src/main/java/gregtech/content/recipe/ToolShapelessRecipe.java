@@ -163,29 +163,7 @@ public final class ToolShapelessRecipe extends GTShapelessCraftingRecipe {
     @Override
     protected NonNullList<ItemStack> onGetRemainingItems(CraftingGridView grid) {
         var remaining = super.onGetRemainingItems(grid);
-        for (int i = 0; i < grid.size(); i++) {
-            var stack = grid.getItem(i);
-            if (stack.getItem() instanceof gregtech.content.item.ElectricToolItem electric) {
-                // Charge and wear the returned tool; the shaped row already used this rule.
-                var tool = stack.copyWithCount(1);
-                electric.consumeInteractionEnergy(
-                        tool, gregtech.content.tool.ElectricToolWear.craftEnergy(electric), null);
-                if (gregtech.content.tool.ElectricToolWear.broken(electric, tool)) {
-                    tool = electric.normalizedHeadless(tool);
-                }
-                remaining.set(i, tool);
-                continue;
-            }
-            int cost = GTToolHelper.craftDamage(stack);
-            if (cost <= 0) continue;
-            var tool = stack.copyWithCount(1);
-            long damage = (long) tool.getDamageValue() + cost;
-            if (damage >= tool.getMaxDamage()) remaining.set(i, ItemStack.EMPTY);
-            else {
-                tool.setDamageValue((int) damage);
-                remaining.set(i, tool);
-            }
-        }
+        CraftingTools.applyCraftingToolRemainders(grid, remaining);
         return remaining;
     }
 

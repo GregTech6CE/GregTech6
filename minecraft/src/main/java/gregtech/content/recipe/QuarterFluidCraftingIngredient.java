@@ -5,9 +5,8 @@ import gregtech.bridge.recipe.GTCustomIngredient;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.food.GTDrinks;
 import gregtech.content.item.BottleItem;
-import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.GTFluidHandler;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -40,8 +39,7 @@ public final class QuarterFluidCraftingIngredient extends GTCustomIngredient {
 
     @Override
     public boolean test(@Nullable ItemStack stack) {
-        if (stack == null || stack.isEmpty() || FluidDisplayBinding.hasPayload(stack)) return false;
-        if (stack.getItem() instanceof FluidDisplayItemLike) return false;
+        if (stack == null || stack.isEmpty() || CreativeFluidTankData.isCreativeTank(stack)) return false;
         var wanted = GTDrinks.fluidForField(fluidKey);
         if (wanted == null) return false;
         if (stack.getItem() instanceof BottleItem bottle) return bottle.fluid() == wanted;

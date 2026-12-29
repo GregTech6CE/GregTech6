@@ -129,6 +129,14 @@ public final class ComponentCoverAccess {
             return inner.getFluidInTank(tank);
         }
 
+        public gregtech.engine.fluid.FluidKey getFluidKeyInTank(int tank) {
+            return inner.getFluidKeyInTank(tank);
+        }
+
+        public long getFluidAmountLong(int tank) {
+            return inner.getFluidAmountLong(tank);
+        }
+
         public int getTankCapacity(int tank) {
             return inner.getTankCapacity(tank);
         }

@@ -50,7 +50,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | --- | --- |
 | `content.block` | 具体 Block、放置/形状/交互；子包 `energy`、`inventory`、`machine`、`misc`、`plant`、`sensor`、`stone`、`tool`、`wood` 按内容类型分组 |
 | `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool` |
-| `content.item`、`content.item.behavior` | 具体物品（含共享流体展示物品 `FluidDisplayItem`）与组合行为，处理游戏栈和实际交互 |
+| `content.item`、`content.item.behavior` | 具体物品与组合行为，处理游戏栈和实际交互 |
 | `content.entity` | 实际世界实体，如材料箭矢；实体注册沿既有注册入口，渲染留在客户端 |
 | `content.registry` | 各内容族的原生注册表与共享目录，如 `GTItems`、`GTBlocks`、`GTBlockEntities`、`GTFluids`、`GTRecipeSerializers`、`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTPanels`、`GTRemainingIconBlocks`（NeoForge 节点另有 `GTFluidComponents`）；遵循生命周期，避免过早取值 |
 | `content.recipe`、`content.recipe.generated` | 将定义行转成游戏配方、注入/重载与生成规格解析；如 `MachineRecipeBootstrap`、`GeneratedRecipeResolver` |
@@ -72,8 +72,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 
 `content.multiblock.MachineDefinition` 统一机器的构造与规格校验。`MachineBlockEntity` 管理挂接、暂停和端口，具体机型按需组合组件，在 `tickServer` 中安排工作顺序。组件选择和结算规则见[主库机器的组合机制](../../decisions/machine-system/README.md)。
 
-`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断。继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`；自带槽位的设备自行处理覆盖板访问。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
-覆盖板宿主在方块实体侧由 `content.blockentity.CoveredBlockEntity` 承接，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以原版虚方法承接轮廓、碰撞箱、支撑面、红石信号与踩踏交互，配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建，不再依赖全局方块 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
+`MachineBlockEntity` 继承 `content.blockentity.CoveredBlockEntity`，由后者管理覆盖板生命周期，`ComponentCoverFallback.ownClass` 按类型识别，不按包名判断；继承默认 `getCover` 的宿主使用惰性分配的 `ComponentCoverStorage`，自带槽位的设备自行处理覆盖板访问。方块侧由 `content.cover.CoverHostBlock` 与薄模板基类（`CoveredBlock`、`CoveredDirectionalBlock`、`CoveredHorizontalDirectionalBlock`）以原版虚方法承接轮廓、碰撞箱、支撑面、红石信号与踩踏交互，配合 `CoverHostProperties` 成对管理 `dynamicShape()` 与实心宿主的 `forceSolidOn()`，并通过 `CoverWorldInteraction.existingBlockEntity` / `existingHost` 在 `Level`、`LevelChunk`、`ImposterProtoChunk`、`PathNavigationRegion`（及跳过 `WorldGenRegion`）上直读已登记方块实体，不触发区块加载、待加载标签激活或懒创建，不再依赖全局方块 Mixin。`CoverAdmission` 决定哪些面允许安装，例如高级工作台和充能工作台只允许底面与左右两侧。
 
 ## 从定义到可用内容
 

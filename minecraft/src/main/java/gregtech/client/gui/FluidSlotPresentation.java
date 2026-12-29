@@ -1,5 +1,6 @@
 package gregtech.client.gui;
 
+import gregtech.bridge.client.ClientFluidVisuals;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluidType;
 import gregtech.content.registry.GTFluids;
@@ -8,13 +9,29 @@ import gregtech.engine.fluid.FluidSlotAmountOverlay;
 import gregtech.engine.fluid.FluidUnits;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.InventoryMenu;
 
 /** Shared tank tooltips and compact, left-aligned quantity labels. */
 public final class FluidSlotPresentation {
     private FluidSlotPresentation() {}
+
+    static void icon(GuiGraphics graphics, FluidAmount fluid, int x, int y) {
+        if (fluid.isEmpty()) return;
+        var texture = ClientFluidVisuals.stillTexture(fluid);
+        if (texture == null) return;
+        var sprite = Minecraft.getInstance()
+                .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+                .apply(texture);
+        int color = ClientFluidVisuals.tintColor(fluid);
+        float r = ((color >> 16) & 0xFF) / 255.0F;
+        float g = ((color >> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+        graphics.blit(x, y, 0, 16, 16, sprite, r, g, b, 1.0F);
+    }
 
     static List<Component> tooltip(FluidAmount fluid, long amount, long capacity) {
         return tooltip(fluid, amount, capacity, false);

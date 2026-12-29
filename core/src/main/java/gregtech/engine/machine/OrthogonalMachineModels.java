@@ -35,6 +35,8 @@ public final class OrthogonalMachineModels {
 
     private static final int BASE_COLUMN = 3;
     private static final int OVERLAY_COLUMN = 9;
+    private static final String HALF_TURN = "@180";
+
     /** A face the machine does not draw, and a particle the row leaves empty. */
     private static final String ABSENT = "-";
 
@@ -89,7 +91,8 @@ public final class OrthogonalMachineModels {
                     overlay = model.overlay() == null
                             ? new String[6]
                             : model.overlay().clone();
-                overlay[face] = preferredOverlay;
+                // A pack can replace the sprite, not the orientation of the face it goes on.
+                overlay[face] = model.overlayRotation(face) == 180 ? preferredOverlay + HALF_TURN : preferredOverlay;
             }
         }
         if (Objects.equals(particle, model.particle()) && base == null && overlay == null) return model;
@@ -132,7 +135,16 @@ public final class OrthogonalMachineModels {
 
         /** Texture of one overlay face, or null when the machine has no detail on it. */
         public @Nullable String overlayFace(int face) {
-            return face(overlay, face);
+            String spec = face(overlay, face);
+            return spec == null || overlayRotation(face) == 0
+                    ? spec
+                    : spec.substring(0, spec.length() - HALF_TURN.length());
+        }
+
+        /** Local UV rotation for overlays drawn for a south-facing rather than north-facing front. */
+        public int overlayRotation(int face) {
+            String spec = face(overlay, face);
+            return spec != null && spec.endsWith(HALF_TURN) ? 180 : 0;
         }
 
         public boolean hasOverlay() {

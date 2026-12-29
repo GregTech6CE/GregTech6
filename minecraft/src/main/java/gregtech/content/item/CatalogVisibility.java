@@ -49,13 +49,7 @@ public final class CatalogVisibility {
         // GT6 marks every used spray can TD.Creative.HIDDEN; a bare used can cannot stack with a
         // real one, and the full can is the catalog entry that matters.
         if (isUsedSprayCan(id.getPath())) return false;
-        // The generic carrier is a bare shell: only a payload-carrying stack (e.g. creative water) is listed.
-        if (id.getPath().equals("fluid_display") && !gregtech.engine.fluid.FluidDisplayBinding.hasPayload(stack))
-            return false;
         if (!Rule.BUMBLEBEES.enabled() && gregtech.content.bumble.BumbleBeeType.speciesOf(stack) != null) return false;
-        if (item instanceof FluidDisplayItemLike fluid)
-            return !Rule.FLUID_DISPLAY.enabled()
-                    && (Rule.HIDDEN_ITEMS.enabled() || !fluid.fluidEntry().isHidden());
         if (!Rule.HIDDEN_ITEMS.enabled()) {
             if (item instanceof CannedFoodItem can && can.spec().hidden()) return false;
         }

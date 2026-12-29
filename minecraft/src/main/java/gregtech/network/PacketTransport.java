@@ -13,6 +13,8 @@ public interface PacketTransport {
 
     void sendStructureLayouts(ServerPlayer player, PacketSyncStructureLayouts packet);
 
+    void sendSetCreativeTankFluid(PacketSetCreativeTankFluid packet);
+
     static void bind(PacketTransport transport) {
         Holder.bind(transport);
     }

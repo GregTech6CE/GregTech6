@@ -2,6 +2,8 @@ package gregtech.content.registry;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
+import gregtech.content.block.machine.CreativeFluidTankBlock;
+import gregtech.content.block.machine.CreativeFluidTankBlockItem;
 import gregtech.content.block.machine.GTMachineBlockItem;
 import gregtech.content.block.machine.TankBlock;
 import gregtech.content.transport.fluid.FluidTransportDefinitions;
@@ -22,6 +24,8 @@ public final class GTTanks {
     public static RegisteredBlock<TankBlock> DRUM_STEEL;
     /** GT6 32072, a one-million-litre direct logistics storage node. */
     public static RegisteredBlock<TankBlock> LOGISTICS_TANK;
+    /** GT6CE Creative Infinite Fluid Tank. */
+    public static RegisteredBlock<CreativeFluidTankBlock> CREATIVE_FLUID_TANK;
 
     public static void registerAll(ContentRegistrar registrar) {
         for (var spec : FluidTransportDefinitions.tanks()) {
@@ -31,6 +35,11 @@ public final class GTTanks {
             if (spec.id().equals("drum_steel")) DRUM_STEEL = block;
         }
         LOGISTICS_TANK = registerLogisticsTank(registrar);
+        CREATIVE_FLUID_TANK = registrar.block(
+                REGISTRY_NAMESPACE,
+                "creative_fluid_tank",
+                () -> new CreativeFluidTankBlock(CreativeFluidTankBlock.defaultProperties()),
+                bare -> new CreativeFluidTankBlockItem(bare, new Item.Properties().stacksTo(64)));
     }
 
     public static RegisteredBlock<TankBlock> register(ContentRegistrar registrar, TankSpec spec) {

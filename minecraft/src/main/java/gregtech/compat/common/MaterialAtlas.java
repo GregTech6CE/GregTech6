@@ -6,20 +6,17 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.MaterialFormKind;
 import gregtech.api.material.process.MaterialProcessKeys;
 import gregtech.bridge.platform.Mc;
-import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialDataRules;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.item.MaterialItem;
 import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidDisplayBinding;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.Recipe;
@@ -166,7 +163,36 @@ public final class MaterialAtlas {
         }
     }
 
-    public record Form(String prefix, ItemStack stack) {}
+    /** One display cell payload in the atlas: either an item stack or an exact native fluid amount. */
+    public record Icon(ItemStack item, FluidAmount fluid) {
+        public static final Icon EMPTY = new Icon(ItemStack.EMPTY, FluidAmount.EMPTY);
+
+        public static Icon of(ItemStack item) {
+            return item == null || item.isEmpty() ? EMPTY : new Icon(item, FluidAmount.EMPTY);
+        }
+
+        public static Icon of(FluidAmount fluid) {
+            return fluid == null || fluid.isEmpty() ? EMPTY : new Icon(ItemStack.EMPTY, fluid);
+        }
+
+        public boolean isEmpty() {
+            return item.isEmpty() && fluid.isEmpty();
+        }
+
+        public boolean isFluid() {
+            return !fluid.isEmpty();
+        }
+    }
+
+    public record Form(String prefix, Icon icon) {
+        public ItemStack stack() {
+            return icon.item();
+        }
+
+        public FluidAmount fluid() {
+            return icon.fluid();
+        }
+    }
 
     public record Page(Kind kind, Entry entry) {
         public List<ItemStack> byproducts() {
@@ -177,24 +203,37 @@ public final class MaterialAtlas {
             if (kind != Kind.ORE) return List.of();
             var out = new ArrayList<ItemStack>();
             var seenItems = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
-            var seenFluids = new HashSet<FluidKey>();
-            for (var stack : entry.byproducts) addOutput(out, seenItems, seenFluids, stack);
+            for (var stack : entry.byproducts) addOutputItem(out, seenItems, stack);
             for (var route : entry.routes.values()) {
                 for (var branch : route.branches.values()) {
-                    for (var output : branch.outputs.values()) addOutput(out, seenItems, seenFluids, output.icon);
+                    for (var output : branch.outputs.values()) {
+                        if (!output.icon.isFluid()) addOutputItem(out, seenItems, output.icon.item());
+                    }
                 }
             }
-            for (var stack : entry.rawRouteOutputs) addOutput(out, seenItems, seenFluids, stack);
+            for (var stack : entry.rawRouteOutputs) addOutputItem(out, seenItems, stack);
             return List.copyOf(out);
         }
 
-        private void addOutput(List<ItemStack> out, Set<Item> seenItems, Set<FluidKey> seenFluids, ItemStack stack) {
-            if (stack == null || stack.isEmpty()) return;
-            var fluid = displayedFluid(stack);
-            if (!fluid.isEmpty()) {
-                if (seenFluids.add(fluid.key())) out.add(stack);
-                return;
+        public List<FluidAmount> oreFluidOutputs() {
+            if (kind != Kind.ORE) return List.of();
+            var out = new ArrayList<FluidAmount>();
+            var seenFluids = new HashSet<FluidKey>();
+            for (var route : entry.routes.values()) {
+                for (var branch : route.branches.values()) {
+                    for (var output : branch.outputs.values()) {
+                        if (output.icon.isFluid()
+                                && seenFluids.add(output.icon.fluid().key())) {
+                            out.add(output.icon.fluid());
+                        }
+                    }
+                }
             }
+            return List.copyOf(out);
+        }
+
+        private void addOutputItem(List<ItemStack> out, Set<Item> seenItems, ItemStack stack) {
+            if (stack == null || stack.isEmpty()) return;
             var item = stack.getItem();
             if (!seenItems.add(item)) return;
             out.add(stack);
@@ -213,22 +252,30 @@ public final class MaterialAtlas {
             if (kind == Kind.ORE) {
                 var feeds = new LinkedHashMap<Item, ItemStack>();
                 for (var form : entry.forms)
-                    if (STAGES.contains(stage(form.prefix())) || LOOKUP_ONLY.contains(form.prefix()))
+                    if (!form.icon().isFluid()
+                            && (STAGES.contains(stage(form.prefix())) || LOOKUP_ONLY.contains(form.prefix())))
                         feeds.putIfAbsent(form.stack().getItem(), form.stack());
                 for (var ore : entry.vanillaOres) feeds.putIfAbsent(ore.getItem(), ore);
                 if (!entry.byproducts.isEmpty()) {
                     for (var form : entry.forms) {
-                        if (form.prefix().equals("rockGt"))
+                        if (!form.icon().isFluid() && form.prefix().equals("rockGt"))
                             feeds.putIfAbsent(form.stack().getItem(), form.stack());
                     }
                 }
                 return List.copyOf(feeds.values());
             }
             var stacks = new ArrayList<ItemStack>();
-            entry.forms.forEach(f -> stacks.add(f.stack()));
+            for (var form : entry.forms) if (!form.icon().isFluid()) stacks.add(form.stack());
             stacks.addAll(entry.products);
             entry.tools.forEach(t -> stacks.add(t.output()));
             return stacks;
+        }
+
+        public List<FluidAmount> fluidLookup() {
+            if (kind == Kind.ORE) return List.of();
+            var fluids = new ArrayList<FluidAmount>();
+            for (var form : entry.forms) if (form.icon().isFluid()) fluids.add(form.fluid());
+            return List.copyOf(fluids);
         }
     }
 
@@ -247,7 +294,7 @@ public final class MaterialAtlas {
         private final Map<FluidKey, MachineRow> fluidPreviews;
         private final Map<GTMaterial, Entry> catalog;
         private final Map<Item, OreRoute.Form> oreForms;
-        private ItemStack icon = ItemStack.EMPTY;
+        private Icon icon = Icon.EMPTY;
         int orePriority;
         int recipeRevision;
 
@@ -269,7 +316,7 @@ public final class MaterialAtlas {
                             : 2;
         }
 
-        public ItemStack icon() {
+        public Icon icon() {
             return icon;
         }
 
@@ -281,9 +328,15 @@ public final class MaterialAtlas {
             return catalog.get(part.resolve());
         }
 
+        public Preview preview(Icon target) {
+            if (target == null || target.isEmpty()) return null;
+            return target.isFluid()
+                    ? fluidPreviews.get(target.fluid().key())
+                    : previews.get(target.item().getItem());
+        }
+
         public Preview preview(ItemStack stack) {
-            var fluid = displayedFluid(stack);
-            return fluid.isEmpty() ? previews.get(stack.getItem()) : fluidPreviews.get(fluid.key());
+            return stack == null || stack.isEmpty() ? null : previews.get(stack.getItem());
         }
     }
 
@@ -392,25 +445,29 @@ public final class MaterialAtlas {
                 String prefix = form.form().name();
                 if (ambientGas && prefix.equals("scrapGt")) continue;
                 var id = Mc.parseId(form.id());
-                var stack = form.kind() == MaterialFormKind.FLUID
-                        ? fluid(FluidAmount.of(BuiltInRegistries.FLUID.get(id), 1000))
-                        : new ItemStack(BuiltInRegistries.ITEM.get(id));
-                if (stack.isEmpty()) continue;
-                if (form.kind() != MaterialFormKind.FLUID) {
+                Icon icon;
+                if (form.kind() == MaterialFormKind.FLUID) {
+                    var resolvedFluid = BuiltInRegistries.FLUID.get(id);
+                    if (resolvedFluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+                    icon = Icon.of(FluidAmount.of(resolvedFluid, 1000));
+                } else {
+                    var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+                    if (stack.isEmpty()) continue;
                     if (UNIFIED_PREFIXES.contains(prefix) && form.id().startsWith("gt6ce:")) {
                         stack = gregtech.engine.material.MaterialUnification.canonical(stack);
                         if (stack.isEmpty()) continue;
                     }
                     if (!seenItems.add(stack.getItem())) continue;
+                    icon = Icon.of(stack);
+                    if (LOOKUP_ONLY.contains(prefix)) entry.dustPiles.add(stack);
+                    displayItems.add(stack.getItem());
                 }
-                entry.forms.add(new Form(prefix, stack));
-                if (form.kind() != MaterialFormKind.FLUID && LOOKUP_ONLY.contains(prefix)) entry.dustPiles.add(stack);
-                displayItems.add(stack.getItem());
+                entry.forms.add(new Form(prefix, icon));
                 int rank = ICONS.indexOf(prefix);
                 if (rank < 0) rank = ICONS.size();
                 if (ambientGas && prefix.equals("gas") && form.kind() == MaterialFormKind.FLUID) rank = -1;
                 if (rank < best) {
-                    entry.icon = stack;
+                    entry.icon = icon;
                     best = rank;
                 }
             }
@@ -526,12 +583,12 @@ public final class MaterialAtlas {
     private void indexOreForms(Entry entry) {
         var wholeItems = new HashMap<String, Item>();
         for (var form : entry.forms) {
-            if (!(form.stack().getItem() instanceof FluidDisplayItemLike))
+            if (!form.icon().isFluid())
                 wholeItems.putIfAbsent(form.prefix(), form.stack().getItem());
         }
         for (var form : entry.forms) {
+            if (form.icon().isFluid()) continue;
             var item = form.stack().getItem();
-            if (item instanceof FluidDisplayItemLike) continue;
             var prefix = form.prefix();
             String whole = OreRoute.whole(prefix);
             var icon = whole.equals(prefix) ? item : wholeItems.getOrDefault(whole, item);
@@ -566,18 +623,8 @@ public final class MaterialAtlas {
     private void product(GTMaterial m, ItemStack stack) {
         var entry = entry(m);
         entry.products.add(stack);
-        if (entry.icon.isEmpty()) entry.icon = stack;
+        if (entry.icon.isEmpty()) entry.icon = Icon.of(stack);
         displayItems.add(stack.getItem());
-    }
-
-    public static ItemStack fluid(FluidAmount fluid) {
-        return FluidDisplayBinding.display(fluid, RegistryContext.current());
-    }
-
-    public static FluidAmount displayedFluid(ItemStack stack) {
-        return stack.getItem() instanceof FluidDisplayItemLike
-                ? FluidDisplayBinding.resolveCurrent(stack)
-                : FluidAmount.EMPTY;
     }
 
     public void accept(RecipeMap map, Recipe recipe, int index) {
@@ -660,8 +707,6 @@ public final class MaterialAtlas {
     /** Returns ore processing pages producing or accepting {@code stack}, with its own material first. */
     public List<Page> orePagesForOutput(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return List.of();
-        var fluid = displayedFluid(stack);
-        if (!fluid.isEmpty()) return orePagesForFluidOutput(fluid);
         ensureOreOutputIndex();
         var item = stack.getItem();
         if (item instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof OreBlock ore) {
@@ -683,8 +728,9 @@ public final class MaterialAtlas {
         var itemSets = new IdentityHashMap<Item, LinkedHashSet<Page>>();
         var fluidSets = new HashMap<FluidKey, LinkedHashSet<Page>>();
         for (var page : pages(Kind.ORE)) {
-            for (var stack : page.lookup()) indexOreOutput(itemSets, fluidSets, stack, page);
-            for (var stack : page.oreOutputs()) indexOreOutput(itemSets, fluidSets, stack, page);
+            for (var stack : page.lookup()) indexOreItemOutput(itemSets, stack, page);
+            for (var stack : page.oreOutputs()) indexOreItemOutput(itemSets, stack, page);
+            for (var fluid : page.oreFluidOutputs()) indexOreFluidOutput(fluidSets, fluid, page);
         }
         var byItem = new IdentityHashMap<Item, List<Page>>(itemSets.size());
         itemSets.forEach((item, set) -> {
@@ -705,21 +751,16 @@ public final class MaterialAtlas {
         oreIndexRevision = routesRevision;
     }
 
-    private static void indexOreOutput(
-            Map<Item, LinkedHashSet<Page>> itemSets,
-            Map<FluidKey, LinkedHashSet<Page>> fluidSets,
-            ItemStack stack,
-            Page page) {
+    private static void indexOreItemOutput(Map<Item, LinkedHashSet<Page>> itemSets, ItemStack stack, Page page) {
         if (stack == null || stack.isEmpty()) return;
-        var fluid = displayedFluid(stack);
-        if (!fluid.isEmpty()) {
-            fluidSets
-                    .computeIfAbsent(fluid.key(), ignored -> new LinkedHashSet<>())
-                    .add(page);
-            return;
-        }
         itemSets.computeIfAbsent(stack.getItem(), ignored -> new LinkedHashSet<>())
                 .add(page);
+    }
+
+    private static void indexOreFluidOutput(
+            Map<FluidKey, LinkedHashSet<Page>> fluidSets, FluidAmount fluid, Page page) {
+        if (fluid == null || fluid.isEmpty()) return;
+        fluidSets.computeIfAbsent(fluid.key(), ignored -> new LinkedHashSet<>()).add(page);
     }
 
     private GTMaterial ownerMaterial(Item item) {

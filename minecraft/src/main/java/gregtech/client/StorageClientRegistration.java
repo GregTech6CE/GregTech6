@@ -2,6 +2,7 @@ package gregtech.client;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.client.gui.AdvancedCraftingScreen;
+import gregtech.client.gui.CreativeFluidTankScreen;
 import gregtech.client.gui.DataSwitchScreen;
 import gregtech.client.gui.FilterScreen;
 import gregtech.client.gui.HopperScreen;
@@ -144,6 +145,7 @@ public final class StorageClientRegistration {
         screens.register(GTMenuTypes.GARBAGE_DUMP.get(), HopperScreen::new);
         screens.register(GTMenuTypes.ADVANCED_CRAFTING.get(), AdvancedCraftingScreen::new);
         screens.register(GTMenuTypes.FILTER.get(), FilterScreen::new);
+        screens.register(GTMenuTypes.CREATIVE_FLUID_TANK.get(), CreativeFluidTankScreen::new);
         screens.register(GTMenuTypes.USB_SWITCH.get(), DataSwitchScreen::new);
         screens.register(GTMenuTypes.HDD_SWITCH.get(), DataSwitchScreen::new);
     }

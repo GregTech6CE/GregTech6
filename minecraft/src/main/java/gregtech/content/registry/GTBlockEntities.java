@@ -47,6 +47,7 @@ import gregtech.content.blockentity.machine.BedrockDrillControllerBlockEntity;
 import gregtech.content.blockentity.machine.BoilerTankBlockEntity;
 import gregtech.content.blockentity.machine.BurningBoxBlockEntity;
 import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
+import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.CrucibleCrossingBlockEntity;
 import gregtech.content.blockentity.machine.CrucibleFaucetBlockEntity;
 import gregtech.content.blockentity.machine.CryoDistillationControllerBlockEntity;
@@ -208,6 +209,13 @@ public final class GTBlockEntities {
 
     public static final Supplier<BlockEntityType<CokeOvenControllerBlockEntity>> COKE_OVEN =
             registerMultiblock("coke_oven");
+
+    public static final Supplier<BlockEntityType<CreativeFluidTankBlockEntity>> CREATIVE_FLUID_TANK =
+            BLOCK_ENTITIES.register(
+                    "creative_fluid_tank",
+                    () -> BlockEntityType.Builder.of(
+                                    CreativeFluidTankBlockEntity::new, GTTanks.CREATIVE_FLUID_TANK.get())
+                            .build(null));
 
     public static final Supplier<BlockEntityType<CrucibleCrossingBlockEntity>> CRUCIBLE_CROSSING =
             BLOCK_ENTITIES.register(

@@ -15,7 +15,6 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> {
     private final MaterialAtlas.Kind kind;
@@ -70,33 +69,29 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, MaterialAtlas.Page page, IFocusGroup focuses) {
-        var stacks = page.lookup().stream()
+        var itemStacks = page.lookup().stream()
                 .filter(stack -> !(stack.getItem() instanceof net.minecraft.world.item.BlockItem block
                         && block.getBlock() instanceof gregtech.content.block.OreBlock))
                 .filter(stack -> MaterialAtlas.toolMaterial(stack) == null)
                 .toList();
-        var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(stacks);
+        var inputs = builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(itemStacks);
         // Kind.ORE outputs are served dynamically by AtlasVariantLookup so each material's own ore page comes first.
         var outputs = kind == MaterialAtlas.Kind.ORE
                 ? null
-                : builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(stacks);
-        for (var stack : stacks) {
-            var fluid = MaterialAtlas.displayedFluid(stack);
-            if (!fluid.isEmpty()) {
-                JeiBridge.addFluidIngredient(inputs, fluid);
-                if (outputs != null) JeiBridge.addFluidIngredient(outputs, fluid);
-            }
+                : builder.addInvisibleIngredients(RecipeIngredientRole.OUTPUT).addItemStacks(itemStacks);
+        for (var fluid : page.fluidLookup()) {
+            JeiBridge.addFluidIngredient(inputs, fluid);
+            if (outputs != null) JeiBridge.addFluidIngredient(outputs, fluid);
         }
     }
 
-    private void open(ItemStack stack, boolean uses) {
+    private void open(MaterialAtlas.Icon hovered, boolean uses) {
         var jei = runtime.get();
-        if (jei == null) return;
+        if (jei == null || hovered.isEmpty()) return;
         var factory = jei.getJeiHelpers().getFocusFactory();
         var role = uses ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
-        var fluid = MaterialAtlas.displayedFluid(stack);
-        if (fluid.isEmpty()) jei.getRecipesGui().show(factory.createFocus(role, ITEM_STACK, stack));
-        else jei.getRecipesGui().show(JeiBridge.createFluidFocus(factory, role, fluid));
+        if (!hovered.isFluid()) jei.getRecipesGui().show(factory.createFocus(role, ITEM_STACK, hovered.item()));
+        else jei.getRecipesGui().show(JeiBridge.createFluidFocus(factory, role, hovered.fluid()));
     }
 
     private int panelHeight() {
@@ -136,16 +131,17 @@ public final class AtlasCategory implements IRecipeCategory<MaterialAtlas.Page> 
 
             @Override
             public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip, double x, double y) {
-                var stack = panel.hovered(x, y);
-                if (stack.isEmpty()) return;
+                var hovered = panel.hovered(x, y);
+                if (hovered.isEmpty()) return;
                 var jei = runtime.get();
-                var fluid = MaterialAtlas.displayedFluid(stack);
                 var client = net.minecraft.client.Minecraft.getInstance();
-                if (jei != null && !fluid.isEmpty()) {
+                if (jei != null && hovered.isFluid()) {
+                    var fluid = hovered.fluid();
                     var manager = jei.getIngredientManager();
                     JeiBridge.setFluidTooltipIngredient(manager, tooltip, fluid);
                     tooltip.addAll(gregtech.client.gui.FluidSlotPresentation.viewerTooltip(fluid, fluid.amount()));
-                } else {
+                } else if (!hovered.isFluid()) {
+                    var stack = hovered.item();
                     if (jei != null)
                         jei.getIngredientManager()
                                 .createTypedIngredient(ITEM_STACK, stack)

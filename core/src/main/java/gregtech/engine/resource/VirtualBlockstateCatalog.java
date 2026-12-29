@@ -47,7 +47,7 @@ public final class VirtualBlockstateCatalog {
     public record Entry(String block, Kind kind, List<String> models) {}
 
     /** Model reference of one variant: an index into {@link Entry#models()} plus its rotation. */
-    record ModelRef(int model, int x, int y) {}
+    record ModelRef(int model, int x, int y, boolean uvLock) {}
 
     /** One blockstate variant: its property key and the model references it applies in order. */
     record Variant(String key, List<ModelRef> models) {}
@@ -59,6 +59,7 @@ public final class VirtualBlockstateCatalog {
         FACING_6_MODELS(6),
         FACING_4_MODELS(4),
         FACING_6_ROT(1),
+        FACING_6_CUBE(1),
         AXIS_2(2);
 
         private final int modelCount;
@@ -76,8 +77,9 @@ public final class VirtualBlockstateCatalog {
         List<Variant> variants() {
             return switch (this) {
                 case SINGLETON -> List.of(variant("", ref(0)));
-                case FACING_4_ROT -> facingRotations(0, HORIZONTAL_FACINGS);
-                case FACING_6_ROT -> facingRotations(0, ALL_FACINGS);
+                case FACING_4_ROT -> facingRotations(HORIZONTAL_FACINGS, false);
+                case FACING_6_ROT -> facingRotations(ALL_FACINGS, false);
+                case FACING_6_CUBE -> facingRotations(ALL_FACINGS, true);
                 case FACING_6_MODELS -> facingModelPerDirection();
                 case FACING_4_MODELS -> horizontalModelPerDirection();
                 case AXIS_2 -> axisVariants();
@@ -227,6 +229,7 @@ public final class VirtualBlockstateCatalog {
         JsonEscaper.appendQuoted(out, models.get(reference.model()));
         if (reference.x() != 0) out.append(",\"x\":").append(reference.x());
         if (reference.y() != 0) out.append(",\"y\":").append(reference.y());
+        if (reference.uvLock()) out.append(",\"uvlock\":true");
         out.append('}');
     }
 
@@ -237,30 +240,30 @@ public final class VirtualBlockstateCatalog {
     }
 
     static ModelRef ref(int model) {
-        return new ModelRef(model, 0, 0);
+        return ref(model, 0, 0);
     }
 
     static ModelRef ref(int model, int x, int y) {
-        return new ModelRef(model, x, y);
+        return new ModelRef(model, x, y, false);
     }
 
-    /** Rotation that turns a north-facing model onto {@code facing}. */
-    static ModelRef facingRotation(int model, String facing) {
+    /** Full cubes swap face textures in world UVs; shaped parts turn with their geometry. */
+    static ModelRef facingRotation(int model, String facing, boolean uvLock) {
         return switch (facing) {
             case "north" -> ref(model);
-            case "east" -> ref(model, 0, 90);
-            case "south" -> ref(model, 0, 180);
-            case "west" -> ref(model, 0, 270);
-            case "up" -> ref(model, 270, 0);
-            case "down" -> ref(model, 90, 0);
+            case "east" -> new ModelRef(model, 0, 90, uvLock);
+            case "south" -> new ModelRef(model, 0, 180, uvLock);
+            case "west" -> new ModelRef(model, 0, 270, uvLock);
+            case "up" -> new ModelRef(model, 270, 0, uvLock);
+            case "down" -> new ModelRef(model, 90, 0, uvLock);
             default -> throw new IllegalArgumentException("Unknown facing: " + facing);
         };
     }
 
-    private static List<Variant> facingRotations(int model, List<String> facings) {
+    private static List<Variant> facingRotations(List<String> facings, boolean uvLock) {
         List<Variant> variants = new ArrayList<>(facings.size());
         for (String facing : facings) {
-            variants.add(variant("facing=" + facing, facingRotation(model, facing)));
+            variants.add(variant("facing=" + facing, facingRotation(0, facing, uvLock)));
         }
         return variants;
     }
@@ -293,7 +296,7 @@ public final class VirtualBlockstateCatalog {
     static List<Variant> flatDownVariants(int horizontalModel) {
         List<Variant> variants = new ArrayList<>(5);
         for (String facing : HORIZONTAL_FACINGS) {
-            variants.add(variant("facing=" + facing, facingRotation(horizontalModel, facing)));
+            variants.add(variant("facing=" + facing, facingRotation(horizontalModel, facing, false)));
         }
         variants.add(variant("facing=down", ref(0)));
         return variants;

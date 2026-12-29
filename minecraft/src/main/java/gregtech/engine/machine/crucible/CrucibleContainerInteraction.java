@@ -4,8 +4,8 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.material.Materials;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -29,9 +29,9 @@ import net.minecraft.world.level.material.Fluids;
 public final class CrucibleContainerInteraction {
     private CrucibleContainerInteraction() {}
 
-    /** Recognizes real containers as well as creative fluid display carriers. */
+    /** Recognizes real containers as well as pre-filled creative fluid tanks. */
     public static boolean handles(ItemStack stack) {
-        return stack.getItem() instanceof FluidDisplayItemLike
+        return CreativeFluidTankData.hasFluid(stack)
                 || stack.is(Items.WATER_BUCKET)
                 || stack.is(Items.LAVA_BUCKET)
                 || stack.is(Items.BUCKET)
@@ -89,21 +89,18 @@ public final class CrucibleContainerInteraction {
         player.level().playSound(null, hitPos, sound, SoundSource.BLOCKS, 1, 1);
         player.level().gameEvent(player, GameEvent.FLUID_PLACE, hitPos);
         player.awardStat(Stats.ITEM_USED.get(held.getItem()));
-        player.setItemInHand(
-                hand,
-                FluidContainerInteraction.exchangeContainer(
-                        held, player, new ItemStack(honey ? Items.GLASS_BOTTLE : Items.BUCKET)));
-        FluidContainerInteraction.syncInventory(player);
+        FluidContainerInteraction.applyResult(
+                player, hand, held, new ItemStack(honey ? Items.GLASS_BOTTLE : Items.BUCKET), true);
         return InteractionResult.CONSUME;
     }
 
     /**
-     * Real containers exchange like a survival bucket in both game modes. A display item only pours
-     * out and stays in hand, so it never turns into the fluid it stands for.
+     * Delegates container replacement to {@link FluidContainerInteraction#applyResult} so creative
+     * fluid tanks stay in hand and creative external containers follow vanilla parity.
      */
     private static InteractionResult transfer(Player player, InteractionHand hand, GTFluidHandler blockHandler) {
         var held = player.getItemInHand(hand);
-        if (held.getItem() instanceof FluidDisplayItemLike) {
+        if (CreativeFluidTankData.hasFluid(held)) {
             var poured = FluidCompat.tryEmptyContainer(held, blockHandler, Integer.MAX_VALUE, player, true);
             if (!poured.success()) return InteractionResult.FAIL;
             FluidContainerInteraction.applyResult(player, hand, held, poured.result(), true);

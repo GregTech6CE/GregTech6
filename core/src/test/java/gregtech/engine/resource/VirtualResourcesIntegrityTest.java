@@ -46,16 +46,16 @@ final class VirtualResourcesIntegrityTest {
     private static final String FORGE_COMPOSITE = "forge:composite";
     private static final String NEOFORGE_COMPOSITE = "neoforge:composite";
     private static final int MAX_STATIC_JSON = 450;
-    private static final int EXPECTED_STATIC_MODELS = 320;
+    private static final int EXPECTED_STATIC_MODELS = 318;
     private static final int EXPECTED_STATIC_BLOCKSTATES = 100;
     private static final int EXPECTED_VIRTUAL_MODELS = 5816;
     private static final int EXPECTED_MODEL_TSV_ROWS = 4220;
-    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1907;
-    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1228;
-    private static final int EXPECTED_BLOCKSTATE_KINDS = 6;
+    private static final int EXPECTED_VIRTUAL_BLOCKSTATES = 1908;
+    private static final int EXPECTED_BLOCKSTATE_TSV_ROWS = 1229;
+    private static final int EXPECTED_BLOCKSTATE_KINDS = 7;
     private static final int EXPECTED_FAMILY_BLOCKSTATES = 289;
-    private static final int EXPECTED_STACK_GROUPS = 462;
-    private static final int EXPECTED_REGEX_GROUPS = 45;
+    private static final int EXPECTED_STACK_GROUPS = 461;
+    private static final int EXPECTED_REGEX_GROUPS = 44;
     private static final int EXPECTED_TAG_GROUPS = 111;
     private static final int EXPECTED_ITEM_GROUPS = 306;
     private static final int EXPECTED_SMELTERY_CRUCIBLES = 29;
@@ -283,6 +283,45 @@ final class VirtualResourcesIntegrityTest {
                     unresolved);
         }
         assertTrue(unresolved.isEmpty(), "Unresolved model/texture references: " + unresolved);
+    }
+
+    @Test
+    void onlySixWayCubesKeepTexturesUprightWhenTurned() {
+        for (var entry : VirtualBlockstateCatalog.entries().values()) {
+            if (entry.kind() != VirtualBlockstateCatalog.Kind.FACING_6_ROT
+                    && entry.kind() != VirtualBlockstateCatalog.Kind.FACING_6_CUBE) continue;
+            String model = entry.models().get(0).substring(NAMESPACE_PREFIX.length());
+            boolean cube =
+                    OrthogonalMachineModels.contains(model) || model.startsWith("block/misc/long_dist_endpoint_");
+            checkVerticalFacings(entry.block(), "", cube);
+        }
+        for (String stem : FamilyBlockstateGenerators.stems()) {
+            if (stem.startsWith("engine_")) {
+                boolean cube = stem.startsWith("engine_diesel_") || stem.startsWith("engine_rotation_");
+                checkVerticalFacings(stem, ",lit=false", cube);
+                checkVerticalFacings(stem, ",lit=true", cube);
+            } else if (stem.startsWith("sensor_")) {
+                checkVerticalFacings(stem, "", false);
+            } else if (stem.contains("laser_") || stem.startsWith("quantum_energizer_")) {
+                checkVerticalFacings(stem, ",active=false", true);
+                checkVerticalFacings(stem, ",active=true", true);
+            } else if (stem.equals("safe") || stem.startsWith("safe_") || stem.startsWith("key_safe_")) {
+                checkVerticalFacings(stem, ",open=false", true);
+                checkVerticalFacings(stem, ",open=true", true);
+            }
+        }
+    }
+
+    private static void checkVerticalFacings(String stem, String suffix, boolean cube) {
+        var variants = (Map<?, ?>)
+                JsonMaps.object(VirtualBlockstateCatalog.renderJson(stem)).get("variants");
+        for (String facing : List.of("up", "down")) {
+            String key = "facing=" + facing + suffix;
+            var variant = (Map<?, ?>) variants.get(key);
+            assertNotNull(variant, stem + " " + key);
+            assertEquals(facing.equals("up") ? 270L : 90L, variant.get("x"), stem + " " + key);
+            assertEquals(cube, Boolean.TRUE.equals(variant.get("uvlock")), stem + " " + key);
+        }
     }
 
     @Test
@@ -644,20 +683,16 @@ final class VirtualResourcesIntegrityTest {
         assertNotNull(realFluids);
         Pattern realFluidsPattern = Pattern.compile(realFluids.payload());
         assertTrue(realFluidsPattern.matcher("fluid:gt6ce:steam").matches());
-        assertTrue(realFluidsPattern.matcher("gt6ce:fluid_display:gt6ce:steam").matches());
+        assertTrue(realFluidsPattern.matcher("gt6ce:creative_fluid:gt6ce:steam").matches());
         assertTrue(realFluidsPattern
-                .matcher("gt6ce:fluid_display:gt6ce:molten.iron")
+                .matcher("gt6ce:creative_fluid:gt6ce:molten.iron")
                 .matches());
         assertFalse(realFluidsPattern.matcher("gt6ce:steam").matches());
         assertFalse(realFluidsPattern.matcher("item:gt6ce:steam").matches());
         assertFalse(realFluidsPattern
-                .matcher("gt6ce:fluid_display:gt6ce:fluid_item_steam")
+                .matcher("gt6ce:creative_fluid:minecraft:water")
                 .matches());
-        assertFalse(
-                realFluidsPattern.matcher("gt6ce:fluid_display:minecraft:water").matches());
-        assertFalse(realFluidsPattern
-                .matcher("gt6ce:native_fluid_display:minecraft:water")
-                .matches());
+        assertNull(StackGroupCatalog.entry("fluid_item"), "Legacy fluid_item regex stack group must be removed");
 
         StackGroupCatalog.Entry cfoam = StackGroupCatalog.entry("decor_cfoam");
         assertNotNull(cfoam);

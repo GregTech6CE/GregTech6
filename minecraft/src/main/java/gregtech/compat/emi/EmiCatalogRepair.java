@@ -2,124 +2,125 @@ package gregtech.compat.emi;
 
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.stack.EmiStack;
+import gregtech.GregTechConfig.Rule;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.RegistryContext;
 import gregtech.bridge.stack.StackData;
+import gregtech.content.data.RegisteredFluids;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.FluidDisplayItemLike;
 import gregtech.content.material.Materials;
-import gregtech.content.registry.GTFluidItems;
-import gregtech.engine.fluid.FluidDisplayBinding;
-import gregtech.engine.mod.GregTechIdentity;
+import gregtech.content.registry.GTFluids;
+import gregtech.engine.fluid.CreativeFluidTankData;
+import gregtech.engine.fluid.FluidAmount;
 import java.util.HashSet;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
-/** Wraps GT fluid displays, native fluids, and bare electric tools using EMI's public registry API. */
+/** Wraps sidebar fluids and bare electric tools using EMI's public registry API. */
 final class EmiCatalogRepair {
     private EmiCatalogRepair() {}
 
     static void apply(EmiRegistry registry) {
-        var presentDisplayItems = new HashSet<Item>();
-        var presentNativeFluids = new HashSet<Fluid>();
+        var presentFluids = new HashSet<Fluid>();
+        var presentCreativeTankFluids = new HashSet<Fluid>();
         var assembledElectricTools = new HashSet<Item>();
         var bareElectricTools = new HashSet<Item>();
 
         // Single read-only scan over EMI's stack list to see what creative/registry indexing populated.
         registry.addEmiStackAfter(EmiStack.of(Items.STONE), stack -> {
-            if (stack instanceof FluidDisplayEmiStack || stack instanceof NativeFluidEmiStack) return false;
+            if (stack instanceof CreativeFluidEmiStack) return false;
             var itemStack = stack.getItemStack();
             if (!itemStack.isEmpty()) {
                 var item = itemStack.getItem();
-                if (item instanceof FluidDisplayItemLike) presentDisplayItems.add(item);
                 if (item instanceof ElectricToolItem) {
                     if (StackData.hasCustomData(itemStack)) assembledElectricTools.add(item);
                     else bareElectricTools.add(item);
+                } else if (CreativeFluidTankData.hasFluid(itemStack)) {
+                    var tankFluid = CreativeFluidTankData.readCurrent(itemStack);
+                    if (!tankFluid.isEmpty()) presentCreativeTankFluids.add(tankFluid.fluid());
                 }
             } else if (stack.getKey() instanceof Fluid fluid && fluid != Fluids.EMPTY && isPlainFluid(stack)) {
-                presentNativeFluids.add(fluid);
+                presentFluids.add(fluid);
             }
             return false;
         });
 
-        // Wrap GT and addon fluid display items in place and collect fluids represented by gt6ce displays.
-        var genericDisplay = GTFluidItems.generic();
-        var lavaDisplayId =
-                ResourceLocation.fromNamespaceAndPath(GregTechIdentity.REGISTRY_NAMESPACE, "fluid_item_lava");
-        var representedGtFluids = new HashSet<Fluid>();
-        for (var item : Mc.items()) {
-            if (!(item instanceof FluidDisplayItemLike displayItem) || item == genericDisplay) continue;
-            var itemId = BuiltInRegistries.ITEM.getKey(item);
-            if (lavaDisplayId.equals(itemId) || displayItem.fluidEntry().isVanillaLava()) continue;
-            var rawStack = new ItemStack(item);
-            if (!CatalogVisibility.visible(rawStack)) continue;
-            var fluid = FluidDisplayBinding.resolveCurrent(rawStack);
-            if (fluid.isEmpty()) continue;
-            var resolvedFluid = fluid.fluid();
-            if (GregTechIdentity.REGISTRY_NAMESPACE.equals(itemId.getNamespace())
-                    && resolvedFluid != Fluids.WATER
-                    && resolvedFluid != Fluids.LAVA) {
-                representedGtFluids.add(resolvedFluid);
-            }
-            var wrapped = new FluidDisplayEmiStack(EmiBridge.fluidStack(fluid), EmiStack.of(rawStack), true);
-            if (presentDisplayItems.contains(item)) {
+        // Wrap only GT6CE's own fluids in EMI's sidebar; leave vanilla and third-party fluids native.
+        var replacedFluids = new HashSet<Fluid>();
+        boolean showHidden = Rule.HIDDEN_ITEMS.enabled();
+        for (var entry : RegisteredFluids.all().entrySet()) {
+            var flEntry = entry.getValue();
+            if (flEntry.usesVanillaFluid()) continue;
+            if (!showHidden && flEntry.isHidden()) continue;
+            Fluid fluid = GTFluids.stillFluid(entry.getKey());
+            if (fluid == null || fluid == Fluids.EMPTY || replacedFluids.contains(fluid)) continue;
+            var wrapped = new CreativeFluidEmiStack(EmiStack.of(fluid));
+            if (presentFluids.contains(fluid)) {
                 boolean[] inserted = {false};
                 registry.addEmiStackAfter(wrapped, candidate -> {
-                    if (inserted[0]
-                            || candidate instanceof FluidDisplayEmiStack
-                            || candidate instanceof NativeFluidEmiStack) return false;
-                    var stack = candidate.getItemStack();
-                    if (stack.isEmpty() || stack.getItem() != item) return false;
-                    inserted[0] = true;
-                    return true;
+                    if (inserted[0] || candidate instanceof CreativeFluidEmiStack) return false;
+                    if (candidate.getKey() == fluid && candidate.getItemStack().isEmpty() && isPlainFluid(candidate)) {
+                        inserted[0] = true;
+                        return true;
+                    }
+                    return false;
                 });
-                if (!inserted[0]) registry.addEmiStack(wrapped);
+                if (!inserted[0]) {
+                    registry.addEmiStack(wrapped);
+                }
             } else {
                 registry.addEmiStack(wrapped);
             }
+            replacedFluids.add(fluid);
         }
 
-        registry.removeEmiStacks(stack -> !(stack instanceof FluidDisplayEmiStack)
-                && !(stack instanceof NativeFluidEmiStack)
-                && stack.getItemStack().getItem() instanceof FluidDisplayItemLike);
-        registry.removeEmiStacks(stack -> !(stack instanceof FluidDisplayEmiStack)
-                && !(stack instanceof NativeFluidEmiStack)
-                && stack.getKey() instanceof Fluid fluid
-                && stack.getItemStack().isEmpty()
-                && representedGtFluids.contains(fluid)
-                && GregTechIdentity.REGISTRY_NAMESPACE.equals(stack.getId().getNamespace()));
-
-        // Wrap vanilla and third-party fluids already indexed in EMI's sidebar in place.
-        var replacedNativeFluids = new HashSet<Fluid>();
-        for (var fluid : BuiltInRegistries.FLUID) {
-            if (fluid == Fluids.EMPTY || representedGtFluids.contains(fluid) || !presentNativeFluids.contains(fluid))
-                continue;
-            var wrapped = new NativeFluidEmiStack(EmiStack.of(fluid));
-            boolean[] inserted = {false};
-            registry.addEmiStackAfter(wrapped, candidate -> {
-                if (inserted[0]
-                        || candidate instanceof NativeFluidEmiStack
-                        || candidate instanceof FluidDisplayEmiStack) return false;
-                if (candidate.getKey() == fluid && candidate.getItemStack().isEmpty() && isPlainFluid(candidate)) {
-                    inserted[0] = true;
-                    return true;
-                }
-                return false;
-            });
-            if (inserted[0]) replacedNativeFluids.add(fluid);
-        }
-
-        registry.removeEmiStacks(stack -> !(stack instanceof NativeFluidEmiStack)
-                && !(stack instanceof FluidDisplayEmiStack)
+        registry.removeEmiStacks(stack -> !(stack instanceof CreativeFluidEmiStack)
                 && stack.getKey() instanceof Fluid fluid
                 && stack.getItemStack().isEmpty()
                 && isPlainFluid(stack)
-                && replacedNativeFluids.contains(fluid));
+                && replacedFluids.contains(fluid));
+
+        // Keep empty, water, and lava creative fluid tanks together in EMI's sidebar; hide other pre-filled variants.
+        registry.removeEmiStacks(stack -> !(stack instanceof CreativeFluidEmiStack)
+                && CreativeFluidTankData.hasFluid(stack.getItemStack())
+                && !CreativeFluidTankData.isDefaultCatalogTank(stack.getItemStack()));
+
+        // Ensure water and lava creative tanks appear directly after the empty tank even in REGISTERED mode.
+        var lookup = RegistryContext.current();
+        if (!presentCreativeTankFluids.contains(Fluids.LAVA)) {
+            var lavaTank = CreativeFluidTankData.createStack(
+                    FluidAmount.of(Fluids.LAVA, CreativeFluidTankData.CANONICAL_AMOUNT), lookup);
+            if (!lavaTank.isEmpty()) {
+                boolean[] inserted = {false};
+                registry.addEmiStackAfter(EmiStack.of(lavaTank), candidate -> {
+                    if (inserted[0]) return false;
+                    var s = candidate.getItemStack();
+                    boolean anchor = presentCreativeTankFluids.contains(Fluids.WATER)
+                            ? CreativeFluidTankData.readCurrent(s).fluid() == Fluids.WATER
+                            : CreativeFluidTankData.isCreativeTank(s) && !CreativeFluidTankData.hasFluid(s);
+                    if (!anchor) return false;
+                    inserted[0] = true;
+                    return true;
+                });
+            }
+        }
+        if (!presentCreativeTankFluids.contains(Fluids.WATER)) {
+            var waterTank = CreativeFluidTankData.createStack(
+                    FluidAmount.of(Fluids.WATER, CreativeFluidTankData.CANONICAL_AMOUNT), lookup);
+            if (!waterTank.isEmpty()) {
+                boolean[] inserted = {false};
+                registry.addEmiStackAfter(EmiStack.of(waterTank), candidate -> {
+                    if (inserted[0]) return false;
+                    var s = candidate.getItemStack();
+                    if (!CreativeFluidTankData.isCreativeTank(s) || CreativeFluidTankData.hasFluid(s)) return false;
+                    inserted[0] = true;
+                    return true;
+                });
+            }
+        }
 
         // In REGISTERED mode (only bare electric tools exist), insert a charged Adamantium stack alongside it.
         for (var item : Mc.items()) {

@@ -1,6 +1,5 @@
 package gregtech.bridge.client;
 
-import gregtech.client.FluidItemBakedModel;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockElementFace;
 import net.minecraft.client.renderer.block.model.BlockElementRotation;
@@ -25,8 +24,27 @@ public final class BakedQuadCompat {
     public static BakedQuad retexture(BakedQuad source, TextureAtlasSprite sprite, int tint) {
         if (source.getSprite() == sprite && source.getTintIndex() == tint) return source;
         int[] vertices = source.getVertices().clone();
-        FluidItemBakedModel.remapUv(vertices, source.getSprite(), sprite);
+        remapUv(vertices, source.getSprite(), sprite);
         return withAmbientOcclusion(vertices, tint, source.getDirection(), sprite, source.isShade(), source.hasAmbientOcclusion());
+    }
+
+    /** Remap UV0 from {@code from} atlas coords to {@code to} atlas coords. */
+    public static void remapUv(int[] verts, TextureAtlasSprite from, TextureAtlasSprite to) {
+        float u0 = from.getU0(), u1 = from.getU1(), v0 = from.getV0(), v1 = from.getV1();
+        float du = u1 - u0, dv = v1 - v0;
+        float tu0 = to.getU0(), tu1 = to.getU1(), tv0 = to.getV0(), tv1 = to.getV1();
+        float tdu = tu1 - tu0, tdv = tv1 - tv0;
+
+        int stride = verts.length / 4;
+        for (int i = 0; i < 4; i++) {
+            int base = i * stride;
+            float u = Float.intBitsToFloat(verts[base + 4]);
+            float v = Float.intBitsToFloat(verts[base + 5]);
+            float relU = du > 0 ? (u - u0) / du : 0;
+            float relV = dv > 0 ? (v - v0) / dv : 0;
+            verts[base + 4] = Float.floatToRawIntBits(tu0 + relU * tdu);
+            verts[base + 5] = Float.floatToRawIntBits(tv0 + relV * tdv);
+        }
     }
 
     public static BakedQuad withAmbientOcclusion(int[] vertices, int tintIndex, Direction direction,

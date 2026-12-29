@@ -23,7 +23,35 @@ public record CraftingDisplaySpec(
         boolean allowBomTree,
         boolean exposeInOutputIndex,
         @Nullable CycleSpec cycle,
-        @Nullable RemainderSpec remainder) {
+        @Nullable RemainderSpec remainder,
+        @Nullable ResourceLocation requiredStaticSummaryId) {
+
+    public CraftingDisplaySpec(
+            ResourceLocation id,
+            String familyId,
+            GridShape shape,
+            List<SlotSpec> inputs,
+            ItemStack output,
+            List<ItemStack> indexOutputs,
+            TransferPolicy transferPolicy,
+            boolean allowBomTree,
+            boolean exposeInOutputIndex,
+            @Nullable CycleSpec cycle,
+            @Nullable RemainderSpec remainder) {
+        this(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                null);
+    }
 
     public CraftingDisplaySpec {
         Objects.requireNonNull(id, "id");
@@ -96,5 +124,45 @@ public record CraftingDisplaySpec(
             return List.of();
         }
         return indexOutputs.isEmpty() ? List.of(output) : indexOutputs;
+    }
+
+    /** Returns a copy of this spec with {@code inputs} replaced, preserving all other fields. */
+    public CraftingDisplaySpec withInputs(List<SlotSpec> inputs) {
+        return new CraftingDisplaySpec(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                requiredStaticSummaryId);
+    }
+
+    /**
+     * Returns a copy of this spec with {@code requiredStaticSummaryId} replaced, preserving all
+     * other fields.
+     */
+    public CraftingDisplaySpec withRequiredStaticSummaryId(@Nullable ResourceLocation requiredStaticSummaryId) {
+        if (Objects.equals(this.requiredStaticSummaryId, requiredStaticSummaryId)) {
+            return this;
+        }
+        return new CraftingDisplaySpec(
+                id,
+                familyId,
+                shape,
+                inputs,
+                output,
+                indexOutputs,
+                transferPolicy,
+                allowBomTree,
+                exposeInOutputIndex,
+                cycle,
+                remainder,
+                requiredStaticSummaryId);
     }
 }

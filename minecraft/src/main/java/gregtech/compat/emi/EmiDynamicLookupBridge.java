@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -27,9 +28,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Bridges {@code EmiFocusHookMixin} callbacks to {@link DynamicLookupRegistry}.
  *
- * <p>Converts EMI item and fluid contexts (including {@link FluidDisplayEmiStack} and
- * {@link NativeFluidEmiStack}) to {@link FocusQuery}, swaps replaced static summary entries with
- * live {@link UnifiedCraftingEmiRecipe} specs, dispatches non-crafting category lookups, and
+ * <p>Converts EMI item and fluid contexts (including {@link CreativeFluidEmiStack}) to
+ * {@link FocusQuery}, swaps replaced static summary entries with live
+ * {@link UnifiedCraftingEmiRecipe} specs, dispatches non-crafting category lookups, and
  * isolates faults with once-per-key warning logs so EMI lookups always degrade gracefully.</p>
  */
 public final class EmiDynamicLookupBridge {
@@ -81,7 +82,8 @@ public final class EmiDynamicLookupBridge {
                 recordOutputRecipes(base);
                 return base;
             }
-            List<EmiRecipe> resolved = dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
+            List<EmiRecipe> resolved =
+                    dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), currentRegistries(), base);
             recordOutputRecipes(resolved);
             return resolved;
         } catch (RuntimeException | LinkageError failure) {
@@ -126,7 +128,7 @@ public final class EmiDynamicLookupBridge {
             if (query.isEmpty()) {
                 return base;
             }
-            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), base);
+            return dispatch(DynamicLookupRegistry.global(), query, currentRecipeManager(), currentRegistries(), base);
         } catch (RuntimeException | LinkageError failure) {
             logFailureOnce("inputs", describeIngredient(context), failure);
             return current;
@@ -149,8 +151,17 @@ public final class EmiDynamicLookupBridge {
             FocusQuery query,
             @Nullable RecipeManager manager,
             List<EmiRecipe> current) {
+        return dispatch(registry, query, manager, null, current);
+    }
+
+    static List<EmiRecipe> dispatch(
+            DynamicLookupRegistry registry,
+            FocusQuery query,
+            @Nullable RecipeManager manager,
+            @Nullable HolderLookup.Provider registries,
+            List<EmiRecipe> current) {
         List<EmiRecipe> working = current;
-        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager);
+        DynamicLookupRegistry.CraftingLookupBatch batch = registry.lookupCrafting(query, manager, true, registries);
         if (!batch.isEmpty()) {
             working = applyCraftingBatch(working, batch);
         }
@@ -220,8 +231,8 @@ public final class EmiDynamicLookupBridge {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-        // Check fluid key before getItemStack(): FluidDisplayEmiStack and cheat-mode
-        // NativeFluidEmiStack also expose a display/carrier ItemStack while representing fluids.
+        // Check fluid key before getItemStack(): cheat-mode CreativeFluidEmiStack also exposes a
+        // pre-filled creative tank ItemStack while representing a fluid.
         if (stack.getKey() instanceof Fluid fluid && fluid != Fluids.EMPTY) {
             int amount = stack.getAmount() > 0 ? (int) Math.min(stack.getAmount(), Integer.MAX_VALUE) : 1000;
             FluidAmount converted = EmiBridge.toFluidAmount(fluid, amount, stack);
@@ -253,7 +264,7 @@ public final class EmiDynamicLookupBridge {
         }
         try {
             var batch = DynamicLookupRegistry.global()
-                    .lookupCrafting(FocusQuery.outputItem(output), currentRecipeManager());
+                    .lookupCrafting(FocusQuery.outputItem(output), currentRecipeManager(), false, currentRegistries());
             for (CraftingDisplaySpec spec : batch.specs()) {
                 if (id.equals(spec.id())) {
                     return UnifiedCraftingEmiRecipe.dynamic(spec);
@@ -268,6 +279,11 @@ public final class EmiDynamicLookupBridge {
     private static @Nullable RecipeManager currentRecipeManager() {
         var level = Minecraft.getInstance().level;
         return level == null ? null : level.getRecipeManager();
+    }
+
+    private static @Nullable HolderLookup.Provider currentRegistries() {
+        var level = Minecraft.getInstance().level;
+        return level == null ? null : level.registryAccess();
     }
 
     private static Object describeIngredient(EmiIngredient ingredient) {
