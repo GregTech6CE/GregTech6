@@ -35,6 +35,46 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void repeatedPlanStillChecksReceiptsAndReplansOnlyUnspentSupply() {
+        var flow = line(3);
+        for (int tick = 0; tick < 4; tick++) {
+            flow.reset();
+            flow.pipe(0, 100, 100, OPEN);
+            flow.pipe(1, 100, 0, OPEN);
+            flow.pipe(2, 100, 0, OPEN);
+            flow.request(port(1, UP), 100);
+            flow.request(port(2, UP), 100);
+            boolean partial = tick == 2;
+            long[] received = new long[3];
+            flow.dispatch((sender, target, offered, path, length) -> {
+                int end = target / 6;
+                long paid = partial && end == 1 ? 7 : offered;
+                received[end] += paid;
+                return paid;
+            });
+            assertArrayEquals(partial ? new long[] {0, 7, 93} : new long[] {0, 50, 50}, received);
+            assertDrawn(flow, 100, 0, 0);
+            assertUsed(flow, 100, 100, received[2]);
+        }
+    }
+
+    @Test
+    void aChangeToOneConstraintInvalidatesThePreviousPlan() {
+        var flow = line(3);
+        int[] expected = {80, 80, 60, 20, 60, 0, 60, 30, 30};
+        for (int tick = 0; tick < expected.length; tick++) {
+            flow.reset();
+            flow.pipe(0, 100, tick < 2 ? 80 : 60, OPEN);
+            flow.pipe(1, tick == 3 ? 20 : 100, 0, tick == 5 ? OPEN & ~(1 << EAST) : OPEN);
+            flow.pipe(2, 100, 0, OPEN);
+            int outlet = port(2, tick == 8 ? SOUTH : UP);
+            flow.request(outlet, tick < 7 ? 100 : 30);
+            assertDelivery(flow, outlet, expected[tick]);
+            assertUsed(flow, expected[tick], expected[tick], expected[tick]);
+        }
+    }
+
+    @Test
     void changingStockAndPermissionsSplitTheSameChainWithoutChangingItsLinks() {
         var flow = line(8);
         for (int tick = 0; tick < 4; tick++) {
@@ -718,32 +758,41 @@ class FluidNetworkFlowTest {
     @Test
     void connectedGridFeedsAllConsumersEvenWhenInputsAndOutputsOccupyDifferentRows() {
         var flow = new FluidNetworkFlow(grid(32, 32));
-        for (int firstOutput : new int[] {0, 16}) {
-            flow.reset();
-            int inputs = 32 - firstOutput;
-            long[] expected = new long[1024 * 6];
-            for (int node = 0; node < 1024; node++) {
-                int row = node / 32, column = node % 32;
-                flow.pipe(node, 600, column == 0 && row < inputs ? 600 : 0, OPEN);
-                if (row < firstOutput) continue;
-                // In the crossing case, row r can turn south at column 15-r to reach r+16.
-                // Even rows can divert 200 to the next odd row after its mid-line tap.
-                if (column == 31) expected[port(node, EAST)] = 400;
-                if (column == 15 && row % 2 == 1) expected[port(node, UP)] = 400;
-            }
-            for (int p = 0; p < expected.length; p++) if (expected[p] > 0) flow.request(p, 600);
-            long[] received = new long[expected.length];
-            flow.dispatch((sender, target, offered, path, length) -> {
-                received[target] += offered;
-                return offered;
-            });
-            assertEquals(
-                    firstOutput == 0 ? 19_200 : 9_600, Arrays.stream(received).sum());
-            assertArrayEquals(expected, received);
-            for (int node = 0; node < 1024; node++) {
-                assertEquals(node % 32 == 0 && node / 32 < inputs ? 600 : 0, flow.drawn(node));
-                assertTrue(flow.drawn(node) <= flow.used(node) && flow.used(node) <= 600);
-            }
+        checkGrid(flow, 0, 600, 600);
+        checkGrid(flow, 0, 600, 600);
+        checkGrid(flow, 0, 588, 588);
+        checkGrid(flow, 0, 576, 600);
+        checkGrid(flow, 0, 600, 576);
+        checkGrid(flow, 16, 600, 600);
+    }
+
+    private static void checkGrid(FluidNetworkFlow flow, int firstOutput, int even, int odd) {
+        flow.reset();
+        int inputs = 32 - firstOutput;
+        int perSink = (even + odd) / 3;
+        long[] expected = new long[1024 * 6];
+        for (int node = 0; node < 1024; node++) {
+            int row = node / 32, column = node % 32;
+            int supply = row % 2 == 0 ? even : odd;
+            flow.pipe(node, 600, column == 0 && row < inputs ? supply : 0, OPEN);
+            if (row < firstOutput) continue;
+            // In the crossing case, row r can turn south at column 15-r to reach r+16.
+            // Even rows can supply the mid-line tap on the next odd row.
+            if (column == 31) expected[port(node, EAST)] = perSink;
+            if (column == 15 && row % 2 == 1) expected[port(node, UP)] = perSink;
+        }
+        for (int p = 0; p < expected.length; p++) if (expected[p] > 0) flow.request(p, 600);
+        long[] received = new long[expected.length];
+        flow.dispatch((sender, target, offered, path, length) -> {
+            received[target] += offered;
+            return offered;
+        });
+        assertEquals(inputs / 2 * (even + odd), Arrays.stream(received).sum());
+        assertArrayEquals(expected, received);
+        for (int node = 0; node < 1024; node++) {
+            int supply = node / 32 % 2 == 0 ? even : odd;
+            assertEquals(node % 32 == 0 && node / 32 < inputs ? supply : 0, flow.drawn(node));
+            assertTrue(flow.drawn(node) <= flow.used(node) && flow.used(node) <= 600);
         }
     }
 

@@ -1,6 +1,7 @@
 package gregtech.content.transport.pipe.fluid;
 
 import gregtech.bridge.block.InteractableBlock;
+import gregtech.content.cover.CoverWorldInteraction;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.MaterialPipeBlock;
 import gregtech.engine.GTWaterloggable;
@@ -186,6 +187,16 @@ public class FluidPipeBlock extends MaterialPipeBlock
     @Override
     public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return spec.diameter() < 1.0 && state.getFluidState().isEmpty();
+    }
+
+    /** Neighbour comparator updates only need to know whether the entire cube is solid.
+     * Arms never fill a bare pipe's corners, but cover plates can complete the cube. */
+    @Override
+    public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        if (spec.diameter() >= 1.0) return true;
+        var host = CoverWorldInteraction.existingHost(level, pos);
+        if (host == null || host instanceof FluidPipeBlockEntity pipe && !pipe.hasCovers()) return false;
+        return super.isCollisionShapeFullBlock(state, level, pos);
     }
 
     @Override

@@ -12,6 +12,7 @@ final class FluidFlowTerminals {
     private final int[] edge, order, partitions;
     private final boolean sources;
     int size;
+    boolean rounded;
 
     FluidFlowTerminals(int count, boolean sources) {
         this.sources = sources;
@@ -43,6 +44,7 @@ final class FluidFlowTerminals {
     }
 
     void balance(FluidFlowGraph graph, int rotation) {
+        rounded = false;
         if (size < 2) return;
         for (int i = 0; i < size; i++) order[i] = i;
         int mark = graph.mark();
@@ -99,6 +101,7 @@ final class FluidFlowTerminals {
             remainder -= target[i];
             if (target[i] == low && low < limit[i]) eligible++;
         }
+        rounded |= remainder != 0;
         int rank = remainder == 0 ? 0 : Math.floorMod(rotation, eligible);
         long requested = 0;
         for (int j = lo; j < hi; j++) {

@@ -106,16 +106,16 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     private long lastLeakSoundTick = Long.MIN_VALUE;
     /** Set on load; the next server tick repairs half-connections that the load order hid. */
     private boolean reconnectPending = true;
-    /** Scheduler bookkeeping: generation and order of the block-entity pass that offered this pipe. */
-    private long schedulerGeneration = -1;
 
-    private long schedulerRank;
+    private long schedulerGeneration = -1;
+    private long sleepUntil;
     /** Physical snapshot membership. No network inventory is persisted. */
     private FluidPipeNetwork.Membership membership;
 
     private boolean observedFluid;
     // One-tick reservations, never inventory. They survive snapshot invalidation within the tick.
     private long trafficTick = Long.MIN_VALUE;
+    private int channelsUsed;
     private FluidKey[] carried;
     private long[] spent;
 
@@ -226,7 +226,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
     }
 
-    boolean beginNetworkTick(FluidNetworkSources sources) {
+    void beginNetworkTick(FluidNetworkSources sources) {
         if (reconnectPending) {
             reconnectPending = false;
             autoConnectOnPlace(null);
@@ -237,7 +237,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             if (gibblValue(null) == 0) tanks = EMPTY;
         }
         if (coverStore.hasCovers()) tickCovers();
-        return !isRemoved();
     }
 
     /** An untyped drain only needs to inspect the first drainable stack if this face has a filter. */
@@ -259,14 +258,16 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     /** The same variant cannot spend a second channel to evade its per-tick rate. */
     int channel(FluidKey fluid, long tick) {
         if (trafficTick != tick) return 0;
-        for (int i = 0; i < carried.length; i++) {
-            if (carried[i] == null || carried[i].equals(fluid)) return i;
+        for (int i = 0; i < channelsUsed; i++) {
+            if (carried[i].equals(fluid)) return i;
         }
-        return -1;
+        return channelsUsed < carried.length ? channelsUsed : -1;
     }
 
     long remaining(int channel, long tick) {
-        return channel < 0 ? 0 : spec.bandwidthPerTank() - (trafficTick == tick ? spent[channel] : 0);
+        return channel < 0
+                ? 0
+                : spec.bandwidthPerTank() - (trafficTick == tick && channel < channelsUsed ? spent[channel] : 0);
     }
 
     /** Apply environmental effects only once per flowing channel, not once per decomposed path. */
@@ -275,19 +276,21 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             if (carried == null) {
                 carried = new FluidKey[spec.tankCount()];
                 spent = new long[carried.length];
-            } else {
-                java.util.Arrays.fill(carried, null);
-                java.util.Arrays.fill(spent, 0);
             }
             trafficTick = tick;
+            channelsUsed = 0;
             transferredAmount = 0;
-            FluidPipeTickPhases.wake(this);
+            wake();
         }
-        boolean first = spent[channel] == 0;
-        carried[channel] = fluid.key();
-        spent[channel] += amount;
         transferredAmount += amount;
-        if (!first) return;
+        if (channel < channelsUsed) {
+            spent[channel] += amount;
+            return;
+        }
+        // Newly occupied channels form a prefix. No need to clear both arrays every tick.
+        channelsUsed++;
+        carried[channel] = fluid.key();
+        spent[channel] = amount;
         long before = temperature;
         temperature = FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount);
         if (temperature != before) setChanged();
@@ -318,24 +321,31 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return schedulerGeneration;
     }
 
-    long schedulerRank() {
-        return schedulerRank;
+    boolean due(long now) {
+        return now >= sleepUntil;
+    }
+
+    void sleepUntil(long tick) {
+        sleepUntil = tick;
+    }
+
+    void wake() {
+        sleepUntil = 0;
     }
 
     final FluidTankGT[] channelTanks() {
         return tanks;
     }
 
-    void schedulerOffered(long generation, long rank) {
+    void schedulerOffered(long generation) {
         schedulerGeneration = generation;
-        schedulerRank = rank;
     }
 
     private void onTankChanged() {
         setChanged();
         // Waking this pipe is enough: its next pass distributes, which wakes the neighbours that
         // actually receive fluid. Avoiding a six-face walk per tank mutation keeps bulk moves cheap.
-        FluidPipeTickPhases.wake(this);
+        wake();
     }
 
     private long environmentTemperature() {

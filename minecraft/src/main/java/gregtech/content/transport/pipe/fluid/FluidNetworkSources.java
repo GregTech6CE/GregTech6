@@ -60,6 +60,7 @@ public final class FluidNetworkSources {
     /**
      * True means the pipe handles this outlet, even when blocked. Multiple openings on the
      * same tank share one withdrawal limit; the boiler's pressure reserve is not drainable.
+     * The tank's normal change callback notifies its owner on withdrawal or refund.
      */
     public static boolean offer(
             BlockEntity owner, BlockEntity target, Direction targetFace, FluidTankGT tank, long maxAmount) {

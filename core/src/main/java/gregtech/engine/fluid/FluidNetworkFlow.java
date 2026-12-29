@@ -32,6 +32,8 @@ public final class FluidNetworkFlow {
     private int segments;
     private final int[] path, pathArcs, towardOutlet, firstSink;
     private int[] nextSink;
+    private long[] linkLeft, sinkLeft;
+    private boolean reusable, firstDispatch;
     private boolean shared;
     private int[] groupOf, groupVertex, inletArc;
     private long[] groupSupply;
@@ -80,12 +82,15 @@ public final class FluidNetworkFlow {
         requests = 0;
         discrete = 0;
         shared = false;
+        firstDispatch = true;
     }
 
     /** Available mB must come from one supplier, not a sum of competing input faces. */
     public void pipe(int node, long rate, long available, int outputMask) {
+        long offered = Math.min(rate, available);
+        if (bandwidth[node] != rate || supply[node] != offered || outputs[node] != outputMask) reusable = false;
         bandwidth[node] = rate;
-        supply[node] = Math.min(rate, available);
+        supply[node] = offered;
         outputs[node] = outputMask;
         transit[node] = available == 0
                 && Integer.bitCount(neighbors[node]) == 2
@@ -110,7 +115,12 @@ public final class FluidNetworkFlow {
     }
 
     private long available(int node) {
-        return shared && groupOf[node] >= 0 ? Math.min(supply[node], groupSupply[groupOf[node]]) : supply[node];
+        long left = supply[node] - drawn[node];
+        return shared && groupOf[node] >= 0 ? Math.min(left, groupSupply[groupOf[node]]) : left;
+    }
+
+    private long remaining(int node) {
+        return bandwidth[node] - used[node];
     }
 
     public boolean open(int port) {
@@ -132,6 +142,7 @@ public final class FluidNetworkFlow {
 
     /** Replace ordinary receivers without renewing the supply or any pipe's bandwidth. */
     public void beginOverflow() {
+        firstDispatch = false;
         requests = discrete = 0;
     }
 
@@ -166,7 +177,7 @@ public final class FluidNetworkFlow {
     private void deliverWhole(Delivery delivery, int port) {
         int outlet = port / SIDES;
         int required = minimum[port];
-        if (bandwidth[outlet] < required) return;
+        if (remaining(outlet) < required) return;
         Arrays.fill(towardOutlet, -1);
         towardOutlet[outlet] = outlet;
         // The BFS queue is no longer needed once it becomes the physical delivery path.
@@ -180,7 +191,7 @@ public final class FluidNetworkFlow {
                 int length = 0;
                 for (int at = node; ; at = towardOutlet[at]) {
                     path[length++] = at;
-                    amount = Math.min(amount, bandwidth[at]);
+                    amount = Math.min(amount, remaining(at));
                     if (at == outlet) break;
                 }
                 transfer(delivery, port, amount, length);
@@ -189,14 +200,43 @@ public final class FluidNetworkFlow {
             for (int mask = neighbors[node]; mask != 0; mask &= mask - 1) {
                 int side = Integer.numberOfTrailingZeros(mask);
                 int next = links[node * SIDES + side];
-                if (towardOutlet[next] >= 0 || bandwidth[next] < required || !open(next * SIDES + (side ^ 1))) continue;
+                if (towardOutlet[next] >= 0 || remaining(next) < required || !open(next * SIDES + (side ^ 1))) continue;
                 towardOutlet[next] = node;
                 path[end++] = next;
             }
         }
     }
 
+    /**
+     * An unchanged continuous problem with no integer tie has the same solution on every turn.
+     * Compare the actual pipe inputs (in pipe()) and every receiving face, not a hash or a timer.
+     * Keep the solved arcs, not a list of paths: source order still rotates during commit.
+     */
+    private boolean sameReceivers() {
+        if (requests != sinks.size) return false;
+        for (int i = 0; i < requests; i++) {
+            int port = ports[i];
+            if (port != sinks.id[i] || request[port] != sinks.limit[i]) return false;
+        }
+        return true;
+    }
+
     private void continuous(Delivery delivery) {
+        boolean ordinary = firstDispatch && !shared && discrete == 0;
+        boolean replay = ordinary && reusable && sameReceivers();
+        firstDispatch = reusable = false;
+        if (!replay) prepareGraph();
+        while (replay || plan()) {
+            if (!commit(delivery)) {
+                reusable = ordinary && !stocks.rounded && !sinks.rounded;
+                return;
+            }
+            // A partial receipt changes residual supply and demand. Replan the remainder only.
+            replay = ordinary = false;
+        }
+    }
+
+    private void prepareGraph() {
         groupPipes();
         // Each segment needs a split vertex pair. Only multi-face suppliers need an
         // additional vertex and arc, even if the physical grouping did not change.
@@ -205,16 +245,14 @@ public final class FluidNetworkFlow {
             int count = stocks == null ? segments : stocks.id.length;
             if (segments > count) count = Math.min(segment.length, Math.max(segments, 2 * count));
             graph = new FluidFlowGraph(vertices * count, (SIDES + vertices) * count);
+            linkLeft = new long[Math.min(boundary.length, SIDES * count)];
             if (stocks == null || count > stocks.id.length) stocks = new FluidFlowTerminals(count, true);
         }
         int exits = requests - discrete;
         if (sinks == null || sinks.id.length < exits) {
             sinks = new FluidFlowTerminals(sinks == null ? exits : Math.max(exits, 2 * sinks.id.length), false);
             nextSink = new int[sinks.id.length];
-        }
-        // Only a rejected or partial offer requires replanning.
-        while (plan()) {
-            if (!commit(delivery)) break;
+            sinkLeft = new long[sinks.id.length];
         }
     }
 
@@ -269,7 +307,7 @@ public final class FluidNetworkFlow {
         for (int i = 0; i < supply.length; i++) {
             // A long tank can dwarf the combined int-sized offers. Never inject unused
             // inventory into the graph just to return it at the end of the solve.
-            long limit = Math.min(demand, Math.min(available(i), bandwidth[i]));
+            long limit = Math.min(demand, Math.min(available(i), remaining(i)));
             if (limit == 0) continue;
             if (!shared || groupOf[i] < 0) {
                 stocks.add(i, input(i), limit);
@@ -316,7 +354,7 @@ public final class FluidNetworkFlow {
         if (stocks.size == 0) return false;
         Arrays.fill(capacity, 0, segments, demand);
         for (int i = 0; i < supply.length; i++) {
-            capacity[segment[i]] = Math.min(capacity[segment[i]], bandwidth[i]);
+            capacity[segment[i]] = Math.min(capacity[segment[i]], remaining(i));
         }
         for (int s = 0; s < segments; s++) graph.add(2 * s, 2 * s + 1, capacity[s]);
         for (int k = 0; k < boundaryStart[segments]; k++) {
@@ -345,9 +383,13 @@ public final class FluidNetworkFlow {
     /** The acyclic positive flow can be peeled one source-to-receiver path at a time.
      * Consume the planned share here, but only charge what the caller actually withdrew. */
     private boolean commit(Delivery delivery) {
+        for (int k = 0; k < boundaryStart[segments]; k++) {
+            linkLeft[k] = linkArc[k] < 0 ? 0 : graph.flow(linkArc[k]);
+        }
         Arrays.fill(firstSink, -1);
         for (int i = sinks.size - 1; i >= 0; i--) {
-            if (sinks.amount[i] == 0) continue;
+            sinkLeft[i] = sinks.amount[i];
+            if (sinkLeft[i] == 0) continue;
             int node = sinks.id[i] / SIDES;
             nextSink[i] = firstSink[node];
             firstSink[node] = i;
@@ -366,9 +408,9 @@ public final class FluidNetworkFlow {
                 int entrance = 0;
                 while (firstSink[node] < 0) {
                     int b = boundaryStart[segment[node]];
-                    while (linkArc[b] < 0 || graph.flow(linkArc[b]) == 0) b++;
-                    pathArcs[arcs++] = linkArc[b];
-                    amount = Math.min(amount, graph.flow(linkArc[b]));
+                    while (linkLeft[b] == 0) b++;
+                    pathArcs[arcs++] = b;
+                    amount = Math.min(amount, linkLeft[b]);
 
                     // Walk the original bends up to the chosen boundary. Only a compressed
                     // segment can have its exit on a pipe other than the one just entered.
@@ -384,11 +426,11 @@ public final class FluidNetworkFlow {
                     path[length++] = node;
                 }
                 int sink = firstSink[node];
-                amount = Math.min(amount, sinks.amount[sink]);
+                amount = Math.min(amount, sinkLeft[sink]);
                 remaining -= amount;
-                for (int a = 0; a < arcs; a++) graph.consume(pathArcs[a], amount);
-                sinks.amount[sink] -= amount;
-                if (sinks.amount[sink] == 0) firstSink[node] = nextSink[sink];
+                for (int a = 0; a < arcs; a++) linkLeft[pathArcs[a]] -= amount;
+                sinkLeft[sink] -= amount;
+                if (sinkLeft[sink] == 0) firstSink[node] = nextSink[sink];
                 partial |= transfer(delivery, sinks.id[sink], amount, length) < amount;
             }
         }
@@ -399,13 +441,8 @@ public final class FluidNetworkFlow {
         int source = path[0];
         long actual = delivery.deliver(source, port, amount, path, length);
         drawn[source] += actual;
-        supply[source] -= actual;
         if (shared && groupOf[source] >= 0) groupSupply[groupOf[source]] -= actual;
-        for (int i = 0; i < length; i++) {
-            int node = path[i];
-            used[node] += actual;
-            bandwidth[node] -= actual;
-        }
+        for (int i = 0; i < length; i++) used[path[i]] += actual;
         // A partial offer invalidates this end's simulated demand for any further solve.
         if (actual < amount) request[port] = 0;
         else if (request[port] > 0) request[port] -= (int) actual;

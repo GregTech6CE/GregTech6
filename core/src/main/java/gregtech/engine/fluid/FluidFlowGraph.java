@@ -13,11 +13,11 @@ final class FluidFlowGraph {
     private final long[] residual;
     private int size;
 
-    // Highest-label push/relabel. Moving excess from the farthest vertices first lets
-    // thousands of small sources along a line be gathered in a single sweep.
+    // FIFO push/relabel. Start with distant suppliers to gather a line in one sweep,
+    // then advance competing fronts together instead of splitting off long detours.
     private final long[] excess;
-    private final int[] height, current, queue, order, active;
-    private int highest;
+    private final int[] height, current, queue, order;
+    private int read, write;
 
     FluidFlowGraph(int vertices, int arcs) {
         source = vertices;
@@ -31,7 +31,6 @@ final class FluidFlowGraph {
         current = new int[head.length];
         queue = new int[head.length];
         order = new int[head.length];
-        active = new int[2 * head.length];
     }
 
     void clear() {
@@ -68,8 +67,7 @@ final class FluidFlowGraph {
         }
     }
 
-    /** Remove one path's share from a positive arc during flow decomposition. */
-    void consume(int edge, long amount) {
+    private void consume(int edge, long amount) {
         residual[edge] += amount;
         residual[edge ^ 1] -= amount;
     }
@@ -83,58 +81,62 @@ final class FluidFlowGraph {
             residual[e ^ 1] += amount;
             excess[to[e]] += amount;
         }
-        relabel();
-        int work = 0;
-        while (highest >= 0) {
-            int v = active[highest];
-            if (v < 0) {
-                highest--;
-                continue;
-            }
-            active[highest] = queue[v];
-            while (excess[v] > 0) {
-                int e = current[v];
-                if (e < 0) {
-                    int best = Integer.MAX_VALUE;
-                    for (int a = head[v]; a >= 0; a = next[a]) {
-                        if (residual[a] > 0 && height[to[a]] < best) {
-                            best = height[to[a]];
-                            current[v] = a;
-                        }
-                    }
-                    height[v] = best + 1;
-                    continue;
-                }
-                work++;
-                int w = to[e];
-                if (residual[e] == 0 || height[v] != height[w] + 1) {
-                    current[v] = next[e];
-                    continue;
-                }
-                long amount = Math.min(excess[v], residual[e]);
-                residual[e] -= amount;
-                residual[e ^ 1] += amount;
-                excess[v] -= amount;
-                if (w < source && excess[w] == 0) enqueue(w);
-                excess[w] += amount;
-            }
+        int work = relabel();
+        while (read != write) {
+            int v = queue[read];
+            if (++read == queue.length) read = 0;
+            work += discharge(v, false);
             // Recompute exact distances after a full graph's worth of local searches.
             if (work > size) {
-                relabel();
-                work = 0;
+                work = relabel();
             }
         }
         return excess[sink];
     }
 
-    private void enqueue(int v) {
-        int level = height[v];
-        queue[v] = active[level];
-        active[level] = v;
-        highest = Math.max(highest, level);
+    private int discharge(int v, boolean downhill) {
+        int work = 0;
+        while (excess[v] > 0) {
+            int e = current[v];
+            if (e < 0) {
+                if (downhill) {
+                    enqueue(v);
+                    break;
+                }
+                int best = Integer.MAX_VALUE;
+                for (int a = head[v]; a >= 0; a = next[a]) {
+                    if (residual[a] > 0 && height[to[a]] < best) {
+                        best = height[to[a]];
+                        current[v] = a;
+                    }
+                }
+                height[v] = best + 1;
+                continue;
+            }
+            work++;
+            int w = to[e];
+            if (residual[e] == 0 || height[v] != height[w] + 1) {
+                current[v] = next[e];
+                continue;
+            }
+            long amount = Math.min(excess[v], residual[e]);
+            residual[e] -= amount;
+            residual[e ^ 1] += amount;
+            excess[v] -= amount;
+            if (!downhill && w < source && excess[w] == 0) enqueue(w);
+            excess[w] += amount;
+        }
+        return work;
     }
 
-    private void relabel() {
+    // At most one entry per positive-excess vertex; source and sink are never queued.
+    private void enqueue(int v) {
+        queue[write] = v;
+        if (++write == queue.length) write = 0;
+    }
+
+    private int relabel() {
+        int work = 0;
         Arrays.fill(height, -1);
         height[sink] = 0;
         height[source] = head.length;
@@ -142,13 +144,15 @@ final class FluidFlowGraph {
         int count = distances(sink, 0);
         count = distances(source, count);
         for (int i = 0; i < source; i++) if (height[i] == -1) height[i] = 2 * head.length;
-        Arrays.fill(active, -1);
-        highest = -1;
+        read = write = 0;
+        System.arraycopy(head, 0, current, 0, head.length);
+        // With fixed heights every push goes to a vertex later in this sweep.
+        // Only excess left at a bottleneck needs the FIFO and local relabelling.
         for (int i = count - 1; i >= 0; i--) {
             int v = order[i];
-            if (v < source && excess[v] > 0) enqueue(v);
+            if (v < source && excess[v] > 0) work += discharge(v, true);
         }
-        System.arraycopy(head, 0, current, 0, head.length);
+        return work;
     }
 
     private int distances(int start, int count) {

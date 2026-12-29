@@ -259,6 +259,32 @@ public final class TransportSchedulingTests {
         });
     }
 
+    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 60)
+    public static void localWakeRespectsOddThenEvenPhases(GameTestHelper helper) {
+        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel"));
+        var rows = new FluidPipeBlockEntity[2][4];
+        // Enrol each downstream pipe before the one that will wake it.
+        for (int row = 0; row < rows.length; row++) {
+            for (int x = 3; x >= 0; x--) rows[row][x] = placeHorizontalPipe(helper, block, x, 1 + 3 * row, 4);
+        }
+        helper.runAfterDelay(35, () -> {
+            for (var row : rows) {
+                helper.assertTrue(row[1].isIdle(), "downstream pipe must start idle");
+                row[0].fill(FluidAmount.of(Fluids.WATER, 80), GTFluidHandler.FluidAction.EXECUTE);
+            }
+        });
+        helper.runAfterDelay(36, () -> {
+            for (var row : rows) {
+                BlockPos start = row[0].getBlockPos();
+                boolean odd = ((start.getX() + start.getY() + start.getZ()) & 1) != 0;
+                helper.assertTrue(row[0].gibblValue(null) == 40 && row[1].gibblValue(null) == (odd ? 20 : 40)
+                                && row[2].gibblValue(null) == (odd ? 20 : 0) && row[3].gibblValue(null) == 0,
+                        "only an odd start may wake a second hop in this LOCAL tick");
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 20)
     public static void localPipesOnlyTransferAcrossMutualConnections(GameTestHelper helper) {
         var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel"));

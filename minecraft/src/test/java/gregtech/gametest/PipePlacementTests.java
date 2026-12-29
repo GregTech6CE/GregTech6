@@ -88,6 +88,38 @@ public final class PipePlacementTests {
     private PipePlacementTests() {}
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void fluidPipeConductionMatchesPhysicalShape(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlockAndUpdate(pos, block("pipe_quadruple_bronze").defaultBlockState());
+        checkConduction(helper, pos, true);
+        var state = block("pipe_large_steel").defaultBlockState();
+        for (var side : Direction.values()) state = state.setValue(FluidPipeBlock.propFor(side), true);
+        level.setBlockAndUpdate(pos, state);
+        checkConduction(helper, pos, false);
+
+        var pipe = (FluidPipeBlockEntity) level.getBlockEntity(pos);
+        for (var side : Direction.values()) {
+            helper.assertTrue(pipe.attachCover(side, new ItemStack(BuiltInRegistries.ITEM.get(id("shutter_cover")))),
+                    "a shutter attaches on each face");
+        }
+        checkConduction(helper, pos, true);
+        pipe.removeCover(Direction.UP);
+        pipe.removeCover(Direction.EAST);
+        checkConduction(helper, pos, false);
+        clear(helper, pos);
+    }
+
+    private static void checkConduction(GameTestHelper helper, BlockPos pos, boolean full) {
+        var level = helper.getLevel();
+        var state = level.getBlockState(pos);
+        helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(state.getCollisionShape(level, pos)) == full,
+                "fixture has the expected collision volume");
+        helper.assertTrue(state.isRedstoneConductor(level, pos) == full,
+                "comparator updates must see the same solid volume as the physical shape");
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void connectorToolPreviewsReadEachRegisteredFace(GameTestHelper helper) {
         ItemStack wrench = GTToolHelper.displayTool(GTToolType.WRENCH);
         ItemStack cutter = GTToolHelper.displayTool(GTToolType.WIRE_CUTTER);

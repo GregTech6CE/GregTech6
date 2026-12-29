@@ -29,7 +29,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private final Level level;
     private final FluidPipeNetwork network;
     private final int[] links, faces, ports, valves;
-    private final int[] channel, loss, inputs;
+    private final int[] channel, loss, inputs, outputs;
     private final Inlet[] inlets;
     private final FluidNetworkFlow flow;
     private final List<FluidKey> variants = new ArrayList<>();
@@ -50,6 +50,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         channel = new int[size];
         loss = new int[size];
         inputs = new int[size];
+        outputs = new int[size];
         inlets = new Inlet[size];
         int[] external = new int[links.length];
         int count = 0;
@@ -160,6 +161,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         kelvin = FluidPipeBlockEntity.fluidTemperature(fluid);
         water = FluidPipeBlockEntity.isWater(fluid);
         network.beginPass();
+        filterFaces();
         PipeSpec previous = null;
         int leakage = 0;
         boolean supplied = false;
@@ -189,7 +191,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             loss[node] = (int) Math.max(0L, leakage - (previous.bandwidthPerTank() - rate));
             long available = node == direct ? fluid.amountInt() : available(node);
             supplied |= available > 0;
-            flow.pipe(node, rate, available, openOutputs(node, pipe));
+            flow.pipe(node, rate, available, outputs[node] & ~inputs[node]);
             if (node != direct && available > 0 && inlets[node].stock().shared) {
                 Stock stock = inlets[node].stock();
                 flow.share(node, stock.group, stock.available());
@@ -223,18 +225,22 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         flow.dispatch(this);
     }
 
-    private int openOutputs(int node, FluidPipeBlockEntity pipe) {
-        int allowed = faces[node] & ~inputs[node];
-        for (int mask = allowed; mask != 0; mask &= mask - 1) {
-            int side = Integer.numberOfTrailingZeros(mask);
-            int next = links[node * SIDES.length + side];
-            Direction face = SIDES[side];
-            if (!pipe.permitsFlow(face, false, fluid)
-                    || next >= 0 && !network.pipe(next).permitsFlow(face.getOpposite(), true, fluid)) {
-                allowed &= ~(1 << side);
+    /** Only covered nodes can restrict a physical edge. An incoming filter closes the
+     * corresponding output on the other end, even when that pipe has no covers of its own. */
+    private void filterFaces() {
+        System.arraycopy(faces, 0, outputs, 0, faces.length);
+        for (int node = 0; node < network.size(); node++) {
+            FluidPipeBlockEntity pipe = network.pipe(node);
+            if (!pipe.hasCovers() || !network.ticking(node)) continue;
+            for (int mask = faces[node]; mask != 0; mask &= mask - 1) {
+                int side = Integer.numberOfTrailingZeros(mask);
+                Direction face = SIDES[side];
+                if (!pipe.permitsFlow(face, false, fluid)) outputs[node] &= ~(1 << side);
+                int next = links[node * SIDES.length + side];
+                if (next >= 0 && !pipe.permitsFlow(face, true, fluid))
+                    outputs[next] &= ~(1 << face.getOpposite().ordinal());
             }
         }
-        return allowed;
     }
 
     private int offer(int port, int amount, FluidAction operation, boolean register) {
@@ -287,7 +293,6 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             if (stock != null) {
                 if (paid < accepted) stock.tank.fill(fluid.withAmount(accepted - paid), EXECUTE);
                 stock.remaining -= paid + leak;
-                stock.owner.setChanged();
             }
             debit = paid + leak;
         }
