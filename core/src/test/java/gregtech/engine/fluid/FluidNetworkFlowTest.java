@@ -35,6 +35,58 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void changingStockAndPermissionsSplitTheSameChainWithoutChangingItsLinks() {
+        var flow = line(8);
+        for (int tick = 0; tick < 4; tick++) {
+            flow.reset();
+            for (int i = 0; i < 8; i++) {
+                int mask = tick == 1 && i == 4 ? OPEN & ~(1 << EAST) : OPEN;
+                int stock = i == 0 ? 600 : tick == 1 && i == 5 ? 60 : 0;
+                flow.pipe(i, i == 3 ? 100 : 600, stock, mask, false);
+            }
+            if (tick == 2) flow.request(port(2, UP), 200);
+            flow.request(port(7, UP), 600);
+            var received = receiveUp(flow, 8);
+            assertEquals(tick == 1 ? 60 : 100, received[7]);
+            assertEquals(tick == 2 ? 200 : 0, received[2]);
+            if (tick == 1) assertUsed(flow, 0, 0, 0, 0, 0, 60, 60, 60);
+            else if (tick == 2) assertUsed(flow, 300, 300, 300, 100, 100, 100, 100, 100);
+            else assertUsed(flow, 100, 100, 100, 100, 100, 100, 100, 100);
+        }
+    }
+
+    @Test
+    void bentChainPaysOnlyForTheRouteToTheFirstUnsafePipe() {
+        int[] links = links(7);
+        link(links, 0, EAST, 1);
+        link(links, 1, SOUTH, 2);
+        link(links, 2, EAST, 3);
+        link(links, 3, SOUTH, 4);
+        link(links, 4, EAST, 5);
+        link(links, 5, EAST, 6);
+        var flow = new FluidNetworkFlow(links);
+        flow.reset();
+        for (int i = 0; i < 7; i++) flow.pipe(i, i == 2 ? 80 : 600, i == 0 ? 100 : 0, OPEN, i == 4);
+        flow.request(port(6, UP), 600);
+        flow.dispatch(new FluidNetworkFlow.Delivery() {
+            @Override
+            public long deliver(int port, long offered) {
+                return fail("unsafe transit");
+            }
+
+            @Override
+            public long store(int node, int mask, long offered) {
+                assertEquals(4, node);
+                assertEquals(1 << (SOUTH ^ 1), mask);
+                assertEquals(80, offered);
+                return 65;
+            }
+        });
+        assertDrawn(flow, 65, 0, 0, 0, 0, 0, 0);
+        assertUsed(flow, 65, 65, 65, 65, 65, 0, 0);
+    }
+
+    @Test
     void twoSourcesCanSupplyOneOutletWithoutExceedingTheSharedPipeBudget() {
         var flow = line(3);
         flow.reset();
