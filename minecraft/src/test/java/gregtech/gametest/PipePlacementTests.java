@@ -213,7 +213,7 @@ public final class PipePlacementTests {
         helper.assertTrue(PipeGeometry.axleHalfOf(state) == axle, "axle half-width for " + state);
     }
 
-    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    @GameTest(template = "test_empty", batch = TransportSchedulingTests.LOCAL_BATCH, timeoutTicks = 20)
     public static void fluidPipeCollisionTracksConnectionsAndCovers(GameTestHelper helper) {
         var level = helper.getLevel();
         var pos = at(helper, 2, 1, 2);

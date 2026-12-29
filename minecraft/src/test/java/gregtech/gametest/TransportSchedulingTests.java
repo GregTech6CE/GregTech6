@@ -65,7 +65,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class TransportSchedulingTests {
     private static final String BATCH = "transport_scheduling";
-    private static final String LOCAL_BATCH = "local_fluid_pipes";
+    static final String LOCAL_BATCH = "local_fluid_pipes";
 
     private TransportSchedulingTests() {}
 
