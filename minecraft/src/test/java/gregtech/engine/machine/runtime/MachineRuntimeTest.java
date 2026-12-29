@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -21,20 +20,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-//? if >=1.21.1 {
-/*import net.neoforged.neoforge.common.util.flag.FeatureFlagLoader;
-*///?} else {
-import net.minecraftforge.network.NetworkHooks;
-//?}
 
 class MachineRuntimeTest {
     private final BlockEntity owner = mock(BlockEntity.class);
@@ -59,17 +51,7 @@ class MachineRuntimeTest {
 
     @BeforeAll
     static void bootstrapRegistries() {
-        // ServerLevel's static weather providers initialize the vanilla registries.
-        SharedConstants.tryDetectVersion();
-//? if >=1.21.1 {
-        /*try (var ignored = mockStatic(FeatureFlagLoader.class)) {
-            Bootstrap.bootStrap();
-        }
-*///?} else {
-        try (var ignored = mockStatic(NetworkHooks.class)) {
-            Bootstrap.bootStrap();
-        }
-//?}
+        gregtech.testcompat.TestGameCompat.bootstrapRegistries();
     }
 
     static ServerLevel serverLevel(BlockEntity owner) {
@@ -126,7 +108,10 @@ class MachineRuntimeTest {
         var level = serverLevel(owner);
         var failure = new IllegalStateException("world");
         runtime.seal();
-        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(owner).thenThrow(failure).thenReturn(owner);
+        when(level.getBlockEntity(BlockPos.ZERO))
+                .thenReturn(owner)
+                .thenThrow(failure)
+                .thenReturn(owner);
         assertSame(failure, assertThrows(IllegalStateException.class, runtime::attach));
         assertFalse(runtime.context().canRead());
         runtime.attach();
@@ -327,10 +312,12 @@ class MachineRuntimeTest {
             if (changes.size() == 1) context.batch(() -> context.changed(Change.TRACKING));
             else throw notification;
         };
-        var failure = assertThrows(IllegalArgumentException.class, () -> context.batch(() -> {
-            context.changed(Change.SAVE);
-            throw operation;
-        }));
+        var failure = assertThrows(
+                IllegalArgumentException.class,
+                () -> context.batch(() -> {
+                    context.changed(Change.SAVE);
+                    throw operation;
+                }));
         assertSame(operation, failure);
         assertSame(notification, failure.getSuppressed()[0]);
         assertEquals(List.of(Set.of(Change.SAVE), Set.of(Change.TRACKING)), changes);
@@ -395,10 +382,12 @@ class MachineRuntimeTest {
         context.changed(Change.TRACKING);
         assertEquals(Set.of(Change.TRACKING), changes.get(1));
         var failure = new IllegalArgumentException("step");
-        var error = assertThrows(IllegalArgumentException.class, () -> runtime.serverTick(level, l -> {
-            context.changed(Change.SAVE);
-            throw failure;
-        }));
+        var error = assertThrows(
+                IllegalArgumentException.class,
+                () -> runtime.serverTick(level, l -> {
+                    context.changed(Change.SAVE);
+                    throw failure;
+                }));
         assertSame(failure, error);
         assertEquals(Set.of(Change.SAVE), changes.get(2));
         runtime.serverTick(level, l -> context.changed(Change.TRACKING));

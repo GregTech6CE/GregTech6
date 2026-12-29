@@ -447,7 +447,7 @@ class GTBlockEntityCapabilityTest {
         assertEquals(1, be.fluidCallCount(Direction.UP));
         assertEquals(1, be.energyCallCount(Direction.UP));
 
-        be.reviveCaps();
+        be.reviveBlockCapabilities();
 
         LazyOptional<IItemHandler> itemAfter = be.cachedItemCapability(Direction.UP);
         LazyOptional<IFluidHandler> fluidAfter = be.cachedFluidCapability(Direction.UP);

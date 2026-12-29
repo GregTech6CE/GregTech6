@@ -1,6 +1,7 @@
 package gregtech.engine.sensor;
 
 import gregtech.api.machine.BlockFace;
+import gregtech.api.platform.machine.MachineControl;
 import gregtech.content.blockentity.machine.ProtocolSlot;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -42,7 +43,7 @@ public final class ProgressSources {
             };
         }
         if (entity instanceof Provider provider) return provider.progressSource(side);
-        var control = ProtocolSlot.control(entity, side);
+        var control = MachineControl.find(entity, side);
         if (control == null || !control.available() || !control.supportsProgress()) return null;
         return new Access() {
             @Override

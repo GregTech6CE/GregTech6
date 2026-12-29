@@ -24,7 +24,7 @@ import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.api.sensor.ProgressSensorSource;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
-import gregtech.content.cover.CoverDrops;
+import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -55,7 +55,11 @@ class MachineBlockEntityTest {
         Runnable onRead = () -> {};
 
         Host() {
-            super(null, BlockPos.ZERO, mock(BlockState.class), StateFormat.FLAT);
+            this(StateFormat.FLAT);
+        }
+
+        Host(StateFormat format) {
+            super(null, BlockPos.ZERO, mock(BlockState.class), format);
             var handler = mock(GTFluidHandler.class);
             when(handler.getTanks()).thenReturn(1);
             exposeFluids(side -> handler);
@@ -96,7 +100,18 @@ class MachineBlockEntityTest {
 
     private static final class Controller extends Host implements TrackedMultiblock {
         Controller() {
+            super(StateFormat.FLAT_LOCAL);
             installStructure(this);
+        }
+
+        CompoundTag update() {
+            var tag = new CompoundTag();
+            writeUpdateTag(tag, null);
+            return tag;
+        }
+
+        void receive(CompoundTag tag) {
+            readUpdateTag(tag, null);
         }
 
         @Override
@@ -143,15 +158,9 @@ class MachineBlockEntityTest {
     }
 
     @Test
-    void directAddonWinsEvenWhenItDeclinesTheFaceAndSlotsRemainSided() {
-        var direct = new HostWithControl();
-        direct.bind(ProtocolSlot.CONTROL, face -> ignored -> mock(MachineControl.class));
-        attach(direct);
-        assertSame(direct.control, ProtocolSlot.control(direct, Direction.NORTH));
-        assertNull(ProtocolSlot.control(direct, Direction.SOUTH));
-
-        var host = new Host();
-        var control = mock(MachineControl.class);
+    void directControlsAndProgressSlotsRespectTheRequestedFace() {
+        var host = new HostWithControl();
+        var control = host.control;
         when(control.available()).thenReturn(true);
         when(control.supportsProgress()).thenReturn(true);
         when(control.progress()).thenReturn(12L);
@@ -160,11 +169,11 @@ class MachineBlockEntityTest {
         host.bind(ProtocolSlot.PROGRESS, side -> side == Direction.NORTH ? progress : null);
         var pressure = mock(CompressionSensorSource.class);
         host.bind(ProtocolSlot.COMPRESSION, side -> side == Direction.SOUTH ? pressure : null);
-        host.bind(ProtocolSlot.CONTROL, side -> side == null ? null : face -> face == side ? control : null);
-        host.bind(ProtocolSlot.DROPS, side -> CoverDrops.Machine.EMPTY_SHELL);
         assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.PROGRESS, side -> null));
         attach(host);
         assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.WEIGHT, side -> null));
+        assertSame(control, MachineControl.find(host, Direction.SOUTH));
+        assertNull(MachineControl.find(host, Direction.NORTH));
         assertEquals(5, ProgressSources.find(host, Direction.NORTH).value());
         assertEquals(12, ProgressSources.find(host, Direction.SOUTH).value());
         assertNull(ProgressSources.find(host, null));
@@ -177,7 +186,6 @@ class MachineBlockEntityTest {
         assertSame(progress, ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
         host.replaced();
         assertNull(ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
-        assertSame(CoverDrops.Machine.EMPTY_SHELL, ProtocolSlot.DROPS.find(host, null));
     }
 
     private static final class HostWithControl extends Host implements MachineControl.Provider {
@@ -185,8 +193,53 @@ class MachineBlockEntityTest {
 
         @Override
         public MachineControl machineControl(Direction side) {
-            return side == Direction.NORTH ? control : null;
+            return side == Direction.SOUTH ? control : null;
         }
+    }
+
+    @Test
+    void localControllersOnlyMirrorFormationAndNeverReloadTheSave() {
+        var host = controller();
+        host.onLoad();
+        StructureScheduler.tick(host.getLevel());
+        var tag = host.update();
+        assertEquals(1, tag.size());
+        assertTrue(tag.getBoolean(ClientFormedSync.KEY));
+        var client = new Controller();
+        client.onRead = () -> { throw new AssertionError("Partial update read as a save"); };
+        client.receive(tag);
+        assertTrue(ClientFormedSync.get(client));
+        tag.putBoolean(ClientFormedSync.KEY, false);
+        client.receive(tag);
+        assertFalse(ClientFormedSync.get(client));
+        assertNull(new LocalHost().getUpdatePacket());
+    }
+
+    private static final class LocalHost extends Host {
+        LocalHost() {
+            super(StateFormat.FLAT_LOCAL);
+        }
+    }
+
+    @Test
+    void passiveControllerRetriesWhenTheChunkBecomesAvailableAfterLoad() {
+        var host = controller();
+        when(host.getLevel().hasChunkAt(BlockPos.ZERO)).thenReturn(false);
+        host.onLoad();
+        assertNull(StructureTracking.tracker(host));
+        when(host.getLevel().hasChunkAt(BlockPos.ZERO)).thenReturn(true);
+        assertFalse(StructureTracking.query(host));
+        assertTrue(host.partContext().canMutate());
+        StructureScheduler.tick(host.getLevel());
+        assertTrue(StructureTracking.query(host));
+    }
+
+    @Test
+    void nativeRemovalRejectsLateSaveLoads() {
+        var host = new Host();
+        attach(host);
+        host.setRemoved();
+        assertThrows(IllegalStateException.class, host::reload);
     }
 
     @Test

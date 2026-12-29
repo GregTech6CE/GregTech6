@@ -86,6 +86,8 @@ subprojects { sub ->
     // Test addon consumers against both delivered JARs, not either project's main classes directory.
     sub.configurations.testCompileClasspath.attributes.attribute(
             LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, sub.objects.named(LibraryElements, LibraryElements.JAR))
+    sub.configurations.testRuntimeClasspath.attributes.attribute(
+            LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, sub.objects.named(LibraryElements, LibraryElements.JAR))
     sub.sourceSets.test {
         def sdk = sub.files(sub.tasks.named('jar'))
         compileClasspath = sdk + sub.configurations.testCompileClasspath

@@ -153,6 +153,13 @@ public abstract class GTBlockEntity extends BlockEntity {
         return isRemoved() ? null : EnergyAdapters.toNative(getEnergyCapability(side));
     }
 
+    /** Forge invalidates the provider on chunk unload but does not revive it on a same-instance load. */
+    protected final void reviveBlockCapabilities() {
+//? if <1.21.1 {
+        if (!capabilitiesValid && !isRemoved()) reviveCaps();
+//?}
+    }
+
     /**
      * Invalidates all externally cached capabilities for this block entity without marking it removed.
      * On 1.20.1 Forge, clears and invalidates all cached {@code LazyOptional}s (lazily recreated on next query).

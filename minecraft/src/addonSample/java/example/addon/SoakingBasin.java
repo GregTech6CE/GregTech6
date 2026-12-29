@@ -65,10 +65,11 @@ public final class SoakingBasin extends MachineBlockEntity implements TrackedMul
                 new MachineTanks(1, 0, 4_000_000_000L, 0, stack -> stack.fluid() == Fluids.WATER, this::setChanged));
         inventory.items().setInputFilter(INGREDIENT);
         water = inventory.tanksInput()[0];
+        // Default component covers already filter the native capabilities once.
         var ports = new MachinePorts(
-                context, inventory, FACES, () -> LayoutStructures.facing(this), INGREDIENT, shell::formed, this);
-        exposeGuardedItems(side -> side == null ? null : ports.itemCapability(side));
-        exposeGuardedFluids(side -> side == null ? null : ports.fluidCapability(side));
+                context, inventory, FACES, () -> LayoutStructures.facing(this), INGREDIENT, shell::formed, null);
+        exposeGuardedItems(ports::itemCapability);
+        exposeGuardedFluids(ports::fluidCapability);
     }
 
     @Override
@@ -94,7 +95,11 @@ public final class SoakingBasin extends MachineBlockEntity implements TrackedMul
     @Override
     protected void tickServer(ServerLevel level) {
         // The inherited cover service already ticks the panels. Only sample their gate here.
-        if (!shell.formed() || !shell.conditionsMet() || panels().stopped() || !canMutate()) return;
+        var covers = gregtechComponentStorage(false);
+        if (!shell.formed()
+                || !shell.conditionsMet()
+                || covers != null && covers.panels().stopped()
+                || !canMutate()) return;
         var slots = inventory.items();
         if (!INGREDIENT.test(slots.getStackInSlot(0))
                 || !slots.getStackInSlot(1).isEmpty()) return;
@@ -148,7 +153,10 @@ public final class SoakingBasin extends MachineBlockEntity implements TrackedMul
 
             @Override
             public boolean stillValid(Player viewer) {
-                return canMutate() && viewer.level() == level && viewer.distanceToSqr(worldPosition.getCenter()) <= 64;
+                return canMutate()
+                        && context.revalidate()
+                        && viewer.level() == level
+                        && viewer.distanceToSqr(worldPosition.getCenter()) <= 64;
             }
         };
     }

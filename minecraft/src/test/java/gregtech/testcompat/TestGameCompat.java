@@ -1,6 +1,10 @@
 package gregtech.testcompat;
 
+import static org.mockito.Mockito.mockStatic;
+
 import com.mojang.authlib.GameProfile;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -26,6 +30,20 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public final class TestGameCompat {
     private TestGameCompat() {}
+
+    public static void bootstrapRegistries() {
+        // ServerLevel's static weather providers initialize the vanilla registries.
+        SharedConstants.tryDetectVersion();
+//? if >=1.21.1 {
+        /*try (var ignored = mockStatic(net.neoforged.neoforge.common.util.flag.FeatureFlagLoader.class)) {
+            Bootstrap.bootStrap();
+        }
+*///?} else {
+        try (var ignored = mockStatic(net.minecraftforge.network.NetworkHooks.class)) {
+            Bootstrap.bootStrap();
+        }
+//?}
+    }
 
     /** Creates a survival mock player for GameTests. */
     public static Player mockPlayer(GameTestHelper helper) {

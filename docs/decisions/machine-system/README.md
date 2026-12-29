@@ -21,12 +21,12 @@
 
 ## 端口与能源
 
-[ProtocolSlot](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ProtocolSlot.java) 优先使用实体直接实现的接口，否则按世界面查询宿主的固定槽。掉落策略是拆除后仍可读的元数据。接电设备通过 `WithMachineEnergy` 保留 `EnergyBlock` 接口，供附属识别。
+[ProtocolSlot](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/ProtocolSlot.java) 优先使用实体直接实现的接口，否则按世界面查询宿主的固定槽。控制统一通过公开的 `MachineControl.find` 查询，由宿主实现 `MachineControl.Provider` 按面选择视图。接电设备通过 `WithMachineEnergy` 保留 `EnergyBlock` 接口，供附属识别。
 
-物品、流体和 FE 端口可缓存视图，不能缓存权限。每次访问都要检查宿主、朝向、盖板和结构绑定，`null` 面不自动放行。裸处理器由 `NativeMachinePorts` 包装；已有逐次校验的视图用 `exposeGuardedItems` 或 `exposeGuardedFluids`。
+物品、流体和 FE 端口可缓存视图，不能缓存权限。每次访问都要检查宿主、朝向、盖板和结构绑定，`MachinePorts` 默认不开放 `null` 面，仅保留旧式手动投料的机型显式选择 `Access.UNSIDED`。结构角色与菜单独立授权。默认组件盖板由能力外层过滤，构造端口时传 `null`，不重复过滤。裸处理器由 `NativeMachinePorts` 包装；已有逐次校验的视图用 `exposeGuardedItems` 或 `exposeGuardedFluids`。
 
 ## 存档与观察
 
 - `writeMachine/readMachine` 按机型读写扁平键。全量重读期间禁止端口访问，读完再通知原生能力缓存。
-- `SAVE` 标记保存，`INVENTORY` 包含保存及库存通知，`TRACKING` 通知跟踪客户端。最外层批次合并通知，权限变化立即生效。`FLAT` 默认发送完整更新，`FLAT_LOCAL` 不隐式发包。局部更新不能当全量存档读取。
+- `SAVE` 标记保存，`INVENTORY` 包含保存及库存通知，`TRACKING` 通知跟踪客户端。最外层批次合并通知，权限变化立即生效。`FLAT` 默认发送完整更新，`FLAT_LOCAL` 不发送本地存档字段，仅多方块主控同步 `gt.formed_sync`。局部更新不能当全量存档读取。
 - `RecipeMenuHost` 定义菜单访问真实槽的接口，服务端须校验实体身份、距离和权限。`RecipeObservation` 通过 `RecipeInspection` 提供只读快照，不能触发结构扫描或开工。

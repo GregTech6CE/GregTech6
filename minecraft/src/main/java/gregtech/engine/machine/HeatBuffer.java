@@ -24,7 +24,11 @@ public final class HeatBuffer {
     }
 
     public long insert(long signedHU, boolean simulate) {
-        if (!context.canMutate() || signedHU == 0 || signedHU == Long.MIN_VALUE) return 0;
+        if (signedHU == 0 || signedHU == Long.MIN_VALUE) return 0;
+        if (simulate) {
+            if (!context.canRead()
+                    && (context.owner().getLevel() != null || context.owner().isRemoved())) return 0;
+        } else if (!context.canMutate() || !context.revalidate()) return 0;
         long accepted = signedHU < 0 ? Math.max(-stored, signedHU) : Math.min(signedHU, Long.MAX_VALUE - stored);
         if (!simulate && accepted != 0) {
             stored += accepted;

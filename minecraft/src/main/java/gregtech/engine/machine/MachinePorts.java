@@ -24,6 +24,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * A casing uses its role instead of the controller's face; the proxy further restricts each cell.
  */
 public final class MachinePorts implements FluidToolTarget {
+    /** Recipe hosts may opt into the legacy unsided manual-input view. */
+    public enum Access {
+        SIDED,
+        UNSIDED
+    }
+
+    private final Access access;
     final BlockEntity owner;
     final MachineInventory inventory;
     private final MachineItemStore items;
@@ -51,6 +58,19 @@ public final class MachinePorts implements FluidToolTarget {
             Predicate<ItemStack> accepts,
             BooleanSupplier formed,
             @Nullable PanelCoverHost covers) {
+        this(context, inventory, faces, facing, accepts, formed, covers, Access.SIDED);
+    }
+
+    public MachinePorts(
+            PartContext context,
+            MachineInventory inventory,
+            FaceConfig faces,
+            Supplier<Direction> facing,
+            Predicate<ItemStack> accepts,
+            BooleanSupplier formed,
+            @Nullable PanelCoverHost covers,
+            Access access) {
+        this.access = access;
         this.context = context;
         this.owner = context.owner();
         this.inventory = inventory;
@@ -106,7 +126,9 @@ public final class MachinePorts implements FluidToolTarget {
     }
 
     private boolean face(@Nullable Direction side, int mask) {
-        return side == null || FaceConfig.has(mask, MachineDirections.relative(facing.get(), side));
+        return side == null
+                ? access == Access.UNSIDED
+                : FaceConfig.has(mask, MachineDirections.relative(facing.get(), side));
     }
 
     boolean shuttered(Direction side) {
@@ -157,7 +179,7 @@ public final class MachinePorts implements FluidToolTarget {
     public GTFluidHandler tool(boolean filling) {
         return NativeMachinePorts.tool(
                 context,
-                () -> !transferring && context.canMutate(),
+                () -> !transferring && current(),
                 filling ? tanks.toolFillHandler() : tanks.toolDrainHandler());
     }
 
@@ -168,17 +190,20 @@ public final class MachinePorts implements FluidToolTarget {
         return itemRoles.computeIfAbsent(role, r -> new Items(null, r));
     }
 
+    private static boolean fluidRole(@Nullable Role role) {
+        return role != null && (role.allows(PortChannel.FLUID_INPUT) || role.allows(PortChannel.FLUID_OUTPUT));
+    }
+
     @Nullable
     public GTFluidHandler structureFluids(@Nullable Role role) {
-        if (role == null || !role.allows(PortChannel.FLUID_INPUT) && !role.allows(PortChannel.FLUID_OUTPUT))
-            return null;
+        if (!fluidRole(role)) return null;
         if (fluidRoles == null) fluidRoles = new EnumMap<>(Role.class);
         return fluidRoles.computeIfAbsent(role, r -> new Fluids(null, r, -1));
     }
 
     @Nullable
     public GTFluidHandler structureTank(@Nullable Role role, int tank) {
-        if (role == null || tank < 0 || tank >= tanks.port().getTanks()) return null;
+        if (!fluidRole(role) || tank < 0 || tank >= tanks.port().getTanks()) return null;
         return new Fluids(null, role, tank);
     }
 
@@ -193,7 +218,7 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public int getSlots() {
-            return current() && face(side, faces.itemInputs() | faces.itemOutputs())
+            return current() && (role != null || face(side, faces.itemInputs() | faces.itemOutputs()))
                     ? items.view().getSlots()
                     : 0;
         }
@@ -258,7 +283,9 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public int getTanks() {
-            return current() && face(side, faces.fluidInputs() | faces.fluidOutputs()) ? store.getTanks() : 0;
+            return current() && (role != null || face(side, faces.fluidInputs() | faces.fluidOutputs()))
+                    ? store.getTanks()
+                    : 0;
         }
 
         @Override
@@ -315,10 +342,13 @@ public final class MachinePorts implements FluidToolTarget {
                 if (action.execute() && !context.revalidate()) return FluidAmount.EMPTY;
                 return store.drain(amount, action);
             }
-            var sample = store.drain(amount, FluidAction.SIMULATE);
-            if (sample.isEmpty() || !allowsFluidTraffic(side, sample, false)) return FluidAmount.EMPTY;
-            if (action.simulate()) return sample;
-            return context.revalidate() ? store.drain(sample, action) : FluidAmount.EMPTY;
+            for (var tank : tanks.outputs()) {
+                var sample = tank.drain(amount, FluidAction.SIMULATE);
+                if (sample.isEmpty() || !allowsFluidTraffic(side, sample, false)) continue;
+                if (action.simulate()) return sample;
+                return context.revalidate() ? tank.drain(sample, action) : FluidAmount.EMPTY;
+            }
+            return FluidAmount.EMPTY;
         }
     }
 }

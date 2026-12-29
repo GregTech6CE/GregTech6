@@ -23,13 +23,14 @@ public final class StructureLink {
         this.machine = machine;
     }
 
-    public void attach() {
+    public boolean attach() {
         // Only a native onLoad may resume a still-current controller, never a query during unload.
         var tracker = StructureTracking.attach(machine);
         if (tracker != null && tracker.unloading()) {
             StructureWatchIndex.remove(tracker);
-            StructureTracking.attach(machine);
+            tracker = StructureTracking.attach(machine);
         }
+        return tracker != null;
     }
 
     public boolean formed() {

@@ -144,7 +144,7 @@ public final class StructureTracking {
 
     public static StructureTracker attach(TrackedMultiblock machine) {
         BlockEntity entity = machine.trackedEntity();
-        if (entity instanceof MachineBlockEntity host && host.structureSuspended()) return null;
+        if (entity instanceof MachineBlockEntity host && !host.canAttachStructure()) return null;
         Level level = entity.getLevel();
         if (level == null || level.isClientSide || entity.isRemoved()) return null;
         if (!(level instanceof ServerLevel server)) return null;

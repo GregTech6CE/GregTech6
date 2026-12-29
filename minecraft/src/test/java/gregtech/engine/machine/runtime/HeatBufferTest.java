@@ -16,9 +16,13 @@ class HeatBufferTest {
         var buffer = new HeatBuffer(context);
         buffer.restore(4);
         assertEquals(0, buffer.insert(3, false));
-        when(context.canMutate()).thenReturn(true);
+        when(context.canRead()).thenReturn(true);
         assertEquals(-4, buffer.insert(-10, true));
         assertEquals(4, buffer.stored());
+        when(context.canMutate()).thenReturn(true);
+        assertEquals(0, buffer.insert(-10, false));
+        assertEquals(4, buffer.stored());
+        when(context.revalidate()).thenReturn(true);
         assertEquals(-4, buffer.insert(-10, false));
         assertEquals(0, buffer.stored());
         assertEquals(-3, buffer.extract(-3, true));

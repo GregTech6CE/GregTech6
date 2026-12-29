@@ -76,14 +76,17 @@ public final class ControlPanel {
         var owner = context.owner();
         this.onToggle = onToggle;
         view = new MachineControl() {
+            @Override
             public boolean available() {
                 return !owner.isRemoved() && (owner.getLevel() == null || context.canRead());
             }
 
+            @Override
             public boolean enabled() {
                 return available() && !stopped;
             }
 
+            @Override
             public boolean setEnabled(boolean value) {
                 if (context.canMutate() && context.revalidate()) {
                     ControlPanel.this.setEnabled(value);
@@ -92,38 +95,47 @@ public final class ControlPanel {
                 return enabled();
             }
 
+            @Override
             public boolean running() {
                 return available() && activity.running();
             }
 
+            @Override
             public boolean active() {
                 return available() && activity.active();
             }
 
+            @Override
             public long progress() {
                 return !available() ? 0 : activity.completed() ? 1 : meters.progress.getAsLong();
             }
 
+            @Override
             public long progressMax() {
                 return !available() ? 0 : activity.completed() ? 1 : meters.maximum.getAsLong();
             }
 
+            @Override
             public long progressPerTick() {
                 return active() ? meters.rate.getAsLong() : 0;
             }
 
+            @Override
             public long energy() {
                 return available() ? meters.energy.getAsLong() : 0;
             }
 
+            @Override
             public long energyCapacity() {
                 return available() ? meters.capacity.getAsLong() : 0;
             }
 
+            @Override
             public int externalSignal(Direction side) {
                 return available() && side != null ? (signals >>> (side.ordinal() * 4)) & 15 : 0;
             }
 
+            @Override
             public boolean setExternalSignal(Direction side, int strength) {
                 if (side == null || strength < 0 || strength > 15 || !context.canMutate() || !context.revalidate())
                     return false;
@@ -150,8 +162,9 @@ public final class ControlPanel {
     }
 
     private void setEnabled(boolean enabled) {
-        if (stopped != enabled) return;
-        stopped = !enabled;
+        boolean nextStopped = !enabled;
+        if (stopped == nextStopped) return;
+        stopped = nextStopped;
         onToggle.run();
     }
 

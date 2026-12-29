@@ -103,7 +103,8 @@ public final class MachineDefinition<S, E extends MachineBlockEntity> {
                 MachineBlockEntity.serverTick(world, pos, state, (MachineBlockEntity) entity);
     }
 
-    public <T extends BlockEntity> BlockEntityTicker<T> serverTicker() {
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> serverTicker(Level level, BlockEntityType<T> actual) {
+        if (level.isClientSide || !entityId.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(actual))) return null;
         return ticker::tick;
     }
 }

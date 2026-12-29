@@ -35,7 +35,7 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     @Nullable
     private SidedPort<?>[] protocols;
 
-    /** Flat saves keep published keys. FLAT mirrors them to clients; FLAT_LOCAL has no implicit update. */
+    /** Flat saves keep published keys. FLAT mirrors them to clients; FLAT_LOCAL only mirrors structure formation. */
     protected enum StateFormat {
         FLAT,
         FLAT_LOCAL
@@ -102,8 +102,6 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     final <T> @Nullable T protocol(ProtocolSlot<T> slot, @Nullable Direction side) {
         var route = route(slot);
         if (route == null) return null;
-        // Loot can be assembled after permanent removal. This is metadata, never a live port.
-        if (slot == ProtocolSlot.DROPS) return route.view(side);
         connect();
         return runtime.port(route, side);
     }
@@ -141,17 +139,21 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         // A nested load can arrive while the preceding publication still prevents attachment.
         if (resumeTracking && !runtime.busy() && canMutate()) {
             resumeTracking = false;
-            shell.attach();
-            if (canMutate()) onStructureAttached();
+            if (!shell.attach()) {
+                resumeTracking = !suspended;
+            } else if (canMutate()) {
+                onStructureAttached();
+            }
         }
     }
 
     /** A load inside a batch may defer this controller's registration until the next connect. */
     protected void onStructureAttached() {}
 
-    /** A tracker may not exist yet when publication synchronously unloads the controller. */
-    public final boolean structureSuspended() {
-        return suspended || resumeTracking;
+    /** A passive controller has no ticker to retry a load that ran before its chunk was ready. */
+    public final boolean canAttachStructure() {
+        if (resumeTracking && !runtime.busy()) connect();
+        return !suspended && !resumeTracking;
     }
 
     protected final boolean canRead() {
@@ -193,6 +195,8 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        if (isRemoved() || runtime.removed()) return;
+        reviveBlockCapabilities();
         suspended = false;
         resumeTracking = shell != null && level instanceof ServerLevel;
         connect();
@@ -298,23 +302,20 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.FLAT) {
-            saveEntityAdditional(tag, lookup);
-            ClientFormedSync.write(this, tag);
-        }
+        if (format == StateFormat.FLAT) saveEntityAdditional(tag, lookup);
+        ClientFormedSync.write(this, tag);
     }
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        if (format == StateFormat.FLAT) {
-            super.readUpdateTag(tag, lookup);
-            ClientFormedSync.read(this, tag);
-        }
+        if (format == StateFormat.FLAT) super.readUpdateTag(tag, lookup);
+        if (this instanceof TrackedMultiblock) ClientFormedSync.read(this, tag);
     }
 
     @Override
     public @Nullable ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return format == StateFormat.FLAT_LOCAL ? null : ClientboundBlockEntityDataPacket.create(this);
+        if (format == StateFormat.FLAT_LOCAL && !(this instanceof TrackedMultiblock)) return null;
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     protected final void syncMachineToClient() {
@@ -339,7 +340,10 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         for (ServerPlayer player : server.players()) {
             if (player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5)
                     <= 64 * 64) {
-                if (packet == null) packet = ClientboundBlockEntityDataPacket.create(this);
+                if (packet == null) {
+                    packet = getUpdatePacket();
+                    if (packet == null) return;
+                }
                 player.connection.send(packet);
             }
         }

@@ -246,7 +246,7 @@ public final class DefaultMachineRuntime {
     public void loadFlat(Runnable read) {
         requireSealed();
         requireAttachedThread();
-        if (busy() || (phase != Phase.DETACHED && !revalidate()))
+        if (owner.isRemoved() || busy() || (phase != Phase.DETACHED && !revalidate()))
             throw new IllegalStateException(host() + " cannot load during " + phase);
         stateIo = true;
         try {
@@ -261,6 +261,10 @@ public final class DefaultMachineRuntime {
             withdrawAfterFailure(failure);
             throw failure;
         }
+    }
+
+    public boolean removed() {
+        return phase == Phase.REMOVED;
     }
 
     public boolean inStateIo() {
