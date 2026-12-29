@@ -87,6 +87,24 @@ public final class FluidNetworkTests {
         });
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 35)
+    public static void inputPumpCanBufferOneBucketAcrossTwoBandwidthAllowances(GameTestHelper helper) {
+        var inlet = pipe(helper, 1, MEDIUM, WEST, EAST);
+        var supply = drum(helper, inlet.getBlockPos().west());
+        var outlet = drum(helper, inlet.getBlockPos().east());
+        fill(helper, supply, water(1000));
+        var pump = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "compact_electric_pump_lv")));
+        helper.assertTrue(inlet.attachCover(WEST, pump), "LV input pump");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(amount(supply) == 0 && amount(inlet) == 1000 && amount(outlet) == 0,
+                        "the pump draws one full bucket on its scheduled tick"))
+                .thenWaitUntil(1, () -> helper.assertTrue(amount(inlet) == 400 && amount(outlet) == 600,
+                        "the first delivery respects the medium pipe bandwidth"))
+                .thenWaitUntil(1, () -> helper.assertTrue(amount(inlet) == 0 && amount(outlet) == 1000,
+                        "the remainder drains without another pump operation"))
+                .thenSucceed();
+    }
+
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void hazardousTransitMustRunTheHostPipesLeakCheck(GameTestHelper helper) {
         var source = pipe(helper, 0, MEDIUM, EAST);
