@@ -264,7 +264,7 @@ public final class FamilyBlockstateGenerators {
 
     /** Mechanical safes: one model, turned by facing and by the open flag. */
     private static void addMechanicalSafes(Map<String, String> out) {
-        List<Variant> variants = openVariants(false);
+        List<Variant> variants = flagVariants("open", 0, true);
         List<String> models = List.of(MACHINE + "storage/safe_mechanical");
         put(out, "safe", models, variants);
         for (String material : MECHANICAL_MATERIALS) {
@@ -274,7 +274,7 @@ public final class FamilyBlockstateGenerators {
 
     /** Key-locked safes: the closed and the open door are separate models. */
     private static void addKeySafes(Map<String, String> out) {
-        List<Variant> variants = openVariants(true);
+        List<Variant> variants = flagVariants("open", 1, true);
         List<String> models = List.of(MACHINE + "storage/safe_keylocked", MACHINE + "storage/safe_keylocked_open");
         for (String material : STORAGE_MATERIALS) {
             put(out, "key_safe_" + material, models, variants);
@@ -296,7 +296,7 @@ public final class FamilyBlockstateGenerators {
 
     /** Engines whose lit state only changes the texture of the single model. */
     private static void addSingleModelEngines(Map<String, String> out) {
-        List<Variant> variants = litVariants(false);
+        List<Variant> variants = flagVariants("lit", 0, false);
         for (EngineFamily family : SINGLE_MODEL_ENGINES) {
             List<String> models = List.of(MACHINE + "engine/" + family.model());
             for (String material : family.materials()) {
@@ -307,7 +307,7 @@ public final class FamilyBlockstateGenerators {
 
     /** Engines that swap to a second model while lit. */
     private static void addTwoModelEngines(Map<String, String> out) {
-        List<Variant> variants = litVariants(true);
+        List<Variant> variants = flagVariants("lit", 1, true);
         for (EngineFamily family : TWO_MODEL_ENGINES) {
             List<String> models =
                     List.of(MACHINE + "engine/" + family.model(), MACHINE + "engine/" + family.model() + "_active");
@@ -347,7 +347,7 @@ public final class FamilyBlockstateGenerators {
 
     /** Energy machines: a base model and an active model per tier. */
     private static void addEnergyMachines(Map<String, String> out) {
-        List<Variant> variants = activeVariants();
+        List<Variant> variants = flagVariants("active", 1, true);
         for (EnergyMachine machine : ENERGY_MACHINES) {
             List<String> models =
                     List.of(MACHINE + "energy/" + machine.name(), MACHINE + "energy/" + machine.name() + "_active");
@@ -405,14 +405,13 @@ public final class FamilyBlockstateGenerators {
 
     // -------------------------------------------------------------- variant tables
 
-    /** Facing and open flag; {@code distinctModels} gives the open state its own model. */
-    private static List<Variant> openVariants(boolean distinctModels) {
+    /** Six facings and one flag. A single-model family uses model zero for both flag values. */
+    private static List<Variant> flagVariants(String flag, int enabledModel, boolean uvLock) {
         List<Variant> variants = new ArrayList<>(12);
         for (String facing : ALL_FACINGS) {
-            for (boolean open : new boolean[] {false, true}) {
-                variants.add(variant(
-                        "facing=" + facing + ",open=" + open, facingRotation(distinctModels && open ? 1 : 0, facing)));
-            }
+            String key = "facing=" + facing + "," + flag + "=";
+            variants.add(variant(key + "false", facingRotation(0, facing, uvLock)));
+            variants.add(variant(key + "true", facingRotation(enabledModel, facing, uvLock)));
         }
         return variants;
     }
@@ -430,34 +429,12 @@ public final class FamilyBlockstateGenerators {
         return variants;
     }
 
-    /** Facing and lit flag; {@code distinctModels} gives the lit state its own model. */
-    private static List<Variant> litVariants(boolean distinctModels) {
-        List<Variant> variants = new ArrayList<>(12);
-        for (String facing : ALL_FACINGS) {
-            for (boolean lit : new boolean[] {false, true}) {
-                variants.add(variant(
-                        "facing=" + facing + ",lit=" + lit, facingRotation(distinctModels && lit ? 1 : 0, facing)));
-            }
-        }
-        return variants;
-    }
-
-    private static List<Variant> activeVariants() {
-        List<Variant> variants = new ArrayList<>(12);
-        for (String facing : ALL_FACINGS) {
-            for (boolean active : new boolean[] {false, true}) {
-                variants.add(variant("facing=" + facing + ",active=" + active, facingRotation(active ? 1 : 0, facing)));
-            }
-        }
-        return variants;
-    }
-
     /** Sensor blocks sit a half turn further round than the plain facing rotation. */
     private static ModelRef sensorRotation(int model, String facing) {
         return switch (facing) {
             case "up" -> ref(model, 270, 180);
             case "down" -> ref(model, 90, 180);
-            default -> facingRotation(model, facing);
+            default -> facingRotation(model, facing, false);
         };
     }
 

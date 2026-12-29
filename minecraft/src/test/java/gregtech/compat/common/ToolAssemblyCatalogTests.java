@@ -390,7 +390,7 @@ public final class ToolAssemblyCatalogTests {
                 .orElseThrow();
         var seenItems = new HashSet<net.minecraft.world.item.Item>();
         for (var form : page.entry().forms) {
-            if (!MaterialAtlas.displayedFluid(form.stack()).isEmpty()) continue;
+            if (form.icon().isFluid()) continue;
             helper.assertTrue(
                     seenItems.add(form.stack().getItem()),
                     "MaterialAtlas must not list duplicate item form " + form.prefix() + " -> " + form.stack());
@@ -450,6 +450,15 @@ public final class ToolAssemblyCatalogTests {
                     sourcePage.oreOutputs().stream().anyMatch(s -> s.is(Items.REDSTONE)),
                     byproductSource + " ore processing page must keep minecraft:redstone byproduct output");
         }
+
+        // Ore processing fluid outputs must preserve exact recipe amounts (e.g. non-1000 mB wash water),
+        // never normalizing them through a 1000 mB creative fluid tank stack.
+        boolean hasNonCanonicalFluidAmount = orePages.stream()
+                .flatMap(p -> p.oreFluidOutputs().stream())
+                .anyMatch(f -> f.amount() > 0 && f.amount() != 1000);
+        helper.assertTrue(
+                hasNonCanonicalFluidAmount,
+                "Ore processing atlas must preserve non-1000 mB recipe fluid output amounts");
 
         // Static ORE category ordering (used by EMI with EmiRecipeSorting.none()) puts Redstone before Glowstone & Cinnabar.
         int redstoneIdx = orePages.indexOf(redstonePage);

@@ -20,6 +20,12 @@ public class GTItem extends Item {
 
 //? if >=1.21.1 {
     /*@Override
+    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility action) {
+        return action == net.neoforged.neoforge.common.ItemAbilities.HOE_TILL && canTill(stack)
+                || super.canPerformAction(stack, action);
+    }
+
+    @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         int duration = onGetUseDuration(stack, entity);
         return duration >= 0 ? duration : super.getUseDuration(stack, entity);
@@ -40,6 +46,12 @@ public class GTItem extends Item {
                 : super.getDefaultAttributeModifiers(stack);
     }
 *///?} else {
+    @Override
+    public boolean canPerformAction(ItemStack stack, net.minecraftforge.common.ToolAction action) {
+        return action == net.minecraftforge.common.ToolActions.HOE_TILL && canTill(stack)
+                || super.canPerformAction(stack, action);
+    }
+
     @Override
     public int getUseDuration(ItemStack stack) {
         int duration = onGetUseDuration(stack, null);
@@ -92,6 +104,10 @@ public class GTItem extends Item {
         };
     }
 //?}
+
+    protected boolean canTill(ItemStack stack) {
+        return false;
+    }
 
     /** Returning {@code >= 0} overrides item use duration across 1.20.1 / 1.21.1. */
     protected int onGetUseDuration(ItemStack stack, @Nullable LivingEntity entity) {

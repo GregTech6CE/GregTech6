@@ -5,6 +5,8 @@ import gregtech.content.block.GTGrassBlock;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.misc.DiggableBlock;
+import gregtech.content.block.stone.StoneType;
+import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.block.wood.WoodLogBlock;
 import gregtech.content.block.wood.WoodSpecies;
 import gregtech.content.data.GregTechTags;
@@ -13,11 +15,14 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
 import gregtech.content.item.PocketToolItem;
 import gregtech.content.item.behavior.BehaviorFlintAndTinder;
+import gregtech.content.material.Materials;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTTreeHoles;
 import gregtech.content.registry.GTToolItems;
 import gregtech.content.registry.GTWoods;
 import gregtech.content.tool.DynamiteSubstrates;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
@@ -37,6 +42,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,7 +51,9 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -71,6 +79,262 @@ public final class ToolParityRegressionTests {
     private static final String POCKET_NAME = "named pocket tool";
 
     private ToolParityRegressionTests() {}
+
+    private static ItemStack steelTool(GTToolType type) {
+        return GTToolItem.create(type, GT6Materials.Compounds.Steel, GT6Materials.Woods.Spruce);
+    }
+
+    private static OreBlock ironOre() {
+        return (OreBlock) GTBlocks.getObject(BlockMaterialPrefix.ore, Materials.Iron).get();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void constructionPickDistinguishesRockFromMasonry(GameTestHelper helper) {
+        var head = GT6Materials.Elements.Ad;
+        var pick = GTToolItem.create(GTToolType.PICKAXE, head, GT6Materials.Woods.Spruce);
+        var construction = GTToolItem.create(GTToolType.CONSTRUCTION_PICK, head, GT6Materials.Woods.Spruce);
+        Block granite = GTBlocks.getStone(StoneType.GRANITE_BLACK, StoneVariant.STONE);
+        helper.assertTrue(steelTool(GTToolType.CONSTRUCTION_PICK).getDestroySpeed(granite.defaultBlockState()) == 0,
+                "a quality 2 construction pick cannot mine quality 3 black granite");
+        for (Block target : List.of(Blocks.STONE, Blocks.DEEPSLATE, Blocks.IRON_ORE, ironOre(), granite)) {
+            var state = target.defaultBlockState();
+            float normal = pick.getDestroySpeed(state);
+            helper.assertTrue(normal > 0 && construction.getDestroySpeed(state) == normal / 2,
+                    "construction pick is half speed on " + state);
+        }
+        for (Block target : List.of(Blocks.STONE_BRICKS, Blocks.POLISHED_GRANITE,
+                GTBlocks.getStone(StoneType.GRANITE_BLACK, StoneVariant.BRICKS))) {
+            var state = target.defaultBlockState();
+            float normal = pick.getDestroySpeed(state);
+            helper.assertTrue(normal > 0 && construction.getDestroySpeed(state) == normal * 2,
+                    "construction pick is double speed on " + state);
+        }
+        helper.assertTrue(construction.getDestroySpeed(Blocks.DIRT.defaultBlockState()) == 0,
+                "the speed bonus never grants a new harvest target");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void spadeKeepsSoilIntactButCannotDigSand(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var spade = steelTool(GTToolType.SPADE);
+        var shovel = steelTool(GTToolType.SHOVEL);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        var area = new AABB(pos).inflate(1);
+        var clay = Blocks.CLAY.defaultBlockState();
+        helper.assertTrue(spade.getDestroySpeed(clay) == 1.5F * shovel.getDestroySpeed(clay),
+                "GT6 spade retains its 1.5x multiplier on eligible blocks");
+        for (var state : List.of(Blocks.SAND.defaultBlockState(), Blocks.RED_SAND.defaultBlockState(),
+                Blocks.SNOW.defaultBlockState(), ironOre().stateFor(OreHostStone.SAND),
+                ironOre().stateFor(OreHostStone.GRAVEL))) {
+            helper.assertTrue(spade.getDestroySpeed(state) == 0 && shovel.getDestroySpeed(state) > 0,
+                    "only the shovel digs " + state);
+        }
+        helper.assertTrue(spade.getDestroySpeed(ironOre().stateFor(OreHostStone.MUD)) > 0,
+                "mud-host ore remains shovelable by the spade");
+        player.setItemInHand(InteractionHand.MAIN_HAND, spade);
+        for (Block block : List.of(Blocks.GRASS_BLOCK, Blocks.MYCELIUM, Blocks.CLAY, Blocks.PODZOL, Blocks.GRAVEL,
+                Blocks.SNOW_BLOCK, Blocks.MUD, firstBlock(GTGrassBlock.class), firstBlock(DiggableBlock.class))) {
+            var state = block.defaultBlockState();
+            level.setBlockAndUpdate(pos, state);
+            helper.assertTrue(spade.getDestroySpeed(state) > 0, "spade can dig " + state);
+            helper.assertTrue(player.gameMode.destroyBlock(pos) && level.getBlockState(pos).isAir(), "dug " + state);
+            helper.assertTrue(countRecoveredItem(level, player, area, block.asItem()) == 1,
+                    "exactly one intact block for " + state);
+        }
+        for (Item byproduct : List.of(Items.DIRT, Items.CLAY_BALL, Items.SNOWBALL, Items.FLINT))
+            helper.assertTrue(countRecoveredItem(level, player, area, byproduct) == 0,
+                    "the intact block replaces, not supplements, " + byproduct);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shovel);
+        level.setBlockAndUpdate(pos, clay);
+        player.gameMode.destroyBlock(pos);
+        helper.assertTrue(countRecoveredItem(level, player, area, Items.CLAY_BALL) == 4,
+                "ordinary shovel still gets clay balls");
+        helper.succeed();
+    }
+
+    private static InteractionResult useAt(ServerPlayer player, InteractionHand hand, BlockPos pos, Direction face) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
+        return player.gameMode.useItemOn(player, player.serverLevel(), player.getItemInHand(hand), hand, hit);
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void hoeTillsOnlyAccessibleSoil(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var hoe = steelTool(GTToolType.HOE);
+        player.setItemInHand(InteractionHand.OFF_HAND, hoe);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        for (Block block : List.of(Blocks.DIRT, Blocks.GRASS_BLOCK, firstBlock(GTGrassBlock.class))) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            helper.assertTrue(useAt(player, InteractionHand.OFF_HAND, pos, Direction.UP).consumesAction()
+                    && level.getBlockState(pos).is(Blocks.FARMLAND), "hoe tills " + block);
+        }
+        level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
+        useAt(player, InteractionHand.OFF_HAND, pos, Direction.DOWN);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.DIRT), "bottom face cannot till");
+        level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+        useAt(player, InteractionHand.OFF_HAND, pos, Direction.UP);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.DIRT), "solid cover blocks tilling");
+        level.setBlockAndUpdate(pos.above(), Mc.shortGrassBlock().defaultBlockState());
+        useAt(player, InteractionHand.OFF_HAND, pos, Direction.NORTH);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.FARMLAND) && hoe.getDamageValue() == 400,
+                "GT6 allows a side click under non-colliding grass and charges only successful uses");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void senseCutsOneCubeWithoutDuplicatingTallGrass(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var sense = steelTool(GTToolType.SENSE);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        player.setPos(Vec3.atBottomCenterOf(pos));
+        player.setItemInHand(InteractionHand.MAIN_HAND, sense);
+        for (BlockPos cell : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+            level.setBlockAndUpdate(cell.below(), Blocks.DIRT.defaultBlockState());
+            DoublePlantBlock.placeAt(level, Blocks.TALL_GRASS.defaultBlockState(), cell, Block.UPDATE_ALL);
+        }
+        var outside = pos.east(2);
+        level.setBlockAndUpdate(outside.below(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(outside, Blocks.DANDELION.defaultBlockState());
+        startBlockBreak(player, level, pos);
+        for (BlockPos cell : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 1, 1)))
+            helper.assertTrue(level.getBlockState(cell).isAir(), "both halves harvested at " + cell);
+        Item grass = BuiltInRegistries.ITEM.get(Mc.gregtechId("grass_2"));
+        helper.assertTrue(countRecoveredItem(level, player, new AABB(pos).inflate(2), grass) == 18,
+                "nine double plants yield exactly eighteen cut grass");
+        helper.assertTrue(sense.getDamageValue() == 800 && level.getBlockState(outside).is(Blocks.DANDELION),
+                "eight extra plants cost 800 and cannot expand the selection");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void senseHarvestsNineMatureCrops(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var sense = steelTool(GTToolType.SENSE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sense);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var field = BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1));
+        var wheat = Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7);
+        // Without light, neighbour updates can uproot the first crops while planting the rest.
+        level.setBlockAndUpdate(pos.above(2), Blocks.GLOWSTONE.defaultBlockState());
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    for (BlockPos cell : field)
+                        helper.assertTrue(level.getRawBrightness(cell, 0) >= 8, "wheat needs light at " + cell);
+                })
+                .thenExecute(() -> {
+                    for (BlockPos cell : field) {
+                        level.setBlockAndUpdate(cell.below(), Blocks.FARMLAND.defaultBlockState());
+                        level.setBlockAndUpdate(cell, wheat);
+                    }
+                    for (BlockPos cell : field)
+                        helper.assertTrue(level.getBlockState(cell) == wheat, "standing mature wheat at " + cell);
+                    helper.assertTrue(player.gameMode.destroyBlock(pos), "harvest the center wheat");
+                    for (BlockPos cell : field)
+                        helper.assertTrue(level.getBlockState(cell).isAir(), "harvested wheat at " + cell);
+                    int count = countRecoveredItem(level, player, new AABB(pos).inflate(2), Items.WHEAT);
+                    helper.assertTrue(count == 9 && sense.getDamageValue() == 800,
+                            "nine wheat and eight conversions, got " + count + " wheat and " + sense.getDamageValue() + " wear");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void areaHarvestStopsAtToolBreak(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var sense = steelTool(GTToolType.SENSE);
+        sense.setDamageValue(sense.getMaxDamage() - 100);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sense);
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        for (BlockPos cell : List.of(pos.west(), pos, pos.east())) {
+            level.setBlockAndUpdate(cell.below(), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(cell, Blocks.DANDELION.defaultBlockState());
+        }
+        player.gameMode.destroyBlock(pos);
+        helper.assertTrue(sense.isEmpty() && level.getBlockState(pos).isAir()
+                && level.getBlockState(pos.west()).isAir() != level.getBlockState(pos.east()).isAir(),
+                "only one additional flower can be cut before the sense breaks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void plowClearsOneCubeAndLeavesGroundAndTorches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var plow = steelTool(GTToolType.PLOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, plow);
+        var pos = helper.absolutePos(new BlockPos(2, 2, 2));
+        for (BlockPos cell : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+            level.setBlockAndUpdate(cell.below(), Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(cell, Blocks.SNOW.defaultBlockState());
+        }
+        player.gameMode.destroyBlock(pos);
+        for (BlockPos cell : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1)))
+            helper.assertTrue(level.getBlockState(cell).isAir() && level.getBlockState(cell.below()).is(Blocks.DIRT),
+                    "only the snow layer is removed at " + cell);
+        helper.assertTrue(plow.getDamageValue() == 9 * 10 + 8 * 10, "per-block wear plus eight snow conversions");
+        level.setBlockAndUpdate(pos, Blocks.SNOW.defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(pos.east().above(), Blocks.SNOW.defaultBlockState());
+        level.setBlockAndUpdate(pos.west().below(), Blocks.SNOW_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(pos.north(), Blocks.TORCH.defaultBlockState());
+        level.setBlockAndUpdate(pos.west(2).below(), Blocks.SNOW_BLOCK.defaultBlockState());
+        player.gameMode.destroyBlock(pos);
+        helper.assertTrue(level.getBlockState(pos.east().above()).isAir() && level.getBlockState(pos.west().below()).isAir(),
+                "both vertical neighbours are in range");
+        helper.assertTrue(level.getBlockState(pos.north()).is(Blocks.TORCH)
+                && level.getBlockState(pos.west(2).below()).is(Blocks.SNOW_BLOCK),
+                "instant-harvest utilities and snow outside the cube survive");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void scissorsShearOnceAndDisarmConnectedTripwire(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = survivalPlayer(helper);
+        var scissors = steelTool(GTToolType.SCISSORS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scissors);
+        var sheep = helper.spawn(EntityType.SHEEP, new BlockPos(2, 1, 4));
+        sheep.setColor(net.minecraft.world.item.DyeColor.WHITE);
+        helper.assertTrue(player.interactOn(sheep, InteractionHand.MAIN_HAND).consumesAction() && sheep.isSheared(),
+                "right click shears the adult sheep");
+        helper.assertTrue(countRecoveredItem(level, player, sheep.getBoundingBox().inflate(2), Items.WHITE_WOOL) > 0,
+                "shearing produces wool");
+        player.interactOn(sheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(scissors.getDamageValue() == 20, "an already shorn sheep costs nothing");
+        sheep.setSheared(false);
+        float health = sheep.getHealth();
+        player.attack(sheep);
+        helper.assertTrue(sheep.isSheared() && sheep.getHealth() == health && scissors.getDamageValue() == 40,
+                "left click shears instead of attacking");
+        var pos = helper.absolutePos(new BlockPos(2, 1, 1));
+        for (Direction side : List.of(Direction.WEST, Direction.EAST)) {
+            level.setBlockAndUpdate(pos.relative(side, 2), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos.relative(side), Blocks.TRIPWIRE_HOOK.defaultBlockState()
+                    .setValue(TripWireHookBlock.FACING, side.getOpposite()));
+        }
+        level.setBlockAndUpdate(pos, Blocks.TRIPWIRE.defaultBlockState());
+        helper.assertTrue(level.getBlockState(pos.west()).getValue(TripWireHookBlock.ATTACHED), "tripwire armed");
+        helper.assertTrue(useAt(player, InteractionHand.MAIN_HAND, pos, Direction.UP).consumesAction()
+                && level.getBlockState(pos).isAir(), "right click cuts the wire");
+        for (BlockPos hook : List.of(pos.west(), pos.east()))
+            helper.assertFalse(level.getBlockState(hook).getValue(TripWireHookBlock.POWERED), "no redstone pulse");
+        helper.assertTrue(scissors.getDamageValue() == 140
+                && countRecoveredItem(level, player, new AABB(pos).inflate(1), Items.STRING) == 1,
+                "cutting costs 100 and recovers the string once");
+        sheep.setSheared(false);
+        var pocket = steelTool(GTToolType.POCKET_SCISSORS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pocket);
+        player.interactOn(sheep, InteractionHand.MAIN_HAND);
+        helper.assertTrue(sheep.isSheared() && pocket.getDamageValue() == 20, "pocket scissors retain shearing");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void flintAndTinderUsesStrikerDurability(GameTestHelper helper) {

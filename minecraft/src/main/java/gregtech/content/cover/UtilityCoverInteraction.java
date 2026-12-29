@@ -16,11 +16,11 @@ public final class UtilityCoverInteraction {
     private UtilityCoverInteraction() {}
     /** Samples without draining the held item; material-container fallback is currently ID-based. */
     public static FluidAmount sample(ItemStack held) {
-        // A display item samples read-only at a fixed amount; its creative payload is unbounded.
-        if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) {
-            var display = gregtech.engine.fluid.FluidDisplayBinding.resolveCurrent(held);
-            if (display.isEmpty()) return FluidAmount.EMPTY;
-            return display.withAmount(1000);
+        // A pre-filled creative fluid tank samples read-only at a fixed 1000 mB amount.
+        if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) {
+            var creative = gregtech.engine.fluid.CreativeFluidTankData.readCurrent(held);
+            if (creative.isEmpty()) return FluidAmount.EMPTY;
+            return creative.withAmount(1000);
         }
         var container = StackCompat.fluidHandler(held);
         if (container != null) {

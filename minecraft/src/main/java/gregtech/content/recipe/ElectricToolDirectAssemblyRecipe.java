@@ -5,11 +5,8 @@ import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.content.item.ChemicalBatteryItem;
-import gregtech.content.item.ElectricToolItem;
 import gregtech.content.tool.ElectricToolAssembly;
-import gregtech.content.tool.ElectricToolWear;
 import gregtech.engine.tool.GTToolEnchantments;
-import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
@@ -58,26 +55,7 @@ public final class ElectricToolDirectAssemblyRecipe extends GTCustomCraftingReci
         for (int i = 0; i < 9; i++) {
             char symbol = rows[i / 3].charAt(i % 3);
             if (!matched.assembly.isCraftingToolSymbol(symbol)) continue;
-            var original = grid.getItem(i);
-            if (original.getItem() instanceof ElectricToolItem electric) {
-                var copy = original.copyWithCount(1);
-                electric.consumeInteractionEnergy(copy, ElectricToolWear.craftEnergy(electric), null);
-                if (ElectricToolWear.broken(electric, copy)) {
-                    copy = electric.normalizedHeadless(copy);
-                }
-                remaining.set(i, copy);
-                continue;
-            }
-            int cost = GTToolHelper.craftDamage(original);
-            if (cost <= 0) continue;
-            var copy = original.copyWithCount(1);
-            long damage = (long) copy.getDamageValue() + cost;
-            if (damage >= copy.getMaxDamage()) {
-                remaining.set(i, ItemStack.EMPTY);
-            } else {
-                copy.setDamageValue((int) damage);
-                remaining.set(i, copy);
-            }
+            CraftingTools.applyCraftingToolRemainder(remaining, i, grid.getItem(i));
         }
         return remaining;
     }

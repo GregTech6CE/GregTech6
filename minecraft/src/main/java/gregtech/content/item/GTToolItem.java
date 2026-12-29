@@ -4,9 +4,15 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.item.GTItem;
 import gregtech.bridge.item.TooltipItem;
 import gregtech.bridge.platform.Mc;
+import gregtech.bridge.tool.ShearableCompat;
 import gregtech.bridge.tool.ToolAttributeCompat;
+import gregtech.bridge.tool.ToolDamage;
 import gregtech.client.GTToolTooltips;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
+import gregtech.content.item.behavior.AxeColumnHarvest;
+import gregtech.content.item.behavior.ManualToolUse;
+import gregtech.content.item.behavior.ToolAreaHarvest;
+import gregtech.content.item.behavior.ToolPlantHarvest;
 import gregtech.content.registry.GTToolItems;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
@@ -17,8 +23,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -73,12 +81,39 @@ public class GTToolItem extends GTItem implements TooltipItem {
         return false;
     }
 
-    /** GT6 crucible shovel scrape — runs on server via {@code onItemUseFirst} before {@code Block#use}. */
+    @Override
+    protected boolean canTill(ItemStack stack) {
+        return toolType == GTToolType.HOE && GTToolHelper.isUsable(stack);
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(
+            ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+        if (GTToolHelper.getType(stack) != GTToolType.SCISSORS || !GTToolHelper.isUsable(stack) || player.isSpectator())
+            return InteractionResult.PASS;
+        var result = ShearableCompat.shearEntity(stack, player, entity, hand);
+        if (result.consumesAction() && !player.level().isClientSide)
+            GTToolHelper.damageForUse(stack, 20, player, ToolDamage.slot(hand));
+        return result;
+    }
+
+    @Override
+    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity target) {
+        return toolType == GTToolType.SCISSORS
+                && target instanceof LivingEntity living
+                && interactLivingEntity(stack, player, living, InteractionHand.MAIN_HAND)
+                        .consumesAction();
+    }
+
+    /** GT6 tool actions that run before the block's own use handler. */
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         // Original Behavior_Tool takes priority over the ordinary builder plane copy.
         var multiblock = gregtech.engine.multiblock.MultiblockTools.use(context);
         if (multiblock.consumesAction()) return multiblock;
+        if (canTill(stack)) return ManualToolUse.till(context);
+        if (GTToolHelper.getType(stack) == GTToolType.SCISSORS && GTToolHelper.isUsable(stack))
+            return ManualToolUse.cutTripwire(context);
         // GT6's TOOL_plunger and TOOL_igniter clicks are onItemUseFirst behaviours as well, so
         // they run before Block#use (Behavior_Plunger_Fluid, Behavior_FlintAndTinder).
         if (!context.getLevel().isClientSide()) {
@@ -245,12 +280,14 @@ public class GTToolItem extends GTItem implements TooltipItem {
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
         if (GTToolHelper.isUsable(stack))
-            gregtech.content.item.behavior.ToolPlantHarvest.harvest(
-                    GTToolHelper.getType(stack), stack, level, state, pos);
-        if (!level.isClientSide && !gregtech.content.item.behavior.AxeColumnHarvest.harvesting()) {
+            ToolPlantHarvest.harvest(GTToolHelper.getType(stack), stack, level, state, pos);
+        if (!level.isClientSide && !AxeColumnHarvest.harvesting()) {
             if (state.getDestroySpeed(level, pos) != 0.0F) GTToolHelper.damageForBlockBreak(stack, state, entity);
-            if (entity instanceof net.minecraft.server.level.ServerPlayer player)
-                gregtech.content.item.behavior.AxeColumnHarvest.harvest(player, stack, state, pos);
+            if (entity instanceof ServerPlayer player) {
+                if (toolType == GTToolType.SENSE || toolType == GTToolType.PLOW)
+                    ToolAreaHarvest.harvest(player, stack, toolType, state, pos);
+                else AxeColumnHarvest.harvest(player, stack, state, pos);
+            }
         }
         return true;
     }

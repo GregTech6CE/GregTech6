@@ -23,7 +23,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
     private final ResourceLocation id;
     private final List<EmiIngredient> inputs, catalysts;
     private final List<EmiStack> outputs;
-    private final MachineEmiIngredients ingredients;
+    private final MachineIngredientResolver ingredients;
     private final boolean allowRecipeTree;
 
     public MachineEmiRecipe(
@@ -31,7 +31,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             RecipeMap map,
             Recipe recipe,
             ResourceLocation id,
-            MachineEmiIngredients ingredients) {
+            MachineIngredientResolver ingredients) {
         this(category, map, recipe, id, ingredients, !recipe.fakeRecipe);
     }
 
@@ -40,7 +40,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             RecipeMap map,
             Recipe recipe,
             ResourceLocation id,
-            MachineEmiIngredients ingredients,
+            MachineIngredientResolver ingredients,
             boolean allowRecipeTree) {
         this.category = category;
         this.map = map;
@@ -60,8 +60,8 @@ public final class MachineEmiRecipe implements EmiRecipe {
                 var search = new ArrayList<EmiStack>();
                 search.add(EmiStack.of(stack.copyWithCount(1)));
                 for (var alias : CrucibleDisplayItems.aliases(stack)) search.add(EmiStack.of(alias));
-                ingredient = new MachineEmiIngredient(search, stack.getCount());
-            } else ingredient = ingredients.ingredient(map, recipe, i, false);
+                ingredient = EmiSlots.candidates(search, stack.getCount());
+            } else ingredient = ingredients.ingredient(map, recipe, i);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
         for (int i = 0; i < recipe.fluidInputs.length; i++) {
@@ -153,54 +153,6 @@ public final class MachineEmiRecipe implements EmiRecipe {
         side(widgets, true, recipe.itemInputs, recipe.fluidInputs, scale, offset, layout);
         side(widgets, false, recipe.itemOutputs, recipe.fluidOutputs, scale, offset, layout);
     }
-    /** Retain SlotWidget identity, recipe context, shortcuts and tooltips at the fitted coordinates. */
-    private static final class FittedSlot extends dev.emi.emi.api.widget.SlotWidget {
-        private final float scale, offset;
-        private boolean drawing;
-
-        private FittedSlot(EmiIngredient ingredient, int x, int y, float scale, float offset) {
-            super(ingredient, x, y);
-            this.scale = scale;
-            this.offset = offset;
-            drawBack(false);
-        }
-
-        @Override
-        public dev.emi.emi.api.widget.Bounds getBounds() {
-            var raw = super.getBounds();
-            if (drawing) return raw;
-            int left = (int) Math.floor(offset + raw.x() * scale), top = (int) Math.floor(raw.y() * scale);
-            return new dev.emi.emi.api.widget.Bounds(
-                    left,
-                    top,
-                    (int) Math.ceil(offset + raw.right() * scale) - left,
-                    (int) Math.ceil(raw.bottom() * scale) - top);
-        }
-
-        @Override
-        public boolean mouseClicked(int mouseX, int mouseY, int button) {
-            if ((button == 0 || button == 1)
-                    && getBounds().contains(mouseX, mouseY)
-                    && stack instanceof MaterialUnitEmiIngredient unit
-                    && unit.openSources()) return true;
-            return super.mouseClicked(mouseX, mouseY, button);
-        }
-
-        @Override
-        public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            graphics.pose().pushPose();
-            drawing = true;
-            try {
-                graphics.pose().translate(offset, 0, 0);
-                graphics.pose().scale(scale, scale, 1);
-                super.render(
-                        graphics, (int) Math.floor((mouseX - offset) / scale), (int) Math.floor(mouseY / scale), delta);
-            } finally {
-                drawing = false;
-                graphics.pose().popPose();
-            }
-        }
-    }
 
     private void side(
             WidgetHolder widgets,
@@ -215,9 +167,9 @@ public final class MachineEmiRecipe implements EmiRecipe {
             var p = layout.point(input, false, i);
             int chance = input ? 0 : recipe.getOutputChance(i);
             var ingredient = input
-                    ? ingredients.ingredient(map, recipe, i, true)
+                    ? ingredients.ingredient(map, recipe, i)
                     : EmiStack.of(items[i]).setChance(chance / 10000f);
-            var slot = widgets.add(new FittedSlot(ingredient, p.x() - 1, p.y() - 1, scale, offset));
+            var slot = widgets.add(EmiSlots.fitted(ingredient, p.x() - 1, p.y() - 1, scale, offset));
             if (input && recipe.isCatalystInput(i))
                 slot.catalyst(true).appendTooltip(Component.translatable("gt6ce.jei.catalyst"));
             if (input && !recipe.viewerInputNote(i).isEmpty())
@@ -240,12 +192,12 @@ public final class MachineEmiRecipe implements EmiRecipe {
                     var options = choices.stream()
                             .map(member -> displayFluid(member).setAmount(1))
                             .toList();
-                    ingredient = EmiIngredient.of(options, fluids[i].amount());
+                    ingredient = EmiSlots.candidates(options, fluids[i].amount());
                 }
             } else if (input && recipe.fluidTag(i) != null) {
                 ingredient = EmiIngredient.of(recipe.fluidTag(i), fluids[i].amount());
             } else ingredient = displayFluid(fluids[i]);
-            var slot = widgets.add(new FittedSlot(ingredient, p.x() - 1, p.y() - 1, scale, offset));
+            var slot = widgets.add(EmiSlots.fitted(ingredient, p.x() - 1, p.y() - 1, scale, offset));
             if (input && (recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i)))
                 slot.catalyst(true)
                         .appendTooltip(Component.translatable(

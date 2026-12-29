@@ -50,7 +50,7 @@ core 的 content 描述“有什么”，Minecraft 的 content 将其变为游�
 | --- | --- |
 | `content.block` | 具体 Block、放置/形状/交互；子包 `energy`、`inventory`、`machine`、`misc`、`plant`、`sensor`、`stone`、`tool`、`wood` 按内容类型分组 |
 | `content.blockentity` | 世界中有状态的实例、tick、持久化及游戏资源连接；子包 `energy`、`inventory`、`machine`、`misc`、`sensor`、`tool` |
-| `content.item`、`content.item.behavior` | 具体物品（含共享流体展示物品 `FluidDisplayItem`）与组合行为，处理游戏栈和实际交互 |
+| `content.item`、`content.item.behavior` | 具体物品与组合行为，处理游戏栈和实际交互 |
 | `content.entity` | 实际世界实体，如材料箭矢；实体注册沿既有注册入口，渲染留在客户端 |
 | `content.registry` | 各内容族的原生注册表与共享目录，如 `GTItems`、`GTBlocks`、`GTBlockEntities`、`GTFluids`、`GTRecipeSerializers`、`GTSpecialOreBlocks`、`GTPlants`、`GTBlackSands`、`GTGrassSoils`、`GTPanels`、`GTRemainingIconBlocks`（NeoForge 节点另有 `GTFluidComponents`）；遵循生命周期，避免过早取值 |
 | `content.recipe`、`content.recipe.generated` | 将定义行转成游戏配方、注入/重载与生成规格解析；如 `MachineRecipeBootstrap`、`GeneratedRecipeResolver` |

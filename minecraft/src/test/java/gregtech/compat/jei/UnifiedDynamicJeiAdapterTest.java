@@ -321,6 +321,138 @@ final class UnifiedDynamicJeiAdapterTest {
         assertEquals(3, UnifiedCraftingJeiExtension.width(fullRecipe));
         assertEquals(3, UnifiedCraftingJeiExtension.height(fullRecipe));
         assertEquals(0, UnifiedCraftingJeiExtension.displayGridIndex(fullGrid, 0));
+
+        // 1-slot shapeless centers at slot 4 (matching JEI CraftingGridHelper).
+        var singleShapeless = new CraftingDisplaySpec(
+                Mc.gregtechId("test/shapeless_1"),
+                "test",
+                GridShape.shapeless(1),
+                List.of(SlotSpec.Exact.of(iron)),
+                sword,
+                List.of(sword),
+                TransferPolicy.DISPLAY_ONLY,
+                false,
+                true,
+                null,
+                null);
+        assertEquals(4, UnifiedCraftingJeiExtension.displayGridIndex(singleShapeless, 0));
+
+        // 3x2 shaped shifts down one row to slots 3..8 (matching JEI CraftingGridHelper).
+        var shaped3x2 = new CraftingDisplaySpec(
+                Mc.gregtechId("test/shaped_3x2"),
+                "test",
+                GridShape.shaped(3, 2),
+                GridShape.toNineGrid(
+                        3,
+                        2,
+                        List.of(
+                                SlotSpec.Exact.of(iron),
+                                SlotSpec.Exact.of(iron),
+                                SlotSpec.Exact.of(iron),
+                                SlotSpec.Exact.of(stick),
+                                SlotSpec.Exact.of(stick),
+                                SlotSpec.Exact.of(stick)),
+                        SlotSpec.EMPTY),
+                sword,
+                List.of(sword),
+                TransferPolicy.DISPLAY_ONLY,
+                false,
+                true,
+                null,
+                null);
+        assertEquals(3, UnifiedCraftingJeiExtension.displayGridIndex(shaped3x2, 0));
+        assertEquals(5, UnifiedCraftingJeiExtension.displayGridIndex(shaped3x2, 2));
+        assertEquals(6, UnifiedCraftingJeiExtension.displayGridIndex(shaped3x2, 3));
+        assertEquals(8, UnifiedCraftingJeiExtension.displayGridIndex(shaped3x2, 5));
+        assertEquals(-1, UnifiedCraftingJeiExtension.displayGridIndex(shaped3x2, 6));
+
+        // Exhaustive check of craftingGridIndex against JEI's CraftingGridHelper geometry.
+        assertEquals(4, UnifiedCraftingJeiExtension.craftingGridIndex(0, 1, 1));
+        assertEquals(1, UnifiedCraftingJeiExtension.craftingGridIndex(0, 1, 2));
+        assertEquals(4, UnifiedCraftingJeiExtension.craftingGridIndex(1, 1, 2));
+        assertEquals(1, UnifiedCraftingJeiExtension.craftingGridIndex(0, 1, 3));
+        assertEquals(7, UnifiedCraftingJeiExtension.craftingGridIndex(2, 1, 3));
+        assertEquals(3, UnifiedCraftingJeiExtension.craftingGridIndex(0, 2, 1));
+        assertEquals(4, UnifiedCraftingJeiExtension.craftingGridIndex(1, 2, 1));
+        assertEquals(0, UnifiedCraftingJeiExtension.craftingGridIndex(0, 2, 2));
+        assertEquals(4, UnifiedCraftingJeiExtension.craftingGridIndex(3, 2, 2));
+        assertEquals(3, UnifiedCraftingJeiExtension.craftingGridIndex(0, 3, 1));
+        assertEquals(5, UnifiedCraftingJeiExtension.craftingGridIndex(2, 3, 1));
+        assertEquals(0, UnifiedCraftingJeiExtension.craftingGridIndex(0, 2, 3));
+        assertEquals(4, UnifiedCraftingJeiExtension.craftingGridIndex(3, 2, 3));
+        assertEquals(7, UnifiedCraftingJeiExtension.craftingGridIndex(5, 2, 3));
+        assertEquals(0, UnifiedCraftingJeiExtension.craftingGridIndex(0, 3, 3));
+        assertEquals(8, UnifiedCraftingJeiExtension.craftingGridIndex(8, 3, 3));
+    }
+
+    @Test
+    void displayOverridesPreserveFullCandidatesAndTagListsAndMonotonicLayoutSteps() {
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var gold = new ItemStack(Items.GOLD_INGOT);
+        var hammerA = new ItemStack(Items.IRON_PICKAXE);
+        var hammerB = new ItemStack(Items.GOLDEN_PICKAXE);
+        var oakPlanks = new ItemStack(Items.OAK_PLANKS);
+        var sprucePlanks = new ItemStack(Items.SPRUCE_PLANKS);
+        var ironSword = new ItemStack(Items.IRON_SWORD);
+        var goldSword = new ItemStack(Items.GOLDEN_SWORD);
+
+        var cycle = new CycleSpec.CorrelatedFrames(List.of(
+                new CycleSpec.CorrelatedFrames.Frame(List.of(iron), ironSword),
+                new CycleSpec.CorrelatedFrames.Frame(List.of(gold), goldSword)));
+        var spec = new CraftingDisplaySpec(
+                Mc.gregtechId("test/mixed_candidates_tag_and_cycled"),
+                "test",
+                GridShape.shapeless(3),
+                List.of(
+                        new SlotSpec.Cycled(0, List.of(iron, gold), false),
+                        new SlotSpec.Candidates(List.of(hammerA, hammerB), true),
+                        new SlotSpec.Tag(
+                                net.minecraft.tags.ItemTags.PLANKS, List.of(oakPlanks, sprucePlanks), false)),
+                ironSword,
+                List.of(ironSword, goldSword),
+                TransferPolicy.DISPLAY_ONLY,
+                false,
+                true,
+                cycle,
+                null);
+
+        var slots = new ArrayList<IRecipeSlotDrawable>(10);
+        var captured = new ArrayList<List<ItemStack>>(10);
+        for (int i = 0; i < 9; i++) {
+            var sink = new ArrayList<ItemStack>();
+            captured.add(sink);
+            slots.add(mockSlot(RecipeIngredientRole.INPUT, sink));
+        }
+        var outputSink = new ArrayList<ItemStack>();
+        captured.add(outputSink);
+        slots.add(mockSlot(RecipeIngredientRole.OUTPUT, outputSink));
+
+        int seed = spec.id().hashCode();
+        long step0 = Math.floorMod(-Integer.toUnsignedLong(seed), 2L);
+        UnifiedCraftingJeiExtension.applyDisplayOverrides(spec, slots, step0);
+
+        // Correlated slot receives the single synchronized frame; uncorrelated Candidates and Tag
+        // slots receive all candidates so JEI keeps native multi-option badges, tooltips, and Shift-pause.
+        assertEquals(1, captured.get(0).size());
+        assertEquals(Items.IRON_INGOT, captured.get(0).get(0).getItem());
+        assertEquals(2, captured.get(1).size());
+        assertEquals(Items.IRON_PICKAXE, captured.get(1).get(0).getItem());
+        assertEquals(Items.GOLDEN_PICKAXE, captured.get(1).get(1).getItem());
+        assertEquals(2, captured.get(3).size());
+        assertEquals(Items.OAK_PLANKS, captured.get(3).get(0).getItem());
+        assertEquals(Items.SPRUCE_PLANKS, captured.get(3).get(1).getItem());
+        assertEquals(Items.IRON_SWORD, outputSink.get(0).getItem());
+
+        // Empty slot list returns initialStep directly without caching.
+        assertEquals(77L, UnifiedCraftingJeiExtension.nextLayoutStep(List.of(), 77L, 0L));
+
+        // Monotonic step progression debounces rapid redraws (< 500ms) and advances +1 per ticker.
+        long baseNanos = 1_000_000_000L;
+        assertEquals(10L, UnifiedCraftingJeiExtension.nextLayoutStep(slots, 10L, baseNanos));
+        assertEquals(10L, UnifiedCraftingJeiExtension.nextLayoutStep(slots, 99L, baseNanos + 100_000_000L));
+        assertEquals(11L, UnifiedCraftingJeiExtension.nextLayoutStep(slots, 99L, baseNanos + 950_000_000L));
+        // Even after a 5-second Shift pause, resuming advances cleanly by +1 instead of jumping.
+        assertEquals(12L, UnifiedCraftingJeiExtension.nextLayoutStep(slots, 99L, baseNanos + 6_000_000_000L));
     }
 
     @Test
@@ -498,6 +630,11 @@ final class UnifiedDynamicJeiAdapterTest {
             var consumer = mock(IIngredientConsumer.class);
             when(consumer.addItemStack(any(ItemStack.class))).thenAnswer(addInv -> {
                 sink.add(addInv.getArgument(0));
+                return consumer;
+            });
+            when(consumer.addItemStacks(any())).thenAnswer(addInv -> {
+                List<ItemStack> stacks = addInv.getArgument(0);
+                sink.addAll(stacks);
                 return consumer;
             });
             return consumer;

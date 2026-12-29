@@ -183,17 +183,13 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                                 .getBytes(StandardCharsets.UTF_8));
                 continue;
             }
-            boolean fluidDisplay = item instanceof gregtech.content.item.FluidDisplayItemLike;
-            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)
-                    && itemForm == null
-                    && !fluidDisplay) continue;
+            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && itemForm == null)
+                continue;
             if (staticOrVirtualItemModel(id)) continue;
             ResourceLocation parent = null;
             if (itemForm != null) {
                 parent = MaterialIcons.sharedModelLocation(
                         MaterialIcons.resolveTextureSet(itemForm.material()), itemForm.prefix());
-            } else if (item instanceof gregtech.content.item.FluidDisplayItemLike) {
-                parent = location("item/fluid_item");
             } else if (item instanceof CreativeTabIconItem icon) {
                 if (icon.materialPrefix() != null) {
                     parent = MaterialIcons.sharedModelLocation(MaterialTextureSet.NONE, icon.materialPrefix());

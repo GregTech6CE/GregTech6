@@ -70,7 +70,10 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     private record SummaryKey(GTToolType type, Kind kind, int index) {}
 
     private record LookupKey(
-            FocusQuery.Role role, Item item, @Nullable GTMaterial material) {}
+            FocusQuery.Role role,
+            Item item,
+            @Nullable GTMaterial material,
+            @Nullable Object dataKey) {}
 
     private sealed interface GroupHit permits GroupHit.Exact, GroupHit.FullSummary, GroupHit.SubsetSummary {
         record Exact(ToolAssemblyInfo row) implements GroupHit {}
@@ -334,7 +337,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         }
         if (material == null || !material.isValid()) return LookupResult.EMPTY;
         GTMaterial body = material.resolve();
-        var key = new LookupKey(FocusQuery.Role.OUTPUT, focus.getItem(), body);
+        var key = new LookupKey(FocusQuery.Role.OUTPUT, focus.getItem(), body, null);
         return cached(key, manager, () -> LookupResult.exact(resolveExactOutput(focus.getItem(), body, manager)));
     }
 
@@ -348,8 +351,10 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         if (resolvedItem == null) return LookupResult.EMPTY;
         List<GroupHit> hits = index.byItem().get(resolvedItem);
         if (hits == null || hits.isEmpty()) return LookupResult.EMPTY;
-        var key = new LookupKey(FocusQuery.Role.INPUT, resolvedItem, null);
-        return cached(key, manager, () -> buildInputResult(resolvedItem, hits, index, manager));
+        ItemStack effectiveFocus = resolvedItem == focus.getItem() ? focus : new ItemStack(resolvedItem);
+        var key =
+                new LookupKey(FocusQuery.Role.INPUT, resolvedItem, null, ToolFamilySupport.pinCacheKey(effectiveFocus));
+        return cached(key, manager, () -> buildInputResult(effectiveFocus, hits, index, manager));
     }
 
     private static @Nullable Item resolveIndexedItem(ItemStack focus, InputIndex index) {
@@ -373,7 +378,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
     }
 
     private static LookupResult buildInputResult(
-            Item focusItem, List<GroupHit> hits, InputIndex index, @Nullable RecipeManager manager) {
+            ItemStack focusStack, List<GroupHit> hits, InputIndex index, @Nullable RecipeManager manager) {
         var exact = new ArrayList<CraftingDisplaySpec>();
         var summaries = new ArrayList<CraftingDisplaySpec>();
         var seen = new HashSet<ResourceLocation>();
@@ -381,18 +386,18 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         for (var hit : hits) {
             if (hit instanceof GroupHit.Exact exactHit) {
                 replaceSummaries = true;
-                var spec = exactSpec(exactHit.row(), manager);
+                var spec = ToolFamilySupport.pinFocusedSlot(exactSpec(exactHit.row(), manager), focusStack);
                 if (seen.add(spec.id())) exact.add(spec);
             } else if (hit instanceof GroupHit.FullSummary full) {
                 var base = index.summaries().get(full.key());
                 if (base != null) {
-                    var pinned = ToolFamilySupport.pinFocusedSlot(base, focusItem);
+                    var pinned = ToolFamilySupport.pinFocusedSlot(base, focusStack);
                     if (pinned != base) replaceSummaries = true;
                     if (seen.add(pinned.id())) summaries.add(pinned);
                 }
             } else if (hit instanceof GroupHit.SubsetSummary subset) {
                 replaceSummaries = true;
-                var spec = ToolFamilySupport.pinFocusedSlot(summary(subset.key(), subset.rows()), focusItem);
+                var spec = ToolFamilySupport.pinFocusedSlot(summary(subset.key(), subset.rows()), focusStack);
                 if (seen.add(spec.id())) summaries.add(spec);
             }
         }

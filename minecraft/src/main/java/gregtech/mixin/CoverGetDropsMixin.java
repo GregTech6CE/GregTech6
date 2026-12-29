@@ -2,6 +2,7 @@ package gregtech.mixin;
 
 import gregtech.content.cover.CoverDrops;
 import gregtech.content.tool.EnchantmentHarvest;
+import gregtech.content.tool.ManualToolHarvest;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,9 +33,12 @@ public abstract class CoverGetDropsMixin {
             Entity entity,
             ItemStack tool,
             CallbackInfoReturnable<List<ItemStack>> cir) {
-        // One return hook keeps material smelting and cover cleanup from canceling each other.
+        // GT6 converts tool drops before material smelting; keep cover cleanup last.
         var drops = cir.getReturnValue();
-        if (entity instanceof Player) drops = EnchantmentHarvest.smelt(level, tool, drops);
+        if (entity instanceof Player) {
+            drops = ManualToolHarvest.convertDrops(state, tool, drops);
+            drops = EnchantmentHarvest.smelt(level, tool, drops);
+        }
         cir.setReturnValue(CoverDrops.capture(state, level, owner, drops));
     }
 

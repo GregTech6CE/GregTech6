@@ -58,7 +58,7 @@ public final class LogisticsCoverInteraction {
         var type = LogisticsCoverType.of(cover);
         if (template == null
                 || template.isEmpty()
-                || template.getItem() instanceof gregtech.content.item.FluidDisplayItemLike
+                || gregtech.engine.fluid.CreativeFluidTankData.hasFluid(template)
                 || type == null
                 || !type.filtered()
                 || type.channel() != LogisticsCoverType.Channel.ITEM) return false;
@@ -192,7 +192,7 @@ public final class LogisticsCoverInteraction {
         }
         if (installedType.filtered() && hostConsumesTool(owner, held)) return InteractionResult.PASS;
         if (installedType.channel() == LogisticsCoverType.Channel.ITEM && installedType.filtered()) {
-            if (held.getItem() instanceof gregtech.content.item.FluidDisplayItemLike) return InteractionResult.PASS;
+            if (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(held)) return InteractionResult.PASS;
             if (!level.isClientSide) setItemFilter(covers, face, held);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

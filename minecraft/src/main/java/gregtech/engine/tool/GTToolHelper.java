@@ -293,7 +293,8 @@ public final class GTToolHelper {
         }
         GTToolType type = getType(stack);
         GTMaterial stat = getStatMaterial(stack);
-        return Math.max(Float.MIN_NORMAL, type.speedMultiplier() * stat.getToolSpeed());
+        float speed = Math.max(Float.MIN_NORMAL, type.speedMultiplier() * stat.getToolSpeed());
+        return type == GTToolType.CONSTRUCTION_PICK && ManualToolHarvest.isOreOrStone(state) ? speed / 4 : speed;
     }
 
     public static boolean canEffectiveHarvest(ItemStack stack, BlockState state) {

@@ -94,10 +94,8 @@ public final class GeneratedRecipeResolver {
                 return (item == null || item == net.minecraft.world.item.Items.AIR)
                         ? null : new ItemStack(item, Integer.parseInt(parts[2]));
             }
-            // GT6 fluid cells: represented by the registered FluidItems (1000 mB unit).
             case "cell" -> {
-                var fluidItem = gregtech.content.registry.GTFluidItems.get(parts[1]);
-                return fluidItem == null ? null : new ItemStack(fluidItem, Integer.parseInt(parts[2]));
+                return null;
             }
             // GT6 technological items (IL.<Name>), e.g. "tech:extruder_shape_plate:1".
             case "tech" -> {

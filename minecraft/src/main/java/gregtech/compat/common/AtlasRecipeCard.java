@@ -73,15 +73,18 @@ public final class AtlasRecipeCard implements TooltipComponent, ClientTooltipCom
         var font = Minecraft.getInstance().font;
         for (var pos : layout.slots()) {
             int i = pos.index();
-            var s = pos.fluid()
-                    ? MaterialAtlas.fluid((pos.input() ? r.fluidInputs : r.fluidOutputs)[i])
-                    : (pos.input() ? r.itemInputs : r.itemOutputs)[i];
-            AtlasPanel.item(g, s, pos.x(), pos.y());
             String amount = "";
             if (pos.fluid()) {
-                var fluids = pos.input() ? r.fluidInputs : r.fluidOutputs;
-                amount = gregtech.engine.fluid.FluidUnits.compact(fluids[i].amount());
-            } else if (!pos.input() && r.getOutputChance(i) < 10000) amount = (r.getOutputChance(i) / 100.0) + "%";
+                var fluid = (pos.input() ? r.fluidInputs : r.fluidOutputs)[i];
+                if (fluid != null && !fluid.isEmpty()) {
+                    AtlasPanel.renderFluid(g, fluid, pos.x(), pos.y());
+                    amount = gregtech.engine.fluid.FluidUnits.compact(fluid.amount());
+                }
+            } else {
+                var s = (pos.input() ? r.itemInputs : r.itemOutputs)[i];
+                AtlasPanel.item(g, s, pos.x(), pos.y());
+                if (!pos.input() && r.getOutputChance(i) < 10000) amount = (r.getOutputChance(i) / 100.0) + "%";
+            }
             if (!amount.isEmpty()) {
                 g.pose().pushPose();
                 g.pose().translate(pos.x(), pos.y(), 210);

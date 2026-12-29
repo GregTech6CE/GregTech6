@@ -216,6 +216,7 @@ public final class DynamicLookupRegistry {
             }
         }
         gregtech.content.recipe.CraftingTools.clearCache();
+        gregtech.content.recipe.HandMaterialRules.invalidateCache();
     }
 
     /** Collects all static EMI fallback/core specs across registered crafting families. */

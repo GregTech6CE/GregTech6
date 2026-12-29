@@ -6,12 +6,15 @@ import gregtech.compat.common.dynamic.CraftingDisplaySpec;
 import gregtech.compat.common.dynamic.DynamicLookupRegistry;
 import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
 import gregtech.compat.common.dynamic.TransferPolicy;
+import gregtech.compat.common.dynamic.ViewerCycleClock;
 import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
+import gregtech.engine.tool.ToolRepairGuard;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -33,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Kept free of {@code dev.emi.*} imports so unit tests can exercise the exact production logic
  * without requiring the EMI runtime jar on {@code testRuntimeClasspath}.</p>
  */
-final class EmiDynamicSupport {
+public final class EmiDynamicSupport {
     private EmiDynamicSupport() {}
 
     static @Nullable RecipeLookupCompat.CraftingEntry resolveBackingFor(CraftingDisplaySpec spec) {
@@ -241,5 +244,120 @@ final class EmiDynamicSupport {
             merged.add(recipe);
         }
         return merged == null ? base : merged;
+    }
+
+    /**
+     * Pure predicate deciding whether a synthesized EMI recipe in the {@code emi} namespace is a
+     * vanilla crafting-grid repair, anvil repair, or grindstone recipe blocked by
+     * {@link ToolRepairGuard}.
+     */
+    public static boolean isBlockedVanillaToolRecipe(
+            @Nullable ResourceLocation id,
+            boolean patternRepair,
+            boolean anvilRepair,
+            boolean grinding,
+            List<ItemStack> outputs) {
+        if (id == null || !"emi".equals(id.getNamespace())) {
+            return false;
+        }
+        if (!patternRepair && !anvilRepair && !grinding) {
+            return false;
+        }
+        for (ItemStack output : outputs) {
+            if (output == null || output.isEmpty()) {
+                continue;
+            }
+            if (ToolRepairGuard.isGtTool(output) || (grinding && ToolRepairGuard.blocksDisenchant(output))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Integer rectangle matching EMI's scaled slot hitbox bounds. */
+    record FittedBounds(int x, int y, int width, int height) {}
+
+    /** Scales a slot's unscaled bounds by {@code scale} and horizontal {@code offsetX}. */
+    static FittedBounds scaleBounds(int rawX, int rawY, int rawWidth, int rawHeight, float scale, float offsetX) {
+        if (scale <= 0f) {
+            return new FittedBounds(rawX, rawY, rawWidth, rawHeight);
+        }
+        int left = (int) Math.floor(offsetX + rawX * scale);
+        int top = (int) Math.floor(rawY * scale);
+        int right = (int) Math.ceil(offsetX + (rawX + rawWidth) * scale);
+        int bottom = (int) Math.ceil((rawY + rawHeight) * scale);
+        return new FittedBounds(left, top, right - left, bottom - top);
+    }
+
+    /** Maps a screen-space X coordinate into the scaled slot's local coordinate space. */
+    static int unscaleMouseX(int mouseX, float scale, float offsetX) {
+        return scale <= 0f ? mouseX : (int) Math.floor((mouseX - offsetX) / scale);
+    }
+
+    /** Maps a screen-space Y coordinate into the scaled slot's local coordinate space. */
+    static int unscaleMouseY(int mouseY, float scale) {
+        return scale <= 0f ? mouseY : (int) Math.floor(mouseY / scale);
+    }
+
+    /** Value key distinguishing stacks by exact item/key, full data payload, and display count. */
+    record VisualStackKey(Object key, @Nullable Object data, long amount) {}
+
+    /** Builds a data-exact visual identity key that ignores coarse EMI default comparisons. */
+    static VisualStackKey itemVisualKey(ItemStack stack, long amount) {
+        return new VisualStackKey(stack.getItem(), StackData.dataKey(stack), amount);
+    }
+
+    /** Returns ordered distinct non-empty elements from {@code items} keyed by {@code keyExtractor}. */
+    static <T> List<T> distinctNonEmpty(List<T> items, Predicate<T> isEmpty, Function<T, Object> keyExtractor) {
+        if (items.isEmpty()) {
+            return List.of();
+        }
+        var unique = new LinkedHashMap<Object, T>(items.size());
+        for (T item : items) {
+            if (item != null && !isEmpty.test(item)) {
+                unique.putIfAbsent(keyExtractor.apply(item), item);
+            }
+        }
+        return unique.isEmpty() ? List.of() : List.copyOf(unique.values());
+    }
+
+    /** Multi-option corner cycling badge is shown only when at least two distinct entries cycle. */
+    static boolean shouldShowCyclingBadge(int distinctCount) {
+        return distinctCount > 1;
+    }
+
+    /** Accepts-list tooltip header and icon grid are shown only on eligible multi-option slots. */
+    static boolean shouldShowAcceptsTooltip(boolean allowAccepts, int distinctCount) {
+        return allowAccepts && distinctCount > 1;
+    }
+
+    /** Groups {@code items} into insertion-ordered buckets keyed by {@code keyExtractor}. */
+    static <T> List<List<T>> groupByKey(List<T> items, Function<T, Object> keyExtractor) {
+        var groups = new LinkedHashMap<Object, List<T>>();
+        for (T item : items) {
+            groups.computeIfAbsent(keyExtractor.apply(item), ignored -> new ArrayList<>())
+                    .add(item);
+        }
+        var immutable = new ArrayList<List<T>>(groups.size());
+        for (var group : groups.values()) {
+            immutable.add(List.copyOf(group));
+        }
+        return List.copyOf(immutable);
+    }
+
+    /** Selects the active element for {@code step} using 2D round-robin across {@code groups}. */
+    static <T> T pickGrouped(List<List<T>> groups, long step) {
+        var group = groups.get(ViewerCycleClock.groupIndex(step, groups.size()));
+        return group.get(ViewerCycleClock.groupedMemberIndex(step, groups.size(), group.size()));
+    }
+
+    /** Selects one representative element per group for the current round at {@code step}. */
+    static <T> List<T> currentGroupRound(List<List<T>> groups, long step) {
+        long round = ViewerCycleClock.groupRound(step, groups.size());
+        var row = new ArrayList<T>(groups.size());
+        for (var group : groups) {
+            row.add(group.get(ViewerCycleClock.indexFor(round, group.size())));
+        }
+        return List.copyOf(row);
     }
 }

@@ -56,10 +56,10 @@ public final class ArcWelderEmiFocusLookup<R> implements DynamicCategoryLookup<R
 
     /**
      * Installs or replaces the Arc Welder EMI focus lookup on {@code registry} for the given
-     * Arc Welder category and reload-scoped {@link MachineEmiIngredients} cache.
+     * Arc Welder category and reload-scoped {@link MachineIngredientResolver} cache.
      */
     public static void install(
-            DynamicLookupRegistry registry, EmiRecipeCategory category, MachineEmiIngredients ingredients) {
+            DynamicLookupRegistry registry, EmiRecipeCategory category, MachineIngredientResolver ingredients) {
         Objects.requireNonNull(registry, "registry");
         registry.registerCategoryLookup(EmiSupport.create(category, ingredients));
     }
@@ -260,7 +260,7 @@ public final class ArcWelderEmiFocusLookup<R> implements DynamicCategoryLookup<R
         private EmiSupport() {}
 
         static ArcWelderEmiFocusLookup<EmiRecipe> create(
-                EmiRecipeCategory category, MachineEmiIngredients ingredients) {
+                EmiRecipeCategory category, MachineIngredientResolver ingredients) {
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(ingredients, "ingredients");
             return new ArcWelderEmiFocusLookup<>(

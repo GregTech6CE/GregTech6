@@ -7,6 +7,7 @@ import gregtech.content.block.inventory.EnderGarbageDumpBlock;
 import gregtech.content.block.machine.AxialGeneratorBlock;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.BurningBoxBlock;
+import gregtech.content.block.machine.CreativeFluidTankBlock;
 import gregtech.content.block.machine.LargeGasTurbineControllerBlock;
 import gregtech.content.block.machine.LargeHeatExchangerControllerBlock;
 import gregtech.content.block.machine.OriginalBedrockDrillControllerBlock;
@@ -32,17 +33,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /** Shared item-level pre-check so handheld containers yield to block handlers and avoid stray placements. */
-final class PortableFluidItemUse {
+public final class PortableFluidItemUse {
     private PortableFluidItemUse() {}
 
     static boolean isMold(@Nullable BlockEntity entity) {
         return entity instanceof MoldBlockEntity || entity instanceof MoldBasinBlockEntity;
     }
 
-    static boolean isBlockHandled(BlockState state, @Nullable BlockEntity entity) {
+    public static boolean isBlockHandled(BlockState state, @Nullable BlockEntity entity) {
         Block block = state.getBlock();
         if (block instanceof FluidAttachmentBlock
                 || block instanceof TankBlock
+                || block instanceof CreativeFluidTankBlock
                 || block instanceof TankControllerBlock
                 || block instanceof FluidPipeBlock
                 || block instanceof PortableContainerBlock

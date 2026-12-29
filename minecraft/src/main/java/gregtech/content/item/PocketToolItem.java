@@ -112,19 +112,6 @@ public final class PocketToolItem extends GTToolItem {
         return super.useOn(context);
     }
 
-    @Override
-    public net.minecraft.world.InteractionResult interactLivingEntity(
-            ItemStack stack,
-            net.minecraft.world.entity.player.Player player,
-            net.minecraft.world.entity.LivingEntity entity,
-            net.minecraft.world.InteractionHand hand) {
-        if (activeType() != GTToolType.SCISSORS || !GTToolHelper.isUsable(stack) || player.isSpectator())
-            return net.minecraft.world.InteractionResult.PASS;
-        var result = net.minecraft.world.item.Items.SHEARS.interactLivingEntity(stack.copy(), player, entity, hand);
-        if (result.consumesAction() && !player.level().isClientSide) GTToolHelper.damageForUse(stack, 20, player);
-        return result;
-    }
-
     public boolean onBlockStartBreak(
             ItemStack stack, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
         var level = player.level();

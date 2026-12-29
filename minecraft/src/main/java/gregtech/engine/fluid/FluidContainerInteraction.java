@@ -2,22 +2,41 @@ package gregtech.engine.fluid;
 
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.item.FluidDisplayItemLike;
+import gregtech.engine.mod.GregTechIdentity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Filled-first original interaction priority, with survival-equivalent creative container exchange. */
+/**
+ * Filled-first fluid container interaction with unified namespace-aware creative rules:
+ * <ul>
+ *   <li>GT6CE containers ({@code gt6ce:*}) always exchange with survival-equivalent accounting.</li>
+ *   <li>External containers (vanilla buckets and third-party vessels) in Creative mode follow
+ *       vanilla bucket parity: pouring into a GT6CE object preserves the held filled container
+ *       without consuming it, while filling from a GT6CE object preserves the held empty container
+ *       and delivers one filled copy to the inventory only if an identical filled stack is not
+ *       already present.</li>
+ *   <li>Pre-filled creative infinite fluid tanks only pour out and remain untouched in hand.</li>
+ * </ul>
+ */
 public final class FluidContainerInteraction {
     private FluidContainerInteraction() {}
 
-    /** Whether {@code stack} acts as a fluid container or creative fluid display carrier. */
+    /** Whether {@code stack} acts as a fluid container or pre-filled creative fluid tank. */
     public static boolean isFluidContainer(ItemStack stack) {
         return !stack.isEmpty()
-                && (stack.getItem() instanceof FluidDisplayItemLike
-                        || StackCompat.fluidHandler(stack.copyWithCount(1)) != null);
+                && (CreativeFluidTankData.hasFluid(stack) || StackCompat.fluidHandler(stack.copyWithCount(1)) != null);
+    }
+
+    /** Whether {@code stack} belongs to a namespace outside {@code gt6ce} (vanilla or third-party). */
+    public static boolean isExternalContainer(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id != null && !GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace());
     }
 
     /** Client-safe container check; does not rely on unsynced client tank contents. */
@@ -45,7 +64,7 @@ public final class FluidContainerInteraction {
     public static boolean use(Player player, InteractionHand hand, GTFluidHandler tank) {
         var held = player.getItemInHand(hand);
         if (held.isEmpty()) return false;
-        boolean display = held.getItem() instanceof FluidDisplayItemLike;
+        boolean creativeTank = CreativeFluidTankData.hasFluid(held);
         // Probe one item: stacked containers are processed one at a time.
         var item = StackCompat.fluidHandler(held.copyWithCount(1));
         if (item == null) return false;
@@ -56,14 +75,13 @@ public final class FluidContainerInteraction {
                 break;
             }
         }
-        // FluidUtil's stow variants discard the filled container in creative mode, draining the tank without
-        // returning anything. Use the non-stow transfer and apply unified container delivery. A display item
-        // only ever pours out; filling it would silently replace the fluid it stands for.
-        boolean emptying = filled || display;
+        // Use the non-stow transfer and apply unified container delivery. A pre-filled creative tank
+        // only ever pours out; filling it would silently overwrite its locked fluid.
+        boolean emptying = filled || creativeTank;
         var result = emptying
                 ? FluidCompat.tryEmptyContainer(held, tank, Integer.MAX_VALUE, player, true)
                 : FluidCompat.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
-        if (!result.success() && emptying && !display) {
+        if (!result.success() && emptying && !creativeTank) {
             // Partially filled containers against output-only endpoints or full tanks fall back to filling.
             emptying = false;
             result = FluidCompat.tryFillContainer(held, tank, Integer.MAX_VALUE, player, true);
@@ -103,17 +121,46 @@ public final class FluidContainerInteraction {
 
     /**
      * Applies replacement container delivery and syncs {@link ServerPlayer} inventory slots immediately.
-     * Every real container exchanges like a survival bucket. A display item is a creative fluid
-     * stand-in rather than a finite vessel, so holding players keep it untouched in any mode.
+     *
+     * <p>Pre-filled creative fluid tanks remain untouched in hand. In Creative mode, external
+     * containers (non-{@code gt6ce} namespace) are never consumed: pouring preserves the held
+     * filled container, and filling preserves the held empty container while adding the filled
+     * result to the player inventory only when an identical stack is not already carried. GT6CE
+     * containers and all survival transfers exchange normally via {@link #exchangeContainer}.</p>
      */
     public static void applyResult(
             Player player, InteractionHand hand, ItemStack held, ItemStack result, boolean emptyingContainer) {
-        if (held.getItem() instanceof FluidDisplayItemLike) {
+        if (CreativeFluidTankData.hasFluid(held)) {
+            syncInventory(player);
+            return;
+        }
+        if (player.getAbilities().instabuild && isExternalContainer(held)) {
+            if (!emptyingContainer) {
+                deliverCreativeFilled(player, result);
+            }
             syncInventory(player);
             return;
         }
         player.setItemInHand(hand, exchangeContainer(held, player, result));
         syncInventory(player);
+    }
+
+    private static void deliverCreativeFilled(Player player, ItemStack result) {
+        if (result == null || result.isEmpty()) return;
+        if (!hasMatchingStack(player, result)) {
+            player.getInventory().add(result.copy());
+        }
+    }
+
+    private static boolean hasMatchingStack(Player player, ItemStack candidate) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack existing = inv.getItem(i);
+            if (!existing.isEmpty() && StackCompat.sameItem(existing, candidate)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void syncInventory(Player player) {

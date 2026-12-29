@@ -1,0 +1,92 @@
+package gregtech.compat.emi;
+
+import dev.emi.emi.api.stack.EmiIngredient;
+import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.widget.SlotWidget;
+import gregtech.compat.common.dynamic.CycleSpec;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Single factory for EMI multi-candidate ingredients and interactive slot widgets across GT6CE.
+ *
+ * <p>Routing all EMI recipe slots through this entry point guarantees consistent 1-second wall-clock
+ * cycling, live-stack {@code A}/{@code R}/{@code U} interaction, accurate corner badges, accepts-list
+ * tooltips, material-unit source navigation, and layout-fit scaling.</p>
+ */
+final class EmiSlots {
+    private EmiSlots() {}
+
+    /**
+     * Wraps {@code stacks} into an {@link EmiIngredient} without allowing EMI to silently fold
+     * multi-item lists into a static {@code TagEmiIngredient} or drop live {@code U} resolution.
+     */
+    static EmiIngredient candidates(List<EmiStack> stacks, long amount) {
+        if (stacks == null || stacks.isEmpty()) {
+            return EmiStack.EMPTY;
+        }
+        var nonEmpty = new ArrayList<EmiStack>(stacks.size());
+        for (EmiStack stack : stacks) {
+            if (stack != null && !stack.isEmpty()) {
+                nonEmpty.add(stack);
+            }
+        }
+        if (nonEmpty.isEmpty()) {
+            return EmiStack.EMPTY;
+        }
+        if (nonEmpty.size() == 1) {
+            EmiStack single = nonEmpty.get(0);
+            return single.copy().setAmount(single.getAmount() * amount);
+        }
+        return new MachineEmiIngredient(nonEmpty, amount);
+    }
+
+    /** Converts non-empty {@link ItemStack}s into a single {@link EmiStack} or {@link MachineEmiIngredient}. */
+    static EmiIngredient ofItemStacks(List<ItemStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) {
+            return EmiStack.EMPTY;
+        }
+        var emiStacks = new ArrayList<EmiStack>(stacks.size());
+        for (ItemStack stack : stacks) {
+            if (stack != null && !stack.isEmpty()) {
+                emiStacks.add(EmiStack.of(stack));
+            }
+        }
+        return candidates(emiStacks, 1);
+    }
+
+    /** Creates an interactive {@link SlotWidget} that preserves live-stack {@code A}/{@code R}/{@code U}. */
+    static SlotWidget of(EmiIngredient ingredient, int x, int y) {
+        if (ingredient instanceof MachineEmiIngredient || ingredient instanceof MaterialUnitEmiIngredient) {
+            return new CyclingIngredientSlotWidget(ingredient, x, y);
+        }
+        return new SlotWidget(ingredient, x, y);
+    }
+
+    /** Creates a layout-fitted interactive slot for scaled machine recipe canvases. */
+    static BaseEmiSlotWidget fitted(EmiIngredient ingredient, int x, int y, float scale, float offsetX) {
+        return new CyclingIngredientSlotWidget(ingredient, x, y).fitted(scale, offsetX);
+    }
+
+    /** Creates a synchronized correlated-cycle slot driven by {@link CycleSpec}. */
+    static SyncedCycleSlotWidget correlated(
+            CycleSpec cycle, int recipeSeed, List<EmiIngredient> frames, boolean showAcceptsTooltip, int x, int y) {
+        return new SyncedCycleSlotWidget(cycle, recipeSeed, frames, showAcceptsTooltip, x, y);
+    }
+
+    /** Creates a layout-fitted synchronized correlated-cycle slot for scaled machine canvases. */
+    static SyncedCycleSlotWidget fittedCorrelated(
+            CycleSpec cycle,
+            int recipeSeed,
+            List<EmiIngredient> frames,
+            boolean showAcceptsTooltip,
+            int x,
+            int y,
+            float scale,
+            float offsetX) {
+        var widget = new SyncedCycleSlotWidget(cycle, recipeSeed, frames, showAcceptsTooltip, x, y);
+        widget.fitted(scale, offsetX);
+        return widget;
+    }
+}

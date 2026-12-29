@@ -37,7 +37,7 @@
         ▼
 层 2：零查看器依赖中立层（minecraft/src/main/java/gregtech/compat/common/dynamic/）
   ├─ SPI 与调度：DynamicRecipeFamily · DynamicCategoryLookup · DynamicLookupRegistry · FocusQuery
-  ├─ 展示与几何：CraftingDisplaySpec · GridShape · SlotSpec · CycleSpec · RemainderSpec
+  ├─ 展示与几何：CraftingDisplaySpec · GridShape · SlotSpec · CycleSpec · ViewerCycleClock · RemainderSpec
   ├─ 转移与身份：TransferPolicy · SyntheticRecipeFactory · ViewerSubtypeSpecs
   └─ 业务家族规则：compat.common.dynamic.families.*（双端共享，零重复逻辑）
         │
@@ -48,7 +48,7 @@
   ├─ EmiFocusHook · Bridge          ├─ UnifiedCraftingJeiExtension
   ├─ UnifiedCraftingEmiRecipe       ├─ DynamicSummaryJeiRecipe
   ├─ DynamicFillTransferHandler     └─ ToolCraftingDisplay / JeiBridge（双节点薄桥）
-  └─ SyncedCycleSlotWidget
+  └─ EmiSlots（统一轮播/缩放槽工厂）
         │
         ▼
 层 4：1.21.2+ / 26.x 演进面（RecipeDisplay / SlotDisplay）
@@ -108,9 +108,9 @@
 
 - **`GridShape`（几何与 9 格对齐单一真源）**：
   - `GridShape.Shaped(width, height, forceFullGrid)` 与 `GridShape.Shapeless(slotCount)` 统一提供 `canFit(width, height)`、`emptyNineGrid` 及 `toNineGrid` 映射，消除手工补空与 2×2/3×3 判定分叉。
-- **`CycleSpec`（确定性多槽同步轮播）**：
-  - `CycleSpec.CorrelatedFrames(frames)` 将所有联动输入槽与输出槽绑定到同一组有序 `Frame(inputs, output)` 序列，按 `Integer.toUnsignedLong(recipeSeed)` 偏移做确定性步进。
-  - `frameIndex(recipeSeed, step)` 使用 `Math.floorMod` 避免负数种子与长运行溢出；EMI 与 JEI 均以系统墙上时钟（`System.currentTimeMillis() / 1000L`）1 秒步长驱动，彻底消灭伪随机 RNG 漂移与槽位失步。
+- **`CycleSpec` 与 `ViewerCycleClock`（确定性多槽同步轮播）**：
+  - `ViewerCycleClock` 为 EMI 与 JEI 统一提供 1 秒墙上时钟步长及防溢出的 `Math.floorDiv`/`Math.floorMod` 索引与分组轮询计算，消除各处散落的时间取模逻辑。
+  - `CycleSpec.CorrelatedFrames(frames)` 将所有联动输入槽与输出槽绑定到同一组有序 `Frame(inputs, output)` 序列，`CycleSpec.FixedCount(frameCount)` 供非工作台视图（如电弧焊机聚合页）复用于帧对齐；两者均通过 `ViewerCycleClock.seededIndexFor` 做确定性步进，彻底消灭伪随机 RNG 漂移与槽位失步。
 - **`ViewerSubtypeSpecs`（双端 Comparison / Subtype 单一真源）**：
   - 统一向 `GregTechEMIPlugin`（`Comparison.compareData`）与 `GregTechJEIPlugin`（`ISubtypeRegistration`）注册语义身份键，严禁使用裸 `Comparison.compareNbt()`：
 
@@ -119,11 +119,10 @@
 | `GTToolItem` | 常量 `""`（按物品本身比较，忽略材料与耐久） | 保证任意材质与磨损状态的手工工具均可匹配工作台催化剂槽位；具体材料的 `R`/`U` 焦点查询直接读取 `ItemStack` 的 `GT.ToolStats` |
 | `ElectricToolItem` | `ElectricToolModularCatalog.viewerSubtype`（区分 `"empty"` / `"headed_unpowered"` / `"headed_powered"`，忽略工具头材质与具体电量数值） | 允许任意材质的有电电动工具匹配工作台工具槽，同时阻止 `+` 将 0 EU 不可用电动工具误填入工作台；`R`/`U` 查询 0 EU 有头工具时经 `ElectricToolModularCatalog.chargedLookupStack` 按满电口径检索来源与用途 |
 | `PortableFluidContainerItem` / `WoodenBucketItem` | `fluidId/amount/metadataKey`（`vesselSubtype`） | 精准区分不同流体与装量容器 |
+| `CreativeFluidTankBlockItem` | `CreativeFluidTankData.subtype`（`"empty"` 或 `fluidId/metadataKey`） | 区分空创造无限流体储罐与预填流体变体 |
 | `OreBlock` | `OreBlock.viewerSubtype`（宿主岩身份） | 区分不同宿主岩矿石变体 |
 | `UsbRecipeDisplayBinding` | 数据棒绑定键 | 区分已扫描配方数据棒 |
 | `CannedFoodItem` | 常量 `""` | 避免风味附加数据拆碎配方查询 |
-
-> JEI 的流体展示物品（`GTFluidItems`）额外经 `ViewerSubtypeSpecs.fluidDisplaySubtype` 委托 `FluidDisplayBinding.subtype` 提供子类型键。
 
 ---
 
@@ -132,8 +131,8 @@
 ### 4.1 EMI 薄适配（`gregtech.compat.emi`）
 
 - **`EmiFocusHook`**：保存 Mixin 安装状态（`markHookInstalled()` / `isHookInstalled()`）与配置门控（`isEnabled()` = `hookInstalled && GregTechConfig.emiFocusLookup()`），**零 `dev.emi.*` import**，保证 Mixin 插件记录状态时不提前加载 EMI 类。
-- **`EmiDynamicLookupBridge`**：承接 `EmiFocusHookMixin` 的 `onLookupOutputs`（`R`）与 `onLookupInputs`（`U`）。转换 `FocusQuery` 时优先识别流体键（防止 `FluidDisplayEmiStack` 与作弊态 `NativeFluidEmiStack` 误走物品分支），随后调用 `DynamicLookupRegistry#lookupCrafting` 仅在成功构造出新行后替换同 `familyId` 的静态摘要页（单家族构造抛异常时保留原静态摘要），再顺序执行 `applyCategoryLookups(..., EmiRecipe.class, ...)`，并记录本次 `onLookupOutputs` 产出的结果实例供 `AtlasEmiRecipe#focusInResults` 按引用精准定位。所有单家族及桥接层异常均被捕获并按错误键限流告警（上限 128 条），失败时原样回退当前列表。
-- **`UnifiedCraftingEmiRecipe`**：继承 `EmiBridge.BackingCraftingRecipe`，固定归属 `VanillaEmiRecipeCategories.CRAFTING`；委托 `GridShape#canFit`；经 `EmiCraftingRemainders` 按显式索引越界检查写入余料；轮播槽与输出槽使用基于 `SyncedCycleSlotWidget.WALL_CLOCK_SECONDS`（`System.currentTimeMillis() / 1000L`，与 EMI 内置 `ListEmiIngredient` 同相）的 `SyncedCycleSlotWidget`；`FULL_CRAFTING_AND_PATTERN` 经 `SyntheticRecipeFactory.create(spec)` 提供真实 `resolveBacking()`，`DISPLAY_ONLY` 返回 `createDisplayOnlyMarker(id)` 阻断 AE2 等第三方转移器回落为处理样板。
+- **`EmiDynamicLookupBridge`**：承接 `EmiFocusHookMixin` 的 `onLookupOutputs`（`R`）与 `onLookupInputs`（`U`）。转换 `FocusQuery` 时优先识别流体键（防止作弊态 `CreativeFluidEmiStack` 误走物品分支），随后调用 `DynamicLookupRegistry#lookupCrafting` 仅在成功构造出新行后替换同 `familyId` 的静态摘要页（单家族构造抛异常时保留原静态摘要），再顺序执行 `applyCategoryLookups(..., EmiRecipe.class, ...)`，并记录本次 `onLookupOutputs` 产出的结果实例供 `AtlasEmiRecipe#focusInResults` 按引用精准定位。所有单家族及桥接层异常均被捕获并按错误键限流告警（上限 128 条），失败时原样回退当前列表。
+- **`UnifiedCraftingEmiRecipe` 与 `EmiSlots`**：`UnifiedCraftingEmiRecipe` 继承 `EmiBridge.BackingCraftingRecipe`，固定归属 `VanillaEmiRecipeCategories.CRAFTING`；委托 `GridShape#canFit`；经 `EmiCraftingRemainders` 按显式索引越界检查写入余料；`FULL_CRAFTING_AND_PATTERN` 经 `SyntheticRecipeFactory.create(spec)` 提供真实 `resolveBacking()`，`DISPLAY_ONLY` 返回 `createDisplayOnlyMarker(id)` 阻断 AE2 等第三方转移器回落为处理样板。所有 EMI 多候选、分组容器、材料单位与联动轮播槽位统一经 `EmiSlots`（底层复用 `BaseEmiSlotWidget` / `CyclingIngredientSlotWidget` / `SyncedCycleSlotWidget`）创建：统一由 `ViewerCycleClock` 驱动、仅在去重后候选数大于 1 时显示角标与输入端可接受列表、对外暴露当前显示帧的 `EmiStack` 以支持完整 `A`/`R`/`U` 交互，并共用同一套缩放拟合逻辑（`MachineEmiRecipe` 与 `ArcWelderEmiRecipe` 不再维护各自重复的缩放槽实现）。
 - **`DynamicFillTransferHandler` 与 `AdvancedCraftingEmiHandler`**：为所有可填格但关闭 `supportsRecipeTree()` 的 `UnifiedCraftingEmiRecipe` 统一注册 `MenuType.CRAFTING`、2×2 `InventoryMenu`（按 9 槽对齐有序配方）与 GT `AdvancedCraftingMenu` 的 `+` 填格支持，而无需开启 `supportsRecipeTree()`。
 
 #### EMI BoM 配方树、`recipeContext` 与收藏列表边界
@@ -152,7 +151,7 @@
 
 - **`UnifiedDynamicJeiPlugin`**：经双节点 `JeiBridge.registerCraftingLookup` 注册单一 `JeiCraftingLookup` 到 `RecipeTypes.CRAFTING`，代理所有 `DynamicRecipeFamily`，并按 `(role, ingredient, manager, registries, lookupStateVersion)` 缓存最近一次查询结果（`lookupStateVersion` 汇总 `cacheEpoch` 与各家族 `stateVersion()`，确保 `FormConversionRules.addFilter` 等运行期规则变更立即失效热缓存），避免 JEI 连续调用 `isHandled*` 与 `getRecipesFor*` 时重复展开。确定性规格（`FULL_CRAFTING_AND_PATTERN`）直接经 `SyntheticRecipeFactory.create(spec)` 实体化为原版 `ShapedRecipe`/`ShapelessRecipe`，零扩展即获原生 `+` 填格与 AE2/RS 样板编码；`DISPLAY_ONLY` 与带轮播规格包装为 `DynamicSummaryJeiRecipe`。
 - **`DynamicSummaryJeiRecipe`**：纯客户端 `GTCustomCraftingRecipe` 空壳，`onMatches` 与 `canCraftInDimensions` 恒为 `false`、`onAssemble` 恒返回空栈，并由 `UnifiedDynamicJeiPlugin` 的 `DynamicCraftingTransferGuard`（原版 `CraftingMenu` 与 GT `AdvancedCraftingMenu`）及 `PlayerCraftingTransferGuard`（玩家 2×2 `InventoryMenu`）拦截 `+` 转移，杜绝空转移报错。
-- **`UnifiedCraftingJeiExtension`**：由双节点 `ToolCraftingDisplay` 注册到 `DynamicSummaryJeiRecipe`。严格遵循 `GridShape` 尺寸与无序布局；对 `DISPLAY_ONLY` 或带 `CycleSpec` 的规格将真实输入/输出槽置空，并经 `createDisplayOverrides()` 按系统墙上时钟 1 秒步长同步渲染所有联动槽与输出槽。
+- **`UnifiedCraftingJeiExtension`**：由双节点 `ToolCraftingDisplay` 注册到 `DynamicSummaryJeiRecipe`。按 JEI 15 / JEI 19 `CraftingGridHelper` 规则精确对齐全部有序/无序网格坐标（含单槽无序居中与 3×2 有序下移）；对 `DISPLAY_ONLY` 或带 `CycleSpec` 的规格将真实输入/输出槽置空以阻断误转移，同时通过 `createDisplayOverrides()` 为非联动 `SlotSpec.Tag` / `SlotSpec.Candidates` 保留完整候选集以呈现 JEI 原生标签提示、候选角标与 Shift 暂停，并按 `CycleTicker` 单调步进驱动 `CycleSpec` 联动帧以避免帧抖动与 Shift 松手跳帧。
 - **隐藏样本与双装退让**：在 `GregTechJEIPlugin#onRuntimeAvailable` 中经 `JeiBridge.hideCraftingRecipes` 隐藏 `hidesNativeRecipeInJei(id, manager) == true` 的原生代表样本（对 JEI 已有原生 `ToolCraftingDisplay` 扩展的定位 `ToolShapelessRecipe` 如 `minecraft:white_dye` 不隐藏、不重复生成，避免 1.21.1 `RecipeHolder` 同 ID 去重与隐藏冲突）；在 `registerRecipes` 时统一调用 `DynamicLookupRegistry.global().invalidateCaches()`；检测到 `emi` 已加载时跳过 JEI 侧动态插件注册，避免 JEMI 桥接重复显示。
 
 ---
@@ -217,8 +216,11 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 | 电动工具模块化与 3×3 直装 | `ElectricToolRecipeFamily` | 按具体材料工具或工具头返回精确单解页（支持 `+` 与 AE2 样板编码），按无材质部件返回 `CycleSpec` 联动轮播摘要，`allowBomTree = false` |
 | 裸导线合/拆（`WireMerge` / `WireSplit`） | `WireSizeRecipeFamily` | EMI 最多预注册 2 条紧凑摘要；确定性单解（如 `2x = 1x + 1x`、单源拆分、`>1x -> N × 1x` 拆分及唯一合并样本）支持 `+` 与 AE2 样板编码，多方案/多规格展示为 `DISPLAY_ONLY` 同步轮播，`allowBomTree = false` |
 | 材料形态转换（`FormConversion`） | `FormConversionRecipeFamily` | 声明 `staticSpecsAreComplete() == true`：EMI 预注册完整确定性规格并保留 `allowBomTree = true` 静态配方树与单条 ID 资源包过滤；JEI 按焦点懒查并实体化为原版 3×3 / 无序配方 |
+| 材料手工零件与工具加工（`HandMaterial`） | `HandMaterialRecipeFamily` | 替代约 5,400 条静态 `hand_material/*` 数据包配方；EMI 仅按模板预注册约 40 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格（保留单一消费者标签与实时后端工具余料），按共享工具/组件 `U` 返回锁定所查工具的紧凑摘要并绑定 `requiredStaticSummaryId` 尊重 EMI 模板过滤，`allowBomTree = false` |
 | 装液木桶查空桶合成（`WoodenBucketLookup`） | `WoodenBucketLookupFamily` | 双端对装液木桶 `R` 暂沿用对应箍的精确空木桶合成页（因未为 9 箍 × 13 种非空装液内容展开独立灌装机机器配方；保留工具余料、`+` 填格与 AE2 空桶样板，禁用 BoM），EMI 静态兜底为 1 条紧凑摘要 |
 | 可选手工工具合并修复（`GTToolRepair`） | `ToolRepairRecipeFamily` | 服务端 `ConfiguredRecipeRules` 按 `recipes.allow_tool_merging` 控制 `gt6ce:tools/repair` 是否加载并同步到 `RecipeManager`，前端仅以同步后的 `RecipeManager` 为激活依据；保留真实输入物品（含口袋工具展开态）并直接复用 `GTToolRepairRecipe.mergePair` 产出与 R/U 相关性判定（`DISPLAY_ONLY`，禁用 `+` 与 BoM） |
+
+`HandMaterialRules` 在构建快照时通过 `Ingredient` 展开标签。工作台匹配、锚点索引和查看器的预览与反查共用这一组候选，不能用原始标签或未通过形态裁决的代表物品兜底。形态代次变化或回滚时重建快照。
 
 ### 7.2 非工作台焦点处理器（`DynamicCategoryLookup`）
 

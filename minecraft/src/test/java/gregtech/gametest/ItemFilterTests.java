@@ -2,6 +2,7 @@ package gregtech.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
@@ -15,6 +16,7 @@ import gregtech.content.logistics.LogisticsNetwork;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTToolItems;
+import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.FilterMenu;
 import gregtech.engine.tool.GTToolHelper;
@@ -24,6 +26,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -55,13 +59,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class ItemFilterTests {
     private ItemFilterTests() {}
 
-    @GameTest(template = "test_empty")
-    public static void ghostSlotModesSyncAndSurviveReload(GameTestHelper helper) {
-        var filter = placeFilter(helper, "filter_items_fluids");
-        var player = GameTestPlayers.menuPlayer(helper);
-        player.setPos(filter.getBlockPos().getCenter());
-        var menu = new FilterMenu(1, player.getInventory(), filter);
-        var view = new FilterMenu(1, player.getInventory(), false);
+    private static void mirrorMenu(FilterMenu menu, FilterMenu view) {
         menu.addSlotListener(new ContainerListener() {
             @Override
             public void slotChanged(AbstractContainerMenu source, int slot, ItemStack stack) {
@@ -70,9 +68,123 @@ public final class ItemFilterTests {
 
             @Override
             public void dataChanged(AbstractContainerMenu source, int key, int value) {
-                view.setData(key, value);
+                view.setData(key, (short) value);
             }
         });
+    }
+
+    @GameTest(template = "test_empty")
+    public static void fluidGhostsSyncWithoutStoringContainers(GameTestHelper helper) {
+        var filter = placeFilter(helper, "filter_fluids");
+        var player = GameTestPlayers.menuPlayer(helper);
+        player.setPos(filter.getBlockPos().getCenter());
+        var menu = new FilterMenu(1, player.getInventory(), filter);
+        var view = new FilterMenu(1, player.getInventory(), false);
+        mirrorMenu(menu, view);
+        var water = FluidAmount.of(Fluids.WATER, 1);
+        var lava = FluidAmount.of(Fluids.LAVA, 500);
+        var lookup = helper.getLevel().registryAccess();
+        var bucket = new ItemStack(Items.WATER_BUCKET);
+        menu.setCarried(bucket);
+        menu.clicked(53, 0, ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried() == bucket && bucket.is(Items.WATER_BUCKET) && bucket.getCount() == 1
+                        && filter.templates().isEmpty() && !view.getSlot(53).hasItem()
+                        && view.fluidTemplate(53).sameFluid(water) && filter.permitsFluid(water)
+                        && !filter.permitsFluid(lava),
+                "only the sampled fluid reaches the last ghost slot, without consuming the bucket");
+        menu.setCarried(new ItemStack(Items.PAPER));
+        menu.clicked(53, 0, ClickType.PICKUP, player);
+        helper.assertTrue(filter.permitsFluid(water), "a non-container cannot erase the fluid rule");
+        menu.setCarried(CreativeFluidTankData.createStack(lava, lookup));
+        menu.clicked(53, 0, ClickType.PICKUP, player);
+        menu.setCarried(FluidCompat.waterBottle());
+        menu.clicked(0, 0, ClickType.PICKUP, player);
+        helper.assertTrue(view.fluidTemplate(53).sameFluid(lava) && view.fluidTemplate(0).sameFluid(water),
+                "a creative tank replaces the bucket and a water bottle supplies the other slot");
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        helper.assertTrue(view.fluidTemplate(0).isEmpty() && !filter.permitsFluid(water) && filter.permitsFluid(lava),
+                "right click removes just the sampled bottle rule");
+        menu.clickMenuButton(player, 0);
+        var saved = NbtCompat.saveWithoutMetadata(filter, lookup);
+        var rows = saved.getList("gt.filter_templates", 10);
+        var row = rows.getCompound(0);
+        helper.assertTrue(rows.size() == 1 && row.getInt("Slot") == 53 && !row.contains("id")
+                        && "minecraft:lava".equals(row.getString("Fluid")),
+                "fluid-only saves contain a registry name, not the creative tank");
+        filter.clearFilter();
+        helper.assertTrue(!filter.permitsFluid(lava), "clearing removes all native templates");
+        NbtCompat.loadBlockEntity(filter, saved, lookup);
+        helper.assertTrue(filter.blacklist() && !filter.permitsFluid(lava) && filter.permitsFluid(water),
+                "blacklist survives reload without any item template");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void legacyFluidRulesSurviveMissingMixedItems(GameTestHelper helper) {
+        var lookup = helper.getLevel().registryAccess();
+        var water = FluidAmount.of(Fluids.WATER, 1);
+        var lava = FluidAmount.of(Fluids.LAVA, 1);
+        var bucket = new ItemStack(Items.WATER_BUCKET);
+        var old = new CompoundTag();
+        var rows = new ListTag();
+        var entry = (CompoundTag) NbtCompat.saveItem(bucket, lookup);
+        entry.putInt("Slot", 17);
+        entry.putBoolean("IgnoreItemData", true);
+        rows.add(entry);
+        old.put("gt.filter_templates", rows);
+        var pure = placeFilter(helper, "filter_fluids");
+        NbtCompat.loadBlockEntity(pure, old, lookup);
+        var migrated = NbtCompat.saveWithoutMetadata(pure, lookup);
+        helper.assertTrue(pure.permitsFluid(water) && !pure.permitsFluid(lava) && pure.templates().isEmpty()
+                        && !migrated.getList("gt.filter_templates", 10).getCompound(0).contains("id"),
+                "legacy fluid slots migrate to native identities on first save");
+        var tank = (CompoundTag) NbtCompat.saveItem(CreativeFluidTankData.createStack(lava, lookup), lookup);
+        tank.putInt("Slot", 53);
+        rows.add(tank);
+        var loading = new FilterBlockEntity(pure.getBlockPos(), pure.getBlockState());
+        NbtCompat.loadBlockEntity(loading, old, lookup);
+        helper.assertTrue(loading.fluidTemplate(17) == Fluids.WATER && loading.fluidTemplate(53) == Fluids.LAVA,
+                "legacy creative tanks migrate with the load lookup before the level is attached");
+        rows.remove(1);
+
+        var mixed = placeFilter(helper, "filter_items_fluids");
+        NbtCompat.loadBlockEntity(mixed, old, lookup);
+        helper.assertTrue(mixed.ignoresItemData(17) && mixed.permitsItem(bucket) && mixed.permitsFluid(water),
+                "the same legacy slot keeps both the item mode and the fluid in a mixed filter");
+        var saved = NbtCompat.saveWithoutMetadata(mixed, lookup);
+        var row = saved.getList("gt.filter_templates", 10).getCompound(0);
+        row.putString("id", "minecraft:lava_bucket");
+        NbtCompat.loadBlockEntity(mixed, saved, lookup);
+        helper.assertTrue(mixed.permitsItem(new ItemStack(Items.LAVA_BUCKET)) && mixed.permitsFluid(water)
+                        && !mixed.permitsFluid(lava),
+                "a changed item must not resample or replace the stored fluid");
+        row.putString("id", "removed_mod:missing_tank");
+        NbtCompat.loadBlockEntity(mixed, saved, lookup);
+        var orphan = NbtCompat.saveWithoutMetadata(mixed, lookup);
+        mixed.clearFilter();
+        var player = GameTestPlayers.menuPlayer(helper);
+        var menu = new FilterMenu(1, player.getInventory(), mixed);
+        var view = new FilterMenu(1, player.getInventory(), false);
+        mirrorMenu(menu, view);
+        NbtCompat.loadBlockEntity(mixed, orphan, lookup);
+        menu.broadcastChanges();
+        helper.assertTrue(mixed.templates().isEmpty() && !mixed.ignoresItemData(17) && !mixed.permitsItem(bucket)
+                        && view.fluidTemplate(17).sameFluid(water) && mixed.permitsFluid(water) && !mixed.permitsFluid(lava),
+                "losing the item leaves a visible fluid rule that survives another save");
+        mixed.setTemplate(17, new ItemStack(Items.PAPER));
+        helper.assertTrue(!mixed.permitsFluid(water) && mixed.permitsItem(new ItemStack(Items.PAPER)),
+                "replacing a mixed slot with an ordinary item removes the previous fluid");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void ghostSlotModesSyncAndSurviveReload(GameTestHelper helper) {
+        var filter = placeFilter(helper, "filter_items_fluids");
+        var player = GameTestPlayers.menuPlayer(helper);
+        player.setPos(filter.getBlockPos().getCenter());
+        var menu = new FilterMenu(1, player.getInventory(), filter);
+        var view = new FilterMenu(1, player.getInventory(), false);
+        mirrorMenu(menu, view);
 //? if >=1.21.1 {
         /*var healing = PotionContents.createItemStack(Items.POTION, Potions.HEALING);
         var swiftness = PotionContents.createItemStack(Items.POTION, Potions.SWIFTNESS);

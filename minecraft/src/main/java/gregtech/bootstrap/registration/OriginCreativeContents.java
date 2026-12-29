@@ -29,10 +29,8 @@ public final class OriginCreativeContents {
         // Shapes are accessories, even when their translated name matches "Extruder".
         if (id.startsWith("extruder_shape_") || id.startsWith("low_heat_extruder_shape_")) return "molds";
 
-        // Fluid display items are node-specific classes; both nodes register them as fluid_item_<path>.
-        if (id.startsWith("fluid_item_")) return "fluids";
-        // The generic carrier only ever shows up as a payload-carrying stack.
-        if (id.equals("fluid_display")) return "fluids";
+        // Empty creative infinite fluid tank lives alongside regular fluid containers.
+        if (id.equals("creative_fluid_tank")) return "fluid_containers";
 
         if (item instanceof BlockItem b) {
             var block = b.getBlock();
@@ -164,12 +162,7 @@ public final class OriginCreativeContents {
             boolean addonPart = item instanceof BlockItem partItem
                     && (partItem.getBlock() instanceof gregtech.content.block.machine.MultiblockPortBlock
                             || partItem.getBlock() instanceof gregtech.content.block.machine.AddonEnergyPartBlock);
-            boolean addonFluid = itemId.getPath().startsWith("fluid_item_");
-            if ((!itemId.getNamespace().equals(REGISTRY_NAMESPACE)
-                            && !addonMachine
-                            && !addonPipe
-                            && !addonPart
-                            && !addonFluid)
+            if ((!itemId.getNamespace().equals(REGISTRY_NAMESPACE) && !addonMachine && !addonPipe && !addonPart)
                     || ItemMaterialForms.nativeItemForm(item) != null && !(item instanceof EnergyCrystalItem)
                     || item instanceof CreativeTabIconItem) continue;
             if (ItemMaterialForms.nativeBlockForm(item) != null) continue;
@@ -261,19 +254,17 @@ public final class OriginCreativeContents {
                             b.getBlock(), DyeColor.byId(15 - meta)));
             } else if (BuiltInRegistries.ITEM.getKey(item).getPath().equals("zpm_module"))
                 page.add(gregtech.content.energy.ZpmEnergy.charged());
-            else if (item instanceof GuideBookItem) {
+            else if (item instanceof gregtech.content.block.machine.CreativeFluidTankBlockItem) {
+                page.add(new ItemStack(item));
+                page.addAll(gregtech.engine.fluid.CreativeFluidTankData.defaultCatalogVariants(
+                        gregtech.bridge.stack.RegistryContext.current()));
+            } else if (item instanceof GuideBookItem) {
                 page.add(gregtech.content.book.GTBooks.guideStack());
                 for (var entry : gregtech.content.book.GuideBookCatalog.all()) {
                     page.add(gregtech.content.book.GTBooks.manualStack(entry));
                 }
             } else page.add(new ItemStack(item));
         }
-        // Creative convenience: the fluids page leads with a payload-carrying water carrier. The bare
-        // shell itself stays hidden by CatalogVisibility.
-        var water = gregtech.engine.fluid.FluidDisplayBinding.display(
-                gregtech.engine.fluid.FluidAmount.of(net.minecraft.world.level.material.Fluids.WATER, 1000),
-                gregtech.bridge.stack.RegistryContext.current());
-        if (!water.isEmpty()) result.get("fluids").add(0, water);
         result.replaceAll((family, stacks) -> List.copyOf(stacks));
         pages = Collections.unmodifiableMap(result);
         pagesEnchantmentRegistry = enchantmentRegistry;

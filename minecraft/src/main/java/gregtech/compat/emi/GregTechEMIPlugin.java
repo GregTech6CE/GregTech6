@@ -14,10 +14,10 @@ import dev.emi.emi.api.stack.Comparison;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
-import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.WidgetHolder;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.client.gui.CreativeFluidTankScreen;
 import gregtech.client.gui.MachineContainerScreen;
 import gregtech.client.gui.RecipeViewerNavigation;
 import gregtech.compat.common.CraftingTableDisplay;
@@ -30,15 +30,14 @@ import gregtech.compat.common.dynamic.ViewerSubtypeSpecs;
 import gregtech.content.book.GTBooks;
 import gregtech.content.item.CatalogVisibility;
 import gregtech.content.item.ElectricToolItem;
-import gregtech.content.item.GTToolItem;
 import gregtech.content.recipe.GuideBookCraftingRecipe;
 import gregtech.content.registry.GTMenuTypes;
 import gregtech.content.worldgen.OreGenerationSummary;
 import gregtech.engine.fluid.FluidContainerDisplayBinding;
 import gregtech.engine.recipe.RecipeMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -51,8 +50,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
 
     @Override
     public void initialize(EmiInitRegistry registry) {
-        registry.addIngredientSerializer(FluidDisplayEmiStack.class, new FluidDisplayEmiStack.Serializer());
-        registry.addIngredientSerializer(NativeFluidEmiStack.class, new NativeFluidEmiStack.Serializer());
+        registry.addIngredientSerializer(CreativeFluidEmiStack.class, new CreativeFluidEmiStack.Serializer());
     }
 
     /** The client overlay calls this before EMI re-registers, so this pass reads the live maps. */
@@ -86,6 +84,7 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         FluidContainerDisplayBinding.invalidate();
         FluidScreenStackProvider.register(registry);
+        registry.addDragDropHandler(CreativeFluidTankScreen.class, new CreativeTankEmiDragDropHandler());
         VesselCraftingEmiRecipe.register(registry);
         registerGuideBookRecipe(registry);
         DynamicFillTransferHandler.register(registry);
@@ -116,34 +115,33 @@ public final class GregTechEMIPlugin implements EmiPlugin {
         });
         for (var group : CraftingTableDisplay.tableGroups())
             addWorkstation(registry, VanillaEmiRecipeCategories.CRAFTING, group);
-        EmiCatalogRepair.apply(registry);
-        // Native fluid proxies carry a creative payload only in cheat mode; never filter them out.
-        var genericDisplay = gregtech.content.registry.GTFluidItems.generic();
-        var lavaDisplay = Mc.item(Mc.gregtechId("fluid_item_lava"));
-        registry.removeEmiStacks(stack -> {
-            if (stack instanceof NativeFluidEmiStack) return false;
-            var item = stack.getItemStack();
-            if (item.getItem() instanceof ElectricToolItem electric && !electric.hasHead(item)) {
-                if (!gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric)) return true;
-            }
-            return item.getItem() == genericDisplay
-                    || item.getItem() == lavaDisplay
-                    || !CatalogVisibility.visible(item);
-        });
-        // EMI builds repair entries from canBeDepleted() alone, so GT tools would still show a dead recipe.
-        registry.removeRecipes(GregTechEMIPlugin::repairedGtTool);
-        var candidates = new EmiItemCandidates();
         for (var entry : ViewerSubtypeSpecs.allEntries()) {
             registry.setDefaultComparison(
                     entry.item(), Comparison.compareData(stack -> entry.key(stack.getItemStack())));
         }
+        EmiCatalogRepair.apply(registry);
+        // Creative fluid proxies carry a tank payload only in cheat mode; never filter them out.
+        registry.removeEmiStacks(stack -> {
+            if (stack instanceof CreativeFluidEmiStack) return false;
+            var item = stack.getItemStack();
+            if (item.getItem() instanceof ElectricToolItem electric && !electric.hasHead(item)) {
+                if (!gregtech.content.tool.ElectricToolAssembly.isCanonicalChassisItem(electric)) return true;
+            }
+            return (gregtech.engine.fluid.CreativeFluidTankData.hasFluid(item)
+                            && !gregtech.engine.fluid.CreativeFluidTankData.isDefaultCatalogTank(item))
+                    || !CatalogVisibility.visible(item);
+        });
+        // EMI synthesizes crafting-grid, anvil, and grindstone entries from TieredItem /
+        // canBeDepleted(), bypassing ToolRepairGuard and isValidRepairItem().
+        registry.removeRecipes(GregTechEMIPlugin::isBlockedVanillaToolRecipe);
+        var candidates = new EmiItemCandidates();
         var machines = RecipeMachines.collectGroups();
         var materialAtlas = new gregtech.compat.common.MaterialAtlas(activeAssemblies, machines);
         MoldChiselEmiRecipe.register(registry);
         LootEmiRecipe.register(registry);
         WorldgenEmiRecipe.register(registry, OreGenerationSummary.current());
         var unitPages = MaterialUnitEmiRecipe.register(registry, candidates);
-        var ingredients = new MachineEmiIngredients(candidates, unitPages);
+        var ingredients = new MachineIngredientResolver(candidates, unitPages);
         long started = System.nanoTime();
         int rows = 0, categories = 0;
         // Reinstalled below with this reload's category; drop the previous reload's instance first.
@@ -251,18 +249,10 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                         widgets.addTexture(EmiTexture.EMPTY_ARROW, 60, 18);
                         widgets.addTexture(EmiTexture.SHAPELESS, 97, 0);
                         widgets.addSlot(input.get(0), 0, 0);
-                        // ListEmiIngredient is @ApiStatus.Internal (omitted from EMI's :api jar), and
-                        // EmiIngredient.of folds rockGt into #gt6ce:rock_gt's static TagEmiIngredient.
-                        // Keep rockIngredient for indexing, recipe tree, and auto-fill; cycle only the icon.
-                        widgets.add(new SlotWidget(rockIngredient, 18, 0) {
-                            @Override
-                            public void drawStack(GuiGraphics draw, int mouseX, int mouseY, float delta) {
-                                int index = (int)
-                                        Math.floorMod(System.currentTimeMillis() / 1000L, (long) rockStacks.size());
-                                rockStacks.get(index).render(draw, x + 1, y + 1, delta, EmiIngredient.RENDER_ICON);
-                                stack.render(draw, x + 1, y + 1, delta, ~EmiIngredient.RENDER_ICON);
-                            }
-                        });
+                        // Keep rockIngredient on the recipe for indexing, recipe tree, and auto-fill;
+                        // render the displayed slot via EmiSlots so cycling, tooltip, and A/R/U all
+                        // stay aligned on the currently shown rock instead of folding into a static tag.
+                        widgets.add(EmiSlots.of(EmiSlots.candidates(rockStacks, 1), 18, 0));
                         for (int i = 2; i < 9; i++) {
                             widgets.addSlot(EmiStack.EMPTY, i % 3 * 18, i / 3 * 18);
                         }
@@ -271,15 +261,22 @@ public final class GregTechEMIPlugin implements EmiPlugin {
                 });
     }
 
-    /** Match EMI's built-in tool-repair pattern recipe through its public API contract. */
-    private static boolean repairedGtTool(EmiRecipe recipe) {
-        if (!(recipe instanceof EmiPatternCraftingRecipe)) return false;
-        var id = recipe.getId();
-        if (id == null || !"emi".equals(id.getNamespace())) return false;
-        for (EmiStack stack : recipe.getOutputs()) {
-            var item = stack.getItemStack().getItem();
-            if (item instanceof GTToolItem || item instanceof ElectricToolItem) return true;
+    /**
+     * Match EMI's synthesized crafting-repair, anvil-repair, and grindstone recipes for GT tools
+     * (and material-enchanted ammunition on grindstones) through public EMI APIs.
+     */
+    static boolean isBlockedVanillaToolRecipe(EmiRecipe recipe) {
+        var category = recipe.getCategory();
+        boolean patternRepair = recipe instanceof EmiPatternCraftingRecipe;
+        boolean anvilRepair = VanillaEmiRecipeCategories.ANVIL_REPAIRING.equals(category);
+        boolean grinding = VanillaEmiRecipeCategories.GRINDING.equals(category);
+        if (!patternRepair && !anvilRepair && !grinding) return false;
+        var outputs = recipe.getOutputs();
+        var stacks = new ArrayList<ItemStack>(outputs.size());
+        for (EmiStack stack : outputs) {
+            stacks.add(stack.getItemStack());
         }
-        return false;
+        return EmiDynamicSupport.isBlockedVanillaToolRecipe(
+                recipe.getId(), patternRepair, anvilRepair, grinding, stacks);
     }
 }

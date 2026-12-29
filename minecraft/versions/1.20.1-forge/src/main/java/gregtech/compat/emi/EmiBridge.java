@@ -24,17 +24,7 @@ final class EmiBridge {
     }
 
     static EmiStack displayFluid(FluidAmount stack) {
-        return Client.displayFluid(stack);
-    }
-
-    private static final class Client {
-        static EmiStack displayFluid(FluidAmount stack) {
-            var nativeStack = fluidStack(stack);
-            var client = net.minecraft.client.Minecraft.getInstance();
-            if (client.level == null) return nativeStack;
-            var display = gregtech.engine.fluid.FluidDisplayBinding.display(stack, client.level.registryAccess());
-            return display.isEmpty() ? nativeStack : new FluidDisplayEmiStack(nativeStack, EmiStack.of(display));
-        }
+        return new CreativeFluidEmiStack(fluidStack(stack));
     }
 
     static boolean isPlainFluid(EmiStack stack) {

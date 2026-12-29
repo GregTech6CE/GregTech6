@@ -1,14 +1,23 @@
 package gregtech.content.tool;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.BlackSandBlock;
+import gregtech.content.block.GTGrassBlock;
+import gregtech.content.block.OreBlock;
+import gregtech.content.block.OreHostStone;
 import gregtech.content.block.misc.BarsBlock;
 import gregtech.content.block.misc.BumbleHiveBlock;
+import gregtech.content.block.misc.DiggableBlock;
 import gregtech.content.block.plant.GTPlantSign;
 import gregtech.content.block.stone.GTStoneBlock;
+import gregtech.content.worldgen.GTOreBlockResolver;
 import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
+import java.util.List;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CactusBlock;
@@ -31,6 +40,51 @@ public final class ManualToolHarvest {
     private static final TagKey<Block> SHEARS = BlockTags.create(Mc.gregtechId("mineable/shears"));
 
     private ManualToolHarvest() {}
+
+    /** GT6 WD.ore_stone uses ore hosts, not the jackhammer's broader set of breakable rocks. */
+    public static boolean isOreOrStone(BlockState state) {
+        return state.is(Blocks.OBSIDIAN)
+                || state.is(Blocks.SANDSTONE)
+                || state.is(Blocks.RED_SANDSTONE)
+                || state.is(Blocks.ANCIENT_DEBRIS)
+                || state.is(Mc.oresBlockTag())
+                || GTOreBlockResolver.oreMaterialOf(state.getBlock()) != null
+                || GTOreBlockResolver.isBaseRock(state)
+                || state.is(BlockTags.STONE_ORE_REPLACEABLES)
+                || state.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES);
+    }
+
+    /** BlocksGT.harvestableSpade takes precedence over the sand and snow material exclusions. */
+    private static boolean spadeCollectsIntact(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM)
+                || state.is(Blocks.CLAY)
+                || state.is(Blocks.MUD)
+                || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.SNOW_BLOCK)
+                || state.getBlock() instanceof GTGrassBlock
+                || state.getBlock() instanceof DiggableBlock;
+    }
+
+    public static boolean isSpadeTarget(BlockState state) {
+        // GT6 sand, red sand and gravel ores use Material.sand; only mud ore uses Material.ground.
+        if (state.getBlock() instanceof OreBlock) return OreBlock.stoneOf(state) == OreHostStone.MUD;
+        return spadeCollectsIntact(state)
+                || state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                        && !state.is(BlockTags.SAND)
+                        && !state.is(BlockTags.SNOW)
+                        && !(state.getBlock() instanceof BlackSandBlock);
+    }
+
+    public static List<ItemStack> convertDrops(BlockState state, ItemStack tool, List<ItemStack> drops) {
+        if (GTToolHelper.matchesTool(tool, GTToolType.SPADE) && spadeCollectsIntact(state)) {
+            return List.of(new ItemStack(state.getBlock()));
+        }
+        return drops;
+    }
 
     public static boolean isAdditionalTarget(GTToolType type, BlockState state) {
         Block block = state.getBlock();

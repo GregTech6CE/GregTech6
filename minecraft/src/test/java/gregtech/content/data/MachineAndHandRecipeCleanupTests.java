@@ -5,7 +5,7 @@ import gregtech.content.material.Materials;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.GeneratedCraftingSink;
-import gregtech.content.recipe.HandMaterialCraftingRecipes;
+import gregtech.content.recipe.HandMaterialRules;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
@@ -341,12 +341,12 @@ public final class MachineAndHandRecipeCleanupTests {
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void rodsAndMachineCasingsHaveOneToolRecipe(GameTestHelper helper) {
-        // Check the pack before publication as well, so a deduplication pass cannot hide a second source.
-        var duplicate = HandMaterialCraftingRecipes.recipes().keySet().stream()
-                .map(ResourceLocation::getPath)
-                .filter(path -> path.startsWith("hand_material/craft/stick_ingot/")
-                        || path.startsWith("hand_material/craft/stick_billet/")
-                        || path.startsWith("hand_material/craft/casing_machine/"))
+        // Check the dynamic hand-material rule catalog directly so no duplicate source can exist.
+        var duplicate = HandMaterialRules.allEntries().stream()
+                .map(HandMaterialRules.Entry::path)
+                .filter(path -> path.startsWith("craft/stick_ingot/")
+                        || path.startsWith("craft/stick_billet/")
+                        || path.startsWith("craft/casing_machine/"))
                 .findFirst();
         helper.assertTrue(duplicate.isEmpty(), "duplicate built-in hand recipe " + duplicate);
 

@@ -103,10 +103,8 @@ public final class OrthogonalMachineBakedModel extends GTBakedModel {
         // The shell is the opaque-or-cutout cube; the detail pass is always cutout.
         baseRenderType = spec.solidBase() ? RenderType.solid() : RenderType.cutout();
         FaceBakery bakery = new FaceBakery();
-        baseFaces = bakeFaces(bakery, sprites, spec::baseFace, 0, modelState, modelLocation);
-        overlayFaces = spec.hasOverlay()
-                ? bakeFaces(bakery, sprites, spec::overlayFace, -1, modelState, modelLocation)
-                : Map.of();
+        baseFaces = bakeFaces(bakery, sprites, false, modelState, modelLocation);
+        overlayFaces = spec.hasOverlay() ? bakeFaces(bakery, sprites, true, modelState, modelLocation) : Map.of();
         hasOverlay = !overlayFaces.isEmpty();
         LayerPass base = new LayerPass(this, baseRenderType, baseFaces);
         if (hasOverlay) {
@@ -224,18 +222,18 @@ public final class OrthogonalMachineBakedModel extends GTBakedModel {
     private Map<Direction, List<BakedQuad>> bakeFaces(
             FaceBakery bakery,
             Map<ResourceLocation, TextureAtlasSprite> sprites,
-            java.util.function.IntFunction<String> textures,
-            int tintIndex,
+            boolean overlay,
             ModelState modelState,
             @Nullable ResourceLocation modelLocation) {
         Map<Direction, List<BakedQuad>> faces = new EnumMap<>(Direction.class);
         for (int index = 0; index < DIRECTION_ORDER.length; index++) {
-            String texture = textures.apply(index);
+            String texture = overlay ? spec.overlayFace(index) : spec.baseFace(index);
             if (texture == null) continue;
             Direction direction = DIRECTION_ORDER[index];
             // The cullface is the same local direction: FaceBakery rotates it, and the resulting
             // quad keeps the rotated direction, exactly like the JSON cullface it replaces.
-            BlockElementFace face = new BlockElementFace(direction, tintIndex, "", fullUv());
+            BlockElementFace face = new BlockElementFace(
+                    direction, overlay ? -1 : 0, "", fullUv(overlay ? spec.overlayRotation(index) : 0));
             var quad = bakeQuad(
                     bakery,
                     face,
@@ -255,8 +253,8 @@ public final class OrthogonalMachineBakedModel extends GTBakedModel {
      * Every face gets its own instance because {@link FaceBakery} rewrites the uv array of the face
      * it bakes, so a shared one would carry one face's adjustment into the next bake.
      */
-    private static BlockFaceUV fullUv() {
-        return new BlockFaceUV(new float[] {0f, 0f, 16f, 16f}, 0);
+    private static BlockFaceUV fullUv(int rotation) {
+        return new BlockFaceUV(new float[] {0f, 0f, 16f, 16f}, rotation);
     }
 
     private static BakedQuad bakeQuad(

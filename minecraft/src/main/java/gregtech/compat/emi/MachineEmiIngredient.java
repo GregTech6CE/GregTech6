@@ -4,8 +4,11 @@ import dev.emi.emi.api.render.EmiRender;
 import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
+import gregtech.compat.common.dynamic.ViewerCycleClock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.LongSupplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
@@ -13,14 +16,26 @@ import net.minecraft.network.chat.Component;
 /** Explicit viewer aliases: no attempt to rediscover them by scanning every item tag. */
 class MachineEmiIngredient implements EmiIngredient {
     private final List<EmiStack> alternatives;
+    private final LongSupplier clock;
     private long amount;
     private float chance = 1;
     private EmiStack renderedSource, rendered;
     private long renderedAmount;
     private float renderedChance;
 
+    MachineEmiIngredient(List<EmiStack> alternatives, long amount) {
+        this(alternatives, amount, ViewerCycleClock.WALL_CLOCK_SECONDS);
+    }
+
+    MachineEmiIngredient(List<EmiStack> alternatives, long amount, LongSupplier clock) {
+        if (alternatives.isEmpty()) throw new IllegalArgumentException("Empty machine ingredient");
+        this.alternatives = List.copyOf(alternatives);
+        this.amount = amount;
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
     /** Reuse the current decorated candidate until rotation or amount/chance actually changes. */
-    private EmiStack decorated() {
+    EmiStack decorated() {
         var source = current();
         if (source != renderedSource || amount != renderedAmount || chance != renderedChance) {
             renderedSource = source;
@@ -31,10 +46,16 @@ class MachineEmiIngredient implements EmiIngredient {
         return rendered;
     }
 
-    MachineEmiIngredient(List<EmiStack> alternatives, long amount) {
-        if (alternatives.isEmpty()) throw new IllegalArgumentException("Empty machine ingredient");
-        this.alternatives = List.copyOf(alternatives);
-        this.amount = amount;
+    boolean isCycling() {
+        return EmiDynamicSupport.shouldShowCyclingBadge(alternatives.size());
+    }
+
+    final long currentStep() {
+        return clock.getAsLong();
+    }
+
+    final LongSupplier clock() {
+        return clock;
     }
 
     @Override
@@ -44,7 +65,7 @@ class MachineEmiIngredient implements EmiIngredient {
 
     @Override
     public EmiIngredient copy() {
-        return new MachineEmiIngredient(alternatives, amount).setChance(chance);
+        return new MachineEmiIngredient(alternatives, amount, clock).setChance(chance);
     }
 
     @Override
@@ -70,23 +91,25 @@ class MachineEmiIngredient implements EmiIngredient {
     }
 
     EmiStack current() {
-        long seconds = Math.floorDiv(System.currentTimeMillis(), 1000L);
-        return alternatives.get((int) Math.floorMod(seconds, (long) alternatives.size()));
+        return alternatives.get(ViewerCycleClock.indexFor(currentStep(), alternatives.size()));
     }
 
     @Override
     public void render(GuiGraphics draw, int x, int y, float delta, int flags) {
         decorated().render(draw, x, y, delta, flags & ~RENDER_INGREDIENT);
-        if ((flags & RENDER_INGREDIENT) != 0) EmiRender.renderIngredientIcon(this, draw, x, y);
+        if ((flags & RENDER_INGREDIENT) != 0 && isCycling()) {
+            EmiRender.renderIngredientIcon(this, draw, x, y);
+        }
     }
 
     @Override
     public List<ClientTooltipComponent> getTooltip() {
+        if (!isCycling()) {
+            return new ArrayList<>(decorated().getTooltip());
+        }
         var tooltip = new ArrayList<ClientTooltipComponent>();
         tooltip.add(EmiTooltipComponents.of(Component.translatable("tooltip.emi.accepts")));
-        if (alternatives.size() > 1) {
-            tooltip.add(EmiTooltipComponents.getIngredientTooltipComponent(alternatives));
-        }
+        tooltip.add(EmiTooltipComponents.getIngredientTooltipComponent(alternatives));
         tooltip.addAll(decorated().getTooltip());
         return tooltip;
     }

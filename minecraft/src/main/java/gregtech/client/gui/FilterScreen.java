@@ -4,6 +4,7 @@ import gregtech.content.logistics.FilterRules;
 import gregtech.engine.inventory.menu.FilterMenu;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.components.Button;
@@ -38,6 +39,13 @@ public class FilterScreen extends MachineContainerScreen<FilterMenu> {
         GuiTemplates.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
         var slot = GuiTemplates.sprite("slot/item");
         for (var placed : menu.slots) slot.draw(graphics, leftPos + placed.x - 1, topPos + placed.y - 1);
+        if (menu.supportsFluids() && !menu.prefixMode()) {
+            for (int i = 0; i < menu.templateSlots(); i++) {
+                var placed = menu.getSlot(i);
+                if (!placed.hasItem())
+                    FluidSlotPresentation.icon(graphics, menu.fluidTemplate(i), leftPos + placed.x, topPos + placed.y);
+            }
+        }
     }
 
     @Override
@@ -84,7 +92,11 @@ public class FilterScreen extends MachineContainerScreen<FilterMenu> {
                                 : "gt6ce.filter.item_exact"));
                 lines.add(Component.translatable("gt6ce.filter.toggle_slot").withStyle(ChatFormatting.GRAY));
             }
-            if (menu.supportsFluids()) lines.add(Component.translatable("gt6ce.filter.fluid_match"));
+            var fluid = menu.fluidTemplate(hoveredSlot.index);
+            if (!fluid.isEmpty()) {
+                lines.add(fluid.displayName());
+                lines.add(Component.translatable("gt6ce.filter.fluid_match"));
+            }
         }
         lines.add(Component.translatable("gt6ce.filter.clear_slot").withStyle(ChatFormatting.GRAY));
         return lines;
@@ -95,6 +107,18 @@ public class FilterScreen extends MachineContainerScreen<FilterMenu> {
         mode.setMessage(modeText());
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        if (hoveredSlot != null
+                && hoveredSlot.index < menu.templateSlots()
+                && !hoveredSlot.hasItem()
+                && menu.getCarried().isEmpty()) {
+            var fluid = menu.fluidTemplate(hoveredSlot.index);
+            if (!fluid.isEmpty()) {
+                var lines = new ArrayList<>(FluidSlotPresentation.viewerTooltip(fluid, 0L));
+                lines.add(Component.translatable("gt6ce.filter.fluid_match"));
+                lines.add(Component.translatable("gt6ce.filter.clear_slot").withStyle(ChatFormatting.GRAY));
+                graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+            }
+        }
         if (menu.prefixMode()
                 && hoveredSlot == menu.getSlot(0)
                 && !menu.getCarried().isEmpty())

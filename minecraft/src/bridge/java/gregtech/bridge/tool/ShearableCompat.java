@@ -5,6 +5,9 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,6 +21,16 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class ShearableCompat {
     private ShearableCompat() {}
+
+    public static InteractionResult shearEntity(ItemStack tool, Player player, LivingEntity target, InteractionHand hand) {
+//? if <1.21.1 {
+        // Forge's ShearsItem reports SUCCESS even when an IForgeShearable isn't ready.
+        if (target instanceof net.minecraftforge.common.IForgeShearable shearable
+                && !shearable.isShearable(tool, target.level(), target.blockPosition())) return InteractionResult.PASS;
+//?}
+        // Vanilla charges its own point on the copy; the actual tool pays GT wear only.
+        return Items.SHEARS.interactLivingEntity(tool.copy(), player, target, hand);
+    }
 
 //? if >=1.21.1 {
     /*private static final ClassValue<Boolean> DEFAULT_SHEARING = new ClassValue<>() {
