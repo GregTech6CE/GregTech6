@@ -101,7 +101,7 @@ class MachineBlockEntityTest {
         }
 
         void installItems(GTItemHandler view) {
-            exposeGuardedItems(side -> view);
+            exposeAlreadyGuardedItems(side -> view);
         }
 
         GTItemHandler items() {

@@ -106,20 +106,20 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     }
 
     /** Already guarded views (e.g. recipe ports) check the host and routing on every operation. */
-    protected final void exposeGuardedItems(SidedPort<GTItemHandler> route) {
+    protected final void exposeAlreadyGuardedItems(SidedPort<GTItemHandler> route) {
         expose(ProtocolSlot.ITEMS, route);
     }
 
-    protected final void exposeGuardedFluids(SidedPort<GTFluidHandler> route) {
+    protected final void exposeAlreadyGuardedFluids(SidedPort<GTFluidHandler> route) {
         expose(ProtocolSlot.FLUIDS, route);
     }
 
     protected final void exposeItems(SidedPort<GTItemHandler> route) {
-        exposeGuardedItems(NativeMachinePorts.items(context, route));
+        exposeAlreadyGuardedItems(NativeMachinePorts.items(context, route));
     }
 
     protected final void exposeFluids(SidedPort<GTFluidHandler> route) {
-        exposeGuardedFluids(NativeMachinePorts.fluids(context, route));
+        exposeAlreadyGuardedFluids(NativeMachinePorts.fluids(context, route));
     }
 
     protected final void exposeEnergy(SidedPort<GTEnergyStorage> route) {

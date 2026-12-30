@@ -37,7 +37,7 @@
 - [EnergyBuffer](../../../minecraft/src/main/java/gregtech/engine/machine/EnergyBuffer.java) 保存非负的跨 tick 余量，按宿主指定的键读写。只有物理硬上限才截断；工作阈值、整批超收、过热和爆炸判定属于机型。发送时先预留，回调中能读取原存量，但只能取走未预留部分；回执后按工艺扣减。坩埚有符号热焓与多能种转换节点保留各自的物理模型。
 - `Receiver` 约束单能种输入，`Output` 通过 `EnergyView.Output` 读取缓冲的定额推送信息，不接受反向抽取。`Capacitor` 让输入和输出共用一份存量与容量视图，不据此授予读写权限。直接入口和结构转发都必须在实际写入前确认宿主仍有效。
 
-物品、流体和 FE 端口可缓存视图，不能缓存权限。每次访问都要检查宿主、朝向、盖板和结构绑定，`MachinePorts` 默认不开放 `null` 面，仅保留旧式手动投料的机型显式选择 `Access.UNSIDED`。结构角色与菜单独立授权。默认组件盖板由能力外层过滤，构造端口时传 `null`，不重复过滤。裸处理器由 `NativeMachinePorts` 包装；已有逐次校验的视图用 `exposeGuardedItems` 或 `exposeGuardedFluids`。
+物品、流体和 FE 端口可缓存视图，不能缓存权限。每次访问都要检查宿主、朝向、盖板和结构绑定，`MachinePorts` 默认不开放 `null` 面，仅保留旧式手动投料的机型显式选择 `Access.UNSIDED`。结构角色与菜单独立授权。默认组件盖板由能力外层过滤，构造端口时传 `null`，不重复过滤。裸处理器由 `NativeMachinePorts` 包装；已有逐次校验的视图用 `exposeAlreadyGuardedItems` 或 `exposeAlreadyGuardedFluids`。
 
 按量抽液跳过被盖板拒绝的流体，再以指定流体模拟确认候选可抽。结构端口在预览后和每个罐提交前复核归属、角色、面与过滤规则。
 
