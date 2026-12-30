@@ -33,14 +33,7 @@ public final class OriginalHandCraftingRows {
     }
 
     public static void add(GeneratedCraftingSink sink, Consumer<ResourceLocation> onAdded) {
-        publish(sink, onAdded, data -> {
-            rodsAndCasings(data);
-            remaining(data);
-        });
-    }
-
-    public static void addRodsAndCasings(GeneratedCraftingSink sink) {
-        publish(sink, null, OriginalHandCraftingRows::rodsAndCasings);
+        publish(sink, onAdded, OriginalHandCraftingRows::remaining);
     }
 
     public static void addRemaining(GeneratedCraftingSink sink) {
@@ -56,41 +49,30 @@ public final class OriginalHandCraftingRows {
         if (sink.writtenCount() > 0) sink.commit();
     }
 
-    private static void rodsAndCasings(Emitter data) {
-        rods(data);
-        machineCasings(data);
-    }
-
     private static void remaining(Emitter data) {
         legacyEnergyDevices(data);
         crystalChargersAndItemBarrels(data);
-        finishRawToolHeads(data);
-        circularSawBlades(data);
-        int electricHeads = electricToolHeads(data);
         woodenBuckets(data);
         woodenClubs(data);
         addAxles(data);
         int gearboxes = customGearboxes(data), transformers = transformerGearboxes(data);
         int engines = rotationEngines(data), pumps = rotationalPumps(data);
-        int wire = wires(data), pipe = pipes(data), anvil = anvils(data), bar = bars(data);
+        int pipe = pipes(data), bar = bars(data);
         int circuit = circuits(data), cell = cells(data), store = storage(data);
         int wall = metalWalls(data);
         com.mojang.logging.LogUtils.getLogger()
                 .info(
-                        "[gregtech] Original native hand crafting: gearboxes={} transformers={} rotation-engines={} pumps={} wire={} pipes={} anvils={} bars={} circuits={} cells={} storage={} walls={} electric-heads={}",
+                        "[gregtech] Original native hand crafting: gearboxes={} transformers={} rotation-engines={} pumps={} pipes={} bars={} circuits={} cells={} storage={} walls={}",
                         gearboxes,
                         transformers,
                         engines,
                         pumps,
-                        wire,
                         pipe,
-                        anvil,
                         bar,
                         circuit,
                         cell,
                         store,
-                        wall,
-                        electricHeads);
+                        wall);
     }
 
     private static final class Emitter {
@@ -260,149 +242,6 @@ public final class OriginalHandCraftingRows {
                 != 1) throw new IllegalStateException("Missing wooden club output: " + path);
     }
 
-    /** Loader_Recipes_Handlers; file finishing is also available without a sharpening machine. */
-    private static void finishRawToolHeads(Emitter recipes) {
-        var file = requiredTool(GTToolType.FILE);
-        for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()
-                    || material.resolve() != material
-                    || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)) continue;
-            for (String head : List.of(
-                    "Arrow",
-                    "Saw",
-                    "Chisel",
-                    "Sword",
-                    "Pickaxe",
-                    "Shovel",
-                    "Spade",
-                    "UniversalSpade",
-                    "Axe",
-                    "AxeDouble",
-                    "Hoe",
-                    "Sense",
-                    "Plow")) {
-                var raw = gregtech.engine.prefix.PrefixRegistry.byName("toolHeadRaw" + head);
-                var finished = gregtech.engine.prefix.PrefixRegistry.byName("toolHead" + head);
-                if (raw == null || finished == null) continue;
-                var input = GTItems.getStack(raw, material, 1);
-                var output = GTItems.getStack(finished, material, 1);
-                if (input.isEmpty() || output.isEmpty()) continue;
-                register(
-                        recipes,
-                        "raw_tool_heads/" + raw.getRegistryName() + "/" + MaterialEquivalence.materialName(material),
-                        new String[] {"X ", " f"},
-                        Map.of('X', gregtech.content.recipe.CraftingMaterialForms.ingredient(input), 'f', file),
-                        output);
-            }
-        }
-    }
-
-    /** Four plates or gem plates, worked with wrench, hammer, file and wire cutters. */
-    private static void circularSawBlades(Emitter recipes) {
-        for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()
-                    || material.resolve() != material
-                    || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)
-                    || isCoated(material)) continue;
-            var output = GTItems.getStack(MaterialPrefix.toolHeadBuzzSaw, material, 1);
-            if (output.isEmpty()) continue;
-            // Loader_OreProcessing: "wPh" / "P P" / "fPx" with P = plate and the "wCh" / "C C" / "fCx"
-            // gem row, where C is GT6's plateGem form.
-            for (var prefix : List.of(MaterialPrefix.plate, MaterialPrefix.plateGem)) {
-                var plate = GTItems.getStack(prefix, material, 1);
-                if (plate.isEmpty()) continue;
-                register(
-                        recipes,
-                        "buzzsaw/" + prefix.getRegistryName() + "/" + MaterialEquivalence.materialName(material),
-                        new String[] {"wPh", "P P", "fPx"},
-                        Map.of(
-                                'P',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
-                                'w',
-                                requiredTool(GTToolType.WRENCH),
-                                'h',
-                                requiredTool(GTToolType.HARD_HAMMER),
-                                'f',
-                                requiredTool(GTToolType.FILE),
-                                'x',
-                                requiredTool(GTToolType.WIRE_CUTTER)),
-                        output);
-            }
-        }
-    }
-
-    /**
-     * Loader_Tools' chainsaw and mining-drill head rows. GT6 registers both on the electric tools
-     * themselves ({@code CHAINSAW_LV} / {@code MININGDRILL_LV}), not on the manual tool rows, so
-     * they are absent from {@code ManualToolRecipeCatalog.HEADS}.
-     */
-    private static int electricToolHeads(Emitter recipes) {
-        var hammer = requiredTool(GTToolType.HARD_HAMMER);
-        Ingredient steelPlates = steelForm(MaterialPrefix.plate);
-        Ingredient steelRings = steelForm(MaterialPrefix.ring);
-        Ingredient steelCurvedPlates = steelForm(MaterialPrefix.plateCurved);
-        if (steelPlates.isEmpty() || steelRings.isEmpty() || steelCurvedPlates.isEmpty()) return 0;
-        int added = 0;
-        for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()
-                    || material.resolve() != material
-                    || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)
-                    || material.has(gregtech.api.material.MaterialProperty.WOOD)
-                    || !gregtech.GregTechConfig.toolRecipeEnabled(material.getName(), true)) continue;
-            String name = MaterialEquivalence.materialName(material);
-            // CHAINSAW_LV: "WVW" / "XhX" / "WVW", steel plates and rings around the material's chain.
-            var chainsawHead = GTItems.getStack(MaterialPrefix.toolHeadChainsaw, material, 1);
-            var chain = GTItems.getStack(MaterialPrefix.chain, material, 1);
-            if (!chainsawHead.isEmpty() && !chain.isEmpty()) {
-                added += register(
-                        recipes,
-                        "tool_head/chainsaw/" + name,
-                        new String[] {"WVW", "XhX", "WVW"},
-                        Map.of(
-                                'W',
-                                steelPlates,
-                                'V',
-                                steelRings,
-                                'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(chain),
-                                'h',
-                                hammer),
-                        chainsawHead);
-            }
-            // MININGDRILL_LV: "PVP" / "PVP" / "VhV" (and the plateGem variant), steel curved plates at V.
-            var drillHead = GTItems.getStack(MaterialPrefix.toolHeadDrill, material, 1);
-            if (drillHead.isEmpty()) continue;
-            for (var platePrefix : List.of(MaterialPrefix.plate, MaterialPrefix.plateGem)) {
-                var plate = GTItems.getStack(platePrefix, material, 1);
-                if (plate.isEmpty()) continue;
-                added += register(
-                        recipes,
-                        "tool_head/drill/" + platePrefix.getRegistryName() + "/" + name,
-                        new String[] {"PVP", "PVP", "VhV"},
-                        Map.of(
-                                'P',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
-                                'V',
-                                steelCurvedPlates,
-                                'h',
-                                hammer),
-                        drillHead);
-            }
-        }
-        return added;
-    }
-
-    /** One form of GT6's {@code ANY.Steel} group, matching the wrench head row's steel parts. */
-    private static Ingredient steelForm(MaterialPrefix prefix) {
-        var stacks = new ArrayList<ItemStack>();
-        for (var material : gregtech.engine.material.GTMaterialRegistry.allMaterials())
-            if (material.isValid() && gregtech.content.tool.OriginalToolMaterials.inFamily(material, "Steel")) {
-                var stack = GTItems.getStack(prefix, material, 1);
-                if (!stack.isEmpty()) stacks.add(stack);
-            }
-        return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.stream());
-    }
-
     /** Original crystal chargers and the wooden variants of MultiTileEntityMassStorage. */
     private static void crystalChargersAndItemBarrels(Emitter recipes) {
         for (int tier = 0; tier < 10; tier++) {
@@ -514,70 +353,6 @@ public final class OriginalHandCraftingRows {
         if (stack.isEmpty())
             throw new IllegalStateException("Missing energy-device form: " + prefix.getName() + "/" + material);
         return gregtech.content.recipe.CraftingMaterialForms.ingredient(stack);
-    }
-
-    /** GT6 Loader_Recipes_Handlers: an ingot or billet and a file produce one rod. */
-    private static void rods(Emitter recipes) {
-        for (GTMaterial material : gregtech.engine.material.GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()
-                    || material.resolve() != material
-                    || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)
-                    || isCoated(material)) continue;
-            ItemStack output = GTItems.getStack(MaterialPrefix.stick, material, 1);
-            if (output.isEmpty()) continue;
-            for (MaterialPrefix inputForm : List.of(MaterialPrefix.ingot, MaterialPrefix.billet)) {
-                ItemStack input = GTItems.getStack(inputForm, material, 1);
-                if (input.isEmpty()) continue;
-                register(
-                        recipes,
-                        "rod/" + inputForm.getName() + "/" + MaterialEquivalence.materialName(material),
-                        new String[] {"X ", " f"},
-                        Map.of(
-                                'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(input),
-                                'f',
-                                requiredTool(GTToolType.FILE)),
-                        output);
-            }
-        }
-    }
-
-    /** GT6 Loader_OreProcessing. Hand crafting is not restricted by Welder flags. */
-    private static void machineCasings(Emitter recipes) {
-        MaterialPrefix[] plates = {
-            MaterialPrefix.plate, MaterialPrefix.plateDouble, MaterialPrefix.plateQuadruple, MaterialPrefix.plateDense
-        };
-        BlockMaterialPrefix[] casings = {
-            BlockMaterialPrefix.casingMachine,
-            BlockMaterialPrefix.casingMachineDouble,
-            BlockMaterialPrefix.casingMachineQuadruple,
-            BlockMaterialPrefix.casingMachineDense
-        };
-        for (GTMaterial material : gregtech.engine.material.GTMaterialRegistry.allMaterials()) {
-            if (!material.isValid()
-                    || material.resolve() != material
-                    || material.has(gregtech.api.material.MaterialProperty.ANTIMATTER)) continue;
-            ItemStack rod = GTItems.getStack(MaterialPrefix.stickLong, material, 1);
-            if (rod.isEmpty()) continue;
-            for (int grade = 0; grade < plates.length; grade++) {
-                ItemStack plate = GTItems.getStack(plates[grade], material, 1);
-                ItemStack output = GTBlocks.getStack(casings[grade], material);
-                if (plate.isEmpty() || output.isEmpty()) continue;
-                register(
-                        recipes,
-                        "machine_casing/" + casings[grade].getRegistryName() + "/"
-                                + MaterialEquivalence.materialName(material),
-                        new String[] {"YXX", "XwX", "XXY"},
-                        Map.of(
-                                'X',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(plate),
-                                'Y',
-                                gregtech.content.recipe.CraftingMaterialForms.ingredient(rod),
-                                'w',
-                                requiredTool(GTToolType.WRENCH)),
-                        output);
-            }
-        }
     }
 
     private static void woodenBuckets(Emitter recipes) {
@@ -880,28 +655,6 @@ public final class OriginalHandCraftingRows {
         return Ingredient.of(bottles);
     }
 
-    private static int wires(Emitter recipes) {
-        Map<String, GTMaterial> families = new HashMap<>();
-        for (var holder : GTWires.allWires()) {
-            if (!bound(holder)) continue;
-            var spec = holder.get().spec();
-            families.putIfAbsent(spec.id(), spec.material());
-        }
-        int added = 0;
-        for (var family : families.entrySet()) {
-            ItemStack plate = plate(family.getValue());
-            ItemStack cutter = tool(GTToolType.WIRE_CUTTER);
-            if (plate.isEmpty() || cutter.isEmpty()) continue;
-            added += register(
-                    recipes,
-                    "wire/" + family.getKey(),
-                    new String[] {"Px"},
-                    Map.of('P', Ingredient.of(plate), 'x', Ingredient.of(cutter)),
-                    wireItem(family.getKey(), 1));
-        }
-        return added;
-    }
-
     // ── pipes: the aRecipe patterns of the pipe helpers ─────────────────────
 
     private static int pipes(Emitter recipes) {
@@ -938,41 +691,6 @@ public final class OriginalHandCraftingRows {
         return count;
     }
 
-    // ── anvils: "RRR" / "hR " / "RRR" ──────────────────────────────────────
-
-    private static int anvils(Emitter recipes) {
-        int added = 0;
-        for (var holder : blocks(gregtech.content.block.tool.MaterialAnvilBlock.class)) {
-            if (!bound(holder)) continue;
-            var block = holder.get();
-            GTMaterial material = block.material();
-            ItemStack ring = anvilIngredient(material);
-            if (ring.isEmpty()) continue;
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-            added += register(
-                    recipes,
-                    "anvil/" + (id == null ? material.getName() : id.getPath()),
-                    new String[] {"RRR", "hR ", "RRR"},
-                    Map.of('R', Ingredient.of(ring), 'h', Ingredient.of(tool(GTToolType.HARD_HAMMER))),
-                    new ItemStack(block.asItem()));
-        }
-        return added;
-    }
-
-    /** Stone anvils use vanilla stone or their own stone block, metal anvils use ingots. */
-    private static ItemStack anvilIngredient(GTMaterial material) {
-        String name = material.getName();
-        if (name.equals("Stone")) return new ItemStack(Items.STONE);
-        // the port's stone blocks are "stone_<type>_stone" (Loader_Blocks.registerStoneBlocks)
-        String type = MaterialEquivalence.materialName(material);
-        for (String candidate : new String[] {type, type.replace("_", "")}) {
-            Item item = BuiltInRegistries.ITEM.get(
-                    ResourceLocation.fromNamespaceAndPath("gt6ce", "stone_" + candidate + "_stone"));
-            if (item != null && item != Items.AIR) return new ItemStack(item);
-        }
-        return GTItems.getStack(MaterialPrefix.ingot, material, 1);
-    }
-
     // ── BlockBaseBars: six rods and two reusable hand tools -> three segments ──
     private static int bars(Emitter recipes) {
         int added = 0;
@@ -1005,10 +723,6 @@ public final class OriginalHandCraftingRows {
         return added;
     }
 
-    private static ItemStack plate(GTMaterial material) {
-        return GTItems.getStack(MaterialPrefix.plate, material, 1);
-    }
-
     /** Canonical single-tag ingredient for a registered material form (avoids duplicate item+tag options). */
     static Ingredient materialTagIngredient(MaterialPrefix prefix, GTMaterial material) {
         if (material == null
@@ -1019,16 +733,6 @@ public final class OriginalHandCraftingRows {
         ResourceLocation tagId = ResourceLocation.parse(
                 MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
         return Ingredient.of(ItemTags.create(tagId));
-    }
-
-    private static ItemStack wireItem(String family, int size) {
-        for (var holder : GTWires.allWires()) {
-            if (!bound(holder)) continue;
-            var spec = holder.get().spec();
-            if (spec.id().equals(family) && spec.size() == size)
-                return new ItemStack(holder.get().asItem());
-        }
-        return ItemStack.EMPTY;
     }
 
     private static ItemStack tool(GTToolType type) {
@@ -1281,231 +985,7 @@ public final class OriginalHandCraftingRows {
                             Ingredient.of(woodBolts)),
                     new ItemStack(BuiltInRegistries.BLOCK.get(id(spec.id()))));
         }
-        Item goldCable4 = BuiltInRegistries.ITEM.get(id("cable_04_gold"));
-        if (goldCable4 == Items.AIR) {
-            throw new IllegalStateException("Missing charging crafting table cable: gt6ce:cable_04_gold");
-        }
-        Ingredient goldCable = Ingredient.of(goldCable4);
-        for (GTStorageMetals.Spec spec : GTStorageMetals.ALL) {
-            GTMaterial material = spec.material();
-            Ingredient plate = materialTagIngredient(MaterialPrefix.plate, material);
-            Ingredient ring = materialTagIngredient(MaterialPrefix.ring, material);
-            Ingredient stick = materialTagIngredient(MaterialPrefix.stick, material);
-            Ingredient screw = materialTagIngredient(MaterialPrefix.screw, material);
-            // Loader_MultiTileEntities: three small casings, two screws and screwdriver.
-            ItemStack smallCasing = GTItems.getStack(MaterialPrefix.itemCasing, material, 1);
-            if (!smallCasing.isEmpty() && !screw.isEmpty())
-                added += register(
-                        recipes,
-                        "storage/bottle_crate_" + spec.suffix(),
-                        new String[] {"CdC", "TCT"},
-                        Map.of(
-                                'C',
-                                Ingredient.of(smallCasing),
-                                'T',
-                                screw,
-                                'd',
-                                Ingredient.of(tool(GTToolType.SCREWDRIVER))),
-                        new ItemStack(BuiltInRegistries.BLOCK.get(id("bottle_crate_" + spec.suffix()))));
-
-            ItemStack casing = GTBlocks.getStack(BlockMaterialPrefix.casingMachine, material);
-            ItemStack chest = metalChest(spec);
-            ItemStack storage = massStorage(spec);
-            if (!screw.isEmpty()) {
-                added += register(
-                        recipes,
-                        "storage/charging_crafting_table_" + spec.suffix(),
-                        new String[] {"WTW", "dMx", "WTW"},
-                        Map.of(
-                                'W',
-                                goldCable,
-                                'T',
-                                screw,
-                                'M',
-                                Ingredient.of(new ItemStack(advancedCraftingTable(material))),
-                                'd',
-                                Ingredient.of(tool(GTToolType.SCREWDRIVER)),
-                                'x',
-                                Ingredient.of(tool(GTToolType.WIRE_CUTTER))),
-                        new ItemStack(chargingCraftingTable(material)));
-            }
-            if (!plate.isEmpty() && !screw.isEmpty()) {
-                added += register(
-                        recipes,
-                        "storage/advanced_crafting_table_" + spec.suffix(),
-                        new String[] {"PdP", "TWT", "PCP"},
-                        Map.of(
-                                'P',
-                                plate,
-                                'T',
-                                screw,
-                                'W',
-                                Ingredient.of(Items.CRAFTING_TABLE),
-                                'C',
-                                Ingredient.of(gregtech.bridge.platform.Mc.chestsItemsTag()),
-                                'd',
-                                Ingredient.of(tool(GTToolType.SCREWDRIVER))),
-                        new ItemStack(advancedCraftingTable(material)));
-            }
-            if (!screw.isEmpty() && !chest.isEmpty()) {
-                added += register(
-                        recipes,
-                        "storage/drawer_quad_" + spec.suffix(),
-                        new String[] {"CTC", "TdT", "CTC"},
-                        Map.of('C', Ingredient.of(chest), 'T', screw, 'd', Ingredient.of(tool(GTToolType.SCREWDRIVER))),
-                        new ItemStack(drawer(material)));
-            }
-            ItemStack thickPlate = GTItems.getStack(MaterialPrefix.plateQuintuple, material, 1);
-            ItemStack smallGear = GTItems.getStack(MaterialPrefix.gearGtSmall, material, 1);
-            ItemStack gear = GTItems.getStack(MaterialPrefix.gearGt, material, 1);
-            if (!thickPlate.isEmpty() && !smallGear.isEmpty() && !gear.isEmpty() && !stick.isEmpty()) {
-                for (boolean keyed : new boolean[] {false, true}) {
-                    added += register(
-                            recipes,
-                            "storage/" + (keyed ? "key_safe_" : "safe_") + spec.suffix(),
-                            new String[] {"PGP", keyed ? "OGS" : "GOS", "PGP"},
-                            Map.of(
-                                    'P',
-                                    Ingredient.of(thickPlate),
-                                    'G',
-                                    Ingredient.of(smallGear),
-                                    'O',
-                                    Ingredient.of(gear),
-                                    'S',
-                                    stick),
-                            new ItemStack(safe(material, keyed)));
-                }
-            }
-            if (!ring.isEmpty() && !stick.isEmpty()) {
-                // GT6 Loader_MultiTileEntities, reinforced wooden chest.
-                added += register(
-                        recipes,
-                        "storage/reinforced_wood_chest_" + spec.suffix(),
-                        new String[] {"sSw", "RCR", "SSS"},
-                        Map.of(
-                                'S',
-                                stick,
-                                'R',
-                                ring,
-                                'C',
-                                Ingredient.of(gregtech.bridge.platform.Mc.woodenChestsItemsTag()),
-                                's',
-                                Ingredient.of(tool(GTToolType.SAW)),
-                                'w',
-                                Ingredient.of(tool(GTToolType.WRENCH))),
-                        new ItemStack(reinforcedWoodChest(material)));
-            }
-            if (!plate.isEmpty() && !ring.isEmpty() && !stick.isEmpty() && !chest.isEmpty()) {
-                // Loader_MultiTileEntities - "sPw" / "RSR" / "PPP"
-                added += register(
-                        recipes,
-                        "storage/chest_" + spec.suffix(),
-                        new String[] {"sPw", "RSR", "PPP"},
-                        Map.of(
-                                'P',
-                                plate,
-                                'R',
-                                ring,
-                                'S',
-                                stick,
-                                's',
-                                Ingredient.of(tool(GTToolType.SAW)),
-                                'w',
-                                Ingredient.of(tool(GTToolType.WRENCH))),
-                        chest.copy());
-            }
-            if (!screw.isEmpty() && !chest.isEmpty() && !casing.isEmpty() && !storage.isEmpty()) {
-                // Loader_MultiTileEntities - "TCT" / "wMd" / "TCT"
-                added += register(
-                        recipes,
-                        "storage/mass_storage_" + spec.suffix(),
-                        new String[] {"TCT", "wMd", "TCT"},
-                        Map.of(
-                                'T',
-                                screw,
-                                'C',
-                                Ingredient.of(chest),
-                                'M',
-                                Ingredient.of(casing),
-                                'w',
-                                Ingredient.of(tool(GTToolType.WRENCH)),
-                                'd',
-                                Ingredient.of(tool(GTToolType.SCREWDRIVER))),
-                        storage.copy());
-            }
-            ItemStack logisticsStorage = logisticsMassStorage(spec);
-            ItemStack genericBus = tech("generic_logistics_storage_bus");
-            if (!screw.isEmpty() && !storage.isEmpty() && !genericBus.isEmpty() && !logisticsStorage.isEmpty()) {
-                // Loader_MultiTileEntities - GT6 6200+aID, including OD_CIRCUITS[4].
-                // Tier-four-or-higher circuits are exposed through a tag so other mods may opt in.
-                added += register(
-                        recipes,
-                        "storage/logistics_mass_storage_" + spec.suffix(),
-                        new String[] {"TQT", "wCd", "TMT"},
-                        Map.of(
-                                'T',
-                                screw,
-                                'Q',
-                                Ingredient.of(genericBus),
-                                'C',
-                                Ingredient.of(ItemTags.create(id("circuits_tier_4_plus"))),
-                                'M',
-                                Ingredient.of(storage),
-                                'w',
-                                Ingredient.of(tool(GTToolType.WRENCH)),
-                                'd',
-                                Ingredient.of(tool(GTToolType.SCREWDRIVER))),
-                        logisticsStorage);
-            }
-        }
         return added;
-    }
-
-    private static gregtech.content.block.inventory.DrawerQuadBlock drawer(GTMaterial material) {
-        for (var entry : blocks(gregtech.content.block.inventory.DrawerQuadBlock.class))
-            if (entry.get().material() == material) return entry.get();
-        throw new IllegalArgumentException("No drawer for " + material.getName());
-    }
-
-    private static gregtech.content.block.misc.AdvancedCraftingTableBlock advancedCraftingTable(GTMaterial material) {
-        for (var entry : blocks(gregtech.content.block.misc.AdvancedCraftingTableBlock.class))
-            if (entry.get().material() == material) return entry.get();
-        throw new IllegalArgumentException("No advanced crafting table for " + material.getName());
-    }
-
-    private static gregtech.content.block.misc.ChargingCraftingTableBlock chargingCraftingTable(GTMaterial material) {
-        for (var entry : blocks(gregtech.content.block.misc.ChargingCraftingTableBlock.class))
-            if (entry.get().material() == material) return entry.get();
-        throw new IllegalArgumentException("No charging crafting table for " + material.getName());
-    }
-
-    private static ItemStack metalChest(GTStorageMetals.Spec spec) {
-        return new ItemStack(BuiltInRegistries.BLOCK.get(id("chest_" + spec.suffix())));
-    }
-
-    private static gregtech.content.block.inventory.SafeBlock safe(GTMaterial material, boolean keyed) {
-        return blocks(gregtech.content.block.inventory.SafeBlock.class).stream()
-                .map(RegisteredBlock::get)
-                .filter(block -> block.material() == material && block.keyLocked() == keyed)
-                .findFirst()
-                .orElseThrow();
-    }
-
-    private static gregtech.content.block.inventory.MetalChestBlock reinforcedWoodChest(GTMaterial material) {
-        return blocks(gregtech.content.block.inventory.MetalChestBlock.class).stream()
-                .map(RegisteredBlock::get)
-                .filter(block -> block.material() == material
-                        && block.shell() == gregtech.content.block.inventory.MetalChestBlock.Shell.REINFORCED_WOOD)
-                .findFirst()
-                .orElseThrow();
-    }
-
-    private static ItemStack massStorage(GTStorageMetals.Spec spec) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(id("mass_storage_" + spec.suffix())));
-    }
-
-    private static ItemStack logisticsMassStorage(GTStorageMetals.Spec spec) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(id("logistics_mass_storage_" + spec.suffix())));
     }
 
     /** Full Loader_HandToolCraftingRecipes.axles patterns; same ids, forms and tool costs. */

@@ -12,6 +12,8 @@ import gregtech.content.item.ElectricToolItem;
 import gregtech.content.recipe.CreosoteAxleRecipe;
 import gregtech.content.recipe.DiggableRecipes;
 import gregtech.content.recipe.ElectronicsRecipes;
+import gregtech.content.recipe.OriginalHandCraftingRecipe;
+import gregtech.content.recipe.OriginalHandCraftingRules;
 import gregtech.content.recipe.SpikeConversionRecipe;
 import gregtech.content.recipe.TapeRepackRecipe;
 import gregtech.content.recipe.ToolShapedRecipe;
@@ -89,6 +91,10 @@ public final class CraftingItemCompositions {
         for (var entry : RecipeLookupCompat.entries(manager)) {
             var recipe = entry.recipe();
             var id = entry.id();
+            if (recipe instanceof OriginalHandCraftingRecipe) {
+                calculation.addOriginalHandCraftingRows();
+                continue;
+            }
             if (!(recipe instanceof CraftingRecipe
                     || recipe instanceof SmeltingRecipe
                     || recipe instanceof BlastingRecipe)) continue;
@@ -225,6 +231,55 @@ public final class CraftingItemCompositions {
     private void add(Row row) {
         rows.computeIfAbsent(row.output().getItem(), ignored -> new ArrayList<>())
                 .add(row);
+    }
+
+    private void addOriginalHandCraftingRows() {
+        for (var entry : OriginalHandCraftingRules.allEntries()) {
+            if (!accepts(entry.output())) continue;
+            var inputs = new ArrayList<List<ItemStack>>();
+            boolean valid = true;
+            for (var slot : entry.slots()) {
+                if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Empty
+                        || slot instanceof OriginalHandCraftingRules.SlotMatcher.Tool) continue;
+                var choices = originalHandChoices(slot);
+                if (choices.isEmpty()) {
+                    valid = false;
+                    break;
+                }
+                inputs.add(choices);
+            }
+            if (valid && !inputs.isEmpty()) {
+                add(new Row(entry.id().toString(), entry.output(), inputs, List.of(), entry.hasToolSlot(), false));
+            }
+        }
+    }
+
+    private static List<ItemStack> originalHandChoices(OriginalHandCraftingRules.SlotMatcher slot) {
+        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.ExactItem exact) {
+            return exact.item() == Items.AIR ? List.of() : List.of(new ItemStack(exact.item()));
+        }
+        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Tag tag) {
+            return choices(Ingredient.of(tag.tag()));
+        }
+        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.TagWithExtras tagWithExtras) {
+            var seen = new LinkedHashSet<Item>();
+            var list = new ArrayList<ItemStack>();
+            for (var stack : choices(Ingredient.of(tagWithExtras.tag()))) {
+                if (seen.add(stack.getItem())) list.add(stack);
+            }
+            for (var extra : tagWithExtras.extraItems()) {
+                if (extra != Items.AIR && seen.add(extra)) list.add(new ItemStack(extra));
+            }
+            return List.copyOf(list);
+        }
+        if (slot instanceof OriginalHandCraftingRules.SlotMatcher.Items items) {
+            var list = new ArrayList<ItemStack>(items.items().size());
+            for (var item : items.items()) {
+                if (item != Items.AIR) list.add(new ItemStack(item));
+            }
+            return List.copyOf(list);
+        }
+        return List.of();
     }
 
     private void addMachineRow(RecipeMap map, Recipe recipe, boolean firesClay) {

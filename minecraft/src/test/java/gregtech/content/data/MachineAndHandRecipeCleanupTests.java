@@ -210,26 +210,35 @@ public final class MachineAndHandRecipeCleanupTests {
         ItemStack goldCable = new ItemStack(BuiltInRegistries.ITEM.get(id("cable_04_gold")));
         helper.assertFalse(goldCable.isEmpty(), "gt6ce:cable_04_gold is registered");
 
-        for (String id : List.of(
-                "hand/storage/chest_steel",
-                "hand/storage/advanced_crafting_table_steel",
-                "hand/storage/charging_crafting_table_steel",
-                "hand/storage/mass_storage_steel",
-                "hand/storage/bottle_crate_steel")) {
-            Recipe<?> recipe = requireRecipe(helper, id);
+        var manager = helper.getLevel().getRecipeManager();
+        var originalFamily = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
+        for (String itemPath : List.of(
+                "chest_steel",
+                "advanced_crafting_table",
+                "charging_crafting_table",
+                "mass_storage_steel",
+                "bottle_crate_steel")) {
+            Item item = BuiltInRegistries.ITEM.get(id(itemPath));
+            var specs = originalFamily
+                    .lookup(gregtech.compat.common.dynamic.FocusQuery.outputItem(new ItemStack(item)), manager)
+                    .specs();
+            helper.assertTrue(specs.size() == 1, "original_hand_crafting resolves 1 exact spec for " + itemPath);
+            Recipe<?> recipe = gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(specs.get(0));
+            helper.assertTrue(recipe != null, "synthesized transient recipe for " + itemPath);
             for (Ingredient ingredient : recipe.getIngredients()) {
                 if (ingredient.test(steelPlate)
                         || ingredient.test(steelRing)
                         || ingredient.test(steelStick)
                         || ingredient.test(steelScrew)) {
-                    assertNoDuplicateItems(helper, ingredient, id + " steel material slot");
+                    assertNoDuplicateItems(helper, ingredient, itemPath + " steel material slot");
                 }
             }
+            if ("charging_crafting_table".equals(itemPath)) {
+                helper.assertTrue(
+                        recipe.getIngredients().stream().anyMatch(ing -> ing.test(goldCable)),
+                        "charging_crafting_table_steel uses gt6ce:cable_04_gold");
+            }
         }
-        Recipe<?> chargingTable = requireRecipe(helper, "hand/storage/charging_crafting_table_steel");
-        helper.assertTrue(
-                chargingTable.getIngredients().stream().anyMatch(ing -> ing.test(goldCable)),
-                "charging_crafting_table_steel uses gt6ce:cable_04_gold");
         helper.succeed();
     }
 
@@ -258,16 +267,21 @@ public final class MachineAndHandRecipeCleanupTests {
             var material = GTMaterialRegistry.get(uncoated);
             helper.assertFalse(OriginalHandCraftingRows.isCoated(material), uncoated + " is not flagged COATED");
         }
-        helper.assertTrue(byKey(helper, id("hand/rod/ingot/steel")).isPresent(), "steel rod hand recipe exists");
         helper.assertTrue(
-                byKey(helper, id("hand/rod/ingot/steel_galvanized")).isEmpty(),
+                gregtech.content.recipe.OriginalHandCraftingRules.entryByPath("rod/ingot/steel") != null,
+                "steel rod dynamic original hand rule exists");
+        helper.assertTrue(
+                gregtech.content.recipe.OriginalHandCraftingRules.entryByPath("rod/ingot/steel_galvanized") == null,
                 "coated SteelGalvanized excluded from ingot rod recipes");
         helper.assertTrue(
-                byKey(helper, id("hand/rod/billet/steel_galvanized")).isEmpty(),
+                gregtech.content.recipe.OriginalHandCraftingRules.entryByPath("rod/billet/steel_galvanized") == null,
                 "coated SteelGalvanized excluded from billet rod recipes");
         helper.assertTrue(
-                byKey(helper, id("hand/buzzsaw/plate/steel_galvanized")).isEmpty(),
+                gregtech.content.recipe.OriginalHandCraftingRules.entryByPath("buzzsaw/plate/steel_galvanized") == null,
                 "coated SteelGalvanized excluded from buzzsaw hand recipes");
+        helper.assertTrue(
+                byKey(helper, id("hand/rod/ingot/steel")).isEmpty(),
+                "static hand/rod/ingot/steel is replaced by dynamic gt6ce:original_hand_crafting");
         helper.succeed();
     }
 
@@ -313,10 +327,14 @@ public final class MachineAndHandRecipeCleanupTests {
         var manager = level.getRecipeManager();
         var gridItems = List.of(slots);
         var matches = TestRecipeCompat.matchingCraftingIds(manager, side, side, gridItems, level);
-        helper.assertTrue(matches.equals(List.of(id(path))), path + " expected as the only match, got " + matches);
-        var recipe = (ToolShapedRecipe) requireRecipe(helper, path);
-        helper.assertFalse(recipe.allowMirror(), path + " must not be mirrored");
-        helper.assertFalse(recipe.requiresEmptyFluidContainers(), path + " must not require empty containers");
+        helper.assertTrue(
+                matches.equals(List.of(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)),
+                path + " expected dynamic gt6ce:original_hand_crafting as the only match, got " + matches);
+        var rawRecipe = requireRecipe(helper, gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID.getPath());
+        helper.assertTrue(
+                rawRecipe instanceof gregtech.content.recipe.OriginalHandCraftingRecipe,
+                path + " backed by OriginalHandCraftingRecipe");
+        var recipe = (gregtech.content.recipe.OriginalHandCraftingRecipe) rawRecipe;
         helper.assertTrue(
                 ItemStack.matches(
                         output, TestRecipeCompat.assemble(recipe, side, side, gridItems, level.registryAccess())),
@@ -387,21 +405,11 @@ public final class MachineAndHandRecipeCleanupTests {
                 actualRuntimeIds.equals(expectedRuntimeIds),
                 "runtime(manager) sink commits enabled hand crafting IDs automatically inside"
                         + " OriginalHandCraftingRows.add");
-
-        var phased = CraftingRecipeCompat.newScratchRecipeManager(access);
-        OriginalHandCraftingRows.addRodsAndCasings(GeneratedCraftingSink.runtime(phased));
-        var earlyIds = new HashSet<ResourceLocation>();
-        for (var recipeId : expectedRuntimeIds) {
-            String path = recipeId.getPath();
-            if (path.startsWith("hand/rod/") || path.startsWith("hand/machine_casing/")) earlyIds.add(recipeId);
-        }
+        var remainingOnly = CraftingRecipeCompat.newScratchRecipeManager(access);
+        OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.runtime(remainingOnly));
         actualRuntimeIds.clear();
-        for (var entry : RecipeLookupCompat.entries(phased)) actualRuntimeIds.add(entry.id());
-        helper.assertTrue(actualRuntimeIds.equals(earlyIds), "first phase commits only rods and casings");
-        OriginalHandCraftingRows.addRemaining(GeneratedCraftingSink.runtime(phased));
-        actualRuntimeIds.clear();
-        for (var entry : RecipeLookupCompat.entries(phased)) actualRuntimeIds.add(entry.id());
-        helper.assertTrue(actualRuntimeIds.equals(expectedRuntimeIds), "both phases commit the same IDs as add");
+        for (var entry : RecipeLookupCompat.entries(remainingOnly)) actualRuntimeIds.add(entry.id());
+        helper.assertTrue(actualRuntimeIds.equals(expectedRuntimeIds), "addRemaining commits the same IDs as add");
 //?}
 
         helper.assertTrue(sink.writtenCount() > 0, "memory sink emitted hand crafting recipes");

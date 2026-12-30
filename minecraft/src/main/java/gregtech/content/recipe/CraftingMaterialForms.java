@@ -54,7 +54,13 @@ public final class CraftingMaterialForms {
                         expected.prefix(), expected.material(), new ItemStack(BuiltInRegistries.ITEM.get(id))));
     }
 
-    static Ingredient ingredient(
+    static @Nullable IngredientChoice resolveChoiceFor(ItemStack input) {
+        var form = ItemMaterialForms.form(input);
+        if (form == null) return null;
+        return resolveChoiceFor(input, ItemMaterialForms.aliases(), form, id -> true);
+    }
+
+    private static IngredientChoice resolveChoiceFor(
             ItemStack input,
             Map<ItemMaterialForm, List<Item>> aliases,
             ItemMaterialForm expected,
@@ -70,8 +76,15 @@ public final class CraftingMaterialForms {
         ResourceLocation canonicalTag =
                 ResourceLocation.parse(MaterialEquivalence.canonicalRecipeTag(expected.prefix(), material));
         boolean tagsBound = BuiltInRegistries.ITEM.getTagNames().findAny().isPresent();
-        var choice =
-                resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
+        return resolveChoice(explicitIds, canonicalTag, tagsBound, CraftingMaterialForms::boundTagMembers, accepts);
+    }
+
+    static Ingredient ingredient(
+            ItemStack input,
+            Map<ItemMaterialForm, List<Item>> aliases,
+            ItemMaterialForm expected,
+            Predicate<ResourceLocation> accepts) {
+        var choice = resolveChoiceFor(input, aliases, expected, accepts);
         if (choice.tag() != null && choice.items().isEmpty()) {
             return Ingredient.of(ItemTags.create(choice.tag()));
         }

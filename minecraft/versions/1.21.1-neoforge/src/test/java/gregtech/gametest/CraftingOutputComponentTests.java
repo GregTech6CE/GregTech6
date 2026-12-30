@@ -116,21 +116,19 @@ public final class CraftingOutputComponentTests {
                 firstById.containsKey(FormConversionRules.RECIPE_ID)
                         && firstById.get(FormConversionRules.RECIPE_ID) instanceof FormConversionCraftingRecipe,
                 "dynamic form conversion present after regeneration");
-        // NeoForge scans in insertion order. Only the rod and casing families should move ahead
-        // of the material conversions, leaving ordinary hand recipes behind them.
-        var earlyHand = firstById.keySet().stream()
-                .map(ResourceLocation::getPath)
-                .takeWhile(path -> !path.equals(FormConversionRules.RECIPE_ID.getPath()))
-                .filter(path -> path.startsWith("hand/"))
+        // NeoForge scans in insertion order. Dynamic original hand crafting (which owns rods and
+        // casings) precedes material conversions, while unrelated static hand/* rows stay after them.
+        var earlyIds = firstById.keySet().stream()
+                .takeWhile(id -> !id.equals(FormConversionRules.RECIPE_ID))
                 .toList();
         helper.assertTrue(
-                earlyHand.contains("hand/rod/ingot/iron")
-                        && earlyHand.contains("hand/rod/billet/iron")
-                        && earlyHand.contains("hand/machine_casing/casing_machine/steel_galvanized"),
-                "ingot rods, billet rods and casings precede material conversions");
+                earlyIds.contains(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)
+                        && firstById.get(gregtech.content.recipe.OriginalHandCraftingRules.RECIPE_ID)
+                                instanceof gregtech.content.recipe.OriginalHandCraftingRecipe,
+                "dynamic original_hand_crafting precedes material conversions");
         helper.assertTrue(
-                earlyHand.stream().allMatch(p -> p.startsWith("hand/rod/") || p.startsWith("hand/machine_casing/")),
-                "unrelated hand recipes stay after material conversions");
+                earlyIds.stream().noneMatch(id -> id.getPath().startsWith("hand/")),
+                "unrelated static hand recipes stay after material conversions");
         assertPoweredToolAssembly(helper, firstById);
         assertStreamCodecRoundTrips(helper, firstById);
         helper.succeed();

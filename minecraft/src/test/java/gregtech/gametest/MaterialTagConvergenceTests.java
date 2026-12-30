@@ -220,6 +220,21 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(
                 gregtech.content.recipe.HandMaterialRules.isActive(manager),
                 "found dynamic gt6ce:hand_material crafting recipe");
+        helper.assertTrue(
+                gregtech.content.recipe.OriginalHandCraftingRules.isActive(manager),
+                "found dynamic gt6ce:original_hand_crafting crafting recipe");
+        var originalHandFamily = new gregtech.compat.common.dynamic.families.OriginalHandCraftingRecipeFamily();
+        var steelChestSpecs = originalHandFamily
+                .lookup(
+                        gregtech.compat.common.dynamic.FocusQuery.outputItem(stack("chest_steel")),
+                        manager)
+                .specs();
+        helper.assertTrue(!steelChestSpecs.isEmpty(), "resolved dynamic original_hand_crafting storage/chest_steel");
+        CraftingRecipe steelChest =
+                gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(steelChestSpecs.get(0));
+        helper.assertTrue(steelChest != null, "synthesized transient recipe for chest_steel");
+        assertRecipeHasSingleTagIngredient(
+                helper, steelChest, "gt6ce:crafting_inputs/plates/steel", stack("plate_steel"));
         var handMaterialFamily = new gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily();
         var copperPlateTinySpecs = handMaterialFamily
                 .lookup(

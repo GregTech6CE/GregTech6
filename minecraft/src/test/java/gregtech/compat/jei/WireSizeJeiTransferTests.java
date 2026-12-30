@@ -93,9 +93,9 @@ public final class WireSizeJeiTransferTests {
             var manager = helper.getLevel().getRecipeManager();
             var access = helper.getLevel().registryAccess();
             Object plainRecipe = manager.byKey(
-                            ResourceLocation.fromNamespaceAndPath("gt6ce", "hand/rod/ingot/iron"))
+                            ResourceLocation.fromNamespaceAndPath("gt6ce", "hand/axle/axle_steel_1"))
                     .orElse(null);
-            helper.assertTrue(plainRecipe != null, "gt6ce:hand/rod/ingot/iron recipe is loaded");
+            helper.assertTrue(plainRecipe != null, "gt6ce:hand/axle/axle_steel_1 recipe is loaded");
 
             var registry = new DynamicLookupRegistry();
             registry.registerFamily(new WireSizeRecipeFamily());

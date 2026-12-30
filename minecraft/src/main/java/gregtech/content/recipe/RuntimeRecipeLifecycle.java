@@ -16,6 +16,7 @@ public final class RuntimeRecipeLifecycle {
     static void contribute(RecipeManager manager, RegistryAccess access) {
         CraftingTools.clearCache();
         HandMaterialRules.invalidateCache();
+        OriginalHandCraftingRules.invalidateCache();
         var batch = RuntimeRecipeBatch.fromManager(manager);
         contributeAll(batch, access);
         batch.commitDeduped(manager, access);
@@ -25,6 +26,7 @@ public final class RuntimeRecipeLifecycle {
     static void rebindFormConversions(RecipeManager manager, RegistryAccess access) {
         CraftingTools.clearCache();
         HandMaterialRules.invalidateCache();
+        OriginalHandCraftingRules.invalidateCache();
         var batch = RuntimeRecipeBatch.fromManager(manager);
         FormConversionCraftingRecipeInjector.apply(batch, access);
         batch.commitDeduped(manager, access);
@@ -34,9 +36,14 @@ public final class RuntimeRecipeLifecycle {
     public static void contributeAll(RuntimeRecipeBatch batch, RegistryAccess access) {
         BottleFillingRecipeInjector.add(batch.sink());
         ConstructionCraftingRecipeInjector.add(batch.sink());
-        // Preserve datapack overrides first, then rod/casing tool grids before dynamic form conversion,
-        // and remaining hand rows after form conversion.
-        OriginalHandCraftingRows.addRodsAndCasings(batch.sink());
+        // Preserve datapack overrides first, then material-templated original hand crafting before
+        // dynamic form conversion, and remaining hand rows after form conversion.
+        batch.sink()
+                .custom(
+                        OriginalHandCraftingRules.RECIPE_ID,
+                        new OriginalHandCraftingRecipe(
+                                OriginalHandCraftingRules.RECIPE_ID,
+                                net.minecraft.world.item.crafting.CraftingBookCategory.MISC));
         FormConversionCraftingRecipeInjector.apply(batch, access);
         batch.sink()
                 .custom(
