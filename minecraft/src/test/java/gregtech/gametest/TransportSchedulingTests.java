@@ -1,6 +1,12 @@
 package gregtech.gametest;
 
-import gregtech.GregTechConfig;
+import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
+import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
+import static gregtech.gametest.FluidNetworkTests.amount;
+import static gregtech.gametest.FluidNetworkTests.drum;
+import static gregtech.gametest.FluidNetworkTests.pipe;
+import static gregtech.gametest.FluidNetworkTests.water;
+
 import gregtech.api.addon.platform.AddonEnergy;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
@@ -28,23 +34,19 @@ import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
-import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.testcompat.TestGameCompat;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.AfterBatch;
-import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -65,7 +67,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class TransportSchedulingTests {
     private static final String BATCH = "transport_scheduling";
-    static final String LOCAL_BATCH = "local_fluid_pipes";
 
     private TransportSchedulingTests() {}
 
@@ -234,126 +235,89 @@ public final class TransportSchedulingTests {
         });
     }
 
-    @BeforeBatch(batch = LOCAL_BATCH)
-    public static void enableLocalFluidDistribution(ServerLevel level) {
-        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.LOCAL);
-    }
-
-    @AfterBatch(batch = LOCAL_BATCH)
-    public static void restoreLocalFluidDistribution(ServerLevel level) {
-        GregTechConfig.overrideFluidDistributionForTesting(null);
-    }
-
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
     public static void idleFluidPipeWakesOnExternalFill(GameTestHelper helper) {
-        FluidPipeBlockEntity lower = placePipe(helper, 2);
-        FluidPipeBlockEntity upper = placePipe(helper, 3);
-        helper.runAfterDelay(3, () -> {
-            helper.assertTrue(lower.fill(FluidAmount.of(Fluids.WATER, 1000), GTFluidHandler.FluidAction.EXECUTE) > 0,
-                    "external fill is accepted");
-            helper.assertFalse(lower.isIdle(), "the filled pipe leaves idle state");
+        var inlet = pipe(helper, 1, "pipe_medium_steel", Direction.WEST, Direction.EAST);
+        var outlet = pipe(helper, 2, "pipe_medium_steel", Direction.WEST, Direction.EAST);
+        var sink = drum(helper, outlet.getBlockPos().east());
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(inlet.isIdle() && outlet.isIdle(), "both pipes have cooled and gone idle");
+            var face = BlockCapabilities.fluidHandler(inlet, Direction.WEST);
+            helper.assertTrue(face.fill(water(80), EXECUTE) == 80 && amount(sink) == 80,
+                    "external fill crosses both sleeping pipes synchronously");
+            helper.assertTrue(inlet.progressValue(null) == 80 && outlet.progressValue(null) == 80,
+                    "both pipes report the transfer");
         });
-        helper.runAfterDelay(15, () -> {
-            helper.assertTrue(upper.gibblValue(null) > 0, "the woken pipe distributes into the network");
+        helper.runAfterDelay(47, () -> {
+            helper.assertTrue(inlet.progressValue(null) == 0 && outlet.progressValue(null) == 0,
+                    "both pipes wake to clear progress on the first tick without traffic");
+            assertPipeFlow(helper, outlet, 0);
             finish(helper);
         });
     }
 
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 60)
-    public static void localWakeRespectsOddThenEvenPhases(GameTestHelper helper) {
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel"));
-        var rows = new FluidPipeBlockEntity[2][4];
-        // Enrol each downstream pipe before the one that will wake it.
-        for (int row = 0; row < rows.length; row++) {
-            for (int x = 3; x >= 0; x--) rows[row][x] = placeHorizontalPipe(helper, block, x, 1 + 3 * row, 4);
-        }
-        helper.runAfterDelay(35, () -> {
-            for (var row : rows) {
-                helper.assertTrue(row[1].isIdle(), "downstream pipe must start idle");
-                row[0].fill(FluidAmount.of(Fluids.WATER, 80), GTFluidHandler.FluidAction.EXECUTE);
-            }
-        });
-        helper.runAfterDelay(36, () -> {
-            for (var row : rows) {
-                BlockPos start = row[0].getBlockPos();
-                boolean odd = ((start.getX() + start.getY() + start.getZ()) & 1) != 0;
-                helper.assertTrue(row[0].gibblValue(null) == 40 && row[1].gibblValue(null) == (odd ? 20 : 40)
-                                && row[2].gibblValue(null) == (odd ? 20 : 0) && row[3].gibblValue(null) == 0,
-                        "only an odd start may wake a second hop in this LOCAL tick");
-            }
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 20)
-    public static void localPipesOnlyTransferAcrossMutualConnections(GameTestHelper helper) {
+    @GameTest(template = "test_empty", batch = BATCH, setupTicks = 3, timeoutTicks = 20)
+    public static void pipesOnlyTransferAcrossMutualConnections(GameTestHelper helper) {
         var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel"));
         var start = placeAt(helper, block, 1, 1);
         var east = placeAt(helper, block, 2, 1);
         var corner = placeAt(helper, block, 2, 2);
         var south = placeAt(helper, block, 1, 2);
         var outside = placeAt(helper, block, 0, 1);
+        var sink = drum(helper, south.getBlockPos().above());
+        var isolated = drum(helper, outside.getBlockPos().above());
         south.setFaceManuallyDisconnected(Direction.NORTH, true);
         outside.setFaceManuallyDisconnected(Direction.EAST, true);
         openFaces(start, Direction.EAST, Direction.SOUTH, Direction.WEST);
         openFaces(east, Direction.WEST, Direction.SOUTH);
         openFaces(corner, Direction.NORTH, Direction.WEST);
-        openFaces(south, Direction.EAST);
-        openFaces(outside);
-        var execute = GTFluidHandler.FluidAction.EXECUTE;
-        start.fill(FluidAmount.of(Fluids.WATER, 80), execute);
-        south.fill(FluidAmount.of(Fluids.WATER, 20), execute);
-        outside.fill(FluidAmount.of(Fluids.WATER, 17), execute);
+        openFaces(south, Direction.EAST, Direction.UP);
+        openFaces(outside, Direction.UP);
 
-        var report = FluidPipeContents.describe(start);
-        helper.assertTrue(report.size() == 3 && report.get(2).getString().startsWith("100 "),
-                "inspection reaches the south pipe around the corner but excludes the one-sided outside pipe");
-        FluidPipeBlockEntity.serverTick(helper.getLevel(), start.getBlockPos(), start.getBlockState(), start);
-        helper.assertTrue(start.gibblValue(null) == 40 && east.gibblValue(null) == 40 && corner.gibblValue(null) == 0,
-                "one pipe update only shares with its immediate neighbour");
-        helper.assertTrue(south.gibblValue(null) == 20 && outside.gibblValue(null) == 17,
-                "neither one-sided connection accepts fluid");
+        helper.assertTrue(start.fill(water(80), EXECUTE) == 80 && amount(sink) == 80,
+                "the southern drum can still be reached around the corner");
+        helper.assertTrue(east.progressValue(null) == 80 && corner.progressValue(null) == 80
+                        && south.progressValue(null) == 80,
+                "the one-sided southern edge cannot shortcut the longer route");
+        helper.assertTrue(outside.progressValue(null) == 0 && amount(isolated) == 0,
+                "a one-sided edge cannot reach the outside drum");
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 20)
-    public static void localPipesPreserveWaterVariantsDuringDiffusion(GameTestHelper helper) {
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_quadruple_bronze"));
-        var first = placeHorizontalPipe(helper, block, 0, 2, 2);
-        var second = placeHorizontalPipe(helper, block, 1, 2, 2);
-        var plain = FluidAmount.of(Fluids.WATER, 100);
+    @GameTest(template = "test_empty", batch = BATCH, setupTicks = 3, timeoutTicks = 20)
+    public static void pipeDiagnosticsShowOnlyFlowThroughTheInspectedChannels(GameTestHelper helper) {
+        var first = pipe(helper, 1, "pipe_quadruple_bronze", Direction.UP, Direction.EAST);
+        var second = pipe(helper, 2, "pipe_quadruple_bronze", Direction.UP, Direction.WEST);
+        var near = drum(helper, first.getBlockPos().above());
+        var far = drum(helper, second.getBlockPos().above());
         var marked = markedWater(helper, 80);
-        var execute = GTFluidHandler.FluidAction.EXECUTE;
-        first.fill(plain, execute);
-        first.fill(marked, execute);
-        var report = FluidPipeContents.describe(first);
-        helper.assertTrue(report.size() == 5 && report.get(3).getString().startsWith("100 ")
-                        && report.get(4).getString().startsWith("80 "),
-                "network rows retain both variants in first-seen order");
+        helper.assertTrue(near.fill(water(1), EXECUTE) == 1 && far.fill(marked.withAmount(1), EXECUTE) == 1,
+                "each drum accepts a different water variant");
+        helper.assertTrue(first.fill(water(100), SIMULATE) == 100, "the first drum has room");
+        assertPipeFlow(helper, first, 0);
+        helper.assertTrue(first.fill(water(100), EXECUTE) == 100 && first.fill(marked, EXECUTE) == 80
+                        && near.getFluidInTank(0).equals(water(101))
+                        && far.getFluidInTank(0).equals(marked.withAmount(81)),
+                "both water variants reach their own drum without losing data");
 
-        FluidPipeBlockEntity.serverTick(helper.getLevel(), first.getBlockPos(), first.getBlockState(), first);
-        for (var pipe : new FluidPipeBlockEntity[] {first, second}) {
-            var firstSlot = pipe.getFluidInTank(0);
-            var secondSlot = pipe.getFluidInTank(1);
-            helper.assertTrue(StackCompat.sameFluid(firstSlot, plain) && firstSlot.amount() == 50
-                            && StackCompat.sameFluid(secondSlot, marked) && secondSlot.amount() == 40,
-                    "each water variant levels its own channel and retains its data");
-        }
+        assertPipeFlow(helper, first, 180, 100, 80);
+        assertPipeFlow(helper, second, 80, 80);
         helper.succeed();
     }
 
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 20)
-    public static void pipeDiagnosticsShowFullStoredAmounts(GameTestHelper helper) {
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_steel"));
-        var first = placeHorizontalPipe(helper, block, 0, 2, 2);
-        var second = placeHorizontalPipe(helper, block, 1, 2, 2);
-        restoreWaterAmount(helper, first, 5_000_000_000L);
-        restoreWaterAmount(helper, second, Long.MAX_VALUE);
-        var report = FluidPipeContents.describe(first);
-        helper.assertTrue(report.size() == 3 && report.get(0).getString().startsWith("5_000_000_000 ")
-                        && report.get(2).getString().startsWith("9_223_372_041_854_775_807 "),
-                "both local storage and component totals retain the full legacy quantities");
-        helper.succeed();
+    private static void assertPipeFlow(GameTestHelper helper, FluidPipeBlockEntity pipe, long flow, long... channels) {
+        var report = FluidPipeContents.describe(pipe);
+        helper.assertTrue(report.size() == channels.length + 1
+                        && report.get(0).getContents() instanceof TranslatableContents total
+                        && total.getKey().equals("tooltip.gt6ce.pipe.flow")
+                        && total.getArgs()[0].equals(flow) && total.getArgs()[1].equals(pipe.progressMaximum(null)),
+                "the magnifying glass reports only this pipe's flow, bandwidth and active channels");
+        for (int i = 0; i < channels.length; i++) {
+            helper.assertTrue(report.get(i + 1).getContents() instanceof TranslatableContents row
+                            && row.getKey().equals("tooltip.gt6ce.pipe.channel_flow")
+                            && row.getArgs()[0].equals(i + 1) && row.getArgs()[2].equals(channels[i]),
+                    "each occupied channel reports its own flow in order");
+        }
     }
 
     private static FluidPipeBlockEntity placeAt(GameTestHelper helper, FluidPipeBlock block, int x, int z) {
@@ -368,16 +332,6 @@ public final class TransportSchedulingTests {
         pipe.getLevel().setBlock(pipe.getBlockPos(), state, Block.UPDATE_CLIENTS);
     }
 
-    private static void restoreWaterAmount(GameTestHelper helper, FluidPipeBlockEntity pipe, long amount) {
-        var lookup = helper.getLevel().registryAccess();
-        var contents = new CompoundTag();
-        contents.put("Fluid", NbtCompat.saveFluid(FluidAmount.of(Fluids.WATER, 1), lookup));
-        contents.putLong("Amount", amount);
-        var tag = new CompoundTag();
-        tag.put("gt.tank.0", contents);
-        NbtCompat.loadBlockEntity(pipe, tag, lookup);
-    }
-
     static FluidAmount markedWater(GameTestHelper helper, int amount) {
         var tag = new CompoundTag();
         tag.putString("FluidName", "minecraft:water");
@@ -388,31 +342,26 @@ public final class TransportSchedulingTests {
         return NbtCompat.readFluid(tag, helper.getLevel().registryAccess());
     }
 
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 20)
-    public static void localPipeSideFilterUsesFirstStoredFluid(GameTestHelper helper) {
-        var block = (FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_quadruple_bronze"));
-        var pipe = placeAt(helper, block, 1, 1);
-        var execute = GTFluidHandler.FluidAction.EXECUTE;
+    @GameTest(template = "test_empty", batch = BATCH, setupTicks = 3, timeoutTicks = 20)
+    public static void pipeSideFilterRechecksExternalOffers(GameTestHelper helper) {
+        var inlet = pipe(helper, 1, "pipe_medium_steel", Direction.UP, Direction.EAST);
+        var sink = drum(helper, inlet.getBlockPos().east());
+        var side = BlockCapabilities.fluidHandler(inlet, Direction.UP);
+        helper.assertTrue(side != null, "the pipe exposes the upward fluid handler");
         var filter = new ItemStack(BuiltInRegistries.ITEM.get(id(CoverUtilityBehaviors.FILTER_FLUID)));
-        openFaces(pipe, Direction.UP);
-        pipe.fill(FluidAmount.of(Fluids.WATER, 80), execute);
-        pipe.fill(FluidAmount.of(Fluids.LAVA, 50), execute);
         helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(
                                 filter, FluidAmount.of(Fluids.LAVA, 1), helper.getLevel().registryAccess())
-                        && pipe.attachCover(Direction.UP, filter),
+                        && inlet.attachCover(Direction.UP, filter),
                 "the pipe admits lava only");
-        var side = BlockCapabilities.fluidHandler(pipe, Direction.UP);
-        helper.assertTrue(side != null, "the pipe exposes the upward fluid handler");
-        helper.assertTrue(side.drain(100, execute).isEmpty() && pipe.gibblValue(null) == 130,
-                "the filter refuses an untyped drain when the first stored fluid is water");
-        pipe.removeCover(Direction.UP);
-        var water = side.drain(100, execute);
-        helper.assertTrue(water.fluid() == Fluids.WATER && water.amount() == 80,
-                "the same face drains the first fluid after the filter is removed");
-        helper.assertTrue(pipe.attachCover(Direction.UP, filter), "the filter can be put back");
-        var lava = side.drain(100, execute);
-        helper.assertTrue(lava.fluid() == Fluids.LAVA && lava.amount() == 50,
-                "the filter admits the new first fluid");
+        helper.assertTrue(side.fill(water(80), SIMULATE) == 0 && side.fill(water(80), EXECUTE) == 0
+                        && amount(sink) == 0,
+                "a previously acquired face respects the newly installed filter");
+        inlet.removeCover(Direction.UP);
+        helper.assertTrue(side.fill(water(80), EXECUTE) == 80 && amount(sink) == 80,
+                "removing the filter reopens the same face");
+        helper.assertTrue(side.drain(80, EXECUTE).isEmpty() && side.drain(water(80), EXECUTE).isEmpty()
+                        && amount(sink) == 80,
+                "neither drain overload can recover water delivered to another block");
         helper.succeed();
     }
 
@@ -497,16 +446,6 @@ public final class TransportSchedulingTests {
 
     private static BlockPos at(GameTestHelper helper, int height) {
         return helper.absolutePos(new BlockPos(0, height, 0));
-    }
-
-    private static FluidPipeBlockEntity placeHorizontalPipe(
-            GameTestHelper helper, FluidPipeBlock block, int x, int y, int length) {
-        BlockPos pos = helper.absolutePos(new BlockPos(x, y, 0));
-        var state = block.defaultBlockState();
-        if (x > 0) state = state.setValue(FluidPipeBlock.WEST, true);
-        if (x < length - 1) state = state.setValue(FluidPipeBlock.EAST, true);
-        helper.getLevel().setBlockAndUpdate(pos, state);
-        return (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
     }
 
     private static FluidPipeBlock fluidPipeBlock() {

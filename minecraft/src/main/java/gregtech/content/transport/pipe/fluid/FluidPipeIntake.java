@@ -34,7 +34,7 @@ final class FluidPipeIntake {
         var level = pipe.getLevel();
         if (batch != null) {
             CoverAttachmentBehaviors.tickDrain(level, pipe.getBlockPos(), side, batch, ticks);
-            if (!batch.isEmpty()) FluidPipeTickPhases.sources(level).local(pipe, side, batch);
+            if (!batch.isEmpty()) FluidPipeTickPhases.sources(level).drain(pipe, side, batch);
             return;
         }
 

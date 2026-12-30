@@ -1,5 +1,4 @@
-/* GregTech-6 Team / Gregorius Techneticies; LGPL-3.0-or-later.
- * MultiTileEntityPipeFluid.onTick2/onServerTickPre and WD.even. */
+/* GregTech-6 Team / Gregorius Techneticies; LGPL-3.0-or-later. */
 package gregtech.content.transport.pipe.fluid;
 
 import gregtech.GregTechConfig;
@@ -11,7 +10,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class FluidPipeTickPhases {
-    /** A sleeping pipe still runs this often so a missed wake-up cannot strand fluid forever. */
+    /** Periodically recheck sleeping pipes for environmental changes. */
     private static final int HEARTBEAT_TICKS = 600;
 
     private static final Map<Level, State> STATES = new IdentityHashMap<>();
@@ -25,7 +24,6 @@ public final class FluidPipeTickPhases {
         final List<FluidPipeBlockEntity> ready = new ArrayList<>();
         final Set<FluidPipeBlockEntity> joined = new LinkedHashSet<>();
         final FluidNetworkSources sources = new FluidNetworkSources();
-        long generation;
 
         State(Level level) {
             this.level = level;
@@ -36,13 +34,8 @@ public final class FluidPipeTickPhases {
         return level == null || level.isClientSide ? null : STATES.computeIfAbsent(level, State::new);
     }
 
-    /** A pass can span two ticker visits when switching from LOCAL (pre) to NETWORK (post). */
     static void enqueue(Level level, BlockPos pos, BlockState state, FluidPipeBlockEntity pipe) {
-        if (level.isClientSide) return;
-        State queue = stateOf(level);
-        if (pipe.schedulerGeneration() == queue.generation) return;
-        pipe.schedulerOffered(queue.generation);
-        queue.pending.add(pipe);
+        if (!level.isClientSide) stateOf(level).pending.add(pipe);
     }
 
     /** Wake this pipe and every adjacent pipe; a change on one can unblock the other. */
@@ -76,19 +69,11 @@ public final class FluidPipeTickPhases {
         return stateOf(level).sources;
     }
 
-    public static void start(Level level) {
-        if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.LOCAL) tick(level);
-    }
-
-    public static void end(Level level) {
-        if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK) tick(level);
-    }
-
     public static void unload(LevelAccessor level) {
         STATES.remove(level);
     }
 
-    private static void tick(Level level) {
+    public static void end(Level level) {
         if (level.isClientSide) return;
         State queue = STATES.get(level);
         if (queue == null) return;
@@ -104,31 +89,17 @@ public final class FluidPipeTickPhases {
             if (queue.pending.isEmpty() && !queue.sources.pending()) return;
             boolean scheduling = GregTechConfig.fluidIdleScheduling();
             long now = level.getGameTime();
-            if (GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK) {
-                select(queue, scheduling, now, -1);
-                for (FluidPipeBlockEntity pipe : queue.ready) {
-                    if (!pipe.isRemoved()) pipe.beginNetworkTick(queue.sources);
-                }
-                if (queue.sources.pending()) queue.sources.route();
-                for (FluidPipeBlockEntity pipe : queue.ready) {
-                    if (pipe.isRemoved()) continue;
-                    pipe.finishNetworkTick();
-                    if (scheduling) updateActivity(pipe, now);
-                }
-                return;
+            select(queue, scheduling, now);
+            for (FluidPipeBlockEntity pipe : queue.ready) {
+                if (!pipe.isRemoved()) pipe.beginNetworkTick();
             }
-            // Original WD.even runs odd coordinate sums first. Select each phase separately:
-            // an odd pipe can wake an even neighbour, but cannot extend its own phase.
-            for (int parity = 1; parity >= 0; parity--) {
-                select(queue, scheduling, now, parity);
-                for (FluidPipeBlockEntity pipe : queue.ready) {
-                    if (pipe.isRemoved()) continue;
-                    FluidPipeBlockEntity.serverTick(level, pipe.getBlockPos(), pipe.getBlockState(), pipe);
-                    if (scheduling) updateActivity(pipe, now);
-                }
+            if (queue.sources.pending()) queue.sources.route();
+            for (FluidPipeBlockEntity pipe : queue.ready) {
+                if (pipe.isRemoved()) continue;
+                pipe.finishNetworkTick();
+                if (scheduling) updateActivity(pipe, now);
             }
         } finally {
-            queue.generation++;
             queue.pending.clear();
             queue.ready.clear();
             queue.sources.clear();
@@ -136,12 +107,10 @@ public final class FluidPipeTickPhases {
     }
 
     /** Freeze eligibility before running covers or transfers that may wake other pipes. */
-    private static void select(State queue, boolean scheduling, long now, int parity) {
-        queue.ready.clear();
+    private static void select(State queue, boolean scheduling, long now) {
         for (FluidPipeBlockEntity pipe : queue.pending) {
             if (scheduling && !pipe.due(now)) continue;
             BlockPos pos = pipe.getBlockPos();
-            if (parity >= 0 && ((pos.getX() ^ pos.getY() ^ pos.getZ()) & 1) != parity) continue;
             if (!pipe.isRemoved() && queue.level.hasChunkAt(pos) && queue.level.getBlockEntity(pos) == pipe)
                 queue.ready.add(pipe);
         }

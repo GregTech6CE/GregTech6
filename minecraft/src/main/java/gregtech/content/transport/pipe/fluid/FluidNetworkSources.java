@@ -1,6 +1,5 @@
 package gregtech.content.transport.pipe.fluid;
 
-import gregtech.GregTechConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -85,7 +84,6 @@ public final class FluidNetworkSources {
     record Inlet(FluidPipeBlockEntity pipe, Direction face, Stock stock, ItemStack cover, long portLimit) {
         boolean attached() {
             if (pipe.isRemoved() || stock.owner.isRemoved()) return false;
-            if (face == null) return true; // Only old, already-stored pipe contents.
             if (!cover.isEmpty())
                 return pipe.getCover(face) == cover && !pipe.panels().stopped();
             return pipe.connected(face) && pipe.permitsFlow(face, true, stock.fluid);
@@ -93,8 +91,7 @@ public final class FluidNetworkSources {
     }
 
     public static boolean isTarget(BlockEntity target) {
-        return target instanceof FluidPipeBlockEntity
-                && GregTechConfig.fluidDistribution() == GregTechConfig.FluidDistribution.NETWORK;
+        return target instanceof FluidPipeBlockEntity;
     }
 
     /**
@@ -157,16 +154,8 @@ public final class FluidNetworkSources {
         return true;
     }
 
-    void local(FluidPipeBlockEntity pipe, Direction side, FluidTankGT tank) {
-        if (!tank.isEmpty())
-            add(
-                    pipe,
-                    pipe,
-                    side,
-                    tank,
-                    tank.getAmount(),
-                    side == null ? ItemStack.EMPTY : pipe.getCover(side),
-                    tank.getAmount());
+    void drain(FluidPipeBlockEntity pipe, Direction side, FluidTankGT batch) {
+        add(pipe, pipe, side, batch, batch.getAmount(), pipe.getCover(side), batch.getAmount());
     }
 
     private Stock stock(BlockEntity owner, GTFluidHandler source, FluidAmount fluid, Consumer<FluidAmount> refund) {

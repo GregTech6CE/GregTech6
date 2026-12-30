@@ -8,7 +8,6 @@ import static net.minecraft.core.Direction.NORTH;
 import static net.minecraft.core.Direction.SOUTH;
 import static net.minecraft.core.Direction.WEST;
 
-import gregtech.GregTechConfig;
 import gregtech.api.material.GTValues;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
@@ -31,11 +30,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.AfterBatch;
-import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -59,16 +55,6 @@ public final class FluidNetworkTests {
     private static final String QUAD = "pipe_quadruple_bronze";
 
     private FluidNetworkTests() {}
-
-    @BeforeBatch(batch = BATCH)
-    public static void enableNetwork(ServerLevel level) {
-        GregTechConfig.overrideFluidDistributionForTesting(GregTechConfig.FluidDistribution.NETWORK);
-    }
-
-    @AfterBatch(batch = BATCH)
-    public static void restoreDistribution(ServerLevel level) {
-        GregTechConfig.overrideFluidDistributionForTesting(null);
-    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void networkCrossesSleepingPipesAtTheNarrowestRate(GameTestHelper helper) {
@@ -277,7 +263,7 @@ public final class FluidNetworkTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
-    public static void existingLocalInventorySurvivesUntilThereIsDemand(GameTestHelper helper) {
+    public static void oldPipeInventoryIsIgnoredOnLoad(GameTestHelper helper) {
         var pipe = pipe(helper, 1, MEDIUM, EAST);
         var lookup = helper.getLevel().registryAccess();
         helper.runAfterDelay(3, () -> {
@@ -287,20 +273,27 @@ public final class FluidNetworkTests {
             var content = new CompoundTag();
             NbtCompat.writeTank(tank, content, lookup);
             saved.put("gt.tank.0", content);
+            saved.putByte("gt.last_received0", (byte) (1 << EAST.ordinal()));
+            saved.putLong("gt.transferred", 1200);
             NbtCompat.loadBlockEntity(pipe, saved, lookup);
-        });
-        helper.runAfterDelay(5, () -> {
-            helper.assertTrue(amount(pipe) == 1000 && pipe.fill(water(100), EXECUTE) == 0
-                            && NbtCompat.saveWithoutMetadata(pipe, lookup).contains("gt.tank.0"),
-                    "unsent LOCAL stock remains saved, but cannot take new fluid in NETWORK");
+
+            helper.assertTrue(amount(pipe) == 0 && pipe.getTankCapacity(0) == 0 && pipe.progressValue(null) == 0
+                            && pipe.gibblValue(null) == 0 && pipe.gibblMaximum(null) == 0
+                            && pipe.drain(1000, EXECUTE).isEmpty() && pipe.drain(water(1000), EXECUTE).isEmpty(),
+                    "a saved pipe tank must not become readable, drainable or visible to sensors");
+            var rewritten = NbtCompat.saveWithoutMetadata(pipe, lookup);
+            var update = NbtCompat.getUpdateTag(pipe, lookup);
+            helper.assertTrue(!rewritten.contains("gt.tank.0") && !rewritten.contains("gt.last_received0")
+                            && !rewritten.contains("gt.transferred") && !update.contains("gt.tank.0"),
+                    "neither saves nor client updates should retain old pipe inventory");
+            helper.assertTrue(pipe.fill(water(100), EXECUTE) == 0, "a blocked pipe cannot buffer new fluid");
             drum(helper, pipe.getBlockPos().east());
         });
-        helper.runAfterDelay(6, () -> helper.assertTrue(amount(pipe) == 400, "legacy stock still pays bandwidth"));
-        helper.runAfterDelay(7, () -> {
+        helper.runAfterDelay(5, () -> {
             var sink = (TankBlockEntity) helper.getLevel().getBlockEntity(pipe.getBlockPos().east());
-            helper.assertTrue(amount(pipe) == 0 && amount(sink) == 1000
-                            && !NbtCompat.saveWithoutMetadata(pipe, lookup).contains("gt.tank.0"),
-                    "empty legacy tanks disappear without losing fluid");
+            helper.assertTrue(amount(sink) == 0, "connecting a consumer must not resurrect discarded fluid");
+            helper.assertTrue(pipe.fill(water(1000), EXECUTE) == 600 && amount(sink) == 600 && amount(pipe) == 0,
+                    "only the new offer can reach the consumer, at the pipe's normal rate");
             helper.succeed();
         });
     }

@@ -98,7 +98,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         for (Inlet inlet : sources) {
             FluidKey key = inlet.stock().fluid.key();
             if (!variants.contains(key)) variants.add(key);
-            if (inlet.face() != null) inputs[index(inlet)] |= 1 << inlet.face().ordinal();
+            inputs[index(inlet)] |= 1 << inlet.face().ordinal();
         }
         int count = variants.size();
         if (turns.length < count) turns = Arrays.copyOf(turns, count);

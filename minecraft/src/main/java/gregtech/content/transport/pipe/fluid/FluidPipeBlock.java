@@ -82,42 +82,16 @@ public class FluidPipeBlock extends MaterialPipeBlock
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof FluidPipeBlockEntity pipe) {
-            InteractionResult result = pipe.usePipeCover(player, hand, hit);
-            if (result != InteractionResult.PASS) return result;
-        }
+        if (!(level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe)) return InteractionResult.PASS;
+        InteractionResult result = pipe.usePipeCover(player, hand, hit);
+        if (result != InteractionResult.PASS) return result;
 
-        // Magnifying glass: show pipe network info in chat
-        if (!player.isShiftKeyDown() && GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
+        if (player.isShiftKeyDown() ? held.isEmpty() : GTToolHelper.matchesTool(held, GTToolType.MAGNIFYING_GLASS)) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
-            BlockEntity glassTarget = level.getBlockEntity(pos);
-            if (glassTarget instanceof FluidPipeBlockEntity pipe) {
-                pipe.printNetworkInfo(player);
-                return InteractionResult.CONSUME;
-            }
+            pipe.printNetworkInfo(player);
+            return InteractionResult.CONSUME;
         }
-
-        // Fluid container interaction
-        if (!player.isShiftKeyDown()) {
-            BlockEntity fluidTarget = level.getBlockEntity(pos);
-            if (fluidTarget instanceof FluidPipeBlockEntity pipe) {
-                InteractionResult result = pipe.handleUse(player, hand, hit.getDirection());
-                if (result != InteractionResult.PASS) return result;
-            }
-        }
-
-        // Shift-empty-hand: debug info
-        if (player.isShiftKeyDown() && held.isEmpty()) {
-            if (level.isClientSide) return InteractionResult.SUCCESS;
-            BlockEntity debugTarget = level.getBlockEntity(pos);
-            if (debugTarget instanceof FluidPipeBlockEntity pipe) {
-                pipe.printDebug(player);
-                return InteractionResult.CONSUME;
-            }
-        }
-
-        return InteractionResult.PASS;
+        return player.isShiftKeyDown() ? InteractionResult.PASS : pipe.handleUse(player, hand, hit.getDirection());
     }
 
     public FluidPipeBlock(PipeSpec spec, Properties properties) {
@@ -326,19 +300,12 @@ public class FluidPipeBlock extends MaterialPipeBlock
         }
     }
 
-    /**
-     * The pipe's removal path, and therefore where the covers are dropped: the same
-     * {@code !state.is(newState.getBlock())} guard the fluid dump already uses, with
-     * {@link FluidPipeBlockEntity#dropCovers} next to it — the pipe's copy of
-     * {@code BasicMachineBlock} calling {@code dropContents}. The block entity is still in
-     * the world at this point, which is what makes the drop work.
-     */
+    /** Drop covers while the block entity still holds their state. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof FluidPipeBlockEntity pipe) {
-                pipe.dumpFluidsToAdjacent();
                 pipe.dropCovers();
                 FluidPipeTickPhases.wakeAround(pipe);
             }

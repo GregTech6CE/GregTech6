@@ -10,8 +10,6 @@ import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
-import gregtech.engine.fluid.FluidTankGT;
-import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.util.GTEntityHelper;
 import net.minecraft.core.BlockPos;
@@ -432,73 +430,6 @@ public final class CoverUtilityBehaviors {
      */
     public static final double VALVE_VENT_INFLATE = 2.0D;
 
-    /**
-     * One pressure valve operation: GT6 {@code CoverPressureValve}.
-     *
-     * <p>The fluid pipe host supplies its first tank after checking the global cover
-     * stop flag. Normal placement permits only single-tank pipes. The clock here is
-     * the host's cover counter, not its full entity lifetime.</p>
-     *
-     * <p>GT6 disconnects the covered side on each eligible tick, even before testing
-     * fullness. The fluid-pipe caller performs that disconnect before invoking this
-     * release decision, including when its tank is empty.</p>
-     *
-     * @param tank        the tank that is released when full
-     * @param tickCounter the owner's cover tick counter, standing in for GT6's {@code aTimer}
-     * @return whether the valve acted
-     */
-    public static boolean tickPressureValve(
-            Level level, BlockPos machinePos, Direction side, FluidTankGT tank, long tickCounter) {
-        if (level == null || tank == null || tank.isEmpty()) return false;
-        if (tickCounter <= VALVE_MIN_TICKS) return false; // `aTimer > 2`
-        if (tank.getAmount() < tank.capacity()) return false;
-        FluidAmount content = tank.getFluid();
-        if (content.isEmpty()) return false;
-        BlockPos front = machinePos.relative(side);
-        if (!level.hasChunkAt(front)) return false;
-
-        BlockEntity be = level.getBlockEntity(front);
-        GTFluidHandler frontTank = BlockCapabilities.fluidHandler(be, side.getOpposite());
-        if (frontTank != null) return moveInto(frontTank, tank);
-        // A full pipe can vent gas into open air. Liquid requires a receiving tank.
-        return FluidHazards.isGas(content.fluid())
-                && level.getBlockState(front).getCollisionShape(level, front).isEmpty()
-                && ventTank(level, machinePos, tank, content);
-    }
-
-    /** GT6 {@code CoverPressureValve} {@code FL.move(tTank, tDelegator)}: as much as fits. */
-    private static boolean moveInto(GTFluidHandler frontTank, FluidTankGT tank) {
-        FluidAmount offered = tank.drain(intClamp(tank.getAmount()), GTFluidHandler.FluidAction.SIMULATE);
-        if (offered.isEmpty()) return false;
-        int accepted = frontTank.fill(offered, GTFluidHandler.FluidAction.SIMULATE);
-        if (accepted <= 0) return false;
-        FluidAmount toDeliver = offered.withAmount(Math.min(accepted, offered.amountInt()));
-        int delivered = frontTank.fill(toDeliver, GTFluidHandler.FluidAction.EXECUTE);
-        if (delivered < 0 || delivered > toDeliver.amountInt())
-            throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + delivered);
-        if (delivered <= 0) return false;
-        tank.drain(toDeliver.withAmount(delivered), GTFluidHandler.FluidAction.EXECUTE);
-        return true;
-    }
-
-    /**
-     * GT6 {@code CoverPressureValve}: the fizz, the temperature damage to everything inside
-     * {@link #VALVE_VENT_INFLATE} blocks, and {@code GarbageGT.trash(tTank)}.
-     *
-     * <p>The damage is the port's existing {@code GTEntityHelper.applyTemperatureDamage} with
-     * exactly the arguments the original passes — {@code 2.0F} multiplier and {@code 10.0F} cap,
-     * which are {@code FluidHazards.PIPE_TEMPERATURE_MULTIPLIER} and
-     * {@code FluidHazards.PIPE_TEMPERATURE_CAP} ({@code FluidHazards}, from
-     * {@code MultiTileEntityPipeFluid}). The temperature comes from
-     * {@link #fluidTemperature}. The fizz is vanilla's {@code FIRE_EXTINGUISH}, the same substitution
-     * {@code FluidPipeBlockEntity} makes for the same GT6 sound.</p>
-     */
-    private static boolean ventTank(Level level, BlockPos machinePos, FluidTankGT tank, FluidAmount content) {
-        vent(level, machinePos, content);
-        tank.setEmpty();
-        return true;
-    }
-
     public static void vent(Level level, BlockPos machinePos, FluidAmount content) {
         level.playSound(null, machinePos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
         long temperature = fluidTemperature(content.fluid());
@@ -521,10 +452,6 @@ public final class CoverUtilityBehaviors {
         var entry = GTFluids.entryForFluid(fluid);
         if (entry != null) return entry.temperature();
         return FluidCompat.temperature(fluid);
-    }
-
-    private static int intClamp(long amount) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, amount));
     }
 
     // ── CoverAsphalt ───────────────────────────────────────────────────────────────

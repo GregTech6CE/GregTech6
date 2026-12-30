@@ -3,8 +3,6 @@ package gregtech.content.transport.pipe.fluid;
 import gregtech.api.machine.BlockFace;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.fluid.FluidCompat;
-import gregtech.bridge.stack.NbtCompat;
-import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.cover.ComponentCoverRuntime;
 import gregtech.content.cover.CoverAttachmentBehaviors;
@@ -22,7 +20,6 @@ import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.fluid.FluidPipeChannels;
 import gregtech.engine.fluid.FluidPipeSafety;
-import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.FluidTransportEnvironment;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.PipeIgnition;
@@ -32,7 +29,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -44,7 +40,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -59,24 +54,22 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>GT6 attaches covers to <em>tiles</em>, and two of its covers are pipe covers first and machine
  * covers second: the pressure valve, whose {@code interceptCoverPlacement} refuses any host that is
- * not a fluid pipe with exactly one tank ({@code CoverPressureValve}), and the fluid filter, whose
+ * not a fluid pipe with exactly one channel ({@code CoverPressureValve}), and the fluid filter, whose
  * {@code interceptFluidFill}/{@code interceptFluidDrain} are asked from the pipe's own fill path
  * ({@code CoverFilterFluid}). The native cover host follows these rules:</p>
  *
  * <ul>
  *   <li><b>No switch/mode control.</b> The pipe is not a {@code MachineControl.Provider}.
  *       Its separate {@code ProgressSensorSource} reports the native transferred-volume
- *       counter, so progress covers work without inventing machine on/off or running state.
- *       Fluid attachments continue using the host's tank and world interfaces.</li>
+ *       counter, so progress covers work without inventing machine on/off or running state.</li>
  *   <li><b>No inventory.</b> The item retriever moves items into the host's own slots
  *       ({@code CoverUtilityBehaviors.tickRetriever}'s {@code target}); a pipe has no slots, so a
  *       retriever attached to one never acts.</li>
  *   <li><b>Lazily allocated cover state.</b> See the field comments below.</li>
  * </ul>
  *
- * <p>LOCAL exposes physical tanks on connected faces. NETWORK exposes transit channels
- * with no free storage: an external fill is synchronous, a native offer is settled at the
- * end of the level tick. Only already-saved inventory may be withdrawn from a pipe.</p>
+ * <p>Channels carry fluid without storing it. External fills are synchronous; native offers
+ * settle at the end of the level tick.</p>
  */
 public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         implements GTFluidHandler,
@@ -87,32 +80,25 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     @Override
     public long gibblValue(BlockFace side) {
-        long total = 0;
-        for (var tank : tanks) total += tank.getAmount();
-        return total;
+        return 0;
     }
 
     @Override
     public long gibblMaximum(BlockFace side) {
-        return FluidNetworkSources.isTarget(this) ? 0 : spec.capacity() * spec.tankCount();
+        return 0;
     }
 
     private final PipeSpec spec;
-    private static final FluidTankGT[] EMPTY = new FluidTankGT[0];
-    private FluidTankGT[] tanks = EMPTY;
-    private final byte[] lastReceivedFrom;
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
     private long transferredAmount;
     private long lastLeakSoundTick = Long.MIN_VALUE;
     /** Set on load; the next server tick repairs half-connections that the load order hid. */
     private boolean reconnectPending = true;
 
-    private long schedulerGeneration = -1;
     private long sleepUntil;
     /** Physical snapshot membership. No network inventory is persisted. */
     private FluidPipeNetwork.Membership membership;
 
-    private boolean observedFluid;
     // One-tick reservations, never inventory. They survive snapshot invalidation within the tick.
     private long trafficTick = Long.MIN_VALUE;
     private int channelsUsed;
@@ -121,8 +107,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     private static final String NBT_TEMPERATURE = "gt.temperature";
     private static final String NBT_TRANSFERRED = "gt.transferred";
-    private static final String NBT_LAST_RECEIVED = "gt.last_received";
-    private static final String NBT_TANK_PREFIX = "gt.tank.";
 
     /**
      * Local counter advanced by the covered tick pass. It is not the original global
@@ -135,17 +119,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     public FluidPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         this.spec = specFromState(state);
-        lastReceivedFrom = new byte[spec.tankCount()];
-    }
-
-    private void ensureLocalTanks() {
-        if (tanks != EMPTY) return;
-        tanks = new FluidTankGT[spec.tankCount()];
-        for (int i = 0; i < tanks.length; i++) {
-            tanks[i] = new FluidTankGT(spec.capacity())
-                    .setOnChanged(this::onTankChanged)
-                    .setMaxTemperature(spec.maxTemperature());
-        }
     }
 
     public FluidPipeBlockEntity(BlockPos pos, BlockState state) {
@@ -169,54 +142,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         this.membership = membership;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, FluidPipeBlockEntity be) {
-        if (!level.isClientSide) be.tickServer(state);
-    }
-
-    private void tickServer(BlockState state) {
-        ensureLocalTanks();
-        long temperatureBefore = temperature;
-        boolean transferredBefore = transferredAmount != 0;
-        boolean receivedBefore = hasInputMask();
-        if (!tickChannels(state)) return;
-        if (!observedFluid) temperature = FluidPipeSafety.emptyTemperature(temperature, environmentTemperature());
-        if (coverStore.hasCovers()) tickCovers();
-        if (temperature != temperatureBefore || transferredAmount != 0 || transferredBefore || receivedBefore)
-            setChanged();
-    }
-
-    private boolean hasInputMask() {
-        for (byte mask : lastReceivedFrom) if (mask != 0) return true;
-        return false;
-    }
-
-    private boolean tickChannels(BlockState state) {
-        if (reconnectPending) {
-            reconnectPending = false;
-            autoConnectOnPlace(null);
-        }
-        transferredAmount = 0;
-        observedFluid = false;
-        for (int i = 0; i < tanks.length; i++) {
-            FluidAmount fluid = tanks[i].getFluid();
-            if (!fluid.isEmpty()) {
-                temperature = FluidPipeSafety.observeTemperature(temperature, fluidTemperature(fluid), !observedFluid);
-                observedFluid = true;
-                if (!checkSafety(fluid, tanks[i])) return false;
-            }
-            // Original checks each channel, even an empty one retaining heat from the previous tick.
-            if (!checkHeat()) return false;
-            if (!tanks[i].isEmpty()) distributeChannel(state, tanks[i], i);
-            lastReceivedFrom[i] = 0;
-        }
-        return true;
-    }
-
     private boolean checkHeat() {
         if (temperature <= spec.maxTemperature()) return true;
         PipeIgnition.igniteNeighbors(level, worldPosition);
         if (!overheatDestroysPipe()) return true;
-        for (FluidTankGT tank : tanks) tank.setEmpty();
         level.setBlock(worldPosition, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), 3);
         return false;
     }
@@ -226,28 +155,19 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
     }
 
-    void beginNetworkTick(FluidNetworkSources sources) {
+    void beginNetworkTick() {
         if (reconnectPending) {
             reconnectPending = false;
             autoConnectOnPlace(null);
         }
-        if (tanks != EMPTY) {
-            // Pre-NETWORK saves and live mode switches: old inventory is a source, never a destination.
-            for (FluidTankGT tank : tanks) sources.local(this, null, tank);
-            if (gibblValue(null) == 0) tanks = EMPTY;
-        }
         if (coverStore.hasCovers()) tickCovers();
     }
 
-    /** An untyped drain only needs to inspect the first drainable stack if this face has a filter. */
-    boolean permitsFlow(Direction face, boolean incoming, @Nullable FluidAmount fluid) {
+    boolean permitsFlow(Direction face, boolean incoming, FluidAmount fluid) {
         if (!hasCovers()) return true;
         ItemStack cover = getCover(face);
         if (cover.isEmpty()) return true;
         if (!ComponentCoverRuntime.allowsFluid(cover, incoming)) return false;
-        if (fluid == null && CoverUtilityBehaviors.FILTER_FLUID.equals(CoverItems.behavior(cover))) {
-            fluid = drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-        }
         return coverFluidFilterPermits(face, fluid);
     }
 
@@ -292,18 +212,18 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         carried[channel] = fluid.key();
         spent[channel] = amount;
         updateNetworkTemperature(FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount));
-        if (hazardous && !checkSafety(fluid, null)) return;
+        if (hazardous && !checkSafety(fluid)) return;
         checkHeat();
     }
 
     void finishNetworkTick() {
         if (saveIntakeBatches()) setChanged();
         if (trafficTick != level.getGameTime()) {
+            channelsUsed = 0;
             transferredAmount = 0;
             if (!checkHeat()) return;
             updateNetworkTemperature(FluidPipeSafety.emptyTemperature(temperature, environmentTemperature()));
         }
-        if (hasInputMask()) java.util.Arrays.fill(lastReceivedFrom, (byte) 0);
     }
 
     /** Temperature is sampled directly, not a comparator inventory. The next save reads the latest
@@ -315,16 +235,8 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         if (!chunk.isUnsaved()) chunk.setUnsaved(true);
     }
 
-    /** Stored fluid, backflow state, covers, reconnect and residual heat all keep a pipe awake. */
     public boolean isIdle() {
-        if (reconnectPending || coverStore.hasCovers()) return false;
-        for (FluidTankGT tank : tanks) if (!tank.isEmpty()) return false;
-        if (hasInputMask()) return false;
-        return temperature == environmentTemperature();
-    }
-
-    long schedulerGeneration() {
-        return schedulerGeneration;
+        return !reconnectPending && !coverStore.hasCovers() && temperature == environmentTemperature();
     }
 
     boolean due(long now) {
@@ -339,19 +251,8 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         sleepUntil = 0;
     }
 
-    final FluidTankGT[] channelTanks() {
-        return tanks;
-    }
-
-    void schedulerOffered(long generation) {
-        schedulerGeneration = generation;
-    }
-
-    private void onTankChanged() {
-        setChanged();
-        // Waking this pipe is enough: its next pass distributes, which wakes the neighbours that
-        // actually receive fluid. Avoiding a six-face walk per tank mutation keeps bulk moves cheap.
-        wake();
+    FluidAmount channelFlow(int channel) {
+        return channel < channelsUsed ? FluidAmount.of(carried[channel], spent[channel]) : FluidAmount.EMPTY;
     }
 
     private long environmentTemperature() {
@@ -365,7 +266,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return Family.FLUID;
     }
 
-    /** A pressure valve operates on a single tank. */
+    /** Pressure valves are restricted to single-channel pipes. */
     @Override
     public boolean supportsPressureValve() {
         return spec.tankCount() == 1;
@@ -419,19 +320,12 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             runtime.afterTick();
             return;
         }
-        boolean network = FluidNetworkSources.isTarget(this);
-        if (!network) intakes = null;
         for (Direction side : SIDES) {
             String id = coverIdOf(side);
             if (id == null) continue;
             switch (id) {
                 case CoverItems.PUMP, CoverAttachmentBehaviors.DRAIN -> {
                     boolean drain = CoverAttachmentBehaviors.DRAIN.equals(id);
-                    if (!network) {
-                        if (drain) CoverAttachmentBehaviors.tickDrain(this, side, this, coverTicks);
-                        else ComponentCoverRuntime.tick(this, side, level.getGameTime());
-                        continue;
-                    }
                     if (intakes == null) intakes = new FluidPipeIntake[SIDES.length];
                     int index = side.ordinal();
                     if (intakes[index] == null) intakes[index] = new FluidPipeIntake(this, side, drain);
@@ -440,11 +334,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
                 case CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
                     ComponentCoverRuntime.tick(this, side, level.getGameTime());
                 case CoverUtilityBehaviors.PRESSURE_VALVE -> {
-                    // CoverPressureValve.onTickPost disconnects even an empty tank before release.
+                    // CoverPressureValve.onTickPost disconnects even when there is no flow.
                     if (coverTicks > CoverUtilityBehaviors.VALVE_MIN_TICKS)
                         gregtech.content.cover.CoverConnections.update(this, side, false);
-                    if (!network)
-                        CoverUtilityBehaviors.tickPressureValve(level, worldPosition, side, tanks[0], coverTicks);
                 }
                 case CoverAttachmentBehaviors.AIR_VENT ->
                     CoverAttachmentBehaviors.tickVent(level, worldPosition, side, this, coverTicks);
@@ -466,12 +358,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     /** GT6 runs magic, gas, plasma and acid independently against the original channel fluid. */
-    private boolean checkSafety(FluidAmount fluid, @Nullable FluidTankGT tank) {
-        if (fluid.isEmpty() || level == null) return true;
+    private boolean checkSafety(FluidAmount fluid) {
         Fluid fluidType = fluid.fluid();
-        int magicLoss = FluidHazards.magicLoss(fluidType, spec.protections());
-        if (magicLoss > 0) {
-            leak(tank, magicLoss);
+        if (FluidHazards.magicLoss(fluidType, spec.protections()) > 0) {
+            leakSound();
             // Original direct applyPotion has no thermal/chemical armor or creative immunity gate.
             hurtAround(worldPosition, 3.0D, entity -> {
                 if (entity instanceof LivingEntity living) {
@@ -479,7 +369,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
                 }
             });
             if (magicDestroysPipe()) {
-                for (FluidTankGT other : tanks) other.setEmpty();
                 // GT6's absent-Thaumcraft fallback is air (IL.block -> ST.block(null) -> CS.NB).
                 // A future pollution integration must supply the actual mod's registered block.
                 level.removeBlock(worldPosition, false);
@@ -487,17 +376,15 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             }
         }
         var losses = FluidHazards.pipeLosses(fluidType, spec.protections());
-        if (losses.gas() > 0) leakHeat(tank, losses.gas());
-        if (losses.plasma() > 0) leakHeat(tank, losses.plasma());
+        if (losses.gas() > 0) leakHeat();
+        if (losses.plasma() > 0) leakHeat();
         if (losses.acid() > 0) {
-            leak(tank, losses.acid());
+            leakSound();
             hurtAround(
                     worldPosition,
                     1.0D,
                     entity -> GTEntityHelper.applyChemDamage(entity, FluidHazards.PIPE_ACID_DAMAGE));
             if (corrosionDestroysPipe()) {
-                // Empty before removal: the block's break callback must not export destroyed contents.
-                for (FluidTankGT other : tanks) other.setEmpty();
                 level.removeBlock(worldPosition, false);
                 return false;
             }
@@ -519,16 +406,15 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return level.random.nextInt(FluidHazards.PIPE_MAGIC_DESTROY_CHANCE) == 0;
     }
 
-    private void leak(FluidTankGT tank, int amount) {
-        if (tank != null) transferredAmount += tank.remove(amount);
+    private void leakSound() {
         long tick = level.getGameTime();
         if (lastLeakSoundTick == tick) return;
         lastLeakSoundTick = tick;
         level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
-    private void leakHeat(FluidTankGT tank, int amount) {
-        leak(tank, amount);
+    private void leakHeat() {
+        leakSound();
         hurtAround(
                 worldPosition,
                 2.0D,
@@ -592,81 +478,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         FluidPipeTickPhases.wakeAround(this);
     }
 
-    private void distributeChannel(BlockState state, FluidTankGT tank, int channel) {
-        // Vanilla cauldrons have no block entity. They take priority over ordinary targets.
-        fillCauldrons(state, tank);
-        if (tank.isEmpty()) return;
-        java.util.List<FluidTankGT> pipes = new java.util.ArrayList<>();
-        java.util.List<GTFluidHandler> machines = new java.util.ArrayList<>();
-        FluidAmount fluid = tank.getFluid();
-        for (Direction side : SIDES) {
-            if ((lastReceivedFrom[channel] & (1 << side.ordinal())) != 0
-                    || !state.getValue(FluidPipeBlock.propFor(side))
-                    || !permitsFlow(side, false, fluid)) continue;
-            BlockPos neighborPos = worldPosition.relative(side);
-            if (!level.hasChunkAt(neighborPos)) continue;
-            BlockEntity be = level.getBlockEntity(neighborPos);
-            if (be instanceof FluidPipeBlockEntity neighbor) {
-                Direction incoming = side.getOpposite();
-                if (!neighbor.getBlockState().getValue(FluidPipeBlock.propFor(incoming))
-                        || !neighbor.permitsFlow(incoming, true, fluid)) continue;
-                int targetChannel = neighbor.fillableChannel(fluid);
-                if (targetChannel < 0) continue;
-                FluidTankGT target = neighbor.tanks[targetChannel];
-                if (target.getAmount() >= tank.getAmount()) continue;
-                // Original GT6 marks eligible channels before distribution, even if capacity blocks the push.
-                neighbor.lastReceivedFrom[targetChannel] |= (byte) (1 << incoming.ordinal());
-                pipes.add(level.random.nextInt(pipes.size() + 1), target);
-            } else {
-                GTFluidHandler handler = BlockCapabilities.fluidHandler(level, neighborPos, side.getOpposite());
-                if (handler == null) continue;
-                FluidAmount probe = fluid.withAmount(1);
-                if (handler.fill(probe, FluidAction.SIMULATE) > 0 || handler.fill(fluid, FluidAction.SIMULATE) > 0) {
-                    machines.add(level.random.nextInt(machines.size() + 1), handler);
-                }
-            }
-        }
-        if (pipes.isEmpty() && machines.isEmpty()) return;
-        long[] amounts = new long[pipes.size()];
-        for (int i = 0; i < amounts.length; i++) amounts[i] = pipes.get(i).getAmount();
-        long targetLevel = FluidPipeChannels.distributionLevel(tank.getAmount(), amounts, machines.size());
-        for (FluidTankGT target : pipes) transferToPipe(tank, target, targetLevel - target.getAmount());
-        for (GTFluidHandler target : machines) {
-            if (tank.isEmpty()) break;
-            FluidAmount offered = tank.drain(FluidTankGT.bindInt(targetLevel), FluidAction.SIMULATE);
-            int accepted = target.fill(offered, FluidAction.EXECUTE);
-            transferredAmount += tank.remove(accepted);
-        }
-        long pressure = FluidPipeChannels.pressureShare(tank.getAmount(), spec.capacity(), pipes.size());
-        if (pressure > 0) for (FluidTankGT target : pipes) transferToPipe(tank, target, pressure);
-    }
-
-    /** Selected channels already match full fluid identity; keep internal pipe amounts as longs. */
-    private long transferToPipe(FluidTankGT source, FluidTankGT target, long requested) {
-        long amount = Math.min(Math.min(requested, source.getAmount()), target.capacity() - target.getAmount());
-        if (amount <= 0) return 0;
-        if (target.isEmpty()) target.setFluid(source.getFluidLong(), amount);
-        else target.add(amount);
-        transferredAmount += source.remove(amount);
-        return amount;
-    }
-
     static boolean isWater(FluidAmount fluid) {
         if (fluid.fluid() == net.minecraft.world.level.material.Fluids.WATER) return true;
         var entry = GTFluids.entryForFluid(fluid.fluid());
         return entry != null && (entry.flags() & gregtech.content.data.FluidCatalog.FluidFlags.WATER) != 0;
-    }
-
-    private void fillCauldrons(BlockState state, FluidTankGT tank) {
-        FluidAmount fluid = tank.getFluid();
-        if (!isWater(fluid)) return;
-        for (Direction side : SIDES) {
-            if (!state.getValue(FluidPipeBlock.propFor(side)) || !permitsFlow(side, false, fluid)) continue;
-            BlockPos pos = worldPosition.relative(side);
-            if (!level.hasChunkAt(pos)) continue;
-            int paid = fillCauldron(level, pos, level.getBlockState(pos), tank.getAmount(), FluidAction.EXECUTE);
-            if (paid > 0) tank.remove(paid);
-        }
     }
 
     /** -1 means use an ordinary endpoint. A recognized cauldron that cannot take a whole step returns zero. */
@@ -683,53 +498,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return level.setBlockAndUpdate(pos, filled) ? cost : 0;
     }
 
-    /**
-     * Original MultiTileEntityPipeFluid.breakBlock: try each connected face while its covers
-     * still exist, count only delivered fluid, then discard the residual contents.
-     */
-    void dumpFluidsToAdjacent() {
-        if (level == null || level.isClientSide) return;
-        for (Direction side : SIDES) {
-            if (!connected(side)) continue;
-            BlockPos pos = worldPosition.relative(side);
-            if (!level.hasChunkAt(pos)) continue;
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be == null) continue;
-            GTFluidHandler target = null;
-            for (FluidTankGT tank : tanks) {
-                if (tank.isEmpty() || !permitsFlow(side, false, tank.getFluid())) continue;
-                if (target == null) target = BlockCapabilities.fluidHandler(be, side.getOpposite());
-                if (target == null) break;
-                FluidAmount offered = tank.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.SIMULATE);
-                int filled = target.fill(offered, GTFluidHandler.FluidAction.EXECUTE);
-                transferredAmount += tank.remove(filled);
-            }
-        }
-        // Original GarbageGT.trash(mTanks): residual fluid goes to the existing server-wide dump.
-        for (FluidTankGT tank : tanks) {
-            if (tank.isEmpty()) continue;
-            gregtech.content.world.GarbageData.get(level).trash(tank.getFluid());
-            tank.setEmpty();
-        }
-    }
-
-    void printDebug(Player player) {
-        StringBuilder sb = new StringBuilder("Pipe ").append(spec.size()).append(": ");
-        for (int i = 0; i < tanks.length; i++) {
-            FluidTankGT tank = tanks[i];
-            if (tank.isEmpty()) continue;
-            sb.append("[")
-                    .append(i)
-                    .append("] ")
-                    .append(tank.getFluidLong().displayName().getString())
-                    .append(" ")
-                    .append(tank.getAmount())
-                    .append(gregtech.engine.fluid.FluidUnits.unit() + ", ");
-        }
-        player.sendSystemMessage(Component.literal(sb.toString()));
-    }
-
-    /** Magnifying glass: show this pipe's contents and total network contents in chat. */
     public void printNetworkInfo(Player player) {
         FluidPipeContents.describe(this).forEach(player::sendSystemMessage);
     }
@@ -744,14 +512,12 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     @NotNull
     @Override
     public FluidAmount getFluidInTank(int tank) {
-        return tank >= 0 && tank < tanks.length ? tanks[tank].getFluid() : FluidAmount.EMPTY;
+        return FluidAmount.EMPTY;
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        if (tank < 0 || tank >= spec.tankCount()) return 0;
-        if (FluidNetworkSources.isTarget(this)) return 0;
-        return FluidTankGT.bindInt(spec.capacity());
+        return 0;
     }
 
     @Override
@@ -761,45 +527,24 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
-        if (resource.isEmpty()) return 0;
-        if (FluidNetworkSources.isTarget(this)) return push(null, resource, action);
-        int channel = fillableChannel(resource);
-        return channel < 0 ? 0 : tanks[channel].fill(resource, action);
+        return push(null, resource, action);
     }
 
-    private int push(Direction face, FluidAmount fluid, FluidAction action) {
+    private int push(@Nullable Direction face, FluidAmount fluid, FluidAction action) {
+        if (fluid.isEmpty()) return 0;
         var network = FluidPipeNetworks.networkOf(this);
         return network == null ? 0 : network.push(this, face, fluid, action);
-    }
-
-    /** GT6 and the wolfram port both reserve an existing fluid channel before any empty one. */
-    private int fillableChannel(FluidAmount resource) {
-        if (resource.isEmpty()) return -1;
-        ensureLocalTanks();
-        return FluidPipeChannels.select(
-                tanks.length,
-                i -> !tanks[i].isEmpty() && tanks[i].getFluidKey().equals(resource.key()),
-                i -> tanks[i].isEmpty());
     }
 
     @NotNull
     @Override
     public FluidAmount drain(FluidAmount resource, FluidAction action) {
-        if (resource.isEmpty()) return FluidAmount.EMPTY;
-        for (int i = 0; i < tanks.length; i++) {
-            FluidAmount existing = tanks[i].getFluid();
-            if (!existing.isEmpty() && StackCompat.sameFluid(existing, resource))
-                return tanks[i].drain(resource, action);
-        }
         return FluidAmount.EMPTY;
     }
 
     @NotNull
     @Override
     public FluidAmount drain(int maxDrain, FluidAction action) {
-        for (int i = 0; i < tanks.length; i++) {
-            if (!tanks[i].isEmpty()) return tanks[i].drain(maxDrain, action);
-        }
         return FluidAmount.EMPTY;
     }
 
@@ -849,17 +594,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
         temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : GregTechConstants.DEF_ENV_TEMP;
-        transferredAmount = tag.contains(NBT_TRANSFERRED) ? tag.getLong(NBT_TRANSFERRED) : 0;
         loadManualDisconnects(tag);
-        tanks = EMPTY;
-        for (int i = 0; i < spec.tankCount(); i++) {
-            lastReceivedFrom[i] = tag.getByte(NBT_LAST_RECEIVED + i);
-            if (!tag.contains(NBT_TANK_PREFIX + i)) continue;
-            CompoundTag contents = tag.getCompound(NBT_TANK_PREFIX + i).copy();
-            contents.putLong("Capacity", spec.capacity());
-            ensureLocalTanks();
-            NbtCompat.readTank(tanks[i], contents, lookup);
-        }
         intakes = null;
         coverStore.load(tag, lookup);
         loadCoverRuntime(tag);
@@ -868,32 +603,25 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
-        tag.putLong(NBT_TEMPERATURE, temperature);
-        tag.putLong(NBT_TRANSFERRED, transferredAmount);
-        saveManualDisconnects(tag);
-        for (int i = 0; i < tanks.length; i++) {
-            tag.putByte(NBT_LAST_RECEIVED + i, lastReceivedFrom[i]);
-            if (FluidNetworkSources.isTarget(this) && tanks[i].isEmpty()) continue;
-            CompoundTag tankTag = new CompoundTag();
-            NbtCompat.writeTank(tanks[i], tankTag, lookup);
-            tag.put(NBT_TANK_PREFIX + i, tankTag);
-        }
-        coverStore.save(tag, lookup);
-        saveCoverRuntime(tag);
+        writePipeState(tag, lookup);
     }
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.writeUpdateTag(tag, lookup);
-        tag.putLong(NBT_TEMPERATURE, temperature);
+        writePipeState(tag, lookup);
         tag.putLong(NBT_TRANSFERRED, transferredAmount);
+    }
+
+    @Override
+    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readUpdateTag(tag, lookup);
+        transferredAmount = tag.getLong(NBT_TRANSFERRED);
+    }
+
+    private void writePipeState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        tag.putLong(NBT_TEMPERATURE, temperature);
         saveManualDisconnects(tag);
-        for (int i = 0; i < tanks.length; i++) {
-            if (FluidNetworkSources.isTarget(this) && tanks[i].isEmpty()) continue;
-            CompoundTag tankTag = new CompoundTag();
-            NbtCompat.writeTank(tanks[i], tankTag, lookup);
-            tag.put(NBT_TANK_PREFIX + i, tankTag);
-        }
         coverStore.save(tag, lookup);
         saveCoverRuntime(tag);
     }
@@ -906,7 +634,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     @Override
     public long progressMaximum(BlockFace side) {
-        return (FluidNetworkSources.isTarget(this) ? spec.bandwidthPerTank() : spec.capacity()) * spec.tankCount();
+        return spec.bandwidthPerTank() * spec.tankCount();
     }
 
     long getTransferredAmount() {
@@ -927,7 +655,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return temperature;
     }
 
-    /** Container transactions use the clicked face, including its connection, filter and backflow rules. */
+    /** Container transactions use the clicked face, including its connection and filter. */
     net.minecraft.world.InteractionResult handleUse(
             Player player, net.minecraft.world.InteractionHand hand, Direction side) {
         if (level == null || !FluidContainerInteraction.canInteract(player, hand))
@@ -968,10 +696,8 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     // ── The face-aware view a fluid filter needs ─────────────────────────────
 
     /**
-     * Sided capability view: checks current connections and covers on every operation, including
-     * calls through a cached handler after a wrench or cover change. Only executed fills mark the
-     * receiving channel for backflow prevention. Unsided internal access remains available.
-     * Player container interaction uses this same face view.
+     * Sided fills check current connections and covers, even through a cached handler after
+     * a wrench or cover change. Player container interaction uses this same face view.
      */
     @Override
     public GTFluidHandler componentFluids(Direction side) {
@@ -1018,29 +744,18 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         @Override
         public int fill(FluidAmount resource, FluidAction action) {
             if (!internal && (!pipe.connected(side) || !pipe.permitsFlow(side, true, resource))) return 0;
-            if (FluidNetworkSources.isTarget(pipe)) return pipe.push(side, resource, action);
-            int channel = pipe.fillableChannel(resource);
-            long before = channel < 0 ? 0 : pipe.tanks[channel].getAmount();
-            int accepted = pipe.fill(resource, action);
-            if (accepted > 0 && action.execute() && channel >= 0 && pipe.tanks[channel].getAmount() > before)
-                pipe.lastReceivedFrom[channel] |= (byte) (1 << side.ordinal());
-            return accepted;
+            return pipe.push(side, resource, action);
         }
 
-        /** GT6 {@code CoverFilterFluid} {@code interceptFluidDrain}, asked with the stack offered. */
         @NotNull
         @Override
         public FluidAmount drain(FluidAmount resource, FluidAction action) {
-            if (!internal && (!pipe.connected(side) || !pipe.permitsFlow(side, false, resource)))
-                return FluidAmount.EMPTY;
             return pipe.drain(resource, action);
         }
 
-        /** Fluid filter covers compare against the first stored fluid when the caller names none. */
         @NotNull
         @Override
         public FluidAmount drain(int maxDrain, FluidAction action) {
-            if (!internal && (!pipe.connected(side) || !pipe.permitsFlow(side, false, null))) return FluidAmount.EMPTY;
             return pipe.drain(maxDrain, action);
         }
     }

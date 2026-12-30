@@ -49,7 +49,7 @@ public final class CoverAttachmentBehaviors {
 
     private CoverAttachmentBehaviors() {}
 
-    /** A drain moved from a NETWORK pipe delivers its collected liquid before collecting more. */
+    /** A drain moved from a pipe delivers its collected liquid before collecting more. */
     public static void tickDrain(PanelCoverHost host, Direction side, GTFluidHandler sink, long ticks) {
         var owner = host.coverOwner();
         var level = owner.getLevel();

@@ -1,21 +1,31 @@
 package gregtech.engine.fluid;
 
+import static gregtech.engine.fluid.FluidPipeChannels.cauldronCost;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
 class FluidPipeChannelsTest {
     @Test
-    void localLevelIncludesTheSourceAndCountsMachinesAsEmptyTargets() {
-        assertEquals(34, FluidPipeChannels.distributionLevel(80, new long[] {21}, 1));
-        long full = Long.MAX_VALUE;
-        assertEquals(full, FluidPipeChannels.distributionLevel(full, new long[] {full}, 0));
+    void emptyCauldronRoundsTheWholeTransferUpOnce() {
+        assertEquals(0, cauldronCost(0, 333));
+        assertEquals(334, cauldronCost(0, 334));
+        assertEquals(334, cauldronCost(0, 666));
+        assertEquals(667, cauldronCost(0, 667));
+        assertEquals(667, cauldronCost(0, 999));
+        assertEquals(1000, cauldronCost(0, 1000));
     }
 
     @Test
-    void localPressureOnlySharesTheExcessAboveHalfCapacityWithPipes() {
-        assertEquals(0, FluidPipeChannels.pressureShare(600, 1200, 2));
-        assertEquals(100, FluidPipeChannels.pressureShare(801, 1200, 2));
-        assertEquals(0, FluidPipeChannels.pressureShare(801, 1200, 0));
+    void partiallyFilledCauldronChargesOnlyForRemainingWholeLevels() {
+        assertEquals(0, cauldronCost(1, 333));
+        assertEquals(334, cauldronCost(1, 334));
+        assertEquals(334, cauldronCost(1, 666));
+        assertEquals(667, cauldronCost(1, 667));
+        assertEquals(667, cauldronCost(1, 1000));
+        assertEquals(0, cauldronCost(2, 333));
+        assertEquals(334, cauldronCost(2, 334));
+        assertEquals(334, cauldronCost(2, 1000));
+        assertEquals(0, cauldronCost(3, 1000));
     }
 }

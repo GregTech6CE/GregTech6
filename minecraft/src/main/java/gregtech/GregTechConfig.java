@@ -49,14 +49,6 @@ public final class GregTechConfig {
         return builder.defineBoolean(key, defaultValue, description);
     }
 
-    /** How fluid moves between the pipes of one component. */
-    public enum FluidDistribution {
-        /** Original per-tick local diffusion; unchanged behaviour. */
-        LOCAL,
-        /** Route directly between endpoints without storing fluid in the pipes. */
-        NETWORK
-    }
-
     public enum Worldgen {
         NEXUS("nexus", false, "Generate the Nexus."),
         GEOLOGY(
@@ -134,16 +126,7 @@ public final class GregTechConfig {
             COMMON,
             "performance.fluid_idle_scheduling",
             true,
-            "Skip the server tick for fluid pipes that are completely idle: no stored fluid, no backflow mask, no covers and no residual heat. Distribution math and timing are unchanged; disable to tick every loaded pipe for comparison and diagnosis.");
-    private static final Supplier<FluidDistribution> FLUID_DISTRIBUTION = COMMON.defineEnum(
-            "fluid.distribution",
-            FluidDistribution.NETWORK,
-            "How fluid moves between the pipes of one component.",
-            "NETWORK (default): pipes deliver fluid directly to consumers without storing it. Each channel can carry up to its rated bandwidth per tick.",
-            "LOCAL: original GT6 behaviour. Each pipe stores fluid and distributes it to adjacent pipes and machines based on local levels and pressure.");
-
-    /** Set only by runtime tests that need a mode different from the loaded config file. */
-    private static FluidDistribution fluidDistributionOverride;
+            "Skip idle fluid pipes without covers or residual heat. Disable to tick every loaded pipe for comparison and diagnosis.");
 
     private static Boolean tanksRequireFluidToolsOverride;
     private static volatile Boolean toolMergingOverride;
@@ -491,16 +474,6 @@ public final class GregTechConfig {
 
     public static boolean fluidIdleScheduling() {
         return FLUID_IDLE_SCHEDULING.getAsBoolean();
-    }
-
-    public static FluidDistribution fluidDistribution() {
-        FluidDistribution override = fluidDistributionOverride;
-        return override != null ? override : FLUID_DISTRIBUTION.get();
-    }
-
-    /** Runtime tests only: pin the mode without rewriting the config file; {@code null} clears it. */
-    public static void overrideFluidDistributionForTesting(FluidDistribution mode) {
-        fluidDistributionOverride = mode;
     }
 
     /** Runtime tests only: override {@link Rule#TANKS_REQUIRE_FLUID_TOOLS} without rewriting config files. */

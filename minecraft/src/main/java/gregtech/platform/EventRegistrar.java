@@ -93,7 +93,6 @@ public final class EventRegistrar {
     private static void registerGameBus() {
         // Level tick (PRE)
         EventBusBridge.onLevelTickPre(Priority.NORMAL, ElectricNetworks::tick);
-        EventBusBridge.onLevelTickPre(Priority.NORMAL, FluidPipeTickPhases::start);
 
         // Level tick (POST)
         // Empty the previous coolant output before the reactor attempts another conversion.
