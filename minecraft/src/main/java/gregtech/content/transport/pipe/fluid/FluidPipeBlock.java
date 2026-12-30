@@ -190,19 +190,20 @@ public class FluidPipeBlock extends MaterialPipeBlock
         return shapeFor(state, level, pos);
     }
 
-    /**
-     * GT6 {@code MultiTileEntityPipeFluid}: {@code onEntityCollidedWithBlock} ->
-     * {@code UT.Entities.applyTemperatureDamage(entity, mTemperature, 1, 5.0F)}. The pipe's own
-     * temperature tracks the fluid inside it (and drifts back to the environment), so touching a pipe
-     * full of molten metal burns and one full of liquid nitrogen freezes - the port already had the
-     * temperature, it just never hurt anyone with it.
-     */
+    /** GT6 contact damage follows the pipe wall's temperature even after flow stops. */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level.isClientSide || entity.isSpectator()) return;
+        if (level.isClientSide || !(entity instanceof LivingEntity) || entity.isSpectator()) return;
         if (level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
             GTEntityHelper.applyContactTemperatureDamage(entity, pipe.getTemperature());
         }
+    }
+
+    @Override
+    protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        // Standing on a full-diameter pipe never enters its block space.
+        if (spec.diameter() >= 1.0) entityInside(state, level, pos, entity);
+        super.baseStepOn(level, pos, state, entity);
     }
 
     /** The block state adds covers after this query; only cache the core and its local arms. */
