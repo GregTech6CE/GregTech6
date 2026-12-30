@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import gregtech.GregTechConfig;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.HashMap;
@@ -191,21 +192,21 @@ public final class ConfiguredRecipeRules {
         return current;
     }
 
+    private static String stringValue(JsonElement value) {
+        return value instanceof JsonPrimitive primitive && primitive.isString() ? primitive.getAsString() : "";
+    }
+
     private static boolean disabled(JsonElement json) {
-        if (!json.isJsonObject()) return false;
-        var object = json.getAsJsonObject();
-        if (!object.has("result")) return false;
+        if (!(json instanceof JsonObject object)) return false;
         var result = object.get("result");
-        String output = "";
-        if (result.isJsonPrimitive()) output = result.getAsString();
-        else if (result.isJsonObject()) {
-            var value = result.getAsJsonObject();
-            if (value.has("id")) output = value.get("id").getAsString();
-            else if (value.has("item")) output = value.get("item").getAsString();
-        }
+        if (result instanceof JsonObject stack) result = stack.get(stack.has("id") ? "id" : "item");
+        String output = stringValue(result);
+        if (output.isEmpty()) return false;
+        String type = stringValue(object.get("type"));
+        if (type.isEmpty() && object.has("type")) return false;
+
         if (output.equals("minecraft:enchanting_table")) return GregTechConfig.Rule.DISABLE_ENCHANTMENT_TABLE.enabled();
         if (output.equals("minecraft:ender_chest")) return GregTechConfig.Rule.DISABLE_ENDER_CHEST.enabled();
-        String type = object.has("type") ? object.get("type").getAsString() : "";
         if (output.equals("minecraft:charcoal") && type.equals("minecraft:smelting"))
             return GregTechConfig.Rule.DISABLE_CHARCOAL.enabled();
         if (output.equals("minecraft:torch") && GregTechConfig.Rule.DISABLE_COAL_TORCHES.enabled()) {
