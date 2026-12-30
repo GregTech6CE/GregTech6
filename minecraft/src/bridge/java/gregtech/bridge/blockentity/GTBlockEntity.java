@@ -68,6 +68,12 @@ public abstract class GTBlockEntity extends BlockEntity {
     /** Called after the host has restored its own state. */
     protected void loadAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {}
 
+    /** Hosts with retained ports can publish both parts of a full read as one change. */
+    protected void loadDataAndAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        loadData(tag, lookup);
+        loadAttachments(tag, lookup);
+    }
+
     /** Remove world-only attachments when the platform copies custom data to an item. */
     protected void removeItemAttachments(CompoundTag tag) {}
 
@@ -79,7 +85,7 @@ public abstract class GTBlockEntity extends BlockEntity {
      *
      * <p>By default delegates once to vanilla {@code handleUpdateTag}, which routes through
      * {@code load} (1.20.1) or {@code loadWithComponents}/{@code loadAdditional} (1.21.1) and
-     * therefore invokes {@link #loadData} once without double-loading.</p>
+     * therefore invokes {@link #loadDataAndAttachments} once without double-loading.</p>
      */
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
@@ -151,6 +157,13 @@ public abstract class GTBlockEntity extends BlockEntity {
     @Nullable
     public final IEnergyStorage resolveEnergyCapability(@Nullable Direction side) {
         return isRemoved() ? null : EnergyAdapters.toNative(getEnergyCapability(side));
+    }
+
+    /** Forge invalidates the provider on chunk unload but does not revive it on a same-instance load. */
+    protected final void reviveBlockCapabilities() {
+//? if <1.21.1 {
+        if (!capabilitiesValid && !isRemoved()) reviveCaps();
+//?}
     }
 
     /**
@@ -426,8 +439,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
         super.loadAdditional(tag, lookup);
-        loadData(tag, lookup);
-        loadAttachments(tag, lookup);
+        loadDataAndAttachments(tag, lookup);
     }
 
     @Override
@@ -456,8 +468,7 @@ public abstract class GTBlockEntity extends BlockEntity {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        loadData(tag, null);
-        loadAttachments(tag, null);
+        loadDataAndAttachments(tag, null);
     }
 
     @Override

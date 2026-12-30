@@ -13,6 +13,7 @@ import gregtech.content.registry.GTMultiblocks;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import gregtech.engine.fluid.MoltenFluidPlans;
 import gregtech.engine.machine.crucible.ThermalStep;
+import gregtech.engine.multiblock.tracking.StructureScheduler;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import gregtech.event.CrucibleInteractionHandler;
@@ -50,6 +51,43 @@ public final class LargeCrucibleCavityTests {
     private static final int WALL_ID = 18002;
 
     private LargeCrucibleCavityTests() {}
+
+    @GameTest(template = "test_empty", batch = "crucible_suspension", timeoutTicks = 120)
+    public static void suspensionDoesNotRewriteTheCrucibleBeingUnloaded(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var machine = buildCrucible(helper, origin);
+        var chunk = new net.minecraft.world.level.ChunkPos(origin);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
+                        "The crucible did not form before suspension"))
+                .thenExecute(() -> {
+                    StructureScheduler.chunkUnloaded(level, chunk);
+                    try {
+                        helper.assertFalse(machine.isStructureOk(), "Suspension must revoke the live structure");
+                        helper.assertTrue(formed(level, origin), "Unloading rewrote the saved crucible shape");
+                        level.setBlockAndUpdate(origin.above(), Blocks.STONE.defaultBlockState());
+                    } finally {
+                        StructureScheduler.chunkLoaded(level, chunk);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!machine.isStructureOk() && !formed(level, origin),
+                        "Revalidation did not clear a suspended vessel's obsolete shape"))
+                .thenExecute(() -> level.removeBlock(origin.above(), false))
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
+                        "The repaired vessel did not reform"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = "crucible_suspension", timeoutTicks = 80)
+    public static void firstValidationCorrectsAStaleCrucibleShape(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = GTMultiblocks.findPart(CONTROLLER_ID).get();
+        level.setBlockAndUpdate(origin, block.defaultBlockState().setValue(MultiblockPortBlock.CRUCIBLE_FORMED, true));
+        helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(origin).is(block) && !formed(level, origin),
+                "An incomplete loaded vessel kept its saved formed shape without a rising edge"));
+    }
 
     @GameTest(template = "test_empty", timeoutTicks = 240)
     public static void topRingSkipsFractionalTinAboveMoltenBronze(GameTestHelper helper) {

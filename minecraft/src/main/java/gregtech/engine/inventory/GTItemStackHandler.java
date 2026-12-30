@@ -2,6 +2,7 @@ package gregtech.engine.inventory;
 
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -61,17 +62,22 @@ public class GTItemStackHandler implements GTItemHandlerModifiable {
         if (!isItemValid(slot, stack)) {
             return stack;
         }
+        return insertAccepted(slot, stack, simulate, () -> true);
+    }
 
+    /** Admission has already run; do not call a recipe predicate again after checking its route. */
+    protected final ItemStack insertAccepted(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
         validateSlotIndex(slot);
 
         ItemStack existing = this.stacks.get(slot);
+        int count = existing.getCount();
         int limit = getStackLimit(slot, stack);
 
         if (!existing.isEmpty()) {
             if (!StackCompat.mergeable(stack, existing)) {
                 return stack;
             }
-            limit -= existing.getCount();
+            limit -= count;
         }
 
         if (limit <= 0) {
@@ -81,11 +87,13 @@ public class GTItemStackHandler implements GTItemHandlerModifiable {
         boolean reachedLimit = stack.getCount() > limit;
 
         if (!simulate) {
-            if (existing.isEmpty()) {
-                this.stacks.set(slot, reachedLimit ? stack.copyWithCount(limit) : stack);
-            } else {
-                existing.grow(reachedLimit ? limit : stack.getCount());
-            }
+            ItemStack inserted = reachedLimit && existing.isEmpty() ? stack.copyWithCount(limit) : stack;
+            if (!canCommit.getAsBoolean()
+                    || slot >= stacks.size()
+                    || stacks.get(slot) != existing
+                    || existing.getCount() != count) return stack;
+            if (existing.isEmpty()) stacks.set(slot, inserted);
+            else existing.grow(reachedLimit ? limit : stack.getCount());
             onContentsChanged(slot);
         }
 

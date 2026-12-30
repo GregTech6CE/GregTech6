@@ -11,10 +11,8 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.block.machine.GTFacingMachineBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
-import gregtech.content.cover.CoverStore;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.cover.MachineCoverSpec;
-import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MachineRecipeMaps;
@@ -40,7 +38,6 @@ import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.machine.MachineDirections;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
-import gregtech.engine.machine.MachineItemHandler;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.multiblock.BoundMachinePort;
@@ -81,8 +78,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
                 FluidToolTarget,
                 BlockContents,
                 MachineControl.Provider,
-                PanelCoverHost,
-                CoverStore.Hooks,
+                RecipePanels,
                 ManualToolBehaviorAccess.Ignitable,
                 CompressionSensorSource,
                 MachineEnergyPort.Host,
@@ -91,7 +87,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     private static final String NBT_TANKS_IN = "gt.tanks_input";
     private static final String NBT_TANKS_OUT = "gt.tanks_output";
     private static final String NBT_ENERGY = "gt.energy";
-    private static final String NBT_POTION_INPUT = "gt.potion_input";
     private static final String NBT_AUTOCRAFTING_PROGRAM = "gt.autocrafting.program";
     private static final String NBT_AUX_ENERGY = "gt.aux_energy";
     private static final String NBT_STARTUP_ENERGY = "gt.startup_energy";
@@ -829,27 +824,20 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     }
 
     public int getRedstoneSignal(Direction output) {
-        return covers.signal(output);
+        return panels().signal(output);
     }
 
     public int getStrongRedstoneSignal(Direction output) {
-        return covers.strongSignal(output);
+        return panels().strongSignal(output);
     }
 
+    @Override
     public MachineCoverSpec.State coverState() {
         return covers.state(running, active, processor.totalWork());
     }
 
-    final boolean coverPowered() {
-        return running;
-    }
-
     protected final void updateCoverSignals() {
-        covers.updateSignals(level, worldPosition);
-    }
-
-    public boolean configureControlCover(Direction side, boolean cutter) {
-        return covers.configureControl(side, cutter, level, worldPosition);
+        if (level != null && !level.isClientSide && !isRemoved()) panels().afterTick();
     }
 
     /** The attached selector's recipe tag, or -2 when no selector is attached. */
@@ -883,10 +871,12 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return covers.fluidFilter(side, level);
     }
 
+    @Override
     public boolean clickFilterCover(Direction side, ItemStack held) {
         return covers.clickFilter(side, held, level, worldPosition);
     }
 
+    @Override
     public boolean configureFilterCover(Direction side, FilterAction action) {
         return covers.configureFilter(side, action, level, worldPosition);
     }
@@ -938,6 +928,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return tools.consumes(tool) || (requiresIgnition() && ItemBehaviors.isIgniter(tool));
     }
 
+    @Override
     public InteractionResult useMachineTool(Player player, InteractionHand hand, BlockHitResult hit) {
         return tools.use(player, hand, hit, faceConfig, spec != null);
     }
@@ -1042,10 +1033,6 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return inventory;
     }
 
-    private MachineItemHandler itemHandler() {
-        return inventory == null ? null : inventory.items();
-    }
-
     private FluidTankGT[] tanksInput() {
         return inventory == null ? null : inventory.tanksInput();
     }
@@ -1063,10 +1050,8 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
      * slots only, admits recipe inputs (or potions in their own slot), and keeps one stack per slot.
      */
     protected boolean canInsertAutomatically(int viewSlot, ItemStack stack) {
-        if (inventory == null || viewSlot < 0 || viewSlot >= visibleInputSlots()) return false;
-        if (viewSlot >= inputSlots())
-            return inventory.potionInput() != null && inventory.potionInput().isItemValid(0, stack);
-        return acceptsAutomaticInput(stack) && inventory.items().automationSlotAccepts(viewSlot, stack);
+        return inventory != null
+                && inventory.items().acceptsAutomaticInput(viewSlot, stack, this::acceptsAutomaticInput);
     }
 
     @Override
@@ -1093,7 +1078,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         return recipeMap != null ? recipeMap.potionInputSlots : 0;
     }
 
-    /** The composite view places potion slots after the ordinary inputs. */
+    /** Dedicated inputs follow ordinary inputs in every view. */
     public int visibleInputSlots() {
         return inputSlots() + potionSlots();
     }
@@ -1110,10 +1095,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
-        BlockContents.drop(this, itemHandler());
-        if (inventory != null && inventory.potionInput() != null) {
-            BlockContents.drop(this, inventory.potionInput());
-        }
+        if (inventory != null) BlockContents.drop(this, inventory.items());
         BlockContents.drop(this, autocraftingProgram);
         covers.drop();
         setChanged();
@@ -1307,10 +1289,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         tools.save(tag);
         covers.saveControl(tag);
 
-        tag.put(NBT_INVENTORY, HandlerNbt.save(inventory.items(), lookup));
-        if (inventory.potionInput() != null) {
-            tag.put(NBT_POTION_INPUT, HandlerNbt.save(inventory.potionInput(), lookup));
-        }
+        inventory.items().save(tag, NBT_INVENTORY, lookup);
         if (recipeMap == MachineRecipeMaps.Autocrafter
                 || !autocraftingProgram.getStackInSlot(0).isEmpty()) {
             tag.put(NBT_AUTOCRAFTING_PROGRAM, HandlerNbt.save(autocraftingProgram, lookup));
@@ -1350,12 +1329,7 @@ public class BasicMachineBlockEntity extends GTEnergyBlockEntity
         if (!processor.hasJob()) energyPort.clearStartup();
 
         if (inventory != null) {
-            if (tag.contains(NBT_INVENTORY)) {
-                HandlerNbt.load(inventory.items(), tag.getCompound(NBT_INVENTORY), lookup);
-            }
-            if (inventory.potionInput() != null && tag.contains(NBT_POTION_INPUT)) {
-                HandlerNbt.load(inventory.potionInput(), tag.getCompound(NBT_POTION_INPUT), lookup);
-            }
+            inventory.items().load(tag, NBT_INVENTORY, lookup);
             loadTanks(tag, NBT_TANKS_IN, inventory.tanksInput(), lookup);
             loadTanks(tag, NBT_TANKS_OUT, inventory.tanksOutput(), lookup);
         }

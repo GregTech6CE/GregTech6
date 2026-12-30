@@ -10,7 +10,7 @@ import net.minecraft.core.Direction;
 public final class EnergyBlockDefaults {
     private EnergyBlockDefaults() {}
 
-    private static boolean validPacket(@Nullable EnergyType type, long size, long amount) {
+    public static boolean validPacket(@Nullable EnergyType type, long size, long amount) {
         return size != 0 && size != Long.MIN_VALUE && amount > 0 && GregTechTags.Energy.isKnown(type);
     }
 

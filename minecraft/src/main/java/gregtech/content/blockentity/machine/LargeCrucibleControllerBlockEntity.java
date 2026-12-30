@@ -197,9 +197,12 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
     @Override
     public void structureFormedChanged(boolean formed) {
         structureFormed = formed;
-        if (level == null || level.isClientSide || isRemoved()) return;
+    }
+
+    @Override
+    public void publishStructureState(boolean formed) {
         var property = gregtech.content.block.machine.MultiblockPortBlock.CRUCIBLE_FORMED;
-        var state = level.getBlockState(worldPosition);
+        var state = getBlockState();
         if (state.hasProperty(property) && state.getValue(property) != formed)
             level.setBlock(worldPosition, state.setValue(property, formed), 3);
     }

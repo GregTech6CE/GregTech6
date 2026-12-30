@@ -104,7 +104,7 @@ public final class CoverWorldInteraction {
         var host = existingHost(level, pos);
         if (host == null) return null;
         var owner = host.coverOwner();
-        if (owner instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity
+        if (owner instanceof gregtech.content.blockentity.machine.RecipePanels
                 || owner instanceof gregtech.content.blockentity.energy.SignalWireBlockEntity) return null;
         var cover = host.getCover(query.getOpposite());
         var panel = PanelCover.of(cover);

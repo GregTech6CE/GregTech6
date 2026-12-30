@@ -273,7 +273,7 @@ public class LargeHeatExchangerControllerBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public void structureFormedChanged(boolean formed) {
+    public void publishStructureState(boolean formed) {
         if (structureOkay != formed) {
             structureOkay = formed;
             syncToClient();

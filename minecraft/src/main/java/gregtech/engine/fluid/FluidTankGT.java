@@ -1,6 +1,7 @@
 package gregtech.engine.fluid;
 
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.ToLongFunction;
 import org.jetbrains.annotations.Nullable;
 
@@ -8,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 public class FluidTankGT implements GTFluidHandler {
     private FluidKey fluid = FluidKey.EMPTY;
     private final LongFluidStorage storage;
+    private long capacityRevision;
     private long maxTemperature = Long.MAX_VALUE;
     private Runnable onChanged = () -> {};
 
@@ -41,11 +43,13 @@ public class FluidTankGT implements GTFluidHandler {
 
     public FluidTankGT setAdjustableCapacity(Map<String, Long> v, long m) {
         storage.adjustableCapacity(v, m);
+        capacityRevision++;
         return this;
     }
 
     public FluidTankGT setAdjustableCapacity(ToLongFunction<String> v, long m) {
         storage.adjustableCapacity(v, m);
+        capacityRevision++;
         return this;
     }
 
@@ -167,11 +171,13 @@ public class FluidTankGT implements GTFluidHandler {
 
     public void setCapacity(long value) {
         storage.setCapacity(value);
+        capacityRevision++;
     }
 
     /** Reapply a machine's configured limit without discarding fluid from an older save. */
     public void setCapacityPreservingContents(long value) {
         storage.restore(storage.amount(), Math.max(0, value));
+        capacityRevision++;
     }
 
     public long getAmount() {
@@ -243,26 +249,56 @@ public class FluidTankGT implements GTFluidHandler {
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
+        return fill(resource, action, () -> true);
+    }
+
+    @Override
+    public int fill(FluidAmount resource, FluidAction action, BooleanSupplier canCommit) {
+        var plan = planFill(resource);
+        if (plan == null) return 0;
+        if (action.simulate()) return plan.amount();
+        return canCommit.getAsBoolean() ? plan.commit(plan.amount()) : 0;
+    }
+
+    /** Capacity rules can re-enter this tank. Resolve them before asking the caller for final permission. */
+    public @Nullable Fill planFill(FluidAmount resource) {
         resource = ContainerFluidIdentity.canonical(resource);
-        if (resource.isEmpty()) return 0;
-        if (fluid.isEmpty()) {
-            int accepted = bindInt(Math.min(resource.amount(), capacity(resource)));
-            if (accepted <= 0) return 0;
-            if (action.execute()) {
-                fluid = resource.key();
-                storage.setAmount(accepted);
-                onChanged.run();
-            }
-            return accepted;
+        if (resource.isEmpty() || !fluid.isEmpty() && !sameIdentity(resource)) return null;
+        var plan = new Fill(resource);
+        return plan.amount() > 0 && plan.valid() ? plan : null;
+    }
+
+    /** A single-use quote, not a lock. A pull must hold the inventory lock until it settles its receipt. */
+    public final class Fill {
+        private final FluidKey previous = fluid;
+        private final long stored = storage.amount();
+        private final long revision = capacityRevision;
+        private final FluidKey incoming;
+        private final int amount;
+        private boolean used;
+
+        private Fill(FluidAmount resource) {
+            incoming = resource.key();
+            amount = bindInt(Math.min(resource.amount(), capacity(resource) - stored));
         }
-        if (!sameIdentity(resource)) return 0;
-        int accepted = bindInt(Math.min(resource.amount(), capacity(resource) - getAmount()));
-        if (accepted <= 0) return 0;
-        if (action.execute()) {
-            storage.setAmount(getAmount() + accepted);
+
+        public int amount() {
+            return amount;
+        }
+
+        public boolean valid() {
+            return !used && fluid == previous && storage.amount() == stored && capacityRevision == revision;
+        }
+
+        public int commit(int actual) {
+            boolean accepted = actual > 0 && actual <= amount && valid();
+            used = true;
+            if (!accepted) return 0;
+            fluid = incoming;
+            storage.setAmount(stored + actual);
             onChanged.run();
+            return actual;
         }
-        return accepted;
     }
 
     @Override
@@ -302,6 +338,7 @@ public class FluidTankGT implements GTFluidHandler {
 
     public void readFromNBT(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
+        capacityRevision++;
         storage.restore(tag.getLong("Amount"), tag.contains("Capacity") ? tag.getLong("Capacity") : null);
         if (tag.contains("Fluid")) {
             fluid = gregtech.bridge.stack.NbtCompat.readFluid(tag.getCompound("Fluid"), lookup)

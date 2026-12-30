@@ -24,3 +24,21 @@ tasks.register('addonSdk') {
     dependsOn 'addonSdkJar', 'addonSdkSourcesJar', 'addonSdkJavadocJar', ':api:assemble'
 }
 tasks.named('assemble').configure { dependsOn 'addonSdkJar', 'addonSdkSourcesJar', ':api:sourcesJar' }
+
+// Internal, version-locked compileOnly dependency. Forge's named intermediate lacks core and
+// the common API; its distribution jar is already remapped. Never export this as the SDK.
+tasks.register('addonDevJar', Jar) {
+    group = 'build'
+    description = 'Package the named host classes and both API layers for addon compilation only.'
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('addon-dev')
+    from sourceSets.main.output.classesDirs
+    from project(':core').sourceSets.main.output.classesDirs
+    from project(':api').sourceSets.main.output.classesDirs
+    from platformApi.sourceSets.main.output.classesDirs
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    includeEmptyDirs = false
+    addDistributionLicense(it)
+}

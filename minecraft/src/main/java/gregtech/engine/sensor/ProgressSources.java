@@ -2,7 +2,7 @@ package gregtech.engine.sensor;
 
 import gregtech.api.machine.BlockFace;
 import gregtech.api.platform.machine.MachineControl;
-import gregtech.api.sensor.ProgressSensorSource;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,7 +27,8 @@ public final class ProgressSources {
     @Nullable
     public static Access find(BlockEntity entity, Direction side) {
         if (entity == null || entity.isRemoved()) return null;
-        if (entity instanceof ProgressSensorSource source) {
+        var source = ProtocolSlot.PROGRESS.find(entity, side);
+        if (source != null) {
             BlockFace face = BlockFace.of(side == null ? BlockFace.DOWN.index() : side.ordinal());
             return new Access() {
                 @Override

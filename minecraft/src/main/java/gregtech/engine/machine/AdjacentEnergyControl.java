@@ -16,13 +16,15 @@ public interface AdjacentEnergyControl {
         AdjacentEnergyControl adjacentEnergyControl();
     }
 
-    static void update(BlockEntity source, EnergyType type, Direction outputFace, boolean enabled) {
+    static boolean update(BlockEntity source, EnergyType type, Direction outputFace, boolean enabled) {
         if (source == null
                 || source.isRemoved()
                 || !(source instanceof Provider provider)
                 || !(source instanceof EnergyBlock energy)
-                || !energy.isEnergyEmittingTo(type, outputFace, true)) return;
+                || !energy.isEnergyEmittingTo(type, outputFace, true)) return false;
         var control = provider.adjacentEnergyControl();
-        if (control != null) control.setAdjacentEnabled(enabled);
+        if (control == null) return false;
+        control.setAdjacentEnabled(enabled);
+        return true;
     }
 }

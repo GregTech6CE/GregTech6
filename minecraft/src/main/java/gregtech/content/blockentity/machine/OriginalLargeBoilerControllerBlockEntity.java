@@ -268,6 +268,10 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     @Override
     public void structureFormedChanged(boolean formed) {
         structureFormed = formed;
+    }
+
+    @Override
+    public void publishStructureState(boolean formed) {
         if (structureOkay != formed) {
             structureOkay = formed;
             syncToClient();

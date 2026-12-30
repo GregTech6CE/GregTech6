@@ -8,7 +8,9 @@ import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.TransferSource;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -68,6 +70,12 @@ public final class StructurePortHandlers {
     }
 
     public record View(MultiblockPortOwner owner, MultiblockLayout.Role role, StructurePorts ports, MachineFace face) {
+        /** A preview or the previous tank's change listener may have rebound this casing. */
+        boolean stillBound(Supplier<View> binding) {
+            var live = binding.get();
+            return live != null && owner == live.owner && equals(live);
+        }
+
         boolean face(PortChannel channel) {
             return role.allows(channel) && ports.rule(channel).allowsFace(face);
         }
@@ -86,7 +94,12 @@ public final class StructurePortHandlers {
     }
 
     public static GTItemHandler items(Supplier<View> current) {
-        return new GTItemHandler() {
+        return new TransferSource.Items() {
+            public Object transferOwner() {
+                var view = current.get();
+                return view == null ? null : view.owner();
+            }
+
             public int getSlots() {
                 var v = current.get();
                 var h = v == null ? null : v.items();
@@ -121,13 +134,18 @@ public final class StructurePortHandlers {
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return insertItem(slot, stack, simulate, () -> true);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
                 var v = current.get();
                 var h = v == null ? null : v.items();
-                return valid(h, slot)
-                                && v.slot(PortChannel.ITEM_INPUT, slot)
-                                && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)
-                        ? h.insertItem(slot, stack, simulate)
-                        : stack;
+                if (!valid(h, slot)
+                        || !v.slot(PortChannel.ITEM_INPUT, slot)
+                        || !matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)) return stack;
+                if (simulate) return h.insertItem(slot, stack, true);
+                return h.insertItem(slot, stack, false, () -> bound.getAsBoolean() && v.stillBound(current));
             }
 
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
@@ -136,13 +154,20 @@ public final class StructurePortHandlers {
                 if (amount <= 0 || !valid(h, slot) || !v.slot(PortChannel.ITEM_OUTPUT, slot)) return ItemStack.EMPTY;
                 var preview = h.extractItem(slot, amount, true);
                 if (!matches(v.ports.rule(PortChannel.ITEM_OUTPUT), preview)) return ItemStack.EMPTY;
-                return simulate ? preview : h.extractItem(slot, amount, false);
+                if (simulate) return preview;
+                return v.stillBound(current) ? h.extractItem(slot, amount, false) : ItemStack.EMPTY;
             }
         };
     }
 
     public static GTFluidHandler fluids(Supplier<View> current) {
-        return new GTFluidHandler() {
+        return new TransferSource.Fluids() {
+            @Override
+            public Object transferOwner() {
+                var view = current.get();
+                return view == null ? null : view.owner();
+            }
+
             @Override
             public int getTanks() {
                 var v = current.get();
@@ -185,6 +210,11 @@ public final class StructurePortHandlers {
 
             @Override
             public int fill(FluidAmount stack, FluidAction action) {
+                return fill(stack, action, () -> true);
+            }
+
+            @Override
+            public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
                 var v = current.get();
                 var h = v == null ? null : v.fluids();
                 if (h == null
@@ -193,7 +223,9 @@ public final class StructurePortHandlers {
                         || !v.face(PortChannel.FLUID_INPUT)
                         || !matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)) return 0;
                 var rule = v.ports.rule(PortChannel.FLUID_INPUT);
-                if (rule.slots().isEmpty()) return h.fill(stack, action);
+                BooleanSupplier open = () -> bound.getAsBoolean() && v.stillBound(current);
+                if (rule.slots().isEmpty())
+                    return action.simulate() ? h.fill(stack, action) : h.fill(stack, action, open);
                 int filled = 0;
                 int total = stack.amountInt();
                 for (int tank : rule.slots()) {
@@ -202,7 +234,8 @@ public final class StructurePortHandlers {
                     if (single == null) continue;
                     var offer = stack.withAmount(total - filled);
                     if (!h.isFluidValid(tank, offer)) continue;
-                    filled += single.fill(offer, action);
+                    if (action.execute() && !open.getAsBoolean()) break;
+                    filled += action.simulate() ? single.fill(offer, action) : single.fill(offer, action, open);
                     if (filled == total) break;
                 }
                 return filled;
@@ -225,8 +258,10 @@ public final class StructurePortHandlers {
                 if (h == null || amount <= 0 || !v.face(PortChannel.FLUID_OUTPUT)) return FluidAmount.EMPTY;
                 var rule = v.ports.rule(PortChannel.FLUID_OUTPUT);
                 if (requested != null && !matches(rule, requested)) return FluidAmount.EMPTY;
-                if (rule.slots().isEmpty() && rule.filters().isEmpty())
+                if (rule.slots().isEmpty() && rule.filters().isEmpty()) {
+                    if (action.execute() && !v.stillBound(current)) return FluidAmount.EMPTY;
                     return requested == null ? h.drain(amount, action) : h.drain(requested, action);
+                }
                 FluidAmount result = FluidAmount.EMPTY;
                 for (int tank = 0; tank < h.getTanks(); tank++) {
                     if (!rule.allowsSlot(tank)) continue;
@@ -237,6 +272,7 @@ public final class StructurePortHandlers {
                     var single = v.owner.portFluidTank(v.role, tank, v.face);
                     if (single == null) continue;
                     var offer = (requested == null ? content : requested).withAmount(amount - result.amountInt());
+                    if (action.execute() && !v.stillBound(current)) break;
                     var drained = single.drain(offer, action);
                     if (drained.isEmpty()) continue;
                     result = result.isEmpty() ? drained : result.plus(drained.amount());

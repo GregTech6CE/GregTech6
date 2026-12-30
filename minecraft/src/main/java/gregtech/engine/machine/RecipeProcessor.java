@@ -375,7 +375,7 @@ public final class RecipeProcessor {
         MachineInventory inventory = io.inventory();
         RecipeMap map = config.recipeMap();
         if (inventory == null || map == null) return false;
-        boolean finished = pendingOutputs.flush(inventory.items(), map.itemInputSlots, inventory.tanksOutput());
+        boolean finished = pendingOutputs.flush(inventory.items(), inventory.inputCount(), inventory.tanksOutput());
         if (finished) {
             pendingOutputs = null;
             parallel = 1;
@@ -528,7 +528,7 @@ public final class RecipeProcessor {
         if (config.requireEmptyOutputs() && (inventory.hasItemOutput() || inventory.hasFluidOutput())) return 0;
 
         // Items: simulate the output section using the same slot rules as MachineWorkOutputs#flush.
-        int firstOutput = map.itemInputSlots;
+        int firstOutput = inventory.inputCount();
         if (recipe.itemOutputs.length > 0) {
             var present = new ItemStack[inventory.items().getSlots()];
             for (int i = firstOutput; i < inventory.items().getSlots(); i++)

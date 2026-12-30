@@ -57,6 +57,15 @@ public final class FluidAdapters {
         return new FromNative(handler);
     }
 
+    /** A fresh lookup may wrap the same native capability in a new adapter. */
+    public static boolean sameHandler(GTFluidHandler original, @Nullable GTFluidHandler current) {
+        if (original == current) return true;
+        if (original instanceof FromNative wrapped && current instanceof FromNative other)
+            return wrapped.delegate() == other.delegate();
+        return original instanceof FromNativeItem item && current instanceof FromNativeItem other
+                && item.delegate() == other.delegate();
+    }
+
     @Nullable
     public static IFluidHandlerItem toNativeItem(@Nullable GTFluidHandlerItem handler) {
         if (handler == null) return null;

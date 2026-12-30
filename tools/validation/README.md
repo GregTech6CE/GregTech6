@@ -13,7 +13,7 @@
 - `docs/architecture/packages/<package>.md`：package 文档，包含 `## 验收` 与 `## 自动化测试范围`。
 - `docs/development/validation/checks/<id>.md`：检查文档，包含 `## 验证方式`、可选的 `## 验证原理`、`## 注意事项` 与 `## 运行命令`。
 - `docs/development/validation/overrides/<id>.md`：特例文档，出现特例时创建；frontmatter 使用 `add` / `remove`。
-- `git ls-files --cached --others --exclude-standard`：用于路径闭合检查，包含未跟踪但未忽略的新文件。
+- `git ls-files --cached --others --exclude-standard`：用于路径闭合检查，包含未跟踪但未忽略的新文件，不计工作区已删除的文件。
 
 ## 命令
 
@@ -28,7 +28,7 @@ python tools/validation/route.py route --changed core/src/main/java/gregtech/con
 python tools/validation/route.py check
 ```
 
-`--changed` 可传多个路径；绝对路径会按仓库根转成相对路径，Windows 反斜杠会统一为 `/`。
+`--changed` 可传多个路径；绝对路径会按仓库根转成相对路径，Windows 反斜杠会统一为 `/`。若文件与对应路由一起删除，仅对相对 `HEAD` 确实已删除且未命中现行路由的路径，使用 `HEAD` 的路由计算检查项；拼写错误或无路由的新文件仍报错。
 
 ## 输出
 

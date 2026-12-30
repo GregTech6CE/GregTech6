@@ -3,6 +3,8 @@ package gregtech.content.cover;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
+import gregtech.engine.sensor.ProgressSources;
+import java.util.List;
 import net.minecraft.core.Direction;
 
 /**
@@ -15,101 +17,77 @@ public final class CoverProgress {
     public static MachineControl control(PanelCoverHost host, Direction side) {
         // Exact source progress takes precedence over generic contents. This adapter is
         // local to covers and does not turn a passive host into a MachineControl.Provider.
-        if (gregtech.engine.sensor.ProgressSources.find(host.coverOwner(), side) != null) {
-            return new MachineControl() {
-                @Override
-                public boolean available() {
-                    return !host.coverOwner().isRemoved();
-                }
-
-                @Override
-                public boolean supportsSwitch() {
-                    return false;
-                }
-
-                @Override
-                public boolean enabled() {
-                    return available();
-                }
-
-                @Override
-                public boolean setEnabled(boolean value) {
-                    return enabled();
-                }
-
-                @Override
-                public boolean running() {
-                    return false;
-                }
-
-                @Override
-                public boolean active() {
-                    return false;
-                }
-
-                @Override
-                public long progress() {
-                    var value = gregtech.engine.sensor.ProgressSources.find(host.coverOwner(), side);
-                    return value == null ? 0 : value.value();
-                }
-
-                @Override
-                public long progressMax() {
-                    var value = gregtech.engine.sensor.ProgressSources.find(host.coverOwner(), side);
-                    return value == null ? 0 : value.maximum();
-                }
-            };
-        }
-        var items = host.componentItems(side);
-        var fluids = host.componentFluids(side);
-        var energy = host.coverOwner() instanceof EnergyBlock block ? block : null;
-        var types = energy == null ? java.util.List.<EnergyType>of() : energy.getEnergyCapacitorTypes(side);
-        if (items == null && fluids == null && types.isEmpty()) return null;
+        boolean exact = ProgressSources.find(host.coverOwner(), side) != null;
+        var items = exact ? null : host.componentItems(side);
+        var fluids = exact ? null : host.componentFluids(side);
+        var energy = !exact && host.coverOwner() instanceof EnergyBlock block ? block : null;
+        var types = energy == null ? List.<EnergyType>of() : energy.getEnergyCapacitorTypes(side);
+        if (!exact && items == null && fluids == null && types.isEmpty()) return null;
         return new MachineControl() {
+            @Override
             public boolean available() {
                 return !host.coverOwner().isRemoved();
             }
 
+            @Override
             public boolean supportsSwitch() {
                 return false;
             }
 
+            @Override
             public boolean enabled() {
                 return available();
             }
 
+            @Override
             public boolean setEnabled(boolean value) {
                 return enabled();
             }
 
+            @Override
             public boolean running() {
                 return false;
             }
 
+            @Override
             public boolean active() {
                 return false;
             }
 
+            @Override
             public long progress() {
-                if (!types.isEmpty())
-                    return energy.getEnergyStored(types.iterator().next(), side);
-                long amount = 0;
-                if (fluids != null)
-                    for (int i = 0; i < fluids.getTanks(); i++)
-                        amount += fluids.getFluidInTank(i).amount();
-                else if (items != null)
-                    for (int i = 0; i < items.getSlots(); i++)
-                        amount += items.getStackInSlot(i).getCount();
-                return amount;
+                return read(false);
             }
 
+            @Override
             public long progressMax() {
-                if (!types.isEmpty())
-                    return energy.getEnergyCapacity(types.iterator().next(), side);
-                long capacity = 0;
-                if (fluids != null) for (int i = 0; i < fluids.getTanks(); i++) capacity += fluids.getTankCapacity(i);
-                else if (items != null) for (int i = 0; i < items.getSlots(); i++) capacity += items.getSlotLimit(i);
-                return capacity;
+                return read(true);
+            }
+
+            private long read(boolean maximum) {
+                if (!available()) return 0;
+                if (exact) {
+                    var source = ProgressSources.find(host.coverOwner(), side);
+                    if (source == null) return 0;
+                    return maximum ? source.maximum() : source.value();
+                }
+                if (!types.isEmpty()) {
+                    var type = types.iterator().next();
+                    return maximum ? energy.getEnergyCapacity(type, side) : energy.getEnergyStored(type, side);
+                }
+                long total = 0;
+                if (fluids != null) {
+                    for (int i = 0; i < fluids.getTanks(); i++)
+                        total += maximum
+                                ? fluids.getTankCapacity(i)
+                                : fluids.getFluidInTank(i).amount();
+                } else if (items != null) {
+                    for (int i = 0; i < items.getSlots(); i++)
+                        total += maximum
+                                ? items.getSlotLimit(i)
+                                : items.getStackInSlot(i).getCount();
+                }
+                return total;
             }
         };
     }

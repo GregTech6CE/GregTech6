@@ -30,7 +30,7 @@ routes:
     checks: [junit, assemble, format]
 
   # 文档及路由表使用验证与验收说明中的文档校验流程
-  - paths: ["docs/**/*.md", "docs/development/validation/routes.yaml"]
+  - paths: ["docs/**/*.md", "docs/development/validation/routes.yaml", "tools/validation/**"]
 
   # core：内容、执行与启动
   - paths:

@@ -1,7 +1,9 @@
 package gregtech.api.machine;
 
 /**
- * Signed heat facade over a machine's own HU buffer.
+ * Direct signed access to a machine's own HU buffer. Adjacent GT heat sources send
+ * {@code EnergyType.HU} packets via the platform's directional {@code EnergyBlock} protocol;
+ * this interface alone does not advertise a receiving face.
  *
  * <p>Amounts are signed heat units: a positive value heats, a negative value cools. Each
  * implementation keeps its own limits. A boiler still explodes on the next tick when its buffer
@@ -13,7 +15,7 @@ public interface HeatHandler {
     /** Signed stored heat in HU; cooling energy is negative. */
     long heatStored();
 
-    /** Absolute ceiling of the heat buffer; {@link Long#MAX_VALUE} when the buffer is unbounded. */
+    /** Rated heat capacity; a hazard threshold need not be a hard storage limit. */
     long heatCapacity();
 
     /** Tile temperature in K, never negative. Machines without a thermal model report their tile environment. */

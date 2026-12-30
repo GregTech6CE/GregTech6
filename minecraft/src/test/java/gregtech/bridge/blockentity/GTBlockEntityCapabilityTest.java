@@ -1,9 +1,11 @@
 package gregtech.bridge.blockentity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -29,9 +31,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 *///?} else {
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,6 +42,15 @@ import net.minecraftforge.items.IItemHandler;
 
 /** Unit tests for declarative capability hosting and invalidation on {@link GTBlockEntity}. */
 class GTBlockEntityCapabilityTest {
+
+    @Test
+    void fluidSourceIdentitySurvivesRewrappingButNotCapabilityReplacement() {
+        var provider = mock(IFluidHandler.class);
+        var source = FluidAdapters.fromNative(provider);
+        assertTrue(FluidAdapters.sameHandler(source, FluidAdapters.fromNative(provider)));
+        assertFalse(FluidAdapters.sameHandler(source, FluidAdapters.fromNative(mock(IFluidHandler.class))));
+        assertFalse(FluidAdapters.sameHandler(source, null));
+    }
 
     private static final Direction[] ALL_SLOTS = {
         Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null
@@ -439,7 +447,7 @@ class GTBlockEntityCapabilityTest {
         assertEquals(1, be.fluidCallCount(Direction.UP));
         assertEquals(1, be.energyCallCount(Direction.UP));
 
-        be.reviveCaps();
+        be.reviveBlockCapabilities();
 
         LazyOptional<IItemHandler> itemAfter = be.cachedItemCapability(Direction.UP);
         LazyOptional<IFluidHandler> fluidAfter = be.cachedFluidCapability(Direction.UP);

@@ -206,6 +206,7 @@ def tracked_files() -> list[str]:
         "-C",
         str(REPO_ROOT),
         "ls-files",
+        "-z",
         "--cached",
         "--others",
         "--exclude-standard",
@@ -214,9 +215,9 @@ def tracked_files() -> list[str]:
     if result.returncode != 0:
         raise SystemExit(f"git ls-files 失败: {result.stderr.strip()}")
     files = []
-    for line in result.stdout.splitlines():
-        line = line.strip().replace("\\", "/")
-        if line:
+    for line in result.stdout.split("\0"):
+        # The index also lists files deleted in the working tree.
+        if line and (REPO_ROOT / line).exists():
             files.append(line)
     return sorted(files)
 
@@ -231,6 +232,26 @@ def normalize_path(value: str) -> str:
     return str(path).replace("\\", "/")
 
 
+def removed_routes(path: str) -> list[dict]:
+    """A removed source set and its validation rule can disappear in the same change."""
+    if (REPO_ROOT / path).exists():
+        return []
+    deleted = subprocess.run(
+        ["git", "diff", "--no-renames", "--name-only", "-z", "--diff-filter=D", "HEAD", "--", path],
+        cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if deleted.returncode or path not in deleted.stdout.split("\0"):
+        return []
+    previous = subprocess.run(
+        ["git", "show", "HEAD:" + ROUTES_FILE.relative_to(REPO_ROOT).as_posix()],
+        cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if previous.returncode:
+        return []
+    routes = load_yaml(previous.stdout).get("routes", [])
+    return [route for route in routes if matches(path, route_patterns(route))]
+
+
 def route_changes(data: dict, changed: list[str]) -> tuple[list[str], list[str], list[str]]:
     routes = data.get("routes") or []
     route_entries = [(route, route_patterns(route)) for route in routes]
@@ -239,10 +260,12 @@ def route_changes(data: dict, changed: list[str]) -> tuple[list[str], list[str],
     overrides: set[str] = set()
     for raw in changed:
         path = normalize_path(raw)
-        matched = [(route, patterns) for route, patterns in route_entries if matches(path, patterns)]
+        matched = [route for route, patterns in route_entries if matches(path, patterns)]
+        if not matched:
+            matched = removed_routes(path)
         if not matched:
             raise SystemExit(f"改动路径未命中任何路由: {path}")
-        for route, _ in matched:
+        for route in matched:
             packages.update(route.get("packages", []))
             checks.update(route.get("checks", []))
             overrides.update(route.get("overrides", []))

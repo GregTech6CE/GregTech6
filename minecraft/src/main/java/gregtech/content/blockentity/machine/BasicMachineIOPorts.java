@@ -5,7 +5,6 @@ import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.machine.MachineInventory;
 import java.util.Arrays;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +23,7 @@ final class BasicMachineIOPorts {
     }
 
     void rebuildItemView() {
-        itemView = new MachineItemView();
+        itemView = machine.inventoryStorage().itemView();
         Arrays.fill(itemSides, null);
         Arrays.fill(fluidSides, null);
         machine.invalidateBlockCapabilities();
@@ -217,60 +216,6 @@ final class BasicMachineIOPorts {
             FluidAmount existing = machine.drain(maxDrain, FluidAction.SIMULATE);
             if (!allowsFluidTraffic(side, existing, false)) return FluidAmount.EMPTY;
             return action.execute() ? machine.drain(maxDrain, action) : existing;
-        }
-    }
-
-    /** Ordinary inputs, the dedicated potion inputs, then ordinary outputs. */
-    private final class MachineItemView implements GTItemHandler {
-        @Override
-        public int getSlots() {
-            MachineInventory inventory = machine.inventoryStorage();
-            return inventory.items().getSlots() + inventory.potionCount();
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            MachineInventory inventory = machine.inventoryStorage();
-            return isPotionSlot(inventory, slot)
-                    ? inventory.potionInput().getStackInSlot(0)
-                    : inventory.items().getStackInSlot(innerSlot(inventory, slot));
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            MachineInventory inventory = machine.inventoryStorage();
-            if (isPotionSlot(inventory, slot)) return inventory.potionInput().insertItem(0, stack, simulate);
-            return slot < inventory.inputCount() ? inventory.items().insertItem(slot, stack, simulate) : stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot < machine.visibleInputSlots()) return ItemStack.EMPTY;
-            MachineInventory inventory = machine.inventoryStorage();
-            return inventory.items().extractItem(innerSlot(inventory, slot), amount, simulate);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            MachineInventory inventory = machine.inventoryStorage();
-            return isPotionSlot(inventory, slot)
-                    ? inventory.potionInput().getSlotLimit(0)
-                    : inventory.items().getSlotLimit(innerSlot(inventory, slot));
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            MachineInventory inventory = machine.inventoryStorage();
-            if (isPotionSlot(inventory, slot)) return inventory.potionInput().isItemValid(0, stack);
-            return slot < inventory.inputCount() && inventory.items().isItemValid(slot, stack);
-        }
-
-        private static boolean isPotionSlot(MachineInventory inventory, int slot) {
-            return inventory.potionInput() != null && slot == inventory.inputCount();
-        }
-
-        private static int innerSlot(MachineInventory inventory, int slot) {
-            return slot < inventory.inputCount() ? slot : slot - inventory.potionCount();
         }
     }
 }

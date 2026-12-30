@@ -4,6 +4,7 @@ import gregtech.bridge.blockentity.GTBlockEntity;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverFallback;
 import gregtech.content.cover.ComponentCoverStorage;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.FallbackCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.cover.PipeCoverHost;
@@ -82,6 +83,16 @@ public abstract class CoveredBlockEntity extends GTBlockEntity implements Fallba
     @Override
     protected final void loadAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         ComponentCoverFallback.loadEntity(this, tag, lookup);
+    }
+
+    public void refreshPortAccess() {
+        invalidateBlockCapabilities();
+    }
+
+    /** Called before the block's onRemove, never for a chunk unload or a same-block state change. */
+    public void beginBlockReplacement() {
+        CoverDrops.dropAll(this);
+        ComponentCoverFallback.breaking(this);
     }
 
     @Override

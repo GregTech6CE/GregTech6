@@ -26,8 +26,8 @@ def bridgeGenerate = tasks.named('stonecutterGenerateBridge')
     tasks.named(taskName).configure { enabled = false }
 }
 
-// The external sample is a consumer fixture; bridge is merged into main below.
-sourceSets.matching { it.name != 'addonSample' && it.name != 'bridge' }.configureEach { sources ->
+// Bridge sources are merged into main below.
+sourceSets.matching { it.name != 'bridge' }.configureEach { sources ->
     if (sources.name == 'main') {
         // Compile minecraft/src/main/java and process minecraft/src/main/resources directly
         // alongside Stonecutter-generated bridge sources and version-node sources.

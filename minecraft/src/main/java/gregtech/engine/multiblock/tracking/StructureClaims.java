@@ -62,30 +62,40 @@ public final class StructureClaims {
         Level level = controller.getLevel();
         if (level == null) return Result.FAILED;
         BlockPos owner = controller.getBlockPos();
-        Map<BlockPos, MultiblockLayout.Role> parts = new LinkedHashMap<>();
-        for (PatternMatch.FixedCell fixed : match.fixedCells())
-            addPart(level, owner, parts, fixed.pos(), fixed.cell(), plainCells);
-        for (LargeMachineLayouts.Placed placed : match.repeatPlaced())
-            addPart(level, owner, parts, placed.pos(), placed.cell(), plainCells);
+        var parts = matchedParts(match, plainCells);
+        parts.keySet().removeIf(pos -> available(level, pos, owner) == null);
         return update(
                 controller,
                 bindings,
                 parts,
-                pos -> level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port && port.canBind(owner),
+                pos -> available(level, pos, owner) != null,
                 (pos, role) -> ((MultiblockPortBlockEntity) level.getBlockEntity(pos)).bind(owner, role),
                 release);
     }
 
+    static Map<BlockPos, MultiblockLayout.Role> matchedParts(PatternMatch match, boolean plainCells) {
+        Map<BlockPos, MultiblockLayout.Role> parts = new LinkedHashMap<>();
+        for (var fixed : match.fixedCells()) addPart(parts, fixed.pos(), fixed.cell(), plainCells);
+        for (var placed : match.repeatPlaced()) addPart(parts, placed.pos(), placed.cell(), plainCells);
+        return parts;
+    }
+
     private static void addPart(
-            Level level,
-            BlockPos owner,
             Map<BlockPos, MultiblockLayout.Role> parts,
             BlockPos pos,
             LargeMachineLayouts.Cell cell,
             boolean plainCells) {
         if (cell.role() == MultiblockLayout.Role.AIR || (cell.plainBlock() && !plainCells)) return;
-        if (level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port && port.canBind(owner))
-            parts.put(pos, cell.role());
+        parts.put(pos, cell.role());
+    }
+
+    static MultiblockPortBlockEntity available(Level level, BlockPos pos, BlockPos owner) {
+        return level.hasChunkAt(pos)
+                        && level.getBlockEntity(pos) instanceof MultiblockPortBlockEntity port
+                        && !port.isRemoved()
+                        && port.canBind(owner)
+                ? port
+                : null;
     }
 
     public static void cleared(BlockEntity controller) {

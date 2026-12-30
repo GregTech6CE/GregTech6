@@ -11,6 +11,57 @@ import org.jetbrains.annotations.Nullable;
 
 /** Per-tick energy buffers, auxiliary charge and the machine's energy contract. */
 public final class MachineEnergyPort {
+    /**
+     * Job-scoped charge paid directly at a structure port, not from a per-tick buffer.
+     * Accept the final whole packet but keep only the outstanding units.
+     */
+    public static final class StartupCharge {
+        private final long maximumPacket;
+        private long required;
+        private long paid;
+
+        public StartupCharge(long maximumPacket) {
+            if (maximumPacket <= 0) throw new IllegalArgumentException("Invalid startup packet limit");
+            this.maximumPacket = maximumPacket;
+        }
+
+        public void begin(long required, boolean prepaid) {
+            restore(required, prepaid ? 0 : required);
+        }
+
+        public void restore(long required, long remaining) {
+            this.required = Math.max(0, required);
+            paid = this.required - Math.max(0, Math.min(this.required, remaining));
+        }
+
+        public long paid() {
+            return paid;
+        }
+
+        public long required() {
+            return required;
+        }
+
+        public long remaining() {
+            return required - paid;
+        }
+
+        public boolean ready() {
+            return remaining() == 0;
+        }
+
+        public long demand(long size) {
+            return size > 0 && size <= maximumPacket ? BasicMachineEnergy.demanded(paid, required, size) : 0;
+        }
+
+        public long accept(long size, long packets, boolean execute) {
+            if (packets <= 0) return 0;
+            long accepted = Math.min(packets, demand(size));
+            if (execute && accepted > 0) paid = BasicMachineEnergy.add(paid, required, size, accepted);
+            return accepted;
+        }
+    }
+
     public interface Host {
         @Nullable
         BasicMachineSpec spec();

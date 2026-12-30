@@ -1,5 +1,6 @@
 package gregtech.engine.multiblock.tracking;
 
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,16 +64,36 @@ public final class StructureTracking {
 
     /** One edge notification: the stored mirror plus the controller's formed/broken hooks. */
     static void formedChanged(TrackedMultiblock machine, boolean formed) {
-        if (!formed) {
-            var tracker = tracker(machine.trackedEntity());
-            // A suspended chunk keeps its saved appearance until the owner can validate it again.
-            // Sending block updates during unload can query a controller that is no longer loaded.
-            if (tracker != null && !tracker.unloading() && tracker.state() != StructureTracker.State.SUSPENDED)
-                tracker.designs().clear(machine);
-        }
+        var tracker = tracker(machine.trackedEntity());
+        if (!formed && !suspended(tracker)) tracker.designs().clear(machine);
         machine.structureFormedChanged(formed);
         if (formed) machine.onStructureFormed();
         else machine.onStructureBroken();
+        publish(tracker);
+    }
+
+    private static boolean suspended(StructureTracker tracker) {
+        return tracker == null || tracker.unloading() || tracker.state() == StructureTracker.State.SUSPENDED;
+    }
+
+    private static void publish(StructureTracker tracker) {
+        // Even a block-state lookup in ChunkEvent.Unload can restart generation before the chunk is saved.
+        if (suspended(tracker)) return;
+        var entity = tracker.entity();
+        if (!entity.isRemoved() && entity.getLevel() instanceof ServerLevel server && isCurrentEntity(server, entity))
+            tracker.machine().publishStructureState(tracker.formed());
+    }
+
+    private static void finishEvaluation(StructureTracker tracker, boolean formed, int epoch) {
+        var previous = tracker.state();
+        boolean edge = formed ? tracker.markFormed(epoch) : tracker.markBroken(epoch);
+        if (edge) {
+            formedChanged(tracker.machine(), formed);
+            ClientFormedSync.send(tracker.entity());
+        } else if (previous == StructureTracker.State.UNKNOWN || previous == StructureTracker.State.SUSPENDED) {
+            // A saved shell can still look formed even when the first loaded verdict is already false.
+            publish(tracker);
+        }
     }
 
     public static void invalidate(TrackedMultiblock machine) {
@@ -143,6 +164,7 @@ public final class StructureTracking {
 
     public static StructureTracker attach(TrackedMultiblock machine) {
         BlockEntity entity = machine.trackedEntity();
+        if (entity instanceof MachineBlockEntity host && !host.canAttachStructure()) return null;
         Level level = entity.getLevel();
         if (level == null || level.isClientSide || entity.isRemoved()) return null;
         if (!(level instanceof ServerLevel server)) return null;
@@ -206,13 +228,7 @@ public final class StructureTracking {
         if (definition.tightenWatch()) {
             install(server, tracker, definition.watchFootprint(machine));
         }
-        boolean edge;
-        if (formed) edge = tracker.markFormed(StructureEpoch.get());
-        else edge = tracker.markBroken(StructureEpoch.get());
-        if (edge) {
-            formedChanged(machine, formed);
-            ClientFormedSync.send(entity);
-        }
+        finishEvaluation(tracker, formed, StructureEpoch.get());
     }
 
     /**
@@ -243,11 +259,7 @@ public final class StructureTracking {
             tracker.takeChangedCells();
             tracker.takeReloadedChunks();
             machine.releaseStructureClaims();
-            boolean edge = tracker.markBroken(epoch);
-            if (edge) {
-                formedChanged(machine, false);
-                ClientFormedSync.send(entity);
-            }
+            finishEvaluation(tracker, false, epoch);
             return;
         }
         if (full || facingChanged || epochChanged) install(server, tracker, definition.watchFootprint(machine));
@@ -303,11 +315,7 @@ public final class StructureTracking {
         }
         tracker.matchedLayers(state.matchedLayers());
         install(server, tracker, definition.watchFootprint(machine));
-        boolean edge = matched ? tracker.markFormed(epoch) : tracker.markBroken(epoch);
-        if (edge) {
-            formedChanged(machine, matched);
-            ClientFormedSync.send(entity);
-        }
+        finishEvaluation(tracker, matched, epoch);
         if (consistency) {
             boolean scanned = fullEvaluate(machine);
             if (scanned != matched) {

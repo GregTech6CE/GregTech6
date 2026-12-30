@@ -1,0 +1,68 @@
+package gregtech.content.blockentity.machine;
+
+import gregtech.api.sensor.CompressionSensorSource;
+import gregtech.api.sensor.ProgressSensorSource;
+import gregtech.api.sensor.TemperatureSource;
+import gregtech.api.sensor.WeightSensorSource;
+import gregtech.api.signal.GtSignalReceiver;
+import gregtech.api.signal.GtSignalSource;
+import gregtech.engine.energy.GTEnergyStorage;
+import gregtech.engine.fluid.FluidToolTarget;
+import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.inventory.GTItemHandler;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
+
+/** Closed, typed indices. Direct implementations (including addons) take precedence over GT routes. */
+public final class ProtocolSlot<T> {
+    private enum Index {
+        ITEMS,
+        FLUIDS,
+        FE,
+        TEMPERATURE,
+        WEIGHT,
+        COMPRESSION,
+        PROGRESS,
+        SIGNAL_SOURCE,
+        SIGNAL_RECEIVER,
+        FLUID_TOOL
+    }
+
+    static final int COUNT = Index.values().length;
+    static final ProtocolSlot<GTItemHandler> ITEMS =
+            new ProtocolSlot<>(Index.ITEMS, target -> target instanceof GTItemHandler value ? value : null);
+    static final ProtocolSlot<GTFluidHandler> FLUIDS =
+            new ProtocolSlot<>(Index.FLUIDS, target -> target instanceof GTFluidHandler value ? value : null);
+    static final ProtocolSlot<GTEnergyStorage> FE =
+            new ProtocolSlot<>(Index.FE, target -> target instanceof GTEnergyStorage value ? value : null);
+
+    public static final ProtocolSlot<TemperatureSource> TEMPERATURE =
+            new ProtocolSlot<>(Index.TEMPERATURE, target -> target instanceof TemperatureSource value ? value : null);
+    public static final ProtocolSlot<WeightSensorSource> WEIGHT =
+            new ProtocolSlot<>(Index.WEIGHT, target -> target instanceof WeightSensorSource value ? value : null);
+    public static final ProtocolSlot<CompressionSensorSource> COMPRESSION = new ProtocolSlot<>(
+            Index.COMPRESSION, target -> target instanceof CompressionSensorSource value ? value : null);
+    public static final ProtocolSlot<ProgressSensorSource> PROGRESS =
+            new ProtocolSlot<>(Index.PROGRESS, target -> target instanceof ProgressSensorSource value ? value : null);
+    public static final ProtocolSlot<GtSignalSource> SIGNAL_SOURCE =
+            new ProtocolSlot<>(Index.SIGNAL_SOURCE, target -> target instanceof GtSignalSource value ? value : null);
+    public static final ProtocolSlot<GtSignalReceiver> SIGNAL_RECEIVER = new ProtocolSlot<>(
+            Index.SIGNAL_RECEIVER, target -> target instanceof GtSignalReceiver value ? value : null);
+    public static final ProtocolSlot<FluidToolTarget> FLUID_TOOL =
+            new ProtocolSlot<>(Index.FLUID_TOOL, target -> target instanceof FluidToolTarget value ? value : null);
+
+    final int index;
+    private final Function<Object, T> direct;
+
+    private ProtocolSlot(Index index, Function<Object, T> direct) {
+        this.index = index.ordinal();
+        this.direct = direct;
+    }
+
+    public @Nullable T find(@Nullable Object target, @Nullable Direction face) {
+        var found = direct.apply(target);
+        if (found != null) return found;
+        return target instanceof MachineBlockEntity machine ? machine.protocol(this, face) : null;
+    }
+}

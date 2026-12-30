@@ -1,9 +1,8 @@
 package gregtech.engine.inventory.menu;
 
 import gregtech.engine.inventory.GTItemHandler;
-import net.minecraft.world.item.ItemStack;
 
-/** Input slot — items can be freely inserted and extracted by the player. */
+/** Manual placement follows the input range, not the automation recipe filter. */
 public class SlotInput extends GTItemSlot {
     private final Runnable onChanged;
 
@@ -20,10 +19,5 @@ public class SlotInput extends GTItemSlot {
     public void setChanged() {
         super.setChanged();
         onChanged.run();
-    }
-
-    @Override
-    public boolean mayPlace(ItemStack stack) {
-        return true;
     }
 }

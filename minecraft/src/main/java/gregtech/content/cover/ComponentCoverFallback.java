@@ -133,7 +133,7 @@ public final class ComponentCoverFallback {
         storage.load(tag, lookup);
         // Restoring a legacy face on a live vessel replaces its previously unwrapped capability.
         if (present && CoverAdmission.recoveryOnly(owner) && owner.getLevel() != null)
-            ((CoveredBlockEntity) owner).invalidateBlockCapabilities();
+            ((CoveredBlockEntity) owner).refreshPortAccess();
         if (storage.hasCovers() || logistics) track(owner);
         else ACTIVE.remove(owner);
     }

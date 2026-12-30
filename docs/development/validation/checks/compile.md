@@ -6,6 +6,8 @@
 
 修改 `minecraft/src/**` 共享输入（尤其是带 Stonecutter `//?` 条件的文件）、`minecraft/versions/<node>/src/**` 版本专属实现、`api/minecraft/src/**` 中含 Minecraft 类型的公开 API，或 core 中被游戏层调用的跨层签名时执行。
 
+直接复用主库的附属在自己的工程中对[主模组开发包](../../../addon/README.md#主模组开发包)编译。仅在需要该开发包时单独运行目标节点的 `addonDevJar`，普通测试编译不生成开发包。
+
 ## 注意事项
 
 - 编译通过不等于行为验证；世界、机器 tick、交互、渲染、Mixin、网络和可选集成仍需游戏内验证。

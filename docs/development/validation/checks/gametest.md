@@ -48,6 +48,8 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 端口回归同时覆盖关闭闸门、面输出到空气的物品守恒，以及同流体多个输出槽的背压。菜单回归检查主方块和部件一致的 8 格边界。
 
+`LargeCrucibleCavityTests` 验证挂起时立即撤销成型权限但不改写正在卸载的方块；恢复后根据腔体实际情况纠正外观，并验证不完整结构首次载入时不会沿用旧成型外观。
+
 ### 配方回归案例表
 
 材料领域的运行时回归已不再依赖 `MaterialBaselineTests` 和一次性 TSV 快照。材料成分、回收与分解的纯规则由 JUnit 覆盖；资源重载、JEI／EMI 配方显示与双平台客户端行为仍按[游戏内人工验收](manual-ingame.md)执行。材料契约见[材料系统设计](../../../decisions/material-system/README.md)。

@@ -5,6 +5,7 @@ import gregtech.api.addon.platform.SensorContext;
 import gregtech.api.machine.BlockFace;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import javax.annotation.Nullable;
@@ -329,7 +330,8 @@ public class SensorBlockEntity extends CoveredBlockEntity {
                     maximum = Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, maximum));
                 }
                 case THERMOMETER -> {
-                    if (target instanceof gregtech.api.sensor.TemperatureSource source) {
+                    var source = ProtocolSlot.TEMPERATURE.find(target, facing);
+                    if (source != null) {
                         newValue = source.temperatureK(BlockFace.of(facing.ordinal()));
                         maximum = source.maximumK(BlockFace.of(facing.ordinal()));
                     } else if (target
@@ -354,7 +356,8 @@ public class SensorBlockEntity extends CoveredBlockEntity {
                 }
                 case WEIGHTOMETRIC, WEIGHTOMETRIC_LIGHT, WEIGHTOMETRIC_MEDIUM, WEIGHTOMETRIC_SUPER_HEAVY -> {
                     double kilograms = 0;
-                    if (target instanceof gregtech.api.sensor.WeightSensorSource source) {
+                    var source = ProtocolSlot.WEIGHT.find(target, facing);
+                    if (source != null) {
                         // The host owns the physical contents; a crucible's cache is not its contents.
                         kilograms = source.weightKilograms(BlockFace.of(facing.ordinal()));
                     } else {
@@ -394,7 +397,8 @@ public class SensorBlockEntity extends CoveredBlockEntity {
                     }
                 }
                 case GIBBLOMETER, KILOGIBBLOMETER -> {
-                    if (target instanceof gregtech.api.sensor.CompressionSensorSource compressed) {
+                    var compressed = ProtocolSlot.COMPRESSION.find(target, facing);
+                    if (compressed != null) {
                         long amount = compressed.gibblValue(BlockFace.of(facing.ordinal())),
                                 capacity = compressed.gibblMaximum(BlockFace.of(facing.ordinal()));
                         newValue = be.kind == Kind.GIBBLOMETER

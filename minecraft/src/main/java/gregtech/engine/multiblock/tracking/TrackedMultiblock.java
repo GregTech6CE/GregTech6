@@ -22,8 +22,11 @@ public interface TrackedMultiblock {
         return (BlockEntity) this;
     }
 
-    /** Server-only mirror of the tracker bit for fields the machine already stored itself. */
+    /** Local work state only. Suspension can reach this callback while the chunk is being saved. */
     default void structureFormedChanged(boolean formed) {}
+
+    /** Publish block state or client updates only for a live controller, never during suspension. */
+    default void publishStructureState(boolean formed) {}
 
     /** The structure just became formed: build caches here instead of walking them every tick. */
     default void onStructureFormed() {}
