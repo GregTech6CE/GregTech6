@@ -147,6 +147,26 @@ public final class FluidNetworkTests {
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void creativeAndFiniteSourcesShareTheSameBottleneck(GameTestHelper helper) {
+        var finite = supplier(helper, 1, MEDIUM, EAST);
+        var trunk = pipe(helper, 2, MEDIUM, WEST, UP, EAST);
+        var infinite = creativeTank(helper, trunk.getBlockPos().above(), water(1));
+        var outlet = drum(helper, trunk.getBlockPos().east());
+        helper.runAfterDelay(3, () -> {
+            fill(helper, finite, water(1200));
+            infinite.toggleAutoOutput();
+        });
+        helper.runAfterDelay(4, () -> helper.assertTrue(amount(finite) == 900 && amount(outlet) == 600,
+                "an infinite source cannot spend the entire allowance ahead of a finite supplier"));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(finite) == 600 && amount(outlet) == 1200
+                            && infinite.getFluidAmountLong(0) == Long.MAX_VALUE,
+                    "both sources contribute 300 mB per tick without depleting the creative tank");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void sharedWithdrawalCeilingSurvivesBothOfferOrders(GameTestHelper helper) {
         var left = pipe(helper, 1, MEDIUM, EAST, WEST);
         var right = pipe(helper, 3, MEDIUM, EAST, WEST);
@@ -170,6 +190,14 @@ public final class FluidNetworkTests {
                     "two disconnected networks still share one withdrawal ceiling in either order");
             helper.succeed();
         });
+    }
+
+    private static CreativeFluidTankBlockEntity creativeTank(GameTestHelper helper, BlockPos pos, FluidAmount fluid) {
+        var block = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "creative_fluid_tank"));
+        helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
+        var tank = (CreativeFluidTankBlockEntity) helper.getLevel().getBlockEntity(pos);
+        tank.setLockedFluid(fluid);
+        return tank;
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)

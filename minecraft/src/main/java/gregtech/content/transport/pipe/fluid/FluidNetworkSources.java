@@ -3,43 +3,77 @@ package gregtech.content.transport.pipe.fluid;
 import gregtech.GregTechConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Offers last one level tick. Inventory and the right to spend it stay with the producer. */
 public final class FluidNetworkSources {
-    private final Map<FluidTankGT, Stock> stocks = new IdentityHashMap<>();
+    private final Map<GTFluidHandler, Stock> stocks = new IdentityHashMap<>();
     private final List<Inlet> offers = new ArrayList<>();
     private final List<Runnable> checks = new ArrayList<>();
 
     static final class Stock {
         final BlockEntity owner;
-        final FluidTankGT tank;
+        final GTFluidHandler source;
         final FluidAmount fluid;
+        final Consumer<FluidAmount> refund;
         long remaining, floor;
         int group;
         boolean shared;
 
-        Stock(BlockEntity owner, FluidTankGT tank) {
+        Stock(
+                BlockEntity owner,
+                GTFluidHandler source,
+                FluidAmount fluid,
+                Consumer<FluidAmount> refund) {
             this.owner = owner;
-            this.tank = tank;
-            fluid = tank.getFluidLong();
+            this.source = source;
+            this.fluid = fluid;
+            this.refund = refund;
             remaining = fluid.amount();
         }
 
         long available() {
-            if (owner.isRemoved() || remaining == 0 || !tank.getFluidKey().equals(fluid.key())) return 0;
-            long spendable = Math.min(remaining, tank.getAmount() - floor);
-            return spendable <= 0
+            return available(remaining);
+        }
+
+        long available(long requested) {
+            if (owner.isRemoved() || remaining == 0) return 0;
+            long limit = Math.min(requested, remaining);
+            if (source instanceof FluidTankGT tank) {
+                if (!tank.getFluidKey().equals(fluid.key())) return 0;
+                limit = Math.min(limit, tank.getAmount() - floor);
+                return limit <= 0
+                        ? 0
+                        : tank.drain(FluidTankGT.bindInt(limit), FluidAction.SIMULATE)
+                                .amount();
+            }
+            return limit <= 0
                     ? 0
-                    : tank.drain(FluidTankGT.bindInt(spendable), FluidAction.SIMULATE)
+                    : source.drain(fluid.withAmount(FluidTankGT.bindInt(limit)), FluidAction.SIMULATE)
                             .amount();
+        }
+
+        int withdraw(int amount) {
+            if (source instanceof FluidTankGT tank) return (int) tank.remove(amount);
+            return source.drain(fluid.withAmount(amount), FluidAction.EXECUTE).amountInt();
+        }
+
+        void settle(int spent, int unused) {
+            if (unused > 0) {
+                var excess = fluid.withAmount(unused);
+                if (refund != null) refund.accept(excess);
+                else source.fill(excess, FluidAction.EXECUTE);
+            }
+            remaining -= spent;
         }
     }
 
@@ -90,6 +124,20 @@ public final class FluidNetworkSources {
         });
     }
 
+    /** A live, typed outlet such as an infinite tank or a shared inventory. Recheck the
+     * specific fluid on each withdrawal; an earlier endpoint may have emptied the source. */
+    public static <T extends BlockEntity & GTFluidHandler> boolean offerFrom(
+            T owner, BlockEntity target, Direction face, FluidAmount fluid, Consumer<FluidAmount> refund) {
+        if (!isTarget(target)) return false;
+        var pipe = (FluidPipeBlockEntity) target;
+        if (pipe.connected(face) && !fluid.isEmpty()) {
+            var queue = FluidPipeTickPhases.sources(pipe.getLevel());
+            var stock = queue.stock(owner, owner, fluid, refund);
+            queue.offers.add(new Inlet(pipe, face, stock, ItemStack.EMPTY, fluid.amount()));
+        }
+        return true;
+    }
+
     void local(FluidPipeBlockEntity pipe, Direction side, FluidTankGT tank) {
         if (!tank.isEmpty())
             add(
@@ -102,6 +150,15 @@ public final class FluidNetworkSources {
                     tank.getAmount());
     }
 
+    private Stock stock(BlockEntity owner, GTFluidHandler source, FluidAmount fluid, Consumer<FluidAmount> refund) {
+        Stock stock = stocks.get(source);
+        if (stock == null) {
+            stock = new Stock(owner, source, fluid, refund);
+            stocks.put(source, stock);
+        } else stock.shared = true;
+        return stock;
+    }
+
     private void add(
             BlockEntity owner,
             FluidPipeBlockEntity pipe,
@@ -110,11 +167,7 @@ public final class FluidNetworkSources {
             long budget,
             ItemStack cover,
             long portLimit) {
-        Stock stock = stocks.get(tank);
-        if (stock == null) {
-            stock = new Stock(owner, tank);
-            stocks.put(tank, stock);
-        } else stock.shared = true;
+        Stock stock = stock(owner, tank, tank.getFluidLong(), null);
         // Each declaration is a limit on the same stock, never permission to undo a
         // previous reservation. Per-face throughput is independent of this ceiling.
         stock.remaining = Math.min(stock.remaining, budget);

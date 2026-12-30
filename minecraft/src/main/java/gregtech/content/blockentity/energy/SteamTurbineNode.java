@@ -7,6 +7,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.SteamTurbineConversion;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -116,7 +117,10 @@ final class SteamTurbineNode implements MachineControl {
     private void emitCondensate(long amount) {
         var distilledWater = GTFluids.still("DistW");
         if (host.getLevel() == null || amount <= 0 || distilledWater == null) return;
-        var condensate = FluidAmount.of(distilledWater.get(), Math.min(Integer.MAX_VALUE, amount));
+        // All lateral outlets draw from this conversion only. Direct receivers take
+        // their share now; networks may spend only what is left at level tick end.
+        var condensate = new FluidTankGT(amount);
+        condensate.setFluid(FluidAmount.of(distilledWater.get(), Math.min(Integer.MAX_VALUE, amount)));
         for (Direction side : Direction.values()) {
             if (side.getAxis() == host.facing().getAxis()) continue;
             var adjacentPos = host.getBlockPos().relative(side);
@@ -124,11 +128,12 @@ final class SteamTurbineNode implements MachineControl {
             if (!level.hasChunkAt(adjacentPos)) continue;
             var neighbor = level.getBlockEntity(adjacentPos);
             if (neighbor == null) continue;
+            if (FluidNetworkSources.offer(host, neighbor, side.getOpposite(), condensate, condensate.getAmount()))
+                continue;
             var receiver = BlockCapabilities.fluidHandler(neighbor, side.getOpposite());
             if (receiver != null) {
-                int offered = condensate.amountInt();
-                int accepted = receiver.fill(condensate, GTFluidHandler.FluidAction.EXECUTE);
-                condensate = condensate.minus(Math.max(0, Math.min(offered, accepted)));
+                int accepted = receiver.fill(condensate.getFluid(), GTFluidHandler.FluidAction.EXECUTE);
+                condensate.remove(accepted);
             }
             if (condensate.isEmpty()) break;
         }

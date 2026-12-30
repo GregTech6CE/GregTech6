@@ -276,8 +276,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (!network.valid()) return 0;
         Inlet inlet = inlets[source];
         Stock stock = inlet == null ? null : inlet.stock();
-        if (stock != null) offered = Math.min(offered, available(source));
-        if (offered == 0) return 0;
+        if (inlet != null && !inlet.attached()) return 0;
         // Probe the actual slice, not the earlier full-rate request. Several faces may share
         // one tank. Losses are paid once per active channel and are part of the source debit.
         int net = flow.net((int) offered, path, length);
@@ -286,13 +285,15 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (net > 0 && accepted == 0) return 0;
         int debit = accepted + leak;
         if (action.execute()) {
-            if (stock != null) stock.tank.remove(debit);
-            int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
             if (stock != null) {
-                if (paid < accepted) stock.tank.fill(fluid.withAmount(accepted - paid), EXECUTE);
-                stock.remaining -= paid + leak;
+                int slice = (int) stock.available(debit);
+                int drawn = stock.withdraw(slice);
+                leak = Math.min(leak, drawn);
+                accepted = drawn - leak;
             }
+            int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
             debit = paid + leak;
+            if (stock != null) stock.settle(debit, accepted - paid);
         }
         return debit;
     }

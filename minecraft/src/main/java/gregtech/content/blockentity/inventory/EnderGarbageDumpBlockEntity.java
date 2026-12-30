@@ -1,6 +1,7 @@
 package gregtech.content.blockentity.inventory;
 
 import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -91,7 +92,7 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
         if (below == null || below instanceof EnderGarbageBlockEntity) return;
         var itemTarget = gregtech.bridge.capability.BlockCapabilities.itemHandler(below, Direction.UP);
         if (itemTarget != null) {
-            GarbageData garbage = GarbageData.get(level);
+            GarbageData garbage = dump.garbage();
             ItemStack taken = garbage.extractItem(0, 64, true);
             if (!taken.isEmpty()) {
                 ItemStack leftover = GTItemHandlers.insertItemStacked(itemTarget, taken.copy(), false);
@@ -101,9 +102,10 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
         }
         var fluidTarget = gregtech.bridge.capability.BlockCapabilities.fluidHandler(below, Direction.UP);
         if (fluidTarget != null) {
-            GarbageData garbage = GarbageData.get(level);
+            GarbageData garbage = dump.garbage();
             FluidAmount available = garbage.drain(16000, true);
             if (!available.isEmpty()) {
+                if (FluidNetworkSources.offerFrom(dump, below, Direction.UP, available, garbage::trash)) return;
                 int filled = fluidTarget.fill(available, GTFluidHandler.FluidAction.EXECUTE);
                 if (filled > 0) garbage.drain(filled, false);
             }
@@ -112,7 +114,7 @@ public class EnderGarbageDumpBlockEntity extends CoveredBlockEntity
 
     // ── Fluid retrieval ──────────────────────────────────────────────────
 
-    private GarbageData garbage() {
+    GarbageData garbage() {
         return level == null || level.isClientSide ? null : GarbageData.get(level);
     }
 

@@ -8,6 +8,7 @@ import gregtech.content.cover.ComponentCoverStorage;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.CreativeFluidTankData;
@@ -80,6 +81,7 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
             if (be instanceof FluidPipeBlockEntity) {
                 BlockState pipeState = level.getBlockState(targetPos);
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
+                if (FluidNetworkSources.offerFrom(this, be, side.getOpposite(), offered, null)) continue;
             }
             GTFluidHandler target = BlockCapabilities.fluidHandler(be, side.getOpposite());
             if (target == null) continue;
