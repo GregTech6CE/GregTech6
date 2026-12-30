@@ -4,9 +4,12 @@ import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
+import gregtech.content.data.MaterialPrefix;
+import gregtech.content.material.Materials;
 import gregtech.content.recipe.DyeProcessingRecipes;
 import gregtech.content.recipe.RecipeInputGroups;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTItems;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 //? if >=1.21.1 {
@@ -126,6 +130,46 @@ public final class MachineRecipeExecutionTests {
             RecipeMap.unregister(noItemSlots);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void latheFitsPartAndExactRemainsInTwoSlots(GameTestHelper helper) {
+        var machine = (BasicMachineBlockEntity) place(helper, "lathe_bronze");
+        var outlet = machine.autoIORelativeToAbsolute(machine.faceConfig().itemAutoOutput());
+        helper.getLevel().setBlockAndUpdate(machine.getBlockPos().relative(outlet), Blocks.STONE.defaultBlockState());
+        helper.assertTrue(machine.inputSlots() == 1 && machine.outputSlots() == 2, "Expected the standard lathe layout");
+        var rod = GTItems.getStack(MaterialPrefix.stick, Materials.Copper);
+        assertLatheBatch(helper, machine, GTItems.getStack(MaterialPrefix.billet, Materials.Copper), rod,
+                GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Copper, 12));
+        assertLatheBatch(helper, machine, new ItemStack(Items.COPPER_INGOT), rod,
+                GTItems.getStack(MaterialPrefix.dustSmall, Materials.Copper, 2));
+        var dust = GTItems.getStack(MaterialPrefix.dustDiv72, Materials.Diamond, 9);
+        assertLatheBatch(helper, machine, GTItems.getStack(MaterialPrefix.gemChipped, Materials.Diamond),
+                GTItems.getStack(MaterialPrefix.bolt, Materials.Diamond), dust);
+        assertLatheBatch(helper, machine, GTItems.getStack(MaterialPrefix.gemFlawed, Materials.Diamond),
+                GTItems.getStack(MaterialPrefix.bolt, Materials.Diamond, 3), dust);
+        helper.succeed();
+    }
+
+    private static void assertLatheBatch(GameTestHelper helper, BasicMachineBlockEntity machine,
+            ItemStack input, ItemStack part, ItemStack dust) {
+        var map = machine.recipeMap();
+        var row = map.findRecipe(List.of(input), List.of(), false, map.itemInputSlots, map.itemOutputSlots);
+        helper.assertTrue(map.containsInput(input) && row != null && row.itemOutputs.length == 2
+                && ItemStack.matches(row.itemOutputs[0], part) && ItemStack.matches(row.itemOutputs[1], dust),
+                "Expected an executable two-stack lathe recipe for " + input);
+        var inlet = machine.autoIORelativeToAbsolute(machine.faceConfig().itemAutoInput());
+        var port = BlockCapabilities.itemHandler(machine, inlet);
+        helper.assertTrue(port != null && port.insertItem(0, input.copy(), false).isEmpty(), "Lathe rejected " + input);
+        var inventory = machine.inventory();
+        for (int tick = 0; tick < 150 && inventory.getStackInSlot(1).isEmpty(); tick++) {
+            machine.doInject(machine.spec().energyTag(), null, machine.spec().energyInMax(), 1, true);
+            BasicMachineBlockEntity.serverTick(helper.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+        }
+        helper.assertTrue(inventory.getStackInSlot(0).isEmpty()
+                && ItemStack.matches(inventory.extractItem(1, 64, false), part)
+                && ItemStack.matches(inventory.extractItem(2, 64, false), dust),
+                "Wrong lathe output or lost remains for " + input);
     }
 
     @GameTest(template = "test_empty")

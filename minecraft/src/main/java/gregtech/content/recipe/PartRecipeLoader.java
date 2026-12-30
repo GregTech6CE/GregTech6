@@ -11,6 +11,7 @@ import gregtech.engine.material.MaterialStackItemHelper;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
+import gregtech.engine.recipe.RecipeMap;
 import gregtech.util.OM;
 import net.minecraft.world.item.ItemStack;
 
@@ -138,33 +139,32 @@ public class PartRecipeLoader implements InitializationStep {
         var template = RecipeBuilder.of(EU, duration)
                 .optimize(true)
                 .itemInputs(input)
-                .itemOutputs(machiningOutputs(m, in, inCount, out, outCount, output))
+                .itemOutputs(machiningOutputs(
+                        MachineRecipeMaps.Lathe, m, in.getMaterialWeight() * inCount, out, outCount, output))
                 .build();
         if (template == null) return;
         unitRule(MachineRecipeMaps.Lathe, m, in, input, template);
     }
 
-    /** RecipeMapHandlerPrefix–218 → OM.pulverize, including target identity and ratio. */
+    /** Preserve the full pulverization yield within the machine's remaining output slots. */
     private static ItemStack[] machiningOutputs(
-            GTMaterial material, MaterialPrefix in, int inCount, MaterialPrefix out, int outCount, ItemStack output) {
-        return machiningOutputs(material, in.getMaterialWeight() * inCount, out, outCount, output);
-    }
-
-    private static ItemStack[] machiningOutputs(
-            GTMaterial material, long inputUnits, MaterialPrefix out, int outCount, ItemStack output) {
+            RecipeMap map, GTMaterial material, long inputUnits, MaterialPrefix out, int outCount, ItemStack output) {
         long remains = inputUnits - out.getMaterialWeight() * outCount;
-        var dust = pulverizedRemains(material, remains);
+        long amount = PulverizationRules.amount(remains, material.getTargetPulverAmount());
+        var target = material.getTargetPulverMaterial();
+        var dust = OM.dustAll(target, amount);
         if (dust.isEmpty()) return new ItemStack[] {output};
+        // A lathe has just one slot after the part. Only compact piles if no units are lost.
+        if (dust.size() + 1 > map.itemOutputSlots) {
+            var pile = MaterialRecoveryRules.exactDustSlot(amount);
+            if (pile == null) return RecipeMap.ZL_IS;
+            var stack = MaterialStackItemHelper.mat(pile.prefix(), target, pile.count());
+            return stack.isEmpty() ? RecipeMap.ZL_IS : new ItemStack[] {output, stack};
+        }
         var outputs = new java.util.ArrayList<ItemStack>(dust.size() + 1);
         outputs.add(output);
         outputs.addAll(dust);
         return outputs.toArray(ItemStack[]::new);
-    }
-
-    private static java.util.List<ItemStack> pulverizedRemains(GTMaterial material, long remains) {
-        return OM.dustAll(
-                material.getTargetPulverMaterial(),
-                PulverizationRules.amount(remains, material.getTargetPulverAmount()));
     }
 
     // ── Cutter: bounded source part matrix with the water and lubricant coolants ──
@@ -199,7 +199,8 @@ public class PartRecipeLoader implements InitializationStep {
                 .optimize(true)
                 .itemInputs(input)
                 .fluidInputs(fluid)
-                .itemOutputs(machiningOutputs(material, inputUnits, rule.output(), rule.outputCount(), output))
+                .itemOutputs(machiningOutputs(
+                        MachineRecipeMaps.Cutter, material, inputUnits, rule.output(), rule.outputCount(), output))
                 .build();
         if (recipe == null) return;
         if (fluid.fluid() == net.minecraft.world.level.material.Fluids.WATER)
