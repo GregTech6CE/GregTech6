@@ -13,10 +13,13 @@ import gregtech.api.material.GTValues;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
+import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverUtilityBehaviors;
+import gregtech.content.nuclear.ReactorCoolants;
+import gregtech.content.nuclear.ReactorPorts;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
@@ -188,6 +191,31 @@ public final class FluidNetworkTests {
         helper.runAfterDelay(5, () -> {
             helper.assertTrue(amount(source) == 800 && amount(a) + amount(b) == 200,
                     "two disconnected networks still share one withdrawal ceiling in either order");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void reactorEmptiesHotOutputBeforeConvertingCoolant(GameTestHelper helper) {
+        var inlet = pipe(helper, 2, MEDIUM, WEST, EAST);
+        var level = helper.getLevel();
+        var pos = inlet.getBlockPos().west();
+        level.setBlockAndUpdate(pos, BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "reactor_core"))
+                .defaultBlockState().setValue(ReactorPorts.HOT, EAST));
+        var reactor = (ReactorCoreBlockEntity) level.getBlockEntity(pos);
+        var coolant = ReactorCoolants.DISTILLED;
+        var steam = GTFluids.amount(coolant.output, 1);
+        long capacity = reactor.output.capacity(steam);
+        creativeTank(helper, inlet.getBlockPos().east(), steam);
+        helper.runAfterDelay(3, () -> {
+            reactor.output.setFluid(steam.withAmount(capacity));
+            reactor.input.setFluid(GTFluids.amount(coolant.input, 1));
+            reactor.storedHeat = coolant.heat;
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(reactor.storedHeat == 0 && reactor.input.isEmpty()
+                            && reactor.output.getAmount() == capacity - 600 + coolant.expansion,
+                    "the previously full hot tank must have room for this tick's conversion");
             helper.succeed();
         });
     }
