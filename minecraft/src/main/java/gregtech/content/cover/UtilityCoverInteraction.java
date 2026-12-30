@@ -107,9 +107,9 @@ public final class UtilityCoverInteraction {
                             && !CoverUtilityBehaviors.clickItemFilter(
                                     installed, held, level, () -> host.panels().changed()))
                         return InteractionResult.PASS;
-                } else if (!level.isClientSide
-                        && CoverUtilityBehaviors.setFluidFilter(installed, sample(held), level.registryAccess())) {
-                    host.panels().changed();
+                } else if (!level.isClientSide) {
+                    CoverUtilityBehaviors.clickFluidFilter(
+                            installed, sample(held), level, () -> host.panels().changed());
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }

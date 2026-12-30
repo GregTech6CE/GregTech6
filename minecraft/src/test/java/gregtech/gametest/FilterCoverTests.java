@@ -513,15 +513,16 @@ public final class FilterCoverTests {
                 && sink.getFluidInTank(0).amount() == moved, mode + " auto output");
     }
 
-    @GameTest(template = "test_empty", batch = LOCAL_BATCH, timeoutTicks = 100)
+    @GameTest(template = "test_empty", setupTicks = 3, timeoutTicks = 100)
     public static void fluidFilterOverwritesOnPipesAndMachines(GameTestHelper helper) {
         var player = mockPlayer(helper);
         var lookup = helper.getLevel().registryAccess();
-        var pipePos = place(helper, 1, 2, "pipe_large_steel");
+        var pipe = FluidNetworkTests.pipe(helper, 1, "pipe_large_steel", Direction.UP, Direction.DOWN);
+        var pipePos = pipe.getBlockPos();
+        var sink = FluidNetworkTests.drum(helper, pipePos.below());
         var machinePos = place(helper, 3, 2, "mixer_bronze");
-        var pipe = (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pipePos);
         var machine = (BasicMachineBlockEntity) helper.getLevel().getBlockEntity(machinePos);
-        helper.assertTrue(pipe != null && machine != null, "the fluid filter fixture is incomplete");
+        helper.assertTrue(sink != null && machine != null, "the fluid filter fixture is incomplete");
         helper.assertTrue(
                 pipe.attachCover(Direction.UP, new ItemStack(item("fluid_filter")))
                         && machine.attachCover(Direction.UP, new ItemStack(item("fluid_filter"))),
@@ -537,17 +538,26 @@ public final class FilterCoverTests {
         helper.assertTrue(
                 isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.WATER),
                 "the fluid pipe did not store the water sample");
+        var inlet = BlockCapabilities.fluidHandler(pipe, Direction.UP);
+        var bucket = FluidAmount.of(Fluids.WATER, 1000);
+        helper.assertTrue(inlet != null && inlet.fill(bucket, FluidAction.SIMULATE) == 1000
+                        && sink.getFluidInTank(0).isEmpty(),
+                "the matching filter must let water through without pouring the sample");
+        helper.assertTrue(click(player, pipePos, Direction.UP, water)
+                        && player.getMainHandItem().is(Items.WATER_BUCKET) && sink.getFluidInTank(0).isEmpty(),
+                "a repeated water sample must be intercepted even when the block is used directly");
 
         click(player, pipePos, Direction.UP, lava);
         helper.assertTrue(
                 isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a lava bucket did not overwrite the pipe filter");
-        helper.assertTrue(pipe.getFluidInTank(0).isEmpty(), "the lava sample leaked into the pipe tank");
+        helper.assertTrue(inlet.fill(bucket, FluidAction.EXECUTE) == 0 && sink.getFluidInTank(0).isEmpty(),
+                "overwriting the filter must block water without delivering either sample");
 
         // Repeating the same fluid leaves the filter unchanged and still blocks pouring into the pipe.
-        click(player, pipePos, Direction.UP, lavaDisplay);
-        helper.assertTrue(
-                isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
+        helper.assertTrue(click(player, pipePos, Direction.UP, lavaDisplay) && sink.getFluidInTank(0).isEmpty(),
+                "a creative tank matching the lava sample must not pour through the filter");
+        helper.assertTrue(isFluid(storedFluid(pipe.getCover(Direction.UP), lookup), Fluids.LAVA),
                 "a repeated lava click changed the pipe filter");
 
         var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);

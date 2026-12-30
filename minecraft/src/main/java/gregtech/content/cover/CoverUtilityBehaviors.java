@@ -341,6 +341,13 @@ public final class CoverUtilityBehaviors {
         return acceptsItemSample(cover, held) && !FilterRules.itemMatches(itemFilter(cover, lookup), held, true);
     }
 
+    /** A matching sample still consumes the click: it must not fall through to a container pour. */
+    static boolean clickFluidFilter(ItemStack cover, FluidAmount sample, Level level, Runnable onChange) {
+        if (sample.isEmpty()) return false;
+        if (!level.isClientSide && setFluidFilter(cover, sample, level.registryAccess())) onChange.run();
+        return true;
+    }
+
     /**
      * GT6 {@code CoverFilterFluid}: right-clicking stores the fluid's identity; the same fluid
      * again is a no-op, a different one replaces the sample.
