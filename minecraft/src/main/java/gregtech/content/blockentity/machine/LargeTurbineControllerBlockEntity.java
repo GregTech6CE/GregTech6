@@ -1,5 +1,6 @@
 package gregtech.content.blockentity.machine;
 
+import gregtech.api.multiblock.PortChannel;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
@@ -7,6 +8,7 @@ import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -24,6 +26,8 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
             grade().inputMaximum() * 4,
             stack -> !stopped && !overloaded && isSteam(stack));
     private final FluidTankGT steam = tanks.inputs()[0], water = tanks.outputs()[0];
+    private final GTFluidHandler controller = metered(tanks.port());
+    private final GTFluidHandler steamInlet = metered(tanks.port(0, true, false, this::isStructureOk));
     private final GTFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
 
     public LargeTurbineControllerBlockEntity(BlockPos pos, BlockState state) {
@@ -94,24 +98,32 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
     @Override
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
         if (role == null || tank < 0) return null;
-        return tanks.port(
-                tank,
-                role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
-                role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT),
-                this::isStructureOk);
+        boolean accepts = role.allows(PortChannel.FLUID_INPUT);
+        if (tank == 0 && accepts) return steamInlet;
+        return tanks.port(tank, accepts, role.allows(PortChannel.FLUID_OUTPUT), this::isStructureOk);
     }
 
     @Override
     public GTFluidHandler delegate() {
         connect();
-        return tanks.port();
+        return controller;
     }
 
-    @Override
-    public int fill(FluidAmount stack, FluidAction action, java.util.function.BooleanSupplier bound) {
-        int filled = delegate().fill(stack, action, bound);
-        if (action.execute() && level != null) conversionMeter().input(level.getGameTime(), filled);
-        return filled;
+    private GTFluidHandler metered(GTFluidHandler port) {
+        return new GTFluidHandler.Delegating() {
+            @Override
+            public GTFluidHandler delegate() {
+                return port;
+            }
+
+            @Override
+            public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+                int filled = port.fill(stack, action, bound);
+                if (action.execute() && filled > 0 && level != null)
+                    conversionMeter().input(level.getGameTime(), filled);
+                return filled;
+            }
+        };
     }
 
     @Override

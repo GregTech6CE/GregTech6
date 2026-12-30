@@ -1,17 +1,20 @@
 package gregtech.gametest;
 
 import gregtech.api.energy.EnergyType;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.blockentity.machine.ImplosionCompressorControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeDynamoControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.LargeRecipeMachineBlockEntity;
+import gregtech.content.blockentity.machine.LargeTurbineControllerBlockEntity;
 import gregtech.content.blockentity.machine.OriginalLargeBoilerControllerBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
 import gregtech.content.multiblock.ControllerStructureLayouts;
 import gregtech.content.multiblock.LargeMachineParts;
 import gregtech.content.multiblock.OriginalMultiblockPortRules;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTMultiblocks;
 import gregtech.content.registry.MultiblockRegistration;
 import gregtech.engine.energy.BoilerRules;
@@ -230,6 +233,35 @@ public final class MultiblockDeclarationTests {
                     level.removeBlock(origin, false);
                     helper.assertTrue(input.getTanks() == 0 && input.fill(water, FluidAction.EXECUTE) == 0,
                             "Retained boiler view survived replacement");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 100)
+    public static void steamTurbineMetersOnlyAcceptedSteamFromBothInlets(GameTestHelper helper) {
+        var turbine = (LargeTurbineControllerBlockEntity) buildShaftHousing(helper, 17211, 1);
+        var level = helper.getLevel();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(turbine.isStructureOk(), "Steam turbine did not form"))
+                .thenExecute(() -> {
+                    var controller = BlockCapabilities.fluidHandler(turbine, Direction.NORTH);
+                    var wall = BlockCapabilities.fluidHandler(level, turbine.getBlockPos().above(), Direction.NORTH);
+                    helper.assertTrue(controller != null && wall != null, "Missing steam inlet");
+                    var steam = FluidAmount.of(GTFluids.still("Steam").get(), 100);
+                    int capacity = controller.getTankCapacity(0);
+                    long nextTick = level.getGameTime() + 1;
+                    helper.assertTrue(controller.fill(steam, FluidAction.SIMULATE) == 100
+                                    && wall.fill(steam, FluidAction.SIMULATE) == 100
+                                    && controller.getFluidInTank(0).isEmpty()
+                                    && turbine.conversionMeter().input(nextTick) == 0,
+                            "Simulating steam input changed the tank or meter");
+                    helper.assertTrue(controller.fill(steam, FluidAction.EXECUTE) == 100
+                                    && turbine.conversionMeter().input(nextTick) == 100,
+                            "Controller steam was not metered exactly once");
+                    helper.assertTrue(wall.fill(steam.withAmount(capacity), FluidAction.EXECUTE) == capacity - 100
+                                    && controller.getFluidAmountLong(0) == capacity
+                                    && turbine.conversionMeter().input(nextTick) == capacity,
+                            "Wall inlet did not meter exactly the steam that fit");
                 })
                 .thenSucceed();
     }

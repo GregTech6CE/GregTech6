@@ -77,3 +77,4 @@ GT 通过公开的 `MachineControl.find` 查询控制，由宿主实现 `Machine
 - `writeMachine/readMachine` 按机型读写扁平键。聚变作业使用 `gt.fusion`，燃料机与 ZPM 放电器的缓存分别使用 `gt.energy` 和 `gt.zpm.buffer`。全量重读由 `loadDataAndAttachments` 将机器数据和回退盖板放在同一个 `loadFlat` 读档阶段。期间禁止端口访问，全部恢复后统一通知原生能力缓存。朝向、开放面或盖板变化用 `refreshPortAccess()`，不在读档中途直接清空原生缓存。
 - `SAVE` 标记保存，`INVENTORY` 包含保存及库存通知，`TRACKING` 通知跟踪客户端。宿主在最外层批次按位合并通知，复用不可变的变更集合；权限变化立即生效。`FLAT` 默认发送完整更新，`FLAT_LOCAL` 不发送本地存档字段，仅多方块主控同步 `gt.formed_sync`。局部更新不能当全量存档读取。
 - 菜单通过 `RecipeMenuHost` 访问真实槽，服务端校验实体身份、距离和权限。Jade 通过 `RecipeInspection` 取只读快照，不能触发结构扫描或开工。
+- 大型蒸汽轮机的主控和结构壁板共用进汽计量。Jade 的平均输入（SU/t）按 0 号罐实收的蒸汽量计算，不计模拟和未接收的部分。
