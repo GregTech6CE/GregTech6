@@ -296,8 +296,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         if (intakes != null) intakes[side.ordinal()] = null;
         // A valve adds a local overflow destination even on a physically disconnected face.
         var snapshot = network();
-        if (snapshot != null && CoverUtilityBehaviors.PRESSURE_VALVE.equals(CoverItems.behavior(stack))) {
-            snapshot.invalidate();
+        if (snapshot != null) {
+            if (CoverUtilityBehaviors.PRESSURE_VALVE.equals(CoverItems.behavior(stack))) snapshot.invalidate();
+            else snapshot.coversChanged(this);
         }
         if (removed) panels().afterTick();
         syncCovers();
@@ -569,6 +570,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         intakes = null;
         coverStore.load(tag, lookup);
         loadCoverRuntime(tag);
+        // Loading may replace covers, including valves, without attach/remove callbacks.
+        var snapshot = network();
+        if (snapshot != null) snapshot.invalidate();
     }
 
     @Override

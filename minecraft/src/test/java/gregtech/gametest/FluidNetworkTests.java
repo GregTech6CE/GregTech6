@@ -16,6 +16,7 @@ import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
+import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.nuclear.ReactorCoolants;
 import gregtech.content.nuclear.ReactorPorts;
@@ -712,6 +713,65 @@ public final class FluidNetworkTests {
         helper.runAfterDelay(6, () -> {
             helper.assertTrue(amount(north) == 2 && amount(south) == 2,
                     "the second mB must reach the other outlet despite the intervening variant");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void mixedBatchRefreshesSaturatedInteriorWithoutExternalFaces(GameTestHelper helper) {
+        var first = supplier(helper, 0, QUAD, EAST);
+        var second = supplier(helper, 1, QUAD, WEST, EAST);
+        var throat = pipe(helper, 2, TINY, WEST, EAST);
+        var fork = pipe(helper, 3, QUAD, WEST, NORTH, SOUTH);
+        var north = drum(helper, fork.getBlockPos().north());
+        var south = drum(helper, fork.getBlockPos().south());
+        var oil = GTFluids.amount("Oil_Creosote", 1);
+        long rate = throat.spec().bandwidthPerTank();
+        fill(helper, north, water(1));
+        fill(helper, south, oil);
+        helper.runAfterDelay(3, () -> {
+            fill(helper, first, water(3 * rate));
+            fill(helper, second, oil.withAmount(3 * rate));
+        });
+        helper.runAfterDelay(4, () -> helper.assertTrue(
+                amount(north) + amount(south) == rate + 2 && Math.min(amount(north), amount(south)) == 1,
+                "a saturated internal channel cannot be reused by the next variant"));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(north) == rate + 1 && amount(south) == rate + 1,
+                    "the next tick must reopen the throat for the other variant");
+            var filter = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "fluid_filter")));
+            helper.assertTrue(CoverUtilityBehaviors.setFluidFilter(filter, water(1), helper.getLevel().registryAccess())
+                            && fork.attachCover(WEST, filter),
+                    "attach an incoming water filter after warming the mixed network");
+        });
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(amount(north) == 3 * rate + 1 && amount(south) == rate + 1,
+                    "rejecting oil must not leave the internal neighbor's exit closed to water");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void tankDemandTracksCanonicalFluidAndRetainedFilters(GameTestHelper helper) {
+        var inlet = pipe(helper, 1, QUAD, EAST);
+        var sink = drum(helper, inlet.getBlockPos().east());
+        var marked = TransportSchedulingTests.markedWater(helper, 1);
+        var flowing = FluidAmount.of(Fluids.FLOWING_WATER, 1);
+        helper.runAfterDelay(3, () -> {
+            var face = BlockCapabilities.fluidHandler(sink, WEST);
+            helper.assertTrue(ComponentCoverAccess.wrapsFluidHandler(face, sink)
+                            && !ComponentCoverAccess.wrapsFluidHandler(sink.getFluidTank(), sink),
+                    "only the actual sided tank capability can use the identity shortcut");
+            fill(helper, sink, water(1));
+            helper.assertTrue(inlet.fill(marked, SIMULATE) == 0 && inlet.fill(flowing, EXECUTE) == 1
+                            && sink.getFluidInTank(0).equals(water(2)),
+                    "world flow canonicalizes to water but marked water cannot mix");
+            sink.drain(2, EXECUTE);
+            fill(helper, inlet, marked);
+            sink.getFluidTank().setKeepFilterOnEmpty(true);
+            sink.drain(1, EXECUTE);
+            helper.assertTrue(inlet.fill(water(1), SIMULATE) == 0 && inlet.fill(marked, EXECUTE) == 1,
+                    "a cleared tank can change fluid, while a retained key survives the final drain");
             helper.succeed();
         });
     }
