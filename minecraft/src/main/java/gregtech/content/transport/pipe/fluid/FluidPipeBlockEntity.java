@@ -92,6 +92,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     private long temperature = -1;
 
     private long temperatureTick;
+    private long cachedEnvironment = Long.MIN_VALUE;
     private long transferredAmount;
     private long lastLeakSoundTick = Long.MIN_VALUE;
     /** Set on load; the next server tick repairs half-connections that the load order hid. */
@@ -249,7 +250,12 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     private long environmentTemperature() {
-        return FluidTransportEnvironment.environmentTemperature(level, worldPosition);
+        if (cachedEnvironment == Long.MIN_VALUE) {
+            long ambient = FluidTransportEnvironment.environmentTemperature(level, worldPosition);
+            if (level != null) cachedEnvironment = ambient;
+            return ambient;
+        }
+        return cachedEnvironment;
     }
 
     // ── Covers: host API (GT6's fluid pipe as a cover host) ──────────────────
@@ -662,6 +668,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     @Override
     protected void leftLevel() {
+        cachedEnvironment = Long.MIN_VALUE;
         FluidPipeTickPhases.left(this);
         FluidPipeNetworks.left(this);
     }

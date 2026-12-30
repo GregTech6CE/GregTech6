@@ -114,6 +114,10 @@ public final class TankTooltips {
                     .append(Component.literal(" (" + maxTempK + " K)").withStyle(ChatFormatting.WHITE)));
         }
 
+        if (spec.contactDamage()) {
+            tooltip.add(Component.translatable("gt.lang.hazard.contact").withStyle(ChatFormatting.DARK_RED));
+        }
+
         // Tool usage hints (pipe-specific — no auto output / state toggle)
         tooltip.add(Component.translatable("gt.lang.use.x.to.toggle.connection.pre")
                 .append(Component.translatable("gt.lang.tool.name.wrench"))

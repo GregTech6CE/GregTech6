@@ -20,6 +20,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -193,17 +194,36 @@ public class FluidPipeBlock extends MaterialPipeBlock
     /** GT6 contact damage follows the pipe wall's temperature even after flow stops. */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level.isClientSide || !(entity instanceof LivingEntity) || entity.isSpectator()) return;
-        if (level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe) {
-            GTEntityHelper.applyContactTemperatureDamage(entity, pipe.getTemperature());
-        }
+        contact(level, pos, entity, null);
     }
 
     @Override
     protected void baseStepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         // Standing on a full-diameter pipe never enters its block space.
-        if (spec.diameter() >= 1.0) entityInside(state, level, pos, entity);
+        if (spec.diameter() >= 1.0) contact(level, pos, entity, Direction.UP);
         super.baseStepOn(level, pos, state, entity);
+    }
+
+    private void contact(Level level, BlockPos pos, Entity entity, @Nullable Direction face) {
+        if (level.isClientSide || !spec.contactDamage() || !(entity instanceof LivingEntity) || entity.isSpectator())
+            return;
+        if (!(level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe)) return;
+        if (pipe.hasCovers()
+                && !pipe.getCover(face != null ? face : contactFace(pos, entity))
+                        .isEmpty()) return;
+        GTEntityHelper.applyContactTemperatureDamage(entity, pipe.getTemperature());
+    }
+
+    /** Use the nearest point on the body, not the feet or eyes of a tall mob brushing a side. */
+    private static Direction contactFace(BlockPos pos, Entity entity) {
+        var box = entity.getBoundingBox();
+        double x = pos.getX() + 0.5;
+        double y = pos.getY() + 0.5;
+        double z = pos.getZ() + 0.5;
+        return Direction.getNearest(
+                Mth.clamp(x, box.minX, box.maxX) - x,
+                Mth.clamp(y, box.minY, box.maxY) - y,
+                Mth.clamp(z, box.minZ, box.maxZ) - z);
     }
 
     /** The block state adds covers after this query; only cache the core and its local arms. */
