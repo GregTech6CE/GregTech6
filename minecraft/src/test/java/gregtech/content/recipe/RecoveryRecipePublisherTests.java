@@ -82,6 +82,20 @@ public final class RecoveryRecipePublisherTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
+    public static void vanillaPrismarineShredsToGtDustWithoutASelfLoop(GameTestHelper helper) {
+        var dust = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Prismarine"), 1);
+        helper.assertTrue(!dust.isEmpty() && !dust.is(Items.PRISMARINE_SHARD), "the output is GT prismarine dust");
+        for (var item : List.of(Items.PRISMARINE_SHARD, Items.PRISMARINE_CRYSTALS)) {
+            var row = MachineRecipeMaps.Shredder.findRecipe(List.of(new ItemStack(item)), List.of(), true, 1, 1);
+            helper.assertTrue(row != null && row.itemOutputs.length == 1 && ItemStack.matches(row.getOutput(0), dust),
+                    "one " + item + " shreds into one GT prismarine dust");
+        }
+        helper.assertTrue(MachineRecipeMaps.Shredder.findRecipe(List.of(dust), List.of(), true, 1, 1) == null,
+                "GT prismarine dust must not match its own recovery recipe");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 200)
     public static void repeatedCinnabarDustRequestPreservesShredderOutputs(GameTestHelper helper) {
         var cinnabar = GTMaterialRegistry.get("Cinnabar");
         helper.assertTrue(AddonMaterials.accepts("Cinnabar", "dust"), "test addon request was accepted");

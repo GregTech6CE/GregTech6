@@ -128,6 +128,8 @@
 
 ## 4. EMI 与 JEI 薄适配层
 
+工作台标签槽在 EMI 和 JEI 中共用 `SlotSpec.Tag.displayStacks()`。优先使用配方给出的候选，未提供时按 `Ingredient` 展开并排除空标签占位物。EMI 原生标签的物品、数量和附加数据与这些候选一致时保留标签展示，顺序不限；否则显式显示候选，避免把已排除的物品重新列为可用输入。此选择不改变传给 AE2 的合成配方。
+
 ### 4.1 EMI 薄适配（`gregtech.compat.emi`）
 
 - **`EmiFocusHook`**：保存 Mixin 安装状态（`markHookInstalled()` / `isHookInstalled()`）与配置门控（`isEnabled()` = `hookInstalled && GregTechConfig.emiFocusLookup()`），**零 `dev.emi.*` import**，保证 Mixin 插件记录状态时不提前加载 EMI 类。

@@ -307,6 +307,20 @@ public final class EmiDynamicSupport {
         return new VisualStackKey(stack.getItem(), StackData.dataKey(stack), amount);
     }
 
+    /** A native EMI tag may include items that crafting rejected, or enumerate the same items in another order. */
+    static <T> boolean sameTagCandidates(
+            List<ItemStack> candidates, List<T> nativeStacks, Function<T, ItemStack> asItemStack) {
+        if (candidates.size() != nativeStacks.size()) return false;
+        if (candidates.size() == 1) return ItemStack.matches(candidates.get(0), asItemStack.apply(nativeStacks.get(0)));
+        var remaining = new HashSet<VisualStackKey>();
+        for (var stack : candidates) remaining.add(itemVisualKey(stack, stack.getCount()));
+        for (var nativeStack : nativeStacks) {
+            var stack = asItemStack.apply(nativeStack);
+            if (!remaining.remove(itemVisualKey(stack, stack.getCount()))) return false;
+        }
+        return remaining.isEmpty();
+    }
+
     /** Returns ordered distinct non-empty elements from {@code items} keyed by {@code keyExtractor}. */
     static <T> List<T> distinctNonEmpty(List<T> items, Predicate<T> isEmpty, Function<T, Object> keyExtractor) {
         if (items.isEmpty()) {

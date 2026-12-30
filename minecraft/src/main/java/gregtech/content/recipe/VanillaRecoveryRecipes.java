@@ -85,8 +85,13 @@ public final class VanillaRecoveryRecipes {
             return;
         }
         var data = ItemMaterialRegistry.base(item).orElseThrow();
-        var prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(item);
-        if (prefix != null && (prefix.getName().startsWith("dust") || prefix == MaterialPrefix.oreRaw)) {
+        var prefix = ItemMaterialForms.processingPrefix(item);
+        // Explicit vanilla dust aliases are still raw inputs, not the unified dust output.
+        boolean vanillaDustAlias = prefix == MaterialPrefix.dust
+                && id.getNamespace().equals("minecraft")
+                && ItemMaterialForms.origin(item) == ItemMaterialForms.Origin.EXPLICIT;
+        if (prefix == MaterialPrefix.oreRaw
+                || (prefix != null && prefix.getName().startsWith("dust") && !vanillaDustAlias)) {
             skip(skipped, "existing-recovery-family");
             return;
         }
@@ -146,6 +151,8 @@ public final class VanillaRecoveryRecipes {
                             MachineRecipeMaps.Shredder, RecoveryRecipePublisher.generic(recipe, "crafting-recovery"))
                     != null) CRAFTING_ROWS.add(recipe);
         } else {
+            // Ordinary form matching would let the resulting dust feed its own recipe.
+            if (vanillaDustAlias) recipe.withItemInputGuard(0, offered -> offered.is(item));
             recipe.withRuntimeResolver(inputs -> ShredderDamageScaling.resolve(inputs, recipe, false));
             recipe.withSource("recovery:vanilla-generic");
             if (RecoveryRecipePublisher.publish(

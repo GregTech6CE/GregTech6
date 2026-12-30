@@ -22,6 +22,7 @@ import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -64,6 +65,21 @@ final class UnifiedCraftingEmiAdapterTest {
 //?}
             bootstrapped = true;
         }
+    }
+
+    @Test
+    void nativeTagDisplayMustMatchTheArbitratedItemsRegardlessOfOrder() {
+        var iron = new ItemStack(Items.IRON_INGOT);
+        var gold = new ItemStack(Items.GOLD_INGOT);
+        var slot = new SlotSpec.Tag(ItemTags.create(Mc.gregtechId("test/ingots")), List.of(iron, gold), false);
+        var candidates = slot.displayStacks();
+        assertTrue(EmiDynamicSupport.sameTagCandidates(candidates, List.of(gold.copy(), iron.copy()), s -> s));
+        assertFalse(EmiDynamicSupport.sameTagCandidates(candidates, List.of(iron, gold, new ItemStack(Items.STICK)), s -> s));
+        assertFalse(EmiDynamicSupport.sameTagCandidates(candidates, List.of(iron, iron), s -> s));
+        assertFalse(EmiDynamicSupport.sameTagCandidates(candidates, List.of(iron, gold.copyWithCount(2)), s -> s));
+        var named = gold.copy();
+        StackData.putString(named, "sample", "different");
+        assertFalse(EmiDynamicSupport.sameTagCandidates(candidates, List.of(iron, named), s -> s));
     }
 
     @Test

@@ -1,10 +1,13 @@
 package gregtech.compat.common.dynamic;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 
 /** Viewer-neutral description of a single crafting input slot. */
 public sealed interface SlotSpec
@@ -48,6 +51,14 @@ public sealed interface SlotSpec
         public Tag {
             Objects.requireNonNull(tag, "tag");
             previewStacks = List.copyOf(previewStacks);
+        }
+
+        /** A preview already reflects form arbitration. Unspecified previews use the same ingredient as crafting. */
+        public List<ItemStack> displayStacks() {
+            if (!previewStacks.isEmpty()) return previewStacks;
+            return Arrays.stream(Ingredient.of(tag).getItems())
+                    .filter(stack -> !stack.isEmpty() && !stack.is(Items.BARRIER))
+                    .toList();
         }
     }
 

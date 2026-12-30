@@ -800,8 +800,11 @@ public final class MaterialTagConvergenceTests {
         helper.assertTrue(specs.size() == 1 && ItemStack.matches(specs.get(0).output(), bolts),
                 phase + ": the dynamic viewer exposes the iron bolt recipe");
         var spec = specs.get(0);
+        var fallback = new SlotSpec.Tag(consumer, List.of(), false).displayStacks();
         helper.assertTrue(spec.inputs().stream().anyMatch(s -> s instanceof SlotSpec.Tag tag
                         && tag.tag().equals(consumer)
+                        && tag.displayStacks().stream().map(ItemStack::getItem).toList()
+                                .equals(fallback.stream().map(ItemStack::getItem).toList())
                         && tag.previewStacks().stream().anyMatch(candidate -> candidate.is(rod.getItem())) == !conflict
                         && tag.previewStacks().stream().noneMatch(candidate -> candidate.is(Items.STICK))),
                 phase + ": rod previews exclude false and ambiguous members of the consumer tag");

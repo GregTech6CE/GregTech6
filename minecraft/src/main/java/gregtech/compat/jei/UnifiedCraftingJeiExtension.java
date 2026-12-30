@@ -17,7 +17,6 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -264,7 +263,7 @@ final class UnifiedCraftingJeiExtension {
             return exact.stack().isEmpty() ? List.of() : List.of(exact.stack().copy());
         }
         if (slot instanceof SlotSpec.Tag tag) {
-            return resolveTagStacks(tag);
+            return copyNonEmpty(tag.displayStacks());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
             return copyNonEmpty(candidates.stacks());
@@ -289,7 +288,7 @@ final class UnifiedCraftingJeiExtension {
             return exact.stack().isEmpty() ? List.of() : List.of(exact.stack().copy());
         }
         if (slot instanceof SlotSpec.Tag tag) {
-            return resolveTagStacks(tag);
+            return copyNonEmpty(tag.displayStacks());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
             return copyNonEmpty(candidates.stacks());
@@ -300,23 +299,6 @@ final class UnifiedCraftingJeiExtension {
             return stack.isEmpty() ? List.of() : List.of(stack.copy());
         }
         return copyNonEmpty(cycled.indexStacks());
-    }
-
-    private static List<ItemStack> resolveTagStacks(SlotSpec.Tag tag) {
-        if (!tag.previewStacks().isEmpty()) {
-            return copyNonEmpty(tag.previewStacks());
-        }
-        ItemStack[] items = Ingredient.of(tag.tag()).getItems();
-        if (items.length == 0) {
-            return List.of();
-        }
-        var result = new ArrayList<ItemStack>(items.length);
-        for (ItemStack item : items) {
-            if (!item.isEmpty()) {
-                result.add(item.copy());
-            }
-        }
-        return result;
     }
 
     private static List<ItemStack> copyNonEmpty(List<ItemStack> stacks) {

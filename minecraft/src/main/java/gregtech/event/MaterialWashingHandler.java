@@ -33,7 +33,7 @@ public final class MaterialWashingHandler {
         for (var item : items) {
             if (!item.isAlive()) continue;
             var input = item.getItem();
-            var form = MaterialEquivalence.pureForm(input);
+            var form = MaterialEquivalence.pureFormWithMetadata(input);
             if (form == null || !form.material().isValid()) continue;
             var row = MaterialWashingRules.row(form.prefix());
             if (row == null) continue;
