@@ -12841,6 +12841,7 @@
   "jade.gt6ce.engine.output_unaccepted": "なし",
   "jade.gt6ce.engine.steam_shutdown_rule": "貯蔵エネルギー過多で保護停止が発生することがある",
   "jade.gt6ce.vessel.amount": "液体貯蔵量：%s / %s L",
+  "jade.gt6ce.vessel.flow": "総流量：%s / %s %s/t",
   "jade.gt6ce.vessel.auto": "自動出力：%s",
   "jade.gt6ce.vessel.enabled": "有効",
   "jade.gt6ce.vessel.disabled": "無効",

@@ -12868,6 +12868,7 @@
   "jade.gt6ce.engine.output_unaccepted": "none",
   "jade.gt6ce.engine.steam_shutdown_rule": "Excess stored energy can trigger protective shutdown",
   "jade.gt6ce.vessel.amount": "Fluid storage: %s / %s L",
+  "jade.gt6ce.vessel.flow": "Total flow: %s / %s %s/t",
   "jade.gt6ce.vessel.auto": "Automatic output: %s",
   "jade.gt6ce.vessel.enabled": "enabled",
   "jade.gt6ce.vessel.disabled": "disabled",

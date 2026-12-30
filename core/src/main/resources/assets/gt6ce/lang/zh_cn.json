@@ -12868,6 +12868,7 @@
   "jade.gt6ce.engine.output_unaccepted": "无接收记录",
   "jade.gt6ce.engine.steam_shutdown_rule": "动能缓冲过满会触发保护停机",
   "jade.gt6ce.vessel.amount": "流体存量：%s / %s L",
+  "jade.gt6ce.vessel.flow": "总流量：%s / %s %s/t",
   "jade.gt6ce.vessel.auto": "自动输出：%s",
   "jade.gt6ce.vessel.enabled": "开启",
   "jade.gt6ce.vessel.disabled": "关闭",
