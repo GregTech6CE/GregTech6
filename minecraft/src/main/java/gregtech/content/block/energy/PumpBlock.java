@@ -81,12 +81,12 @@ public class PumpBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof PumpBlockEntity pump) pump.onRemoved();
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     @Nullable

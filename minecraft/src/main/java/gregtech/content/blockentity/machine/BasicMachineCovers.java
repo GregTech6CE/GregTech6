@@ -51,6 +51,18 @@ final class BasicMachineCovers {
         store.drop();
     }
 
+    void clear(boolean emitDrops) {
+        store.clear(emitDrops);
+    }
+
+    boolean shuttered(Direction side) {
+        return store.shuttered(side);
+    }
+
+    boolean coverStopped() {
+        return store.stopped();
+    }
+
     void save(CompoundTag tag, HolderLookup.Provider lookup) {
         store.save(tag, lookup);
     }

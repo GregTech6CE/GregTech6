@@ -122,7 +122,7 @@ public class TankControllerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         ItemStack result = new ItemStack(this);
         if (context.getOptionalParameter(

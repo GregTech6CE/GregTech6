@@ -57,7 +57,7 @@ public final class MachineOverload {
                 || machine.isRemoved()
                 || level.getBlockEntity(machine.getBlockPos()) != machine) return false;
         var pos = machine.getBlockPos();
-        if (!level.removeBlock(pos, false)) return false;
+        if (!gregtech.content.cover.CoverDrops.withoutDrops(machine, () -> level.removeBlock(pos, false))) return false;
         if (machine instanceof gregtech.engine.inventory.BlockContents contents) {
             contents.dropContents();
         }

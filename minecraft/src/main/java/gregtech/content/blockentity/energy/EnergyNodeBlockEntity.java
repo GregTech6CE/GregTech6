@@ -414,6 +414,19 @@ public class EnergyNodeBlockEntity extends MachineBlockEntity
         return panels().removed(side, removedCover);
     }
 
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        if (covers.isEmpty()) return;
+        for (Direction side : Direction.values()) {
+            ItemStack cover = covers.remove(side);
+            if (emitDrops && cover != null && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
+        }
+        covers.clear();
+    }
+
     // Server tick
 
     @Override

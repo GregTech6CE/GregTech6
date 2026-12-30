@@ -111,20 +111,20 @@ public final class MultiblockPortBlock extends CoveredBlock implements EntityBlo
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock())
                 && level.getBlockEntity(pos)
                         instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part) {
-            MachineRemoval.finish(part::replaced, () -> super.onRemove(state, level, pos, next, moving));
+            MachineRemoval.finish(part::replaced, () -> super.baseOnRemove(state, level, pos, next, moving));
             return;
         }
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
-    /** Base structural-part drop; the final drop mixin handles attached cover data separately. */
+    /** Base structural-part drop; {@link gregtech.content.cover.CoveredBlock} handles cover loot separately. */
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(asItem()));
     }

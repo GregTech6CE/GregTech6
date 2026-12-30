@@ -114,7 +114,7 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -127,7 +127,7 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
                 next,
                 LargeCrucibleControllerBlockEntity.class,
                 () -> level.updateNeighbourForOutputSignal(pos, this),
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
@@ -149,7 +149,7 @@ public class LargeCrucibleControllerBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

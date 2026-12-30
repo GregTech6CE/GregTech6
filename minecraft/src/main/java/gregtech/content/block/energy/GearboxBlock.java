@@ -147,7 +147,7 @@ public class GearboxBlock extends CoveredBlock
 
     /** Drop the housing and its installed gears separately; old item NBT remains readable. */
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         var drops = new java.util.ArrayList<ItemStack>();
         drops.add(new ItemStack(this));
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof GearboxBlockEntity gearbox) {

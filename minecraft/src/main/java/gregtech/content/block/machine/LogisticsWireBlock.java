@@ -142,15 +142,6 @@ public final class LogisticsWireBlock extends CoveredBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof LogisticsWireBlockEntity wire)
-            wire.logisticsCovers().dropAll();
-        super.onRemove(state, level, pos, next, moving);
-    }
-
-    @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
         if (level.isClientSide || old.is(this) || PlacementClickContext.isPlacing(level, pos)) return;
@@ -232,7 +223,7 @@ public final class LogisticsWireBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(
+    protected List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }

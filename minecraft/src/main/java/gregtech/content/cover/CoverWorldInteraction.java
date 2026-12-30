@@ -31,7 +31,8 @@ public final class CoverWorldInteraction {
         if (level == null || pos == null) return null;
         if (level instanceof Level world) {
             if (world.isOutsideBuildHeight(pos)) return null;
-            return activeEntity(world.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4), pos);
+            var chunks = world.getChunkSource();
+            return chunks == null ? null : activeEntity(chunks.getChunkNow(pos.getX() >> 4, pos.getZ() >> 4), pos);
         }
         if (level instanceof LevelChunk chunk) return activeEntity(chunk, pos);
         if (level instanceof ImposterProtoChunk imposter) return activeEntity(imposter.getWrapped(), pos);

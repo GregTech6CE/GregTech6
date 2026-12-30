@@ -151,7 +151,7 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         MachineRemoval.drop(
                 state,
                 level,
@@ -159,11 +159,11 @@ public final class SourceExtenderBlock extends CoveredDirectionalBlock
                 next,
                 ExtenderBlockEntity.class,
                 () -> level.updateNeighborsAt(pos, this),
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new ItemStack(this));
     }

@@ -259,7 +259,7 @@ public class BoilerTankBlockEntity extends MachineBlockEntity
     public void explode() {
         if (level == null || level.isClientSide || isRemoved() || level.getBlockEntity(worldPosition) != this) return;
         float power = explosionPower();
-        level.removeBlock(worldPosition, false);
+        gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
         level.explode(
                 null,
                 worldPosition.getX() + .5,

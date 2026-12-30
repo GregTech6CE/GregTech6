@@ -321,17 +321,19 @@ public class FluidPipeBlock extends MaterialPipeBlock
         }
     }
 
-    /** Drop covers while the block entity still holds their state. */
+    /**
+     * Wakes neighboring pipes on pipe replacement; cover detachment is handled by
+     * {@link gregtech.content.cover.CoveredBlock#onRemove} before {@code baseOnRemove} removes the block entity.
+     */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof FluidPipeBlockEntity pipe) {
-                pipe.dropCovers();
                 FluidPipeTickPhases.wakeAround(pipe);
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

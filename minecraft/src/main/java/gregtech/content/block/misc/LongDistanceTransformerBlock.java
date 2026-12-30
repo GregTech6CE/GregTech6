@@ -149,7 +149,7 @@ public class LongDistanceTransformerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -157,6 +157,6 @@ public class LongDistanceTransformerBlock extends CoveredDirectionalBlock
             boolean moving) {
         if (!state.is(next.getBlock()) || state.getValue(FACING) != next.getValue(FACING))
             LongDistanceTopology.changed(level);
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 }

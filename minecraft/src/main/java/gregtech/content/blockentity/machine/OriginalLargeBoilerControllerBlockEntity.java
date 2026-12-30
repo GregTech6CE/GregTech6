@@ -440,7 +440,7 @@ public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlock
     public void explode() {
         if (!permitsWorldTransfer(true)) return;
         float power = (float) (2 + Math.max(1, Math.sqrt(steam.getAmount()) / 1000.0));
-        level.removeBlock(worldPosition, false);
+        gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
         level.explode(
                 null,
                 worldPosition.getX() + .5,

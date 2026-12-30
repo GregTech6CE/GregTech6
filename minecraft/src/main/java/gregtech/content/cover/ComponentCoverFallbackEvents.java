@@ -42,6 +42,7 @@ public final class ComponentCoverFallbackEvents {
 
     public static void onLevelTickPost(Level level) {
         if (!(level instanceof ServerLevel serverLevel)) return;
+        CoverDrops.flushStaleHarvests(serverLevel);
         ComponentCoverFallback.tick(serverLevel);
         if (INITIAL.isEmpty()) return;
         var iterator = INITIAL.iterator();
@@ -61,6 +62,7 @@ public final class ComponentCoverFallbackEvents {
     }
 
     public static void onServerStopped() {
+        CoverDrops.clearStaleHarvests();
         INITIAL.clear();
     }
 }

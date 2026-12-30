@@ -248,23 +248,18 @@ public class ItemPipeBlock extends MaterialPipeBlock
     }
 
     /**
-     * The pipe's removal path, and therefore where the covers are dropped: the same
-     * {@code !state.is(newState.getBlock())} guard the item drop already uses, with
-     * {@link ItemPipeBlockEntity#dropCovers} next to it — the pipe's copy of
-     * {@code BasicMachineBlock} calling {@code dropContents}, and of
-     * {@link FluidPipeBlock#onRemove}. The block entity is still in the world at this point, which is
-     * what makes the drop work.
+     * Drops stored items on pipe replacement; cover detachment is handled by {@link gregtech.content.cover.CoveredBlock#onRemove}
+     * before {@code baseOnRemove} removes the block entity.
      */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof ItemPipeBlockEntity pipe) {
                 pipe.dropStoredItems();
-                pipe.dropCovers();
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.baseOnRemove(state, level, pos, newState, isMoving);
     }
 
     public static Properties defaultProperties(ItemPipeSpec spec) {

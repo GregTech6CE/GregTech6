@@ -102,8 +102,8 @@ public final class ChemicalBatteryBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState s, LootParams.Builder loot) {
-        var result = super.getDrops(s, loot);
+    protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
+        var result = super.baseDrops(s, loot);
         if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ChemicalBatteryBlockEntity be)
             for (var drop : result)
                 if (drop.is(asItem())) ((ChemicalBatteryItem) drop.getItem()).setCharge(drop, be.stored());

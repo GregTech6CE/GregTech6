@@ -285,7 +285,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -295,7 +295,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
         if (!state.is(next.getBlock())
                 && level.getBlockEntity(pos) instanceof MachineBlockEntity machine
                 && machine instanceof BlockContents contents) {
-            Runnable remove = () -> super.onRemove(state, level, pos, next, moving);
+            Runnable remove = () -> super.baseOnRemove(state, level, pos, next, moving);
             // Release adjacent sources before disabling the machine's ports and settling its contents.
             if (level.isClientSide) MachineRemoval.finish(machine::replaced, remove);
             else
@@ -311,11 +311,11 @@ public class BasicMachineBlock extends GTFacingMachineBlock
             return;
         }
 
-        super.onRemove(state, level, pos, next, moving);
+        super.baseOnRemove(state, level, pos, next, moving);
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
 
         return java.util.List.of(createMachineDrop(

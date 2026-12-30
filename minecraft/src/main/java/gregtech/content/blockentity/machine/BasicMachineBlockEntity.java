@@ -485,6 +485,21 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        covers.clear(emitDrops);
+    }
+
+    @Override
+    public boolean isCoverShuttered(Direction side) {
+        return covers.shuttered(side);
+    }
+
+    @Override
+    public boolean isCoverStopped() {
+        return covers.coverStopped();
+    }
+
+    @Override
     public void attached(Direction side, ItemStack stack) {
         coverChanged();
     }

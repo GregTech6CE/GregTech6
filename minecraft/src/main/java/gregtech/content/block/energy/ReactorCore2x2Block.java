@@ -106,7 +106,7 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    public void onRemove(
+    protected void baseOnRemove(
             net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos,
@@ -119,11 +119,11 @@ public class ReactorCore2x2Block extends CoveredHorizontalDirectionalBlock
                 next,
                 ReactorCore2x2BlockEntity.class,
                 () -> level.updateNeighbourForOutputSignal(pos, this),
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new ItemStack(this);
         // GT6 keeps coolant, heat and rods out of the item; rods drop separately via BlockContents.
