@@ -89,7 +89,7 @@ public class LargeHeatExchangerControllerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new net.minecraft.world.item.ItemStack(this);
         if (builder.getOptionalParameter(

@@ -126,19 +126,19 @@ public class DustFunnelBlock extends CoveredBlock implements EntityBlock, Toolti
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         MachineRemoval.drop(
                 state,
                 level,
                 pos,
                 newState,
                 DustFunnelBlockEntity.class,
-                () -> super.onRemove(state, level, pos, newState, isMoving));
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     // GT6 writeItemNBT2 keeps the selected size in the dropped item so a layout can be rebuilt.
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         return List.of(packed(state, builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)));
     }
 

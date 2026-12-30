@@ -253,12 +253,13 @@ public class PileBlock extends CoveredBlock implements EntityBlock, SimpleWaterl
      * empty block item.</p>
      */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    protected void baseOnRemove(
+            BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof PileBlockEntity pile) {
             for (ItemStack stack : pile.contents()) popResource(level, pos, stack);
             pile.clearContents();
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.baseOnRemove(state, level, pos, newState, movedByPiston);
     }
 
     /**
@@ -274,7 +275,7 @@ public class PileBlock extends CoveredBlock implements EntityBlock, SimpleWaterl
      * and no auxiliary block item is added: GT6's drop is the stored material stack.</p>
      */
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = new ArrayList<>();
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PileBlockEntity pile) {
             drops.addAll(pile.contents());

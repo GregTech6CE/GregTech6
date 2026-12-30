@@ -81,9 +81,19 @@ public final class ComponentCoverStorage {
     }
 
     public void drop() {
+        clear(true);
+    }
+
+    /** Clears every face on whole-host removal without running live panel callbacks or sync. */
+    public void clear(boolean emitDrops) {
         if (covers == null) return;
-        for (var side : Direction.values())
-            gregtech.engine.inventory.BlockContents.drop(host.coverOwner(), remove(side));
+        for (int i = 0; i < covers.length; i++) {
+            var stack = covers[i];
+            covers[i] = ItemStack.EMPTY;
+            if (emitDrops && !stack.isEmpty()) {
+                CoverDrops.dropCover(host.coverOwner(), CoverStackData.detached(stack));
+            }
+        }
     }
 
     public void save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) {

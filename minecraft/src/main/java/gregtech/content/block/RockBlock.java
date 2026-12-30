@@ -160,7 +160,7 @@ public class RockBlock extends CoveredBlock implements EntityBlock, SimpleWaterl
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         return yields(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY));
     }
 }

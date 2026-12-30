@@ -102,7 +102,7 @@ public abstract class AxialGeneratorBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         var stack = new ItemStack(this);
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AxialGeneratorBlockEntity machine) {
             var data = gregtech.content.cover.ComponentCoverFallback.forItem(

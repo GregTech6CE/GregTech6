@@ -63,6 +63,18 @@ public class ExtenderBlockEntity extends gregtech.content.blockentity.EnergyRela
     }
 
     @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        for (int i = 0; i < covers.length; i++) {
+            var cover = covers[i];
+            covers[i] = net.minecraft.world.item.ItemStack.EMPTY;
+            if (emitDrops && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
+        }
+    }
+
+    @Override
     public void dropContents() {
         var drops = covers.clone();
         java.util.Arrays.fill(covers, net.minecraft.world.item.ItemStack.EMPTY);

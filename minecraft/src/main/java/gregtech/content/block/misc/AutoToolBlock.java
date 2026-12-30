@@ -100,7 +100,7 @@ public abstract class AutoToolBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         MachineRemoval.drop(
                 state,
                 level,
@@ -108,6 +108,6 @@ public abstract class AutoToolBlock extends CoveredDirectionalBlock
                 next,
                 AutoToolBlockEntity.class,
                 () -> level.updateNeighbourForOutputSignal(pos, this),
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 }

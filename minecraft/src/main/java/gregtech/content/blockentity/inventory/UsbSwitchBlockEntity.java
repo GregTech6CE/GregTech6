@@ -228,6 +228,18 @@ public class UsbSwitchBlockEntity extends CoveredBlockEntity
         return panels.removed(side, cover);
     }
 
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        for (int i = 0; i < covers.length; i++) {
+            ItemStack cover = covers[i];
+            covers[i] = ItemStack.EMPTY;
+            if (emitDrops && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
+        }
+    }
+
     public void serverTick() {
         panels.beforeTick();
         for (var side : Direction.values())

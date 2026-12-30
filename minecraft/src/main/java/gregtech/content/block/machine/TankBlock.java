@@ -94,7 +94,7 @@ public class TankBlock extends CoveredBlock implements EntityBlock, Interactable
     }
 
     @Override
-    public java.util.List<ItemStack> getDrops(
+    protected java.util.List<ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         var stack = new ItemStack(this);
         if (builder.getOptionalParameter(

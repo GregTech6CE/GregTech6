@@ -177,7 +177,7 @@ public class MassStorageBlock extends CoveredHorizontalDirectionalBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         BlockEntity entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (!(entity instanceof MassStorageBlockEntity storage)) return List.of(new ItemStack(this));
         var drops = new ArrayList<ItemStack>();

@@ -131,6 +131,18 @@ public abstract class AutoToolBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        for (int i = 0; i < covers.length; i++) {
+            ItemStack cover = covers[i];
+            covers[i] = ItemStack.EMPTY;
+            if (emitDrops && !cover.isEmpty()) {
+                gregtech.content.cover.CoverDrops.dropCover(
+                        this, gregtech.content.cover.CoverStackData.detached(cover));
+            }
+        }
+    }
+
+    @Override
     public void dropContents() {
         var drops = covers.clone();
         java.util.Arrays.fill(covers, ItemStack.EMPTY);

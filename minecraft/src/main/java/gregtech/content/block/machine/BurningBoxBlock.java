@@ -49,7 +49,7 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     }
 
     @Override
-    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(
+    protected java.util.List<net.minecraft.world.item.ItemStack> baseDrops(
             BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder builder) {
         return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
     }
@@ -92,14 +92,14 @@ public class BurningBoxBlock extends GTFacingMachineBlock implements EntityBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         MachineRemoval.drop(
                 state,
                 level,
                 pos,
                 newState,
                 BurningBoxBlockEntity.class,
-                () -> super.onRemove(state, level, pos, newState, isMoving));
+                () -> super.baseOnRemove(state, level, pos, newState, isMoving));
     }
 
     @Override

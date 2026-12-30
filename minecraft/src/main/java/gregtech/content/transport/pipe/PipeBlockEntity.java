@@ -163,6 +163,21 @@ public abstract class PipeBlockEntity<H> extends CoveredBlockEntity implements P
         return coverStore.remove(side);
     }
 
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        coverStore.clear(emitDrops);
+    }
+
+    @Override
+    public boolean isCoverShuttered(Direction side) {
+        return coverStore.shuttered(side);
+    }
+
+    @Override
+    public boolean isCoverStopped() {
+        return coverStore.stopped();
+    }
+
     public void dropCovers() {
         if (!coverStore.hasCovers()) return;
         coverStore.drop();

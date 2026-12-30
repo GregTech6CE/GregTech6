@@ -48,7 +48,7 @@ public final class OriginalLightningRodControllerBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         ItemStack stack = new ItemStack(this);
         if (context.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
                 instanceof LightningRodControllerBlockEntity rod) {

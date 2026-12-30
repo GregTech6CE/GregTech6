@@ -22,6 +22,28 @@ public interface PanelCoverHost {
     ItemStack removeCover(Direction side);
 
     PanelCoverRuntime panels();
+
+    /**
+     * Clears every attached cover on whole-host removal without running live control,
+     * connection rewrites, or per-face sync. When {@code emitDrops} is true, detached stacks
+     * are routed through {@link CoverDrops#dropCover}.
+     */
+    default void clearCoversOnRemoval(boolean emitDrops) {
+        for (var side : Direction.values()) {
+            var cover = removeCover(side);
+            if (emitDrops && !cover.isEmpty()) CoverDrops.dropCover(coverOwner(), cover);
+        }
+    }
+
+    /** Side-effect-free shutter query for capability wrappers (must not allocate fallback storage). */
+    default boolean isCoverShuttered(Direction side) {
+        return !getCover(side).isEmpty() && panels().shuttered(side);
+    }
+
+    /** Side-effect-free controller-stop query for capability wrappers (must not allocate fallback storage). */
+    default boolean isCoverStopped() {
+        return hasAttachedCovers() && panels().stopped();
+    }
     /** Both native cover stores share the original single all-covers stop lifetime. */
     default boolean hasAttachedCovers() {
         for (var face : Direction.values()) if (!getCover(face).isEmpty()) return true;

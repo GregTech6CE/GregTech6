@@ -515,7 +515,7 @@ public class SmeltingCrucibleBlockEntity extends MachineBlockEntity
                     level, worldPosition, hazardProfile(), vapor);
         if (phase.explosiveAmount() > 0) {
             int strength = CrucibleHazards.explosionPower(hazardProfile(), phase.explosiveAmount());
-            level.removeBlock(worldPosition, false);
+            gregtech.content.cover.CoverDrops.withoutDrops(this, () -> level.removeBlock(worldPosition, false));
             level.explode(
                     null,
                     worldPosition.getX(),

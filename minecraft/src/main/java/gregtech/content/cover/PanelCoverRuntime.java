@@ -189,16 +189,34 @@ public final class PanelCoverRuntime {
             if (PanelCover.of(host.getCover(side)) == PanelCover.CONTROLLER)
                 stopped = (incoming(side) > 0) == MachineCoverSpec.inverted(host.getCover(side));
     }
-    /** Caller has already freed the face; detached items carry the default cover configuration. */
-    public ItemStack removed(Direction side, ItemStack stack) {
-        var c = control(side);
+    /**
+     * Releases any machine control held by covers on {@code host} when the host is removed,
+     * without running live control ticks, connection rewrites, sounds, or sync on the dying host.
+     */
+    public static void releaseControlsOnRemoval(PanelCoverHost host) {
+        if (!host.hasAttachedCovers()) return;
+        for (var side : Direction.values()) {
+            var stack = host.getCover(side);
+            if (!stack.isEmpty()) releaseControl(host, side, stack);
+        }
+    }
+
+    private static void releaseControl(PanelCoverHost host, Direction side, ItemStack stack) {
         var panel = PanelCover.of(stack);
         var spec = MachineCoverSpec.of(stack);
-        if (c != null) {
-            if (spec != null && !spec.detector() || panel == PanelCover.STATUS) c.setEnabled(true);
-            if (panel != null && panel.selector() || CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack)))
-                c.setMode(0);
-        }
+        boolean resetEnable = spec != null && !spec.detector() || panel == PanelCover.STATUS;
+        boolean resetMode =
+                panel != null && panel.selector() || CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack));
+        if (!resetEnable && !resetMode) return;
+        var c = host.coverControl(side);
+        if (c == null || !c.available()) return;
+        if (resetEnable) c.setEnabled(true);
+        if (resetMode) c.setMode(0);
+    }
+
+    /** Caller has already freed the face; detached items carry the default cover configuration. */
+    public ItemStack removed(Direction side, ItemStack stack) {
+        releaseControl(host, side, stack);
         refreshStopped();
         changed();
         afterTick();

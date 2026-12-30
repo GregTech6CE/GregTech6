@@ -105,7 +105,7 @@ public final class PowerCellBlock extends CoveredBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState s, LootParams.Builder loot) {
+    protected List<ItemStack> baseDrops(BlockState s, LootParams.Builder loot) {
         if (loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PowerCellBlockEntity be)
             return List.of(be.asItem());
         return List.of(new ItemStack(this));

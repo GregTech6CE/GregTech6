@@ -135,7 +135,7 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder builder) {
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof CreativeFluidTankBlockEntity tank) {
             return List.of(CreativeFluidTankData.createStack(
                     tank.lockedFluid(), builder.getLevel().registryAccess()));

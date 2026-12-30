@@ -58,6 +58,21 @@ public class TankBlockEntity extends MachineBlockEntity
     }
 
     @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
+        componentCovers.clear(emitDrops);
+    }
+
+    @Override
+    public boolean isCoverShuttered(Direction side) {
+        return !componentCovers.get(side).isEmpty() && componentCovers.panels().shuttered(side);
+    }
+
+    @Override
+    public boolean isCoverStopped() {
+        return componentCovers.hasCovers() && componentCovers.panels().stopped();
+    }
+
+    @Override
     public gregtech.content.cover.PanelCoverRuntime panels() {
         return componentCovers.panels();
     }

@@ -273,9 +273,14 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     @Override
     public void dropCovers() {
+        clearCoversOnRemoval(true);
+    }
+
+    @Override
+    public void clearCoversOnRemoval(boolean emitDrops) {
         // A hazard can destroy the pipe in the middle of dispatch, before finishNetworkTick.
-        saveIntakeBatches();
-        super.dropCovers();
+        if (emitDrops) saveIntakeBatches();
+        super.clearCoversOnRemoval(emitDrops);
     }
 
     private boolean saveIntakeBatches() {

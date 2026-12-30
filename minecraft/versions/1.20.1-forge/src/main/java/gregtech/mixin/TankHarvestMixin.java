@@ -1,24 +1,38 @@
 package gregtech.mixin;
 
 import gregtech.content.blockentity.machine.TankBlockEntity;
-import gregtech.content.cover.CoverDrops;
-import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Defers tank resource drops while an auto-output delivery is settling so receiver-triggered breaks keep exact fluid. */
 @Mixin(Block.class)
-public abstract class CoverDropMixin {
+public abstract class TankHarvestMixin {
+    // A getDrops query alone may just be a preview. Defer only actual dropResources calls.
+    @Inject(
+            method =
+                    "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V",
+            at = @At("HEAD"),
+            cancellable = true,
+            require = 1)
+    private static void gregtech$deferTankHarvestWithoutTool(
+            BlockState state, LevelAccessor level, BlockPos pos, BlockEntity owner, CallbackInfo ci) {
+        if (owner instanceof TankBlockEntity tank && tank.deliveringFluid()) {
+            var location = pos.immutable();
+            tank.deferHarvest(() -> Block.dropResources(state, level, location, owner));
+            ci.cancel();
+        }
+    }
+
     @Inject(
             method =
                     "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V",
@@ -41,23 +55,5 @@ public abstract class CoverDropMixin {
             tank.deferHarvest(() -> Block.dropResources(state, level, location, owner, breaker, held, dropXp));
             ci.cancel();
         }
-    }
-
-    @Redirect(
-            method =
-                    "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target =
-                                    "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;",
-                            remap = true),
-            // Forge adds this overload. Only its call to the vanilla getDrops needs remapping.
-            remap = false,
-            require = 1)
-    private static List<ItemStack> gregtech$includeDetachedCovers(
-            BlockState state, ServerLevel level, BlockPos pos, BlockEntity owner, Entity breaker, ItemStack tool) {
-        var drops = Block.getDrops(state, level, pos, owner, breaker, tool);
-        return CoverDrops.appendRemovalDrops(level, pos, owner, breaker, drops);
     }
 }

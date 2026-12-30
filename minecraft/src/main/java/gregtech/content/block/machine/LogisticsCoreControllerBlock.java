@@ -110,7 +110,7 @@ public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public List<ItemStack> getDrops(BlockState state, LootParams.Builder context) {
+    protected List<ItemStack> baseDrops(BlockState state, LootParams.Builder context) {
         return List.of(new ItemStack(this));
     }
 
@@ -125,13 +125,13 @@ public final class LogisticsCoreControllerBlock extends CoveredDirectionalBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+    protected void baseOnRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         MachineRemoval.drop(
                 state,
                 level,
                 pos,
                 next,
                 LogisticsCoreControllerBlockEntity.class,
-                () -> super.onRemove(state, level, pos, next, moving));
+                () -> super.baseOnRemove(state, level, pos, next, moving));
     }
 }
