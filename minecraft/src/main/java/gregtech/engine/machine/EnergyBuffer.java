@@ -1,0 +1,194 @@
+package gregtech.engine.machine;
+
+import gregtech.engine.energy.EnergyConversionMeter;
+import gregtech.engine.machine.runtime.Change;
+import gregtech.engine.machine.runtime.PartContext;
+import java.util.Objects;
+import java.util.function.LongUnaryOperator;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+
+/**
+ * One balance per physical store. Only a hard limit caps storage; refill targets, recipe
+ * budgets and boiler hazard thresholds must not truncate a fuel charge or incoming heat.
+ */
+public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill {
+    @FunctionalInterface
+    public interface Outlet {
+        /** Returns accepted packets, not energy units. */
+        long send(long signedSize, long packets);
+    }
+
+    private record Output(long packet, int amperes, long target, Outlet outlet, EnergyConversionMeter meter) {}
+
+    private final PartContext context;
+    private final long limit;
+
+    @Nullable
+    private final Output output;
+
+    private long stored;
+    private long reserved;
+
+    public EnergyBuffer(PartContext context) {
+        this(context, Long.MAX_VALUE);
+    }
+
+    public EnergyBuffer(PartContext context, long capacity) {
+        this(context, capacity, null);
+    }
+
+    private EnergyBuffer(PartContext context, long capacity, @Nullable Output output) {
+        if (capacity < 0) throw new IllegalArgumentException("Negative energy capacity");
+        this.context = Objects.requireNonNull(context);
+        this.limit = capacity;
+        this.output = output;
+    }
+
+    public static EnergyBuffer generator(
+            PartContext context, long packet, int amperes, int reservePackets, Outlet outlet) {
+        if (packet == 0 || packet == Long.MIN_VALUE || amperes <= 0 || reservePackets <= 0)
+            throw new IllegalArgumentException("Invalid generator packet or count");
+        long target = Math.multiplyExact(Math.abs(packet), reservePackets);
+        return new EnergyBuffer(
+                context,
+                Long.MAX_VALUE,
+                new Output(packet, amperes, target, Objects.requireNonNull(outlet), new EnergyConversionMeter()));
+    }
+
+    @Override
+    public long stored() {
+        return stored;
+    }
+
+    @Override
+    public long capacity() {
+        return output == null ? limit : Math.max(output.target, stored);
+    }
+
+    public long available() {
+        return stored - reserved;
+    }
+
+    public boolean sending() {
+        return reserved != 0;
+    }
+
+    /** A read or a device's own conversion replaces the value without publishing a partial state. */
+    public void restore(long amount) {
+        if (sending()) throw new IllegalStateException("Cannot replace energy during emission");
+        stored = Math.max(0, Math.min(amount, limit));
+    }
+
+    /** Local conversion only. The host publishes the complete operation, not each intermediate delta. */
+    public void add(long amount) {
+        stored += clamp(amount);
+    }
+
+    private long clamp(long amount) {
+        return amount < 0 ? Math.max(-available(), amount) : Math.min(amount, limit - stored);
+    }
+
+    public void load(CompoundTag tag, String key) {
+        restore(tag.getLong(key));
+    }
+
+    public void save(CompoundTag tag, String key) {
+        tag.putLong(key, stored);
+    }
+
+    /** Signed deltas, including cooling. Only unreserved units may leave during an outlet callback. */
+    public long insert(long amount, boolean simulate) {
+        if (amount == 0 || amount == Long.MIN_VALUE) return 0;
+        if (simulate) {
+            if (!context.canRead()
+                    && (context.owner().getLevel() != null || context.owner().isRemoved())) return 0;
+        } else if (!context.canMutate() || !context.revalidate()) return 0;
+        long accepted = clamp(amount);
+        if (!simulate && accepted != 0) {
+            stored += accepted;
+            context.changed(Change.SAVE);
+        }
+        return accepted;
+    }
+
+    public long extract(long amount, boolean simulate) {
+        return amount == Long.MIN_VALUE ? 0 : -insert(-amount, simulate);
+    }
+
+    /** Packet sign can encode rotation. Only complete packets fit under a physical limit. */
+    public long roomFor(long size) {
+        return size == 0 || size == Long.MIN_VALUE ? 0 : (limit - stored) / Math.abs(size);
+    }
+
+    public long receive(long size, long packets, boolean execute) {
+        long count = Math.min(packets, roomFor(size));
+        if (count <= 0) return 0;
+        long cost = Math.abs(size);
+        return insert(cost * count, !execute) / cost;
+    }
+
+    /** A metered job may consume the final whole packet but keep only the units still owed. */
+    public void creditPackets(long budget, long size, long accepted) {
+        restore(BasicMachineEnergy.add(stored, budget, size, accepted));
+    }
+
+    @Override
+    public long needed() {
+        return capacity() - stored;
+    }
+
+    @Override
+    public boolean generate(long energy) {
+        if (sending() || needed() == 0 || energy <= 0 || energy > limit - stored) return false;
+        return insert(energy, false) == energy;
+    }
+
+    @Override
+    public long packetSize() {
+        return output == null ? 0 : Math.abs(output.packet);
+    }
+
+    public boolean hasPacket() {
+        return output != null && stored >= packetSize();
+    }
+
+    public EnergyConversionMeter meter() {
+        if (output == null) throw new IllegalStateException("No fixed packet output");
+        return output.meter;
+    }
+
+    /** Push once at the rated amperage. A receiver cannot spend the same offer through another view. */
+    public long emit(long tick) {
+        if (!hasPacket()) return 0;
+        long cost = packetSize();
+        long packets = Math.min(output.amperes, stored / cost);
+        long accepted = dispatch(packets * cost, units -> {
+                    long offered = units / cost;
+                    return Math.max(0, Math.min(offered, output.outlet.send(output.packet, offered))) * cost;
+                })
+                / cost;
+        if (accepted > 0) output.meter.output(tick, output.packet, accepted);
+        return accepted;
+    }
+
+    /**
+     * Keep the pre-delivery reading observable, but reserve the offer against nested transfers.
+     * The outlet returns the cost in units, not packets. A detached owner still owes that cost.
+     */
+    public long dispatch(long limit, LongUnaryOperator outlet) {
+        if (sending() || limit <= 0 || stored == 0 || !context.canMutate() || !context.revalidate()) return 0;
+        reserved = Math.min(stored, limit);
+        long cost = 0;
+        try {
+            long receipt = outlet.applyAsLong(reserved);
+            if (receipt < 0 || receipt > reserved) throw new IllegalStateException("Invalid energy cost: " + receipt);
+            cost = receipt;
+            stored -= cost;
+            return cost;
+        } finally {
+            reserved = 0;
+            if (context.revalidate() && cost > 0) context.changed(Change.SAVE);
+        }
+    }
+}

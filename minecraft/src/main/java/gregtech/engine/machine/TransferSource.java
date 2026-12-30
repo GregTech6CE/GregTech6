@@ -8,8 +8,6 @@ import org.jetbrains.annotations.Nullable;
 public interface TransferSource {
     interface Items extends GTItemHandler, TransferSource {}
 
-    interface Snapshot extends GTItemHandler.Snapshot, TransferSource {}
-
     interface Fluids extends GTFluidHandler, TransferSource {}
 
     /** Compare by identity within one pull. A missing binding must never authorize a refund. */

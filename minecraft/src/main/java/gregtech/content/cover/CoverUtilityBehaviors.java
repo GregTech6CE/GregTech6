@@ -377,9 +377,7 @@ public final class CoverUtilityBehaviors {
      * {@code CoverRetrieverItem}: {@code aData.visual(side, visuals == 0 ? 1 : 0)}. In the port
      * that is the existing {@code gt.cover.inverted} flag.
      *
-     * <p>The caller owns {@code setChanged()} and the block update, exactly as
-     * {@code BasicMachineBlockEntity.configureControlCover} does for the same flag
-     * ({@code BasicMachineBlockEntity}).</p>
+     * <p>The caller owns {@code setChanged()} and the block update.</p>
      */
     private static void toggleFilterMode(ItemStack cover) {
         CompoundTag tag = StackData.readOrEmpty(cover);

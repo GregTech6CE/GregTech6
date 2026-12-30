@@ -35,19 +35,19 @@ class MachineRuntimeTest {
     private Runnable onFlush = () -> {};
     private Runnable onInvalidate = () -> {};
     private SidedPort<BooleanSupplier> port;
-    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, new MachineEffects() {
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner) {
         @Override
-        public void flushChanges(Set<Change> batch) {
+        protected void flushChanges(Set<Change> batch) {
             changes.add(batch);
             onFlush.run();
         }
 
         @Override
-        public void invalidatePorts() {
+        protected void invalidatePorts() {
             invalidations.add(runtime.port(port, Direction.UP));
             onInvalidate.run();
         }
-    });
+    };
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -72,7 +72,7 @@ class MachineRuntimeTest {
         assertSame(owner, runtime.context().owner());
         port = runtime.bindPort(null, face -> {
             if (face == null) return null;
-            if (face == Direction.DOWN) runtime.detach(DetachReason.REMOVE);
+            if (face == Direction.DOWN) runtime.retire();
             return runtime.context()::canMutate;
         });
         assertThrows(IllegalStateException.class, () -> runtime.bindPort(port, side -> null));
@@ -121,7 +121,7 @@ class MachineRuntimeTest {
     @Test
     void removalDuringInitialPublicationCannotResurrectTheHost() {
         serverLevel(owner);
-        onInvalidate = () -> runtime.detach(DetachReason.REMOVE);
+        onInvalidate = () -> runtime.retire();
         runtime.seal();
         runtime.attach();
         onInvalidate = () -> {};
@@ -139,10 +139,10 @@ class MachineRuntimeTest {
         onInvalidate = () -> {
             runtime.attach();
             assertFalse(runtime.context().canRead());
-            runtime.detach(DetachReason.REMOVE);
+            runtime.retire();
             throw failure;
         };
-        assertSame(failure, assertThrows(IllegalArgumentException.class, () -> runtime.detach(DetachReason.UNLOAD)));
+        assertSame(failure, assertThrows(IllegalArgumentException.class, () -> runtime.suspend()));
         onInvalidate = () -> {};
         runtime.attach();
         assertFalse(runtime.context().canMutate());
@@ -156,7 +156,7 @@ class MachineRuntimeTest {
         onInvalidate = () -> {
             if (!runtime.context().canMutate()) return;
             assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {}));
-            runtime.detach(DetachReason.UNLOAD);
+            runtime.suspend();
             runtime.attach();
             assertFalse(runtime.context().canMutate());
         };
@@ -186,14 +186,14 @@ class MachineRuntimeTest {
             context.invalidatePorts();
             assertEquals(List.of(view, route.get()), invalidations);
         });
-        runtime.detach(DetachReason.UNLOAD);
-        runtime.detach(DetachReason.UNLOAD);
+        runtime.suspend();
+        runtime.suspend();
         assertFalse(view.getAsBoolean());
         assertEquals(3, invalidations.size());
         assertNull(invalidations.get(2));
         runtime.attach();
         assertTrue(view.getAsBoolean());
-        runtime.detach(DetachReason.REMOVE);
+        runtime.retire();
         runtime.attach();
         assertFalse(view.getAsBoolean());
         assertEquals(5, invalidations.size());
@@ -217,7 +217,7 @@ class MachineRuntimeTest {
         when(level.getServer().isSameThread()).thenReturn(false);
         runtime.serverTick(level, l -> fail());
         context.batch(() -> fail());
-        assertThrows(IllegalStateException.class, () -> runtime.detach(DetachReason.UNLOAD));
+        assertThrows(IllegalStateException.class, () -> runtime.suspend());
         assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> {}));
         assertFalse(context.canMutate());
         when(level.getServer().isSameThread()).thenReturn(true);
@@ -258,7 +258,7 @@ class MachineRuntimeTest {
         assertEquals(List.of(Set.of(Change.TRACKING, Change.INVENTORY, Change.SAVE)), changes);
         context.batch(() -> {
             context.changed(Change.SAVE);
-            runtime.detach(DetachReason.UNLOAD);
+            runtime.suspend();
             runtime.attach();
             context.batch(() -> fail());
         });
@@ -342,7 +342,7 @@ class MachineRuntimeTest {
         runtime.context().batch(reject);
         runtime.context().changed(Change.SAVE);
         assertEquals(List.of(Set.of(Change.SAVE)), changes);
-        runtime.detach(DetachReason.REMOVE);
+        runtime.retire();
         reject.run();
         verify(read, never()).run();
     }

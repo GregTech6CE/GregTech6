@@ -1,5 +1,7 @@
 package gregtech.engine.fluid;
 
+import java.util.function.Predicate;
+
 /**
  * Version-neutral fluid capability replacing loader {@code IFluidHandler}.
  *
@@ -50,4 +52,74 @@ public interface GTFluidHandler {
     FluidAmount drain(FluidAmount resource, FluidAction action);
 
     FluidAmount drain(int maxDrain, FluidAction action);
+
+    /** A host or permission view exposes an existing handler, not an independent inventory. */
+    interface Delegating extends GTFluidHandler {
+        GTFluidHandler delegate();
+
+        @Override
+        default int getTanks() {
+            return delegate().getTanks();
+        }
+
+        @Override
+        default FluidAmount getFluidInTank(int tank) {
+            return delegate().getFluidInTank(tank);
+        }
+
+        @Override
+        default int getTankCapacity(int tank) {
+            return delegate().getTankCapacity(tank);
+        }
+
+        @Override
+        default long getTankCapacityLong(int tank) {
+            return delegate().getTankCapacityLong(tank);
+        }
+
+        @Override
+        default FluidKey getFluidKeyInTank(int tank) {
+            return delegate().getFluidKeyInTank(tank);
+        }
+
+        @Override
+        default long getFluidAmountLong(int tank) {
+            return delegate().getFluidAmountLong(tank);
+        }
+
+        @Override
+        default boolean isFluidValid(int tank, FluidAmount stack) {
+            return delegate().isFluidValid(tank, stack);
+        }
+
+        @Override
+        default int fill(FluidAmount stack, FluidAction action) {
+            return delegate().fill(stack, action);
+        }
+
+        @Override
+        default FluidAmount drain(FluidAmount stack, FluidAction action) {
+            return delegate().drain(stack, action);
+        }
+
+        @Override
+        default FluidAmount drain(int amount, FluidAction action) {
+            return delegate().drain(amount, action);
+        }
+    }
+
+    /** Keep the handler's preferred output unless a filter rejects it. A visible tank may be input-only. */
+    static FluidAmount previewDrain(GTFluidHandler source, int maximum, Predicate<FluidAmount> permits) {
+        if (maximum <= 0) return FluidAmount.EMPTY;
+        var first = source.drain(maximum, FluidAction.SIMULATE);
+        if (first.isEmpty() || first.amount() > maximum) return FluidAmount.EMPTY;
+        if (permits.test(first)) return first;
+        for (int tank = 0; tank < source.getTanks(); tank++) {
+            var candidate = source.getFluidInTank(tank);
+            if (candidate.isEmpty() || first.sameFluid(candidate) || !permits.test(candidate)) continue;
+            var preview = source.drain(candidate.withAmount(maximum), FluidAction.SIMULATE);
+            if (candidate.sameFluid(preview) && preview.amount() <= maximum && permits.test(preview)) return preview;
+        }
+        return FluidAmount.EMPTY;
+    }
 }

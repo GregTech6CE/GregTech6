@@ -69,6 +69,12 @@ public final class StructurePortHandlers {
     }
 
     public record View(MultiblockPortOwner owner, MultiblockLayout.Role role, StructurePorts ports, MachineFace face) {
+        /** A preview or the previous tank's change listener may have rebound this casing. */
+        boolean stillBound(Supplier<View> binding) {
+            var live = binding.get();
+            return live != null && owner == live.owner && equals(live);
+        }
+
         boolean face(PortChannel channel) {
             return role.allows(channel) && ports.rule(channel).allowsFace(face);
         }
@@ -87,7 +93,7 @@ public final class StructurePortHandlers {
     }
 
     public static GTItemHandler items(Supplier<View> current) {
-        return new TransferSource.Snapshot() {
+        return new TransferSource.Items() {
             public Object transferOwner() {
                 var view = current.get();
                 return view == null ? null : view.owner();
@@ -105,7 +111,7 @@ public final class StructurePortHandlers {
                 var v = current.get();
                 var h = v == null ? null : v.items();
                 return valid(h, slot) && (v.slot(PortChannel.ITEM_INPUT, slot) || v.slot(PortChannel.ITEM_OUTPUT, slot))
-                        ? GTItemHandler.snapshot(h, slot)
+                        ? h.getStackInSlot(slot).copy()
                         : ItemStack.EMPTY;
             }
 
@@ -132,6 +138,7 @@ public final class StructurePortHandlers {
                 return valid(h, slot)
                                 && v.slot(PortChannel.ITEM_INPUT, slot)
                                 && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)
+                                && (simulate || v.stillBound(current))
                         ? h.insertItem(slot, stack, simulate)
                         : stack;
             }
@@ -142,7 +149,8 @@ public final class StructurePortHandlers {
                 if (amount <= 0 || !valid(h, slot) || !v.slot(PortChannel.ITEM_OUTPUT, slot)) return ItemStack.EMPTY;
                 var preview = h.extractItem(slot, amount, true);
                 if (!matches(v.ports.rule(PortChannel.ITEM_OUTPUT), preview)) return ItemStack.EMPTY;
-                return simulate ? preview : h.extractItem(slot, amount, false);
+                if (simulate) return preview;
+                return v.stillBound(current) ? h.extractItem(slot, amount, false) : ItemStack.EMPTY;
             }
         };
     }
@@ -205,7 +213,8 @@ public final class StructurePortHandlers {
                         || !v.face(PortChannel.FLUID_INPUT)
                         || !matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)) return 0;
                 var rule = v.ports.rule(PortChannel.FLUID_INPUT);
-                if (rule.slots().isEmpty()) return h.fill(stack, action);
+                if (rule.slots().isEmpty())
+                    return action.simulate() || v.stillBound(current) ? h.fill(stack, action) : 0;
                 int filled = 0;
                 int total = stack.amountInt();
                 for (int tank : rule.slots()) {
@@ -214,6 +223,7 @@ public final class StructurePortHandlers {
                     if (single == null) continue;
                     var offer = stack.withAmount(total - filled);
                     if (!h.isFluidValid(tank, offer)) continue;
+                    if (action.execute() && !v.stillBound(current)) break;
                     filled += single.fill(offer, action);
                     if (filled == total) break;
                 }
@@ -237,8 +247,10 @@ public final class StructurePortHandlers {
                 if (h == null || amount <= 0 || !v.face(PortChannel.FLUID_OUTPUT)) return FluidAmount.EMPTY;
                 var rule = v.ports.rule(PortChannel.FLUID_OUTPUT);
                 if (requested != null && !matches(rule, requested)) return FluidAmount.EMPTY;
-                if (rule.slots().isEmpty() && rule.filters().isEmpty())
+                if (rule.slots().isEmpty() && rule.filters().isEmpty()) {
+                    if (action.execute() && !v.stillBound(current)) return FluidAmount.EMPTY;
                     return requested == null ? h.drain(amount, action) : h.drain(requested, action);
+                }
                 FluidAmount result = FluidAmount.EMPTY;
                 for (int tank = 0; tank < h.getTanks(); tank++) {
                     if (!rule.allowsSlot(tank)) continue;
@@ -249,6 +261,7 @@ public final class StructurePortHandlers {
                     var single = v.owner.portFluidTank(v.role, tank, v.face);
                     if (single == null) continue;
                     var offer = (requested == null ? content : requested).withAmount(amount - result.amountInt());
+                    if (action.execute() && !v.stillBound(current)) break;
                     var drained = single.drain(offer, action);
                     if (drained.isEmpty()) continue;
                     result = result.isEmpty() ? drained : result.plus(drained.amount());

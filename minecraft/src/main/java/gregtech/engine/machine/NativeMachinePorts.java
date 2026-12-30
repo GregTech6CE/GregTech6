@@ -73,7 +73,7 @@ public final class NativeMachinePorts {
 
     public static SidedPort<GTItemHandler> items(
             BooleanSupplier read, BooleanSupplier write, SidedPort<GTItemHandler> route) {
-        return guarded(read, write, route, access -> new TransferSource.Snapshot() {
+        return guarded(read, write, route, access -> new TransferSource.Items() {
             @Override
             public Object transferOwner() {
                 return access.transferOwner();
@@ -86,7 +86,7 @@ public final class NativeMachinePorts {
 
             @Override
             public ItemStack getStackInSlot(int slot) {
-                return access.read() ? GTItemHandler.snapshot(access.handler, slot) : ItemStack.EMPTY;
+                return access.read() ? access.handler.getStackInSlot(slot) : ItemStack.EMPTY;
             }
 
             @Override

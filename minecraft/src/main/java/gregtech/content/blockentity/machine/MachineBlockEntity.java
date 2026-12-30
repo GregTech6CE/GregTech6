@@ -7,8 +7,6 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.NativeMachinePorts;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
-import gregtech.engine.machine.runtime.DetachReason;
-import gregtech.engine.machine.runtime.MachineEffects;
 import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.machine.runtime.ServerStep;
 import gregtech.engine.machine.runtime.SidedPort;
@@ -46,19 +44,19 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     @Nullable
     private StructureLink shell;
 
-    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(this, new MachineEffects() {
+    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(this) {
         @Override
-        public void flushChanges(Set<Change> changes) {
+        protected void flushChanges(Set<Change> changes) {
             if (changes.contains(Change.INVENTORY)) MachineBlockEntity.super.setChanged();
             else if (changes.contains(Change.SAVE)) level.blockEntityChanged(worldPosition);
-            if (changes.contains(Change.TRACKING) && canMutate() && context.revalidate()) {
+            if (changes.contains(Change.TRACKING) && canMutate() && context().revalidate()) {
                 BlockState state = getBlockState();
                 level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
             }
         }
 
         @Override
-        public void detached(ServerLevel level) {
+        protected void detached(ServerLevel level) {
             // A failed world check can precede the loader's unload notification.
             suspended = true;
             resumeTracking = false;
@@ -66,14 +64,15 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         }
 
         @Override
-        public void invalidatePorts() {
+        protected void invalidatePorts() {
             invalidateBlockCapabilities();
         }
-    });
+    };
     protected final PartContext context = runtime.context();
     private final ServerStep step = this::tickServer;
     private boolean suspended;
     private boolean resumeTracking;
+    private boolean coverDropPending;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, StateFormat format) {
         super(type, pos, state);
@@ -164,6 +163,12 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         return context.canMutate();
     }
 
+    @Override
+    public final void refreshPortAccess() {
+        if (level instanceof ServerLevel) context.invalidatePorts();
+        else super.refreshPortAccess();
+    }
+
     /** Structure outlets can call a neighbour that unloads or replaces the controller synchronously. */
     public final boolean revalidateAfterCallback() {
         return context.revalidate();
@@ -227,7 +232,9 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         suspended = true;
         resumeTracking = false;
         try {
-            runtime.detach(DetachReason.UNLOAD);
+            // Passive hosts without a contents drop have no earlier onRemove step.
+            if (!chunkUnloading && coverDropPending) replaced();
+            else runtime.suspend();
         } finally {
             // Failure in a capability listener must not strand the tracker or skip native teardown.
             if (shell != null) {
@@ -237,11 +244,24 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
         }
     }
 
+    @Override
+    public final void beginBlockReplacement() {
+        // The chunk hook runs before onRemove can release sources and close the ports.
+        coverDropPending = true;
+    }
+
     /** Only the block replacement path proves removal, not a chunk lifecycle callback. */
     public final void replaced() {
         suspended = true;
         resumeTracking = false;
-        runtime.detach(DetachReason.REMOVE);
+        try {
+            runtime.retire();
+        } finally {
+            if (coverDropPending) {
+                coverDropPending = false;
+                super.beginBlockReplacement();
+            }
+        }
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity machine) {
@@ -289,6 +309,15 @@ public abstract class MachineBlockEntity extends CoveredBlockEntity {
     @Override
     protected final void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         writeMachine(tag, lookup);
+    }
+
+    @Override
+    protected final void loadDataAndAttachments(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        // A listener may immediately use the replacement handler, including its cover filter.
+        runtime.loadFlat(() -> {
+            readMachine(tag, lookup);
+            loadAttachments(tag, lookup);
+        });
     }
 
     @Override

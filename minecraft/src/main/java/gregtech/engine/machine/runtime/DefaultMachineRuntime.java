@@ -1,6 +1,5 @@
 package gregtech.engine.machine.runtime;
 
-import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -10,7 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Per-entity runtime. Only the host chooses which parts run, and in what order. */
-public final class DefaultMachineRuntime {
+public abstract class DefaultMachineRuntime {
     private enum Phase {
         ASSEMBLY,
         DETACHED,
@@ -19,9 +18,8 @@ public final class DefaultMachineRuntime {
     }
 
     private final BlockEntity owner;
-    private final MachineEffects effects;
     private final Context context = new Context();
-    private final EnumSet<Change> pending = EnumSet.noneOf(Change.class);
+    private int pending;
     private Phase phase = Phase.ASSEMBLY;
 
     @Nullable
@@ -29,20 +27,26 @@ public final class DefaultMachineRuntime {
 
     private boolean batching, flushing, notifying, stateIo;
 
-    public DefaultMachineRuntime(BlockEntity owner, MachineEffects effects) {
+    protected DefaultMachineRuntime(BlockEntity owner) {
         this.owner = Objects.requireNonNull(owner, "owner");
-        this.effects = Objects.requireNonNull(effects, "effects");
     }
 
-    public PartContext context() {
+    /** Host callbacks may re-enter the entity. Keep all state transitions inside the runtime. */
+    protected abstract void flushChanges(Set<Change> changes);
+
+    protected abstract void invalidatePorts();
+
+    protected void detached(ServerLevel level) {}
+
+    public final PartContext context() {
         return context;
     }
 
-    public void seal() {
+    public final void seal() {
         if (phase == Phase.ASSEMBLY) phase = Phase.DETACHED;
     }
 
-    public <A> SidedPort<A> bindPort(@Nullable SidedPort<A> previous, SidedPort<A> route) {
+    public final <A> SidedPort<A> bindPort(@Nullable SidedPort<A> previous, SidedPort<A> route) {
         if (phase != Phase.ASSEMBLY || previous != null)
             throw new IllegalStateException(host() + " cannot override a bound or sealed port");
         return Objects.requireNonNull(route);
@@ -81,16 +85,16 @@ public final class DefaultMachineRuntime {
     private boolean revalidate() {
         if (!live()) return false;
         var pos = owner.getBlockPos();
-        if (!attached.hasChunkAt(pos)) detach(DetachReason.UNLOAD);
-        else if (attached.getBlockEntity(pos) != owner) detach(DetachReason.REMOVE);
+        if (!attached.hasChunkAt(pos)) suspend();
+        else if (attached.getBlockEntity(pos) != owner) retire();
         return live();
     }
 
-    public boolean busy() {
+    public final boolean busy() {
         return batching || flushing || notifying || stateIo;
     }
 
-    public void attach() {
+    public final void attach() {
         requireSealed();
         if (phase != Phase.DETACHED || busy()) return;
         Level level = owner.getLevel();
@@ -108,32 +112,41 @@ public final class DefaultMachineRuntime {
 
     private void withdrawAfterFailure(Throwable failure) {
         try {
-            detach(DetachReason.UNLOAD);
+            suspend();
         } catch (RuntimeException | Error cleanup) {
             if (failure != cleanup) failure.addSuppressed(cleanup);
         }
     }
 
-    public void detach(DetachReason reason) {
+    /** A generic loader removal is reversible and never implies a contents drop. */
+    public final void suspend() {
+        detach(Phase.DETACHED);
+    }
+
+    /** Only block replacement or a failed identity check can permanently retire a host. */
+    public final void retire() {
+        detach(Phase.REMOVED);
+    }
+
+    private void detach(Phase next) {
         requireSealed();
         requireAttachedThread();
-        Objects.requireNonNull(reason, "reason");
         if (phase == Phase.REMOVED) return;
         // Native invalidation can synchronously query, unload or permanently remove this host.
         var previous = attached;
-        phase = reason == DetachReason.REMOVE ? Phase.REMOVED : Phase.DETACHED;
+        phase = next;
         attached = null;
-        pending.clear();
+        pending = 0;
         if (previous == null) return;
         try {
-            if (previous instanceof ServerLevel server) effects.detached(server);
+            if (previous instanceof ServerLevel server) detached(server);
         } finally {
             notifyPorts();
         }
     }
 
     @Nullable
-    public <A> A port(@Nullable SidedPort<A> route, @Nullable Direction face) {
+    public final <A> A port(@Nullable SidedPort<A> route, @Nullable Direction face) {
         if (route == null || !live()) return null;
         A view = route.view(face);
         // A provider may call out to the world and lose its host.
@@ -141,13 +154,13 @@ public final class DefaultMachineRuntime {
     }
 
     /** A retained reference (including world-end work) must still name this exact block entity. */
-    public void serverTick(ServerLevel level, ServerStep step) {
+    public final void serverTick(ServerLevel level, ServerStep step) {
         if (busy()) throw new IllegalStateException(host() + " reentrant server tick");
         if (attached == level && revalidate()) runBatch(level, step);
     }
 
     /** The native chunk ticker already dispatches the live instance. Do not look it up again. */
-    public void nativeTick(ServerLevel level, ServerStep step) {
+    public final void nativeTick(ServerLevel level, ServerStep step) {
         if (busy()) throw new IllegalStateException(host() + " reentrant server tick");
         if (attached == level && live()) runBatch(level, step);
     }
@@ -164,7 +177,7 @@ public final class DefaultMachineRuntime {
             batching = false;
             try {
                 // A batch can span foreign calls. Never publish a deferred change for a replacement.
-                if (!pending.isEmpty() && revalidate()) flush();
+                if (pending != 0 && revalidate()) flush();
             } catch (RuntimeException | Error notification) {
                 if (failure == null) throw notification;
                 if (failure != notification) failure.addSuppressed(notification);
@@ -177,7 +190,7 @@ public final class DefaultMachineRuntime {
         boolean outer = notifying;
         notifying = true;
         try {
-            effects.invalidatePorts();
+            invalidatePorts();
             if (phase == Phase.ACTIVE) revalidate();
         } finally {
             notifying = outer;
@@ -185,17 +198,17 @@ public final class DefaultMachineRuntime {
     }
 
     private void flush() {
-        if (pending.isEmpty()) return;
+        if (pending == 0) return;
         flushing = true;
         try {
-            while (!pending.isEmpty() && context.canMutate()) {
-                Set<Change> batch = Set.copyOf(pending);
-                pending.clear();
-                effects.flushChanges(batch);
+            while (pending != 0 && context.canMutate()) {
+                Set<Change> batch = Change.batch(pending);
+                pending = 0;
+                flushChanges(batch);
                 if (!revalidate()) break;
             }
         } finally {
-            pending.clear();
+            pending = 0;
             flushing = false;
         }
     }
@@ -230,9 +243,9 @@ public final class DefaultMachineRuntime {
 
         @Override
         public void changed(Change change) {
-            if (pending.contains(change) || !canMutate()) return;
-            pending.add(change);
-            if (change == Change.INVENTORY) pending.add(Change.SAVE);
+            if ((pending & change.bit) != 0 || !canMutate()) return;
+            pending |= change.bit;
+            if (change == Change.INVENTORY) pending |= Change.SAVE.bit;
             if (!batching && !flushing) flush();
         }
 
@@ -243,7 +256,7 @@ public final class DefaultMachineRuntime {
     }
 
     /** Do not expose a partially restored machine to cached handlers or reentrant callbacks. */
-    public void loadFlat(Runnable read) {
+    public final void loadFlat(Runnable read) {
         requireSealed();
         requireAttachedThread();
         if (owner.isRemoved() || busy() || (phase != Phase.DETACHED && !revalidate()))
@@ -263,11 +276,11 @@ public final class DefaultMachineRuntime {
         }
     }
 
-    public boolean removed() {
+    public final boolean removed() {
         return phase == Phase.REMOVED;
     }
 
-    public boolean inStateIo() {
+    public final boolean inStateIo() {
         return stateIo;
     }
 }

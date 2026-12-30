@@ -1,44 +1,101 @@
 package gregtech.engine.machine;
 
 import gregtech.bridge.stack.HandlerNbt;
+import gregtech.bridge.stack.StackCompat;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.inventory.GTItemStackHandler;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PotionItem;
 
-/** Machine-owned slots. Menus use the two physical handlers, transfers use the combined view. */
-public final class MachineItemStore {
-    private final MachineItemHandler items;
-    private final MachineItemHandler potions;
-    private final GTItemHandler view = new View();
-
-    public MachineItemStore(int inputs, int outputs, int potionInputs, Runnable onChanged) {
-        items = new MachineItemHandler(inputs + outputs, inputs, onChanged);
-        potions = potionInputs > 0 ? new MachineItemHandler(potionInputs, potionInputs, onChanged) : null;
-        if (potions != null) {
-            items.setInputFilter(stack -> !(stack.getItem() instanceof PotionItem));
-            potions.setInputFilter(stack -> stack.getItem() instanceof PotionItem);
+/** One slot order for processing, menus, transfers and removal: ordinary inputs, dedicated inputs, outputs. */
+public final class MachineItemStore extends GTItemStackHandler {
+    /** Matching items belong only in this range. A manual range is hidden from pipes and automatic transfers. */
+    public record DedicatedInputs(String key, int count, Predicate<ItemStack> accepts, boolean automated) {
+        public DedicatedInputs {
+            if (key.isEmpty() || count < 1 || accepts == null)
+                throw new IllegalArgumentException("Invalid input range");
         }
     }
 
-    public MachineItemHandler items() {
-        return items;
-    }
+    private final int ordinary;
+    private final Runnable onChanged;
+    private Predicate<ItemStack> inputFilter = stack -> true;
+    private BooleanSupplier emptyInputsOnly = () -> false;
 
     @Nullable
-    public MachineItemHandler potionInput() {
-        return potions;
+    private final DedicatedInputs dedicated;
+
+    private final GTItemHandler view = new View();
+
+    public MachineItemStore(int inputs, int outputs, Runnable onChanged) {
+        this(inputs, outputs, null, onChanged);
     }
 
-    public int potionCount() {
-        return potions == null ? 0 : potions.getSlots();
+    public MachineItemStore(int inputs, int outputs, @Nullable DedicatedInputs dedicated, Runnable onChanged) {
+        super(inputs + outputs + size(dedicated));
+        ordinary = inputs;
+        this.dedicated = dedicated;
+        this.onChanged = onChanged;
     }
 
-    public int visibleInputs() {
-        return items.inputCount() + potionCount();
+    private static int size(@Nullable DedicatedInputs inputs) {
+        return inputs == null ? 0 : inputs.count();
+    }
+
+    public int inputCount() {
+        return ordinary + size(dedicated);
+    }
+
+    public void setEmptyInputsOnly(BooleanSupplier rule) {
+        emptyInputsOnly = rule;
+    }
+
+    /** Physical restrictions on ordinary input slots apply to menus as well as automation. */
+    public void setInputFilter(@Nullable Predicate<ItemStack> filter) {
+        inputFilter = filter == null ? stack -> true : filter;
+    }
+
+    @Override
+    public boolean isItemValid(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= inputCount()) return false;
+        if (dedicated != null && slot >= ordinary) return dedicated.accepts().test(stack);
+        return inputFilter.test(stack)
+                && (dedicated == null || !dedicated.accepts().test(stack));
+    }
+
+    @Override
+    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        if (slot < 0 || slot >= inputCount()) return stack;
+        if (emptyInputsOnly.getAsBoolean() && !getStackInSlot(slot).isEmpty()) return stack;
+        return super.insertItem(slot, stack, simulate);
+    }
+
+    @Override
+    protected void onContentsChanged(int slot) {
+        onChanged.run();
+    }
+
+    private boolean visible(int slot) {
+        return slot >= 0
+                && slot < getSlots()
+                && (dedicated == null || dedicated.automated() || slot < ordinary || slot >= inputCount());
+    }
+
+    /** GT6 {@code MultiTileEntityBasicMachine.canInsertItem2} keeps surplus items in their original input slot. */
+    public boolean acceptsAutomaticInput(int slot, ItemStack stack, Predicate<ItemStack> ordinaryFilter) {
+        if (stack.isEmpty() || !visible(slot) || !isItemValid(slot, stack)) return false;
+        if (slot >= ordinary) return true;
+        if (!ordinaryFilter.test(stack)) return false;
+        for (int i = 0; i < inputCount(); i++) {
+            var existing = getStackInSlot(i);
+            if (!existing.isEmpty() && StackCompat.sameItem(existing, stack)) return i == slot;
+        }
+        return true;
     }
 
     public GTItemHandler view() {
@@ -46,88 +103,87 @@ public final class MachineItemStore {
     }
 
     public boolean hasInputSpace() {
-        for (int i = 0; i < visibleInputs(); i++) {
-            var stack = view.getStackInSlot(i);
-            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), view.getSlotLimit(i)))
-                return true;
+        for (int i = 0; i < inputCount(); i++) {
+            if (!visible(i)) continue;
+            var item = getStackInSlot(i);
+            if (item.isEmpty() || item.getCount() < Math.min(item.getMaxStackSize(), getSlotLimit(i))) return true;
         }
         return false;
     }
 
     public boolean hasOutput() {
-        for (int i = items.inputCount(); i < items.getSlots(); i++)
-            if (!items.getStackInSlot(i).isEmpty()) return true;
+        for (int i = inputCount(); i < getSlots(); i++) if (!getStackInSlot(i).isEmpty()) return true;
         return false;
     }
 
-    public void save(CompoundTag tag, String itemKey, String potionKey, @Nullable HolderLookup.Provider lookup) {
-        HandlerNbt.save(tag, itemKey, items, lookup);
-        if (potions != null) HandlerNbt.save(tag, potionKey, potions, lookup);
+    public void save(CompoundTag tag, String key, @Nullable HolderLookup.Provider lookup) {
+        if (dedicated == null) {
+            HandlerNbt.save(tag, key, this, lookup);
+            return;
+        }
+        // Only the persisted layout skips the dedicated range when numbering outputs.
+        var main = mainSlice(key);
+        var extra = new GTItemStackHandler(dedicated.count());
+        for (int i = 0; i < main.getSlots(); i++) main.setStackInSlot(i, getStackInSlot(liveSlot(i)));
+        for (int i = 0; i < extra.getSlots(); i++) extra.setStackInSlot(i, getStackInSlot(ordinary + i));
+        HandlerNbt.save(tag, key, main, lookup);
+        HandlerNbt.save(tag, dedicated.key(), extra, lookup);
     }
 
-    public void load(CompoundTag tag, String itemKey, String potionKey, @Nullable HolderLookup.Provider lookup) {
-        loadSlots(tag, itemKey, items, lookup);
-        if (potions != null) loadSlots(tag, potionKey, potions, lookup);
+    public void load(CompoundTag tag, String key, @Nullable HolderLookup.Provider lookup) {
+        if (dedicated == null) {
+            if (tag.contains(key, Tag.TAG_COMPOUND)) HandlerNbt.load(tag, key, this, lookup);
+            else setSize(getSlots());
+            return;
+        }
+        var main = mainSlice(key);
+        var extra = new GTItemStackHandler(dedicated.count());
+        HandlerNbt.load(tag, key, main, lookup);
+        HandlerNbt.load(tag, dedicated.key(), extra, lookup);
+        // A full read replaces every slot, including missing entries, without firing change listeners.
+        for (int i = 0; i < main.getSlots(); i++) stacks.set(liveSlot(i), main.getStackInSlot(i));
+        for (int i = 0; i < extra.getSlots(); i++) stacks.set(ordinary + i, extra.getStackInSlot(i));
     }
 
-    private static void loadSlots(
-            CompoundTag tag, String key, MachineItemHandler slots, @Nullable HolderLookup.Provider lookup) {
-        // Full load, not a tracking delta. Missing slots must reset without notifying the machine.
-        if (tag.contains(key, Tag.TAG_COMPOUND)) HandlerNbt.load(tag, key, slots, lookup);
-        else slots.setSize(slots.getSlots());
+    private GTItemStackHandler mainSlice(String key) {
+        if (dedicated.key().equals(key)) throw new IllegalArgumentException("Duplicate inventory key: " + key);
+        return new GTItemStackHandler(getSlots() - dedicated.count());
     }
 
-    /** Ordinary inputs, dedicated potion inputs, then ordinary outputs. */
+    private int liveSlot(int saved) {
+        return saved < ordinary ? saved : saved + size(dedicated);
+    }
+
     private final class View implements GTItemHandler {
-        private boolean potionSlot(int slot) {
-            return slot >= items.inputCount() && slot < visibleInputs();
-        }
-
-        private int ordinarySlot(int slot) {
-            return slot < items.inputCount() ? slot : slot - potionCount();
-        }
-
         @Override
         public int getSlots() {
-            return items.getSlots() + potionCount();
+            return MachineItemStore.this.getSlots();
         }
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            if (slot < 0 || slot >= getSlots()) return ItemStack.EMPTY;
-            return potionSlot(slot)
-                    ? potions.getStackInSlot(slot - items.inputCount())
-                    : items.getStackInSlot(ordinarySlot(slot));
+            return visible(slot) ? MachineItemStore.this.getStackInSlot(slot) : ItemStack.EMPTY;
         }
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot < 0 || slot >= visibleInputs()) return stack;
-            return potionSlot(slot)
-                    ? potions.insertItem(slot - items.inputCount(), stack, simulate)
-                    : items.insertItem(slot, stack, simulate);
+            return visible(slot) ? MachineItemStore.this.insertItem(slot, stack, simulate) : stack;
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot < visibleInputs() || slot >= getSlots()) return ItemStack.EMPTY;
-            return items.extractItem(ordinarySlot(slot), amount, simulate);
+            if (slot < inputCount() || slot >= getSlots()) return ItemStack.EMPTY;
+            return MachineItemStore.this.extractItem(slot, amount, simulate);
         }
 
         @Override
         public int getSlotLimit(int slot) {
-            if (slot < 0 || slot >= getSlots()) return 0;
-            return potionSlot(slot)
-                    ? potions.getSlotLimit(slot - items.inputCount())
-                    : items.getSlotLimit(ordinarySlot(slot));
+            return visible(slot) ? MachineItemStore.this.getSlotLimit(slot) : 0;
         }
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (slot < 0 || slot >= visibleInputs()) return false;
-            return potionSlot(slot)
-                    ? potions.isItemValid(slot - items.inputCount(), stack)
-                    : items.isItemValid(slot, stack);
+            return visible(slot) && MachineItemStore.this.isItemValid(slot, stack);
         }
     }
 }

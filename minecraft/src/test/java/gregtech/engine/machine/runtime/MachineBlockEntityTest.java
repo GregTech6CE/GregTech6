@@ -22,10 +22,14 @@ import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.api.sensor.ProgressSensorSource;
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
+import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.energy.EnergyTransfer;
+import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.multiblock.tracking.StructureDefinition;
@@ -43,8 +47,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -83,6 +90,10 @@ class MachineBlockEntityTest {
 
         void reload() {
             loadData(new CompoundTag(), null);
+        }
+
+        void reloadWithAttachments() {
+            loadDataAndAttachments(new CompoundTag(), null);
         }
 
         <T> void bind(ProtocolSlot<T> slot, SidedPort<T> route) {
@@ -155,6 +166,41 @@ class MachineBlockEntityTest {
         when(((StructureLevelData) level).gt$structureData()).thenReturn(new StructureWatchIndex.WorldData());
         host.setLevel(level);
         return host;
+    }
+
+    @Test
+    void aFormedWallResolvesTheControllerToolSlotAgainOnEachCall() {
+        var host = mock(Host.class, withSettings()
+                .extraInterfaces(MultiblockPortOwner.class)
+                .useConstructor()
+                .defaultAnswer(CALLS_REAL_METHODS));
+        var tool = mock(GTFluidHandler.class);
+        when(tool.getTanks()).thenReturn(3);
+        var execute = GTFluidHandler.FluidAction.EXECUTE;
+        var water = FluidAmount.of(Fluids.WATER, 100);
+        when(tool.drain(100, execute)).thenReturn(water);
+        host.bind(ProtocolSlot.FLUID_TOOL, side -> side == Direction.NORTH ? (face, filling) -> tool : null);
+        attach(host);
+        var owner = (MultiblockPortOwner) host;
+        when(owner.isStructureOk()).thenReturn(true);
+        var wall = new MultiblockPortBlockEntity(
+                BlockEntityType.BARREL, BlockPos.ZERO.east(), Blocks.BARREL.defaultBlockState()) {
+            @Override
+            protected BlockPos controllerPos() {
+                return BlockPos.ZERO;
+            }
+        };
+        wall.setLevel(host.getLevel());
+        try (var unused = org.mockito.Mockito.mockStatic(BlockCapabilities.class)) {
+            var tap = wall.fluidToolHandler(Direction.NORTH, false);
+            assertEquals(3, tap.getTanks());
+            assertEquals(0, wall.fluidToolHandler(Direction.SOUTH, false).getTanks());
+            when(owner.isStructureOk()).thenReturn(false);
+            assertEquals(0, tap.getTanks());
+            when(owner.isStructureOk()).thenReturn(true);
+            assertEquals(water, tap.drain(100, execute));
+            verify(tool).drain(100, execute);
+        }
     }
 
     @Test
@@ -399,7 +445,7 @@ class MachineBlockEntityTest {
     @Test
     void flatHostsPublishGuardedViewsDirectlyAndFreezeRoutesAtSeal() {
         var host = new Host();
-        var view = mock(GTItemHandler.Snapshot.class);
+        var view = mock(GTItemHandler.class);
         host.installItems(view);
         attach(host);
         assertSame(view, host.items());
@@ -424,9 +470,11 @@ class MachineBlockEntityTest {
             assertEquals(0, pipe.getTanks());
             assertNull(machine.resolveGTFluidCapability(null));
             assertThrows(IllegalStateException.class, machine::reload);
+            assertThrows(IllegalStateException.class, machine::reloadWithAttachments);
             throw failure;
         };
         assertSame(failure, assertThrows(IllegalArgumentException.class, machine::reload));
+        assertSame(failure, assertThrows(IllegalArgumentException.class, machine::reloadWithAttachments));
         assertTrue(context.canMutate());
         assertEquals(1, pipe.getTanks());
         assertSame(pipe, machine.resolveGTFluidCapability(null));

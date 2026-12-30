@@ -74,7 +74,7 @@ public final class MachinePorts implements FluidToolTarget {
         this.context = context;
         this.owner = context.owner();
         this.inventory = inventory;
-        this.items = inventory.itemStore();
+        this.items = inventory.items();
         this.tanks = inventory.tanks();
         this.faces = faces;
         this.facing = facing;
@@ -121,6 +121,14 @@ public final class MachinePorts implements FluidToolTarget {
         return !transferring && canTransfer();
     }
 
+    private boolean canProbe() {
+        return !transferring && context.canRead() && formed.getAsBoolean();
+    }
+
+    private boolean canCommit() {
+        return context.canMutate() && context.revalidate();
+    }
+
     Direction absolute(int relative) {
         return MachineDirections.absolute(facing.get(), relative);
     }
@@ -144,10 +152,20 @@ public final class MachinePorts implements FluidToolTarget {
         return covers == null || ComponentCoverAccess.allowsFluid(covers, side, stack, filling);
     }
 
+    record OutputOffer(GTFluidHandler tank, FluidAmount sample) {}
+
+    /** Active and passive amount requests choose the same physical output and skip denied fluids. */
+    @Nullable
+    OutputOffer firstOutput(Direction side, int maximum) {
+        for (var tank : tanks.outputs()) {
+            var sample = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
+            if (!sample.isEmpty() && allowsFluidTraffic(side, sample, false)) return new OutputOffer(tank, sample);
+        }
+        return null;
+    }
+
     boolean canInsertAutomatically(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= items.visibleInputs() || stack.isEmpty()) return false;
-        if (slot >= items.items().inputCount()) return items.view().isItemValid(slot, stack);
-        return accepts.test(stack) && items.items().automationSlotAccepts(slot, stack);
+        return items.acceptsAutomaticInput(slot, stack, accepts);
     }
 
     @Nullable
@@ -207,7 +225,7 @@ public final class MachinePorts implements FluidToolTarget {
         return new Fluids(null, role, tank);
     }
 
-    private final class Items implements GTItemHandler.Snapshot {
+    private final class Items implements GTItemHandler {
         private final Direction side;
         private final Role role;
 
@@ -225,9 +243,7 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return slot >= 0 && slot < getSlots()
-                    ? items.view().getStackInSlot(slot).copy()
-                    : ItemStack.EMPTY;
+            return slot >= 0 && slot < getSlots() ? items.view().getStackInSlot(slot) : ItemStack.EMPTY;
         }
 
         @Override
@@ -237,9 +253,9 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (!writable() || !items.view().isItemValid(slot, stack)) return false;
+            if (!canProbe()) return false;
             // The legacy unsided capability accepts manual inputs, not just recipe ingredients.
-            if (side == null && role == null) return true;
+            if (side == null && role == null) return items.view().isItemValid(slot, stack);
             return (role == null ? face(side, faces.itemInputs()) : role.allows(PortChannel.ITEM_INPUT))
                     && canInsertAutomatically(slot, stack)
                     && (side == null || allowsItemTraffic(side, stack, true));
@@ -247,19 +263,19 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!isItemValid(slot, stack) || !simulate && !context.revalidate()) return stack;
+            if (!isItemValid(slot, stack) || !simulate && !canCommit()) return stack;
             return items.view().insertItem(slot, simulate ? stack : stack.copy(), simulate);
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (amount <= 0 || !writable() || slot < items.visibleInputs()) return ItemStack.EMPTY;
+            if (amount <= 0 || !canProbe() || slot < items.inputCount()) return ItemStack.EMPTY;
             if (role != null && !role.allows(PortChannel.ITEM_OUTPUT)) return ItemStack.EMPTY;
             if (side != null
                     && (!face(side, faces.itemOutputs())
                             || !allowsItemTraffic(side, items.view().getStackInSlot(slot), false)))
                 return ItemStack.EMPTY;
-            if (!simulate && !context.revalidate()) return ItemStack.EMPTY;
+            if (!simulate && !canCommit()) return ItemStack.EMPTY;
             return items.view().extractItem(slot, amount, simulate);
         }
     }
@@ -304,7 +320,7 @@ public final class MachinePorts implements FluidToolTarget {
         }
 
         private boolean accepts(FluidAmount stack) {
-            if (!writable() || stack == null || stack.isEmpty()) return false;
+            if (!canProbe() || stack == null || stack.isEmpty()) return false;
             if (role != null && !role.allows(PortChannel.FLUID_INPUT)) return false;
             if (selected >= 0 && !tanks.port().isFluidValid(selected, stack)) return false;
             return side == null || face(side, faces.fluidInputs()) && allowsFluidTraffic(side, stack, true);
@@ -317,12 +333,12 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public int fill(FluidAmount stack, FluidAction action) {
-            if (!accepts(stack) || action.execute() && !context.revalidate()) return 0;
+            if (!accepts(stack) || action.execute() && !canCommit()) return 0;
             return store.fill(stack, action);
         }
 
         private boolean canDrain() {
-            return writable()
+            return canProbe()
                     && (selected < 0 || selected >= tanks.inputs().length)
                     && (role == null ? face(side, faces.fluidOutputs()) : role.allows(PortChannel.FLUID_OUTPUT));
         }
@@ -331,7 +347,7 @@ public final class MachinePorts implements FluidToolTarget {
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
             if (stack == null || stack.isEmpty() || !canDrain()) return FluidAmount.EMPTY;
             if (side != null && !allowsFluidTraffic(side, stack, false)) return FluidAmount.EMPTY;
-            if (action.execute() && !context.revalidate()) return FluidAmount.EMPTY;
+            if (action.execute() && !canCommit()) return FluidAmount.EMPTY;
             return store.drain(stack, action);
         }
 
@@ -339,16 +355,13 @@ public final class MachinePorts implements FluidToolTarget {
         public FluidAmount drain(int amount, FluidAction action) {
             if (amount <= 0 || !canDrain()) return FluidAmount.EMPTY;
             if (side == null) {
-                if (action.execute() && !context.revalidate()) return FluidAmount.EMPTY;
+                if (action.execute() && !canCommit()) return FluidAmount.EMPTY;
                 return store.drain(amount, action);
             }
-            for (var tank : tanks.outputs()) {
-                var sample = tank.drain(amount, FluidAction.SIMULATE);
-                if (sample.isEmpty() || !allowsFluidTraffic(side, sample, false)) continue;
-                if (action.simulate()) return sample;
-                return context.revalidate() ? tank.drain(sample, action) : FluidAmount.EMPTY;
-            }
-            return FluidAmount.EMPTY;
+            var offer = firstOutput(side, amount);
+            if (offer == null) return FluidAmount.EMPTY;
+            if (action.simulate()) return offer.sample();
+            return canCommit() ? offer.tank().drain(offer.sample(), action) : FluidAmount.EMPTY;
         }
     }
 }

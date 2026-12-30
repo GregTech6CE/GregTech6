@@ -159,9 +159,8 @@ public final class ComponentCoverAccess {
 
         public FluidAmount drain(int amount, FluidAction action) {
             if (!fluidOpen(host, side, false)) return FluidAmount.EMPTY;
-            var sample = inner.drain(amount, FluidAction.SIMULATE);
-            if (!fluidFilter(host, side, sample)) return FluidAmount.EMPTY;
-            return action.execute() ? inner.drain(amount, action) : sample;
+            var sample = GTFluidHandler.previewDrain(inner, amount, fluid -> allowsFluid(host, side, fluid, false));
+            return sample.isEmpty() || action.simulate() ? sample : inner.drain(sample, action);
         }
     }
 }

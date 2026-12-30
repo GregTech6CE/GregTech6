@@ -12,7 +12,6 @@
 | `core/src/main/resources/` | 共用贴图、模型、声音、数据与第三方分发声明 | 项目许可证副本、下载包、调试日志、文档草稿 |
 | `minecraft/src/main/` | 共享游戏业务源码（`src/main/java/`）及资源输入（`src/main/resources/`），均严格 0 `//?` 且不经 Stonecutter 预处理；复合模型以 `forge:composite` 维护，由 NeoForge `processResources` 在构建期转换为 `neoforge:composite` | 构建生成副本、`//?` 条件编译、`gregtech.bridge.*`、部署笔记 |
 | `minecraft/src/bridge/java/` | 经 Stonecutter 处理、统一归入 `gregtech.bridge.*` 的共享门面、薄基类与受限根类桥接 Mixin（并入 `:minecraft` `sourceSets.main`，无独立 `bridgeTest`） | 非 `gregtech.bridge.*` 包、通用业务逻辑、节点专属实现、资源文件 |
-| `minecraft/src/addonSample/java/` | 独立包的重型附属编译用例；直接对两端游戏环境和[主模组开发包](../addon/README.md#主模组开发包)编译，不经过 Stonecutter | 生产实现、加载器注册、运行期测试或 SDK 源码 |
 | `minecraft/src/test/` | 共享 JUnit 5 + Mockito 单元测试（`*Test.java`）与共享 GameTest（`*Tests.java`、案例 TSV、结构模板） | 生产实现、任务报告 |
 | `minecraft/versions/*/src/test/` | 仅 loader API 必需的版本专属测试 | 可共享场景、复制的模板 |
 | `api/minecraft/src/main/` | 不经 Stonecutter 预处理、由 `:api-platform:<node>` 直接编译的游戏侧公开 API（`0 //?`，无加载器导入） | core、模组 main 实现或加载器原生类型依赖 |

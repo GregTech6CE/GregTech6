@@ -4,6 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.IEnergyBlock;
+import gregtech.engine.machine.EnergyView;
 import java.util.Collection;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -103,6 +104,99 @@ public interface WithMachineEnergy extends IEnergyBlock {
         @Override
         default long getEnergySizeOutputMax(EnergyType type, @Nullable Direction side) {
             return 1;
+        }
+    }
+
+    /** Single-kind devices share type discovery; the block entity remains the GT packet endpoint. */
+    interface Single extends WithMachineEnergy {
+        EnergyType energyType();
+
+        @Override
+        default Collection<EnergyType> getEnergyTypes(@Nullable Direction side) {
+            return java.util.List.of(energyType());
+        }
+
+        @Override
+        default boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
+            return type == energyType();
+        }
+    }
+
+    /** Both directions use the same stock. Device-specific limits and overloads stay on the host. */
+    interface Capacitor extends Single {
+        EnergyView energyStore();
+
+        @Override
+        default long getEnergyStored(EnergyType type, @Nullable Direction side) {
+            return type == energyType() ? energyStore().stored() : 0;
+        }
+
+        @Override
+        default long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
+            return type == energyType() ? energyStore().capacity() : 0;
+        }
+    }
+
+    /** Non-recipe receiver. Demand and the packet acceptance rule belong to the device. */
+    interface Receiver extends Single {
+        @Override
+        default boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
+            return !emitting && type == energyType();
+        }
+
+        @Override
+        default boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
+            return type == energyType() && hasEnergySurface(side) && (theoretical || permitsTransfer(false));
+        }
+
+        @Override
+        default boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
+            return false;
+        }
+    }
+
+    /** Fixed-packet push source, never a pull endpoint. Do not advertise the working buffer as a battery. */
+    interface Output extends Capacitor {
+        @Override
+        EnergyView.Output energyStore();
+
+        boolean outputSide(@Nullable Direction side);
+
+        boolean outputEnabled();
+
+        @Override
+        default boolean isEnergyType(EnergyType type, @Nullable Direction side, boolean emitting) {
+            return emitting && type == energyType() && outputSide(side);
+        }
+
+        @Override
+        default boolean isEnergyAcceptingFrom(EnergyType type, @Nullable Direction side, boolean theoretical) {
+            return false;
+        }
+
+        @Override
+        default boolean isEnergyEmittingTo(EnergyType type, @Nullable Direction side, boolean theoretical) {
+            return isEnergyType(type, side, true) && (theoretical || permitsTransfer(false) && outputEnabled());
+        }
+
+        @Override
+        default long getEnergySizeOutputRecommended(EnergyType type, @Nullable Direction side) {
+            return isEnergyType(type, side, true) ? energyStore().packetSize() : 0;
+        }
+
+        @Override
+        default long getEnergySizeOutputMin(EnergyType type, @Nullable Direction side) {
+            return getEnergySizeOutputRecommended(type, side);
+        }
+
+        @Override
+        default long getEnergySizeOutputMax(EnergyType type, @Nullable Direction side) {
+            return getEnergySizeOutputRecommended(type, side);
+        }
+
+        @Override
+        default Collection<EnergyType> getEnergyCapacitorTypes(@Nullable Direction side) {
+            return java.util.List.of();
         }
     }
 

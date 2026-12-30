@@ -11,9 +11,10 @@ import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PotionItem;
 
 /** Recipe-machine storage composition, matching order and published flat save keys. */
-public final class MachineInventory implements GTFluidHandler {
+public final class MachineInventory implements GTFluidHandler.Delegating {
     private static final String NBT_INVENTORY = "gt.inventory";
     private static final String NBT_POTION_INPUT = "gt.potion_input";
     private static final String NBT_TANKS_IN = "gt.tanks_input";
@@ -24,8 +25,7 @@ public final class MachineInventory implements GTFluidHandler {
 
     public MachineInventory(RecipeMap recipeMap, int parallelLimit, Runnable onChanged) {
         this(
-                new MachineItemStore(
-                        recipeMap.itemInputSlots, recipeMap.itemOutputSlots, recipeMap.potionInputSlots, onChanged),
+                createItems(recipeMap, onChanged),
                 new MachineTanks(
                         recipeMap.fluidInputTanks,
                         recipeMap.fluidOutputTanks,
@@ -39,12 +39,27 @@ public final class MachineInventory implements GTFluidHandler {
                     recipeMap::minTankSize, MachineFluidRules.inputCapacityMultiplier(parallelLimit));
     }
 
+    /** Client menu mirrors must enforce the same manual placement rules as the server. */
+    public static MachineItemStore createItems(RecipeMap recipeMap, Runnable onChanged) {
+        return new MachineItemStore(
+                recipeMap.itemInputSlots,
+                recipeMap.itemOutputSlots,
+                recipeMap.potionInputSlots > 0
+                        ? new MachineItemStore.DedicatedInputs(
+                                NBT_POTION_INPUT,
+                                recipeMap.potionInputSlots,
+                                stack -> stack.getItem() instanceof PotionItem,
+                                true)
+                        : null,
+                onChanged);
+    }
+
     public MachineInventory(MachineItemStore slots, MachineTanks tanks) {
         this.slots = slots;
         this.tanks = tanks;
     }
 
-    public MachineItemStore itemStore() {
+    public MachineItemStore items() {
         return slots;
     }
 
@@ -53,25 +68,17 @@ public final class MachineInventory implements GTFluidHandler {
     }
 
     public void save(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        slots.save(tag, NBT_INVENTORY, NBT_POTION_INPUT, lookup);
+        slots.save(tag, NBT_INVENTORY, lookup);
         tanks.save(tag, NBT_TANKS_IN, NBT_TANKS_OUT, lookup);
     }
 
     public void load(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        slots.load(tag, NBT_INVENTORY, NBT_POTION_INPUT, lookup);
+        slots.load(tag, NBT_INVENTORY, lookup);
         tanks.load(tag, NBT_TANKS_IN, NBT_TANKS_OUT, lookup);
     }
 
     public void restoreConfiguredTankCapacities() {
         tanks.restoreConfiguredCapacities();
-    }
-
-    public MachineItemHandler items() {
-        return slots.items();
-    }
-
-    public MachineItemHandler potionInput() {
-        return slots.potionInput();
     }
 
     public GTItemHandler itemView() {
@@ -90,34 +97,25 @@ public final class MachineInventory implements GTFluidHandler {
         return items().inputCount();
     }
 
-    public int potionCount() {
-        return slots.potionCount();
-    }
-
-    public List<ItemStack> inputItems() {
-        return itemStacks(inputCount());
-    }
-
-    /** Ordinary input slots followed by the dedicated potion slots, in matching order. */
+    /** Includes dedicated input slots in recipe matching order. */
     public List<ItemStack> matchingInputItems() {
-        return itemStacks(slots.visibleInputs());
+        return itemStacks(inputCount());
     }
 
     /** Matching inputs followed by the output slots, used for the recipe lookup's empty-output test. */
     public List<ItemStack> matchingSlots() {
-        return itemStacks(itemView().getSlots());
+        return itemStacks(slots.getSlots());
     }
 
     private List<ItemStack> itemStacks(int count) {
         var result = new ArrayList<ItemStack>(count);
-        for (int i = 0; i < count; i++) result.add(itemView().getStackInSlot(i));
+        for (int i = 0; i < count; i++) result.add(slots.getStackInSlot(i));
         return result;
     }
 
     /** Applies a consumption plan produced from {@link #matchingInputItems()}. */
     public void applyRemainingItems(List<ItemStack> remaining) {
         for (int i = 0; i < inputCount(); i++) items().setStackInSlot(i, remaining.get(i));
-        for (int i = 0; i < potionCount(); i++) potionInput().setStackInSlot(i, remaining.get(inputCount() + i));
     }
 
     /**
@@ -167,43 +165,8 @@ public final class MachineInventory implements GTFluidHandler {
     }
 
     @Override
-    public int getTanks() {
-        return tanks.port().getTanks();
-    }
-
-    @Override
-    public FluidAmount getFluidInTank(int tank) {
-        return tanks.port().getFluidInTank(tank);
-    }
-
-    @Override
-    public int getTankCapacity(int tank) {
-        return tanks.port().getTankCapacity(tank);
-    }
-
-    @Override
-    public long getTankCapacityLong(int tank) {
-        return tanks.port().getTankCapacityLong(tank);
-    }
-
-    @Override
-    public boolean isFluidValid(int tank, FluidAmount stack) {
-        return tanks.port().isFluidValid(tank, stack);
-    }
-
-    @Override
-    public int fill(FluidAmount resource, FluidAction action) {
-        return tanks.port().fill(resource, action);
-    }
-
-    @Override
-    public FluidAmount drain(FluidAmount resource, FluidAction action) {
-        return tanks.port().drain(resource, action);
-    }
-
-    @Override
-    public FluidAmount drain(int maxDrain, FluidAction action) {
-        return tanks.port().drain(maxDrain, action);
+    public GTFluidHandler delegate() {
+        return tanks.port();
     }
 
     public FluidAmount toolDrain(FluidAmount resource, FluidAction action) {

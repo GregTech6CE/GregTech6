@@ -94,6 +94,8 @@ SPI provider 声明文件必须留在宿主或附属中，不可打进公共 API
 
 ## 参考实现与验证入口
 
+主仓不维护独立的完整附属样例工程。以下用例分别验证声明、结构和公开控制契约，不能替代附属自身的注册与运行测试。
+
 - 声明和布局见 [StructureApiTestAddon.java](../../minecraft/src/test/java/gregtech/gametest/StructureApiTestAddon.java)，按面提供机器控制的示例见 [MachineConsumerTest](../../api/minecraft/src/test/java/gregtech/api/contracts/MachineConsumerTest.java)。
 - 附属开发与升级时，重点核对：SDK 平台与 Java 版本匹配、`META-INF/services/` 可加载且无重复、专用服务端不加载客户端类型、以及数据包重载与区块卸载下的行为一致性。
 - 主库内修改 API 或 SDK 后的检查命令见 [API 契约检查](../development/validation/checks/api-contracts.md) 与 [验证与验收](../development/validation/README.md)。

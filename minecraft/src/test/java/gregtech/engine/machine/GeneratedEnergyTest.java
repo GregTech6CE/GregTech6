@@ -17,13 +17,14 @@ import org.junit.jupiter.api.Test;
 
 class GeneratedEnergyTest {
     private final PartContext context = mock(PartContext.class);
-    private final GeneratedEnergy.Outlet outlet = mock(GeneratedEnergy.Outlet.class);
-    private final GeneratedEnergy output = new GeneratedEnergy(context, -32, 3, 2, outlet);
+    private final EnergyBuffer.Outlet outlet = mock(EnergyBuffer.Outlet.class);
+    private final EnergyBuffer output = EnergyBuffer.generator(context, -32, 3, 2, outlet);
 
     @Test
     void onlyActualReceiptsSpendWholePacketsAndEnterTheMeter() {
         assertFalse(output.generate(150));
         when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
         assertEquals(64, output.needed());
         assertTrue(output.generate(150));
         assertFalse(output.generate(1));
@@ -51,11 +52,13 @@ class GeneratedEnergyTest {
     @Test
     void aFailedOutletUnlocksAndADetachingReceiverStillPaysForItsReceipt() {
         when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
         output.restore(32);
         when(outlet.send(-32, 1)).thenThrow(new IllegalStateException("outlet")).thenAnswer(call -> {
             assertEquals(0, output.emit(5));
             assertFalse(output.generate(100));
             when(context.canMutate()).thenReturn(false);
+            when(context.revalidate()).thenReturn(false);
             return 1L;
         });
         assertThrows(IllegalStateException.class, () -> output.emit(4));
@@ -63,6 +66,7 @@ class GeneratedEnergyTest {
         verify(context, never()).changed(Change.SAVE);
         assertEquals(1, output.emit(5));
         assertEquals(0, output.stored());
+        verify(context, never()).changed(Change.SAVE);
         output.restore(96);
         assertEquals(0, output.emit(6));
         assertEquals(96, output.stored());
@@ -72,11 +76,13 @@ class GeneratedEnergyTest {
 
     @Test
     void wholeChargesCannotOverflowOrBeTruncatedByReload() {
-        assertThrows(IllegalArgumentException.class, () -> new GeneratedEnergy(context, Long.MIN_VALUE, 1, 1, outlet));
-        assertThrows(IllegalArgumentException.class, () -> new GeneratedEnergy(context, 0, 1, 1, outlet));
-        assertThrows(IllegalArgumentException.class, () -> new GeneratedEnergy(context, 1, 0, 1, outlet));
-        assertThrows(ArithmeticException.class, () -> new GeneratedEnergy(context, Long.MAX_VALUE, 1, 2, outlet));
+        assertThrows(
+                IllegalArgumentException.class, () -> EnergyBuffer.generator(context, Long.MIN_VALUE, 1, 1, outlet));
+        assertThrows(IllegalArgumentException.class, () -> EnergyBuffer.generator(context, 0, 1, 1, outlet));
+        assertThrows(IllegalArgumentException.class, () -> EnergyBuffer.generator(context, 1, 0, 1, outlet));
+        assertThrows(ArithmeticException.class, () -> EnergyBuffer.generator(context, Long.MAX_VALUE, 1, 2, outlet));
         when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
         output.restore(12);
         assertFalse(output.generate(Long.MAX_VALUE));
         assertEquals(12, output.stored());

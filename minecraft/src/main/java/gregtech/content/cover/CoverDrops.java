@@ -101,7 +101,7 @@ public final class CoverDrops {
 
     private static void keepMachineItemData(BlockEntity owner, CompoundTag tag) {
         for (String key : new ArrayList<>(tag.getAllKeys())) {
-            if (key.equals("id") || key.equals("gt.mold.shape")) continue;
+            if (key.equals("id")) continue;
             if (owner instanceof ZpmDischargerBlockEntity && key.equals(ZpmDischargerBlockEntity.INVENTORY_KEY))
                 continue;
             tag.remove(key);
@@ -127,7 +127,8 @@ public final class CoverDrops {
                         .getKey(state.getBlock())
                         .getNamespace()
                         .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return drops;
-        boolean machine = owner instanceof gregtech.content.blockentity.machine.HopperBlockEntity
+        boolean machine = owner instanceof gregtech.content.blockentity.machine.MachineBlockEntity
+                || owner instanceof gregtech.content.blockentity.machine.HopperBlockEntity
                 || owner instanceof gregtech.content.blockentity.tool.ProcessingToolBlockEntity
                 || owner instanceof gregtech.content.blockentity.GTEnergyBlockEntity
                         && !(owner instanceof gregtech.content.blockentity.machine.TankBlockEntity)

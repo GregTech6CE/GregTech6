@@ -5,6 +5,9 @@ import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.inventory.EnderGarbageDumpBlockEntity;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
 import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
+import gregtech.bridge.stack.BlockEntityData;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.content.registry.GTFluids;
@@ -41,6 +44,33 @@ public final class FluidToolAccessTests {
 
     private FluidToolAccessTests() {}
 
+    @GameTest(template = "test_empty")
+    public static void compositionHostDropsDoNotCarryWorkingInventory(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gt6ce", "mixer_bronze"));
+        var state = block.defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var type = level.getBlockEntity(pos).getType();
+        class Shell extends MachineBlockEntity {
+            Shell() {
+                super(type, pos, state, StateFormat.FLAT);
+            }
+        }
+        var shell = gregtech.content.multiblock.MachineDefinition.finish(new Shell());
+        shell.replaced();
+        var item = new ItemStack(block);
+        var working = new net.minecraft.nbt.CompoundTag();
+        working.putLong("gt.energy", 250L);
+        working.putInt("gt.mold.shape", 1);
+        working.put("gt.inventory", new net.minecraft.nbt.CompoundTag());
+        BlockEntityData.write(item, working, type);
+        helper.assertTrue(BlockEntityData.read(item) != null, "Expected a machine data payload");
+        CoverDrops.capture(state, level, shell, java.util.List.of(item));
+        helper.assertTrue(BlockEntityData.read(item) == null, "A removed machine kept its internal data on the item");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", timeoutTicks = 40)
     public static void basicMachineUpdatesRedstoneAndFluidAccessWhenCoversChange(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -60,7 +90,7 @@ public final class FluidToolAccessTests {
             helper.assertTrue(machine.attachCover(side, detector)
                             && machine.hasRedstoneCover() && machine.getRedstoneSignal(side) == 15,
                     "The inverted activity detector did not signal on the idle mixer");
-            helper.assertTrue(machine.configureControlCover(side, true) && machine.getStrongRedstoneSignal(side) == 15,
+            helper.assertTrue(machine.panels().configure(side, true, false) && machine.getStrongRedstoneSignal(side) == 15,
                     "The detector did not switch to a strong redstone output");
             machine.removeCover(side);
             helper.assertTrue(machine.getRedstoneSignal(side) == 0, "Cover removal left a redstone signal behind");

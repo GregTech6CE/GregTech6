@@ -7,6 +7,7 @@ import gregtech.content.registry.GTMenuTypes;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
+import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.recipe.RecipeMap;
 import gregtech.network.PacketSyncFluids;
 import net.minecraft.network.FriendlyByteBuf;
@@ -61,10 +62,6 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
         addDataSlots(progressData);
         if (blockEntity != null && blockEntity.inventory() != null) {
             addMachineSlots(blockEntity.inventory());
-            addPotionSlot(
-                    blockEntity.autoIOInventory() == null
-                            ? null
-                            : blockEntity.autoIOInventory().potionInput());
             int totalMachineSlots = recipeMap.itemInputSlots
                     + recipeMap.itemOutputSlots
                     + recipeMap.potionInputSlots
@@ -92,10 +89,8 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
                 + recipeMap.potionInputSlots
                 + recipeMap.fluidInputTanks
                 + recipeMap.fluidOutputTanks;
-        GTItemStackHandler dummy = new GTItemStackHandler(totalMachineSlots);
-        addMachineSlots(dummy);
-        addPotionSlot(recipeMap.potionInputSlots > 0 ? new GTItemStackHandler(1) : null);
-        addFluidSlots(dummy);
+        addMachineSlots(MachineInventory.createItems(recipeMap, () -> {}));
+        addFluidSlots(new GTItemStackHandler(totalMachineSlots));
         if (recipeMap == MachineRecipeMaps.Autocrafter) addProgramSlot(new GTItemStackHandler(1));
         addPlayerSlots(playerInv);
         if (buf != null) {
@@ -133,16 +128,15 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
 
         int inputCount = recipeMap.itemInputSlots;
         int outputCount = recipeMap.itemOutputSlots;
-        int totalFluids = recipeMap.fluidInputTanks + recipeMap.fluidOutputTanks;
 
         addGrid(inv, 0, inputCount, true, recipeMap.fluidInputTanks, recipeMap.potionInputSlots > 0);
-        addGrid(inv, inputCount, outputCount, false, recipeMap.fluidOutputTanks, false);
-    }
-
-    private void addPotionSlot(GTItemHandler potion) {
-        if (recipeMap.potionInputSlots <= 0 || potion == null) return;
-        potionSlot = slots.size();
-        addSlot(new SlotInput(potion, 0, 53, 25, this::inventorySlotChanged));
+        // Menu order (inputs, outputs, bottle) is independent of the shared inventory indices.
+        int firstOutput = inputCount + recipeMap.potionInputSlots;
+        addGrid(inv, firstOutput, outputCount, false, recipeMap.fluidOutputTanks, false);
+        if (recipeMap.potionInputSlots > 0) {
+            potionSlot = slots.size();
+            addSlot(new SlotInput(inv, inputCount, 53, 25, this::inventorySlotChanged));
+        }
     }
 
     private void addGrid(GTItemHandler inv, int start, int count, boolean input, int fluids, boolean shiftForPotion) {
@@ -300,7 +294,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
             if (!moveItemStackTo(stack, firstPlayerSlot, slots.size(), true)) return ItemStack.EMPTY;
         } else if (programSlot >= 0 && gregtech.content.recipe.AutocraftingRecipes.isProgram(stack)) {
             if (!moveItemStackTo(stack, programSlot, programSlot + 1, false)) return ItemStack.EMPTY;
-        } else if (potionSlot >= 0 && stack.getItem() instanceof net.minecraft.world.item.PotionItem) {
+        } else if (potionSlot >= 0 && slots.get(potionSlot).mayPlace(stack)) {
             if (!moveItemStackTo(stack, potionSlot, potionSlot + 1, false)) return ItemStack.EMPTY;
         } else {
             // Player inventory → machine input slots (0..inputCount-1)

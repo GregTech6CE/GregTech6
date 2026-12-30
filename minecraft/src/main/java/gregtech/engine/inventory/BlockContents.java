@@ -7,13 +7,19 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public interface BlockContents {
     void dropContents();
 
+    /** Empty every slot before spawning the first item, since entity listeners can reenter the owner. */
+    static ItemStack[] take(GTItemHandlerModifiable inventory) {
+        var drops = new ItemStack[inventory.getSlots()];
+        for (int slot = 0; slot < drops.length; slot++) {
+            drops[slot] = inventory.getStackInSlot(slot).copy();
+            inventory.setStackInSlot(slot, ItemStack.EMPTY);
+        }
+        return drops;
+    }
+
     static void drop(BlockEntity owner, GTItemHandlerModifiable inventory) {
         if (owner.getLevel() == null || owner.getLevel().isClientSide || inventory == null) return;
-        for (int slot = 0; slot < inventory.getSlots(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot).copy();
-            inventory.setStackInSlot(slot, ItemStack.EMPTY);
-            drop(owner, stack);
-        }
+        for (var stack : take(inventory)) drop(owner, stack);
     }
 
     static void drop(BlockEntity owner, ItemStack stack) {

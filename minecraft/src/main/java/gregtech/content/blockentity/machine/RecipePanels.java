@@ -24,8 +24,6 @@ public interface RecipePanels extends PanelCoverHost.Controlled, CoverStore.Hook
         return coverState().possible();
     }
 
-    boolean configureControlCover(Direction side, boolean cutter);
-
     boolean clickFilterCover(Direction side, ItemStack held);
 
     boolean configureFilterCover(Direction side, FilterAction action);

@@ -35,7 +35,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 核心入口：[AddonMachineContributor](../../api/common/src/main/java/gregtech/api/addon/machine/AddonMachineContributor.java)、[MachineTuningContributor](../../api/common/src/main/java/gregtech/api/addon/machine/MachineTuningContributor.java)、[LayoutPart](../../api/common/src/main/java/gregtech/api/addon/machine/LayoutPart.java)、[api.multiblock](../../api/common/src/main/java/gregtech/api/multiblock)。
 
 - **机器声明**：通过 `recipeTables()` 提交 [RecipeTable](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeTable.java) 配方表和燃料表，通过 `addonMachines()` 提交 [RecipeMachine](../../api/common/src/main/java/gregtech/api/addon/recipe/RecipeMachine.java)（标准加工或换皮）和 [FuelGenerator](../../api/common/src/main/java/gregtech/api/addon/machine/FuelGenerator.java)（标准燃料发电）。宿主负责注册和运行。声明阶段只返回数据，不注册方块、方块实体或菜单，也不扫描世界。
-- **动态配方**：在 `onRecipesReady` 用 [AddonRecipes](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonRecipes.java)`.map(name).addDynamic(provider)` 添加无状态查询。根据输入返回具体批次，不匹配时返回 `null`，不在查询中扣料或推进机器。动态匹配不改变自动化投料、空罐注液的准入规则或罐容量。例如，空表仅注册耗水的动态配方时，`find` 能匹配水，机器的空罐却仍会拒绝注水。
+- **动态配方**：在 `onRecipesReady` 用 [AddonRecipes](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonRecipes.java)`.map(name).addDynamic(provider)` 添加无状态查询。根据输入返回具体批次，不匹配时返回 `null`，不在查询中扣料或推进机器。**当前平台 API 的限制**：`addDynamic` 尚不能声明物品和流体准入条件或最小罐容量；它只影响查询，不会像主库内部的动态准入声明那样开放投料和注液。例如，空表仅注册耗水的动态配方时，`find` 能匹配水，机器的空罐却仍会拒绝注水。
 - **独立机器**：需要自定义加工逻辑、tick、库存、存档、菜单或渲染时，附属通过加载器自行注册和实现机器，可只接[互操作协议](#互操作与查询)，也可[直接复用主库](#直接复用主库)。声明式机器不提供行为注入。
 - **内置机器调参**：`MachineTuningContributor` 仅覆盖内置机器变体（`machineName + tier`），在启动期重建规格且不写入存档；多个附属对同一字段提交不同值会直接启动失败，不可用于附属自有机器或运行期动态改参。
 - **显式多方块绑定**：配方机选择 `largeRecipe()`，燃料发电机选择 `multi()`，构建后通过 `controller.withStructure(layout)` 提交。多个主控可复用同一个 `StructureLayout` 模板对象，宿主会为每个绑定按主控 `machineType` 生成独立布局副本，不注册模板名称别名。
@@ -48,7 +48,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 ### 直接复用主库
 
-这条路径使用[主模组开发包](README.md#主模组开发包)，不属于 SDK 契约。[SoakingBasin](../../minecraft/src/addonSample/java/example/addon/SoakingBasin.java) 演示如何在附属包中复用 GT 盖板、长量储罐、结构跟踪和菜单。它是编译示例，方块、实体类型、服务端 ticker 和开窗交互由附属注册。
+这条路径使用[主模组开发包](README.md#主模组开发包)，不属于 SDK 契约。宿主装配和按面查询见 [MachineBlockEntityTest](../../minecraft/src/test/java/gregtech/engine/machine/runtime/MachineBlockEntityTest.java)。方块、实体类型、服务端 ticker 和开窗交互由附属注册。
 
 - **构造**：继承 [MachineBlockEntity](../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java)，按[机器组合机制](../decisions/machine-system/README.md)在构造期装配组件。放置和读档使用同一工厂，最外层用 `MachineDefinition.finish` 或 `fixed` 冻结端口。
 - **结构**：多方块实现 `TrackedMultiblock` 并调用 `installStructure(this)`。布局数据可以共享，`LayoutStructures.definition(this, ...)` 绑定当前主控的位置和朝向，不能跨实例复用。通过结构部件传输时还需实现 [MultiblockPortOwner](../../minecraft/src/main/java/gregtech/engine/multiblock/MultiblockPortOwner.java)，按角色提供端口。
@@ -65,7 +65,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 - **能源传输**：附属自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。向 GT 机器或线缆供能时，调用目标的 `doEnergyInjection`，传入**接收方的面**，按实际接受的包数扣能。模拟不预留容量；`null` 面表示无方向调用，电线要求指定已连接的面。
   - 平台服务绑定后，[AddonEnergy](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonEnergy.java) 的 `inject`、`extract` 和 `EnergyBlock` 的默认注入、抽取在能源类型未知或为 `null` 时返回 `0`，不调用存储逻辑。
   - 对内置能源，`AddonEnergy` 调用 GT 原生端点自身的传输入口；对附属端点，按默认能量包规则判断是否调用 `doInject` 或 `doExtract`。附属若自行覆写注入或抽取入口，直接调用该入口时由覆写实现负责校验。
-- **热量**：按需实现 [HeatHandler](../../api/common/src/main/java/gregtech/api/machine/HeatHandler.java)，按带符号 HU 结算；`simulate=true` 时不得改变状态。
+- **热量**：通过 `EnergyBlock` 声明 [EnergyType.HU](../../api/common/src/main/java/gregtech/api/energy/EnergyType.java) 的接收面、包规格和注入逻辑。GT 热源按面传输能量包，不会查询无方向的 [HeatHandler](../../api/common/src/main/java/gregtech/api/machine/HeatHandler.java)；仅实现后者不能从燃烧室或换热器接收热量。
 - **信号**：GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
 - **控制面边界**：用 `MachineControl.Provider` 按世界面返回控制视图，拒绝访问的面返回 `null`。调用方用 `MachineControl.find` 查询当前实体，检查可用性和支持的操作再发出控制请求。进度和能量只读；不要从运行状态推断刚刚完成或可开工。
 - **自定义数据包配方接入 overlay**：

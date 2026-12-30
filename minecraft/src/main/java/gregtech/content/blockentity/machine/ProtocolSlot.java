@@ -10,7 +10,6 @@ import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
-import gregtech.engine.machine.RecipeInspection;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -27,8 +26,7 @@ public final class ProtocolSlot<T> {
         PROGRESS,
         SIGNAL_SOURCE,
         SIGNAL_RECEIVER,
-        FLUID_TOOL,
-        INSPECTION
+        FLUID_TOOL
     }
 
     static final int COUNT = Index.values().length;
@@ -53,8 +51,7 @@ public final class ProtocolSlot<T> {
             Index.SIGNAL_RECEIVER, target -> target instanceof GtSignalReceiver value ? value : null);
     public static final ProtocolSlot<FluidToolTarget> FLUID_TOOL =
             new ProtocolSlot<>(Index.FLUID_TOOL, target -> target instanceof FluidToolTarget value ? value : null);
-    public static final ProtocolSlot<RecipeInspection> INSPECTION =
-            new ProtocolSlot<>(Index.INSPECTION, target -> target instanceof RecipeInspection value ? value : null);
+
     final int index;
     private final Function<Object, T> direct;
 

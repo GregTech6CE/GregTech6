@@ -27,7 +27,7 @@ tasks.named('assemble').configure { dependsOn 'addonSdkJar', 'addonSdkSourcesJar
 
 // Internal, version-locked compileOnly dependency. Forge's named intermediate lacks core and
 // the common API; its distribution jar is already remapped. Never export this as the SDK.
-def devJar = tasks.register('addonDevJar', Jar) {
+tasks.register('addonDevJar', Jar) {
     group = 'build'
     description = 'Package the named host classes and both API layers for addon compilation only.'
     archiveClassifier = 'dev'
@@ -42,15 +42,3 @@ def devJar = tasks.register('addonDevJar', Jar) {
     includeEmptyDirs = false
     addDistributionLicense(it)
 }
-
-// No main/test output or optional mod dependencies on the consumer's compile classpath.
-def sample = sourceSets.create('addonSample') {
-    java.setSrcDirs([rootProject.file('minecraft/src/addonSample/java')])
-}
-if (project.name.endsWith('neoforge')) {
-    neoForge.addModdingDependenciesTo(sample)
-} else {
-    legacyForge.addModdingDependenciesTo(sample)
-}
-dependencies.add(sample.compileOnlyConfigurationName, files(devJar))
-tasks.named('compileTestJava').configure { dependsOn sample.compileJavaTaskName }

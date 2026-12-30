@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class ControlPanelTest {
     private final BlockEntity owner = mock(BlockEntity.class);
-    private final DefaultMachineRuntime runtime = new DefaultMachineRuntime(owner, mock(MachineEffects.class));
+    private final DefaultMachineRuntime runtime = new RecordingRuntime(owner);
     private final ControlPanel.Activity activity = new ControlPanel.Activity();
     private final Runnable toggled = mock(Runnable.class);
     private final ControlPanel control = new ControlPanel(

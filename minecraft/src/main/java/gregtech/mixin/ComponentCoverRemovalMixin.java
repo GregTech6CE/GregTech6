@@ -18,7 +18,7 @@
  */
 package gregtech.mixin;
 
-import gregtech.content.cover.ComponentCoverFallback;
+import gregtech.content.blockentity.CoveredBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -32,9 +32,7 @@ public abstract class ComponentCoverRemovalMixin {
     @Inject(method = "setBlockState", at = @At("HEAD"), require = 1)
     private void gregtech$break(BlockPos pos, BlockState next, boolean moved, CallbackInfoReturnable<BlockState> cir) {
         var owner = ((LevelChunk) (Object) this).getBlockEntities().get(pos);
-        if (owner != null && !next.is(owner.getBlockState().getBlock())) {
-            gregtech.content.cover.CoverDrops.dropAll(owner);
-            ComponentCoverFallback.breaking(owner);
-        }
+        if (owner instanceof CoveredBlockEntity host
+                && !next.is(owner.getBlockState().getBlock())) host.beginBlockReplacement();
     }
 }

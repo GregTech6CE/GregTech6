@@ -238,15 +238,16 @@ public final class PanelCoverRuntime {
                     CoverConnections.update(host, face, !shuttered(face));
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
-            var c = control(side);
-            if (c == null) continue;
-            // Original fixed selector tags set their mode even while covers are stopped.
-            if (CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack)) && c.supportsMode() && !stopped)
-                c.setMode(CoverItems.selectorTag(stack));
+            if (stack.isEmpty()) continue;
+            if (!stopped && CoverItems.TAG_SELECTOR.equals(CoverItems.behavior(stack))) {
+                var c = control(side);
+                if (c != null && c.supportsMode()) c.setMode(CoverItems.selectorTag(stack));
+            }
+            if (host instanceof PanelCoverHost.Controlled) continue;
             var spec = MachineCoverSpec.of(stack);
-            if (spec != null
-                    && !spec.detector()
-                    && !(host instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity))
+            if (spec == null || spec.detector()) continue;
+            var c = control(side);
+            if (c != null)
                 c.setEnabled(spec.allows(
                         new MachineCoverSpec.State(
                                 host.coverPossible(side), c.running(), c.active(), host.coverSuccess(side)),
@@ -257,9 +258,9 @@ public final class PanelCoverRuntime {
         for (var side : Direction.values()) {
             var stack = host.getCover(side);
             var panel = PanelCover.of(stack);
-            if (panel == null || !panel.selector()) continue;
+            if (stopped || panel == null || !panel.selector()) continue;
             var c = control(side);
-            if (c == null || !c.supportsMode() || stopped) continue;
+            if (c == null || !c.supportsMode()) continue;
             if (panel == PanelCover.REDSTONE) c.setMode(incoming(side));
             else if (restore) c.setMode(value(stack) & 15);
             if (panel == PanelCover.BUTTONS && StackData.hasAnyData(stack)) {
@@ -284,6 +285,7 @@ public final class PanelCoverRuntime {
             tickAttachments(now);
         }
         boolean visualChanged = false, signalChanged = false;
+        MachineCoverSpec.State activity = null;
         int conducted = 0;
         for (var side : Direction.values())
             if (PanelCover.of(host.getCover(side)) == PanelCover.CONDUCTOR_IN)
@@ -294,7 +296,6 @@ public final class PanelCoverRuntime {
             int signal = 0;
             boolean power = false;
             if (panel != null) {
-                var c = panel == PanelCover.PROGRESS ? null : control(side);
                 int value = value(stack);
                 switch (panel) {
                     case PROGRESS -> {
@@ -306,6 +307,7 @@ public final class PanelCoverRuntime {
                         value = energy == null ? 0 : scale(energy[0], energy[1], panel == PanelCover.ENERGY ? 15 : 10);
                     }
                     case STATUS -> {
+                        var c = control(side);
                         value = 0;
                         if (host.coverSupportsPossible()) value |= 32 | (host.coverPossible(side) ? 1 : 0);
                         if (c != null)
@@ -327,7 +329,23 @@ public final class PanelCoverRuntime {
             }
             var spec = MachineCoverSpec.of(stack);
             // Hosts without explicit completion tracking inherit coverSuccess(side) == false.
-            if (spec != null && spec.detector()) {
+            if (host instanceof PanelCoverHost.Controlled machine) {
+                String id = CoverItems.behavior(stack);
+                boolean torch = CoverItems.REDSTONE_TORCH.equals(id);
+                boolean repeater = CoverItems.REDSTONE_REPEATER.equals(id);
+                if (torch || repeater || spec != null && spec.detector()) {
+                    if (activity == null) activity = machine.coverState();
+                    if (torch || repeater) {
+                        signal = CoverUtilityBehaviors.torchSignal(
+                                torch
+                                        ? CoverUtilityBehaviors.torchVisual(activity.running())
+                                        : CoverUtilityBehaviors.repeaterVisual(activity.running()));
+                    } else {
+                        signal = spec.signal(activity, MachineCoverSpec.inverted(stack));
+                        power = MachineCoverSpec.strong(stack);
+                    }
+                }
+            } else if (spec != null && spec.detector()) {
                 var c = control(side);
                 signal = c == null
                         ? 0
@@ -368,7 +386,7 @@ public final class PanelCoverRuntime {
     private void tickAttachments(long now) {
         if (stopped
                 || !host.componentTicks()
-                || host.coverOwner() instanceof gregtech.content.blockentity.machine.BasicMachineBlockEntity
+                || host instanceof PanelCoverHost.Controlled
                 || host instanceof PipeCoverHost) return;
         for (var side : Direction.values()) {
             var id = CoverItems.behavior(host.getCover(side));

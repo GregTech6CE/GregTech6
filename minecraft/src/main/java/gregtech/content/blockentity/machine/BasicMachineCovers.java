@@ -19,15 +19,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** Cover lifecycle, controller inputs and redstone outputs of a basic machine. */
+/** Cover storage, controller inputs and attachment ticks of a basic machine. */
 final class BasicMachineCovers {
     private final BasicMachineBlockEntity machine;
     private final CoverStore store;
     private boolean controlStopped;
     private long coverTicks;
     private final byte[] externalSignals = new byte[6];
-    private final int[] coverSignals = new int[6];
-    private final boolean[] coverStrong = new boolean[6];
     private boolean successful;
     private boolean workPossible;
 
@@ -204,64 +202,6 @@ final class BasicMachineCovers {
             if (CoverItems.REDSTONE_TORCH.equals(id) || CoverItems.REDSTONE_REPEATER.equals(id)) return true;
         }
         return false;
-    }
-
-    int signal(Direction side) {
-        return PanelCover.of(machine.getCover(side)) != null
-                ? machine.panels().signal(side)
-                : coverSignals[side.ordinal()];
-    }
-
-    int strongSignal(Direction side) {
-        if (PanelCover.of(machine.getCover(side)) != null)
-            return machine.panels().strongSignal(side);
-        return coverStrong[side.ordinal()] ? machine.getRedstoneSignal(side) : 0;
-    }
-
-    void updateSignals(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide || machine.isRemoved()) return;
-        machine.panels().afterTick();
-        boolean changed = false;
-        var state = machine.coverState();
-        for (Direction side : Direction.values()) {
-            var stack = machine.getCover(side);
-            var spec = MachineCoverSpec.of(stack);
-            int signal = spec != null ? spec.signal(state, MachineCoverSpec.inverted(stack)) : redstoneSignal(side);
-            boolean strong = spec != null && spec.detector() && MachineCoverSpec.strong(stack);
-            int index = side.ordinal();
-            if (signal == coverSignals[index] && strong == coverStrong[index]) continue;
-            boolean wasStrong = coverStrong[index];
-            coverSignals[index] = signal;
-            coverStrong[index] = strong;
-            changed = true;
-            BlockPos neighbor = pos.relative(side);
-            if ((strong || wasStrong) && level.hasChunkAt(neighbor))
-                level.updateNeighborsAt(neighbor, machine.getBlockState().getBlock());
-        }
-        if (changed) level.updateNeighborsAt(pos, machine.getBlockState().getBlock());
-    }
-
-    private int redstoneSignal(Direction side) {
-        // GT6's torch inverts the machine's running state and its repeater follows it.
-        if (CoverItems.REDSTONE_TORCH.equals(coverId(side)))
-            return CoverUtilityBehaviors.torchSignal(CoverUtilityBehaviors.torchVisual(machine.coverPowered()));
-        if (CoverItems.REDSTONE_REPEATER.equals(coverId(side)))
-            return CoverUtilityBehaviors.torchSignal(CoverUtilityBehaviors.repeaterVisual(machine.coverPowered()));
-        return 0;
-    }
-
-    boolean configureControl(Direction side, boolean cutter, Level level, BlockPos pos) {
-        var stack = machine.getCover(side);
-        var spec = MachineCoverSpec.of(stack);
-        if (spec == null || (cutter ? !spec.detector() : !spec.invertible())) return false;
-        if (level != null && level.isClientSide) return true;
-        String key = cutter ? "gt.cover.strong" : "gt.cover.inverted";
-        var tag = CoverStackData.readOrEmpty(stack);
-        tag.putBoolean(key, !tag.getBoolean(key));
-        CoverStackData.write(stack, tag);
-        syncCover(level, pos);
-        machine.updateCoverSignals();
-        return true;
     }
 
     int tagSelectorCircuit() {

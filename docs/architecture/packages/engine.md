@@ -44,7 +44,7 @@
 | `engine.energy`、`engine.energy.item` | 世界能源网络、版本中立能源存储（`GTEnergyStorage`）、物品能源与面配置；跨版本适配器位于 `bridge.energy.EnergyAdapters` |
 | `engine.fluid` | 游戏流体端口、容器、显示绑定、危险、渲染层适配与版本中立流体体系（`FluidAmount`、`GTFluidHandler`、`GTFluidHandlerItem`、`GTFluidTank`、`FluidTankGT`）；跨版本适配器与薄基类位于 `bridge.fluid`（`FluidAdapters`、`FluidCompat`、`GTFluidHandlerItemStack`）；双节点 0-`//?` 同构 ABI 的 `FluidKey` 位于 `minecraft/versions/<node>/src/main/java/gregtech/engine/fluid/` |
 | `engine.inventory` | 游戏物品库存、方块内容、大容量存储面、物料形态适配与版本中立物品传输/槽位体系（`GTItemHandler`、`GTItemHandlerModifiable`、`GTItemStackHandler`、`GTItemHandlers`、`GTItemSlot`）；跨版本适配器位于 `bridge.inventory`（`ItemHandlerAdapters`、`ItemHandlerCompat`） |
-| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：库存与罐、按面端口、供能与控制；另含坩埚物品输入 |
+| `engine.machine`、`engine.machine.crucible` | [机器组件](../../decisions/machine-system/README.md#主库内部组件)：物品（`MachineItemStore`）、流体（`MachineTanks`）、储能（`EnergyBuffer`）、按面端口、配方机供能与控制；另含坩埚物品输入 |
 | `engine.machine.runtime` | 主库内部的 `DefaultMachineRuntime` 负责宿主挂接、暂停与移除、端口有效性、扁平读档期间的访问控制和变更合并。`PartContext` 供组件检查宿主及报告变化。运行时不调度组件，不拥有存档格式，不进入 SDK |
 | `engine.material` | ItemStack 的材料归属、候选快照、等价、统一和表现绑定；`ItemMaterialRegistry` 同时提供遍历与单物品查询 |
 | `engine.multiblock` | `ControllerDeclaration` / `ControllerBinding` 关联主控、实体类型与结构；端口归属、工具目标和机器连接 |
@@ -61,6 +61,8 @@
 `StructureTracking` 决定是否成型。`StructureLink` 在匹配回调中按主控选定的整组或逐格策略更新 `PartBindings`，包括成型位未变但部件换了实例的情况。工作条件按需询问当前部件，不在 tick 中重扫结构。工具可定位到未成型主控，不代表其资源端口开放。
 
 结构数量与同类方块规则从公共 `StructureConstraint` 进入统一匹配缓存，不再由具体主控重复扫描世界。`SameBlock` 还要求监视方块身份变化，即使旧、新方块同属一个标签也不能沿用先前结果。区块卸载造成的失效不是物品掉落事件。
+
+主控的 `structureFormedChanged` 只更新本地工作状态。监视区块卸载时先暂停结构、关闭端口，不能为了更新外观重新加载区块。由 `publishStructureState` 在主控区块可用、实例仍匹配且未暂停时更新方块状态或同步客户端。首次加载或恢复后，即使逻辑状态始终为未成型，也要按实际验证结果纠正存档里的旧外观。
 
 成型后的部件外观由声明的 `design` 进入 `StructureTracker` 持有的 `StructureDesigns` 缓存。主控只在工作状态改变时调用 `StructureTracking.refreshDesigns`，不为动画重新认领或扫描整座结构；GT6 的方向和工作状态编号由 `OriginalMultiblockDesigns` 解释。结构失效时恢复部件原有外观，即使该部件仍保留工具路由；区块卸载期间不发送外观更新以避免意外加载区块。部件通过现有 `gt.design` 更新包同步，客户端同时更新模型数据、渲染层和区块网格。
 
