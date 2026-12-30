@@ -22,7 +22,7 @@ class WithMachineEnergyTest {
 
     @Test
     void pushOnlyOutputExposesPacketSizeButCannotBeDrainedAsABattery() {
-        var output = EnergyBuffer.generator(context, -32, 2, 2, (size, count) -> count);
+        var output = EnergyBuffer.generator(context, -32, 2, 2, (size, count, receipt) -> receipt.accept(count));
         var host = new WithMachineEnergy.Output() {
             @Override
             public EnergyType energyType() {

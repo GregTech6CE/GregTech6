@@ -1,5 +1,6 @@
 package gregtech.engine.fluid;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -49,6 +50,11 @@ public interface GTFluidHandler {
 
     int fill(FluidAmount resource, FluidAction action);
 
+    /** Views pass their live route check through to stores that run callbacks during admission. */
+    default int fill(FluidAmount resource, FluidAction action, BooleanSupplier canCommit) {
+        return action.simulate() || canCommit.getAsBoolean() ? fill(resource, action) : 0;
+    }
+
     FluidAmount drain(FluidAmount resource, FluidAction action);
 
     FluidAmount drain(int maxDrain, FluidAction action);
@@ -94,7 +100,12 @@ public interface GTFluidHandler {
 
         @Override
         default int fill(FluidAmount stack, FluidAction action) {
-            return delegate().fill(stack, action);
+            return fill(stack, action, () -> true);
+        }
+
+        @Override
+        default int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+            return delegate().fill(stack, action, bound);
         }
 
         @Override

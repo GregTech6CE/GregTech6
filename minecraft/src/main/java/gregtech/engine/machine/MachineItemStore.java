@@ -70,9 +70,30 @@ public final class MachineItemStore extends GTItemStackHandler {
 
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-        if (slot < 0 || slot >= inputCount()) return stack;
+        return insertItem(slot, stack, simulate, () -> true);
+    }
+
+    @Override
+    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
+        if (stack.isEmpty() || !isItemValid(slot, stack)) return stack;
+        return insertInput(slot, stack, simulate, canCommit);
+    }
+
+    ItemStack insertFromPort(
+            int slot,
+            ItemStack stack,
+            boolean simulate,
+            @Nullable Predicate<ItemStack> automatic,
+            BooleanSupplier canCommit) {
+        if (stack.isEmpty() || !visible(slot)) return stack;
+        if (automatic == null ? !isItemValid(slot, stack) : !acceptsAutomaticInput(slot, stack, automatic))
+            return stack;
+        return insertInput(slot, simulate ? stack : stack.copy(), simulate, canCommit);
+    }
+
+    private ItemStack insertInput(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
         if (emptyInputsOnly.getAsBoolean() && !getStackInSlot(slot).isEmpty()) return stack;
-        return super.insertItem(slot, stack, simulate);
+        return insertAccepted(slot, stack, simulate, canCommit);
     }
 
     @Override
@@ -168,6 +189,11 @@ public final class MachineItemStore extends GTItemStackHandler {
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return visible(slot) ? MachineItemStore.this.insertItem(slot, stack, simulate) : stack;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
+            return visible(slot) ? MachineItemStore.this.insertItem(slot, stack, simulate, canCommit) : stack;
         }
 
         @Override

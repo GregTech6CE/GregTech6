@@ -10,6 +10,7 @@ import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.TransferSource;
 import gregtech.engine.multiblock.tracking.TrackedMultiblock;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -133,14 +134,18 @@ public final class StructurePortHandlers {
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return insertItem(slot, stack, simulate, () -> true);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
                 var v = current.get();
                 var h = v == null ? null : v.items();
-                return valid(h, slot)
-                                && v.slot(PortChannel.ITEM_INPUT, slot)
-                                && matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)
-                                && (simulate || v.stillBound(current))
-                        ? h.insertItem(slot, stack, simulate)
-                        : stack;
+                if (!valid(h, slot)
+                        || !v.slot(PortChannel.ITEM_INPUT, slot)
+                        || !matches(v.ports.rule(PortChannel.ITEM_INPUT), stack)) return stack;
+                if (simulate) return h.insertItem(slot, stack, true);
+                return h.insertItem(slot, stack, false, () -> bound.getAsBoolean() && v.stillBound(current));
             }
 
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
@@ -205,6 +210,11 @@ public final class StructurePortHandlers {
 
             @Override
             public int fill(FluidAmount stack, FluidAction action) {
+                return fill(stack, action, () -> true);
+            }
+
+            @Override
+            public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
                 var v = current.get();
                 var h = v == null ? null : v.fluids();
                 if (h == null
@@ -213,8 +223,9 @@ public final class StructurePortHandlers {
                         || !v.face(PortChannel.FLUID_INPUT)
                         || !matches(v.ports.rule(PortChannel.FLUID_INPUT), stack)) return 0;
                 var rule = v.ports.rule(PortChannel.FLUID_INPUT);
+                BooleanSupplier open = () -> bound.getAsBoolean() && v.stillBound(current);
                 if (rule.slots().isEmpty())
-                    return action.simulate() || v.stillBound(current) ? h.fill(stack, action) : 0;
+                    return action.simulate() ? h.fill(stack, action) : h.fill(stack, action, open);
                 int filled = 0;
                 int total = stack.amountInt();
                 for (int tank : rule.slots()) {
@@ -223,8 +234,8 @@ public final class StructurePortHandlers {
                     if (single == null) continue;
                     var offer = stack.withAmount(total - filled);
                     if (!h.isFluidValid(tank, offer)) continue;
-                    if (action.execute() && !v.stillBound(current)) break;
-                    filled += single.fill(offer, action);
+                    if (action.execute() && !open.getAsBoolean()) break;
+                    filled += action.simulate() ? single.fill(offer, action) : single.fill(offer, action, open);
                     if (filled == total) break;
                 }
                 return filled;

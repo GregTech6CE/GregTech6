@@ -1,5 +1,6 @@
 package gregtech.engine.inventory;
 
+import java.util.function.BooleanSupplier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,6 +20,11 @@ public interface GTItemHandler {
 
     @NotNull
     ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate);
+
+    /** Views pass their live route check through to stores that run callbacks during admission. */
+    default ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier canCommit) {
+        return simulate || canCommit.getAsBoolean() ? insertItem(slot, stack, simulate) : stack;
+    }
 
     @NotNull
     ItemStack extractItem(int slot, int amount, boolean simulate);

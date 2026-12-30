@@ -6,6 +6,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
@@ -184,9 +185,14 @@ public final class MachineTanks implements CompressionSensorSource {
 
         @Override
         public int fill(FluidAmount resource, FluidAction action) {
+            return fill(resource, action, () -> true);
+        }
+
+        @Override
+        public int fill(FluidAmount resource, FluidAction action, BooleanSupplier canCommit) {
             if (access == Access.DRAIN_TOOL) return 0;
             var target = inputTankFor(resource);
-            return target == null ? 0 : target.fill(resource, action);
+            return target == null ? 0 : target.fill(resource, action, canCommit);
         }
 
         private int firstDrainable() {

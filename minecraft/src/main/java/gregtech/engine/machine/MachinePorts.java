@@ -253,18 +253,33 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            if (!canProbe()) return false;
-            // The legacy unsided capability accepts manual inputs, not just recipe ingredients.
-            if (side == null && role == null) return items.view().isItemValid(slot, stack);
-            return (role == null ? face(side, faces.itemInputs()) : role.allows(PortChannel.ITEM_INPUT))
-                    && canInsertAutomatically(slot, stack)
-                    && (side == null || allowsItemTraffic(side, stack, true));
+            if (!canInput(stack)) return false;
+            return side == null && role == null
+                    ? items.view().isItemValid(slot, stack)
+                    : canInsertAutomatically(slot, stack);
+        }
+
+        private boolean canInput(ItemStack stack) {
+            return canProbe()
+                    && (side == null || allowsItemTraffic(side, stack, true))
+                    && (role == null ? face(side, faces.itemInputs()) : role.allows(PortChannel.ITEM_INPUT));
         }
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!isItemValid(slot, stack) || !simulate && !canCommit()) return stack;
-            return items.view().insertItem(slot, simulate ? stack : stack.copy(), simulate);
+            return insertItem(slot, stack, simulate, () -> true);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
+            if (!canInput(stack)) return stack;
+            // The legacy unsided capability accepts manual inputs, not just recipe ingredients.
+            return items.insertFromPort(
+                    slot,
+                    stack,
+                    simulate,
+                    side == null && role == null ? null : accepts,
+                    () -> bound.getAsBoolean() && canInput(stack) && canCommit());
         }
 
         @Override
@@ -319,11 +334,16 @@ public final class MachinePorts implements FluidToolTarget {
             return tank >= 0 && tank < getTanks() ? store.getTankCapacityLong(tank) : 0;
         }
 
+        private boolean canInput(FluidAmount stack) {
+            return stack != null
+                    && !stack.isEmpty()
+                    && canProbe()
+                    && (side == null || allowsFluidTraffic(side, stack, true))
+                    && (role == null ? face(side, faces.fluidInputs()) : role.allows(PortChannel.FLUID_INPUT));
+        }
+
         private boolean accepts(FluidAmount stack) {
-            if (!canProbe() || stack == null || stack.isEmpty()) return false;
-            if (role != null && !role.allows(PortChannel.FLUID_INPUT)) return false;
-            if (selected >= 0 && !tanks.port().isFluidValid(selected, stack)) return false;
-            return side == null || face(side, faces.fluidInputs()) && allowsFluidTraffic(side, stack, true);
+            return canInput(stack) && (selected < 0 || tanks.port().isFluidValid(selected, stack));
         }
 
         @Override
@@ -333,8 +353,13 @@ public final class MachinePorts implements FluidToolTarget {
 
         @Override
         public int fill(FluidAmount stack, FluidAction action) {
-            if (!accepts(stack) || action.execute() && !canCommit()) return 0;
-            return store.fill(stack, action);
+            return fill(stack, action, () -> true);
+        }
+
+        @Override
+        public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+            if (!accepts(stack)) return 0;
+            return store.fill(stack, action, () -> bound.getAsBoolean() && canInput(stack) && canCommit());
         }
 
         private boolean canDrain() {

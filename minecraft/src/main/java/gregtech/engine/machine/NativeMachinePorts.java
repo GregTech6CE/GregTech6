@@ -91,7 +91,15 @@ public final class NativeMachinePorts {
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return access.transfer(simulate) ? access.handler.insertItem(slot, stack, simulate) : stack;
+                return insertItem(slot, stack, simulate, () -> true);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
+                return access.read()
+                        ? access.handler.insertItem(
+                                slot, stack, simulate, () -> bound.getAsBoolean() && access.transfer(false))
+                        : stack;
             }
 
             @Override
@@ -143,6 +151,11 @@ public final class NativeMachinePorts {
             }
 
             @Override
+            public long getFluidAmountLong(int tank) {
+                return access.read() ? access.handler.getFluidAmountLong(tank) : 0;
+            }
+
+            @Override
             public int getTankCapacity(int tank) {
                 return access.read() ? access.handler.getTankCapacity(tank) : 0;
             }
@@ -159,7 +172,14 @@ public final class NativeMachinePorts {
 
             @Override
             public int fill(FluidAmount stack, FluidAction action) {
-                return access.transfer(action.simulate()) ? access.handler.fill(stack, action) : 0;
+                return fill(stack, action, () -> true);
+            }
+
+            @Override
+            public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+                return access.read()
+                        ? access.handler.fill(stack, action, () -> bound.getAsBoolean() && access.transfer(false))
+                        : 0;
             }
 
             @Override

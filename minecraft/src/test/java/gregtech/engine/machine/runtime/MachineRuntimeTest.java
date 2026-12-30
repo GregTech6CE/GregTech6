@@ -27,6 +27,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class MachineRuntimeTest {
     private final BlockEntity owner = mock(BlockEntity.class);
@@ -189,6 +191,7 @@ class MachineRuntimeTest {
         runtime.suspend();
         runtime.suspend();
         assertFalse(view.getAsBoolean());
+        assertFalse(context.removed());
         assertEquals(3, invalidations.size());
         assertNull(invalidations.get(2));
         runtime.attach();
@@ -196,6 +199,7 @@ class MachineRuntimeTest {
         runtime.retire();
         runtime.attach();
         assertFalse(view.getAsBoolean());
+        assertTrue(context.removed());
         assertEquals(5, invalidations.size());
     }
 
@@ -279,6 +283,33 @@ class MachineRuntimeTest {
         assertFalse(runtime.context().canMutate());
     }
 
+    @ParameterizedTest
+    @EnumSource(Change.class)
+    void immediateNotificationsAlsoCheckForReplacementBeforePublishing(Change change) {
+        var level = serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        var replacement = mock(BlockEntity.class);
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(replacement);
+        runtime.context().changed(change);
+        assertTrue(changes.isEmpty());
+        assertTrue(runtime.context().removed());
+        assertFalse(runtime.busy());
+    }
+
+    @Test
+    void onlyLocalDirtyMarkingCanSkipThePostNotificationLookup() {
+        var level = serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        clearInvocations(level);
+        runtime.context().changed(Change.SAVE);
+        verify(level).getBlockEntity(BlockPos.ZERO);
+        onFlush = () -> when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+        runtime.context().changed(Change.INVENTORY);
+        assertTrue(runtime.context().removed());
+    }
+
     @Test
     void redundantSaveSkipsTheWorldButEachSubsequentNotificationRechecksTheHost() {
         var level = serverLevel(owner);
@@ -345,6 +376,76 @@ class MachineRuntimeTest {
         runtime.retire();
         reject.run();
         verify(read, never()).run();
+    }
+
+    @Test
+    void failedReadWithdrawsCachedViewsUntilACompleteReadEvenIfInvalidationFails() {
+        var level = serverLevel(owner);
+        port = runtime.bindPort(null, side -> runtime.context()::canMutate);
+        runtime.seal();
+        runtime.attach();
+        var view = runtime.port(port, Direction.UP);
+        assertTrue(view.getAsBoolean());
+        var failure = new IllegalArgumentException("read");
+        var cleanup = new IllegalStateException("withdraw");
+        onInvalidate = () -> {
+            runtime.attach();
+            assertFalse(view.getAsBoolean());
+            throw cleanup;
+        };
+        assertSame(
+                failure,
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> runtime.loadFlat(() -> {
+                            assertFalse(view.getAsBoolean());
+                            throw failure;
+                        })));
+        assertSame(cleanup, failure.getSuppressed()[0]);
+        onInvalidate = () -> {};
+        assertFalse(runtime.busy());
+        runtime.attach();
+        runtime.nativeTick(level, l -> fail());
+        runtime.context().batch(() -> fail());
+        assertNull(runtime.port(port, Direction.UP));
+        assertFalse(view.getAsBoolean());
+        runtime.loadFlat(() -> assertFalse(view.getAsBoolean()));
+        assertTrue(view.getAsBoolean());
+        assertTrue(invalidations.get(2).getAsBoolean());
+    }
+
+    @Test
+    void failedInitialReadBlocksWorldlessAccessAndSurvivesSuspension() {
+        runtime.seal();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> runtime.loadFlat(() -> {
+                    throw new IllegalArgumentException("read");
+                }));
+        assertTrue(runtime.inStateIo());
+        serverLevel(owner);
+        runtime.suspend();
+        runtime.attach();
+        assertFalse(runtime.context().canRead());
+        runtime.loadFlat(() -> {});
+        assertFalse(runtime.inStateIo());
+        runtime.attach();
+        assertTrue(runtime.context().canMutate());
+    }
+
+    @Test
+    void replacingTheHostAfterAFailedReadPreventsRecoveryOnTheStaleHost() {
+        var level = serverLevel(owner);
+        runtime.seal();
+        runtime.attach();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> runtime.loadFlat(() -> {
+                    throw new IllegalArgumentException("read");
+                }));
+        when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
+        assertThrows(IllegalStateException.class, () -> runtime.loadFlat(() -> fail()));
+        assertTrue(runtime.context().removed());
     }
 
     @Test

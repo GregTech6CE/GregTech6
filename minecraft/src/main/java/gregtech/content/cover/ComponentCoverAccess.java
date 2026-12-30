@@ -23,6 +23,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.TransferSource;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 
@@ -93,11 +94,26 @@ public final class ComponentCoverAccess {
             }
 
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                return allowsItem(host, side, stack, true) ? inner.insertItem(slot, stack, simulate) : stack;
+                return insertItem(slot, stack, simulate, () -> true);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate, BooleanSupplier bound) {
+                return allowsItem(host, side, stack, true)
+                        ? inner.insertItem(
+                                slot,
+                                stack,
+                                simulate,
+                                () -> bound.getAsBoolean() && allowsItem(host, side, stack, true))
+                        : stack;
             }
 
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                return itemOpen(host, side, false) && itemFilter(host, side, inner.getStackInSlot(slot))
+                if (!itemOpen(host, side, false)) return ItemStack.EMPTY;
+                var owner = transferOwner();
+                return owner != null
+                                && allowsItem(host, side, inner.getStackInSlot(slot), false)
+                                && transferOwner() == owner
                         ? inner.extractItem(slot, amount, simulate)
                         : ItemStack.EMPTY;
             }
@@ -150,7 +166,14 @@ public final class ComponentCoverAccess {
         }
 
         public int fill(FluidAmount stack, FluidAction action) {
-            return allowsFluid(host, side, stack, true) ? inner.fill(stack, action) : 0;
+            return fill(stack, action, () -> true);
+        }
+
+        @Override
+        public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+            return allowsFluid(host, side, stack, true)
+                    ? inner.fill(stack, action, () -> bound.getAsBoolean() && allowsFluid(host, side, stack, true))
+                    : 0;
         }
 
         public FluidAmount drain(FluidAmount stack, FluidAction action) {
@@ -159,7 +182,11 @@ public final class ComponentCoverAccess {
 
         public FluidAmount drain(int amount, FluidAction action) {
             if (!fluidOpen(host, side, false)) return FluidAmount.EMPTY;
+            // A retained casing can resolve a different controller between preview and commit.
+            var owner = transferOwner();
+            if (owner == null) return FluidAmount.EMPTY;
             var sample = GTFluidHandler.previewDrain(inner, amount, fluid -> allowsFluid(host, side, fluid, false));
+            if (transferOwner() != owner) return FluidAmount.EMPTY;
             return sample.isEmpty() || action.simulate() ? sample : inner.drain(sample, action);
         }
     }

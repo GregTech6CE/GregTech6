@@ -19,6 +19,9 @@ public interface PartContext {
     /** Recheck chunk and owner identity at a world boundary, especially after a foreign write callback. */
     boolean revalidate();
 
+    /** Settlement only: distinguish permanent replacement from suspension. Never grants write access. */
+    boolean removed();
+
     /**
      * Runs a synchronous server operation only if {@link #canMutate()} is true. The machine runtime
      * coalesces changes until the outermost batch or server step exits, including on exceptional exit.

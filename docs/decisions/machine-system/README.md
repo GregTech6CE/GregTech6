@@ -8,8 +8,10 @@
 
 - **构造**：放置、读档和无世界预览共用 [MachineDefinition](../../../minecraft/src/main/java/gregtech/content/multiblock/MachineDefinition.java)。`create` 注入规格并校验声明，方块自带规格时用 `fixed` 包装工厂。最外层工厂通过 `finish` 调用 `seal()` 冻结端口。父构造器不调用可覆写的工艺方法，读档不重建库存。
 - **挂接**：[MachineBlockEntity](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java) 在加载或放置后首次访问时挂接。区块卸载和 `setRemoved` 通过 `suspend()` 暂停访问，只有 `onLoad` 能恢复。确认换块后以 `retire()` 永久关闭旧句柄，拆除流程负责掉落。
-- **访问**：组件通过 `PartContext` 查询宿主并报告变更。[运行时](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java) 按生命周期、线程及读写状态判断能否访问。挂接、外部调度、缓存端口提交、批量通知前和可能换块的外部回调后，须核对区块与实体身份，不能强制加载区块。
+- **访问**：组件通过 `PartContext` 查询宿主并报告变更。[运行时](../../../minecraft/src/main/java/gregtech/engine/machine/runtime/DefaultMachineRuntime.java) 按生命周期、线程及读写状态判断能否访问。挂接、外部调度、缓存端口提交、即时和批量通知前和可能换块的外部回调后，须核对区块与实体身份，不能强制加载区块。
 - **世界调度**：外部调度器通过 `networkStep` 独立合并变更。暂停或移除时撤销排队与索引。
+
+读档期间不开放端口。解码中途失败后，旧视图和重新查询都不得暴露半恢复状态；仅重新挂接不能解除隔离，须在同一宿主上完整重读或重建实例。
 
 ## 主库内部组件
 
@@ -20,6 +22,10 @@
 | 库存与输送 | `MachineInventory` 持有 `MachineItemStore` 和 `MachineTanks`。加工、菜单、工具和 `MachinePorts` 共用槽罐。普通输入、专用输入、输出共用一套槽号。专用槽声明匹配条件、自动化权限和独立存档键；手动放入和快速移动在两端都使用同一准入条件。发酵机只在存档时拆为 `gt.inventory` 和 `gt.potion_input`。管道查询的 `getStackInSlot` 返回借用的只读栈，需要修改或跨回调留存时由调用方复制；结构部件仍向外隔离主控库存。长量罐按实际消耗扣减，不能把 `int` 匹配快照写回。 |
 | 结构与控制 | `StructureLink` 负责[结构绑定](../../architecture/packages/engine.md#多方块运行时)。`ControlPanel` 区分启停、可工作、运行、加工和完成。盖板读完上一 tick 的完成位后才能清零。 |
 | 发电与热机 | `FuelCycle` 通过 `EnergyView.Refill` 向同一份 `EnergyBuffer` 存入整批能量。定额发电按实收包数扣减，热机自行决定热损失。 |
+
+准入谓词和动态容量计算可能重入。先确定候选与容量，再复核原面、宿主、盖板和结构绑定，最后向同一份库存提交，不重复运行准入回调。盖板将模拟和执行分开时，要在模拟之前固定真实库存所有者，改绑后本次操作失败。
+
+能量回执按面结算。接收方确认收包后，先在原账户记录这笔成本，再复验宿主；后续接收方或端口撤销抛错也必须结清已确认的部分、释放预留并传播异常。未返回回执的操作不推测成交量。
 
 ## 端口与能源
 

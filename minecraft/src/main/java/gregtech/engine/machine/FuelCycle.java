@@ -63,8 +63,10 @@ public final class FuelCycle {
                 var tank = exhaust[i];
                 if (!outputs.get(i).equals(tank.getFluid()) || tank.getCapacity() != capacities[i]) return;
             }
-            if (!output.generate(plan.energy())) continue;
-            fuel.setFluid(plan.input());
+            // Matching sees only an int-sized window of the tank, not its full long balance.
+            int consumed = input.amountInt() - plan.input().amountInt();
+            if (consumed <= 0 || !output.generate(plan.energy())) continue;
+            fuel.remove(consumed);
             for (int i = 0; i < exhaust.length; i++)
                 exhaust[i].setFluid(plan.outputs().get(i));
             return;

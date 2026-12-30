@@ -1,5 +1,7 @@
 package gregtech.engine.fluid;
 
+import java.util.function.BooleanSupplier;
+
 /** Transfer permissions around an existing tank; storage always belongs to the controller. */
 public record FluidPort(GTFluidHandler delegate, boolean accepts, boolean extracts)
         implements GTFluidHandler.Delegating {
@@ -9,8 +11,8 @@ public record FluidPort(GTFluidHandler delegate, boolean accepts, boolean extrac
     }
 
     @Override
-    public int fill(FluidAmount stack, FluidAction action) {
-        return accepts ? delegate.fill(stack, action) : 0;
+    public int fill(FluidAmount stack, FluidAction action, BooleanSupplier bound) {
+        return accepts ? delegate.fill(stack, action, bound) : 0;
     }
 
     @Override

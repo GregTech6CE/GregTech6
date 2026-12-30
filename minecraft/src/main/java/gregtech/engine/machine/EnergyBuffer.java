@@ -4,6 +4,7 @@ import gregtech.engine.energy.EnergyConversionMeter;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.PartContext;
 import java.util.Objects;
+import java.util.function.LongConsumer;
 import java.util.function.LongUnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -15,8 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill {
     @FunctionalInterface
     public interface Outlet {
-        /** Returns accepted packets, not energy units. */
-        long send(long signedSize, long packets);
+        /** Confirm each delivery synchronously, in packets, before calling any further foreign code. */
+        void send(long signedSize, long packets, LongConsumer receipt);
     }
 
     private record Output(long packet, int amperes, long target, Outlet outlet, EnergyConversionMeter meter) {}
@@ -161,15 +162,24 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
     /** Push once at the rated amperage. A receiver cannot spend the same offer through another view. */
     public long emit(long tick) {
         if (!hasPacket()) return 0;
-        long cost = packetSize();
-        long packets = Math.min(output.amperes, stored / cost);
-        long accepted = dispatch(packets * cost, units -> {
-                    long offered = units / cost;
-                    return Math.max(0, Math.min(offered, output.outlet.send(output.packet, offered))) * cost;
-                })
-                / cost;
-        if (accepted > 0) output.meter.output(tick, output.packet, accepted);
-        return accepted;
+        return dispatchPackets(packetSize(), output.packet, output.amperes, tick, output.meter, output.outlet);
+    }
+
+    /** Reserve input cost, which may differ from the output voltage. Each receipt counts packets. */
+    public long dispatchPackets(
+            long packetCost, long size, long maximum, long tick, EnergyConversionMeter meter, Outlet outlet) {
+        if (packetCost <= 0 || maximum <= 0) return 0;
+        long offered = Math.min(maximum, available() / packetCost);
+        try (var payment = reserve(offered * packetCost)) {
+            if (payment == null) return 0;
+            outlet.send(size, offered, packets -> {
+                long accepted = Math.min(packets, (reserved - payment.cost) / packetCost);
+                if (accepted <= 0) return;
+                payment.cost += accepted * packetCost;
+                meter.output(tick, size, accepted);
+            });
+            return payment.cost / packetCost;
+        }
     }
 
     /**
@@ -177,16 +187,35 @@ public final class EnergyBuffer implements EnergyView.Output, EnergyView.Refill 
      * The outlet returns the cost in units, not packets. A detached owner still owes that cost.
      */
     public long dispatch(long limit, LongUnaryOperator outlet) {
-        if (sending() || limit <= 0 || stored == 0 || !context.canMutate() || !context.revalidate()) return 0;
-        reserved = Math.min(stored, limit);
-        long cost = 0;
-        try {
+        return dispatch(limit, outlet, LongUnaryOperator.identity());
+    }
+
+    /** A converter can receive a different output quantity than it owes in input units. */
+    public long dispatch(long limit, LongUnaryOperator outlet, LongUnaryOperator inputCost) {
+        try (var payment = reserve(limit)) {
+            if (payment == null) return 0;
             long receipt = outlet.applyAsLong(reserved);
-            if (receipt < 0 || receipt > reserved) throw new IllegalStateException("Invalid energy cost: " + receipt);
-            cost = receipt;
+            long owed = inputCost.applyAsLong(receipt);
+            if (owed < 0 || owed > reserved) throw new IllegalStateException("Invalid energy cost: " + owed);
+            payment.cost = owed;
+            return receipt;
+        }
+    }
+
+    @Nullable
+    private Payment reserve(long limit) {
+        if (sending() || limit <= 0 || stored == 0 || !context.canMutate() || !context.revalidate()) return null;
+        reserved = Math.min(stored, limit);
+        return new Payment();
+    }
+
+    /** Settle confirmed transfers on every exit, without masking an earlier receiver failure. */
+    private final class Payment implements AutoCloseable {
+        private long cost;
+
+        @Override
+        public void close() {
             stored -= cost;
-            return cost;
-        } finally {
             reserved = 0;
             if (context.revalidate() && cost > 0) context.changed(Change.SAVE);
         }

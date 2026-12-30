@@ -455,7 +455,7 @@ class MachineBlockEntityTest {
     }
 
     @Test
-    void aFlatReloadClosesHeldContextAndNativeViewsUntilTheReadExits() {
+    void failedFlatReloadKeepsHeldViewsClosedUntilACompleteRead() {
         var machine = new Host();
         attach(machine);
         var context = machine.partContext();
@@ -475,12 +475,14 @@ class MachineBlockEntityTest {
         };
         assertSame(failure, assertThrows(IllegalArgumentException.class, machine::reload));
         assertSame(failure, assertThrows(IllegalArgumentException.class, machine::reloadWithAttachments));
-        assertTrue(context.canMutate());
-        assertEquals(1, pipe.getTanks());
-        assertSame(pipe, machine.resolveGTFluidCapability(null));
+        assertFalse(context.canMutate());
+        assertEquals(0, pipe.getTanks());
+        assertNull(machine.resolveGTFluidCapability(null));
         machine.onRead = () -> assertFalse(context.canMutate());
         machine.reload();
         assertTrue(context.canMutate());
+        assertEquals(1, pipe.getTanks());
+        assertSame(pipe, machine.resolveGTFluidCapability(null));
     }
 
     @Test

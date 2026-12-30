@@ -20,6 +20,7 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.menu.SlotInput;
 import gregtech.engine.machine.MachineInventory;
@@ -28,6 +29,7 @@ import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,6 +42,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MachinePortsTest {
     private final PartContext context = mock(PartContext.class);
@@ -229,6 +233,129 @@ class MachinePortsTest {
         assertTrue(fluids.drain(water, EXECUTE).isEmpty());
         assertEquals(water, tanks.outputs()[0].getFluid());
         verify(context, never()).revalidate();
+    }
+
+    @Test
+    void rotationDuringAdmissionRejectsTheCurrentInsertWithoutRepeatingTheSlotPredicate() {
+        var facing = new AtomicReference<>(Direction.NORTH);
+        var checks = new AtomicInteger();
+        inventory.items().setInputFilter(stack -> checks.incrementAndGet() == 1);
+        when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
+        var ports = new MachinePorts(
+                context,
+                inventory,
+                FaceConfig.builder().itemIn(FaceConfig.FRONT).build(),
+                facing::get,
+                stack -> {
+                    facing.set(Direction.SOUTH);
+                    return true;
+                },
+                () -> true,
+                null);
+        var north = ports.itemCapability(Direction.NORTH);
+        var iron = new ItemStack(Items.IRON_INGOT, 16);
+        assertEquals(16, north.insertItem(0, iron, false).getCount());
+        assertTrue(inventory.items().getStackInSlot(0).isEmpty());
+        assertEquals(1, checks.get());
+        assertEquals(0, north.getSlots());
+        assertNull(ports.itemCapability(Direction.NORTH));
+        checks.set(0);
+        assertTrue(
+                ports.itemCapability(Direction.SOUTH).insertItem(0, iron, false).isEmpty());
+        assertEquals(16, inventory.items().getStackInSlot(0).getCount());
+        assertEquals(1, checks.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void admissionCannotFillAnUnloadedMachineThroughEitherInlet(boolean tool) {
+        var owner = mock(BlockEntity.class);
+        MachineRuntimeTest.serverLevel(owner);
+        var runtime = new RecordingRuntime(owner);
+        runtime.seal();
+        runtime.attach();
+        var storage = new MachineTanks(
+                1,
+                0,
+                1000,
+                0,
+                stack -> {
+                    runtime.suspend();
+                    return true;
+                },
+                () -> {});
+        var ports = new MachinePorts(
+                runtime.context(),
+                new MachineInventory(inventory.items(), storage),
+                FaceConfig.ALL_SIDES,
+                () -> Direction.NORTH,
+                item -> true,
+                () -> true,
+                null);
+        var inlet = tool ? ports.tool(true) : ports.fluidCapability(Direction.NORTH);
+        assertEquals(0, inlet.fill(FluidAmount.of(Fluids.WATER, 1000), EXECUTE));
+        assertEquals(0, storage.inputs()[0].getAmount());
+        assertEquals(0, inlet.getTanks());
+        assertFalse(runtime.context().canMutate());
+    }
+
+    @Test
+    void dynamicCapacityCanCloseTheOriginalFaceEvenForAnExistingFluid() {
+        var facing = new AtomicReference<>(Direction.NORTH);
+        when(context.canMutate()).thenReturn(true);
+        when(context.revalidate()).thenReturn(true);
+        var ports = new MachinePorts(
+                context,
+                inventory,
+                FaceConfig.builder().fluidIn(FaceConfig.FRONT).build(),
+                facing::get,
+                item -> true,
+                () -> true,
+                null);
+        var water = FluidAmount.of(Fluids.WATER, 250);
+        tanks.inputs()[0].setFluid(water);
+        tanks.inputs()[0].setAdjustableCapacity(
+                key -> {
+                    facing.set(Direction.SOUTH);
+                    return 2000;
+                },
+                1);
+        var north = ports.fluidCapability(Direction.NORTH);
+        assertEquals(0, north.fill(water, EXECUTE));
+        assertEquals(water, tanks.inputs()[0].getFluid());
+        assertEquals(0, north.getTanks());
+    }
+
+    @Test
+    void aFillQuoteCannotOverwriteChangesOrSpendTheSameAllowanceTwice() {
+        var tank = new FluidTankGT(1000);
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        var checks = new AtomicInteger();
+        tank.setAdjustableCapacity(
+                key -> {
+                    checks.incrementAndGet();
+                    return 1000;
+                },
+                1);
+        var quote = tank.planFill(water);
+        assertEquals(1000, quote.amount());
+        assertEquals(300, quote.commit(300));
+        assertFalse(quote.valid());
+        assertEquals(0, quote.commit(300));
+        assertEquals(1, checks.get());
+        var resized = tank.planFill(water);
+        tank.setCapacity(500);
+        assertEquals(0, resized.commit(200));
+        assertEquals(300, tank.getAmount());
+        tank.setAdjustableCapacity(
+                key -> {
+                    tank.setFluid(FluidAmount.of(Fluids.LAVA, 50));
+                    return 1000;
+                },
+                1);
+        assertEquals(0, tank.fill(water, EXECUTE));
+        assertEquals(FluidAmount.of(Fluids.LAVA, 50), tank.getFluid());
     }
 
     @Test

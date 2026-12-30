@@ -13,11 +13,14 @@ import static org.mockito.Mockito.when;
 
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.PartContext;
+import java.util.function.LongBinaryOperator;
 import org.junit.jupiter.api.Test;
 
 class GeneratedEnergyTest {
     private final PartContext context = mock(PartContext.class);
-    private final EnergyBuffer.Outlet outlet = mock(EnergyBuffer.Outlet.class);
+    private final LongBinaryOperator receiver = mock(LongBinaryOperator.class);
+    private final EnergyBuffer.Outlet outlet =
+            (size, packets, receipt) -> receipt.accept(receiver.applyAsLong(size, packets));
     private final EnergyBuffer output = EnergyBuffer.generator(context, -32, 3, 2, outlet);
 
     @Test
@@ -30,7 +33,7 @@ class GeneratedEnergyTest {
         assertFalse(output.generate(1));
         assertEquals(0, output.needed());
         assertEquals(150, output.capacity());
-        when(outlet.send(-32, 3)).thenReturn(0L, 2L);
+        when(receiver.applyAsLong(-32, 3)).thenReturn(0L, 2L);
         assertEquals(0, output.emit(10));
         assertEquals(150, output.stored());
         verify(context).changed(Change.SAVE);
@@ -38,7 +41,7 @@ class GeneratedEnergyTest {
         assertEquals(86, output.stored());
         assertEquals(64, output.meter().output(12));
 
-        when(outlet.send(-32, 2)).thenReturn(-1L, Long.MAX_VALUE);
+        when(receiver.applyAsLong(-32, 2)).thenReturn(-1L, Long.MAX_VALUE);
         assertEquals(0, output.emit(12));
         assertEquals(2, output.emit(13));
         assertEquals(22, output.stored());
@@ -54,13 +57,15 @@ class GeneratedEnergyTest {
         when(context.canMutate()).thenReturn(true);
         when(context.revalidate()).thenReturn(true);
         output.restore(32);
-        when(outlet.send(-32, 1)).thenThrow(new IllegalStateException("outlet")).thenAnswer(call -> {
-            assertEquals(0, output.emit(5));
-            assertFalse(output.generate(100));
-            when(context.canMutate()).thenReturn(false);
-            when(context.revalidate()).thenReturn(false);
-            return 1L;
-        });
+        when(receiver.applyAsLong(-32, 1))
+                .thenThrow(new IllegalStateException("outlet"))
+                .thenAnswer(call -> {
+                    assertEquals(0, output.emit(5));
+                    assertFalse(output.generate(100));
+                    when(context.canMutate()).thenReturn(false);
+                    when(context.revalidate()).thenReturn(false);
+                    return 1L;
+                });
         assertThrows(IllegalStateException.class, () -> output.emit(4));
         assertEquals(32, output.stored());
         verify(context, never()).changed(Change.SAVE);
@@ -70,8 +75,8 @@ class GeneratedEnergyTest {
         output.restore(96);
         assertEquals(0, output.emit(6));
         assertEquals(96, output.stored());
-        verify(outlet, times(2)).send(-32, 1);
-        verify(outlet, never()).send(-32, 3);
+        verify(receiver, times(2)).applyAsLong(-32, 1);
+        verify(receiver, never()).applyAsLong(-32, 3);
     }
 
     @Test
@@ -93,6 +98,6 @@ class GeneratedEnergyTest {
         output.restore(saved);
         assertEquals(Long.MAX_VALUE, output.stored());
         verify(context).changed(Change.SAVE);
-        verifyNoInteractions(outlet);
+        verifyNoInteractions(receiver);
     }
 }

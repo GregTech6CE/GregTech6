@@ -14,6 +14,7 @@ public abstract class DefaultMachineRuntime {
         ASSEMBLY,
         DETACHED,
         ACTIVE,
+        INCOMPLETE,
         REMOVED
     }
 
@@ -31,7 +32,7 @@ public abstract class DefaultMachineRuntime {
         this.owner = Objects.requireNonNull(owner, "owner");
     }
 
-    /** Host callbacks may re-enter the entity. Keep all state transitions inside the runtime. */
+    /** SAVE alone must only mark dirty locally. Inventory and tracking callbacks may re-enter the entity. */
     protected abstract void flushChanges(Set<Change> changes);
 
     protected abstract void invalidatePorts();
@@ -83,11 +84,16 @@ public abstract class DefaultMachineRuntime {
 
     /** An identity mismatch revokes previously issued handles, not just this operation. */
     private boolean revalidate() {
-        if (!live()) return false;
+        return phase == Phase.ACTIVE && !stateIo && currentAttachment();
+    }
+
+    private boolean currentAttachment() {
+        var level = attached;
+        if (!accessible(level)) return false;
         var pos = owner.getBlockPos();
-        if (!attached.hasChunkAt(pos)) suspend();
-        else if (attached.getBlockEntity(pos) != owner) retire();
-        return live();
+        if (!level.hasChunkAt(pos)) suspend();
+        else if (level.getBlockEntity(pos) != owner) retire();
+        return attached == level && accessible(level);
     }
 
     public final boolean busy() {
@@ -112,7 +118,9 @@ public abstract class DefaultMachineRuntime {
 
     private void withdrawAfterFailure(Throwable failure) {
         try {
-            suspend();
+            // Keep a failed read bound to its owner so a complete retry can verify and restore it.
+            if (phase == Phase.INCOMPLETE) notifyPorts();
+            else suspend();
         } catch (RuntimeException | Error cleanup) {
             if (failure != cleanup) failure.addSuppressed(cleanup);
         }
@@ -120,7 +128,7 @@ public abstract class DefaultMachineRuntime {
 
     /** A generic loader removal is reversible and never implies a contents drop. */
     public final void suspend() {
-        detach(Phase.DETACHED);
+        detach(phase == Phase.INCOMPLETE ? Phase.INCOMPLETE : Phase.DETACHED);
     }
 
     /** Only block replacement or a failed identity check can permanently retire a host. */
@@ -176,8 +184,7 @@ public abstract class DefaultMachineRuntime {
         } finally {
             batching = false;
             try {
-                // A batch can span foreign calls. Never publish a deferred change for a replacement.
-                if (pending != 0 && revalidate()) flush();
+                flush();
             } catch (RuntimeException | Error notification) {
                 if (failure == null) throw notification;
                 if (failure != notification) failure.addSuppressed(notification);
@@ -201,11 +208,14 @@ public abstract class DefaultMachineRuntime {
         if (pending == 0) return;
         flushing = true;
         try {
-            while (pending != 0 && context.canMutate()) {
+            // A retained handle can outlive its owner even outside a batch. Each preflight
+            // also checks the preceding callback when that callback queued more changes.
+            while (pending != 0 && revalidate()) {
+                boolean publishes = pending != Change.SAVE.bit;
                 Set<Change> batch = Change.batch(pending);
                 pending = 0;
                 flushChanges(batch);
-                if (!revalidate()) break;
+                if (publishes && pending == 0) revalidate();
             }
         } finally {
             pending = 0;
@@ -235,6 +245,11 @@ public abstract class DefaultMachineRuntime {
         }
 
         @Override
+        public boolean removed() {
+            return DefaultMachineRuntime.this.removed();
+        }
+
+        @Override
         public void batch(Runnable action) {
             if (!(attached instanceof ServerLevel level) || !live()) return;
             if (batching || flushing) action.run();
@@ -259,11 +274,18 @@ public abstract class DefaultMachineRuntime {
     public final void loadFlat(Runnable read) {
         requireSealed();
         requireAttachedThread();
-        if (owner.isRemoved() || busy() || (phase != Phase.DETACHED && !revalidate()))
+        if (owner.isRemoved() || busy() || phase == Phase.REMOVED || (attached != null && !currentAttachment()))
             throw new IllegalStateException(host() + " cannot load during " + phase);
         stateIo = true;
         try {
             read.run();
+            if (phase == Phase.INCOMPLETE) phase = attached == null ? Phase.DETACHED : Phase.ACTIVE;
+        } catch (RuntimeException | Error failure) {
+            if (phase != Phase.REMOVED) {
+                phase = Phase.INCOMPLETE;
+                if (attached != null) withdrawAfterFailure(failure);
+            }
+            throw failure;
         } finally {
             stateIo = false;
         }
@@ -281,6 +303,7 @@ public abstract class DefaultMachineRuntime {
     }
 
     public final boolean inStateIo() {
-        return stateIo;
+        // Worldless previews bypass attachment checks but must not see a partially decoded entity.
+        return stateIo || phase == Phase.INCOMPLETE;
     }
 }

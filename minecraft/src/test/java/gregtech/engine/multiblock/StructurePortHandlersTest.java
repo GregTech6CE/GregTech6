@@ -12,12 +12,19 @@ import static org.mockito.Mockito.when;
 import gregtech.api.machine.MachineFace;
 import gregtech.api.multiblock.PortRule;
 import gregtech.api.multiblock.StructurePorts;
+import gregtech.content.cover.ComponentCoverAccess;
+import gregtech.content.cover.PanelCoverHost;
+import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.machine.MachineTanks;
 import gregtech.testcompat.TestGameCompat;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,6 +42,58 @@ class StructurePortHandlersTest {
 
     private StructurePortHandlers.View view(StructurePorts rules) {
         return new StructurePortHandlers.View(owner, MultiblockLayout.Role.ITEM_FLUID_IO, rules, MachineFace.FRONT);
+    }
+
+    @Test
+    void aCoveredDrainCannotPreviewOneControllerAndChargeAnother() {
+        var cover = mock(PanelCoverHost.class);
+        var casing = mock(BlockEntity.class);
+        var level = mock(Level.class);
+        when(cover.coverOwner()).thenReturn(casing);
+        when(casing.getLevel()).thenReturn(level);
+        when(cover.panels()).thenReturn(new PanelCoverRuntime(cover));
+        when(cover.getCover(Direction.EAST)).thenReturn(ItemStack.EMPTY);
+        var next = mock(MultiblockPortOwner.class);
+        var first = new MachineTanks(0, 1, 0, 1000, f -> true, () -> {});
+        var second = new MachineTanks(0, 1, 0, 1000, f -> true, () -> {});
+        var water = FluidAmount.of(Fluids.WATER, 1000);
+        first.outputs()[0].setFluid(water);
+        second.outputs()[0].setFluid(water);
+        var source = mock(GTFluidHandler.class);
+        when(source.drain(1000, SIMULATE)).thenAnswer(call -> {
+            var sample = first.port().drain(1000, SIMULATE);
+            binding = new StructurePortHandlers.View(
+                    next, MultiblockLayout.Role.ITEM_FLUID_IO, StructurePorts.DEFAULT, MachineFace.FRONT);
+            return sample;
+        });
+        when(owner.portFluids(any(), any())).thenReturn(source);
+        when(next.portFluids(any(), any())).thenReturn(second.port());
+        binding = view(StructurePorts.DEFAULT);
+        var port = ComponentCoverAccess.fluids(cover, Direction.EAST, StructurePortHandlers.fluids(() -> binding));
+        assertTrue(port.drain(1000, EXECUTE).isEmpty());
+        assertEquals(water, first.outputs()[0].getFluid());
+        assertEquals(water, second.outputs()[0].getFluid());
+        assertEquals(water, port.drain(1000, EXECUTE));
+        assertTrue(second.outputs()[0].isEmpty());
+    }
+
+    @Test
+    void losingTheCasingDuringTankAdmissionCancelsThatFill() {
+        var tanks = new MachineTanks(
+                1,
+                0,
+                1000,
+                0,
+                fluid -> {
+                    binding = null;
+                    return true;
+                },
+                () -> {});
+        when(owner.portFluids(any(), any())).thenReturn(tanks.port());
+        binding = view(StructurePorts.DEFAULT);
+        var port = StructurePortHandlers.fluids(() -> binding);
+        assertEquals(0, port.fill(FluidAmount.of(Fluids.WATER, 500), EXECUTE));
+        assertTrue(tanks.inputs()[0].isEmpty());
     }
 
     @Test
