@@ -4,8 +4,10 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.blockentity.machine.LargeGasTurbineControllerBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.GasGrade;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.MachineRotationType;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -88,18 +90,14 @@ public class LargeGasTurbineControllerBlock extends CoveredDirectionalBlock
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LargeGasTurbineControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LargeGasTurbineControllerBlockEntity(pos, state));
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.LARGE_GAS_TURBINE.get())
-            return null;
-        return (l, p, s, be) ->
-                LargeGasTurbineControllerBlockEntity.serverTick(l, p, s, (LargeGasTurbineControllerBlockEntity) be);
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LARGE_GAS_TURBINE.get());
     }
 
     @Override

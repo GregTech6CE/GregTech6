@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTableBlockEntity implements IEnergyBlock {
     public ChargingCraftingTableBlockEntity(BlockPos pos, BlockState state) {
         super(gregtech.content.registry.GTBlockEntities.CHARGING_CRAFTING_TABLE.get(), pos, state);
+        exposeEnergy(this::energyPort);
     }
 
     @Override
@@ -45,7 +46,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
     public long doInject(EnergyType type, @Nullable Direction side, long size, long amount, boolean execute) {
         if (level == null
                 || level.isClientSide
-                || isRemoved()
+                || !permitsTransfer(execute)
                 || type == null
                 || size == 0
                 || size == Long.MIN_VALUE
@@ -136,8 +137,7 @@ public final class ChargingCraftingTableBlockEntity extends AdvancedCraftingTabl
         }
     };
 
-    @Override
-    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
+    private @Nullable GTEnergyStorage energyPort(@Nullable Direction side) {
         return fluxHandler;
     }
 }

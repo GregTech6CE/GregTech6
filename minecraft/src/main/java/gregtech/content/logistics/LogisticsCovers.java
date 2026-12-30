@@ -146,14 +146,14 @@ public final class LogisticsCovers {
 
     /** The dropped stacks are detached like a crowbar removal: face values reset, filters kept. */
     public void dropAll() {
-        for (int faceIndex = 0; faceIndex < faces.length; faceIndex++) {
-            if (!faces[faceIndex].isEmpty())
+        var drops = faces.clone();
+        java.util.Arrays.fill(faces, ItemStack.EMPTY);
+        java.util.Arrays.fill(displaySignals, (byte) 0);
+        java.util.Arrays.fill(displayVisuals, (byte) 0);
+        for (var stack : drops)
+            if (!stack.isEmpty())
                 gregtech.content.cover.CoverDrops.dropCover(
-                        owner, gregtech.content.cover.CoverStackData.detached(faces[faceIndex]));
-            faces[faceIndex] = ItemStack.EMPTY;
-            displaySignals[faceIndex] = 0;
-            displayVisuals[faceIndex] = 0;
-        }
+                        owner, gregtech.content.cover.CoverStackData.detached(stack));
         changed();
     }
 }

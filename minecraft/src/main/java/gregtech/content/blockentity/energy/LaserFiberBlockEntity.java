@@ -3,30 +3,38 @@ package gregtech.content.blockentity.energy;
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
 import gregtech.content.block.energy.ElectricWireBlock;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.energy.LaserPacketRouter;
 import java.util.*;
 import net.minecraft.core.*;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Lossless LU packet routing. Iterative traversal prevents stack overflow and revisiting cycles. */
-public final class LaserFiberBlockEntity extends GTEnergyBlockEntity {
+public final class LaserFiberBlockEntity extends MachineBlockEntity implements WithMachineEnergy, CoverDrops.Machine {
+    private static final Direction[] SIDES = Direction.values();
+    private final FiberNetwork network = new FiberNetwork();
+
     /** GT6 MultiTileEntityWireLaser.mTransferred / mTransferredLast: LU sent through this fiber. */
     private long transferred;
 
     private long transferredLast;
 
     public LaserFiberBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.LASER_FIBER.get(), pos, state);
+        super(GTBlockEntities.LASER_FIBER.get(), pos, state, StateFormat.FLAT);
     }
 
     public long transferredLast() {
         return transferredLast;
     }
+
     /** GT6 onTick2 moves this tick's transfer count into the sensor-visible previous-tick value. */
-    public void rollTransferWindow() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         transferredLast = transferred;
         transferred = 0;
     }
@@ -107,51 +115,58 @@ public final class LaserFiberBlockEntity extends GTEnergyBlockEntity {
     @Override
     public synchronized long doEnergyInjection(
             EnergyType type, Direction side, long size, long amount, boolean execute) {
+        if (!permitsTransfer(execute)) return 0;
         if (level == null
                 || size == 0
                 || size == Long.MIN_VALUE
                 || amount <= 0
                 || !isEnergyAcceptingFrom(type, side, false)) return 0;
         return LaserPacketRouter.route(
-                worldPosition,
-                side == null ? -1 : side.ordinal(),
-                size,
-                amount,
-                execute,
-                new LaserPacketRouter.Network<BlockPos>() {
-                    public BlockPos neighbor(BlockPos node, int direction) {
-                        return node.relative(Direction.values()[direction]);
-                    }
+                worldPosition, side == null ? -1 : side.ordinal(), size, amount, execute, network);
+    }
 
-                    public boolean loaded(BlockPos node) {
-                        return level.hasChunkAt(node);
-                    }
+    /** Only topology lookups are shared. Each traversal keeps its own queue, visited nodes and packet budget. */
+    private final class FiberNetwork implements LaserPacketRouter.Network<BlockPos> {
+        @Override
+        public BlockPos neighbor(BlockPos node, int direction) {
+            return node.relative(SIDES[direction]);
+        }
 
-                    public boolean fiber(BlockPos node) {
-                        return level.getBlockEntity(node) instanceof LaserFiberBlockEntity;
-                    }
+        @Override
+        public boolean loaded(BlockPos node) {
+            return level.hasChunkAt(node);
+        }
 
-                    public boolean connected(BlockPos node, int direction) {
-                        return level.getBlockEntity(node) instanceof LaserFiberBlockEntity fiber
-                                && fiber.connected(Direction.values()[direction]);
-                    }
+        @Override
+        public boolean fiber(BlockPos node) {
+            return level.getBlockEntity(node) instanceof LaserFiberBlockEntity;
+        }
 
-                    public boolean accepts(BlockPos node, int direction) {
-                        return level.getBlockEntity(node) instanceof EnergyBlock receiver
-                                && receiver.isEnergyAcceptingFrom(type, Direction.values()[direction], false);
-                    }
+        @Override
+        public boolean connected(BlockPos node, int direction) {
+            return level.hasChunkAt(node)
+                    && level.getBlockEntity(node) instanceof LaserFiberBlockEntity fiber
+                    && fiber.connected(SIDES[direction]);
+        }
 
-                    public long inject(BlockPos node, int direction, long size, long amount, boolean execute) {
-                        return !(level.getBlockEntity(node) instanceof EnergyBlock receiver)
-                                ? 0
-                                : receiver.doEnergyInjection(
-                                        type, Direction.values()[direction], size, amount, execute);
-                    }
+        @Override
+        public boolean accepts(BlockPos node, int direction) {
+            return level.getBlockEntity(node) instanceof EnergyBlock receiver
+                    && receiver.isEnergyAcceptingFrom(GregTechTags.Energy.LU, SIDES[direction], false);
+        }
 
-                    public void record(BlockPos node, long size, long accepted) {
-                        if (level.getBlockEntity(node) instanceof LaserFiberBlockEntity fiber)
-                            fiber.recordTransfer(size, accepted);
-                    }
-                });
+        @Override
+        public long inject(BlockPos node, int direction, long size, long amount, boolean execute) {
+            if (!permitsTransfer(execute) || !level.hasChunkAt(node)) return 0;
+            return level.getBlockEntity(node) instanceof EnergyBlock receiver
+                    ? receiver.doEnergyInjection(GregTechTags.Energy.LU, SIDES[direction], size, amount, execute)
+                    : 0;
+        }
+
+        @Override
+        public void record(BlockPos node, long size, long accepted) {
+            if (level.hasChunkAt(node) && level.getBlockEntity(node) instanceof LaserFiberBlockEntity fiber)
+                fiber.recordTransfer(size, accepted);
+        }
     }
 }

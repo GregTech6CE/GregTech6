@@ -2,45 +2,35 @@ package gregtech.content.multiblock;
 
 import static gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE;
 
-import gregtech.content.block.machine.BasicMachineBlock;
-import gregtech.content.block.machine.MultiblockControllerBlock;
 import gregtech.content.blockentity.machine.*;
 import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.machine.BasicMachineSpec;
-import gregtech.engine.machine.MachineControllerKind;
 import gregtech.engine.multiblock.ControllerBinding;
-import gregtech.engine.multiblock.ControllerDeclaration;
 import gregtech.engine.multiblock.tracking.*;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Controller families bind their entity type and structure here; loaders only register the declaration. */
 public final class ControllerDeclarations {
     private ControllerDeclarations() {}
 
-    public static final RecipeControllerFamily COKE_OVEN = RecipeControllerFamily.multiblock(
-            binding(
-                    REGISTRY_NAMESPACE,
-                    "coke_oven",
-                    "cokeoven",
-                    CokeOvenControllerBlockEntity.class,
-                    CokeOvenControllerBlockEntity::createStructureDefinition,
-                    () -> cells(OriginalCokeOvenRules.cells())),
-            (type, pos, state) -> new CokeOvenControllerBlockEntity(pos, state));
-    public static final RecipeControllerFamily CRYO_DISTILLATION = RecipeControllerFamily.multiblock(
-            binding(
-                    REGISTRY_NAMESPACE,
-                    "cryo_distillation",
-                    "cryodistillationtower",
-                    CryoDistillationControllerBlockEntity.class,
-                    CryoDistillationControllerBlockEntity::createStructureDefinition,
-                    ControllerDeclarations::distillation),
-            (type, pos, state) -> new CryoDistillationControllerBlockEntity(pos, state));
+    public static final ControllerBinding<CokeOvenControllerBlockEntity> COKE_OVEN = binding(
+            REGISTRY_NAMESPACE,
+            "coke_oven",
+            "cokeoven",
+            CokeOvenControllerBlockEntity.class,
+            CokeOvenControllerBlockEntity::createStructureDefinition,
+            () -> cells(OriginalCokeOvenRules.cells()));
+    public static final ControllerBinding<CryoDistillationControllerBlockEntity> CRYO_DISTILLATION = binding(
+            REGISTRY_NAMESPACE,
+            "cryo_distillation",
+            "cryodistillationtower",
+            CryoDistillationControllerBlockEntity.class,
+            CryoDistillationControllerBlockEntity::createStructureDefinition,
+            ControllerDeclarations::distillation);
     public static final ControllerBinding<LargeHeatExchangerControllerBlockEntity> HEAT_EXCHANGER = fixed(
             "large_heat_exchanger",
             "heatexchanger",
@@ -96,10 +86,6 @@ public final class ControllerDeclarations {
             "bedrockdrill",
             BedrockDrillControllerBlockEntity.class,
             BedrockDrillControllerBlockEntity::createStructureDefinition);
-    private static final RecipeControllerFamily BASIC =
-            RecipeControllerFamily.single(BasicMachineBlockEntity.class, BasicMachineBlockEntity::new);
-    private static final RecipeControllerFamily COMPACT_MATTER = RecipeControllerFamily.single(
-            CompactMatterFabricatorBlockEntity.class, CompactMatterFabricatorBlockEntity::new);
 
     private static LargeMachineLayouts.Layout cells(List<SharedLargeMachineLayouts.Cell> cells) {
         return new LargeMachineLayouts.Layout(LargeMachineLayouts.fromShared(cells), List.of());
@@ -125,23 +111,12 @@ public final class ControllerDeclarations {
         return binding(REGISTRY_NAMESPACE, entity, name, type, factory, null);
     }
 
-    public static ControllerDeclaration<BasicMachineBlock> recipe(
-            BasicMachineSpec spec, Supplier<BlockBehaviour.Properties> properties) {
-        var family = recipeFamily(spec);
-        Supplier<BasicMachineBlock> block = () -> spec.controllerKind() == MachineControllerKind.DISTILLATION
-                ? new MultiblockControllerBlock(spec, properties.get(), family)
-                : new BasicMachineBlock(spec, properties.get(), family);
-        var binding = family.binding();
-        return binding == null
-                ? ControllerDeclaration.single(spec.namespace(), spec.id(), block)
-                : ControllerDeclaration.multiblock(spec.namespace(), spec.id(), block, binding);
-    }
-
-    private static RecipeControllerFamily recipeFamily(BasicMachineSpec spec) {
+    public static MachineDefinition<BasicMachineSpec, ? extends MachineBlockEntity> recipe(BasicMachineSpec spec) {
         String namespace = spec.namespace(), path = spec.id(), entity = "be_" + path;
         boolean builtIn = REGISTRY_NAMESPACE.equals(namespace);
         if (builtIn && spec.machineName().equals("fusionreactor"))
-            return RecipeControllerFamily.multiblock(
+            return MachineDefinition.multiblock(
+                    spec,
                     binding(
                             namespace,
                             entity,
@@ -149,10 +124,10 @@ public final class ControllerDeclarations {
                             FusionReactorControllerBlockEntity.class,
                             FusionReactorControllerBlockEntity::createStructureDefinition,
                             () -> FusionStructure.LAYOUT),
-                    FusionReactorControllerBlockEntity::new,
-                    FusionReactorControllerBlockEntity::serverTick);
+                    FusionReactorControllerBlockEntity::new);
         if (builtIn && spec.machineName().equals("implosioncompressor"))
-            return RecipeControllerFamily.multiblock(
+            return MachineDefinition.multiblock(
+                    spec,
                     binding(
                             namespace,
                             entity,
@@ -163,7 +138,8 @@ public final class ControllerDeclarations {
                     ImplosionCompressorControllerBlockEntity::new);
         return switch (spec.controllerKind()) {
             case DISTILLATION ->
-                RecipeControllerFamily.multiblock(
+                MachineDefinition.multiblock(
+                        spec,
                         binding(
                                 namespace,
                                 entity,
@@ -173,7 +149,8 @@ public final class ControllerDeclarations {
                                 ControllerDeclarations::distillation),
                         DistillationTowerControllerBlockEntity::new);
             case MATTER ->
-                RecipeControllerFamily.multiblock(
+                MachineDefinition.multiblock(
+                        spec,
                         binding(
                                 namespace,
                                 entity,
@@ -186,7 +163,8 @@ public final class ControllerDeclarations {
                 String name = builtIn
                         ? RecipeControllerFamilies.requireStructure(spec.machineName())
                         : requiredAddonStructure(namespace, path);
-                yield RecipeControllerFamily.multiblock(
+                yield MachineDefinition.multiblock(
+                        spec,
                         binding(
                                 namespace,
                                 entity,
@@ -196,28 +174,43 @@ public final class ControllerDeclarations {
                                 () -> LargeMachineLayouts.layout(name)),
                         LargeRecipeMachineBlockEntity::new);
             }
-            case BASIC -> BASIC;
-            case COMPACT_MATTER -> COMPACT_MATTER;
+            case BASIC ->
+                MachineDefinition.single(
+                        spec,
+                        ResourceLocation.fromNamespaceAndPath(namespace, entity),
+                        BasicMachineBlockEntity.class,
+                        BasicMachineBlockEntity::new);
+            case COMPACT_MATTER ->
+                MachineDefinition.single(
+                        spec,
+                        ResourceLocation.fromNamespaceAndPath(namespace, entity),
+                        CompactMatterFabricatorBlockEntity.class,
+                        CompactMatterFabricatorBlockEntity::new);
         };
     }
 
-    public static <B extends Block> ControllerDeclaration<B> fuel(
-            AddonMachines.AcceptedFuel accepted, Supplier<B> block) {
+    public static MachineDefinition<AddonMachines.AcceptedFuel, ? extends FuelGeneratorBlockEntity> fuel(
+            AddonMachines.AcceptedFuel accepted) {
         String namespace = accepted.addonId(),
                 path = accepted.declaration().casing().id();
-        if (!accepted.declaration().multi()) return ControllerDeclaration.single(namespace, path, block);
+        String entity = "be_" + path.replace('/', '_');
+        if (!accepted.declaration().multi())
+            return MachineDefinition.single(
+                    accepted,
+                    ResourceLocation.fromNamespaceAndPath(namespace, entity),
+                    FuelGeneratorBlockEntity.class,
+                    FuelGeneratorBlockEntity::new);
         String name = requiredAddonStructure(namespace, path);
-        return ControllerDeclaration.multiblock(
-                namespace,
-                path,
-                block,
+        return MachineDefinition.multiblock(
+                accepted,
                 binding(
                         namespace,
-                        "be_" + path.replace('/', '_'),
+                        entity,
                         name,
                         FuelTurbineBlockEntity.class,
                         FuelTurbineBlockEntity::createStructureDefinition,
-                        () -> LargeMachineLayouts.layout(name)));
+                        () -> LargeMachineLayouts.layout(name)),
+                FuelTurbineBlockEntity::new);
     }
 
     private static String requiredAddonStructure(String namespace, String path) {

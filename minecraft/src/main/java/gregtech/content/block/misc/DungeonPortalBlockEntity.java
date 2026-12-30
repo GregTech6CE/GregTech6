@@ -144,15 +144,15 @@ public class DungeonPortalBlockEntity extends gregtech.content.blockentity.Energ
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong(NBT_KEY, keyId);
         tag.putBoolean(NBT_ACTIVE, active);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         keyId = tag.getLong(NBT_KEY);
         active = tag.getBoolean(NBT_ACTIVE);
         if (active) addToPortalList();
@@ -339,8 +339,8 @@ public class DungeonPortalBlockEntity extends gregtech.content.blockentity.Energ
         return level.getSignal(pos, side);
     }
 
-    public void tickRelay() {
-        if (!(level instanceof ServerLevel server)) return;
+    @Override
+    protected void tickServer(ServerLevel server) {
         long tick = server.getServer().getTickCount();
         if (!active) signals.clear();
         else {

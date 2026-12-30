@@ -5,8 +5,11 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.GregTechTags;
+import gregtech.engine.machine.runtime.PartContext;
+import gregtech.engine.multiblock.BoundMachinePort;
 import gregtech.util.GTEnergySides;
 import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -69,6 +72,31 @@ public final class EnergyTransfer {
         }
         if (emitter instanceof MachineBlockEntity host) host.revalidateAfterCallback();
         return accepted;
+    }
+
+    /** An offer reserves nothing. Ask the receiver for its current packet demand after the source callback. */
+    public static long pullFromSide(
+            PartContext receiver, EnergyType type, Direction side, long size, LongSupplier demand) {
+        var owner = receiver.owner();
+        var level = owner.getLevel();
+        if (level == null || !receiver.canMutate()) return 0;
+        var pos = owner.getBlockPos();
+        var target = pos.relative(side);
+        if (!level.hasChunkAt(target)) return 0;
+        var entity = level.getBlockEntity(target);
+        if (!(entity instanceof EnergyBlock source) || entity.isRemoved()) return 0;
+        if (entity instanceof BoundMachinePort part && part.isBoundTo(pos)) return 0;
+        Direction output = side.getOpposite();
+        long offered = source.isEnergyEmittingTo(type, output, false) ? source.getEnergyOffered(type, output, size) : 0;
+        if (!receiver.revalidate() || offered <= 0) return 0;
+        long requested = Math.min(offered, demand.getAsLong());
+        if (requested <= 0
+                || entity.isRemoved()
+                || !level.hasChunkAt(target)
+                || level.getBlockEntity(target) != entity
+                || entity instanceof BoundMachinePort part && part.isBoundTo(pos)) return 0;
+        long extracted = source.doEnergyExtraction(type, output, size, requested, true);
+        return receiver.revalidate() && receiver.canMutate() ? Math.max(0, Math.min(extracted, requested)) : 0;
     }
 
     public static long insertEnergyInto(

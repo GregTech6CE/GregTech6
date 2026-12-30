@@ -11,6 +11,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,9 +24,14 @@ import gregtech.api.platform.machine.MachineControl;
 import gregtech.api.sensor.CompressionSensorSource;
 import gregtech.api.sensor.ProgressSensorSource;
 import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.content.block.machine.BasicMachineBlock;
+import gregtech.content.block.machine.FuelGeneratorBlock;
+import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.machine.FuelGeneratorBlockEntity;
 import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
+import gregtech.content.cover.CoverDrops;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
 import gregtech.engine.energy.EnergyTransfer;
@@ -190,7 +196,11 @@ class MachineBlockEntityTest {
                 return BlockPos.ZERO;
             }
         };
-        wall.setLevel(host.getLevel());
+        wall.seal();
+        var level = host.getLevel();
+        when(level.hasChunkAt(wall.getBlockPos())).thenReturn(true);
+        when(level.getBlockEntity(wall.getBlockPos())).thenReturn(wall);
+        wall.setLevel(level);
         try (var unused = org.mockito.Mockito.mockStatic(BlockCapabilities.class)) {
             var tap = wall.fluidToolHandler(Direction.NORTH, false);
             assertEquals(3, tap.getTanks());
@@ -199,7 +209,10 @@ class MachineBlockEntityTest {
             assertEquals(0, tap.getTanks());
             when(owner.isStructureOk()).thenReturn(true);
             assertEquals(water, tap.drain(100, execute));
+            when(level.getBlockEntity(wall.getBlockPos())).thenReturn(host);
+            assertTrue(tap.drain(100, execute).isEmpty());
             verify(tool).drain(100, execute);
+            assertEquals(0, tap.getTanks());
         }
     }
 
@@ -214,6 +227,7 @@ class MachineBlockEntityTest {
         when(progress.progressValue(gregtech.api.machine.BlockFace.NORTH)).thenReturn(5L);
         host.bind(ProtocolSlot.PROGRESS, side -> side == Direction.NORTH ? progress : null);
         var pressure = mock(CompressionSensorSource.class);
+        host.bind(ProtocolSlot.DROPS, side -> CoverDrops.Machine.EMPTY_SHELL);
         host.bind(ProtocolSlot.COMPRESSION, side -> side == Direction.SOUTH ? pressure : null);
         assertThrows(IllegalStateException.class, () -> host.bind(ProtocolSlot.PROGRESS, side -> null));
         attach(host);
@@ -231,6 +245,7 @@ class MachineBlockEntityTest {
         host.onLoad();
         assertSame(progress, ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
         host.replaced();
+        assertSame(CoverDrops.Machine.EMPTY_SHELL, ProtocolSlot.DROPS.find(host, null));
         assertNull(ProtocolSlot.PROGRESS.find(host, Direction.NORTH));
     }
 
@@ -494,5 +509,54 @@ class MachineBlockEntityTest {
         assertSame(failure, assertThrows(IllegalArgumentException.class, machine::setRemoved));
         assertTrue(machine.isRemoved());
         assertFalse(machine.partContext().canRead());
+    }
+
+    @Test
+    void recipeBlockFinishesReplacementAndPreservesTheFirstFailure() {
+        var machine = mock(BasicMachineBlockEntity.class);
+        var control = mock(MachineControl.class);
+        when(machine.machineControl(null)).thenReturn(control);
+        var level = MachineRuntimeTest.serverLevel(machine);
+        var block = mock(BasicMachineBlock.class, CALLS_REAL_METHODS);
+        var state = mock(BlockState.class);
+        when(state.hasBlockEntity()).thenReturn(true);
+        var listener = new IllegalArgumentException("listener");
+        var drop = new IllegalStateException("drop");
+        var removal = new IllegalStateException("remove");
+        doThrow(listener).when(machine).replaced();
+        doThrow(drop).when(machine).dropContents();
+        doThrow(removal).when(level).removeBlockEntity(BlockPos.ZERO);
+
+        var failure = assertThrows(
+                IllegalArgumentException.class,
+                () -> block.onRemove(state, level, BlockPos.ZERO, Blocks.AIR.defaultBlockState(), false));
+        assertSame(listener, failure);
+        assertEquals(2, failure.getSuppressed().length);
+        assertSame(drop, failure.getSuppressed()[0]);
+        assertSame(removal, failure.getSuppressed()[1]);
+        var order = inOrder(control, machine, level);
+        order.verify(control).setEnabled(true);
+        order.verify(machine).replaced();
+        order.verify(machine).dropContents();
+        order.verify(level).updateNeighbourForOutputSignal(BlockPos.ZERO, block);
+        order.verify(level).removeBlockEntity(BlockPos.ZERO);
+    }
+
+    @Test
+    void fuelBlockStillRemovesItsEntityWhenReplacementThrows() {
+        var generator = mock(FuelGeneratorBlockEntity.class);
+        var level = MachineRuntimeTest.serverLevel(generator);
+        var block = mock(FuelGeneratorBlock.class, CALLS_REAL_METHODS);
+        var state = mock(BlockState.class);
+        when(state.hasBlockEntity()).thenReturn(true);
+        var listener = new IllegalArgumentException("listener");
+        doThrow(listener).when(generator).replaced();
+        assertSame(
+                listener,
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> block.onRemove(state, level, BlockPos.ZERO, Blocks.AIR.defaultBlockState(), false)));
+        verify(generator).replaced();
+        verify(level).removeBlockEntity(BlockPos.ZERO);
     }
 }

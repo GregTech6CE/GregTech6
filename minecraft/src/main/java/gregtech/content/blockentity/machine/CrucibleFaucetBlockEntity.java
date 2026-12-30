@@ -3,7 +3,6 @@ package gregtech.content.blockentity.machine;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.GTValues;
 import gregtech.content.block.machine.CrucibleFaucetBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.fluid.FluidAmount;
@@ -18,9 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Transfers molten material from an adjacent crucible to a mold/basin below.
  * Supports: right-click to manually transfer, auto-pull mode, redstone trigger.
  */
-public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITileEntityMold {
+public class CrucibleFaucetBlockEntity extends MachineBlockEntity implements ITileEntityMold {
 
     /** Facing direction (which side the input connects to). */
     private Direction facing = Direction.NORTH;
@@ -48,7 +45,7 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
     private final CrucibleSpec spec;
 
     public CrucibleFaucetBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
         this.spec = getSpecFromState(state);
         if (state.getBlock() instanceof CrucibleFaucetBlock) {
             this.facing = state.getValue(CrucibleFaucetBlock.FACING);
@@ -67,15 +64,10 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
         throw new IllegalStateException("CrucibleFaucetBlockEntity placed on non-faucet block: " + block);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, CrucibleFaucetBlockEntity be) {
-        if (!level.isClientSide) {
-            be.tickServer();
-        }
-    }
-
     private static final int AUTO_PULL_INTERVAL = 20;
 
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         boolean powered = hasRedstoneIncoming();
         if (autoPull) {
             if (level != null && level.getGameTime() % AUTO_PULL_INTERVAL == 0) pullFromCrucible();
@@ -91,7 +83,7 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
      * {@code fillMoldAtSide} → {@code fillMold} → {@code pushMaterialToMold} handles the full transfer chain.
      */
     public boolean pullFromCrucible() {
-        if (level == null) return false;
+        if (!permitsWorldTransfer(true) || !level.hasChunkAt(worldPosition.relative(facing))) return false;
 
         BlockEntity adjacent = level.getBlockEntity(worldPosition.relative(facing));
         if (!(adjacent instanceof ITileEntityCrucible crucible)) {
@@ -113,7 +105,7 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
     public void setAutoPull(boolean value) {
         if (autoPull == value) return;
         autoPull = value;
-        syncToClient();
+        syncMachineToClient();
     }
 
     /**
@@ -122,7 +114,7 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
     public void setFacing(Direction newFacing) {
         if (newFacing.getAxis().isHorizontal()) {
             this.facing = newFacing;
-            syncToClient();
+            syncMachineToClient();
         }
     }
 
@@ -159,12 +151,13 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
 
     @Override
     public long fillMold(GTMaterial material, long amount, long temperature, int side) {
+        if (!permitsWorldTransfer(true)) return 0;
         if (side != facing.ordinal()) return 0;
         if (material == null) return 0;
         // GT6: acid melts reject non-acid-proof faucets
         if (!spec().acidProof() && material.has(gregtech.api.material.MaterialProperty.ACID)) return 0;
         if (temperature > getMoldMaxTemperature()) {
-            meltdown();
+            SmelteryBlockEntityHelper.meltdown(this);
             return 0;
         }
 
@@ -188,7 +181,7 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
                 return mold.fillMold(material, amount, temperature, Direction.UP.ordinal());
             }
             if (be instanceof ProcessingToolBlockEntity vessel && vessel.acceptsFaucetPour()) {
-                return fillOpenVessel(below, material, amount);
+                return fillOpenVessel(vessel, material, amount);
             }
             if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()) break;
             below = below.below();
@@ -197,7 +190,8 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
     }
 
     /** GT6 pours one material unit, or the exact remainder below one, into the vessel's own tanks. */
-    private long fillOpenVessel(BlockPos pos, GTMaterial material, long amount) {
+    private long fillOpenVessel(ProcessingToolBlockEntity vessel, GTMaterial material, long amount) {
+        BlockPos pos = vessel.getBlockPos();
         long units = Math.min(amount, GTValues.U);
         FluidAmount molten = MoltenFluidHandler.moltenFluid(material, 1);
         if (molten.isEmpty()) return 0;
@@ -208,7 +202,10 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
         GTFluidHandler sink = fluidHandlerBelow(pos);
         if (sink == null) return 0;
         // GT6's FL.fillAll accepts the whole portion or nothing, so no material is lost.
-        if (sink.fill(pour, GTFluidHandler.FluidAction.SIMULATE) != millibuckets) return 0;
+        if (gregtech.engine.machine.FluidDelivery.probe(sink, pour, context::revalidate) != millibuckets
+                || !level.hasChunkAt(pos)
+                || level.getBlockEntity(pos) != vessel
+                || vessel.isRemoved()) return 0;
         int filled = sink.fill(pour, GTFluidHandler.FluidAction.EXECUTE);
         return Math.min(units, MoltenFluidPlans.toUnits(filled, ratio));
     }
@@ -228,15 +225,10 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
         return null;
     }
 
-    private void meltdown() {
-        SmelteryBlockEntityHelper.meltdown(level, worldPosition);
-    }
-
     // === NBT ===
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         if (tag.contains(NBT_FACING)) {
             facing = Direction.from3DDataValue(tag.getInt(NBT_FACING));
         }
@@ -244,32 +236,25 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putInt(NBT_FACING, facing.get3DDataValue());
         tag.putBoolean(NBT_AUTO_PULL, autoPull);
     }
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putInt(NBT_FACING, facing.get3DDataValue());
         tag.putBoolean(NBT_AUTO_PULL, autoPull);
     }
 
     @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
         if (tag.contains(NBT_FACING)) {
             facing = Direction.from3DDataValue(tag.getInt(NBT_FACING));
         }
         if (tag.contains(NBT_AUTO_PULL)) {
             autoPull = tag.getBoolean(NBT_AUTO_PULL);
         }
-    }
-
-    private void syncToClient() {
-        SmelteryBlockEntityHelper.syncToClient(this);
     }
 
     // Accessors
@@ -283,16 +268,5 @@ public class CrucibleFaucetBlockEntity extends CoveredBlockEntity implements ITi
 
     public CrucibleSpec spec() {
         return spec;
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 }

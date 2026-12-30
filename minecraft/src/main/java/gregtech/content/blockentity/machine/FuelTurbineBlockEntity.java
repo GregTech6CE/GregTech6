@@ -2,13 +2,16 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.api.energy.EnergyType;
 import gregtech.content.multiblock.LargeMachineLayouts;
-import gregtech.engine.fluid.FluidPort;
+import gregtech.engine.addon.AddonMachines;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
-import gregtech.engine.multiblock.PartBindings;
-import java.util.LinkedHashMap;
+import gregtech.engine.multiblock.tracking.PatternMatch;
+import gregtech.engine.multiblock.tracking.StructureDefinition;
+import gregtech.engine.multiblock.tracking.StructureLink;
+import gregtech.engine.multiblock.tracking.StructureTracking;
 import java.util.List;
+import java.util.function.LongConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,21 +21,31 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Multiblock fuel generator. The structure is an existing large-machine layout of GregTech parts. */
 public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
         implements MultiblockPortOwner, gregtech.engine.multiblock.tracking.TrackedMultiblock {
-    private final PartBindings<BlockPos, MultiblockLayout.Role> bindings = new PartBindings<>();
-    private final gregtech.engine.multiblock.tracking.StructureDefinition.Declarative definition =
+    private final StructureLink structure = installStructure(this);
+    private final StructureDefinition.Declarative definition =
             gregtech.engine.multiblock.tracking.LayoutStructures.definition(
                     this,
                     () -> gregtech.content.registry.MultiblockRegistration.layout(this),
                     () -> declaration().casing().machineType());
 
-    public FuelTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public FuelTurbineBlockEntity(
+            BlockEntityType<?> type, BlockPos pos, BlockState state, AddonMachines.AcceptedFuel accepted) {
+        super(type, pos, state, accepted);
         formed = false;
     }
 
     @Override
     protected boolean refreshStructure() {
-        return formed;
+        return isFormed();
+    }
+
+    @Override
+    public boolean isFormed() {
+        // The legacy field is a saved mirror, not proof that a reloaded layout is still valid.
+        if (level == null) return super.isFormed();
+        if (level.isClientSide) return gregtech.engine.multiblock.tracking.ClientFormedSync.get(this);
+        var tracker = StructureTracking.tracker(this);
+        return tracker != null && tracker.formed();
     }
 
     @Override
@@ -44,86 +57,42 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
         return LargeMachineLayouts.cells(declaration().casing().machineType());
     }
 
-    public gregtech.engine.multiblock.tracking.StructureDefinition.Declarative createStructureDefinition() {
+    public StructureDefinition.Declarative createStructureDefinition() {
         return definition;
     }
 
     @Override
-    public boolean applyStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        var layout = trackedCells();
-        if (level == null || isRemoved() || layout == null) {
+    public boolean applyStructure(PatternMatch match) {
+        if (level == null || isRemoved() || trackedCells() == null) {
             releaseStructureClaims();
             return false;
         }
-        var parts = new LinkedHashMap<BlockPos, MultiblockLayout.Role>();
-        for (var fixed : match.fixedCells()) {
-            var cell = fixed.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR && !cell.plainBlock()) parts.put(fixed.pos(), cell.role());
-        }
-        for (var repeated : match.repeatPlaced()) {
-            var cell = repeated.cell();
-            if (cell.role() != MultiblockLayout.Role.AIR && !cell.plainBlock()) parts.put(repeated.pos(), cell.role());
-        }
-        var claimed = gregtech.engine.multiblock.tracking.StructureClaims.update(
-                this,
-                bindings,
-                parts,
-                pos -> ((gregtech.content.blockentity.machine.MultiblockPortBlockEntity) level.getBlockEntity(pos))
-                        .canBind(worldPosition),
-                (pos, role) -> ((gregtech.content.blockentity.machine.MultiblockPortBlockEntity)
-                                level.getBlockEntity(pos))
-                        .bind(worldPosition, role),
-                this::release);
-        return claimed != gregtech.engine.multiblock.tracking.StructureClaims.Result.FAILED;
+        return structure.bind(match, StructureDefinition.ClaimPolicy.ATOMIC);
     }
-    /** Placed housing parts stay bound while the machine is incomplete so a wand click keeps building. */
+
     @Override
-    public void applyIncompleteStructure(gregtech.engine.multiblock.tracking.PatternMatch match) {
-        if (level == null || isRemoved()) return;
-        gregtech.engine.multiblock.tracking.StructureClaims.bindMatched(this, bindings, match, false, this::release);
+    public void applyIncompleteStructure(PatternMatch match) {
+        structure.bindForTools(match);
     }
 
     @Override
     public void releaseStructureClaims() {
-        bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureClaims.cleared(this);
+        structure.releaseClaims();
+    }
+
+    @Override
+    public void onStructureBroken() {
+        structure.broken();
     }
 
     @Override
     public boolean isStructureOk() {
-        return gregtech.engine.multiblock.tracking.StructureTracking.query(this);
+        return structure.formed();
     }
 
     @Override
     public void structureFormedChanged(boolean now) {
         formed = now;
-    }
-
-    private void release(BlockPos pos) {
-        if (level != null
-                && level.hasChunkAt(pos)
-                && level.getBlockEntity(pos)
-                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-            part.release(worldPosition);
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level != null && !level.isClientSide) gregtech.engine.multiblock.tracking.StructureTracking.attach(this);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        gregtech.engine.multiblock.tracking.StructureTracking.onChunkUnloaded(this);
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void setRemoved() {
-        if (!gregtech.engine.multiblock.tracking.StructureTracking.unloading(this)) bindings.clear(this::release);
-        gregtech.engine.multiblock.tracking.StructureTracking.onRemoved(this);
-        super.setRemoved();
     }
 
     @Override
@@ -136,7 +105,7 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
     @Override
     protected void readUpdateTag(
             net.minecraft.nbt.CompoundTag tag, @Nullable net.minecraft.core.HolderLookup.Provider lookup) {
-        super.readUpdateTag(tag, lookup);
+        // A formed-bit update is not a full save. The default bridge reader would also reset stored energy.
         gregtech.engine.multiblock.tracking.ClientFormedSync.read(this, tag);
     }
 
@@ -150,7 +119,7 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
         boolean input = input(role);
         boolean output = output(role);
         if (!input && !output) return null;
-        return new FluidPort(this, input, output);
+        return portFuelTanks(input, output);
     }
 
     private static boolean input(MultiblockLayout.Role role) {
@@ -184,20 +153,23 @@ public class FuelTurbineBlockEntity extends FuelGeneratorBlockEntity
     }
 
     @Override
-    protected long emitGeneratedEnergy(long packet, long packets) {
-        var tracker = gregtech.engine.multiblock.tracking.StructureTracking.tracker(this);
+    protected void emitGeneratedEnergy(long packet, long packets, LongConsumer receipt) {
+        var tracker = StructureTracking.tracker(this);
         // Legacy layouts without output parts retain their declared controller/offset output.
-        if (tracker != null && !tracker.energyOutputs().isEmpty())
-            return gregtech.engine.multiblock.StructurePortHandlers.emitEnergy(this, energyType(), packet, packets);
+        if (tracker != null && !tracker.energyOutputs().isEmpty()) {
+            gregtech.engine.multiblock.StructurePortHandlers.emitEnergy(this, energyType(), packet, packets, receipt);
+            return;
+        }
         var output = declaration().output();
         Direction outward = output.front() && output.behind() == 0 ? front() : front().getOpposite();
         var target = worldPosition.relative(outward, Math.max(1, output.behind()));
-        return gregtech.engine.multiblock.StructureOutputs.energy(
+        gregtech.engine.multiblock.StructureOutputs.energy(
                 this,
                 gregtech.engine.multiblock.StructureOutputs.at(
                         this, gregtech.api.multiblock.PortChannel.ENERGY_OUTPUT, target, outward.getOpposite(), false),
                 energyType(),
                 packet,
-                packets);
+                packets,
+                receipt);
     }
 }

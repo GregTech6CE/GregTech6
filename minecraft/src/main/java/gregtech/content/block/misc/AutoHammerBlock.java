@@ -1,5 +1,7 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.ScrewdriverUseTarget;
 import gregtech.engine.tool.ToolInteractions;
@@ -14,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -28,7 +32,13 @@ public class AutoHammerBlock extends AutoToolBlock implements ScrewdriverUseTarg
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AutoHammerBlockEntity(pos, state);
+        return GTBlockEntities.AUTO_HAMMER.get().create(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.AUTO_HAMMER.get());
     }
 
     @Override

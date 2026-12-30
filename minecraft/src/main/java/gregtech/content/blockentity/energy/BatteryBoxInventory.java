@@ -72,7 +72,11 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
     }
 
     private boolean available() {
-        return !detached && !host.isRemoved();
+        return !detached && host.permitsTransfer(false);
+    }
+
+    private boolean writable() {
+        return !detached && host.permitsTransfer(true);
     }
 
     @Override
@@ -91,6 +95,7 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
         checkSlot(slot);
         if (stack.isEmpty() || !isItemValid(slot, stack) || !batteries.get(slot).isEmpty()) return stack;
         if (!simulate) {
+            if (!writable()) return stack;
             batteries.set(slot, stack.copyWithCount(1));
             host.setChanged();
         }
@@ -100,7 +105,8 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
         checkSlot(slot);
-        if (!available() || amount <= 0 || batteries.get(slot).isEmpty()) return ItemStack.EMPTY;
+        if (amount <= 0 || batteries.get(slot).isEmpty() || !(simulate ? available() : writable()))
+            return ItemStack.EMPTY;
         var result = batteries.get(slot).copy();
         if (!simulate) {
             batteries.set(slot, ItemStack.EMPTY);
@@ -112,7 +118,7 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
     @Override
     public void setStackInSlot(int slot, ItemStack stack) {
         checkSlot(slot);
-        if (!available()) return;
+        if (!writable()) return;
         if (!stack.isEmpty() && !isItemValid(slot, stack)) throw new IllegalArgumentException("Not an energy item");
         batteries.set(slot, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
         host.setChanged();
@@ -137,7 +143,7 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
                         : new HopperContainerMenu(GTMenuTypes.forSlotCount(getSlots()), id, playerInventory, this) {
                             @Override
                             protected void inventorySlotChanged(int index) {
-                                if (available()) host.setChanged();
+                                if (writable()) host.setChanged();
                             }
 
                             @Override
@@ -195,7 +201,8 @@ final class BatteryBoxInventory implements GTItemHandlerModifiable {
     }
 
     void dropContents() {
-        for (var stack : batteries) BlockContents.drop(host, stack);
+        var drops = batteries.toArray(ItemStack[]::new);
         batteries.clear();
+        for (var stack : drops) BlockContents.drop(host, stack);
     }
 }

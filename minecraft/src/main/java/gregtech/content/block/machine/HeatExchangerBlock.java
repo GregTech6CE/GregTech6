@@ -5,6 +5,8 @@ import gregtech.bridge.block.InteractableBlock;
 import gregtech.content.blockentity.machine.HeatExchangerBlockEntity;
 import gregtech.content.cover.CoveredDirectionalBlock;
 import gregtech.content.energy.HeatExchangerCatalog;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.*;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -82,15 +84,13 @@ public final class HeatExchangerBlock extends CoveredDirectionalBlock
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new HeatExchangerBlockEntity(pos, state);
+        return GTBlockEntities.HEAT_EXCHANGER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide || type != gregtech.content.registry.GTBlockEntities.HEAT_EXCHANGER.get()
-                ? null
-                : (world, pos, current, entity) -> ((HeatExchangerBlockEntity) entity).tick();
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.HEAT_EXCHANGER.get());
     }
 
     @Override

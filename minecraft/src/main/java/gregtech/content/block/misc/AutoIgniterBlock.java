@@ -1,7 +1,12 @@
 package gregtech.content.block.misc;
 
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class AutoIgniterBlock extends AutoToolBlock {
@@ -15,6 +20,12 @@ public class AutoIgniterBlock extends AutoToolBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AutoIgniterBlockEntity(pos, state);
+        return GTBlockEntities.AUTO_IGNITER.get().create(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type) {
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.AUTO_IGNITER.get());
     }
 }

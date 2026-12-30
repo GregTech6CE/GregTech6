@@ -91,6 +91,7 @@ public final class FluidNetworkBoilerTests {
     public static void detachedLargeBoilerRejectsSteamDrains(GameTestHelper helper) {
         var state = GTMultiblocks.findPart(17202).get().defaultBlockState();
         var boiler = new OriginalLargeBoilerControllerBlockEntity(BlockPos.ZERO, state);
+        boiler.seal();
         long capacity = boiler.variant().steamCapacity();
         primeSteam(helper, boiler, capacity);
         helper.assertTrue(boiler.getLevel() == null && boiler.steamAmount() == capacity, "full detached boiler");
@@ -148,7 +149,7 @@ public final class FluidNetworkBoilerTests {
                                     && boiler.steamAmount() == threshold,
                             "at exactly 75% both outlets see one rating; probes and wrong fluids spend nothing");
                     fuelOneConversion(helper, boiler);
-                    OriginalLargeBoilerControllerBlockEntity.serverTick(level, pos, boiler.getBlockState(), boiler);
+                    boiler.tick();
                     helper.assertTrue(boiler.steamAmount() == threshold + BoilerRules.STEAM_PER_WATER
                                     && top.drain(request, SIMULATE).amount() == 2 * rated
                                     && controller.drain(request.withAmount(50), EXECUTE).amount() == 50
@@ -187,7 +188,7 @@ public final class FluidNetworkBoilerTests {
                                     && boiler.steamAmount() == initial - rated + 73,
                             "withdrawals before the boiler tick must leave only 73 mB for active output");
                     fuelOneConversion(helper, boiler);
-                    OriginalLargeBoilerControllerBlockEntity.serverTick(level, pos, boiler.getBlockState(), boiler);
+                    boiler.tick();
                     var front = BlockCapabilities.fluidHandler(level, pos.above(), Direction.EAST);
                     helper.assertTrue(boiler.steamAmount() == withProduction - rated + 73
                                     && front.drain(Integer.MAX_VALUE, SIMULATE).amount() == 73,
@@ -211,7 +212,7 @@ public final class FluidNetworkBoilerTests {
                     var rear = pos.west(3).above();
                     level.setBlockAndUpdate(rear, turbine.setValue(DirectionalBlock.FACING, Direction.WEST));
                     var direct = BlockCapabilities.fluidHandler(level, rear, Direction.EAST);
-                    OriginalLargeBoilerControllerBlockEntity.serverTick(level, pos, boiler.getBlockState(), boiler);
+                    boiler.tick();
                     long delivered = direct.getFluidInTank(0).amount();
                     helper.assertTrue(delivered == direct.getTankCapacity(0) && delivered > 0
                                     && controller.drain(Integer.MAX_VALUE, EXECUTE).amount() == rated - routed - delivered,
@@ -230,7 +231,7 @@ public final class FluidNetworkBoilerTests {
         var controller = GTMultiblocks.findPart(17202).get().defaultBlockState();
         level.setBlockAndUpdate(pos, controller.setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
         var boiler = (OriginalLargeBoilerControllerBlockEntity) level.getBlockEntity(pos);
-        var pattern = boiler.createStructureDefinition().compile(Direction.EAST);
+        var pattern = StructurePlan.compile(boiler);
         for (var cell : StructurePlan.minimum(pattern))
             level.setBlockAndUpdate(pos.offset(cell.offset()), cell.specification().block().defaultBlockState());
         return boiler;

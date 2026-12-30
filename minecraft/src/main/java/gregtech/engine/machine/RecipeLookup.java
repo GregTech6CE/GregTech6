@@ -4,11 +4,8 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.UsbDataCable;
 import gregtech.content.data.UsbDataMedia;
 import gregtech.content.recipe.GTMaterialDataRecipes;
-import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -45,7 +42,7 @@ public final class RecipeLookup {
         int inputSlots = map.itemInputSlots + map.potionInputSlots;
         Recipe direct = map.findRecipe(
                 items,
-                fluidAmounts(inventory.tanksInput()),
+                inventory.inputFluids(),
                 map.requiresOutputs,
                 inputSlots,
                 map.itemOutputSlots,
@@ -56,7 +53,7 @@ public final class RecipeLookup {
         if (direct == null && searchOutputTanks && inventory.tanksOutput().length > 0) {
             Recipe fromOutput = map.findRecipe(
                     items,
-                    fluidAmounts(inventory.tanksOutput()),
+                    inventory.outputTankFluids(),
                     map.requiresOutputs,
                     inputSlots,
                     map.itemOutputSlots,
@@ -83,12 +80,5 @@ public final class RecipeLookup {
             if (fromPort != null) return new Match(fromPort, false);
         }
         return null;
-    }
-
-    private static List<FluidAmount> fluidAmounts(gregtech.engine.fluid.FluidTankGT[] tanks) {
-        if (tanks == null || tanks.length == 0) return List.of();
-        var list = new ArrayList<FluidAmount>(tanks.length);
-        for (var tank : tanks) list.add(tank.getFluid());
-        return list;
     }
 }

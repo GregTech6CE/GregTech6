@@ -1,10 +1,13 @@
 package gregtech.content.block.tool;
 
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.ProcessingToolBlockEntity;
 import gregtech.content.cover.CoverHostBlock;
 import gregtech.content.cover.CoverHostHooks;
 import gregtech.content.cover.CoverHostProperties;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.tool.OriginalToolShapes;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -84,19 +87,14 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new ProcessingToolBlockEntity(pos, state);
+        return GTBlockEntities.PROCESSING_TOOL.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
             Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
-        if (level.isClientSide
-                || type != gregtech.content.registry.GTBlockEntities.PROCESSING_TOOL.get()
-                || toolId().equals("juicer")) return null;
-        return (world, pos, blockState, entity) -> {
-            if (gregtech.content.tool.OpenVesselRules.rainDue(world.getGameTime()))
-                ((ProcessingToolBlockEntity) entity).collectRain();
-        };
+        if (toolId().equals("juicer")) return null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.PROCESSING_TOOL.get());
     }
 
     @Override
@@ -115,10 +113,13 @@ public final class ProcessingToolBlock extends ShapedToolBlock implements Entity
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof ProcessingToolBlockEntity tool) tool.dropContents();
-        super.onRemove(state, level, pos, next, moving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                next,
+                ProcessingToolBlockEntity.class,
+                () -> super.onRemove(state, level, pos, next, moving));
     }
 
     @Override

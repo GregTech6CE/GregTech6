@@ -52,7 +52,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 - **构造**：继承 [MachineBlockEntity](../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java)，按[机器组合机制](../decisions/machine-system/README.md)在构造期装配组件。放置和读档使用同一工厂，最外层用 `MachineDefinition.finish` 或 `fixed` 冻结端口。
 - **结构**：多方块实现 `TrackedMultiblock` 并调用 `installStructure(this)`。布局数据可以共享，`LayoutStructures.definition(this, ...)` 绑定当前主控的位置和朝向，不能跨实例复用。通过结构部件传输时还需实现 [MultiblockPortOwner](../../minecraft/src/main/java/gregtech/engine/multiblock/MultiblockPortOwner.java)，按角色提供端口。
-- **加工与菜单**：在 `tickServer` 检查结构、条件部件和停机信号。继承的盖板由宿主调度。菜单和自动化共用槽罐，产物槽禁止放入，快捷移入范围只包含输入槽。
+- **加工与菜单**：在 `tickServer` 检查结构、条件部件和停机信号，按需调用 `RecipeLine`。继承的盖板由宿主调度。菜单和自动化共用槽罐，产物槽禁止放入，快捷移入范围只包含输入槽。
 - **存档与拆除**：在 `writeMachine/readMachine` 中保存和还原库存、作业及私有字段。区块卸载只暂停访问；换块时关闭旧端口并结算掉落。
 - **加载器能力**：Forge 复用 [GTBlockEntity](../../minecraft/src/bridge/java/gregtech/bridge/blockentity/GTBlockEntity.java) 的能力查询。NeoForge 的 [NeoContent](../../minecraft/versions/1.21.1-neoforge/src/main/java/gregtech/platform/neoforge/registry/NeoContent.java) 只为 GT 登记的类型注册。附属须为自己的类型注册 provider，可委托继承的 `resolveItemCapability`、`resolveFluidCapability`、`resolveEnergyCapability`。
 
@@ -61,10 +61,11 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 核心入口：[api.energy](../../api/common/src/main/java/gregtech/api/energy)、[api.signal](../../api/common/src/main/java/gregtech/api/signal)、[api.sensor](../../api/common/src/main/java/gregtech/api/sensor)、[api.crop](../../api/common/src/main/java/gregtech/api/crop)、[api.transport](../../api/minecraft/src/main/java/gregtech/api/transport)、[MachineControl](../../api/minecraft/src/main/java/gregtech/api/platform/machine/MachineControl.java)、[api.addon.recipe](../../api/common/src/main/java/gregtech/api/addon/recipe)、[api.addon.platform](../../api/minecraft/src/main/java/gregtech/api/addon/platform)。
 
 - **Opt-in 互操作**：附属自有方块、方块实体与传感器通过上述公开协议接入 GT 能源网络、GT 信号、温度/进度/重量/压力传感、管道连接、机器控制与作物扫描，不要求继承 GT 基类，已有其他基类的实体也能使用。附属自己负责服务端 tick、库存、原生储罐、`Codec` 存档、同步和加载器能力，GT 不接管其生命周期。管道连接接口返回 `false` 仅关闭自动连接，不阻止玩家用扳手手动连管。
-- **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。
+- **能源类型**：`EnergyType.of("Custom")` 允许使用自定义名称，但不会向 GT 注册新类型。配方机的主、副能源输入、耗能条件部件的输入和燃料发电机的输出只接受内置能源类型；宿主会拒绝使用未知类型的声明。大型配方机主控按面区分主、副输入及各自额定范围。同种能源的输入面不能重叠；旧式无面请求优先副口，结构的 `ENERGY_INPUT` 则明确进入主口。
 - **能源传输**：附属自有方块实体实现 [EnergyBlock](../../api/minecraft/src/main/java/gregtech/api/addon/platform/EnergyBlock.java) 声明能源类型与输入输出面。向 GT 机器或线缆供能时，调用目标的 `doEnergyInjection`，传入**接收方的面**，按实际接受的包数扣能。模拟不预留容量；`null` 面表示无方向调用，电线要求指定已连接的面。
   - 平台服务绑定后，[AddonEnergy](../../api/minecraft/src/main/java/gregtech/api/addon/platform/AddonEnergy.java) 的 `inject`、`extract` 和 `EnergyBlock` 的默认注入、抽取在能源类型未知或为 `null` 时返回 `0`，不调用存储逻辑。
   - 对内置能源，`AddonEnergy` 调用 GT 原生端点自身的传输入口；对附属端点，按默认能量包规则判断是否调用 `doInject` 或 `doExtract`。附属若自行覆写注入或抽取入口，直接调用该入口时由覆写实现负责校验。
+  - 返回包数不等于存入的能量。例如[标准配方机的结构输入](../decisions/machine-system/README.md#端口与能源)停机时拒收，开机时可能消耗欠压包而不增加储量。模拟只预测回执，不能据此扣能。
 - **热量**：通过 `EnergyBlock` 声明 [EnergyType.HU](../../api/common/src/main/java/gregtech/api/energy/EnergyType.java) 的接收面、包规格和注入逻辑。GT 热源按面传输能量包，不会查询无方向的 [HeatHandler](../../api/common/src/main/java/gregtech/api/machine/HeatHandler.java)；仅实现后者不能从燃烧室或换热器接收热量。
 - **信号**：GT 信号源和接收端分别实现 `GtSignalSource` 与 `GtSignalReceiver`。
 - **控制面边界**：用 `MachineControl.Provider` 按世界面返回控制视图，拒绝访问的面返回 `null`。调用方用 `MachineControl.find` 查询当前实体，检查可用性和支持的操作再发出控制请求。进度和能量只读；不要从运行状态推断刚刚完成或可开工。

@@ -3,6 +3,7 @@ package gregtech.content.block.machine;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.Block;
@@ -113,10 +114,11 @@ public final class MultiblockPortBlock extends CoveredBlock implements EntityBlo
     public void onRemove(
             BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock())
-                && !level.isClientSide
                 && level.getBlockEntity(pos)
-                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part)
-            part.logisticsCovers().dropAll();
+                        instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part) {
+            MachineRemoval.finish(part::replaced, () -> super.onRemove(state, level, pos, next, moving));
+            return;
+        }
         super.onRemove(state, level, pos, next, moving);
     }
 
@@ -129,7 +131,7 @@ public final class MultiblockPortBlock extends CoveredBlock implements EntityBlo
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new gregtech.content.blockentity.machine.MultiblockPortBlockEntity(pos, state);
+        return GTBlockEntities.MULTIBLOCK_PORT.get().create(pos, state);
     }
 
     @Override

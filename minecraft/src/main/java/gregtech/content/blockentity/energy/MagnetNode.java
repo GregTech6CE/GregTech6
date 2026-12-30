@@ -49,8 +49,8 @@ final class MagnetNode extends OriginalConverterNode {
 
     static void loadLegacyState(EnergyNodeBlockEntity host, CompoundTag tag) {
         // Original magnets use the shared mode key to signal the shared stopped flag is present.
-        if (!tag.contains(MODE_KEY) && tag.contains(STOPPED_KEY)) host.converterStopped = tag.getBoolean(STOPPED_KEY);
-        host.restoreOverloads(tag.getInt(OVERLOADS_KEY));
+        if (!tag.contains(MODE_KEY) && tag.contains(STOPPED_KEY)) host.device.stopped = tag.getBoolean(STOPPED_KEY);
+        host.device.restoreOverloads(tag.getInt(OVERLOADS_KEY));
     }
 
     @Override
@@ -62,6 +62,7 @@ final class MagnetNode extends OriginalConverterNode {
     long emit(long packetSize, long offeredPackets) {
         long positivePackets =
                 EnergyTransfer.emitEnergyToSide(host.spec().outType(), host.facing(), packetSize, offeredPackets, host);
+        if (!canContinueTick()) return positivePackets;
         long negativePackets = EnergyTransfer.emitEnergyToSide(
                 host.spec().outType(), host.facing().getOpposite(), -packetSize, offeredPackets, host);
         long acceptedPackets = positivePackets + negativePackets;

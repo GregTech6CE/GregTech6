@@ -13211,6 +13211,7 @@
   "message.gt6ce.machine.input_all": "Accept Input on all Input Slots",
   "message.gt6ce.machine.processing_reset": "Current processing reset; pending products discarded",
   "message.gt6ce.machine.no_auto_transfer": "No automatic transfer on this side",
+  "message.gt6ce.machine.held_input": "Input tank #%1$s: %2$s (%3$s) on hold. A plunger clears held fluid first.",
   "message.gt6ce.machine.auto_item_input_enabled": "Auto Item Input Enabled",
   "message.gt6ce.machine.auto_item_input_disabled": "Auto Item Input Disabled",
   "message.gt6ce.machine.auto_item_output_enabled": "Auto Item Output Enabled",

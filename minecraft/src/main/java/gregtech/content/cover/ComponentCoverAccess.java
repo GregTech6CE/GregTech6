@@ -120,11 +120,6 @@ public final class ComponentCoverAccess {
         };
     }
 
-    /** A capability supplied by another mod need not expose the host's own storage. */
-    public static boolean wrapsFluidHandler(GTFluidHandler face, GTFluidHandler storage) {
-        return face instanceof CoveredFluids wrapper && wrapper.inner == storage;
-    }
-
     public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
         return new CoveredFluids(host, side, inner);
     }

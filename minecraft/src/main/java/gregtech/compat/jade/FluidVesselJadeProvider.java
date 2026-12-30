@@ -36,11 +36,11 @@ public enum FluidVesselJadeProvider implements IBlockComponentProvider, IServerD
             data.putBoolean("auto", creativeTank.isAutoOutput());
         } else if (accessor.getBlockEntity() instanceof TankBlockEntity tank) {
             data.putString("kind", "tank");
-            var stored = tank.getFluidTank();
+            var stored = tank.getFluidInTank(0);
             data.put(
                     "fluid",
                     FluidView.writeDefault(
-                            JadeFluidObject.of(stored.getFluidLong().fluid(), stored.getAmount()), stored.capacity()));
+                            JadeFluidObject.of(stored.fluid(), stored.amount()), tank.getTankCapacityLong(0)));
             data.putBoolean("auto", tank.isAutoOutput());
             data.putBoolean("sealed", tank.getSoftHammerState());
         } else if (accessor.getBlockEntity() instanceof FluidPipeBlockEntity pipe) {

@@ -8,6 +8,7 @@ import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.energy.IEnergyBlock;
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -16,18 +17,16 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Forwards signed GT energy queries and external FE; subclasses own target resolution. */
 public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity implements IEnergyBlock {
     private final Map<Direction, GTEnergyStorage> flux = new EnumMap<>(Direction.class);
-    private static final gregtech.engine.logistics.RelayVisitSet<EnergyRelayBlockEntity> ACTIVE =
-            new gregtech.engine.logistics.RelayVisitSet<>();
 
     protected EnergyRelayBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        exposeEnergy(this::energyPort);
     }
 
     protected abstract boolean supportsEnergy();
 
-    @Override
-    protected @Nullable GTEnergyStorage getEnergyCapability(@Nullable Direction side) {
-        if (isRemoved() || !supportsEnergy() || side == null) return null;
+    private @Nullable GTEnergyStorage energyPort(@Nullable Direction side) {
+        if (isRemoved() || side == null || !exposes(side) || !supportsEnergy()) return null;
         return flux.computeIfAbsent(side, EnergyRelay::new);
     }
 
@@ -46,7 +45,8 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
                             side,
                             BlockCapabilities::energyStorage,
                             0,
-                            recipient -> recipient.receiveEnergy(amount, simulate));
+                            !simulate,
+                            (recipient, open) -> open.getAsBoolean() ? recipient.receiveEnergy(amount, simulate) : 0);
         }
 
         @Override
@@ -57,7 +57,8 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
                             side,
                             BlockCapabilities::energyStorage,
                             0,
-                            recipient -> recipient.extractEnergy(amount, simulate));
+                            !simulate,
+                            (recipient, open) -> open.getAsBoolean() ? recipient.extractEnergy(amount, simulate) : 0);
         }
 
         @Override
@@ -82,22 +83,18 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
     }
 
     private <T> T forwardEnergy(Direction side, T absent, BiFunction<EnergyBlock, Direction, T> operation) {
-        if (!supportsEnergy() || side == null || level == null || isRemoved()) return absent;
-        var visited = ACTIVE.get();
-        if (!visited.add(this)) return absent;
-        try {
-            var destination = target(side);
-            if (destination == null) return absent;
-            var destinationLevel = targetLevel(destination);
-            if (!destinationLevel.hasChunkAt(destination.position())) return absent;
-            var entity = destinationLevel.getBlockEntity(destination.position());
-            if (entity == null || entity.isRemoved()) return absent;
-            if (!(entity instanceof EnergyBlock energy)) return absent;
-            return operation.apply(energy, destination.side());
-        } finally {
-            visited.remove(this);
-            if (visited.isEmpty()) ACTIVE.remove();
-        }
+        return forwardEnergy(side, absent, false, operation);
+    }
+
+    private <T> T forwardEnergy(
+            Direction side, T absent, boolean execute, BiFunction<EnergyBlock, Direction, T> operation) {
+        if (side == null || level == null || !permitsTransfer(execute) || !supportsEnergy()) return absent;
+        return this.<Supplier<T>, T>forward(
+                side,
+                (entity, face) -> entity instanceof EnergyBlock energy ? () -> operation.apply(energy, face) : null,
+                absent,
+                execute,
+                (action, open) -> open.getAsBoolean() && supportsEnergy() ? action.get() : absent);
     }
 
     @Override
@@ -134,6 +131,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
         return forwardEnergy(
                 side,
                 0L,
+                execute,
                 (recipient, recipientSide) -> recipient.doEnergyInjection(type, recipientSide, size, amount, execute));
     }
 
@@ -143,6 +141,7 @@ public abstract class EnergyRelayBlockEntity extends CapabilityRelayBlockEntity 
         return forwardEnergy(
                 side,
                 0L,
+                execute,
                 (recipient, recipientSide) -> recipient.doEnergyExtraction(type, recipientSide, size, amount, execute));
     }
 

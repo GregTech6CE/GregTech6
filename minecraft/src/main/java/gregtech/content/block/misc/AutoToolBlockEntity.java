@@ -3,48 +3,52 @@ package gregtech.content.block.misc;
 import gregtech.api.energy.EnergyType;
 import gregtech.api.platform.machine.MachineControl;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.content.blockentity.GTEnergyBlockEntity;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.cover.CoverAdmission;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.machine.MachineControls;
-import java.util.Collection;
-import java.util.List;
+import gregtech.engine.machine.ControlPanel;
+import gregtech.engine.machine.EnergyBuffer;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Packet input, standard machine cover hosting, control switch, and persistence shared by automatic tools. */
-public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
-        implements PanelCoverHost, MachineControl.Provider, BlockContents {
-    protected long energy;
+public abstract class AutoToolBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy.Receiver,
+                CoverDrops.Machine,
+                PanelCoverHost,
+                MachineControl.Provider,
+                BlockContents {
+    protected final EnergyBuffer energy = new EnergyBuffer(context);
     protected boolean stopped;
     private final ItemStack[] covers = {
         ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
     };
     private final PanelCoverRuntime panels = new PanelCoverRuntime(this);
-    private final MachineControl control = MachineControls.switchable(
-            this, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive);
+    private final MachineControl control = ControlPanel.switchable(
+            context, () -> !stopped, value -> setStopped(!value), this::isControlRunning, this::isActive);
 
     protected AutoToolBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT);
     }
 
-    protected abstract EnergyType energyType();
+    protected abstract void operateTool();
 
-    public abstract void tick();
-
-    /** Server tick entry point wrapping cover switch/detector updates around tool work. */
-    public final void tickServer() {
+    @Override
+    protected final void tickServer(ServerLevel level) {
         panels.beforeTick();
-        tick();
-        panels.afterTick();
+        if (canMutate()) operateTool();
+        if (canMutate()) panels.afterTick();
     }
 
     public Direction facing() {
@@ -66,11 +70,11 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     public void setStopped(boolean value) {
         if (stopped == value) return;
         stopped = value;
-        syncToClient();
+        syncMachineToClient();
     }
 
     public long storedEnergy() {
-        return energy;
+        return energy.stored();
     }
 
     /** Short name of the accepted energy type, e.g. {@code EU} or {@code KU}. */
@@ -82,11 +86,12 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     public abstract boolean isActive();
 
     protected boolean isControlRunning() {
-        return !stopped && (energy > 0 || isActive());
+        return !stopped && (storedEnergy() > 0 || isActive());
     }
 
     @Override
     public MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
@@ -127,12 +132,11 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
 
     @Override
     public void dropContents() {
+        var drops = covers.clone();
+        java.util.Arrays.fill(covers, ItemStack.EMPTY);
         for (Direction side : Direction.values()) {
-            ItemStack cover = getCover(side);
-            if (!cover.isEmpty()) {
-                covers[side.ordinal()] = ItemStack.EMPTY;
-                BlockContents.drop(this, panels.removed(side, cover));
-            }
+            ItemStack cover = drops[side.ordinal()];
+            if (!cover.isEmpty()) BlockContents.drop(this, panels.removed(side, cover));
         }
     }
 
@@ -145,16 +149,6 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
 
     private Component stateLabel() {
         return Component.translatable("jade.gt6ce.omni." + (stopped ? "disabled" : isActive() ? "working" : "waiting"));
-    }
-
-    @Override
-    public boolean isEnergyType(EnergyType type, Direction side, boolean emitting) {
-        return !emitting && type == energyType();
-    }
-
-    @Override
-    public Collection<EnergyType> getEnergyTypes(Direction side) {
-        return List.of(energyType());
     }
 
     @Override
@@ -172,24 +166,14 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    public long getEnergyOffered(EnergyType type, Direction side, long size) {
-        return 0;
-    }
-
-    @Override
     public long getEnergySizeInputRecommended(EnergyType type, Direction side) {
         return input();
     }
 
     @Override
-    public long getEnergySizeOutputRecommended(EnergyType type, Direction side) {
-        return 0;
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
-        tag.putLong("gt.energy", energy);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
+        energy.save(tag, "gt.energy");
         tag.putBoolean("gt.stopped", stopped);
         for (Direction side : Direction.values()) {
             ItemStack cover = getCover(side);
@@ -200,9 +184,9 @@ public abstract class AutoToolBlockEntity extends GTEnergyBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
-        energy = Math.max(0, tag.getLong("gt.energy"));
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
+        energy.load(tag, "gt.energy");
         stopped = tag.getBoolean("gt.stopped");
         for (Direction side : Direction.values()) {
             String key = "gt_cover_" + side.ordinal();

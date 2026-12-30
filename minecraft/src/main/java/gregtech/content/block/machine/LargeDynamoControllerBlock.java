@@ -1,8 +1,10 @@
 package gregtech.content.block.machine;
 
 import gregtech.content.blockentity.machine.LargeDynamoControllerBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.multiblock.OriginalGeneratorParameters;
 import gregtech.content.multiblock.OriginalGeneratorParameters.AxialGrade;
+import gregtech.content.registry.GTBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.*;
@@ -20,13 +22,12 @@ public class LargeDynamoControllerBlock extends AxialGeneratorBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LargeDynamoControllerBlockEntity(pos, state);
+        return MachineDefinition.finish(new LargeDynamoControllerBlockEntity(pos, state));
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != gregtech.content.registry.GTBlockEntities.LARGE_DYNAMO.get()) return null;
-        return (tickLevel, tickPos, tickState, blockEntity) -> ((LargeDynamoControllerBlockEntity) blockEntity).tick();
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LARGE_DYNAMO.get());
     }
 }

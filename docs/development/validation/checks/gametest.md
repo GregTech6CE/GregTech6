@@ -18,7 +18,15 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 ### 运行时覆盖与边界
 
+`MachineRuntimeTests` 检查同实例卸载后的原生能力重查、工作台槽位和快门同时恢复，以及盖板掉落时旧端口已关闭。Forge 通过失效监听器立即重查；NeoForge 在失效回调中检查宿主状态，回调结束后再查缓存。直接调用生命周期钩子不等同于实际跨区块卸载。
+
+`MachineItemTransferTests` 通过加载器的容器适配和实体生成事件检查金属砧、粉末漏斗、两类漏斗、配方机和结构出口。部分接收时重入并拆机，实收与掉落之和必须等于原库存；模拟后换机、取出物不符、取消生成时不得吞物、改写物品种类或向新目标补发。另核对漏斗的单次额度、队列手动整理与矿车传输。共享垃圾池的重入、逐出与重载见 `GarbageDataTest`，垃圾场拆除后的旧句柄见 `FluidToolAccessTests`。
+
+`TankAutoOutputTests` 在储液桶和旋转泵的接收方回调中尝试再次抽液，核对部分接收、两种原生掉落入口、预览后无掉落拆除，并在 NeoForge 检查掉落事件收到扣量后的储液桶且可取消。`MoldDropTests` 验证浇铸期间第二个模具和管道不能再次取走同一份熔融材料。
+
 `ItemFilterTests` 覆盖幽灵槽逐槽切换精确匹配与仅匹配物品类型、菜单同步、旧档模式推断和拆放后的状态保留。用药水、不同材质的工具和带数据的物品检查侧面转运、白名单对物流倾倒的预留及流体匹配边界；材料形态过滤器只接受可识别的样品，不支持逐槽切换。
+
+`FilterCoverTests.machineShellDataFollowsThePlacementPolicy` 向掉落物写入混合载荷，核对默认空壳、材料砧耐久、粉末漏斗模式、过滤模板、ZPM 模块和便携容器各自能保留的字段。
 
 `FilterCoverTests` 检查物品筛选与取回覆盖板按物品类型匹配、同种样品重复点击不改写、异种样品直接覆写、工具交互优先，以及取回时保留实物的耐久和附加数据。旧档用例载入带耐久和旧通配标志的黑名单样品，验证软锤清空后仍为黑名单、撬棍拆下能与新配置的覆盖板堆叠，且直接破坏主机也得到相同配置。
 
@@ -31,6 +39,10 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 物品管道的 `ItemPipeRoutingTests` 覆盖最近出口饱和后续搜、逐路径带宽、库存更换与提前唤醒、含水状态和普通盖板不重建、取回器与 I/O 失效、拆管恢复及卸载回调保护。夹具使用竖直柱避免相邻测试互相连接；卸载用例只验证回调使快照失效，真实跨区块卸载与重新加载仍需游戏内确认。
 
 管道与料斗的放置连接由 `PipePlacementTests` 走真实 `BlockItem` 放置路径检查：管道对着物品/流体容器放下时接上点击面，料斗与队列料斗喷口对着管道放下时接上该管道面。玩家手持放置的手感、手臂朝向与潜行表现仍需游戏内确认。
+
+`RecipeProcessorJobStateTests` 用发酵机的真实配方表检查普通输入、药水与输出在全量重读后仍对应原槽和原存档键。`EnergyDeviceBehaviorTests` 检查小换热器发送时仍可读到 80 HU，但 64 HU 已预留，回调最多再取 16 HU。`EnergyNodeCapabilityLifecycleTests` 检查激光器的 GT 与 FE 共用输入额度，以及转换节点主动推送期间接收方不能反向抽走同一包能量。
+
+`ControllerLifecycleTests` 检查基岩钻跨阈值整批收能、物流核心待机耗电、刷怪抑制场卸载后拒收，以及真实避雷针推送时禁止重复抽电。避雷针输出与雷击候选计数必须分批运行，避免 256 格内的其他测试结构参与竞争。
 
 `TransportSchedulingTests.addonEnergyPortCanPowerNativeWire` 用只依赖公开能源 API 的附属端口，检查 GT 对端口的注入与抽取，以及端口经 GT 电线给充电工作台中的电池供电。未连接面拒收，模拟不扣能，实际传输只扣一次并计入线损。`TransportSchedulingTests.unsupportedEnergyIsRejectedBeforeTransfer` 检查未知和 `null` 能源类型在注入、抽取时均返回 `0`，不进入存储逻辑。
 

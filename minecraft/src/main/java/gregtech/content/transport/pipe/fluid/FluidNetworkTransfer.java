@@ -6,7 +6,6 @@ import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.blockentity.machine.LogisticsTankBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
-import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources.Inlet;
@@ -320,10 +319,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             if (register
                     && target instanceof TankBlockEntity tank
                     && (tank.getClass() == TankBlockEntity.class || tank instanceof LogisticsTankBlockEntity)
-                    && ComponentCoverAccess.wrapsFluidHandler(handler, tank)) {
-                var storage = tank.getFluidTank();
-                if (!storage.getFluidKey().isEmpty() && !storage.contains(offered)) return 0;
-            }
+                    && tank.rejectsFluidIdentity(side.getOpposite(), handler, offered)) return 0;
             int accepted = handler.fill(offered, operation);
             if (register && accepted > 0) flow.request(port, accepted, handler.minimumFillAmount(accepted));
             return accepted;
@@ -376,6 +372,8 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (unsafe && rupture(path, length, debit)) return 0;
         if (!action.execute()) return debit;
         if (stock != null) {
+            // A destination's simulation may have closed or rebound the source outlet.
+            if (!inlet.attached()) return 0;
             int drawn = stock.withdraw(debit);
             leak = Math.min(leak, drawn);
             accepted = drawn - leak;

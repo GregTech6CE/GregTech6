@@ -5,7 +5,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.GTFluidTank;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** GT6 Advanced Crafting Table: 71 addressed slots, ordinary grid and two independent stores.
  * Slot layout and consumption order follow MultiTileEntityAdvancedCraftingTable (LGPL-3.0-or-later).
  */
-public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity implements BlockContents {
+public class AdvancedCraftingTableBlockEntity extends MachineBlockEntity implements BlockContents {
     public static final int SIZE = gregtech.content.storage.AdvancedCraftingRules.SIZE;
     public static final int[] INPUTS = gregtech.content.storage.AdvancedCraftingRules.inputs();
     public static final int[] STORAGE = gregtech.content.storage.AdvancedCraftingRules.storage();
@@ -71,7 +71,8 @@ public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity impleme
 
     protected AdvancedCraftingTableBlockEntity(
             net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+        super(type, pos, state, StateFormat.FLAT_LOCAL);
+        exposeItems(this::itemPort);
     }
 
     public GTItemStackHandler items() {
@@ -469,6 +470,8 @@ public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity impleme
         };
     }
 
+    private GTItemHandler automation;
+
     private GTItemHandler automationHandler() {
         GTItemHandler delegate = view(automationSlots(), true);
         return new GTItemHandler() {
@@ -500,25 +503,24 @@ public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity impleme
     }
 
     private void resetCapabilities() {
-        invalidateBlockCapabilities();
+        automation = null;
+        context.invalidatePorts();
+    }
+
+    private @Nullable GTItemHandler itemPort(@Nullable Direction side) {
+        if (automation == null) automation = automationHandler();
+        return automation;
     }
 
     @Override
-    protected @Nullable GTItemHandler getItemCapability(@Nullable Direction side) {
-        return automationHandler();
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.put("Inventory", gregtech.bridge.stack.HandlerNbt.save(inventory, lookup));
         tag.putInt("Modes", modes());
         saveRefunds(tag, lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         loading = true;
         try {
             var data = tag.getCompound("Inventory").copy();
@@ -551,16 +553,13 @@ public class AdvancedCraftingTableBlockEntity extends CoveredBlockEntity impleme
     @Override
     public void dropContents() {
         if (level == null || level.isClientSide) return;
+        ItemStack[] drops;
         loading = true;
         try {
-            for (int i = 0; i < SIZE; i++) {
-                if (i != 31 && i != 32)
-                    BlockContents.drop(this, inventory.getStackInSlot(i).copy());
-                inventory.setStackInSlot(i, ItemStack.EMPTY);
-            }
+            drops = BlockContents.take(inventory);
         } finally {
             loading = false;
         }
-        inventoryChanged();
+        for (int i = 0; i < drops.length; i++) if (i != 31 && i != 32) BlockContents.drop(this, drops[i]);
     }
 }

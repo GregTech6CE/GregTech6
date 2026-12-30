@@ -1,6 +1,6 @@
 package gregtech.content.block.machine;
 
-import gregtech.content.blockentity.machine.CrucibleCrossingBlockEntity;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.GTWaterloggable;
 import gregtech.engine.machine.CrucibleSpec;
@@ -104,19 +104,14 @@ public class CrucibleCrossingBlock extends Block implements EntityBlock, GTMachi
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CrucibleCrossingBlockEntity(pos, state);
+        return GTBlockEntities.CRUCIBLE_CROSSING.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
-        return type == GTBlockEntities.CRUCIBLE_CROSSING.get()
-                ? (lvl, pos, st, be) ->
-                        CrucibleCrossingBlockEntity.serverTick(lvl, pos, st, (CrucibleCrossingBlockEntity) be)
-                : null;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.CRUCIBLE_CROSSING.get());
     }
 
     public static Properties defaultProperties(CrucibleSpec spec) {

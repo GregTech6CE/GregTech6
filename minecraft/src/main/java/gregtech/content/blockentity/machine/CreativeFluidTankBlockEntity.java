@@ -2,10 +2,9 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.bridge.stack.NbtCompat;
-import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.ComponentCoverStorage;
-import gregtech.content.cover.PanelCoverHost;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.cover.PanelCoverRuntime;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
@@ -14,8 +13,6 @@ import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.CreativeFluidTankData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
-import gregtech.engine.fluid.FluidPort;
-import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.menu.CreativeFluidTankMenu;
 import gregtech.engine.tool.GTToolHelper;
@@ -24,13 +21,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -45,8 +41,8 @@ import org.jetbrains.annotations.Nullable;
  * accepted and voided while empty tanks and mismatched fluids are rejected. The locked fluid is
  * configured exclusively through its GUI (Creative mode only).</p>
  */
-public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
-        implements GTFluidHandler, AutoOutputFluidTank, FluidToolTarget, PanelCoverHost, MenuProvider {
+public final class CreativeFluidTankBlockEntity extends MachineBlockEntity
+        implements AutoOutputFluidTank, CoverDrops.Machine, MenuProvider {
     private static final String NBT_AUTO_OUTPUT = "gt.auto_output";
 
     private final ComponentCoverStorage componentCovers = new ComponentCoverStorage(this);
@@ -56,16 +52,14 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     private int blockedFluidMask;
 
     public CreativeFluidTankBlockEntity(BlockPos pos, BlockState state) {
-        super(GTBlockEntities.CREATIVE_FLUID_TANK.get(), pos, state);
+        super(GTBlockEntities.CREATIVE_FLUID_TANK.get(), pos, state, StateFormat.FLAT);
+        exposeFluids(this::fluidPort);
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, CreativeFluidTankBlockEntity be) {
-        if (!level.isClientSide) be.tickServer();
-    }
-
-    private void tickServer() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         componentCovers.tick();
-        if (autoOutput && !lockedFluid.isEmpty()) {
+        if (canMutate() && autoOutput && !lockedFluid.isEmpty()) {
             autoOutputFluid(lockedFluid);
         }
     }
@@ -75,8 +69,9 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
         FluidAmount offered = fluid.withAmount(Integer.MAX_VALUE);
         for (Direction side : AutoOutputFluidTank.outputDirections(fluid.fluid())) {
             BlockPos targetPos = worldPosition.relative(side);
+            if (!level.hasChunkAt(targetPos)) continue;
             BlockEntity be = level.getBlockEntity(targetPos);
-            if (be == null || be instanceof CreativeFluidTankBlockEntity) continue;
+            if (be == null || be.isRemoved() || be instanceof CreativeFluidTankBlockEntity) continue;
             if (AutoOutputFluidTank.blocksGasReturn(fluid.fluid(), side, be)) continue;
             if (be instanceof FluidPipeBlockEntity) {
                 BlockState pipeState = level.getBlockState(targetPos);
@@ -84,8 +79,13 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
                 if (FluidNetworkSources.offerFrom(this, be, side.getOpposite(), offered, null)) continue;
             }
             GTFluidHandler target = BlockCapabilities.fluidHandler(be, side.getOpposite());
-            if (target == null) continue;
+            if (!context.revalidate() || !autoOutput || lockedFluid != fluid) break;
+            if (target == null
+                    || be.isRemoved()
+                    || !level.hasChunkAt(targetPos)
+                    || level.getBlockEntity(targetPos) != be) continue;
             target.fill(offered, FluidAction.EXECUTE);
+            if (!context.revalidate() || !autoOutput || lockedFluid != fluid) break;
         }
     }
 
@@ -94,6 +94,7 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     }
 
     public void setLockedFluid(@Nullable FluidAmount fluid) {
+        if (!permitsWorldTransfer(true)) return;
         FluidAmount next = CreativeFluidTankData.normalize(fluid);
         if (lockedFluid.sameFluid(next) && lockedFluid.isEmpty() == next.isEmpty()) return;
         lockedFluid = next;
@@ -105,6 +106,7 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     }
 
     public void toggleAutoOutput() {
+        if (!permitsWorldTransfer(true)) return;
         autoOutput = !autoOutput;
         onContentsChanged();
     }
@@ -144,63 +146,57 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
 
     @Override
     public int getTanks() {
-        return 1;
+        return permitsWorldTransfer(false) ? 1 : 0;
     }
 
     @NotNull
     @Override
     public FluidAmount getFluidInTank(int tank) {
-        return lockedFluid.isEmpty() ? FluidAmount.EMPTY : lockedFluid.withAmount(Integer.MAX_VALUE);
+        return tank == 0 && permitsWorldTransfer(false) && !lockedFluid.isEmpty()
+                ? lockedFluid.withAmount(Integer.MAX_VALUE)
+                : FluidAmount.EMPTY;
     }
 
     @Override
     public int getTankCapacity(int tank) {
-        return Integer.MAX_VALUE;
+        return tank == 0 && permitsWorldTransfer(false) ? Integer.MAX_VALUE : 0;
     }
 
     @Override
     public long getFluidAmountLong(int tank) {
-        return lockedFluid.isEmpty() ? 0L : Long.MAX_VALUE;
+        return tank == 0 && permitsWorldTransfer(false) && !lockedFluid.isEmpty() ? Long.MAX_VALUE : 0;
     }
 
     @Override
     public long getTankCapacityLong(int tank) {
-        return Long.MAX_VALUE;
+        return tank == 0 && permitsWorldTransfer(false) ? Long.MAX_VALUE : 0;
     }
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidAmount stack) {
+        return tank == 0 && permitsWorldTransfer(false) && matches(stack);
+    }
+
+    private boolean matches(@Nullable FluidAmount stack) {
         return !lockedFluid.isEmpty() && stack != null && !stack.isEmpty() && lockedFluid.sameFluid(stack);
     }
 
     @Override
     public int fill(FluidAmount resource, FluidAction action) {
-        if (lockedFluid.isEmpty() || resource == null || resource.isEmpty() || !lockedFluid.sameFluid(resource)) {
-            return 0;
-        }
-        return resource.amountInt();
+        return permitsWorldTransfer(action.execute()) && matches(resource) ? resource.amountInt() : 0;
     }
 
     @NotNull
     @Override
     public FluidAmount drain(FluidAmount resource, FluidAction action) {
-        if (lockedFluid.isEmpty() || resource == null || resource.isEmpty() || !lockedFluid.sameFluid(resource)) {
-            return FluidAmount.EMPTY;
-        }
-        return drain(resource.amountInt(), action);
+        return matches(resource) ? drain(resource.amountInt(), action) : FluidAmount.EMPTY;
     }
 
     @NotNull
     @Override
     public FluidAmount drain(int maxDrain, FluidAction action) {
-        if (lockedFluid.isEmpty() || maxDrain <= 0) return FluidAmount.EMPTY;
+        if (maxDrain <= 0 || !permitsWorldTransfer(action.execute()) || lockedFluid.isEmpty()) return FluidAmount.EMPTY;
         return lockedFluid.withAmount(maxDrain);
-    }
-
-    @Override
-    public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
-        if (isRemoved()) return null;
-        return filling ? new FluidPort(this, true, false) : new FluidPort(this, false, true);
     }
 
     // ── Capability & sync ────────────────────────────────────────────────────
@@ -213,10 +209,14 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
                 : 1 << AutoOutputFluidTank.normalOutputDirection(fluid).ordinal();
     }
 
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
+    private final GTFluidHandler[] fluidFaces = new GTFluidHandler[6];
+
+    private @Nullable GTFluidHandler fluidPort(@Nullable Direction side) {
         if (side != null && (blockedFluidMask() & (1 << side.ordinal())) != 0) return null;
-        return side == null ? this : ComponentCoverAccess.fluids(this, side, this);
+        if (side == null) return this;
+        int face = side.ordinal();
+        if (fluidFaces[face] == null) fluidFaces[face] = ComponentCoverAccess.fluids(this, side, this);
+        return fluidFaces[face];
     }
 
     private void onContentsChanged() {
@@ -225,15 +225,10 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
         boolean accessChanged = !fluidAccessKnown || blockedFluidMask != blocked;
         fluidAccessKnown = true;
         blockedFluidMask = blocked;
-        if (accessChanged) invalidateBlockCapabilities();
-        if (level != null && !level.isClientSide) {
+        if (accessChanged) refreshPortAccess();
+        if (canMutate()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     // ── MenuProvider ─────────────────────────────────────────────────────────
@@ -258,6 +253,11 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     }
 
     @Override
+    public boolean keepsMachineItemField(String key) {
+        return CreativeFluidTankData.TAG_FLUID.equals(key);
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
         if (level != null && level.isClientSide && !lockedFluid.isEmpty()) {
@@ -266,8 +266,7 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         componentCovers.load(tag, lookup);
         autoOutput = tag.contains(NBT_AUTO_OUTPUT) && tag.getBoolean(NBT_AUTO_OUTPUT);
         FluidAmount previous = lockedFluid;
@@ -281,8 +280,7 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         componentCovers.save(tag, lookup);
         if (autoOutput) tag.putBoolean(NBT_AUTO_OUTPUT, true);
         CreativeFluidTankData.writeToTag(tag, lockedFluid, lookup);
@@ -290,24 +288,9 @@ public final class CreativeFluidTankBlockEntity extends CoveredBlockEntity
 
     @Override
     protected void writeUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.writeUpdateTag(tag, lookup);
         tag.putBoolean(NBT_AUTO_OUTPUT, autoOutput);
         CreativeFluidTankData.writeToTag(tag, lockedFluid, lookup);
         componentCovers.save(tag, lookup);
-    }
-
-    @Override
-    protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        FluidAmount previous = lockedFluid;
-        super.readUpdateTag(tag, lookup);
-        componentCovers.load(tag, lookup);
-        if (tag.contains(NBT_AUTO_OUTPUT)) autoOutput = tag.getBoolean(NBT_AUTO_OUTPUT);
-        lockedFluid = CreativeFluidTankData.readFromTag(tag, lookup);
-        if (level != null
-                && level.isClientSide
-                && (!previous.sameFluid(lockedFluid) || previous.isEmpty() != lockedFluid.isEmpty())) {
-            refreshClientTint();
-        }
     }
 
     private void refreshClientTint() {

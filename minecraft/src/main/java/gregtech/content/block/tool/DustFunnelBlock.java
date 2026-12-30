@@ -3,8 +3,10 @@ package gregtech.content.block.tool;
 import gregtech.bridge.block.InteractableBlock;
 import gregtech.bridge.block.TooltipBlock;
 import gregtech.bridge.stack.BlockEntityData;
+import gregtech.content.block.machine.MachineRemoval;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -113,24 +115,25 @@ public class DustFunnelBlock extends CoveredBlock implements EntityBlock, Toolti
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new DustFunnelBlockEntity(pos, state);
+        return GTBlockEntities.DUST_FUNNEL.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.DUST_FUNNEL.get()) return null;
-        return (BlockEntityTicker<T>) (BlockEntityTicker<DustFunnelBlockEntity>) DustFunnelBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.DUST_FUNNEL.get());
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof DustFunnelBlockEntity funnel) {
-            funnel.dropContents();
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+        MachineRemoval.drop(
+                state,
+                level,
+                pos,
+                newState,
+                DustFunnelBlockEntity.class,
+                () -> super.onRemove(state, level, pos, newState, isMoving));
     }
 
     // GT6 writeItemNBT2 keeps the selected size in the dropped item so a layout can be rebuilt.

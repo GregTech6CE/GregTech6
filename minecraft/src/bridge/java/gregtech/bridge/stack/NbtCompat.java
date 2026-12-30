@@ -172,15 +172,21 @@ public final class NbtCompat {
     /** Writes a {@link GTFluidTank} into {@code tag} using the exact native {@code FluidTank} format. */
     public static CompoundTag writeTank(
             GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        return writeTankContents(tank.getFluid(), tag, lookup);
+    }
+
+    /** Native single-tank payload, also used by machine stores retaining int-sized save keys. */
+    public static CompoundTag writeTankContents(
+            FluidAmount contents, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
 //? if >=1.21.1 {
 /*        var resolvedLookup = Objects.requireNonNull(lookup, "tank codec needs the registry lookup");
-        FluidStack nativeFluid = FluidCompat.toNative(tank.getFluid());
+        FluidStack nativeFluid = FluidCompat.toNative(contents);
         if (!nativeFluid.isEmpty()) {
             tag.put("Fluid", nativeFluid.save(resolvedLookup));
         }
         return tag;
 *///?} else {
-        FluidCompat.toNative(tank.getFluid()).writeToNBT(tag);
+        FluidCompat.toNative(contents).writeToNBT(tag);
         return tag;
 //?}
     }
@@ -198,15 +204,17 @@ public final class NbtCompat {
     /** Restores the native tank format, including the nested {@code Fluid}/{@code Amount} form. */
     public static void readTank(
             GTFluidTank tank, CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        tank.setFluid(readTankContents(tag, tank.getCapacity(), lookup));
+    }
+
+    public static FluidAmount readTankContents(
+            CompoundTag tag, int capacity, @Nullable HolderLookup.Provider lookup) {
         var fluid = readTankContents(tag, lookup);
 //? if <1.21.1 {
         // The flat Forge format loads the entire native stack, even above the current rating.
-        if (!tag.contains("Fluid")) {
-            tank.setFluid(fluid);
-            return;
-        }
+        if (!tag.contains("Fluid")) return fluid;
 //?}
-        tank.setFluid(fluid.withAmount(Math.min(tank.getCapacity(), fluid.amount())));
+        return fluid.withAmount(Math.min(capacity, fluid.amount()));
     }
 
     public static void writeTank(FluidTankGT tank, CompoundTag tag, HolderLookup.Provider lookup) {
@@ -228,9 +236,10 @@ public final class NbtCompat {
 //?}
     }
 
-    /** Loads {@link NonNullList} items via {@link ContainerHelper}; 1.20.1 ignores the lookup. */
+    /** Replaces a fixed-size inventory; {@link ContainerHelper} writes only the listed slots. */
     public static void loadAllItems(
             CompoundTag tag, NonNullList<ItemStack> items, @Nullable HolderLookup.Provider lookup) {
+        items.clear();
 //? if >=1.21.1 {
 /*        ContainerHelper.loadAllItems(
                 tag, items, Objects.requireNonNull(lookup, "container codec needs the registry lookup"));

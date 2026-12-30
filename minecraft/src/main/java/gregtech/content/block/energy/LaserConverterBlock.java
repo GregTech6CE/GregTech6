@@ -3,6 +3,8 @@ package gregtech.content.block.energy;
 import gregtech.content.block.misc.AutoToolBlock;
 import gregtech.content.blockentity.energy.LaserConverterBlockEntity;
 import gregtech.content.energy.LaserSpec;
+import gregtech.content.multiblock.MachineDefinition;
+import gregtech.content.registry.GTBlockEntities;
 import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
@@ -69,17 +71,13 @@ public final class LaserConverterBlock extends AutoToolBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new LaserConverterBlockEntity(pos, state);
+        return GTBlockEntities.LASER_CONVERTER.get().create(pos, state);
     }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
-                ? null
-                : (world, pos, current, entity) -> {
-                    if (entity instanceof LaserConverterBlockEntity laser) laser.tick();
-                };
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.LASER_CONVERTER.get());
     }
 
     @Override

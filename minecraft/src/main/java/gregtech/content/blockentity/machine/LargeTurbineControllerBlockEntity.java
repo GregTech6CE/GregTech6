@@ -3,45 +3,39 @@ package gregtech.content.blockentity.machine;
 import gregtech.content.registry.*;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidPort;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
-import gregtech.engine.fluid.GTFluidTank;
+import gregtech.engine.machine.MachineTanks;
 import gregtech.engine.multiblock.MultiblockLayout;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 17211–17214: a steam batch drives two consecutive RU pulses; 170 L condense to 1 L. */
-public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity implements GTFluidHandler {
+public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity implements GTFluidHandler.Delegating {
     private long pending;
     private int steamCounter;
-    private final GTFluidTank steam =
-            new GTFluidTank(grade().inputMaximum() * 4, LargeTurbineControllerBlockEntity::isSteam) {
-
-                @Override
-                protected void onContentsChanged() {
-                    setChanged();
-                }
-            };
-    private final GTFluidTank water = new GTFluidTank(grade().inputMaximum() * 4) {
-
-        @Override
-        protected void onContentsChanged() {
-            setChanged();
-        }
-    };
+    private final MachineTanks tanks = MachineTanks.singleInput(
+            context,
+            grade().inputMaximum() * 4,
+            1,
+            grade().inputMaximum() * 4,
+            stack -> !stopped && !overloaded && isSteam(stack));
+    private final FluidTankGT steam = tanks.inputs()[0], water = tanks.outputs()[0];
     private final GTFluidHandler input = new FluidPort(this, true, false), output = new FluidPort(this, false, true);
 
     public LargeTurbineControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.LARGE_TURBINE.get(), pos, state);
+        exposeFluids(side -> side == null || side == front() ? this : null);
     }
 
     @Override
     public void setBlockState(BlockState state) {
         Direction before = front();
         super.setBlockState(state);
-        if (front() != before) invalidateBlockCapabilities();
+        if (front() != before) refreshPortAccess();
     }
 
     private static boolean isSteam(FluidAmount stack) {
@@ -49,26 +43,21 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         return !stack.isEmpty() && fluid != null && GTFluids.isPresent(fluid) && stack.fluid() == fluid.get();
     }
 
-    public static void serverTick(
-            Level level, BlockPos pos, BlockState state, LargeTurbineControllerBlockEntity machine) {
-        machine.tick();
-    }
-
-    public void tick() {
-        if (level == null || level.isClientSide) return;
-        boolean formed = structureOk();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        boolean formed = isStructureOk();
         if (!formed || overloaded) {
-            updateRotorVisual(formed, false);
+            shaft.updateRotor(formed, false);
             return;
         }
         if (pending > 0) {
-            energy += pending;
+            energy.add(pending);
             pending = 0;
             setChanged();
-        } else if (!stopped && steam.getFluidAmount() >= grade().input()) {
-            int amount = steam.getFluidAmount();
+        } else if (!stopped && FluidTankGT.bindInt(steam.getAmount()) >= grade().input()) {
+            int amount = FluidTankGT.bindInt(steam.getAmount());
             steam.drain(amount, FluidAction.EXECUTE);
-            energy += amount / 2;
+            energy.add(amount / 2);
             pending = amount / 2;
             int condensed = (steamCounter + amount)
                     / gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO;
@@ -82,13 +71,14 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
         }
         convertAndEmit();
         if (overloaded) pending = 0;
-        updateRotorVisual(true, !overloaded && isConvertingThisTick());
+        shaft.updateRotor(true, !overloaded && isConvertingThisTick());
     }
 
     /** GT6 plunger empties the input tank first, then the condensed water tank. */
     public int purgeFluid() {
         var tank = steam.isEmpty() ? water : steam;
-        return tank.drain(tank.getFluidAmount(), FluidAction.EXECUTE).amountInt();
+        return tank.drain(FluidTankGT.bindInt(tank.getAmount()), FluidAction.EXECUTE)
+                .amountInt();
     }
 
     @Override
@@ -103,73 +93,43 @@ public class LargeTurbineControllerBlockEntity extends AxialGeneratorBlockEntity
 
     @Override
     public GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
-        if (role == null || tank < 0 || tank >= getTanks()) return null;
-        return new gregtech.engine.fluid.FluidPort(
-                tank == 0 ? steam : water,
-                tank == 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
-                tank > 0 && role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT));
+        if (role == null || tank < 0) return null;
+        return tanks.port(
+                tank,
+                role.allows(gregtech.api.multiblock.PortChannel.FLUID_INPUT),
+                role.allows(gregtech.api.multiblock.PortChannel.FLUID_OUTPUT),
+                this::isStructureOk);
     }
 
     @Override
-    public int getTanks() {
-        return 2;
+    public GTFluidHandler delegate() {
+        connect();
+        return tanks.port();
     }
 
     @Override
-    public FluidAmount getFluidInTank(int tank) {
-        return tank == 0 ? steam.getFluid() : tank == 1 ? water.getFluid() : FluidAmount.EMPTY;
-    }
-
-    @Override
-    public int getTankCapacity(int tank) {
-        return tank == 0 ? steam.getCapacity() : tank == 1 ? water.getCapacity() : 0;
-    }
-
-    @Override
-    public boolean isFluidValid(int tank, FluidAmount stack) {
-        return tank == 0 && !stopped && !overloaded && isSteam(stack);
-    }
-
-    @Override
-    public int fill(FluidAmount stack, FluidAction action) {
-        int filled = isFluidValid(0, stack) ? steam.fill(stack, action) : 0;
-        if (action.execute() && level != null) conversionMeter.input(level.getGameTime(), filled);
+    public int fill(FluidAmount stack, FluidAction action, java.util.function.BooleanSupplier bound) {
+        int filled = delegate().fill(stack, action, bound);
+        if (action.execute() && level != null) conversionMeter().input(level.getGameTime(), filled);
         return filled;
     }
 
     @Override
-    public FluidAmount drain(FluidAmount stack, FluidAction action) {
-        return water.drain(stack, action);
-    }
-
-    @Override
-    public FluidAmount drain(int amount, FluidAction action) {
-        return water.drain(amount, action);
-    }
-
-    @Override
-    protected @Nullable GTFluidHandler getFluidCapability(@Nullable Direction side) {
-        return side == null || side == front() ? this : null;
-    }
-
-    @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.writeMachine(tag, lookup);
         tag.putLong("gt.pending", pending);
         tag.putInt("gt.steam_counter", steamCounter);
-        tag.put("gt.steam", gregtech.bridge.stack.NbtCompat.writeTank(steam, new CompoundTag(), lookup));
-        tag.put("gt.water", gregtech.bridge.stack.NbtCompat.writeTank(water, new CompoundTag(), lookup));
+        tanks.saveNative(tag, "gt.steam", i -> "gt.water", lookup);
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
+        super.readMachine(tag, lookup);
         pending = Math.max(0, Math.min(grade().inputMaximum(), tag.getLong("gt.pending")));
         steamCounter = Math.floorMod(
                 tag.getInt("gt.steam_counter"),
                 gregtech.content.multiblock.OriginalGeneratorParameters.STEAM_CONDENSATION_RATIO);
-        gregtech.bridge.stack.NbtCompat.readTank(steam, tag.getCompound("gt.steam"), lookup);
-        if (!steam.isEmpty() && !isSteam(steam.getFluid())) steam.setFluid(FluidAmount.EMPTY);
-        gregtech.bridge.stack.NbtCompat.readTank(water, tag.getCompound("gt.water"), lookup);
+        tanks.loadNative(tag, "gt.steam", i -> "gt.water", false, lookup);
+        if (!steam.isEmpty() && !isSteam(steam.getFluid())) steam.setEmpty();
     }
 }

@@ -16,7 +16,7 @@ import gregtech.content.blockentity.energy.ReactorCoreBlockEntity;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
-import gregtech.content.cover.ComponentCoverAccess;
+import gregtech.content.blockentity.machine.TankTestAccess;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.nuclear.ReactorCoolants;
 import gregtech.content.nuclear.ReactorPorts;
@@ -129,6 +129,10 @@ public final class FluidNetworkTests {
         });
         helper.runAfterDelay(4, () -> {
             level.setBlockEntity(inlet);
+//? if <1.21.1 {
+            // Forge invalidates capabilities on removal; reusing this instance only clears its removed flag.
+            inlet.reviveCaps();
+//?}
             var update = NbtCompat.getUpdateTag(inlet, level.registryAccess());
             helper.assertTrue(inlet.progressValue(null) == 0 && FluidPipeContents.describe(inlet).size() == 1
                             && update.getLong("gt.transferred") == 0,
@@ -188,7 +192,7 @@ public final class FluidNetworkTests {
         var left = pipe(helper, 1, MEDIUM, EAST, WEST);
         var right = pipe(helper, 3, MEDIUM, EAST, WEST);
         var source = drum(helper, left.getBlockPos().east());
-        var stock = source.getFluidTank();
+        var stock = TankTestAccess.stock(source);
         var a = drum(helper, left.getBlockPos().west());
         var b = drum(helper, right.getBlockPos().east());
         helper.runAfterDelay(3, () -> {
@@ -707,9 +711,9 @@ public final class FluidNetworkTests {
             fill(helper, left, marked.withAmount(rate));
             fill(helper, right, marked.withAmount(rate));
             fill(helper, BlockCapabilities.fluidHandler(fork, UP), water(rate / 2));
-            FluidNetworkSources.offer(top, fork, UP, top.getFluidTank(), rate);
-            FluidNetworkSources.offer(left, fork, WEST, left.getFluidTank(), rate);
-            FluidNetworkSources.offer(right, fork, EAST, right.getFluidTank(), rate);
+            FluidNetworkSources.offer(top, fork, UP, TankTestAccess.stock(top), rate);
+            FluidNetworkSources.offer(left, fork, WEST, TankTestAccess.stock(left), rate);
+            FluidNetworkSources.offer(right, fork, EAST, TankTestAccess.stock(right), rate);
             // Finish in this game tick, before the synchronous fill's allowance renews.
             FluidPipeTickPhases.end(helper.getLevel());
             helper.assertTrue(amount(top) == rate / 2 && amount(north) == rate + 1,
@@ -793,16 +797,16 @@ public final class FluidNetworkTests {
         var flowing = FluidAmount.of(Fluids.FLOWING_WATER, 1);
         helper.runAfterDelay(3, () -> {
             var face = BlockCapabilities.fluidHandler(sink, WEST);
-            helper.assertTrue(ComponentCoverAccess.wrapsFluidHandler(face, sink)
-                            && !ComponentCoverAccess.wrapsFluidHandler(sink.getFluidTank(), sink),
-                    "only the actual sided tank capability can use the identity shortcut");
             fill(helper, sink, water(1));
+            helper.assertTrue(sink.rejectsFluidIdentity(WEST, face, marked)
+                            && !sink.rejectsFluidIdentity(WEST, TankTestAccess.stock(sink), marked),
+                    "only the actual sided tank capability can use the identity shortcut");
             helper.assertTrue(inlet.fill(marked, SIMULATE) == 0 && inlet.fill(flowing, EXECUTE) == 1
                             && sink.getFluidInTank(0).equals(water(2)),
                     "world flow canonicalizes to water but marked water cannot mix");
             sink.drain(2, EXECUTE);
             fill(helper, inlet, marked);
-            sink.getFluidTank().setKeepFilterOnEmpty(true);
+            TankTestAccess.stock(sink).setKeepFilterOnEmpty(true);
             sink.drain(1, EXECUTE);
             helper.assertTrue(inlet.fill(water(1), SIMULATE) == 0 && inlet.fill(marked, EXECUTE) == 1,
                     "a cleared tank can change fluid, while a retained key survives the final drain");

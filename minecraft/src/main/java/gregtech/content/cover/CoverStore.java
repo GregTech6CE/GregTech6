@@ -106,11 +106,10 @@ public final class CoverStore {
      */
     public void drop() {
         if (covers == null) return;
-        for (int i = 0; i < covers.length; i++) {
-            CoverDrops.dropCover(host.coverOwner(), CoverStackData.detached(covers[i]));
-            covers[i] = ItemStack.EMPTY;
-        }
+        var drops = covers;
+        covers = null;
         hasCovers = false;
+        for (var stack : drops) CoverDrops.dropCover(host.coverOwner(), CoverStackData.detached(stack));
     }
 
     /** Writes each non-empty face under its flat key; {@code lookup} is the 1.21 registry provider. */

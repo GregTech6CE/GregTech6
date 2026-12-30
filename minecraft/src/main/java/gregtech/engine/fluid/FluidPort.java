@@ -16,11 +16,6 @@ public record FluidPort(GTFluidHandler delegate, boolean accepts, boolean extrac
     }
 
     @Override
-    public int minimumFillAmount(int simulatedFill) {
-        return delegate.minimumFillAmount(simulatedFill);
-    }
-
-    @Override
     public FluidAmount drain(FluidAmount stack, FluidAction action) {
         return extracts ? delegate.drain(stack, action) : FluidAmount.EMPTY;
     }

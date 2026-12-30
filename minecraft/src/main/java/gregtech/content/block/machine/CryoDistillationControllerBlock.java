@@ -3,7 +3,9 @@
 package gregtech.content.block.machine;
 
 import gregtech.bridge.block.TooltipBlock;
+import gregtech.content.blockentity.machine.CryoDistillationControllerBlockEntity;
 import gregtech.content.multiblock.ControllerDeclarations;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.machine.BasicMachineSpec;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -13,9 +15,11 @@ import net.minecraft.world.item.TooltipFlag;
 public class CryoDistillationControllerBlock extends BasicMachineBlock implements TooltipBlock {
     public CryoDistillationControllerBlock(Properties properties) {
         super(
-                makeSpec(),
-                properties.strength(6, 6).requiresCorrectToolForDrops(),
-                ControllerDeclarations.CRYO_DISTILLATION);
+                MachineDefinition.multiblock(
+                        makeSpec(),
+                        ControllerDeclarations.CRYO_DISTILLATION,
+                        CryoDistillationControllerBlockEntity::new),
+                properties.strength(6, 6).requiresCorrectToolForDrops());
         setBeTypeSupplier(() -> gregtech.content.registry.GTBlockEntities.CRYO_DISTILLATION.get());
     }
 

@@ -5,6 +5,40 @@ import net.minecraft.nbt.CompoundTag;
 
 /** GT6's four processing modes and independent automatic-transfer switches. */
 public final class MachineToolSettings {
+    private static final String KEY = "gt.machine_tools";
+
+    /** Screwdriver settings also apply to reactors that have no automatic transfers. */
+    public static final class Mode {
+        private int bits;
+
+        public void cycle() {
+            bits = (bits + 1) & 3;
+        }
+
+        public boolean emptyOutputsOnly() {
+            return (bits & 1) != 0;
+        }
+
+        public boolean emptyInputsOnly() {
+            return (bits & 2) != 0;
+        }
+
+        private CompoundTag encode() {
+            var settings = new CompoundTag();
+            settings.putByte("mode", (byte) bits);
+            return settings;
+        }
+
+        public void save(CompoundTag tag) {
+            if (bits == 0) tag.remove(KEY);
+            else tag.put(KEY, encode());
+        }
+
+        public void load(CompoundTag tag) {
+            bits = tag.getCompound(KEY).getByte("mode") & 3;
+        }
+    }
+
     public enum Transfer {
         ITEM_INPUT("item_input"),
         ITEM_OUTPUT("item_output"),
@@ -31,19 +65,11 @@ public final class MachineToolSettings {
         }
     }
 
-    private int mode;
+    private final Mode mode = new Mode();
     private int disabledTransfers;
 
-    public void cycleMode() {
-        mode = (mode + 1) & 3;
-    }
-
-    public boolean emptyOutputsOnly() {
-        return (mode & 1) != 0;
-    }
-
-    public boolean emptyInputsOnly() {
-        return (mode & 2) != 0;
+    public Mode mode() {
+        return mode;
     }
 
     public boolean enabled(Transfer transfer) {
@@ -55,15 +81,13 @@ public final class MachineToolSettings {
     }
 
     public void save(CompoundTag tag) {
-        var settings = new CompoundTag();
-        settings.putByte("mode", (byte) mode);
+        var settings = mode.encode();
         settings.putByte("disabled_transfers", (byte) disabledTransfers);
-        tag.put("gt.machine_tools", settings);
+        tag.put(KEY, settings);
     }
 
     public void load(CompoundTag tag) {
-        var settings = tag.getCompound("gt.machine_tools");
-        mode = settings.getByte("mode") & 3;
-        disabledTransfers = settings.getByte("disabled_transfers") & 15;
+        mode.load(tag);
+        disabledTransfers = tag.getCompound(KEY).getByte("disabled_transfers") & 15;
     }
 }

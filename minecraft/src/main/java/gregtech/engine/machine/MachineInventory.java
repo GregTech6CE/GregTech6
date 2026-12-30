@@ -147,7 +147,9 @@ public final class MachineInventory implements GTFluidHandler.Delegating {
     }
 
     public List<FluidAmount> inputFluids() {
-        return tankFluids(tanksInput());
+        var result = new ArrayList<FluidAmount>(tanksInput().length);
+        for (int i = 0; i < tanksInput().length; i++) result.add(tanks.availableInput(i));
+        return result;
     }
 
     public List<FluidAmount> outputTankFluids() {
@@ -167,21 +169,5 @@ public final class MachineInventory implements GTFluidHandler.Delegating {
     @Override
     public GTFluidHandler delegate() {
         return tanks.port();
-    }
-
-    public FluidAmount toolDrain(FluidAmount resource, FluidAction action) {
-        return toolDrainHandler().drain(resource, action);
-    }
-
-    public FluidAmount toolDrain(int maxDrain, FluidAction action) {
-        return toolDrainHandler().drain(maxDrain, action);
-    }
-
-    public GTFluidHandler toolFillHandler() {
-        return tanks.toolFillHandler();
-    }
-
-    public GTFluidHandler toolDrainHandler() {
-        return tanks.toolDrainHandler();
     }
 }

@@ -5,6 +5,7 @@ import gregtech.bridge.fluid.FluidCompat;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.blockentity.machine.CreativeFluidTankBlockEntity;
 import gregtech.content.cover.CoveredBlock;
+import gregtech.content.multiblock.MachineDefinition;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTSounds;
 import gregtech.engine.fluid.CreativeFluidTankData;
@@ -123,17 +124,14 @@ public final class CreativeFluidTankBlock extends CoveredBlock implements Entity
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CreativeFluidTankBlockEntity(pos, state);
+        return GTBlockEntities.CREATIVE_FLUID_TANK.get().create(pos, state);
     }
 
     @Nullable
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != GTBlockEntities.CREATIVE_FLUID_TANK.get()) return null;
-        return (BlockEntityTicker<T>)
-                (BlockEntityTicker<CreativeFluidTankBlockEntity>) CreativeFluidTankBlockEntity::serverTick;
+        return MachineDefinition.serverTicker(level, type, GTBlockEntities.CREATIVE_FLUID_TANK.get());
     }
 
     @Override

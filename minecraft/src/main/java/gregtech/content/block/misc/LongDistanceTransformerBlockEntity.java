@@ -20,23 +20,27 @@ package gregtech.content.block.misc;
 
 import gregtech.api.addon.platform.EnergyBlock;
 import gregtech.api.energy.EnergyType;
+import gregtech.content.blockentity.WithMachineEnergy;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
+import gregtech.content.cover.CoverDrops;
 import gregtech.content.data.GregTechTags;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Resolves a remote transformer and applies packet limits, line loss and native overload effects. */
-public class LongDistanceTransformerBlockEntity extends gregtech.content.blockentity.GTEnergyBlockEntity
-        implements gregtech.api.platform.machine.MachineControl.Provider {
+public class LongDistanceTransformerBlockEntity extends MachineBlockEntity
+        implements WithMachineEnergy, CoverDrops.Machine, gregtech.api.platform.machine.MachineControl.Provider {
     private long distance, maximumVoltage, history;
     private boolean active;
     private Set<BlockPos> wires = Set.of();
 
     public LongDistanceTransformerBlockEntity(BlockPos pos, BlockState state) {
-        super(gregtech.content.registry.GTBlockEntities.LONG_DIST_TRANSFORMER.get(), pos, state);
+        super(gregtech.content.registry.GTBlockEntities.LONG_DIST_TRANSFORMER.get(), pos, state, StateFormat.FLAT);
         link = new gregtech.content.logistics.LongDistanceLink<>(
                 pos, this, () -> !isRemoved() && (level == null || level.hasChunkAt(worldPosition)));
     }
@@ -49,11 +53,12 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     private boolean stopped;
     private final gregtech.content.logistics.LongDistanceLink<BlockPos, LongDistanceTransformerBlockEntity> link;
     private final gregtech.api.platform.machine.MachineControl control =
-            gregtech.engine.machine.MachineControls.switchable(
-                    this, () -> !stopped, value -> setStopped(!value), () -> active, () -> active);
+            gregtech.engine.machine.ControlPanel.switchable(
+                    context, () -> !stopped, value -> setStopped(!value), () -> active, () -> active);
 
     @Override
     public gregtech.api.platform.machine.MachineControl machineControl(Direction side) {
+        connect();
         return control;
     }
 
@@ -212,7 +217,8 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
 
     @Override
     public long doEnergyInjection(EnergyType type, Direction side, long size, long amount, boolean execute) {
-        if (type != GregTechTags.Energy.EU
+        if (!permitsTransfer(execute)
+                || type != GregTechTags.Energy.EU
                 || stopped
                 || size == 0
                 || size == Long.MIN_VALUE
@@ -300,7 +306,8 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     private static final ThreadLocal<Set<LongDistanceTransformerBlockEntity>> TRANSFERRING =
             ThreadLocal.withInitial(HashSet::new);
 
-    public void tickActivity() {
+    @Override
+    protected void tickServer(ServerLevel level) {
         boolean unavailable =
                 link.known() && link.targetOwner() == null && !worldPosition.equals(link.targetPosition());
         history = gregtech.engine.logistics.LongDistanceNetwork.nextHistory(history, active, stopped, unavailable);
@@ -312,8 +319,7 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putBoolean("gt.stopped", stopped);
         var target = link.targetPosition();
         if (target != null && !target.equals(worldPosition)) tag.putLong("gt.target", target.asLong());
@@ -324,8 +330,7 @@ public class LongDistanceTransformerBlockEntity extends gregtech.content.blocken
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         stopped = tag.getBoolean("gt.stopped");
         link.restore(tag.contains("gt.target") ? BlockPos.of(tag.getLong("gt.target")) : null);
         routeWatch.clear();

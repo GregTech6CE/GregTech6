@@ -26,7 +26,7 @@ public interface MultiblockPortOwner extends StructureController {
     /** One physical tank in the same index space as portFluids; null means it cannot be addressed separately. */
     default GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank) {
         var handler = portFluids(role);
-        return tank == 0 && handler != null && handler.getTanks() == 1 ? handler : null;
+        return tank == 0 && handler != null && handler.declaredTanks() == 1 ? handler : null;
     }
 
     default GTFluidHandler portFluidTank(MultiblockLayout.Role role, int tank, MachineFace face) {

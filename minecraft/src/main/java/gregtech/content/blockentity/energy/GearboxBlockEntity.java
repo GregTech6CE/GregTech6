@@ -3,7 +3,7 @@ package gregtech.content.blockentity.energy;
 import gregtech.api.energy.EnergyType;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.block.energy.GearboxBlock;
-import gregtech.content.blockentity.CoveredBlockEntity;
+import gregtech.content.blockentity.machine.MachineBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTGearboxes;
@@ -18,15 +18,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** GT6 custom gearbox: six physical gears and an optional X/Y/Z axle. */
-public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlock {
+public class GearboxBlockEntity extends MachineBlockEntity implements IEnergyBlock {
     /** Low six bits: mounted faces; next two bits: X/Y/Z axle selection. */
     public static final ModelValues.Key<Integer> VISUAL_CONFIGURATION = ModelValues.key();
     /** GT6 mRotationData: bit six means running, low bits select each gear's direction. */
@@ -47,7 +45,7 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
     private long inputTick = Long.MIN_VALUE;
 
     public GearboxBlockEntity(BlockPos pos, BlockState state) {
-        super(GTGearboxes.GEARBOX.get(), pos, state);
+        super(GTGearboxes.GEARBOX.get(), pos, state, StateFormat.FLAT);
     }
 
     @Override
@@ -176,8 +174,7 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
     }
 
     @Override
-    protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.loadData(tag, lookup);
+    protected void readMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         gearMask = (byte) (tag.getByte("gearMask") & 63);
         axisCode = (byte) Math.min(3, tag.getByte("axisCode") & 255);
         jammed = tag.getBoolean("jammed");
@@ -187,8 +184,7 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
     }
 
     @Override
-    protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        super.saveData(tag, lookup);
+    protected void writeMachine(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         tag.putByte("gearMask", gearMask);
         tag.putByte("axisCode", axisCode);
         tag.putBoolean("jammed", jammed);
@@ -203,11 +199,6 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
     }
 
     @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
     protected void readUpdateTag(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         gearMask = (byte) (tag.getByte("gearMask") & 63);
         axisCode = (byte) Math.min(3, tag.getByte("axisCode") & 255);
@@ -216,12 +207,6 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
         requestModelDataUpdate();
         if (level != null && level.isClientSide)
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
-    @Override
-    protected void handleDataPacket(
-            Connection connection, ClientboundBlockEntityDataPacket packet, @Nullable HolderLookup.Provider lookup) {
-        if (packet.getTag() != null) readUpdateTag(packet.getTag(), lookup);
     }
 
     @Override
@@ -271,6 +256,7 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
 
     @Override
     public long doEnergyInjection(EnergyType type, @Nullable Direction side, long size, long amount, boolean doInject) {
+        if (!permitsTransfer(doInject)) return 0;
         if (type != GregTechTags.Energy.RU || side == null || !connected(side) || jammed || size == 0 || amount <= 0)
             return 0;
         if (!doInject) return amount;
@@ -323,63 +309,62 @@ public class GearboxBlockEntity extends CoveredBlockEntity implements IEnergyBlo
     }
 
     /** Emit every server tick; output priority rotates and unaccepted packets remain buffered. */
-    public static void serverTick(Level level, BlockPos pos, BlockState state, GearboxBlockEntity gearbox) {
-        gearbox.age++;
-        gearbox.transferredLast = 0;
-        gearbox.expireRotation(level.getGameTime());
-        if (gearbox.jammed || !gearbox.gearsWork()) {
-            gearbox.discardRotation();
-            if (gearbox.visualRotationMask != 0) {
-                gearbox.visualRotationMask = 0;
-                gearbox.sync();
+    @Override
+    protected void tickServer(ServerLevel level) {
+        age++;
+        transferredLast = 0;
+        expireRotation(level.getGameTime());
+        if (jammed || !gearsWork()) {
+            discardRotation();
+            if (visualRotationMask != 0) {
+                visualRotationMask = 0;
+                sync();
             }
             return;
         }
-        if (gearbox.currentPower <= 0 || gearbox.currentSpeed <= 0) {
-            gearbox.inputSides = 0;
+        if (currentPower <= 0 || currentSpeed <= 0) {
+            inputSides = 0;
             return;
         }
-        long before = gearbox.currentPower;
+        long before = currentPower;
         int outputs = 0;
         for (Direction face : Direction.values()) {
-            if ((gearbox.inputSides & bit(face)) == 0
-                    && (gearbox.hasGear(face) || gearbox.onAxis(face) && gearbox.hasGear(face.getOpposite()))) {
+            if ((inputSides & bit(face)) == 0 && (hasGear(face) || onAxis(face) && hasGear(face.getOpposite()))) {
                 outputs++;
             }
         }
         if (outputs == 0) {
-            gearbox.inputSides = 0;
+            inputSides = 0;
             return;
         }
-        for (int pass = 0; pass < 3 && gearbox.currentPower > 0; pass++) {
+        for (int pass = 0; pass < 3 && currentPower > 0; pass++) {
             boolean progress = false;
             int remainingOutputs = outputs;
-            for (int i = 0; i < 6 && gearbox.currentPower > 0; i++) {
-                Direction face = Direction.from3DDataValue((gearbox.outputOrder + i) % 6);
-                if ((gearbox.inputSides & bit(face)) != 0) continue;
-                boolean geared = gearbox.hasGear(face);
-                boolean through = gearbox.onAxis(face) && gearbox.hasGear(face.getOpposite());
+            for (int i = 0; i < 6 && currentPower > 0; i++) {
+                Direction face = Direction.from3DDataValue((outputOrder + i) % 6);
+                if ((inputSides & bit(face)) != 0) continue;
+                boolean geared = hasGear(face);
+                boolean through = onAxis(face) && hasGear(face.getOpposite());
                 if (!geared && !through) continue;
-                long share = Math.max(1, gearbox.currentPower / remainingOutputs--);
+                long share = Math.max(1, currentPower / remainingOutputs--);
                 long signedSpeed = geared
-                        ? ((gearbox.rotationMask & bit(face)) != 0 ? gearbox.currentSpeed : -gearbox.currentSpeed)
-                        : ((gearbox.rotationMask & bit(face.getOpposite())) == 0
-                                ? gearbox.currentSpeed
-                                : -gearbox.currentSpeed);
+                        ? ((rotationMask & bit(face)) != 0 ? currentSpeed : -currentSpeed)
+                        : ((rotationMask & bit(face.getOpposite())) == 0 ? currentSpeed : -currentSpeed);
                 long used = EnergyTransfer.emitEnergyToSide(
-                        GregTechTags.Energy.RU, face, signedSpeed, Math.min(share, gearbox.currentPower), gearbox);
+                        GregTechTags.Energy.RU, face, signedSpeed, Math.min(share, currentPower), this);
                 if (used > 0) {
-                    gearbox.currentPower -= Math.min(used, gearbox.currentPower);
+                    currentPower -= Math.min(used, currentPower);
                     progress = true;
                 }
+                if (!canMutate()) return;
             }
             if (!progress) break;
         }
-        gearbox.outputOrder = (gearbox.outputOrder + 1) % 6;
-        gearbox.transferredLast = (before - gearbox.currentPower) * gearbox.currentSpeed;
-        if (gearbox.currentPower == 0) gearbox.discardRotation();
-        gearbox.inputSides = 0;
-        gearbox.setChanged();
+        outputOrder = (outputOrder + 1) % 6;
+        transferredLast = (before - currentPower) * currentSpeed;
+        if (currentPower == 0) discardRotation();
+        inputSides = 0;
+        setChanged();
     }
 
     /** Original tachometer side diagnostic: the current recorded input mask, without advancing its window. */

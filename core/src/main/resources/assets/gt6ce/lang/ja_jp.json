@@ -13184,6 +13184,7 @@
   "message.gt6ce.machine.input_all": "すべての入力スロットで入力を受け入れ",
   "message.gt6ce.machine.processing_reset": "現在の加工をリセットしました。未完了の産物は破棄されました",
   "message.gt6ce.machine.no_auto_transfer": "この面には切り替え可能な自動入出力はありません",
+  "message.gt6ce.machine.held_input": "入力タンク #%1$s：%2$s（%3$s）は保留中です。プランジャーで優先的に廃棄できます。",
   "message.gt6ce.machine.auto_item_input_enabled": "自動アイテム入力を有効化",
   "message.gt6ce.machine.auto_item_input_disabled": "自動アイテム入力を無効化",
   "message.gt6ce.machine.auto_item_output_enabled": "自動アイテム出力を有効化",
