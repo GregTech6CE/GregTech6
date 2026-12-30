@@ -187,7 +187,7 @@ final class BasicMachineCovers {
                     ComponentCoverRuntime.tick(machine, side, level.getGameTime());
                 // The drain and vent use the persisted machine clock in place of the GT6 global clock.
                 case CoverAttachmentBehaviors.DRAIN ->
-                    CoverAttachmentBehaviors.tickDrain(level, pos, side, machine, coverTicks);
+                    CoverAttachmentBehaviors.tickDrain(machine, side, machine, coverTicks);
                 case CoverAttachmentBehaviors.AIR_VENT ->
                     CoverAttachmentBehaviors.tickVent(level, pos, side, machine, coverTicks);
             }

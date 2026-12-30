@@ -24,6 +24,7 @@ public final class FluidNetworkSources {
         final BlockEntity owner;
         final GTFluidHandler source;
         final FluidAmount fluid;
+        final FluidPipeIntake pump;
         final Consumer<FluidAmount> refund;
         long remaining, floor;
         int group;
@@ -33,10 +34,12 @@ public final class FluidNetworkSources {
                 BlockEntity owner,
                 GTFluidHandler source,
                 FluidAmount fluid,
+                FluidPipeIntake pump,
                 Consumer<FluidAmount> refund) {
             this.owner = owner;
             this.source = source;
             this.fluid = fluid;
+            this.pump = pump;
             this.refund = refund;
             remaining = fluid.amount();
         }
@@ -48,7 +51,8 @@ public final class FluidNetworkSources {
         long available(long requested) {
             if (owner.isRemoved() || remaining == 0) return 0;
             long limit = Math.min(requested, remaining);
-            if (source instanceof FluidTankGT tank) {
+            if (pump != null) limit = Math.min(limit, pump.remaining());
+            else if (source instanceof FluidTankGT tank) {
                 if (!tank.getFluidKey().equals(fluid.key())) return 0;
                 limit = Math.min(limit, tank.getAmount() - floor);
                 return limit <= 0
@@ -63,7 +67,7 @@ public final class FluidNetworkSources {
         }
 
         int withdraw(int amount) {
-            if (source instanceof FluidTankGT tank) return (int) tank.remove(amount);
+            if (pump == null && source instanceof FluidTankGT tank) return (int) tank.remove(amount);
             return source.drain(fluid.withAmount(amount), FluidAction.EXECUTE).amountInt();
         }
 
@@ -74,6 +78,7 @@ public final class FluidNetworkSources {
                 else source.fill(excess, FluidAction.EXECUTE);
             }
             remaining -= spent;
+            if (pump != null) pump.spend(spent);
         }
     }
 
@@ -138,6 +143,20 @@ public final class FluidNetworkSources {
         return true;
     }
 
+    boolean pump(
+            FluidPipeBlockEntity pipe,
+            Direction side,
+            BlockEntity owner,
+            GTFluidHandler source,
+            FluidAmount fluid,
+            FluidPipeIntake intake) {
+        var stock = new Stock(owner, source, fluid, intake, null);
+        // Machines also expose input-only slots in their tank list. They cost no channel.
+        if (stock.available() == 0) return false;
+        offers.add(new Inlet(pipe, side, stock, pipe.getCover(side), intake.remaining()));
+        return true;
+    }
+
     void local(FluidPipeBlockEntity pipe, Direction side, FluidTankGT tank) {
         if (!tank.isEmpty())
             add(
@@ -153,7 +172,7 @@ public final class FluidNetworkSources {
     private Stock stock(BlockEntity owner, GTFluidHandler source, FluidAmount fluid, Consumer<FluidAmount> refund) {
         Stock stock = stocks.get(source);
         if (stock == null) {
-            stock = new Stock(owner, source, fluid, refund);
+            stock = new Stock(owner, source, fluid, null, refund);
             stocks.put(source, stock);
         } else stock.shared = true;
         return stock;
@@ -178,7 +197,7 @@ public final class FluidNetworkSources {
     void route() {
         Map<FluidPipeNetwork, List<Inlet>> components = new java.util.LinkedHashMap<>();
         for (Inlet inlet : offers) {
-            if (!inlet.attached() || inlet.stock.available() == 0) continue;
+            if (!inlet.attached() || inlet.stock.pump == null && inlet.stock.available() == 0) continue;
             FluidPipeNetwork network = FluidPipeNetworks.networkOf(inlet.pipe);
             if (network != null)
                 components.computeIfAbsent(network, key -> new ArrayList<>()).add(inlet);

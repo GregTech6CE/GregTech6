@@ -286,7 +286,11 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         int debit = accepted + leak;
         if (action.execute()) {
             if (stock != null) {
+                // A pump may face an output-only tank that rounds withdrawals to whole units.
+                // Check the exact debit before committing; the tank might not take a refund.
                 int slice = (int) stock.available(debit);
+                if (slice < debit && (slice <= leak || offer(port, slice - leak, SIMULATE, false) != slice - leak))
+                    return 0;
                 int drawn = stock.withdraw(slice);
                 leak = Math.min(leak, drawn);
                 accepted = drawn - leak;

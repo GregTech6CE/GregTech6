@@ -25,6 +25,7 @@ import gregtech.engine.inventory.GTItemHandler;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 /** Native storage/capability boundary for the shared original component-cover rules. */
 public final class ComponentCoverRuntime {
@@ -85,11 +86,18 @@ public final class ComponentCoverRuntime {
                         : ComponentCoverRules.allowsExtract(visual(stack)));
     }
 
-    public static void tick(PanelCoverHost host, Direction side, long serverTime) {
-        tick(host, side, serverTime, null);
+    public static @Nullable BlockEntity neighbor(PanelCoverHost host, Direction side) {
+        var owner = host.coverOwner();
+        var level = owner.getLevel();
+        var next = owner.getBlockPos().relative(side);
+        if (level == null || level.isClientSide || owner.isRemoved() || !level.hasChunkAt(next)) return null;
+        var neighbor = level.getBlockEntity(next);
+        if (neighbor instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part
+                && part.isBoundTo(owner.getBlockPos())) return null;
+        return neighbor;
     }
 
-    public static void tick(PanelCoverHost host, Direction side, long serverTime, GTFluidHandler intake) {
+    public static void tick(PanelCoverHost host, Direction side, long serverTime) {
         var stack = host.getCover(side);
         var kind = kind(stack);
         if (kind == null
@@ -98,16 +106,11 @@ public final class ComponentCoverRuntime {
                         CoverItems.tierIndex(stack),
                         serverTime,
                         host.panels().stopped())) return;
-        var owner = host.coverOwner();
-        var level = owner.getLevel();
-        var next = owner.getBlockPos().relative(side);
-        if (level == null || level.isClientSide || owner.isRemoved() || !level.hasChunkAt(next)) return;
-        var neighbor = level.getBlockEntity(next);
-        if (neighbor instanceof gregtech.content.blockentity.machine.MultiblockPortBlockEntity part
-                && part.isBoundTo(owner.getBlockPos())) return;
+        var neighbor = neighbor(host, side);
+        if (neighbor == null) return;
         boolean input = visual(stack) != 0;
         if (kind == ComponentCoverRules.Kind.PUMP) {
-            var own = input && intake != null ? intake : host.componentFluids(side);
+            var own = host.componentFluids(side);
             var adjacent = fluid(neighbor, side.getOpposite());
             if (own != null && adjacent != null)
                 moveFluid(input ? adjacent : own, input ? own : adjacent, CoverItems.pumpThroughput(stack));
@@ -119,7 +122,7 @@ public final class ComponentCoverRuntime {
                         kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.sourceSlot(slot(stack)) : -1;
                 int target =
                         kind == ComponentCoverRules.Kind.ROBOT_ARM ? ComponentCoverRules.targetSlot(slot(stack)) : -1;
-                moveItem(owner, input ? adjacent : own, input ? own : adjacent, source, target);
+                moveItem(host.coverOwner(), input ? adjacent : own, input ? own : adjacent, source, target);
             }
         }
     }

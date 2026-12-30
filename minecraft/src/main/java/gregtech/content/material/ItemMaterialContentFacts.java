@@ -7,6 +7,7 @@ import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.block.inventory.MetalChestBlock;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.tool.DustFunnelBlock;
+import gregtech.content.cover.CoverStackData;
 import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.engine.material.ItemMaterialRuntimeFacts;
 import java.util.Set;
@@ -28,6 +29,7 @@ final class ItemMaterialContentFacts implements ItemMaterialRuntimeFacts.StoredC
         var blockData = gregtech.bridge.stack.BlockEntityData.read(stack);
         if (blockData != null && hasStoredBlockEntityData(stack, blockData)) return true;
         var tag = StackData.read(stack);
+        if (CoverStackData.hasIntakeBatch(tag)) return true;
         if (tag != null && (tag.contains("Items") || tag.contains("EntityTag") || tag.contains("ChargedProjectiles")))
             return true;
         return StackCompat.hasAttachedVanillaContents(stack);

@@ -3,6 +3,7 @@ package gregtech.gametest;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.EXECUTE;
 import static gregtech.engine.fluid.GTFluidHandler.FluidAction.SIMULATE;
 import static gregtech.gametest.FluidNetworkTests.BATCH;
+import static gregtech.gametest.FluidNetworkTests.amount;
 import static gregtech.gametest.FluidNetworkTests.drum;
 import static gregtech.gametest.FluidNetworkTests.pipe;
 import static gregtech.gametest.FluidNetworkTests.water;
@@ -82,6 +83,54 @@ public final class MachineFluidOutputTests {
                     "a filtered first tank must not prevent a partial delivery from the second");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 45)
+    public static void onePumpAllowanceIsSharedByAllDrainableVariants(GameTestHelper helper) {
+        var machine = electrolyzer(helper); // Unpowered: only the adjacent pump can move these fluids.
+        var inlet = pipe(helper, 2, "pipe_quadruple_bronze", WEST, EAST, NORTH);
+        var plainSink = drum(helper, inlet.getBlockPos().east());
+        var markedSink = drum(helper, inlet.getBlockPos().north());
+        var marked = TransportSchedulingTests.markedWater(helper, 1);
+        plainSink.fill(water(1), EXECUTE);
+        markedSink.fill(marked, EXECUTE);
+        var outputs = machine.getTanksOutput();
+        var blocked = GTFluids.amount("Nitrogen", 100);
+        outputs[0].setFluid(blocked);
+        outputs[1].setFluid(water(650));
+        outputs[5].setFluid(marked.withAmount(650));
+        var pump = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "compact_electric_pump_lv")));
+        helper.assertTrue(inlet.attachCover(WEST, pump), "the pump faces the machine output");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(amount(plainSink) + amount(markedSink) >= 1002,
+                        "both later tanks can supply the pump despite the blocked first tank"))
+                .thenIdle(1)
+                .thenExecute(() -> helper.assertTrue(outputs[0].getFluid().equals(blocked)
+                                && amount(plainSink) + amount(markedSink) == 1002
+                                && outputs[1].getAmount() + outputs[5].getAmount() == 300,
+                        "two variants together cannot exceed one LV allowance"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 30)
+    public static void singleChannelPumpRotatesPastABlockedVariant(GameTestHelper helper) {
+        var machine = electrolyzer(helper);
+        var outputs = machine.getTanksOutput();
+        var input = machine.getTanksInput()[0];
+        input.setFluid(GTFluids.amount("DistW", 200));
+        var inlet = pipe(helper, 2, "pipe_medium_steel", WEST, EAST);
+        var sink = drum(helper, inlet.getBlockPos().east());
+        sink.fill(water(1), EXECUTE);
+        outputs[0].setFluid(GTFluids.amount("Nitrogen", 100));
+        outputs[5].setFluid(water(1000));
+        var pump = new ItemStack(BuiltInRegistries.ITEM.get(Mc.id("gt6ce", "compact_electric_pump_lv")));
+        helper.assertTrue(inlet.attachCover(WEST, pump), "the pump faces the machine output");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(amount(sink) == 601, "the last tank gets a turn"))
+                .thenWaitUntil(2, () -> helper.assertTrue(amount(sink) == 1001
+                                && input.getAmount() == 200 && outputs[0].getAmount() == 100 && outputs[5].isEmpty(),
+                        "input-only tanks cost no turn and blocked outputs cannot monopolize the channel"))
+                .thenSucceed();
     }
 
     private static BasicMachineBlockEntity electrolyzer(GameTestHelper helper) {

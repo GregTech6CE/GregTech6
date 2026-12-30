@@ -394,8 +394,7 @@ public final class PanelCoverRuntime {
             var sink = host.componentFluids(side);
             if (sink == null || sink.getTanks() == 0) continue;
             var owner = host.coverOwner();
-            if (CoverAttachmentBehaviors.DRAIN.equals(id))
-                CoverAttachmentBehaviors.tickDrain(owner.getLevel(), owner.getBlockPos(), side, sink, now);
+            if (CoverAttachmentBehaviors.DRAIN.equals(id)) CoverAttachmentBehaviors.tickDrain(host, side, sink, now);
             else CoverAttachmentBehaviors.tickVent(owner.getLevel(), owner.getBlockPos(), side, sink, now);
         }
     }

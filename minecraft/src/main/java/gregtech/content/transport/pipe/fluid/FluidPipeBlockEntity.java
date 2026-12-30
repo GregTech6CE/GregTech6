@@ -299,6 +299,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     void finishNetworkTick() {
+        if (saveIntakeBatches()) setChanged();
         if (trafficTick != level.getGameTime()) {
             transferredAmount = 0;
             if (!checkHeat()) return;
@@ -373,7 +374,22 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     /** The signals a pipe face can emit are the panel ones; {@code afterTick} publishes them. */
     @Override
     public void removed(Direction side, ItemStack stack) {
+        if (intakes != null && intakes[side.ordinal()] != null) intakes[side.ordinal()].save(this);
         coverChanged(side, stack, true);
+    }
+
+    @Override
+    public void dropCovers() {
+        // A hazard can destroy the pipe in the middle of dispatch, before finishNetworkTick.
+        saveIntakeBatches();
+        super.dropCovers();
+    }
+
+    private boolean saveIntakeBatches() {
+        if (intakes == null) return false;
+        boolean changed = false;
+        for (var intake : intakes) if (intake != null) changed |= intake.save(this);
+        return changed;
     }
 
     private void coverChanged(Direction side, ItemStack stack, boolean removed) {
@@ -398,16 +414,23 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
             runtime.afterTick();
             return;
         }
+        boolean network = FluidNetworkSources.isTarget(this);
+        if (!network) intakes = null;
         for (Direction side : SIDES) {
             String id = coverIdOf(side);
             if (id == null) continue;
             switch (id) {
                 case CoverItems.PUMP, CoverAttachmentBehaviors.DRAIN -> {
-                    if (intakes == null) intakes = new FluidPipeIntake[SIDES.length];
                     boolean drain = CoverAttachmentBehaviors.DRAIN.equals(id);
+                    if (!network) {
+                        if (drain) CoverAttachmentBehaviors.tickDrain(this, side, this, coverTicks);
+                        else ComponentCoverRuntime.tick(this, side, level.getGameTime());
+                        continue;
+                    }
+                    if (intakes == null) intakes = new FluidPipeIntake[SIDES.length];
                     int index = side.ordinal();
                     if (intakes[index] == null) intakes[index] = new FluidPipeIntake(this, side, drain);
-                    intakes[index].tick(this, side, drain, coverTicks);
+                    intakes[index].tick(this, side, coverTicks);
                 }
                 case CoverItems.CONVEYOR, CoverItems.ROBOT_ARM ->
                     ComponentCoverRuntime.tick(this, side, level.getGameTime());
@@ -415,7 +438,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
                     // CoverPressureValve.onTickPost disconnects even an empty tank before release.
                     if (coverTicks > CoverUtilityBehaviors.VALVE_MIN_TICKS)
                         gregtech.content.cover.CoverConnections.update(this, side, false);
-                    if (!FluidNetworkSources.isTarget(this))
+                    if (!network)
                         CoverUtilityBehaviors.tickPressureValve(level, worldPosition, side, tanks[0], coverTicks);
                 }
                 case CoverAttachmentBehaviors.AIR_VENT ->
