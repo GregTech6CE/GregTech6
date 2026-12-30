@@ -59,6 +59,37 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void replayAfterRegroupingStillExpandsEveryPipeAndReplansAShortReceipt() {
+        var flow = line(8);
+        for (int turn = 0; turn < 3; turn++) {
+            flow.reset(turn);
+            int source = turn == 1 ? 5 : 0;
+            for (int i = 0; i < 8; i++) flow.pipe(i, 100, i == source ? 100 : 0, OPEN);
+            if (turn == 1) {
+                flow.request(port(0, UP), 100);
+                assertDelivery(flow, port(0, UP), 100);
+                continue;
+            }
+            flow.request(port(3, UP), 100);
+            flow.request(port(7, UP), 100);
+            boolean shortPay = turn == 2;
+            long[] receipts = new long[8];
+            flow.dispatch((from, port, offered, path, length) -> {
+                int to = port / 6;
+                assertEquals(0, from);
+                assertEquals(to + 1, length);
+                for (int i = 0; i < length; i++) assertEquals(i, path[i]);
+                long paid = shortPay && to == 3 ? 9 : offered;
+                receipts[to] += paid;
+                return paid;
+            });
+            assertEquals(shortPay ? 9 : 50, receipts[3]);
+            assertEquals(shortPay ? 91 : 50, receipts[7]);
+            assertUsed(flow, 100, 100, 100, 100, receipts[7], receipts[7], receipts[7], receipts[7]);
+        }
+    }
+
+    @Test
     void interleavedChannelsRespectCurrentBlockagesAndLossAcrossLongChains() {
         var flow = line(68);
         int[] blocked = {1, 65, -1, 1, 65, -1};

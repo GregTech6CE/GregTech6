@@ -34,7 +34,7 @@ public final class FluidNetworkFlow {
     private final boolean[] transit, groupedTransit;
     private final int[] segment, boundary, boundaryStart, linkArc;
     private final long[] capacity;
-    private int segments;
+    private int segments, activeEdges;
     private final int[] path, pathArcs, towardOutlet, firstSink;
     private int[] nextSink;
     private long[] linkLeft, sinkLeft;
@@ -237,6 +237,14 @@ public final class FluidNetworkFlow {
     private void continuous(Delivery delivery) {
         boolean ordinary = firstDispatch && !shared && discrete == 0;
         firstDispatch = false;
+        if (ordinary) {
+            var cached = plans.lookup(bandwidth, neighbors, outputs, transit, supply, ports, request, requests);
+            if (cached != null) {
+                activeEdges = cached.restore(stocks, sinks, linkArc, linkLeft);
+                if (activeEdges < 0 || !commit(delivery)) return;
+                ordinary = false; // Rebuild the graph only if an endpoint short-paid.
+            }
+        }
         prepareGraph();
         while (plan(ordinary)) {
             if (!commit(delivery)) return;
@@ -361,10 +369,6 @@ public final class FluidNetworkFlow {
         graph.clear();
         addSources(demand);
         if (stocks.size == 0) return false;
-        if (ordinary) {
-            var plan = plans.lookup(bandwidth, neighbors, outputs, transit, stocks, sinks);
-            if (plan != null) return plan.restore(stocks, sinks, linkLeft);
-        }
         Arrays.fill(capacity, 0, segments, demand);
         for (int i = 0; i < supply.length; i++) {
             capacity[segment[i]] = Math.min(capacity[segment[i]], remaining(i));
@@ -393,17 +397,27 @@ public final class FluidNetworkFlow {
         stocks.balance(graph, rotation);
         graph.removeCycles();
         if (shared) readInlets();
-        int edges = boundaryStart[segments];
-        for (int k = 0; k < edges; k++) {
-            linkLeft[k] = linkArc[k] < 0 ? 0 : graph.flow(linkArc[k]);
+        // Compact the solver arc array in place to physical exits in node/side order.
+        // Between junctions a transit pipe has only one possible way forward.
+        activeEdges = 0;
+        for (int k = 0; k < boundaryStart[segments]; k++) {
+            if (linkArc[k] < 0 || transit[boundary[k] / SIDES]) continue;
+            long amount = graph.flow(linkArc[k]);
+            if (amount == 0) continue;
+            linkArc[activeEdges] = boundary[k];
+            linkLeft[activeEdges++] = amount;
         }
-        if (ordinary && !stocks.rounded && !sinks.rounded) plans.remember(stocks, sinks, linkLeft, edges);
+        if (ordinary && !stocks.rounded && !sinks.rounded) {
+            plans.remember(stocks, sinks, linkArc, linkLeft, activeEdges);
+        }
         return true;
     }
 
     /** The acyclic positive flow can be peeled one source-to-receiver path at a time.
      * Consume the planned share here, but only charge what the caller actually withdrew. */
     private boolean commit(Delivery delivery) {
+        int[] firstArc = towardOutlet;
+        for (int i = activeEdges - 1; i >= 0; i--) firstArc[linkArc[i] / SIDES] = i;
         Arrays.fill(firstSink, -1);
         for (int i = sinks.size - 1; i >= 0; i--) {
             sinkLeft[i] = sinks.amount[i];
@@ -423,25 +437,22 @@ public final class FluidNetworkFlow {
                 int length = 0, arcs = 0;
                 long amount = remaining;
                 path[length++] = source;
-                int entrance = 0;
                 while (firstSink[node] < 0) {
-                    int b = boundaryStart[segment[node]];
+                    int b = firstArc[node];
                     while (linkLeft[b] == 0) b++;
+                    firstArc[node] = b;
                     pathArcs[arcs++] = b;
                     amount = Math.min(amount, linkLeft[b]);
-
-                    // Walk the original bends up to the chosen boundary. Only a compressed
-                    // segment can have its exit on a pipe other than the one just entered.
-                    int exit = boundary[b];
-                    while (node != exit / SIDES) {
-                        int side = Integer.numberOfTrailingZeros(neighbors[node] & ~(1 << entrance));
-                        node = links[node * SIDES + side];
-                        path[length++] = node;
-                        entrance = side ^ 1;
-                    }
-                    entrance = (exit % SIDES) ^ 1;
+                    int exit = linkArc[b];
                     node = links[exit];
                     path[length++] = node;
+                    while (transit[node]) {
+                        int entrance = (exit % SIDES) ^ 1;
+                        int forward = neighbors[node] & ~(1 << entrance);
+                        exit = node * SIDES + Integer.numberOfTrailingZeros(forward);
+                        node = links[exit];
+                        path[length++] = node;
+                    }
                 }
                 int sink = firstSink[node];
                 amount = Math.min(amount, sinkLeft[sink]);

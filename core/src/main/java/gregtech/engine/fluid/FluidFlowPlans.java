@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
  * receipts or the per-channel loss: those belong to the current delivery.
  */
 final class FluidFlowPlans {
-    private static final Plan BLOCKED = new Plan(null, null);
+    private static final Plan BLOCKED = new Plan(0, 0, null, null);
     private final LinkedHashMap<LongBuffer, Plan> plans = new LinkedHashMap<>(16, 0.75f, true);
     private final int budget, words;
     private int retained;
@@ -27,9 +27,11 @@ final class FluidFlowPlans {
             int[] neighbors,
             int[] outputs,
             boolean[] transit,
-            FluidFlowTerminals stocks,
-            FluidFlowTerminals sinks) {
-        int size = 2 * words + 2 * bandwidth.length + 2 + 2 * (stocks.size + sinks.size);
+            long[] supply,
+            int[] ports,
+            int[] request,
+            int requests) {
+        int size = 2 * words + 4 * bandwidth.length + 1 + 2 * requests;
         if (key == null || key.capacity() < size) key = LongBuffer.allocate(size);
         key.clear();
         // Two bitmaps describe chain grouping and unavailable channels. For the remaining
@@ -44,40 +46,34 @@ final class FluidFlowPlans {
                 bits[words + (i >>> 6)] |= 1L << i;
                 continue;
             }
+            // Negative tags distinguish physical sources from direction/rate changes.
+            if (supply[i] != 0) key.put(-2L - i).put(supply[i]);
             int allowed = outputs[i] & neighbors[i];
             if (bandwidth[i] == rate && allowed == neighbors[i]) continue;
             rate = bandwidth[i];
             key.put(((long) i << 6) | allowed).put(rate);
         }
-        key.put(-1).put(stocks.size);
-        append(stocks);
-        append(sinks);
+        key.put(-1);
+        for (int i = 0; i < requests; i++) key.put(ports[i]).put(request[ports[i]]);
         // LongBuffer compares every word, not just the hash. Only immutable copies enter the map.
         return plans.get(key.flip());
-    }
-
-    private void append(FluidFlowTerminals terminals) {
-        for (int i = 0; i < terminals.size; i++) key.put(terminals.id[i]).put(terminals.limit[i]);
     }
 
     void rememberBlocked() {
         store(BLOCKED);
     }
 
-    void remember(FluidFlowTerminals stocks, FluidFlowTerminals sinks, long[] flow, int edges) {
-        int count = 0;
-        for (int i = 0; i < edges; i++) if (flow[i] > 0) count++;
-        int[] arcs = new int[count];
-        long[] amounts = new long[stocks.size + sinks.size + count];
+    void remember(FluidFlowTerminals stocks, FluidFlowTerminals sinks, int[] ports, long[] flow, int edges) {
+        int terminals = stocks.size + sinks.size;
+        int[] ids = new int[terminals + edges];
+        long[] amounts = new long[ids.length];
+        System.arraycopy(stocks.id, 0, ids, 0, stocks.size);
+        System.arraycopy(sinks.id, 0, ids, stocks.size, sinks.size);
+        System.arraycopy(ports, 0, ids, terminals, edges);
         System.arraycopy(stocks.amount, 0, amounts, 0, stocks.size);
         System.arraycopy(sinks.amount, 0, amounts, stocks.size, sinks.size);
-        int at = 0;
-        for (int i = 0; i < edges; i++) {
-            if (flow[i] == 0) continue;
-            arcs[at] = i;
-            amounts[stocks.size + sinks.size + at++] = flow[i];
-        }
-        store(new Plan(arcs, amounts));
+        System.arraycopy(flow, 0, amounts, terminals, edges);
+        store(new Plan(stocks.size, sinks.size, ids, amounts));
     }
 
     private void store(Plan plan) {
@@ -95,20 +91,26 @@ final class FluidFlowPlans {
         retained += weight;
     }
 
-    /** Boundary indices are stable for a given chain grouping. Keep only positive arcs,
-     * not the full residual graph. The caller still peels paths in this turn's source order. */
-    record Plan(int[] arcs, long[] amounts) {
+    /** Physical source nodes, receiving faces and active exits, in that order. No segment
+     * indices survive a solve, so a hit need not reconstruct the previous grouping. */
+    record Plan(int sources, int receivers, int[] ids, long[] amounts) {
         int weight(LongBuffer key) {
-            return 24 + key.limit() + (this == BLOCKED ? 0 : amounts.length + (arcs.length + 1) / 2);
+            return 24 + key.limit() + (this == BLOCKED ? 0 : amounts.length + (ids.length + 1) / 2);
         }
 
-        boolean restore(FluidFlowTerminals stocks, FluidFlowTerminals sinks, long[] flow) {
-            if (this == BLOCKED) return false;
-            System.arraycopy(amounts, 0, stocks.amount, 0, stocks.size);
-            System.arraycopy(amounts, stocks.size, sinks.amount, 0, sinks.size);
-            Arrays.fill(flow, 0);
-            for (int i = 0; i < arcs.length; i++) flow[arcs[i]] = amounts[stocks.size + sinks.size + i];
-            return true;
+        int restore(FluidFlowTerminals stocks, FluidFlowTerminals sinks, int[] ports, long[] flow) {
+            if (this == BLOCKED) return -1;
+            stocks.size = sources;
+            sinks.size = receivers;
+            int terminals = sources + receivers;
+            int edges = ids.length - terminals;
+            System.arraycopy(ids, 0, stocks.id, 0, sources);
+            System.arraycopy(ids, sources, sinks.id, 0, receivers);
+            System.arraycopy(ids, terminals, ports, 0, edges);
+            System.arraycopy(amounts, 0, stocks.amount, 0, sources);
+            System.arraycopy(amounts, sources, sinks.amount, 0, receivers);
+            System.arraycopy(amounts, terminals, flow, 0, edges);
+            return edges;
         }
     }
 }
