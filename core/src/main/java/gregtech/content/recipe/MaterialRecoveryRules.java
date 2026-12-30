@@ -118,6 +118,16 @@ public final class MaterialRecoveryRules {
         return dustPlan(amount, Integer.MAX_VALUE);
     }
 
+    /** Largest dust form that represents the entire yield in a single slot, or null if none fits. */
+    public static DustPile exactDustSlot(long amount) {
+        if (amount <= 0) return null;
+        for (var prefix : DUST_FORMS) {
+            var plan = onePile(amount, prefix);
+            if (plan.complete()) return plan.piles().get(0);
+        }
+        return null;
+    }
+
     /**
      * One-stack projection retaining the source {@code OM.dust} selection rules.
      *

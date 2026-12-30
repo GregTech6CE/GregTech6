@@ -66,16 +66,12 @@ public final class AutocraftingRules {
                 Input<T> input = in.get(i);
                 Amount<T> output = out.get(j);
                 if (output.count() <= 0 || !same.test(input.sample(), output.sample())) continue;
-                if (input.count() >= output.count()) {
-                    int remaining = input.count() - output.count();
-                    in.set(i, new Input<>(input.sample(), remaining, input.retained() || remaining == 0));
-                    out.set(j, new Amount<>(output.sample(), 0));
-                    limit = Math.min(limit, remaining);
-                } else {
-                    int remaining = output.count() - input.count();
-                    out.set(j, new Amount<>(output.sample(), remaining));
-                    limit = Math.min(limit, remaining);
-                }
+                int remaining = input.count() - output.count();
+                // A net product (e.g. one template becomes two) needs both the full input and the full output.
+                if (remaining < 0) break;
+                in.set(i, new Input<>(input.sample(), remaining, remaining == 0));
+                out.set(j, new Amount<>(output.sample(), 0));
+                limit = Math.min(limit, remaining);
             }
         long duration = DURATION;
         for (; limit > 1; limit--) {

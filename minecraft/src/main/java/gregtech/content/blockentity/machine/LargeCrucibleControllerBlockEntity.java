@@ -15,6 +15,8 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
+import gregtech.engine.fluid.MoltenFluidHandler;
+import gregtech.engine.fluid.MoltenMaterialUnits;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.multiblock.MultiblockLayout;
@@ -378,12 +380,22 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
     /** GT6 top ring's phase-aware fluid bridge, sharing absolute crucible material units. */
     private final class MoltenPort implements GTFluidHandler {
-        private CrucibleMaterialStack lightestMolten() {
-            return getContentView().stream()
-                    .filter(stack -> stack.amount > 0 && getTemperature() >= stack.material.getMeltingPoint())
-                    .filter(stack -> liquidOf(stack.material) != null)
-                    .min(java.util.Comparator.comparingDouble(stack -> stack.material.getDensity()))
-                    .orElse(null);
+        private record Layer(GTMaterial material, FluidAmount available, MoltenMaterialUnits.Ratio ratio) {}
+
+        /** A sub-mB residue stays in the vessel but cannot cover another drainable layer. */
+        private @Nullable Layer lightestDrainable() {
+            Layer top = null;
+            for (var stack : getContentView()) {
+                GTMaterial material = stack.material;
+                if (stack.amount <= 0 || getTemperature() < material.getMeltingPoint()) continue;
+                if (top != null && material.getDensity() >= top.material().getDensity()) continue;
+                FluidAmount fluid = liquidOf(material);
+                if (fluid == null) continue;
+                var ratio = MoltenFluidHandler.ratio(material, fluid);
+                int available = ratio.millibuckets(stack.amount);
+                if (available > 0) top = new Layer(material, fluid.withAmount(available), ratio);
+            }
+            return top;
         }
 
         private FluidAmount liquidOf(GTMaterial material) {
@@ -416,12 +428,8 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
         @Override
         public FluidAmount getFluidInTank(int tank) {
             if (tank != 0) return FluidAmount.EMPTY;
-            CrucibleMaterialStack top = lightestMolten();
-            if (top == null) return FluidAmount.EMPTY;
-            FluidAmount fluid = liquidOf(top.material);
-            if (fluid == null) return FluidAmount.EMPTY;
-            return fluid.withAmount(gregtech.engine.fluid.MoltenFluidPlans.millibuckets(
-                    top.amount, gregtech.engine.fluid.MoltenFluidHandler.ratio(top.material, fluid)));
+            Layer top = lightestDrainable();
+            return top == null ? FluidAmount.EMPTY : top.available();
         }
 
         @Override
@@ -431,7 +439,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
             GTMaterial material = displayed.isEmpty()
                     ? null
                     : gregtech.engine.fluid.FluidVisualPolicy.material(GTFluids.entryForFluid(displayed.fluid()));
-            return gregtech.engine.fluid.MoltenFluidHandler.reportedCapacity(maxMaterialAmount(), material, displayed);
+            return MoltenFluidHandler.reportedCapacity(maxMaterialAmount(), material, displayed);
         }
 
         @Override
@@ -449,7 +457,7 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
             GTMaterial material =
                     gregtech.engine.fluid.FluidVisualPolicy.material(GTFluids.entryForFluid(resource.fluid()));
             long units = gregtech.engine.fluid.MoltenFluidPlans.toUnits(
-                    resource.amountInt(), gregtech.engine.fluid.MoltenFluidHandler.ratio(material, resource));
+                    resource.amountInt(), MoltenFluidHandler.ratio(material, resource));
             if (units > maxMaterialAmount() - getCrucibleContentAmount()) return 0;
             if (action.execute()) {
                 long fluidTemperature = FluidCompat.temperature(resource);
@@ -462,25 +470,22 @@ public final class LargeCrucibleControllerBlockEntity extends SmeltingCrucibleBl
 
         @Override
         public FluidAmount drain(FluidAmount resource, FluidAction action) {
-            FluidAmount offered = getFluidInTank(0);
-            if (resource.isEmpty() || offered.isEmpty() || !StackCompat.sameFluid(offered, resource))
-                return FluidAmount.EMPTY;
-            return drain(resource.amountInt(), action);
+            return drain(resource.amountInt(), resource, action);
         }
 
         @Override
         public FluidAmount drain(int amount, FluidAction action) {
+            return drain(amount, null, action);
+        }
+
+        private FluidAmount drain(int amount, @Nullable FluidAmount requested, FluidAction action) {
             if (!isStructureOk() || amount <= 0) return FluidAmount.EMPTY;
-            CrucibleMaterialStack top = lightestMolten();
-            if (top == null) return FluidAmount.EMPTY;
-            FluidAmount fluid = liquidOf(top.material);
-            if (fluid == null) return FluidAmount.EMPTY;
-            var ratio = gregtech.engine.fluid.MoltenFluidHandler.ratio(top.material, fluid);
-            int drained = Math.min(amount, gregtech.engine.fluid.MoltenFluidPlans.millibuckets(top.amount, ratio));
-            if (drained <= 0) return FluidAmount.EMPTY;
-            if (action.execute())
-                takeMaterial(top.material, gregtech.engine.fluid.MoltenFluidPlans.toUnits(drained, ratio));
-            return fluid.withAmount(drained);
+            Layer top = lightestDrainable();
+            if (top == null || (requested != null && !StackCompat.sameFluid(top.available(), requested)))
+                return FluidAmount.EMPTY;
+            int drained = Math.min(amount, top.available().amountInt());
+            if (action.execute()) takeMaterial(top.material(), top.ratio().toUnits(drained));
+            return top.available().withAmount(drained);
         }
     }
 }

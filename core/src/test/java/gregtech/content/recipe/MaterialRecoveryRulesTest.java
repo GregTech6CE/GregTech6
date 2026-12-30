@@ -22,6 +22,20 @@ class MaterialRecoveryRulesTest {
     }
 
     @Test
+    void aMachiningSlotMustRepresentTheEntireRemainder() {
+        for (int count : new int[] {9, 12, 20}) {
+            assertEquals(
+                    new MaterialRecoveryRules.DustPile(MaterialPrefix.dustDiv72, count),
+                    MaterialRecoveryRules.exactDustSlot(count * U72));
+        }
+        assertEquals(
+                new MaterialRecoveryRules.DustPile(MaterialPrefix.dustSmall, 2),
+                MaterialRecoveryRules.exactDustSlot(U2));
+        assertNull(MaterialRecoveryRules.exactDustSlot(65 * U72));
+        assertNull(MaterialRecoveryRules.exactDustSlot(U72 - 1));
+    }
+
+    @Test
     void leafAlloysAndBarkKeepTheirNonWoodShredderWork() {
         assertEquals(1024, MaterialRecoveryRules.shredderWork(Materials.Steeleaf));
         assertEquals(1280, MaterialRecoveryRules.shredderWork(Materials.Fireleaf));

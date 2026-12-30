@@ -32,12 +32,8 @@ public final class CrucibleProcess {
     }
 
     /** Run before the thermal step, preserving the original conversion/reaction order. */
-    public static PhaseResult process(
-            List<CrucibleMaterialStack> content,
-            long temperature,
-            long previousTemperature,
-            boolean newContent,
-            boolean acidProof) {
+    public static PhaseResult process(List<CrucibleMaterialStack> content, ThermalState thermal, boolean acidProof) {
+        long temperature = thermal.temperatureK();
         int fizzCount = 0;
         List<Vapor> vapors = new ArrayList<>();
         // GT6 alloys before discarding gases, so injected air can react with wrought iron.
@@ -76,40 +72,55 @@ public final class CrucibleProcess {
                 content.clear();
                 return new PhaseResult(fizzCount + 1, vapors, true, 0);
             }
-            // A removed target suppresses conversion, not the material itself or other phase effects.
-            if (material.getTargetSmeltingAmount() > 0
-                    && temperature >= material.getMeltingPoint()
-                    && (material.getTargetSmeltingMaterial().resolve() != material
-                            || previousTemperature < material.getMeltingPoint()
-                            || newContent)) {
+            // Self-target yields (e.g. rubber) apply on melting, not on every change of contents.
+            boolean molten = temperature >= material.getMeltingPoint();
+            if (molten
+                    && thermal.previousTemperatureK() >= material.getMeltingPoint()
+                    && material.getTargetSmeltingMaterial().resolve() == material) continue;
+            // Also normalize old saves whose contents already cooled without changing material.
+            var converted = phaseTarget(stack, molten);
+            if (converted != null) {
                 content.remove(i--);
-                CrucibleMaterialStack.of(
-                                material.getTargetSmeltingMaterial(),
-                                BigInteger.valueOf(stack.amount)
-                                        .multiply(BigInteger.valueOf(material.getTargetSmeltingAmount()))
-                                        .divide(BigInteger.valueOf(GTValues.U))
-                                        .longValueExact())
-                        .addToList(pending);
-            } else if (temperature < material.getMeltingPoint()) {
-                // Also normalize old saves whose contents already cooled without changing material.
-                var solid = phaseTarget(stack, false);
-                if (solid != null) {
-                    content.remove(i--);
-                    solid.addToList(pending);
-                }
+                converted.addToList(pending);
             }
         }
         for (CrucibleMaterialStack stack : pending) stack.addToList(content);
         return new PhaseResult(fizzCount, vapors, false, 0);
     }
 
-    /** Returns the new mixed temperature, or null on rejection without changing content. */
-    public static Long admit(
+    /** Make the yield visible to molds and pipes as soon as the charge reaches its melting point. */
+    public static ThermalState settleHeating(List<CrucibleMaterialStack> content, ThermalState thermal) {
+        if (thermal.temperatureK() <= thermal.previousTemperatureK()) return thermal;
+        boolean changed = false;
+        for (int i = 0; i < content.size(); i++) {
+            var converted = selfMelt(content.get(i), thermal, thermal.temperatureK());
+            if (converted == null) continue;
+            if (converted.amount == 0) content.remove(i--);
+            else content.set(i, converted);
+            changed = true;
+        }
+        return changed
+                ? new ThermalState(
+                        thermal.temperatureK(), thermal.temperatureK(), thermal.energyHU(), thermal.cooldownTicks())
+                : thermal;
+    }
+
+    private static CrucibleMaterialStack selfMelt(CrucibleMaterialStack stack, ThermalState thermal, long mixed) {
+        GTMaterial material = stack.material;
+        long melting = material.getMeltingPoint();
+        // The heat step and the subsequent mix can cross the threshold in opposite directions.
+        boolean melted =
+                thermal.temperatureK() >= melting ? thermal.previousTemperatureK() < melting : mixed >= melting;
+        return melted && material.getTargetSmeltingMaterial().resolve() == material ? phaseTarget(stack, true) : null;
+    }
+
+    /** Returns the mixed thermal state, or null on rejection without changing content. */
+    public static ThermalState admit(
             List<CrucibleMaterialStack> content,
             List<CrucibleMaterialStack> incoming,
             long capacity,
             double hullMassKg,
-            long temperature,
+            ThermalState thermal,
             long incomingTemperature) {
         if (incoming.isEmpty()) return null;
         long existing = 0, added = 0;
@@ -125,21 +136,27 @@ public final class CrucibleProcess {
             }
             if (Math.addExact(existing, added) > capacity) return null;
             long mixed = ThermalStep.mixTemperature(
-                    temperature,
+                    thermal.temperatureK(),
                     incomingTemperature,
                     hullMassKg + CrucibleMaterialStack.weight(content),
                     CrucibleMaterialStack.weight(incoming));
-            List<CrucibleMaterialStack> admitted = new ArrayList<>();
+            // A heat step can cross the melting point just before the next feed arrives.
+            // Settle the old charge separately so it cannot re-melt already converted feed.
+            List<CrucibleMaterialStack> merged = new ArrayList<>();
+            for (CrucibleMaterialStack stack : content) {
+                var converted = selfMelt(stack, thermal, mixed);
+                (converted == null ? stack : converted).addToList(merged);
+            }
             for (CrucibleMaterialStack stack : incoming) {
                 long melting = stack.material.getMeltingPoint();
                 var converted = mixed >= melting && incomingTemperature < melting
                         ? phaseTarget(stack, true)
                         : mixed < melting && incomingTemperature >= melting ? phaseTarget(stack, false) : null;
-                (converted == null ? stack : converted).addToList(admitted);
+                (converted == null ? stack : converted).addToList(merged);
             }
-            for (CrucibleMaterialStack stack : admitted) stack.addToList(content);
-            CrucibleMaterialStack.consolidate(content);
-            return mixed;
+            content.clear();
+            content.addAll(merged);
+            return new ThermalState(mixed, mixed, thermal.energyHU(), thermal.cooldownTicks());
         } catch (IllegalArgumentException | ArithmeticException invalidInput) {
             return null;
         }

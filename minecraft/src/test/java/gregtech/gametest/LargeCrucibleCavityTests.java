@@ -1,12 +1,18 @@
 package gregtech.gametest;
 
+import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.content.block.machine.MultiblockPortBlock;
 import gregtech.content.blockentity.machine.LargeCrucibleControllerBlockEntity;
 import gregtech.content.blockentity.machine.SmelteryFireHelper;
 import gregtech.content.data.generated.GT6Materials;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.material.Materials;
 import gregtech.content.multiblock.LargeMachineParts;
+import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTMultiblocks;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
+import gregtech.engine.fluid.MoltenFluidPlans;
+import gregtech.engine.machine.crucible.ThermalStep;
 import gregtech.engine.multiblock.tracking.StructureScheduler;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -81,6 +87,55 @@ public final class LargeCrucibleCavityTests {
         level.setBlockAndUpdate(origin, block.defaultBlockState().setValue(MultiblockPortBlock.CRUCIBLE_FORMED, true));
         helper.succeedWhen(() -> helper.assertTrue(level.getBlockState(origin).is(block) && !formed(level, origin),
                 "An incomplete loaded vessel kept its saved formed shape without a rising edge"));
+    }
+
+    @GameTest(template = "test_empty", timeoutTicks = 240)
+    public static void topRingSkipsFractionalTinAboveMoltenBronze(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(2, 1, 2));
+        var machine = buildCrucible(helper, origin);
+        var ring = origin.east().above(2);
+        var tin = GTFluids.amount("GenMolten_Tin", 288);
+        var copper = GTFluids.amount("GenMolten_Copper", 448);
+        var bronze = GTFluids.amount("GenMolten_Bronze", 597);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(machine.isStructureOk() && formed(level, origin),
+                        "Large crucible fixture did not form"))
+                .thenExecute(() -> {
+                    long heatPerK = ThermalStep.requiredEnergy(machine.spec().smeltingThermalMassKg());
+                    machine.insertHeat((1950 - machine.getTemperature()) * heatPerK, false);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var port = BlockCapabilities.fluidHandler(level, ring, Direction.UP);
+                    helper.assertTrue(port != null && port.fill(tin, FluidAction.EXECUTE) == 288
+                            && port.fill(copper, FluidAction.EXECUTE) == 448, "Top ring rejected the alloy inputs");
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var port = BlockCapabilities.fluidHandler(level, ring, Direction.UP);
+                    // 448 mB copper consumes 149 1/3 mB tin, leaving 138 2/3 mB above 597 1/3 mB bronze.
+                    helper.assertTrue(port.drain(137, FluidAction.EXECUTE).equals(tin.withAmount(137))
+                            && port.getFluidInTank(0).equals(tin.withAmount(1)), "Tin should drain first");
+                    helper.assertTrue(port.drain(bronze, FluidAction.SIMULATE).isEmpty(),
+                            "A targeted drain bypassed a whole mB of tin");
+                    helper.assertTrue(port.drain(tin, FluidAction.EXECUTE).equals(tin.withAmount(1)),
+                            "The final whole mB of tin should still drain");
+                    long before = machine.getCrucibleContentAmount();
+                    helper.assertTrue(port.getFluidInTank(0).equals(bronze)
+                            && port.drain(bronze, FluidAction.SIMULATE).equals(bronze)
+                            && port.drain(1000, FluidAction.SIMULATE).equals(bronze)
+                            && machine.getCrucibleContentAmount() == before,
+                            "The tin residue should expose bronze without consuming it");
+                    helper.assertTrue(port.drain(1000, FluidAction.EXECUTE).equals(bronze)
+                            && port.getFluidInTank(0).isEmpty(), "Only whole mB of bronze should drain");
+                    long mb = MoltenFluidPlans.UNITS_PER_MB;
+                    var remaining = machine.getContentView();
+                    helper.assertTrue(remaining.stream().anyMatch(s -> s.material == Materials.Tin && s.amount == mb * 2 / 3)
+                            && remaining.stream().anyMatch(s -> s.material == Materials.Bronze && s.amount == mb / 3),
+                            "Both fractional amounts must stay in the vessel");
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = "test_empty", timeoutTicks = 240)
