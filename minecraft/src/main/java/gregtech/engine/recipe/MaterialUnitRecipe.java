@@ -140,17 +140,15 @@ public final class MaterialUnitRecipe {
     }
 
     boolean accepts(ItemStack stack) {
-        if (!active() || stack.isEmpty()) return false;
-        if (stack.isDamaged() && template.hasRuntimeResolver())
-            return stack.getItem() == template.itemInputs[inputIndex].getItem();
-        if (ItemMaterialRegistry.hasStoredContents(stack)) return false;
+        if (!active() || stack.isEmpty() || ItemMaterialRegistry.hasStoredContents(stack)) return false;
+        if (template.hasRuntimeResolver()) return template.matchesItemInput(inputIndex, stack);
         Source source = source(stack);
         return source != null && source.guard.test(stack) && RecipeInputs.matches(source.stack, stack);
     }
 
     Recipe resolve(ItemStack offered) {
         if (!accepts(offered)) return null;
-        if (offered.isDamaged() && template.hasRuntimeResolver()) return template.resolveRuntime(List.of(offered));
+        if (template.hasRuntimeResolver()) return template.resolveRuntime(List.of(offered));
         Source source = source(offered);
         try {
             var quantities = new ArrayList<Long>();

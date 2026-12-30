@@ -392,11 +392,7 @@ public final class ItemMaterialRegistry {
 
     /** GT6 {@code OM.anydata_} admission for the melting crucible. */
     public static boolean canMelt(ItemStack stack) {
-        var data = get(stack);
-        if (data.isEmpty() || data.get().components().isEmpty()) return false;
-        if (hasStoredContents(stack)) return false;
-        return !(stack.getItem() instanceof net.minecraft.world.item.BucketItem)
-                || stack.is(net.minecraft.world.item.Items.BUCKET);
+        return canRecover(stack);
     }
 
     /**
@@ -414,8 +410,15 @@ public final class ItemMaterialRegistry {
     }
 
     public static RecoveryRejection recoveryRejection(ItemStack stack) {
-        if (stack.isEmpty()) return RecoveryRejection.NO_COMPOSITION;
-        var data = get(stack).orElse(null);
+        return recoveryRejection(stack, get(stack).orElse(null));
+    }
+
+    /** Return the same effective composition that passed the stack-level recovery gates. */
+    public static Optional<ItemComposition> recoverableComposition(ItemStack stack) {
+        return get(stack).filter(data -> recoveryRejection(stack, data) == RecoveryRejection.ELIGIBLE);
+    }
+
+    private static RecoveryRejection recoveryRejection(ItemStack stack, @Nullable ItemComposition data) {
         if (data == null) return RecoveryRejection.NO_COMPOSITION;
         if (data.components().isEmpty()) return RecoveryRejection.NO_COMPONENTS;
         if (hasStoredContents(stack)) return RecoveryRejection.STORED_CONTENTS;

@@ -16,7 +16,7 @@ public final class MaterialTooltipHandler {
 
     public static void onItemTooltip(ItemStack stack, TooltipFlag flags, List<Component> tooltip) {
         if (stack.isEmpty()) return;
-        var form = MaterialEquivalence.pureFormWithMetadata(stack);
+        var form = MaterialEquivalence.processingForm(stack);
         if (form != null && MaterialWashingRules.row(form.prefix()) != null) {
             tooltip.add(Component.translatable("gt.behaviour.washing"));
         }

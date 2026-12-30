@@ -125,13 +125,13 @@ public class PileBlockEntity extends CoveredBlockEntity {
     /** Piles retain the original stack; matching metadata is required only when merging. */
     @Nullable
     public static MaterialPrefix prefixOf(ItemStack stack) {
-        var form = MaterialEquivalence.pureFormWithMetadata(stack);
+        var form = MaterialEquivalence.processingForm(stack);
         return form == null ? null : form.prefix();
     }
 
     @Nullable
     public static GTMaterial materialOf(ItemStack stack) {
-        var form = MaterialEquivalence.pureFormWithMetadata(stack);
+        var form = MaterialEquivalence.processingForm(stack);
         return form == null ? null : form.material();
     }
 
@@ -145,10 +145,10 @@ public class PileBlockEntity extends CoveredBlockEntity {
      * from then on ({@code MultiTileEntityPlaceable}).</p>
      */
     public boolean canAccept(ItemStack held) {
-        var form = MaterialEquivalence.pureFormWithMetadata(held);
+        var form = MaterialEquivalence.processingForm(held);
         if (form == null || form.prefix() != kind.prefix()) return false;
         if (stored.isEmpty()) return true;
-        return form.equals(MaterialEquivalence.pureFormWithMetadata(stored))
+        return form.equals(MaterialEquivalence.processingForm(stored))
                 && gregtech.bridge.stack.StackData.sameData(held, stored);
     }
 

@@ -59,7 +59,7 @@ public final class MaterialEquivalence {
 
     private MaterialEquivalence() {}
 
-    /** Complete single-material equivalents only. A named part is not a substitute for its primary. */
+    /** Lossless substitution only. Use processingForm for a machine consuming the actual stack. */
     public static List<FormIdentity> pureForms(ItemStack stack) {
         if (stack.isEmpty() || stack.isDamaged() || StackData.hasAnyData(stack)) return List.of();
         return pureForms(stack.getItem());
@@ -74,12 +74,16 @@ public final class MaterialEquivalence {
     }
 
     private static boolean pure(FormIdentity form, ItemComposition data) {
-        return data != null
-                && data.components().size() == 1
-                && form.roles().isEmpty()
-                && !MaterialChemistry.hasCompositeComponents(form.prefix())
-                && data.material() == form.material()
-                && data.components().get(0).amount() == form.prefix().getMaterialWeight();
+        if (data == null
+                || data.components().size() != 1
+                || data.material() != form.material()
+                || !form.roles().isEmpty()
+                || form.hostId() != null) return false;
+        long amount = data.components().get(0).amount();
+        if (form.prefix() != null)
+            return !MaterialChemistry.hasCompositeComponents(form.prefix())
+                    && amount == form.prefix().getMaterialWeight();
+        return form.blockPrefix() != null && amount == form.blockPrefix().getMaterialWeight();
     }
 
     public static FormIdentity pureForm(ItemStack stack) {
@@ -91,7 +95,7 @@ public final class MaterialEquivalence {
      * Full-weight material for consumers that keep the stack or process its actual contents.
      * Metadata such as a custom name is allowed, so this is not permission to substitute items.
      */
-    public static FormIdentity pureFormWithMetadata(ItemStack stack) {
+    public static FormIdentity processingForm(ItemStack stack) {
         var forms = ItemMaterialForms.itemForms(stack);
         if (forms.isEmpty() || ItemMaterialRegistry.hasStoredContents(stack)) return null;
         var data = ItemMaterialRegistry.get(stack).orElse(null);
@@ -105,18 +109,15 @@ public final class MaterialEquivalence {
     }
 
     public static FormIdentity pureBlockForm(ItemStack stack) {
-        if (stack.isEmpty() || stack.isDamaged() || StackData.hasAnyData(stack)) return null;
+        if (stack.isEmpty() || StackData.hasAnyData(stack)) return null;
+        return processingBlockForm(stack);
+    }
+
+    /** Block counterpart of {@link #processingForm}; host ores are never homogeneous blocks. */
+    public static FormIdentity processingBlockForm(ItemStack stack) {
         var form = ItemMaterialForms.form(stack);
-        if (form == null) return null;
-        var prefix = form.blockPrefix();
-        if (prefix == null || form.hostId() != null) return null;
-        var data = ItemMaterialRegistry.base(stack.getItem()).orElse(null);
-        return data != null
-                        && data.components().size() == 1
-                        && data.material() == form.material()
-                        && data.amount() == prefix.getMaterialWeight()
-                ? form
-                : null;
+        if (form == null || form.blockPrefix() == null || ItemMaterialRegistry.hasStoredContents(stack)) return null;
+        return pure(form, ItemMaterialRegistry.get(stack).orElse(null)) ? form : null;
     }
 
     /** Also validate the substitution target: a physical override on it must not create material. */

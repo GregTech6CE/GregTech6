@@ -84,7 +84,7 @@ public final class DustFunnelPersistenceTests {
         /*var bundled = dust.copy();
         bundled.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
                 new net.minecraft.world.item.component.BundleContents(List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND))));
-        helper.assertTrue(MaterialEquivalence.pureFormWithMetadata(bundled) == null
+        helper.assertTrue(MaterialEquivalence.processingForm(bundled) == null
                         && CrucibleItemInput.parseReady(bundled, 293).isEmpty() && funnel.insert(bundled) == 0,
                 "attached bundle contents cannot be consumed as dust");
 *///?}

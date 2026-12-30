@@ -74,6 +74,22 @@ public final class MaterialProcessingRecipeTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
+    public static void renamedVanillaIngotKeepsItsMaterialTooltip(GameTestHelper helper) {
+        var plain = new ItemStack(Items.IRON_INGOT);
+        var named = plain.copy();
+        Mc.setCustomName(named, Component.literal("Lucky"));
+        for (var input : List.of(plain, named)) {
+            var tooltip = new ArrayList<Component>();
+            MaterialTooltipHandler.onItemTooltip(input, TooltipFlag.ADVANCED, tooltip);
+            helper.assertTrue(tooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
+                            && text.getKey().equals("tooltip.gt6ce.material_tag")),
+                    "the advanced tooltip must identify the ingot form of " + input);
+        }
+        helper.assertTrue(MaterialEquivalence.pureForm(named) == null, "a named ingot is not a plain substitute");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_baseline", timeoutTicks = 20)
     public static void cauldronWashesRenamedCrushedOreButNotStoredContents(GameTestHelper helper) {
         var hematite = GTMaterialRegistry.get("Hematite");
         var crushed = GTItems.getStack(MaterialPrefix.crushed, hematite, 1);

@@ -197,7 +197,7 @@ public final class MaterialTooltips {
     public static void appendForeign(
             ItemStack stack, gregtech.engine.material.ItemComposition data, List<Component> tooltip, TooltipFlag flag) {
         appendRecoveryState(stack, tooltip, flag);
-        var form = gregtech.engine.material.MaterialEquivalence.pureForm(stack);
+        var form = gregtech.engine.material.MaterialEquivalence.processingForm(stack);
         if (form != null) {
             appendWithMaterials(stack, form.material(), data.components(), form.prefix(), tooltip, flag);
             return;

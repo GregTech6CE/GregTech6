@@ -188,16 +188,14 @@ final class MaterialUnitRecipeIndex {
                         }
                     if (!otherInputs) continue;
                     var key = new Key(rule, stack.getItem());
-                    boolean cacheable = !StackData.hasAnyData(stack);
+                    boolean cacheable = !rule.template.hasRuntimeResolver() && !StackData.hasAnyData(stack);
                     Recipe row = cacheable ? batches.get(key) : null;
                     if (row == null) {
                         row = rule.resolve(stack);
                         if (row != null && cacheable) batches.put(key, row);
                     }
-                    boolean runtime = stack.isDamaged() && rule.template.hasRuntimeResolver();
-                    if (row != null
-                            && (runtime || matcher.matches(row, 1))
-                            && (best == null || row.priority > best.priority)) best = row;
+                    if (row != null && matcher.matches(row, 1) && (best == null || row.priority > best.priority))
+                        best = row;
                 }
         return best;
     }

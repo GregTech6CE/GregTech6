@@ -45,6 +45,7 @@
   - `item`：物品注册 ID（`namespace:path`）；
   - `tag`：标签 ID（不带 `#`）。输入标签匹配任意成员；输出标签在加载时按注册 ID 字典序取首个成员作为具体产出，空标签拒绝该行；
   - `material` + `form`：材料名与形态名（大小写不敏感），加载时解析为具体物品；追加时未知材料或不存在的形态会拒绝该行。
+- 研磨机（`gt.recipe.shredder`）的具体物品输入只匹配该物品，不自动接受同形态的另一个物品。指定原件用 `item`，需要多个候选请显式声明 `tag`。`material` + `form` 仍先解析为该形态的首选物品。参见[回收准则](../decisions/material-system/recovery.md)。
 - `fluid_inputs` / `fluid_outputs`：每项写 `fluid` 或 `tag` 二选一，不支持 `material` + `form`。流体输出标签同样取字典序首个成员。
 - `count`：省略默认为 `1`；追加时物品输入与输出均须 `>= 1`。
 - `chance`：省略默认为 `10000`（万分比）；追加时须 `>= 1`。

@@ -168,7 +168,8 @@ public final class MobDropEvents {
     }
 
     public static ItemStack lead(ItemStack stack) {
-        var form = MaterialEquivalence.pureForm(stack);
+        // The drop handler transfers the original stack data to the converted metal.
+        var form = MaterialEquivalence.processingForm(stack);
         if (form == null || !OriginalToolMaterials.inFamily(form.material(), "AnyIronOrSteel")) return ItemStack.EMPTY;
         var prefix = form.prefix();
         if (prefix != MaterialPrefix.plate

@@ -2,20 +2,16 @@
  * RecipeMapShredder.getRecipeFor accepts original OM.anydata/CR.REV machine data. */
 package gregtech.content.recipe;
 
-import gregtech.api.material.*;
 import gregtech.bridge.platform.Mc;
-import gregtech.bridge.stack.StackCompat;
 import gregtech.content.block.inventory.LootChestBlock;
 import gregtech.content.data.*;
 import gregtech.content.material.CraftingItemCompositions;
-import gregtech.content.registry.GTItems;
 import gregtech.engine.material.*;
 import gregtech.engine.recipe.*;
 import java.util.*;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** GT6 RecipeMapShredder decomposition for vanilla and explicitly audited native compositions. */
 public final class VanillaRecoveryRecipes {
@@ -95,71 +91,26 @@ public final class VanillaRecoveryRecipes {
             skip(skipped, "existing-recovery-family");
             return;
         }
-        // Explicit GT6 grinding owns these inputs. Its duration and priority differ, so publishing
-        // this generic row would leave a second visible Shredder recipe.
-        if (item == Items.CLAY_BALL || item == Items.CLAY) {
-            skip(skipped, "explicit-clay-grinding");
-            return;
-        }
         var plan = MaterialRecoveryRules.planShredder(data, MachineRecipeMaps.Shredder.itemOutputSlots);
         if (!plan.accepted()) {
             skip(skipped, "plan/" + plan.rejection().name().toLowerCase(Locale.ROOT));
             return;
         }
-        var outputs = new ArrayList<ItemStack>();
-        boolean bindingsComplete = true;
-        for (var output : plan.outputs()) {
-            for (var pile : output.dust().piles()) {
-                var dust = GTItems.getStack(pile.prefix(), output.material(), pile.count());
-                if (dust.isEmpty()) {
-                    bindingsComplete = false;
-                    break;
-                }
-                outputs.add(dust);
-            }
-            if (!bindingsComplete) break;
-        }
-        if (!bindingsComplete) {
-            skip(skipped, "output/binding-missing");
+        var proof = new RecoveryInputProof(item, data.components());
+        var recipe = crafting
+                ? ShredderRecovery.bind(stack, plan, proof)
+                : ShredderRecovery.scalable(stack, plan, proof, false);
+        if (recipe == null) {
+            skip(skipped, "output/binding-or-cycle");
             return;
         }
-        if (outputs.size() == 1
-                && StackCompat.sameItem(stack, outputs.get(0))
-                && outputs.get(0).getCount() == 1) return;
-        var recipe = new Recipe(
-                        new ItemStack[] {stack},
-                        outputs.toArray(ItemStack[]::new),
-                        null,
-                        null,
-                        null,
-                        plan.duration(),
-                        16,
-                        0)
-                .withMaterialRecovery();
-        if (crafting) {
-            // Mold shapes are catalysts in production recipes but are consumed during recycling.
-            recipe.explicitCatalystsOnly = true;
-            recipe.withItemInputGuard(
-                    0,
-                    offered -> offered.is(item)
-                            && ItemMaterialRegistry.canRecover(offered)
-                            && ItemMaterialRegistry.get(offered)
-                                    .filter(data::equals)
-                                    .isPresent());
-            recipe.withSource("recovery:crafting-composition");
-            if (RecoveryRecipePublisher.publishIsolated(
-                            MachineRecipeMaps.Shredder, RecoveryRecipePublisher.generic(recipe, "crafting-recovery"))
-                    != null) CRAFTING_ROWS.add(recipe);
-        } else {
-            // Ordinary form matching would let the resulting dust feed its own recipe.
-            if (vanillaDustAlias) recipe.withItemInputGuard(0, offered -> offered.is(item));
-            recipe.withRuntimeResolver(inputs -> ShredderDamageScaling.resolve(inputs, recipe, false));
-            recipe.withSource("recovery:vanilla-generic");
-            if (RecoveryRecipePublisher.publish(
-                            MachineRecipeMaps.Shredder, RecoveryRecipePublisher.generic(recipe, "vanilla-recovery"))
-                    != null) RECIPES.add(recipe);
-            else skip(skipped, "existing-owner");
-        }
+        // Mold shapes are catalysts in production recipes but are consumed during recycling.
+        if (crafting) recipe.explicitCatalystsOnly = true;
+        recipe.withSource(crafting ? "recovery:crafting-composition" : "recovery:vanilla-generic");
+        RecoveryRecipePublisher.generic(recipe, crafting ? "crafting-recovery" : "vanilla-recovery");
+        if (RecoveryRecipePublisher.publishFallback(MachineRecipeMaps.Shredder, recipe, crafting) == null)
+            skip(skipped, "existing-owner");
+        else (crafting ? CRAFTING_ROWS : RECIPES).add(recipe);
     }
 
     private static void skip(Map<String, Integer> skipped, String reason) {

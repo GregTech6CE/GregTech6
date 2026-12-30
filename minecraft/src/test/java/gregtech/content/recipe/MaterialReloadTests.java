@@ -177,7 +177,7 @@ public final class MaterialReloadTests {
                 && ItemMaterialForms.form(drill).roles().equals(Map.of("base", Materials.Steel))
                 && ItemMaterialRegistry.get(drill).orElseThrow().components().size() == 1
                 && MaterialEquivalence.pureForm(drill) == null
-                && MaterialEquivalence.pureFormWithMetadata(drill) == null,
+                && MaterialEquivalence.processingForm(drill) == null,
                 "a same-material drill keeps both roles even though its physical components merge");
         var emptyHead = GTItems.getStack(MaterialPrefix.toolHeadPickaxeGem, Materials.Empty);
         helper.assertTrue(ItemMaterialForms.identities(emptyHead).equals(List.of(
@@ -336,12 +336,12 @@ public final class MaterialReloadTests {
                     "tags cannot displace either unified or explicit forms");
             for (var invalid : List.of(new ItemStack(first), new ItemStack(second), sword)) {
                 helper.assertTrue(MaterialEquivalence.pureForm(invalid) == null
-                                && MaterialEquivalence.pureFormWithMetadata(invalid) == null,
+                                && MaterialEquivalence.processingForm(invalid) == null,
                         "both purity checks require matching amount, material and component count: " + invalid);
             }
             sword.setDamageValue(1);
             helper.assertTrue(!ItemMaterialForms.identities(sword).isEmpty() && ItemMaterialForms.forms(sword).isEmpty()
-                            && MaterialEquivalence.pureFormWithMetadata(sword) == null,
+                            && MaterialEquivalence.processingForm(sword) == null,
                     "damage preserves declared identity but excludes usable recipe forms");
         } finally {
             ItemMaterialForms.restoreTagGeneration(checkpoint);

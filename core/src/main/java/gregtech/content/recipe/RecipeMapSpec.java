@@ -16,7 +16,7 @@ public final class RecipeMapSpec {
     public final boolean requiresOutputs, combinePower, bucketSizedFluidInputs, bucketSizedFluidOutputs;
     public final String specialValuePrefix, specialValueSuffix;
     public final long specialValueMultiplier;
-    public final boolean instantRecipes;
+    public final boolean instantRecipes, physicalItemInputs;
     public final int potionInputSlots;
     public final boolean viewerAllowed, showVoltageAmperage;
 
@@ -39,6 +39,7 @@ public final class RecipeMapSpec {
         specialValueSuffix = builder.specialValueSuffix;
         specialValueMultiplier = builder.specialValueMultiplier;
         instantRecipes = builder.instantRecipes;
+        physicalItemInputs = builder.physicalItemInputs;
         potionInputSlots = builder.potionInputs;
         viewerAllowed = builder.viewerAllowed;
         showVoltageAmperage = builder.showVoltageAmperage;
@@ -55,7 +56,7 @@ public final class RecipeMapSpec {
         private boolean needsOutputs, combinePower, bucketInput, bucketOutput;
         private String specialValuePrefix = "", specialValueSuffix = "";
         private long specialValueMultiplier;
-        private boolean instantRecipes;
+        private boolean instantRecipes, physicalItemInputs;
         private int potionInputs;
         private boolean viewerAllowed = true, showVoltageAmperage = true;
 
@@ -120,6 +121,12 @@ public final class RecipeMapSpec {
 
         public Builder showVoltageAmperage(boolean show) {
             showVoltageAmperage = show;
+            return this;
+        }
+
+        /** Concrete inputs own their item identity. Explicit groups and tags still declare alternatives. */
+        public Builder physicalItemInputs() {
+            physicalItemInputs = true;
             return this;
         }
 

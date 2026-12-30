@@ -209,20 +209,17 @@ public class PartRecipeLoader implements InitializationStep {
         MachineRecipeMaps.Cutter.addRecipe(recipe);
     }
 
-    /** The reviewed solid-block routes require physical 9U proof; explicit metadata always wins. */
+    /** These routes process the registered 9U block itself, not an interchangeable storage block. */
     private static boolean verifiedSolidBlock(ItemStack stack, GTMaterial material) {
         try {
-            if (stack == null
-                    || stack.isEmpty()
-                    || stack.isDamaged()
-                    || material == null
-                    || !material.isValid()
-                    || gregtech.engine.material.ItemMaterialRegistry.hasStoredContents(stack)) return false;
+            if (stack == null || material == null || !material.isValid()) return false;
             GTMaterial resolved = material.resolve();
             var prefix = gregtech.engine.prefix.BlockMaterialPrefix.blockSolid;
-            ItemStack canonical = gregtech.content.registry.GTBlocks.getStack(prefix, resolved);
-            if (canonical.isEmpty() || canonical.getItem() != stack.getItem()) return false;
-            var block = MaterialEquivalence.pureBlockForm(stack);
+            var canonical = gregtech.content.registry.GTBlocks.getObject(prefix, resolved);
+            if (canonical == null
+                    || !canonical.isPresent()
+                    || !stack.is(canonical.get().asItem())) return false;
+            var block = MaterialEquivalence.processingBlockForm(stack);
             return block != null
                     && block.blockPrefix() == prefix
                     && block.material() == resolved
