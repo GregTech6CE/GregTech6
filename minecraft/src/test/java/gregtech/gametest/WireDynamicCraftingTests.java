@@ -14,6 +14,7 @@ import gregtech.content.recipe.WireSizeRules;
 import gregtech.content.recipe.WireSplitCraftingRecipe;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
+import gregtech.engine.recipe.RecipeInputs;
 import gregtech.engine.tool.GTToolType;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.recipe.RecipeLookupCompat;
@@ -207,6 +208,32 @@ public final class WireDynamicCraftingTests {
         helper.assertTrue(matches.test(reversed), "second wire alternative matches after redstone and an empty slot");
         helper.assertFalse(matches.test(noRedstone), "two wire alternatives cannot replace the required redstone");
         helper.assertFalse(matches.test(noWire), "redstone alone cannot supply the wire");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void autocrafterDuplicatesSmithingTemplates(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var diamond = new ItemStack(Items.DIAMOND);
+        var template = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
+        var rock = new ItemStack(Items.NETHERRACK);
+        var program =
+                blueprintGrid(level, diamond, template, diamond, diamond, rock, diamond, diamond, diamond, diamond);
+        var inputs = List.of(diamond.copyWithCount(7), template, rock);
+        var recipe = AutocraftingRecipes.find(level, null, program, inputs, List.of());
+        helper.assertTrue(recipe != null, "upgrade template blueprint resolves");
+        helper.assertTrue(
+                RecipeInputs.consume(recipe, List.of(inputs.get(0), rock), List.of(), 1) == null,
+                "diamonds and netherrack alone cannot duplicate a missing template");
+        var remaining = RecipeInputs.consume(recipe, inputs, List.of(), 1);
+        helper.assertTrue(
+                remaining != null && remaining.items().stream().allMatch(ItemStack::isEmpty),
+                "one template, seven diamonds and one netherrack are consumed");
+        helper.assertTrue(
+                recipe.itemOutputs.length == 1
+                        && recipe.getOutput(0).is(template.getItem())
+                        && recipe.getOutput(0).getCount() == 2,
+                "one consumed template must yield two copies");
         helper.succeed();
     }
 

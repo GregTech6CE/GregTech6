@@ -12,6 +12,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.machine.crucible.MoldShapes;
+import gregtech.engine.machine.crucible.ThermalStep;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.testcompat.TestGameCompat;
@@ -71,6 +72,61 @@ public final class MoldMultiCavityTests {
     };
 
     private MoldMultiCavityTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void rubberYieldIsSettledBeforeTheFirstHotPour(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, block("smelting_crucible_ceramic").defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), block("mold_ceramic").defaultBlockState());
+        var crucible = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        var mold = (MoldBlockEntity) level.getBlockEntity(pos.east());
+        helper.assertTrue(mold.setDungeonShape(MoldShapes.SHAPE_MASK), "plate mold");
+        var rubber = GTMaterialRegistry.get("Rubber");
+        helper.assertTrue(crucible.addMaterialStacks(List.of(CrucibleMaterialStack.of(rubber, 3 * GTValues.U)), 289),
+                "cold rubber charge");
+        long cost = ThermalStep.requiredEnergy(
+                crucible.spec().smeltingThermalMassKg() + CrucibleMaterialStack.weight(crucible.getContentView()));
+        crucible.insertHeat((rubber.getMeltingPoint() - crucible.getTemperature()) * cost, false);
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucible.getBlockState(), crucible);
+        helper.assertTrue(crucible.fillMoldAtSide(mold, Direction.EAST.ordinal(), Direction.WEST.ordinal()),
+                "first pour at melting point");
+        helper.assertTrue(crucible.getCrucibleContentAmount() == GTValues.U, "one plate left after an immediate pour");
+        SmeltingCrucibleBlockEntity.serverTick(level, pos, crucible.getBlockState(), crucible);
+        helper.assertTrue(crucible.getCrucibleContentAmount() == GTValues.U, "next tick must not melt the charge twice");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
+    public static void hotCrucibleCastsTwoPlatesFromThreeRubberDusts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, block("smelting_crucible_ceramic").defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), block("mold_ceramic").defaultBlockState());
+        var crucible = (SmeltingCrucibleBlockEntity) level.getBlockEntity(pos);
+        var mold = (MoldBlockEntity) level.getBlockEntity(pos.east());
+        setCrucibleTemperature(crucible, level, 620);
+        helper.assertTrue(mold.setDungeonShape(MoldShapes.SHAPE_MASK), "plate mold");
+        var rubber = GTMaterialRegistry.get("Rubber");
+        var dusts = GTItems.getStack(MaterialPrefix.dust, rubber, 3);
+        var drop = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, dusts);
+        helper.assertTrue(level.addFreshEntity(drop), "rubber feed");
+        for (int i = 1; i <= 3; i++) {
+            SmeltingCrucibleBlockEntity.serverTick(level, pos, crucible.getBlockState(), crucible);
+            helper.assertTrue(crucible.getCrucibleContentAmount() == i * 2L * GTValues.U3,
+                    "only the incoming rubber dust should lose a third");
+        }
+        for (int i = 0; i < 2; i++) {
+            helper.assertTrue(crucible.fillMoldAtSide(mold, Direction.EAST.ordinal(), Direction.WEST.ordinal()),
+                    "enough molten rubber for plate " + (i + 1));
+            coolMoldTo(mold, 200);
+            MoldBlockEntity.serverTick(level, pos.east(), mold.getBlockState(), mold);
+            helper.assertTrue(ItemStack.matches(mold.extractAutomaticOutput(1, false),
+                    GTItems.getStack(MaterialPrefix.plate, rubber)), "rubber plate");
+        }
+        helper.assertTrue(crucible.getCrucibleContentAmount() == 0, "two full charges consumed");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 40)
     public static void threeBoltMoldPoursSynchronouslyAndDeliversAllBolts(GameTestHelper helper) {
