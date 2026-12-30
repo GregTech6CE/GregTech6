@@ -652,22 +652,18 @@ public final class MachineEnvironmentalHazardTests {
                         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.5D));
                         int batteryCount = 0;
                         int shutterCount = 0;
-                        ItemStack droppedShutter = ItemStack.EMPTY;
                         for (var entity : drops) {
                             var stack = entity.getItem();
                             if (stack.is(cellItem)) batteryCount += stack.getCount();
-                            if (stack.is(shutterItem)) {
-                                shutterCount += stack.getCount();
-                                droppedShutter = stack;
-                            }
+                            if (stack.is(shutterItem)) shutterCount += stack.getCount();
                         }
+                        // Overload destroys the host without dropping it, so attached covers vanish with the host.
                         helper.assertTrue(
-                                batteryCount == 1 && shutterCount == 1,
-                                "overloaded LV battery box must drop exactly one battery and one shutter, got batteries="
-                                        + batteryCount + " shutters=" + shutterCount);
-                        helper.assertTrue(
-                                !MachineCoverSpec.inverted(droppedShutter),
-                                "shutter_cover dropped on battery box overload must clear gt.cover.inverted via CoverStackData.detached");
+                                batteryCount == 1 && shutterCount == 0,
+                                "overloaded LV battery box must drop its battery while destroying attached covers with the host, got batteries="
+                                        + batteryCount
+                                        + " shutters="
+                                        + shutterCount);
                     } finally {
                         restoreEnvironmentOverrides();
                         level.removeBlock(pos, false);

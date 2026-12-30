@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -243,10 +242,9 @@ class MachineContentLifecycleTest {
         var level = attach(table);
         var held = table.resolveItemCapability(Direction.UP);
         assertEquals(3, held.extractItem(0, 3, true).getCount());
-        var block = mock(AdvancedCraftingTableBlock.class);
+        var block = mock(AdvancedCraftingTableBlock.class, CALLS_REAL_METHODS);
         var state = table.getBlockState();
         var air = Blocks.AIR.defaultBlockState();
-        doCallRealMethod().when(block).onRemove(state, level, BlockPos.ZERO, air, false);
         var counts = new ArrayList<Integer>();
         try (var drops = mockStatic(GTItemDrops.class)) {
             drops.when(() -> GTItemDrops.dropItemStack(eq(level), eq(0.5), eq(0.5), eq(0.5), any()))
