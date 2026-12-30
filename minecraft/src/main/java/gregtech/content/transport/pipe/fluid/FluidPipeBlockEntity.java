@@ -17,6 +17,7 @@ import gregtech.content.transport.pipe.PipeBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidContainerInteraction;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.FluidHazards.PipeFailure;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.fluid.FluidPipeChannels;
 import gregtech.engine.fluid.FluidPipeSafety;
@@ -42,7 +43,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -142,14 +142,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         this.membership = membership;
     }
 
-    private boolean checkHeat() {
-        if (temperature <= spec.maxTemperature()) return true;
-        PipeIgnition.igniteNeighbors(level, worldPosition);
-        if (!overheatDestroysPipe()) return true;
-        level.setBlock(worldPosition, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), 3);
-        return false;
-    }
-
     static long fluidTemperature(FluidAmount fluid) {
         var entry = GTFluids.entryForFluid(fluid.fluid());
         return entry == null ? FluidCompat.temperature(fluid) : entry.temperature();
@@ -212,8 +204,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         carried[channel] = fluid.key();
         spent[channel] = amount;
         updateNetworkTemperature(FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount));
-        if (hazardous && !checkSafety(fluid)) return;
-        checkHeat();
+        if (hazardous) leakHeat();
     }
 
     void finishNetworkTick() {
@@ -221,7 +212,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         if (trafficTick != level.getGameTime()) {
             channelsUsed = 0;
             transferredAmount = 0;
-            if (!checkHeat()) return;
             updateNetworkTemperature(FluidPipeSafety.emptyTemperature(temperature, environmentTemperature()));
         }
     }
@@ -357,53 +347,28 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         FluidPipeTickPhases.wakeAround(this);
     }
 
-    /** GT6 runs magic, gas, plasma and acid independently against the original channel fluid. */
-    private boolean checkSafety(FluidAmount fluid) {
-        Fluid fluidType = fluid.fluid();
-        if (FluidHazards.magicLoss(fluidType, spec.protections()) > 0) {
-            leakSound();
+    /** Only the first incompatible pipe on an executed path breaks. */
+    void rupture(PipeFailure failure) {
+        if (failure == PipeFailure.OVERHEAT) {
+            PipeIgnition.igniteNeighbors(level, worldPosition);
+            level.setBlock(worldPosition, Blocks.FIRE.defaultBlockState(), 3);
+            return;
+        }
+        leakSound();
+        if (failure == PipeFailure.MAGIC) {
             // Original direct applyPotion has no thermal/chemical armor or creative immunity gate.
             hurtAround(worldPosition, 3.0D, entity -> {
                 if (entity instanceof LivingEntity living) {
                     living.addEffect(new MobEffectInstance(MobEffects.POISON, 1200, 1));
                 }
             });
-            if (magicDestroysPipe()) {
-                // GT6's absent-Thaumcraft fallback is air (IL.block -> ST.block(null) -> CS.NB).
-                // A future pollution integration must supply the actual mod's registered block.
-                level.removeBlock(worldPosition, false);
-                return false;
-            }
-        }
-        var losses = FluidHazards.pipeLosses(fluidType, spec.protections());
-        if (losses.gas() > 0) leakHeat();
-        if (losses.plasma() > 0) leakHeat();
-        if (losses.acid() > 0) {
-            leakSound();
+        } else {
             hurtAround(
                     worldPosition,
                     1.0D,
                     entity -> GTEntityHelper.applyChemDamage(entity, FluidHazards.PIPE_ACID_DAMAGE));
-            if (corrosionDestroysPipe()) {
-                level.removeBlock(worldPosition, false);
-                return false;
-            }
         }
-        return true;
-    }
-
-    /** Random decision isolated so world tests can exercise both corrosion outcomes deterministically. */
-    protected boolean corrosionDestroysPipe() {
-        return level.random.nextInt(FluidHazards.PIPE_ACID_DESTROY_CHANCE) == 0;
-    }
-
-    /** One percent per overheated channel, as in original onServerTickPre. */
-    protected boolean overheatDestroysPipe() {
-        return level.random.nextInt(100) == 0;
-    }
-
-    protected boolean magicDestroysPipe() {
-        return level.random.nextInt(FluidHazards.PIPE_MAGIC_DESTROY_CHANCE) == 0;
+        level.removeBlock(worldPosition, false);
     }
 
     private void leakSound() {

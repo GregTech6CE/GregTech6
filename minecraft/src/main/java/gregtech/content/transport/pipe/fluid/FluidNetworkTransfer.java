@@ -10,6 +10,7 @@ import gregtech.content.transport.pipe.fluid.FluidNetworkSources.Inlet;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources.Stock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
+import gregtech.engine.fluid.FluidHazards.PipeFailure;
 import gregtech.engine.fluid.FluidKey;
 import gregtech.engine.fluid.FluidNetworkFlow;
 import gregtech.engine.fluid.FluidPipeChannels;
@@ -30,6 +31,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private final FluidPipeNetwork network;
     private final int[] links, faces, ports, valves;
     private final int[] channel, inputs, outputs;
+    private final PipeFailure[] failures;
     private final Inlet[] inlets;
     private final FluidNetworkFlow flow;
     private final List<FluidKey> variants = new ArrayList<>();
@@ -38,7 +40,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private FluidAmount fluid;
     private FluidAction action;
     private long tick, kelvin;
-    private boolean water, overflow;
+    private boolean water, overflow, unsafe, ruptured;
 
     FluidNetworkTransfer(Level level, FluidPipeNetwork network) {
         this.level = level;
@@ -48,6 +50,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         Arrays.fill(links, -1);
         faces = new int[size];
         channel = new int[size];
+        failures = new PipeFailure[size];
         inputs = new int[size];
         outputs = new int[size];
         inlets = new Inlet[size];
@@ -162,6 +165,8 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         network.beginPass();
         filterFaces();
         PipeSpec previous = null;
+        PipeFailure failure = null;
+        unsafe = ruptured = false;
         int leakage = 0;
         boolean supplied = false;
         for (int node = 0; node < network.size(); node++) {
@@ -180,13 +185,11 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             }
             if (pipe.spec() != previous) {
                 previous = pipe.spec();
-                var protections = previous.protections();
-                var losses = FluidHazards.pipeLosses(fluid.fluid(), protections);
-                leakage = FluidHazards.magicLoss(fluid.fluid(), protections)
-                        + losses.gas()
-                        + losses.acid()
-                        + losses.plasma();
+                failure = FluidHazards.pipeFailure(fluid.fluid(), kelvin, previous);
+                unsafe |= failure != null;
+                leakage = FluidHazards.pipeLeakage(fluid.fluid(), previous.protections());
             }
+            failures[node] = failure;
             int unpaid = (int) Math.max(0L, leakage - (previous.bandwidthPerTank() - rate));
             long available = node == direct ? fluid.amountInt() : available(node);
             supplied |= available > 0;
@@ -199,7 +202,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (!supplied) return 0;
         overflow = false;
         dispatch(ports);
-        if (valves.length != 0 && network.valid()) {
+        if (valves.length != 0 && !ruptured && network.valid()) {
             overflow = true;
             flow.beginOverflow();
             dispatch(valves);
@@ -271,9 +274,23 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         return amount;
     }
 
+    /** Only a payable path can rupture. A previous leak may consume the entire slice before
+     * it reaches the first incompatible pipe. Simulations stop here too, without changing the world. */
+    private boolean rupture(int[] path, int length, int debit) {
+        for (int i = 0; i < length; i++) {
+            int node = path[i];
+            if (failures[node] == null) continue;
+            if (flow.net(debit, path, i) == 0) return false;
+            ruptured = true;
+            if (action.execute()) network.pipe(node).rupture(failures[node]);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public long deliver(int source, int port, long offered, int[] path, int length) {
-        if (!network.valid()) return 0;
+        if (ruptured || !network.valid()) return 0;
         Inlet inlet = inlets[source];
         Stock stock = inlet == null ? null : inlet.stock();
         if (inlet != null && !inlet.attached()) return 0;
@@ -284,21 +301,24 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         int accepted = net == 0 ? 0 : offer(port, net, SIMULATE, false);
         if (net > 0 && accepted == 0) return 0;
         int debit = accepted + leak;
-        if (action.execute()) {
-            if (stock != null) {
-                // A pump may face an output-only tank that rounds withdrawals to whole units.
-                // Check the exact debit before committing; the tank might not take a refund.
-                int slice = (int) stock.available(debit);
-                if (slice < debit && (slice <= leak || offer(port, slice - leak, SIMULATE, false) != slice - leak))
-                    return 0;
-                int drawn = stock.withdraw(slice);
-                leak = Math.min(leak, drawn);
-                accepted = drawn - leak;
-            }
-            int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
-            debit = paid + leak;
-            if (stock != null) stock.settle(debit, accepted - paid);
+        if (stock != null) {
+            // A pump may face an output-only tank that rounds withdrawals to whole units.
+            // Check the exact debit before committing; the tank might not take a refund.
+            int slice = (int) stock.available(debit);
+            if (slice < debit && (slice <= leak || offer(port, slice - leak, SIMULATE, false) != slice - leak))
+                return 0;
+            debit = slice;
         }
+        if (unsafe && rupture(path, length, debit)) return 0;
+        if (!action.execute()) return debit;
+        if (stock != null) {
+            int drawn = stock.withdraw(debit);
+            leak = Math.min(leak, drawn);
+            accepted = drawn - leak;
+        }
+        int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
+        debit = paid + leak;
+        if (stock != null) stock.settle(debit, accepted - paid);
         return debit;
     }
 

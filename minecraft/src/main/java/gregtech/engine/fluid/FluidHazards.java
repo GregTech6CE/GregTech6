@@ -10,8 +10,10 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.content.data.RegisteredFluids;
 import gregtech.content.registry.GTFluids;
+import gregtech.engine.machine.PipeSpec;
 import java.util.Set;
 import net.minecraft.world.level.material.Fluid;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Registry-backed fluid hazard queries shared by vessel and pipe callers.
@@ -23,8 +25,6 @@ import net.minecraft.world.level.material.Fluid;
  * reproduce the old independent isGaseous flag. These queries depend on the live registry.
  */
 public final class FluidHazards {
-    public static final int PIPE_MAGIC_DESTROY_CHANCE = 100;
-
     /** GT6 {@code FL.simple}: vanilla water/lava plus fluids explicitly carrying {@link RegisteredFluids.FluidFlags#SIMPLE}. */
     public static boolean isSimple(Fluid fluid) {
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return false;
@@ -47,8 +47,6 @@ public final class FluidHazards {
 
     /** GT6 {@code MultiTileEntityPipeFluid}: {@code applyChemDamage(entity, 2)}. */
     public static final float PIPE_ACID_DAMAGE = 2.0F;
-    /** GT6 {@code MultiTileEntityPipeFluid}: {@code if (rng(100) == 0)} destroys the pipe. */
-    public static final int PIPE_ACID_DESTROY_CHANCE = 100;
     /** GT6 {@code MultiTileEntityPipeFluid} and {@code MultiTileEntityPipeFluid}:
      *  {@code applyTemperatureDamage(e, T, 2.0F, 10.0F)}. */
     public static final float PIPE_TEMPERATURE_MULTIPLIER = 2.0F;
@@ -146,22 +144,24 @@ public final class FluidHazards {
         return !hasUnprotectedHazard(fluid, spec.protections());
     }
 
-    /** GT6 checks magic first, independently of gas, plasma and acid leakage. */
-    public static int magicLoss(Fluid fluid, Set<FluidHazard> protections) {
-        if (protections.contains(MAGIC) || !isMagic(fluid)) return 0;
-        return isGas(fluid) ? 16 : 4;
+    public enum PipeFailure {
+        MAGIC,
+        ACID,
+        OVERHEAT
     }
 
-    public record PipeLosses(int gas, int plasma, int acid) {}
+    /** A fatal incompatibility stops the transfer, rather than charging a larger leak. */
+    public static @Nullable PipeFailure pipeFailure(Fluid fluid, long kelvin, PipeSpec spec) {
+        if (!spec.protections().contains(MAGIC) && isMagic(fluid)) return PipeFailure.MAGIC;
+        if (!spec.protections().contains(ACID) && isAcid(fluid)) return PipeFailure.ACID;
+        return kelvin > spec.maxTemperature() ? PipeFailure.OVERHEAT : null;
+    }
 
-    /** Losses can stack when a fluid belongs to multiple hazard classes. */
-    public static PipeLosses pipeLosses(Fluid fluid, Set<FluidHazard> protections) {
-        RegisteredFluids.FluidEntry entry = GTFluids.entryForFluid(fluid);
-        boolean gas = !protections.contains(GAS) && (entry == null ? isNativeGas(fluid) : entry.gas());
-        boolean plasma =
-                !protections.contains(PLASMA) && entry != null && entry.hasFlag(RegisteredFluids.FluidFlags.PLASMA);
-        boolean acid = !protections.contains(ACID) && entry != null && isAcid(entry);
-        return new PipeLosses(gas ? 8 : 0, plasma ? 64 : 0, acid ? 16 : 0);
+    /** The two non-destructive losses stack once per flowing channel. */
+    public static int pipeLeakage(Fluid fluid, Set<FluidHazard> protections) {
+        int gas = !protections.contains(GAS) && isGas(fluid) ? 8 : 0;
+        int plasma = !protections.contains(PLASMA) && isPlasma(fluid) ? 64 : 0;
+        return gas + plasma;
     }
 
     /**

@@ -32,13 +32,11 @@ import gregtech.bridge.capability.BlockCapabilities;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.fluid.FluidHazard;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.bridge.platform.Mc;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.testcompat.TestGameCompat;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -75,18 +73,22 @@ public final class TransportSchedulingTests {
         FluidAmount acid = GTFluids.amount("GenGas_HydrochloricAcid", 1000);
         helper.assertTrue(!acid.isEmpty(), "the hydrochloric acid fixture is registered");
         var fluid = acid.fluid();
-        helper.assertTrue(FluidHazards.pipeLosses(fluid, Set.of()).equals(new FluidHazards.PipeLosses(8, 0, 16)),
-                "acid and gas leakage stack independently");
-        var gasAndPlasmaProof = Set.of(FluidHazard.GAS, FluidHazard.PLASMA);
+        var wood = ((FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_wood"))).spec();
+        var efrine = ((FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_efrine"))).spec();
+        var gold = ((FluidPipeBlock) BuiltInRegistries.BLOCK.get(id("pipe_medium_gold"))).spec();
+        helper.assertTrue(FluidHazards.pipeLeakage(fluid, wood.protections()) == 8
+                        && FluidHazards.pipeFailure(fluid, 300, wood) == FluidHazards.PipeFailure.ACID,
+                "the gas leak cannot substitute for acid protection");
         helper.assertTrue(
-                FluidHazards.pipeLosses(fluid, gasAndPlasmaProof).equals(new FluidHazards.PipeLosses(0, 0, 16))
-                        && FluidHazards.hasUnprotectedPhysicalHazard(fluid, gasAndPlasmaProof),
+                FluidHazards.pipeLeakage(fluid, efrine.protections()) == 0
+                        && FluidHazards.pipeFailure(fluid, 300, efrine) == FluidHazards.PipeFailure.ACID
+                        && FluidHazards.hasUnprotectedPhysicalHazard(fluid, efrine.protections()),
                 "plasma protection leaves the acid hazard active");
-        var gasAndAcidProof = Set.of(FluidHazard.GAS, FluidHazard.ACID);
         helper.assertTrue(
-                FluidHazards.pipeLosses(fluid, gasAndAcidProof).equals(new FluidHazards.PipeLosses(0, 0, 0))
-                        && !FluidHazards.hasUnprotectedPhysicalHazard(fluid, gasAndAcidProof),
-                "the two relevant protections stop both losses and allow admission");
+                FluidHazards.pipeLeakage(fluid, gold.protections()) == 0
+                        && FluidHazards.pipeFailure(fluid, 300, gold) == null
+                        && !FluidHazards.hasUnprotectedPhysicalHazard(fluid, gold.protections()),
+                "a gas-tight, acid-proof pipe can carry the gas without loss");
         helper.succeed();
     }
 
