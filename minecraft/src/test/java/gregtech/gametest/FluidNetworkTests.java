@@ -23,6 +23,7 @@ import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
+import gregtech.content.transport.pipe.fluid.FluidPipeTickPhases;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.fluid.FluidTankGT;
@@ -649,6 +650,37 @@ public final class FluidNetworkTests {
                             && south.getFluidInTank(0).equals(marked.withAmount(rate + 1))
                             && source.gibblValue(null) == 0 && fork.gibblValue(null) == 0,
                     "each variant gets its own channel allowance and retains its full identity");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = "network_channel_budget", timeoutTicks = 20)
+    public static void mixedBatchReusesEarlierFillsAndDuplicateInletChannels(GameTestHelper helper) {
+        var fork = pipe(helper, 2, QUAD, UP, EAST, WEST, NORTH, SOUTH);
+        var pos = fork.getBlockPos();
+        var top = drum(helper, pos.above());
+        var left = drum(helper, pos.west());
+        var right = drum(helper, pos.east());
+        var north = drum(helper, pos.north());
+        var south = drum(helper, pos.south());
+        long rate = fork.spec().bandwidthPerTank();
+        var marked = TransportSchedulingTests.markedWater(helper, 1);
+        helper.runAfterDelay(3, () -> {
+            fill(helper, north, water(1));
+            fill(helper, south, marked);
+            fill(helper, top, water(rate));
+            fill(helper, left, marked.withAmount(rate));
+            fill(helper, right, marked.withAmount(rate));
+            fill(helper, BlockCapabilities.fluidHandler(fork, UP), water(rate / 2));
+            FluidNetworkSources.offer(top, fork, UP, top.getFluidTank(), rate);
+            FluidNetworkSources.offer(left, fork, WEST, left.getFluidTank(), rate);
+            FluidNetworkSources.offer(right, fork, EAST, right.getFluidTank(), rate);
+            // Finish in this game tick, before the synchronous fill's allowance renews.
+            FluidPipeTickPhases.end(helper.getLevel());
+            helper.assertTrue(amount(top) == rate / 2 && amount(north) == rate + 1,
+                    "the first pass must find ordinary water already carried before the batch");
+            helper.assertTrue(amount(left) + amount(right) == rate && amount(south) == rate + 1,
+                    "both marked-water inlets must share the single new channel");
             helper.succeed();
         });
     }

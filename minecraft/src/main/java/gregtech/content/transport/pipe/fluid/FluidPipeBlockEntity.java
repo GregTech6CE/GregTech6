@@ -172,10 +172,15 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return coverTicks > CoverUtilityBehaviors.VALVE_MIN_TICKS && !coverStore.stopped();
     }
 
+    int occupiedChannels(long tick) {
+        return trafficTick == tick ? channelsUsed : 0;
+    }
+
     /** The same variant cannot spend a second channel to evade its per-tick rate. */
-    int channel(FluidKey fluid, long tick) {
+    int channel(FluidKey fluid, long tick, int searchPrefix) {
         if (trafficTick != tick) return 0;
-        for (int i = 0; i < channelsUsed; i++) {
+        int limit = Math.min(channelsUsed, searchPrefix);
+        for (int i = 0; i < limit; i++) {
             if (carried[i].equals(fluid)) return i;
         }
         return channelsUsed < carried.length ? channelsUsed : -1;

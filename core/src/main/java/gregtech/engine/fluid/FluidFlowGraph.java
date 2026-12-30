@@ -18,6 +18,7 @@ final class FluidFlowGraph {
     private final long[] excess;
     private final int[] height, current, queue, order;
     private int read, write;
+    private boolean firstAugment, acyclic;
 
     FluidFlowGraph(int vertices, int arcs) {
         source = vertices;
@@ -36,6 +37,7 @@ final class FluidFlowGraph {
     void clear() {
         Arrays.fill(head, -1);
         size = 0;
+        firstAugment = true;
     }
 
     int add(int a, int b, long limit) {
@@ -82,6 +84,10 @@ final class FluidFlowGraph {
             excess[to[e]] += amount;
         }
         int work = relabel();
+        // A single sweep only pushes downhill at fixed distances. Local relabels or
+        // subsequent fairness exchanges can reverse that ordering and introduce cycles.
+        acyclic = firstAugment && read == write;
+        firstAugment = false;
         while (read != write) {
             int v = queue[read];
             if (++read == queue.length) read = 0;
@@ -195,6 +201,7 @@ final class FluidFlowGraph {
 
     /** Cancel circulations so every positive path terminates at a receiver. */
     void removeCycles() {
+        if (acyclic) return;
         Arrays.fill(height, -1);
         System.arraycopy(head, 0, current, 0, head.length);
         for (int root = 0; root < source; root++) {

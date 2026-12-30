@@ -38,7 +38,8 @@ public final class FluidNetworkFlow {
     private final int[] path, pathArcs, towardOutlet, firstSink;
     private int[] nextSink;
     private long[] linkLeft, sinkLeft;
-    private boolean reusable, firstDispatch;
+    private final FluidFlowPlans plans;
+    private boolean firstDispatch;
     private boolean shared;
     private int[] groupOf, groupVertex, inletArc;
     private long[] groupSupply;
@@ -47,6 +48,7 @@ public final class FluidNetworkFlow {
     public FluidNetworkFlow(int[] links) {
         this.links = links;
         int count = links.length / SIDES;
+        plans = new FluidFlowPlans(count);
         neighbors = new int[count];
         int edges = 0;
         for (int p = 0; p < links.length; p++) {
@@ -98,10 +100,8 @@ public final class FluidNetworkFlow {
 
     /** Unpaid loss is charged once across all slices sharing this channel, including overflow. */
     public void pipe(int node, long rate, long available, int outputMask, int unpaidLoss) {
-        long offered = Math.min(rate, available);
-        if (bandwidth[node] != rate || supply[node] != offered || outputs[node] != outputMask) reusable = false;
         bandwidth[node] = rate;
-        supply[node] = offered;
+        supply[node] = Math.min(rate, available);
         outputs[node] = outputMask;
         loss[node] = unpaidLoss;
         transit[node] = available == 0
@@ -234,32 +234,14 @@ public final class FluidNetworkFlow {
         }
     }
 
-    /**
-     * An unchanged continuous problem with no integer tie has the same solution on every turn.
-     * Compare the actual pipe inputs (in pipe()) and every receiving face, not a hash or a timer.
-     * Keep the solved arcs, not a list of paths: source order still rotates during commit.
-     */
-    private boolean sameReceivers() {
-        if (requests != sinks.size) return false;
-        for (int i = 0; i < requests; i++) {
-            int port = ports[i];
-            if (port != sinks.id[i] || request[port] != sinks.limit[i]) return false;
-        }
-        return true;
-    }
-
     private void continuous(Delivery delivery) {
         boolean ordinary = firstDispatch && !shared && discrete == 0;
-        boolean replay = ordinary && reusable && sameReceivers();
-        firstDispatch = reusable = false;
-        if (!replay) prepareGraph();
-        while (replay || plan()) {
-            if (!commit(delivery)) {
-                reusable = ordinary && !stocks.rounded && !sinks.rounded;
-                return;
-            }
+        firstDispatch = false;
+        prepareGraph();
+        while (plan(ordinary)) {
+            if (!commit(delivery)) return;
             // A partial receipt changes residual supply and demand. Replan the remainder only.
-            replay = ordinary = false;
+            ordinary = false;
         }
     }
 
@@ -366,7 +348,7 @@ public final class FluidNetworkFlow {
         stocks.size = count;
     }
 
-    private boolean plan() {
+    private boolean plan(boolean ordinary) {
         sinks.size = 0;
         long demand = 0;
         for (int k = 0; k < requests; k++) {
@@ -379,6 +361,10 @@ public final class FluidNetworkFlow {
         graph.clear();
         addSources(demand);
         if (stocks.size == 0) return false;
+        if (ordinary) {
+            var plan = plans.lookup(bandwidth, neighbors, outputs, transit, stocks, sinks);
+            if (plan != null) return plan.restore(stocks, sinks, linkLeft);
+        }
         Arrays.fill(capacity, 0, segments, demand);
         for (int i = 0; i < supply.length; i++) {
             capacity[segment[i]] = Math.min(capacity[segment[i]], remaining(i));
@@ -396,7 +382,10 @@ public final class FluidNetworkFlow {
         int mark = graph.mark();
         stocks.connect(graph);
         sinks.connect(graph);
-        if (graph.augment() == 0) return false;
+        if (graph.augment() == 0) {
+            if (ordinary) plans.rememberBlocked();
+            return false;
+        }
         stocks.read(graph);
         sinks.read(graph);
         graph.truncate(mark);
@@ -404,15 +393,17 @@ public final class FluidNetworkFlow {
         stocks.balance(graph, rotation);
         graph.removeCycles();
         if (shared) readInlets();
+        int edges = boundaryStart[segments];
+        for (int k = 0; k < edges; k++) {
+            linkLeft[k] = linkArc[k] < 0 ? 0 : graph.flow(linkArc[k]);
+        }
+        if (ordinary && !stocks.rounded && !sinks.rounded) plans.remember(stocks, sinks, linkLeft, edges);
         return true;
     }
 
     /** The acyclic positive flow can be peeled one source-to-receiver path at a time.
      * Consume the planned share here, but only charge what the caller actually withdrew. */
     private boolean commit(Delivery delivery) {
-        for (int k = 0; k < boundaryStart[segments]; k++) {
-            linkLeft[k] = linkArc[k] < 0 ? 0 : graph.flow(linkArc[k]);
-        }
         Arrays.fill(firstSink, -1);
         for (int i = sinks.size - 1; i >= 0; i--) {
             sinkLeft[i] = sinks.amount[i];

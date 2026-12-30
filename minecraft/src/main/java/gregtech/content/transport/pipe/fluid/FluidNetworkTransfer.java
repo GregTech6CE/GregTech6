@@ -20,6 +20,7 @@ import gregtech.engine.machine.PipeSpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
@@ -30,7 +31,8 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private final Level level;
     private final FluidPipeNetwork network;
     private final int[] links, faces, ports, valves;
-    private final int[] channel, inputs, outputs;
+    private final BlockPos[] targets;
+    private final int[] channel, priorChannels, inputs, outputs;
     private final PipeFailure[] failures;
     private final Inlet[] inlets;
     private final FluidNetworkFlow flow;
@@ -48,8 +50,10 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         int size = network.size();
         links = new int[size * SIDES.length];
         Arrays.fill(links, -1);
+        targets = new BlockPos[links.length];
         faces = new int[size];
         channel = new int[size];
+        priorChannels = new int[size];
         failures = new PipeFailure[size];
         inputs = new int[size];
         outputs = new int[size];
@@ -71,6 +75,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
                     if (next == null) external[count++] = port;
                     else links[port] = network.topology().indexOf(next);
                 }
+                if (links[port] < 0) targets[port] = pipe.getBlockPos().relative(side);
                 faces[node] |= 1 << side.ordinal();
             }
         }
@@ -86,7 +91,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         try {
             action = operation;
             fluid = offered;
-            int result = run(source, turns[0]);
+            int result = run(source, turns[0], false);
             if (result > 0 && operation.execute()) turns[0]++;
             return result;
         } finally {
@@ -106,6 +111,14 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         int count = variants.size();
         if (turns.length < count) turns = Arrays.copyOf(turns, count);
         try {
+            // Each distinct key gets exactly one first pass. Only slots occupied before
+            // this batch (e.g. by a synchronous fill) can already hold that key.
+            if (count > 1) {
+                long now = level.getGameTime();
+                for (int i = 0; i < priorChannels.length; i++) {
+                    priorChannels[i] = network.pipe(i).occupiedChannels(now);
+                }
+            }
             for (int i = 0; i < count && network.valid(); i++) {
                 int variant = (firstVariant + i) % count;
                 routeVariant(sources, variant);
@@ -145,7 +158,8 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
                     extra.add(inlet);
                 }
             }
-            run(-1, turns[variant]);
+            // A second inlet on the same pipe must find the slot used by the first pass.
+            run(-1, turns[variant], pending == sources && variants.size() > 1);
             for (Inlet inlet : pending) {
                 int node = index(inlet);
                 delivered |= flow.drawn(node) != 0;
@@ -157,7 +171,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (delivered) turns[variant]++;
     }
 
-    private int run(int direct, int turn) {
+    private int run(int direct, int turn, boolean firstPass) {
         flow.reset(turn);
         tick = level.getGameTime();
         kelvin = FluidPipeBlockEntity.fluidTemperature(fluid);
@@ -176,7 +190,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
                 continue;
             }
             FluidPipeBlockEntity pipe = network.pipe(node);
-            int slot = pipe.channel(fluid.key(), tick);
+            int slot = pipe.channel(fluid.key(), tick, firstPass ? priorChannels[node] : Integer.MAX_VALUE);
             channel[node] = slot;
             long rate = pipe.remaining(slot, tick);
             if (rate == 0) {
@@ -217,12 +231,14 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     }
 
     private void dispatch(int[] endpoints) {
+        FluidAmount probe = fluid;
         for (int port : endpoints) {
             if (!flow.open(port)) continue;
             int node = port / SIDES.length;
             FluidPipeBlockEntity pipe = network.pipe(node);
             int amount = FluidTankGT.bindInt(pipe.remaining(channel[node], tick));
-            offer(port, amount, SIMULATE, true);
+            if (probe.amount() != amount) probe = fluid.withAmount(amount);
+            offer(port, probe, SIMULATE, true);
         }
         flow.dispatch(this);
     }
@@ -245,14 +261,15 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         }
     }
 
-    private int offer(int port, int amount, FluidAction operation, boolean register) {
+    private int offer(int port, FluidAmount offered, FluidAction operation, boolean register) {
         FluidPipeBlockEntity pipe = network.pipe(port / SIDES.length);
         Direction side = SIDES[port % SIDES.length];
-        var pos = pipe.getBlockPos().relative(side);
+        var pos = targets[port];
         if (!level.hasChunkAt(pos) || overflow && !pipe.canRelieve()) return 0;
         var target = level.getBlockEntity(pos);
         if (target instanceof FluidPipeBlockEntity) return 0;
         var state = level.getBlockState(pos);
+        int amount = offered.amountInt();
         if (water) {
             int paid = FluidPipeBlockEntity.fillCauldron(level, pos, state, amount, operation);
             if (paid >= 0) {
@@ -262,7 +279,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         }
         var handler = BlockCapabilities.fluidHandler(level, pos, state, target, side.getOpposite());
         if (handler != null) {
-            int accepted = handler.fill(fluid.withAmount(amount), operation);
+            int accepted = handler.fill(offered, operation);
             if (register && accepted > 0) flow.request(port, accepted, handler.minimumFillAmount(accepted));
             return accepted;
         }
@@ -298,14 +315,15 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         // one tank. Losses are paid once per active channel and are part of the source debit.
         int net = flow.net((int) offered, path, length);
         int leak = (int) offered - net;
-        int accepted = net == 0 ? 0 : offer(port, net, SIMULATE, false);
+        int accepted = net == 0 ? 0 : offer(port, fluid.withAmount(net), SIMULATE, false);
         if (net > 0 && accepted == 0) return 0;
         int debit = accepted + leak;
         if (stock != null) {
             // A pump may face an output-only tank that rounds withdrawals to whole units.
             // Check the exact debit before committing; the tank might not take a refund.
             int slice = (int) stock.available(debit);
-            if (slice < debit && (slice <= leak || offer(port, slice - leak, SIMULATE, false) != slice - leak))
+            if (slice < debit
+                    && (slice <= leak || offer(port, fluid.withAmount(slice - leak), SIMULATE, false) != slice - leak))
                 return 0;
             debit = slice;
         }
@@ -316,7 +334,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             leak = Math.min(leak, drawn);
             accepted = drawn - leak;
         }
-        int paid = accepted == 0 ? 0 : offer(port, accepted, EXECUTE, false);
+        int paid = accepted == 0 ? 0 : offer(port, fluid.withAmount(accepted), EXECUTE, false);
         debit = paid + leak;
         if (stock != null) stock.settle(debit, accepted - paid);
         return debit;

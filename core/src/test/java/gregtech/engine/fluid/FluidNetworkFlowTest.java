@@ -59,6 +59,42 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void interleavedChannelsRespectCurrentBlockagesAndLossAcrossLongChains() {
+        var flow = line(68);
+        int[] blocked = {1, 65, -1, 1, 65, -1};
+        for (int turn = 0; turn < blocked.length; turn++) {
+            flow.reset(turn);
+            int leak = turn < 3 ? 0 : 8;
+            for (int node = 0; node < 68; node++) {
+                if (node == blocked[turn]) flow.pipe(node, 0, 0, 0);
+                else flow.pipe(node, 200, node == 0 || node == 33 ? 100 : 0, OPEN, node == 66 ? leak : 0);
+            }
+            flow.request(port(67, UP), 200);
+            long gross = blocked[turn] == 65 ? 0 : blocked[turn] == 1 ? 100 : 200;
+            assertDelivery(flow, port(67, UP), gross);
+            assertEquals(gross, flow.used(66));
+            assertEquals(Math.max(0, gross - leak), flow.used(67));
+            assertEquals(gross == 200 ? 100 : 0, flow.drawn(0));
+        }
+    }
+
+    @Test
+    void repeatedFlowsPreserveLongArcAmountsAndAllBitsOfCapacity() {
+        var flow = line(3);
+        long large = (1L << 32) + 17;
+        for (long rate : new long[] {large, 17, large, 17}) {
+            flow.reset();
+            flow.pipe(0, large, large, OPEN);
+            flow.pipe(1, rate, 0, OPEN);
+            flow.pipe(2, large, 0, OPEN);
+            for (int side : new int[] {UP, SOUTH, EAST}) flow.request(port(2, side), Integer.MAX_VALUE);
+            flow.dispatch((source, target, offered, path, length) -> offered);
+            assertDrawn(flow, rate, 0, 0);
+            assertUsed(flow, rate, rate, rate);
+        }
+    }
+
+    @Test
     void aChangeToOneConstraintInvalidatesThePreviousPlan() {
         var flow = line(3);
         int[] expected = {80, 80, 60, 20, 60, 0, 60, 30, 30};
