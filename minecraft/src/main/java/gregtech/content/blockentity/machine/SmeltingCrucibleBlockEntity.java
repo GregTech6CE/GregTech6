@@ -338,18 +338,17 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
                 ? content
                 : new ArrayList<>(
                         content.stream().map(CrucibleMaterialStack::copy).toList());
-        Long mixed = CrucibleProcess.admit(
+        ThermalState mixed = CrucibleProcess.admit(
                 destination,
                 List.of(CrucibleMaterialStack.of(
                         material, gregtech.engine.fluid.MoltenFluidPlans.toUnits(accepted, ratio))),
                 maxMaterialAmount(),
                 thermalMassKg(),
-                getTemperature(),
+                thermal,
                 incomingTemperature);
         if (mixed == null) return 0;
         if (execute) {
-            thermal = new ThermalState(
-                    mixed, thermal.previousTemperatureK(), thermal.energyHU(), thermal.cooldownTicks());
+            thermal = mixed;
             sync();
         }
         return accepted;
@@ -460,10 +459,10 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
     }
 
     public boolean addMaterialStacks(List<CrucibleMaterialStack> incoming, long incomingTemperature) {
-        Long mixed = CrucibleProcess.admit(
-                content, incoming, maxMaterialAmount(), thermalMassKg(), getTemperature(), incomingTemperature);
+        ThermalState mixed = CrucibleProcess.admit(
+                content, incoming, maxMaterialAmount(), thermalMassKg(), thermal, incomingTemperature);
         if (mixed == null) return false;
-        thermal = new ThermalState(mixed, thermal.previousTemperatureK(), thermal.energyHU(), thermal.cooldownTicks());
+        thermal = mixed;
         setChanged();
         return true;
     }
@@ -499,12 +498,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
                 if (item.isEmpty()) cache.setStackInSlot(0, ItemStack.EMPTY);
             }
         }
-        var phase = CrucibleProcess.process(
-                content,
-                getTemperature(),
-                thermal.previousTemperatureK(),
-                before != content.hashCode(),
-                spec.acidProof());
+        var phase = CrucibleProcess.process(content, thermal, spec.acidProof());
         for (int i = 0; i < phase.fizzCount(); i++)
             level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F);
         for (var vapor : phase.vapors())
@@ -528,6 +522,7 @@ public class SmeltingCrucibleBlockEntity extends gregtech.content.blockentity.GT
         }
         thermal = ThermalStep.advance(
                 thermal, environmentTemperature(), thermalMassKg() + CrucibleMaterialStack.weight(content));
+        thermal = CrucibleProcess.settleHeating(content, thermal);
         updateDisplayState();
         if (getTemperature() > getMeltDownLimitK()) {
             content.clear();
