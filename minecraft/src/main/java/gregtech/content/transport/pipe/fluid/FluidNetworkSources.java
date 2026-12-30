@@ -30,6 +30,7 @@ public final class FluidNetworkSources {
             this.owner = owner;
             this.tank = tank;
             fluid = tank.getFluidLong();
+            remaining = fluid.amount();
         }
 
         long available() {
@@ -114,8 +115,10 @@ public final class FluidNetworkSources {
             stock = new Stock(owner, tank);
             stocks.put(tank, stock);
         } else stock.shared = true;
-        stock.remaining = Math.min(budget, tank.getAmount());
-        stock.floor = tank.getAmount() - stock.remaining;
+        // Each declaration is a limit on the same stock, never permission to undo a
+        // previous reservation. Per-face throughput is independent of this ceiling.
+        stock.remaining = Math.min(stock.remaining, budget);
+        stock.floor = Math.max(stock.floor, tank.getAmount() - budget);
         offers.add(new Inlet(pipe, face, stock, cover, portLimit));
     }
 

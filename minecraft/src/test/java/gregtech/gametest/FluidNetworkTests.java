@@ -18,6 +18,7 @@ import gregtech.content.blockentity.machine.MoldBlockEntity;
 import gregtech.content.blockentity.machine.TankBlockEntity;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
@@ -141,6 +142,32 @@ public final class FluidNetworkTests {
             helper.assertTrue(sink.getFluidInTank(0).equals(water(2 * rate)) && amount(inlet) == 0
                             && source.getFluidAmountLong(0) == Long.MAX_VALUE,
                     "the next tick renews bandwidth without depleting the creative tank");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void sharedWithdrawalCeilingSurvivesBothOfferOrders(GameTestHelper helper) {
+        var left = pipe(helper, 1, MEDIUM, EAST, WEST);
+        var right = pipe(helper, 3, MEDIUM, EAST, WEST);
+        var source = drum(helper, left.getBlockPos().east());
+        var stock = source.getFluidTank();
+        var a = drum(helper, left.getBlockPos().west());
+        var b = drum(helper, right.getBlockPos().east());
+        helper.runAfterDelay(3, () -> {
+            fill(helper, source, water(1000));
+            FluidNetworkSources.offer(source, left, EAST, stock, 100, 40);
+            FluidNetworkSources.offer(source, right, WEST, stock, 600, 600);
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(amount(source) == 900 && amount(a) == 40 && amount(b) == 60,
+                    "a later offer must not relax the reserve or the first port's smaller limit");
+            FluidNetworkSources.offer(source, right, WEST, stock, 600, 600);
+            FluidNetworkSources.offer(source, left, EAST, stock, 100, 40);
+        });
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(amount(source) == 800 && amount(a) + amount(b) == 200,
+                    "two disconnected networks still share one withdrawal ceiling in either order");
             helper.succeed();
         });
     }
