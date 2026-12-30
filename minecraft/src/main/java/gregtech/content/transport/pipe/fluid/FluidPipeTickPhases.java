@@ -10,16 +10,13 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class FluidPipeTickPhases {
-    /** Periodically recheck sleeping pipes for environmental changes. */
-    private static final int HEARTBEAT_TICKS = 600;
-
     private static final Map<Level, State> STATES = new IdentityHashMap<>();
 
     private FluidPipeTickPhases() {}
 
     private static final class State {
         final Level level;
-        // Native ticker order includes sleepers. A wake changes a deadline, never the order.
+        // Native ticker order includes sleepers. A wake changes eligibility, never the order.
         final List<FluidPipeBlockEntity> pending = new ArrayList<>();
         final List<FluidPipeBlockEntity> ready = new ArrayList<>();
         final Set<FluidPipeBlockEntity> joined = new LinkedHashSet<>();
@@ -87,17 +84,13 @@ public final class FluidPipeTickPhases {
                 queue.joined.clear();
             }
             if (queue.pending.isEmpty() && !queue.sources.pending()) return;
-            boolean scheduling = GregTechConfig.fluidIdleScheduling();
-            long now = level.getGameTime();
-            select(queue, scheduling, now);
+            select(queue, GregTechConfig.fluidIdleScheduling());
             for (FluidPipeBlockEntity pipe : queue.ready) {
                 if (!pipe.isRemoved()) pipe.beginNetworkTick();
             }
             if (queue.sources.pending()) queue.sources.route();
             for (FluidPipeBlockEntity pipe : queue.ready) {
-                if (pipe.isRemoved()) continue;
-                pipe.finishNetworkTick();
-                if (scheduling) updateActivity(pipe, now);
+                if (!pipe.isRemoved()) pipe.finishNetworkTick();
             }
         } finally {
             queue.pending.clear();
@@ -107,19 +100,12 @@ public final class FluidPipeTickPhases {
     }
 
     /** Freeze eligibility before running covers or transfers that may wake other pipes. */
-    private static void select(State queue, boolean scheduling, long now) {
+    private static void select(State queue, boolean scheduling) {
         for (FluidPipeBlockEntity pipe : queue.pending) {
-            if (scheduling && !pipe.due(now)) continue;
+            if (scheduling && pipe.isIdle()) continue;
             BlockPos pos = pipe.getBlockPos();
             if (!pipe.isRemoved() && queue.level.hasChunkAt(pos) && queue.level.getBlockEntity(pos) == pipe)
                 queue.ready.add(pipe);
         }
-    }
-
-    private static void updateActivity(FluidPipeBlockEntity pipe, long now) {
-        // Give progress sensors one more tick to observe the counter resetting to zero.
-        if (!pipe.isRemoved() && pipe.getTransferredAmount() == 0 && pipe.isIdle())
-            pipe.sleepUntil(now + HEARTBEAT_TICKS);
-        else pipe.wake();
     }
 }

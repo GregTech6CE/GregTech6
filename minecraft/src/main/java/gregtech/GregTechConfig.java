@@ -126,7 +126,7 @@ public final class GregTechConfig {
             COMMON,
             "performance.fluid_idle_scheduling",
             true,
-            "Skip idle fluid pipes without covers or residual heat. Disable to tick every loaded pipe for comparison and diagnosis.");
+            "Skip idle fluid pipes without covers. Residual heat is evaluated on demand. Disable to tick every loaded pipe for comparison and diagnosis.");
 
     private static Boolean tanksRequireFluidToolsOverride;
     private static volatile Boolean toolMergingOverride;

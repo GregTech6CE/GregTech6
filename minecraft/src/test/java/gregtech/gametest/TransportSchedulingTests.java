@@ -243,7 +243,7 @@ public final class TransportSchedulingTests {
         var outlet = pipe(helper, 2, "pipe_medium_steel", Direction.WEST, Direction.EAST);
         var sink = drum(helper, outlet.getBlockPos().east());
         helper.runAfterDelay(45, () -> {
-            helper.assertTrue(inlet.isIdle() && outlet.isIdle(), "both pipes have cooled and gone idle");
+            helper.assertTrue(inlet.isIdle() && outlet.isIdle(), "both pipes are idle before the external fill");
             var face = BlockCapabilities.fluidHandler(inlet, Direction.WEST);
             helper.assertTrue(face.fill(water(80), EXECUTE) == 80 && amount(sink) == 80,
                     "external fill crosses both sleeping pipes synchronously");

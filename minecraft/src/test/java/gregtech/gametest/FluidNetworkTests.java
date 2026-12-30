@@ -213,6 +213,7 @@ public final class FluidNetworkTests {
         var source = creativeTank(helper, pipe.getBlockPos().west(), steam);
         creativeTank(helper, pipe.getBlockPos().east(), steam);
         var lookup = helper.getLevel().registryAccess();
+        var saved = new CompoundTag();
         helper.runAfterDelay(3, () -> {
             FluidNetworkSources.offerFrom(source, pipe, WEST, steam, null);
         });
@@ -220,13 +221,22 @@ public final class FluidNetworkTests {
             helper.assertTrue(pipe.temperatureK(null) == 373, "flow establishes the steam temperature");
         });
         helper.runAfterDelay(5, () -> {
-            var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
-            helper.assertTrue(pipe.temperatureK(null) == 372 && !pipe.isIdle() && saved.getLong("gt.temperature") == 372,
-                    "the first empty tick cools the pipe by one kelvin and preserves the current value");
-            NbtCompat.loadBlockEntity(pipe, saved, lookup);
+            saved.merge(NbtCompat.saveWithoutMetadata(pipe, lookup));
+            helper.assertTrue(pipe.temperatureK(null) == 372 && pipe.isIdle() && pipe.progressValue(null) == 0,
+                    "the first empty tick clears flow and sleeps even while the wall is hot");
+            helper.assertTrue(saved.getLong("gt.temperature") == 373
+                            && saved.getLong("gt.temperature_tick") == helper.getLevel().getGameTime() - 1,
+                    "the save retains the last flow, not a cooling snapshot");
+            var update = NbtCompat.getUpdateTag(pipe, lookup);
+            helper.assertTrue(!update.contains("gt.temperature") && !update.contains("gt.temperature_tick"),
+                    "wall temperature is not part of the client update");
         });
-        helper.runAfterDelay(6, () -> {
-            helper.assertTrue(pipe.temperatureK(null) == 371, "reloaded residual heat keeps cooling");
+        helper.runAfterDelay(12, () -> {
+            var restored = new FluidPipeBlockEntity(pipe.getBlockPos(), pipe.getBlockState());
+            NbtCompat.loadBlockEntity(restored, saved, lookup);
+            restored.setLevel(helper.getLevel());
+            helper.assertTrue(pipe.isIdle() && pipe.temperatureK(null) == 365 && restored.temperatureK(null) == 365,
+                    "sleeping and reloaded pipes both count the eight elapsed world ticks");
             helper.succeed();
         });
     }
@@ -275,6 +285,7 @@ public final class FluidNetworkTests {
             saved.put("gt.tank.0", content);
             saved.putByte("gt.last_received0", (byte) (1 << EAST.ordinal()));
             saved.putLong("gt.transferred", 1200);
+            saved.putLong("gt.temperature", 4000);
             NbtCompat.loadBlockEntity(pipe, saved, lookup);
 
             helper.assertTrue(amount(pipe) == 0 && pipe.getTankCapacity(0) == 0 && pipe.progressValue(null) == 0
@@ -283,6 +294,8 @@ public final class FluidNetworkTests {
                     "a saved pipe tank must not become readable, drainable or visible to sensors");
             var rewritten = NbtCompat.saveWithoutMetadata(pipe, lookup);
             var update = NbtCompat.getUpdateTag(pipe, lookup);
+            helper.assertTrue(rewritten.getLong("gt.temperature_tick") == helper.getLevel().getGameTime(),
+                    "a legacy wall temperature starts cooling at load time");
             helper.assertTrue(!rewritten.contains("gt.tank.0") && !rewritten.contains("gt.last_received0")
                             && !rewritten.contains("gt.transferred") && !update.contains("gt.tank.0"),
                     "neither saves nor client updates should retain old pipe inventory");
@@ -291,6 +304,8 @@ public final class FluidNetworkTests {
         });
         helper.runAfterDelay(5, () -> {
             var sink = (TankBlockEntity) helper.getLevel().getBlockEntity(pipe.getBlockPos().east());
+            helper.assertTrue(!pipe.isRemoved() && pipe.temperatureK(null) == 3998,
+                    "residual heat alone must not destroy an empty pipe");
             helper.assertTrue(amount(sink) == 0, "connecting a consumer must not resurrect discarded fluid");
             helper.assertTrue(pipe.fill(water(1000), EXECUTE) == 600 && amount(sink) == 600 && amount(pipe) == 0,
                     "only the new offer can reach the consumer, at the pipe's normal rate");

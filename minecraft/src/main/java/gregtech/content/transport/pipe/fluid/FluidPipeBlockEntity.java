@@ -9,7 +9,6 @@ import gregtech.content.cover.CoverAttachmentBehaviors;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.CoverUtilityBehaviors;
 import gregtech.content.cover.PanelCoverRuntime;
-import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.PipeAutoConnections;
@@ -89,13 +88,16 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     private final PipeSpec spec;
-    private long temperature = GregTechConstants.DEF_ENV_TEMP;
+    /** A pipe with no thermal history follows the local ambient temperature. */
+    private long temperature = -1;
+
+    private long temperatureTick;
     private long transferredAmount;
     private long lastLeakSoundTick = Long.MIN_VALUE;
     /** Set on load; the next server tick repairs half-connections that the load order hid. */
     private boolean reconnectPending = true;
 
-    private long sleepUntil;
+    private boolean idle;
     /** Physical snapshot membership. No network inventory is persisted. */
     private FluidPipeNetwork.Membership membership;
 
@@ -106,6 +108,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     private long[] spent;
 
     private static final String NBT_TEMPERATURE = "gt.temperature";
+    private static final String NBT_TEMPERATURE_TICK = "gt.temperature_tick";
     private static final String NBT_TRANSFERRED = "gt.transferred";
 
     /**
@@ -150,6 +153,8 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     void beginNetworkTick() {
         if (reconnectPending) {
             reconnectPending = false;
+            // Untimed temperature snapshots start cooling when the pipe first ticks in a world.
+            if (temperature >= 0 && temperatureTick < 0) updateNetworkTemperature(temperature, level.getGameTime());
             autoConnectOnPlace(null);
         }
         if (coverStore.hasCovers()) tickCovers();
@@ -203,7 +208,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         channelsUsed++;
         carried[channel] = fluid.key();
         spent[channel] = amount;
-        updateNetworkTemperature(FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount));
+        updateNetworkTemperature(FluidPipeSafety.observeTemperature(temperature, kelvin, channelsUsed == 1), tick);
         if (hazardous) leakHeat();
     }
 
@@ -212,33 +217,26 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         if (trafficTick != level.getGameTime()) {
             channelsUsed = 0;
             transferredAmount = 0;
-            updateNetworkTemperature(FluidPipeSafety.emptyTemperature(temperature, environmentTemperature()));
         }
+        // Stay awake for the first empty tick so progress sensors see the counter clear.
+        idle = transferredAmount == 0 && !coverStore.hasCovers();
     }
 
-    /** Temperature is sampled directly, not a comparator inventory. The next save reads the latest
-     * value of every pipe in this chunk, even if a different pipe marked it dirty first. */
-    private void updateNetworkTemperature(long next) {
-        if (temperature == next) return;
+    /** Even an unchanged flow temperature restarts the clock. Cooling itself never dirties a chunk. */
+    private void updateNetworkTemperature(long next, long tick) {
+        if (temperature == next && temperatureTick == tick) return;
         temperature = next;
+        temperatureTick = tick;
         var chunk = level.getChunkAt(worldPosition);
         if (!chunk.isUnsaved()) chunk.setUnsaved(true);
     }
 
     public boolean isIdle() {
-        return !reconnectPending && !coverStore.hasCovers() && temperature == environmentTemperature();
-    }
-
-    boolean due(long now) {
-        return now >= sleepUntil;
-    }
-
-    void sleepUntil(long tick) {
-        sleepUntil = tick;
+        return idle;
     }
 
     void wake() {
-        sleepUntil = 0;
+        idle = false;
     }
 
     FluidAmount channelFlow(int channel) {
@@ -558,7 +556,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     @Override
     protected void loadData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.loadData(tag, lookup);
-        temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : GregTechConstants.DEF_ENV_TEMP;
+        temperature = tag.contains(NBT_TEMPERATURE) ? tag.getLong(NBT_TEMPERATURE) : -1;
+        temperatureTick = tag.contains(NBT_TEMPERATURE_TICK)
+                ? tag.getLong(NBT_TEMPERATURE_TICK)
+                : level == null ? -1 : level.getGameTime();
         loadManualDisconnects(tag);
         intakes = null;
         coverStore.load(tag, lookup);
@@ -568,6 +569,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     @Override
     protected void saveData(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
         super.saveData(tag, lookup);
+        if (temperature >= 0) {
+            tag.putLong(NBT_TEMPERATURE, temperature);
+            tag.putLong(NBT_TEMPERATURE_TICK, temperatureTick);
+        }
         writePipeState(tag, lookup);
     }
 
@@ -585,7 +590,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     private void writePipeState(CompoundTag tag, @Nullable HolderLookup.Provider lookup) {
-        tag.putLong(NBT_TEMPERATURE, temperature);
         saveManualDisconnects(tag);
         coverStore.save(tag, lookup);
         saveCoverRuntime(tag);
@@ -602,13 +606,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         return spec.bandwidthPerTank() * spec.tankCount();
     }
 
-    long getTransferredAmount() {
-        return transferredAmount;
-    }
-
     @Override
     public long temperatureK(BlockFace side) {
-        return temperature;
+        return getTemperature();
     }
 
     @Override
@@ -617,7 +617,12 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     }
 
     long getTemperature() {
-        return temperature;
+        if (temperature < 0) return environmentTemperature();
+        if (level == null || temperatureTick < 0) return temperature;
+        long elapsed = level.getGameTime() - temperatureTick;
+        return elapsed <= 0
+                ? temperature
+                : FluidPipeSafety.emptyTemperature(temperature, environmentTemperature(), elapsed);
     }
 
     /** Container transactions use the clicked face, including its connection and filter. */
