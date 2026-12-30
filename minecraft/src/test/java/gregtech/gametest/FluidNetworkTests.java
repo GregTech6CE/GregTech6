@@ -623,7 +623,7 @@ public final class FluidNetworkTests {
         return (FluidPipeBlockEntity) helper.getLevel().getBlockEntity(pos);
     }
 
-    private static MoldBlockEntity ingotMold(GameTestHelper helper, BlockPos pos) {
+    static MoldBlockEntity ingotMold(GameTestHelper helper, BlockPos pos) {
         var block = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "mold_ceramic"));
         helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
         var mold = (MoldBlockEntity) helper.getLevel().getBlockEntity(pos);

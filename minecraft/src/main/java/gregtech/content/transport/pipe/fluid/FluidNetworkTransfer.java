@@ -29,7 +29,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
     private final Level level;
     private final FluidPipeNetwork network;
     private final int[] links, faces, ports, valves;
-    private final int[] channel, loss, inputs, outputs;
+    private final int[] channel, inputs, outputs;
     private final Inlet[] inlets;
     private final FluidNetworkFlow flow;
     private final List<FluidKey> variants = new ArrayList<>();
@@ -48,7 +48,6 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         Arrays.fill(links, -1);
         faces = new int[size];
         channel = new int[size];
-        loss = new int[size];
         inputs = new int[size];
         outputs = new int[size];
         inlets = new Inlet[size];
@@ -188,10 +187,10 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
                         + losses.acid()
                         + losses.plasma();
             }
-            loss[node] = (int) Math.max(0L, leakage - (previous.bandwidthPerTank() - rate));
+            int unpaid = (int) Math.max(0L, leakage - (previous.bandwidthPerTank() - rate));
             long available = node == direct ? fluid.amountInt() : available(node);
             supplied |= available > 0;
-            flow.pipe(node, rate, available, outputs[node] & ~inputs[node]);
+            flow.pipe(node, rate, available, outputs[node] & ~inputs[node], unpaid);
             if (node != direct && available > 0 && inlets[node].stock().shared) {
                 Stock stock = inlets[node].stock();
                 flow.share(node, stock.group, stock.available());
@@ -281,8 +280,7 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         if (offered == 0) return 0;
         // Probe the actual slice, not the earlier full-rate request. Several faces may share
         // one tank. Losses are paid once per active channel and are part of the source debit.
-        int net = (int) offered;
-        for (int i = 0; i < length && net > 0; i++) net = Math.max(0, net - loss[path[i]]);
+        int net = flow.net((int) offered, path, length);
         int leak = (int) offered - net;
         int accepted = net == 0 ? 0 : offer(port, net, SIMULATE, false);
         if (net > 0 && accepted == 0) return 0;
@@ -296,14 +294,11 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
             }
             debit = paid + leak;
         }
-        int passing = debit;
-        for (int i = 0; i < length && passing > 0; i++) {
-            int at = path[i];
-            if (action.execute()) network.pipe(at).recordFlow(fluid, passing, channel[at], tick, kelvin, loss[at] > 0);
-            int lost = Math.min(passing, loss[at]);
-            passing -= lost;
-            loss[at] -= lost;
-        }
         return debit;
+    }
+
+    @Override
+    public void recordFlow(int node, long amount, boolean hazardous) {
+        if (action.execute()) network.pipe(node).recordFlow(fluid, amount, channel[node], tick, kelvin, hazardous);
     }
 }

@@ -1,6 +1,8 @@
 package gregtech.engine.fluid;
 
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 
 /**
  * A reusable single-fluid transport plan. Flow through a pipe's input -> output arc pays for
@@ -18,9 +20,12 @@ public final class FluidNetworkFlow {
          * in traversal order and is reused immediately after this call.
          */
         long deliver(int source, int port, long offered, int[] path, int length);
+
+        /** Flow entering this physical channel, before paying its remaining loss. */
+        default void recordFlow(int node, long amount, boolean hazardous) {}
     }
 
-    private final int[] links, neighbors, outputs;
+    private final int[] links, neighbors, outputs, loss;
     private final long[] bandwidth, supply, used, drawn;
     private final int[] ports, request, minimum;
     private int requests, discrete, rotation = -1;
@@ -50,6 +55,7 @@ public final class FluidNetworkFlow {
             edges++;
         }
         outputs = new int[count];
+        loss = new int[count];
         bandwidth = new long[count];
         supply = new long[count];
         used = new long[count];
@@ -87,11 +93,17 @@ public final class FluidNetworkFlow {
 
     /** Available mB must come from one supplier, not a sum of competing input faces. */
     public void pipe(int node, long rate, long available, int outputMask) {
+        pipe(node, rate, available, outputMask, 0);
+    }
+
+    /** Unpaid loss is charged once across all slices sharing this channel, including overflow. */
+    public void pipe(int node, long rate, long available, int outputMask, int unpaidLoss) {
         long offered = Math.min(rate, available);
         if (bandwidth[node] != rate || supply[node] != offered || outputs[node] != outputMask) reusable = false;
         bandwidth[node] = rate;
         supply[node] = offered;
         outputs[node] = outputMask;
+        loss[node] = unpaidLoss;
         transit[node] = available == 0
                 && Integer.bitCount(neighbors[node]) == 2
                 && (outputMask & neighbors[node]) == neighbors[node];
@@ -154,6 +166,11 @@ public final class FluidNetworkFlow {
         return drawn[node];
     }
 
+    public int net(int gross, int[] path, int length) {
+        for (int i = 0; i < length && gross > 0; i++) gross -= loss[path[i]];
+        return Math.max(0, gross);
+    }
+
     public void dispatch(Delivery delivery) {
         if (requests == 0) return;
         if (discrete == 0) {
@@ -172,37 +189,47 @@ public final class FluidNetworkFlow {
         if (!continuousFirst && requests > discrete) continuous(delivery);
     }
 
-    /** A whole casting or cauldron level cannot be assembled from several sources or paths.
-     * Search upstream, omitting any pipe that cannot carry the whole minimum in this tick. */
+    /** Search upstream for one source that can pay the whole net minimum plus all losses.
+     * A pipe adds the same loss from every direction, so the first visit from a cheapest
+     * downstream node gives its lowest possible charge. Lossless networks stay plain BFS. */
     private void deliverWhole(Delivery delivery, int port) {
         int outlet = port / SIDES;
-        int required = minimum[port];
-        if (remaining(outlet) < required) return;
+        // These continuous-flow scratch arrays are idle while selecting a whole route.
+        long[] required = capacity;
+        int[] queue = pathArcs;
+        required[outlet] = (long) minimum[port] + loss[outlet];
+        if (remaining(outlet) < required[outlet]) return;
         Arrays.fill(towardOutlet, -1);
         towardOutlet[outlet] = outlet;
-        // The BFS queue is no longer needed once it becomes the physical delivery path.
-        path[0] = outlet;
-        int end = 1;
-        for (int i = 0; i < end; i++) {
-            int node = path[i];
+        queue[0] = outlet;
+        int start = 0, end = 1;
+        PriorityQueue<Integer> leaking = null;
+        while (start < end || leaking != null && !leaking.isEmpty()) {
+            int node = start < end ? queue[start++] : leaking.remove();
             long available = available(node);
-            if (available >= required) {
-                long amount = Math.min(available, request[port]);
+            if (available >= required[node]) {
+                // Additional cauldron levels pay no further loss along this path.
+                long extra = Math.min(available - required[node], request[port] - minimum[port]);
                 int length = 0;
                 for (int at = node; ; at = towardOutlet[at]) {
                     path[length++] = at;
-                    amount = Math.min(amount, remaining(at));
+                    extra = Math.min(extra, remaining(at) - required[at]);
                     if (at == outlet) break;
                 }
-                transfer(delivery, port, amount, length);
-                return;
+                if (transfer(delivery, port, required[node] + extra, length) > 0) return;
             }
             for (int mask = neighbors[node]; mask != 0; mask &= mask - 1) {
                 int side = Integer.numberOfTrailingZeros(mask);
                 int next = links[node * SIDES + side];
-                if (towardOutlet[next] >= 0 || remaining(next) < required || !open(next * SIDES + (side ^ 1))) continue;
+                if (towardOutlet[next] >= 0 || !open(next * SIDES + (side ^ 1))) continue;
+                required[next] = required[node] + loss[next];
+                if (remaining(next) < required[next]) continue;
                 towardOutlet[next] = node;
-                path[end++] = next;
+                if (loss[next] == 0) queue[end++] = next;
+                else {
+                    if (leaking == null) leaking = new PriorityQueue<>(Comparator.comparingLong(i -> required[i]));
+                    leaking.add(next);
+                }
             }
         }
     }
@@ -440,12 +467,21 @@ public final class FluidNetworkFlow {
     private long transfer(Delivery delivery, int port, long amount, int length) {
         int source = path[0];
         long actual = delivery.deliver(source, port, amount, path, length);
+        if (actual == 0 && minimum[port] > 1) return 0; // Another source may still pay the whole request.
         drawn[source] += actual;
         if (shared && groupOf[source] >= 0) groupSupply[groupOf[source]] -= actual;
-        for (int i = 0; i < length; i++) used[path[i]] += actual;
+        long passing = actual;
+        for (int i = 0; i < length && passing > 0; i++) {
+            int node = path[i];
+            used[node] += passing;
+            delivery.recordFlow(node, passing, loss[node] > 0);
+            int lost = (int) Math.min(passing, loss[node]);
+            passing -= lost;
+            loss[node] -= lost;
+        }
         // A partial offer invalidates this end's simulated demand for any further solve.
         if (actual < amount) request[port] = 0;
-        else if (request[port] > 0) request[port] -= (int) actual;
+        else if (request[port] > 0) request[port] -= (int) passing;
         return actual;
     }
 }

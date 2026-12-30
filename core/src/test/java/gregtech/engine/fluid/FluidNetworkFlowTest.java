@@ -453,6 +453,84 @@ class FluidNetworkFlowTest {
     }
 
     @Test
+    void wholeDeliveriesPayEachLeakOnlyOnceAndUseLessBandwidthDownstream() {
+        var flow = line(3);
+        flow.reset();
+        flow.pipe(0, 296, 600, OPEN, 4);
+        flow.pipe(1, 292, 0, OPEN, 4);
+        flow.pipe(2, 288, 0, OPEN);
+        flow.request(port(2, UP), 144, 144);
+        flow.request(port(2, SOUTH), 144, 144);
+        flow.dispatch((sender, target, offered, path, length) -> {
+            assertEquals(target == port(2, UP) ? 152 : 144, offered);
+            assertEquals(144, flow.net((int) offered, path, length));
+            return offered;
+        });
+        assertDrawn(flow, 296, 0, 0);
+        assertUsed(flow, 296, 292, 288);
+    }
+
+    @Test
+    void aContinuousSliceCanPayPartOfTheLeakBeforeTheCasting() {
+        var flow = line(2);
+        flow.reset();
+        flow.pipe(0, 148, 148, OPEN, 4);
+        flow.pipe(1, 144, 0, OPEN);
+        flow.request(port(0, UP), 2);
+        flow.request(port(1, UP), 144, 144);
+        flow.dispatch((sender, target, offered, path, length) -> {
+            boolean casting = target == port(1, UP);
+            assertEquals(casting ? 146 : 2, offered);
+            assertEquals(casting ? 144 : 0, flow.net((int) offered, path, length));
+            return offered;
+        });
+        assertDrawn(flow, 148, 0);
+        assertUsed(flow, 148, 144);
+    }
+
+    @Test
+    void anInteriorPipeMustCarryTheWholeChargeIncludingItsOwnLeak() {
+        var flow = line(3);
+        flow.reset();
+        flow.pipe(0, 600, 600, OPEN);
+        flow.pipe(1, 147, 0, OPEN, 4);
+        flow.pipe(2, 144, 0, OPEN);
+        flow.request(port(2, UP), 144, 144);
+        flow.dispatch((sender, target, offered, path, length) -> fail("No feasible route; do not spend any fluid"));
+        assertDrawn(flow, 0, 0, 0);
+        assertUsed(flow, 0, 0, 0);
+    }
+
+    @Test
+    void aLongerRouteCanAvoidAnUnaffordableLeakFromTheSameSource() {
+        var flow = new FluidNetworkFlow(grid(2, 3));
+        flow.reset();
+        for (int i = 0; i < 6; i++) flow.pipe(i, 600, i == 0 ? 144 : 0, OPEN, i == 1 ? 4 : 0);
+        flow.request(port(2, UP), 144, 144);
+        assertDelivery(flow, port(2, UP), 144);
+        assertUsed(flow, 144, 0, 144, 144, 144, 144);
+    }
+
+    @Test
+    void aRejectedWholeSliceLeavesTheRequestOpenForTheNextSource() {
+        var flow = line(3);
+        flow.reset();
+        flow.pipe(0, 600, 144, OPEN);
+        flow.pipe(1, 144, 0, OPEN);
+        flow.pipe(2, 600, 148, OPEN, 4);
+        flow.request(port(1, UP), 144, 144);
+        int[] calls = {0};
+        flow.dispatch((sender, target, offered, path, length) -> {
+            assertEquals(calls[0]++ == 0 ? 0 : 2, sender);
+            assertEquals(144, flow.net((int) offered, path, length));
+            return sender == 0 ? 0 : offered;
+        });
+        assertEquals(2, calls[0]);
+        assertDrawn(flow, 0, 0, 148);
+        assertUsed(flow, 0, 144, 148);
+    }
+
+    @Test
     void continuousDemandDoesNotStarveAnAffordableIncrementBehindAFork() {
         var flow = line(2);
         long[] totals = new long[12];
