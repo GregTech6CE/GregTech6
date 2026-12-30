@@ -291,9 +291,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         channelsUsed++;
         carried[channel] = fluid.key();
         spent[channel] = amount;
-        long before = temperature;
-        temperature = FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount);
-        if (temperature != before) setChanged();
+        updateNetworkTemperature(FluidPipeSafety.observeTemperature(temperature, kelvin, transferredAmount == amount));
         if (hazardous && !checkSafety(fluid, null)) return;
         checkHeat();
     }
@@ -303,11 +301,18 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
         if (trafficTick != level.getGameTime()) {
             transferredAmount = 0;
             if (!checkHeat()) return;
-            long before = temperature;
-            temperature = FluidPipeSafety.emptyTemperature(temperature, environmentTemperature());
-            if (before != temperature) setChanged();
+            updateNetworkTemperature(FluidPipeSafety.emptyTemperature(temperature, environmentTemperature()));
         }
         if (hasInputMask()) java.util.Arrays.fill(lastReceivedFrom, (byte) 0);
+    }
+
+    /** Temperature is sampled directly, not a comparator inventory. The next save reads the latest
+     * value of every pipe in this chunk, even if a different pipe marked it dirty first. */
+    private void updateNetworkTemperature(long next) {
+        if (temperature == next) return;
+        temperature = next;
+        var chunk = level.getChunkAt(worldPosition);
+        if (!chunk.isUnsaved()) chunk.setUnsaved(true);
     }
 
     /** Stored fluid, backflow state, covers, reconnect and residual heat all keep a pipe awake. */

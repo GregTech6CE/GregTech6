@@ -220,6 +220,31 @@ public final class FluidNetworkTests {
         });
     }
 
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void residualHeatPersistsWhileTheEmptyPipeCools(GameTestHelper helper) {
+        var pipe = pipe(helper, 2, MEDIUM, WEST, EAST);
+        var steam = GTFluids.amount("Steam", 300);
+        var source = creativeTank(helper, pipe.getBlockPos().west(), steam);
+        creativeTank(helper, pipe.getBlockPos().east(), steam);
+        var lookup = helper.getLevel().registryAccess();
+        helper.runAfterDelay(3, () -> {
+            FluidNetworkSources.offerFrom(source, pipe, WEST, steam, null);
+        });
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(pipe.temperatureK(null) == 373, "flow establishes the steam temperature");
+        });
+        helper.runAfterDelay(5, () -> {
+            var saved = NbtCompat.saveWithoutMetadata(pipe, lookup);
+            helper.assertTrue(pipe.temperatureK(null) == 372 && !pipe.isIdle() && saved.getLong("gt.temperature") == 372,
+                    "the first empty tick cools the pipe by one kelvin and preserves the current value");
+            NbtCompat.loadBlockEntity(pipe, saved, lookup);
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(pipe.temperatureK(null) == 371, "reloaded residual heat keeps cooling");
+            helper.succeed();
+        });
+    }
+
     private static CreativeFluidTankBlockEntity creativeTank(GameTestHelper helper, BlockPos pos, FluidAmount fluid) {
         var block = BuiltInRegistries.BLOCK.get(Mc.id("gt6ce", "creative_fluid_tank"));
         helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState());
