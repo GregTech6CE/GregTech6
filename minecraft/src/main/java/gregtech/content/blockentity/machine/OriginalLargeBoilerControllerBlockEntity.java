@@ -20,6 +20,7 @@ import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.BoilerRules;
+import gregtech.engine.energy.BoilerSteamOutput;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
@@ -67,6 +68,8 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     private final FluidTankGT water =
             new FluidTankGT(OriginalLargeBoilerParameters.WATER_CAPACITY).setOnChanged(this::setChanged);
     private final FluidTankGT steam;
+    private long outputTick = Long.MIN_VALUE;
+    private long steamFloor;
     private long heat;
     private int efficiency = 10_000;
     private int cooldown = 128;
@@ -76,7 +79,14 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state);
         variant = ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant();
-        steam = new FluidTankGT(variant.steamCapacity()).setOnChanged(this::setChanged);
+        steam = new FluidTankGT(variant.steamCapacity()) {
+            // Typed drains also reach this method after the tank has matched the fluid.
+            @Override
+            public FluidAmount drain(int amount, FluidAction action) {
+                if (amount <= 0) return FluidAmount.EMPTY;
+                return super.drain((int) Math.min(amount, steamAllowance(action.execute())), action);
+            }
+        }.setOnChanged(this::setChanged);
     }
 
     public Variant variant() {
@@ -367,9 +377,14 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
             Level level, BlockPos pos, BlockState state, OriginalLargeBoilerControllerBlockEntity boiler) {
         if (level.isClientSide || boiler.isRemoved() || level.getBlockEntity(pos) != boiler) return;
         boolean formed = boiler.structureOk();
+        long before = boiler.steamAmount();
         boiler.boil();
         // GT6 cools its heat and steam buffers even after a wall is removed.
         boiler.coolDown();
+        // A pump can run first. Production and cooldown change stock, not the allowance it left.
+        if (boiler.outputTick == level.getGameTime())
+            boiler.steamFloor =
+                    Math.max(boiler.variant.steamCapacity() / 2, boiler.steamFloor + (boiler.steamAmount() - before));
         if (!formed || !boiler.pushSteam()) boiler.checkPressure(formed);
     }
 
@@ -420,10 +435,22 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         setChanged();
     }
 
+    /** One stock floor accounts for direct output, port drains and net network withdrawals after refunds. */
+    private long steamAllowance(boolean commit) {
+        long now = level.getGameTime();
+        long stored = steam.getAmount();
+        if (outputTick == now) return Math.max(0, stored - steamFloor);
+        long offered = BoilerSteamOutput.offered(stored, variant.steamCapacity(), variant.steamOutput());
+        if (commit && offered > 0) {
+            outputTick = now;
+            steamFloor = stored - offered;
+        }
+        return offered;
+    }
+
     /** The source pushes to one top and four side openings only above half pressure. */
     private boolean pushSteam() {
-        long budget = gregtech.engine.energy.BoilerSteamOutput.offered(
-                steam.getAmount(), variant.steamCapacity(), variant.steamOutput());
+        long budget = steamAllowance(true);
         if (budget <= 0) return false;
         var direct = new ArrayList<StructureOutput>();
         var pipes = new ArrayList<StructureOutputs.Outlet>();
@@ -436,29 +463,27 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
                     != null) direct.add(output);
         }
         // Reserve a share for every outlet. All pipes together may spend what is still available.
-        long floor = steam.getAmount() - budget;
-        long remaining = budget;
         int count = direct.size() + pipes.size();
         for (var target : direct) {
-            int offer = (int) Math.min(Integer.MAX_VALUE, remaining / count);
-            remaining -= StructureOutputs.fluid(this, target, 0, steam, offer);
+            int offer = FluidTankGT.bindInt(steamAllowance(false) / count);
+            StructureOutputs.fluid(this, target, 0, steam, offer);
             count--;
         }
         boolean deferred = false;
-        for (var outlet : pipes)
-            deferred |= StructureOutputs.offerNetwork(this, outlet, 0, steam, FluidTankGT.bindInt(remaining));
+        int remaining = FluidTankGT.bindInt(steamAllowance(false));
+        for (var outlet : pipes) deferred |= StructureOutputs.offerNetwork(this, outlet, 0, steam, remaining);
         if (deferred) {
             FluidNetworkSources.afterRouting(this, () -> {
-                useSpareAllowance(direct, floor);
+                useSpareAllowance(direct);
                 checkPressure(true);
             });
-        } else useSpareAllowance(direct, floor);
+        } else useSpareAllowance(direct);
         return deferred;
     }
 
-    private void useSpareAllowance(List<StructureOutput> direct, long floor) {
+    private void useSpareAllowance(List<StructureOutput> direct) {
         for (var target : direct) {
-            long remaining = steam.getAmount() - floor;
+            long remaining = steamAllowance(false);
             if (remaining <= 0) break;
             StructureOutputs.fluid(this, target, 0, steam, FluidTankGT.bindInt(remaining));
         }
