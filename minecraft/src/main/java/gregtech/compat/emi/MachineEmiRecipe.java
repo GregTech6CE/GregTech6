@@ -64,12 +64,7 @@ public final class MachineEmiRecipe implements EmiRecipe {
             } else ingredient = ingredients.ingredient(map, recipe, i);
             (recipe.isCatalystInput(i) ? catalysts : inputs).add(ingredient);
         }
-        for (int i = 0; i < recipe.fluidInputs.length; i++) {
-            var fluid = recipe.fluidInputs[i];
-            if (fluid == null || fluid.isEmpty()) continue;
-            ((recipe.isCatalystFluidInput(i) || recipe.isPresenceFluidInput(i)) ? catalysts : inputs)
-                    .add(ingredients.fluidIngredient(recipe, i));
-        }
+        ingredients.addFluidInputs(recipe, inputs, catalysts);
         for (int i = 0; i < recipe.itemOutputs.length; i++) {
             var stack = recipe.itemOutputs[i];
             if (stack != null && !stack.isEmpty()) {

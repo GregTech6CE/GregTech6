@@ -41,7 +41,11 @@ class MachineEmiIngredient implements EmiIngredient {
             renderedSource = source;
             renderedAmount = amount;
             renderedChance = chance;
-            rendered = source.copy().setAmount(source.getAmount() * amount).setChance(chance);
+            // Fluid choices and their parent both describe the same volume, not a multiplier.
+            long count = source.getKey() instanceof net.minecraft.world.level.material.Fluid
+                    ? amount
+                    : source.getAmount() * amount;
+            rendered = source.copy().setAmount(count).setChance(chance);
         }
         return rendered;
     }
