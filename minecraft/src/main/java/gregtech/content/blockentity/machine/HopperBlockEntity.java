@@ -138,7 +138,7 @@ public class HopperBlockEntity extends CoveredBlockEntity
             GTItemHandler source = findInputSource();
             if (source != null) {
                 tMovedItems += moveFrom(source);
-            } else if (canSuckWorldItems()) {
+            } else {
                 suckWorldItems();
             }
 
@@ -347,7 +347,7 @@ public class HopperBlockEntity extends CoveredBlockEntity
     }
 
     /** GT6: suck dropped item stacks out of the block above the hopper. Merges into existing partial stacks first.
-     * @return true if at least one item was sucked (entity discarded) */
+     * @return true if at least one item was accepted; partial stacks remain in the world */
     private boolean suckWorldItems() {
         if (level == null || !canSuckWorldItems()) return false;
         AABB area = new AABB(
@@ -361,33 +361,12 @@ public class HopperBlockEntity extends CoveredBlockEntity
             if (entity.isRemoved()) continue;
             ItemStack stack = entity.getItem();
             if (stack.isEmpty()) continue;
-            // Merge into existing partial stacks of the same type
-            for (int i = 0; i < invsize() && !stack.isEmpty(); i++) {
-                ItemStack existing = inventory.get(i);
-                if (existing.isEmpty() || !StackCompat.sameItem(existing, stack)) continue;
-                int limit = Math.min(getSlotLimitFor(i), existing.getMaxStackSize());
-                int space = limit - existing.getCount();
-                if (space <= 0) continue;
-                int toMove = Math.min(stack.getCount(), space);
-                existing.grow(toMove);
-                stack.shrink(toMove);
-            }
-            if (stack.isEmpty()) {
-                entity.discard();
-                setChanged();
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-                return true;
-            }
-            // Then try empty slots
-            for (int i = 0; i < invsize(); i++) {
-                if (!slotHas(i)) {
-                    inventory.set(i, stack.copy());
-                    entity.discard();
-                    setChanged();
-                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-                    return true;
-                }
-            }
+            ItemStack remainder = GTItemHandlers.insertItemStacked(this, stack, false);
+            if (remainder.getCount() == stack.getCount()) continue;
+            if (remainder.isEmpty()) entity.discard();
+            else entity.setItem(remainder);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            return true;
         }
         return false;
     }
@@ -404,7 +383,7 @@ public class HopperBlockEntity extends CoveredBlockEntity
             return moved;
         }
         if (StackCompat.sameItem(src, dst)) {
-            int space = dst.getMaxStackSize() - dst.getCount();
+            int space = Math.min(getSlotLimitFor(to), dst.getMaxStackSize()) - dst.getCount();
             int moved = Math.min(src.getCount(), space);
             if (moved > 0) {
                 dst.grow(moved);

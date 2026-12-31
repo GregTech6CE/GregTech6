@@ -37,6 +37,45 @@ public final class HopperOutputTests {
 
     private HopperOutputTests() {}
 
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void partialPickupMarksTheHopperChunkForSaving(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var hopper = placeHopper(helper, 2, 1, 2, Direction.DOWN);
+        var pos = hopper.getBlockPos();
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        hopper.setStackInSlot(0, new ItemStack(Items.DIAMOND, 63));
+        for (int i = 1; i < hopper.getSlots(); i++) hopper.setStackInSlot(i, new ItemStack(Items.DIRT, 64));
+        var drop = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.4, pos.getZ() + 0.5,
+                new ItemStack(Items.DIAMOND, 2));
+        helper.assertTrue(level.addFreshEntity(drop), "spawn diamonds");
+        var chunk = level.getChunkAt(pos);
+        chunk.setUnsaved(false);
+        try {
+            tick(helper, hopper, 4);
+            helper.assertTrue(hopper.getStackInSlot(0).getCount() == 64 && !drop.isRemoved()
+                            && drop.getItem().getCount() == 1, "one diamond moves and one remains");
+            helper.assertTrue(chunk.isUnsaved(), "partial intake must dirty the previously clean block chunk");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void looseItemsRespectDivisibleSlotLimits(GameTestHelper helper) {
+        var hopper = placeHopper(helper, 2, 1, 2, Direction.DOWN);
+        var pos = hopper.getBlockPos();
+        helper.getLevel().setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        for (int i = 0; i < 5; i++) hopper.cycleMode(false);
+        var drop = new ItemEntity(helper.getLevel(), pos.getX() + 0.5, pos.getY() + 1.4, pos.getZ() + 0.5,
+                new ItemStack(Items.DIAMOND, 64));
+        helper.assertTrue(helper.getLevel().addFreshEntity(drop), "spawn stack");
+        tick(helper, hopper, 4);
+        helper.assertTrue(drop.isRemoved() && hopper.getStackInSlot(0).getCount() == 60
+                        && hopper.getStackInSlot(1).getCount() == 4, "mode five keeps 60 + 4 even after compaction");
+        helper.succeed();
+    }
+
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
     public static void exactModeEmitsOneSourceStack(GameTestHelper helper) {
         Container chest = chest(helper);
