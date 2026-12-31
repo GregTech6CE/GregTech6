@@ -8,7 +8,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.content.data.GeneratedRecipeJson;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.prefix.PrefixRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -101,11 +101,12 @@ public final class TorchCraftingRecipes {
             }
         }
         for (var item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof MaterialFormItem form)) continue;
-            var byPrefix = index.get(form.getMaterial().resolve());
-            if (byPrefix == null) continue;
-            var ids = byPrefix.get(PrefixRegistry.sourceName(form.getPrefix().getName()));
-            if (ids != null) ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
+            for (var form : ItemMaterialForms.registeredForms(item)) {
+                var byPrefix = index.get(form.material());
+                if (byPrefix == null) continue;
+                var ids = byPrefix.get(PrefixRegistry.sourceName(form.prefix().getName()));
+                if (ids != null) ids.add(BuiltInRegistries.ITEM.getKey(item).toString());
+            }
         }
         return index;
     }

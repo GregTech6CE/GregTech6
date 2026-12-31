@@ -6,14 +6,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import gregtech.bridge.stack.StackData;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.SignalWireBlock;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.item.ItemPipeBlock;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.io.IOException;
@@ -234,9 +233,10 @@ public final class RecipeDump {
         JsonObject json = new JsonObject();
         Item item = stack.getItem();
         String[] form = null;
-        if (item instanceof MaterialFormItem formItem) {
-            json.addProperty("item", "gregtech:gt.meta." + formItem.getPrefix().getName());
-            json.addProperty("meta", formItem.getMaterial().getId());
+        var formItem = ItemMaterialForms.nativeItemForm(item);
+        if (formItem != null) {
+            json.addProperty("item", "gregtech:gt.meta." + formItem.prefix().getName());
+            json.addProperty("meta", formItem.material().getId());
         } else if (item instanceof BlockItem blockItem && (form = blockForm(blockItem.getBlock())) != null) {
             json.addProperty("item", "gregtech:gt.meta." + form[0]);
             json.addProperty("meta", Integer.parseInt(form[1]));
@@ -263,32 +263,17 @@ public final class RecipeDump {
      * side onto the same prefix names through its generated multi-tile identity table.
      */
     private static String[] blockForm(Block block) {
-        if (block instanceof MaterialBlockLike material) {
+        var material = ItemMaterialForms.nativeBlockForm(block.asItem());
+        if (material != null) {
             return new String[] {
-                material.prefix().getName(),
-                Integer.toString(material.material().getId())
+                material.name(), Integer.toString(material.material().getId())
             };
         }
-        if (block instanceof ElectricWireBlock wire) {
-            var spec = wire.spec();
-            return new String[] {
-                (spec.insulated() ? "cableGt" : "wireGt") + String.format("%02d", spec.size()),
-                Integer.toString(spec.material().getId())
-            };
-        }
-        if (block instanceof SignalWireBlock signal) {
-            return new String[] {
-                signal.insulated() ? "cableGt01" : "wireGt01",
-                Integer.toString(signal.material().getId())
-            };
-        }
-        if (block instanceof FluidPipeBlock pipe) {
-            var spec = pipe.spec();
-            String size = spec.size().name();
-            return new String[] {
-                "pipe" + size.charAt(0) + size.substring(1).toLowerCase(Locale.ROOT),
-                Integer.toString(spec.material().getId())
-            };
+        if (block instanceof ElectricWireBlock || block instanceof SignalWireBlock || block instanceof FluidPipeBlock) {
+            var forms = ItemMaterialForms.registeredIdentities(block.asItem());
+            if (forms.isEmpty()) return null;
+            var form = forms.get(0);
+            return new String[] {form.name(), Integer.toString(form.material().getId())};
         }
         if (block instanceof ItemPipeBlock pipe) {
             var spec = pipe.spec();

@@ -73,7 +73,6 @@ public final class GTBars {
             ItemMaterialRegistry.registerDeclared(
                     block.asItem(),
                     new ItemComposition(
-                            null,
                             java.util.List.of(MaterialComponent.of(material, GTValues.U)),
                             material,
                             java.util.List.of(source)));

@@ -22,6 +22,7 @@ import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidHazards;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.RecipeMap;
@@ -175,11 +176,10 @@ public final class AddonPlatformServices extends AddonPlatform {
     public GregTechMaterials.StackComposition composition(ItemStack stack) {
         var data = ItemMaterialRegistry.get(stack).orElse(null);
         if (data == null || data.components().isEmpty()) return GregTechMaterials.StackComposition.EMPTY;
-        String prefix = data.prefix() == null ? "" : data.prefix().getName();
-        if (prefix.isEmpty()
-                && stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
-                && blockItem.getBlock() instanceof gregtech.content.block.MaterialBlockLike like
-                && like.prefix() != null) prefix = like.prefix().compositionName();
+        var itemPrefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(stack.getItem());
+        String prefix = itemPrefix == null ? "" : itemPrefix.getName();
+        var block = ItemMaterialForms.nativeBlockForm(stack.getItem());
+        if (prefix.isEmpty() && block != null) prefix = block.blockPrefix().compositionName();
         var units = new ArrayList<GregTechMaterials.Component>();
         for (var component : data.components()) {
             if (component.material() == null || !component.material().isValid() || component.amount() <= 0) continue;

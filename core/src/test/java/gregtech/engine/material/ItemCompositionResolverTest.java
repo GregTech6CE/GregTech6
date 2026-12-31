@@ -164,7 +164,6 @@ class ItemCompositionResolverTest {
     @Test
     void damagedScalingPreservesAnInvalidPrimaryWhenOnlySecondaryMaterialRemains() {
         var composition = new ItemComposition(
-                null,
                 List.of(MaterialComponent.of(Materials.Iron, 1), MaterialComponent.of(Materials.Copper, 100)),
                 Materials.Iron,
                 List.of(new ItemCompositionSource(ItemCompositionSource.Kind.EXPLICIT, "probe", "test", "", "")));
@@ -197,7 +196,6 @@ class ItemCompositionResolverTest {
     private static ItemComposition composition(
             String id, ItemCompositionSource.Kind kind, gregtech.api.material.GTMaterial material, long amount) {
         return new ItemComposition(
-                null,
                 List.of(MaterialComponent.of(material, amount)),
                 material,
                 List.of(new ItemCompositionSource(kind, id, "test", "", "")));

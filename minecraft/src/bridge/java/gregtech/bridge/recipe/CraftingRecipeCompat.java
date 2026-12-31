@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import gregtech.bridge.stack.StackData;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.recipebook.PlaceRecipe;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +82,58 @@ public final class CraftingRecipeCompat {
             items.add(stack.getItem());
         }
         return items.isEmpty() ? null : items;
+    }
+
+    /** Restrict only the selected tag branches of an expanded vanilla ingredient, preserving OR semantics. */
+    public static @Nullable Predicate<ItemStack> tagCandidateFilter(
+            Ingredient ingredient, Function<ResourceLocation, Predicate<ItemStack>> filterFor) {
+        if (isCustomIngredient(ingredient)) return null;
+//? if >=1.21.1 {
+        /*var values = ingredient.getValues();
+*///?} else {
+        if (!(ingredient instanceof gregtech.mixin.IngredientValuesAccessor accessor)) return null;
+        var values = accessor.gt6ce$values();
+//?}
+        // Most unions are unrelated to forms. Don't expand their item values or allocate predicates.
+        for (int i = 0; i < values.length; i++) {
+            if (!(values[i] instanceof Ingredient.TagValue tagged)) continue;
+            var tag = ingredientTag(tagged);
+            if (tag == null) return null;
+            var filter = filterFor.apply(tag.location());
+            if (filter == null) continue;
+            if (values.length == 1) return filter;
+            return unionFilter(values, i, filter, filterFor);
+        }
+        return null;
+    }
+
+    private static @Nullable TagKey<Item> ingredientTag(Ingredient.TagValue tagged) {
+//? if >=1.21.1 {
+        /*return tagged.tag();
+*///?} else {
+        return tagged instanceof gregtech.mixin.IngredientTagValueAccessor accessor ? accessor.gt6ce$tag() : null;
+//?}
+    }
+
+    private static @Nullable Predicate<ItemStack> unionFilter(
+            Ingredient.Value[] values, int firstRestricted, Predicate<ItemStack> firstFilter,
+            Function<ResourceLocation, Predicate<ItemStack>> filterFor) {
+        var branches = new ArrayList<Predicate<ItemStack>>(values.length);
+        for (int i = 0; i < values.length; i++) {
+            var value = values[i];
+            if (value instanceof Ingredient.TagValue tagged) {
+                var tag = ingredientTag(tagged);
+                if (tag == null) return null;
+                var filter = i < firstRestricted ? null : i == firstRestricted ? firstFilter : filterFor.apply(tag.location());
+                branches.add(stack -> stack.is(tag) && (filter == null || filter.test(stack)));
+            } else {
+                for (var stack : value.getItems()) branches.add(candidate -> candidate.is(stack.getItem()));
+            }
+        }
+        return candidate -> {
+            for (var branch : branches) if (branch.test(candidate)) return true;
+            return false;
+        };
     }
 
     private static int adjustedSlot(int offset, int resultSlot) {
@@ -530,10 +584,8 @@ public final class CraftingRecipeCompat {
             if (values != null) {
                 if (values.length == 0) return new PlainIngredientKind.None();
                 if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
-                    var tagId = tagValue instanceof gregtech.mixin.IngredientTagValueAccessor tagAccessor
-                            ? tagAccessor.gt6ce$tag().location()
-                            : null;
-                    return tagId != null ? new PlainIngredientKind.SingleTag(tagId) : new PlainIngredientKind.None();
+                    var tag = ingredientTag(tagValue);
+                    return tag != null ? new PlainIngredientKind.SingleTag(tag.location()) : new PlainIngredientKind.None();
                 }
                 for (var value : values) {
                     if (value instanceof Ingredient.ItemValue itemValue) {

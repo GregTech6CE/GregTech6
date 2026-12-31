@@ -3,11 +3,10 @@ package gregtech.content.recipe;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.GTToolItem;
-import gregtech.content.item.MaterialItem;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.ArrayList;
@@ -69,7 +68,7 @@ public final class ToolAssemblyCatalog {
         }
 
         public boolean producesHead() {
-            return output.getItem() instanceof MaterialFormItem;
+            return ItemMaterialForms.nativeItemForm(output.getItem()) != null;
         }
     }
 
@@ -113,7 +112,8 @@ public final class ToolAssemblyCatalog {
             if (early == null) {
                 var options = new ArrayList<ItemStack>();
                 for (var stick : sticks())
-                    if (OriginalToolMaterials.earlyHandle(MaterialItem.getMaterial(stick))) options.add(stick);
+                    if (OriginalToolMaterials.earlyHandle(
+                            GTToolPatternRecipe.formMaterial(stick, MaterialPrefix.stick))) options.add(stick);
                 options.add(new ItemStack(Items.BONE));
                 options.add(new ItemStack(Items.BAMBOO));
                 var wood = GTMaterialRegistry.get("Wood");
@@ -129,7 +129,8 @@ public final class ToolAssemblyCatalog {
                 if (handle == null) return new AssemblyHandles(null, List.of());
                 var accepted = new ArrayList<ItemStack>();
                 for (var stick : sticks())
-                    if (OriginalToolMaterials.acceptsHandle(material, MaterialItem.getMaterial(stick)))
+                    if (OriginalToolMaterials.acceptsHandle(
+                            material, GTToolPatternRecipe.formMaterial(stick, MaterialPrefix.stick)))
                         accepted.add(stick);
                 listsHandle(accepted, handle);
                 return new AssemblyHandles(handle, accepted);
@@ -151,7 +152,7 @@ public final class ToolAssemblyCatalog {
             if (!candidate.isValid() || !type.canUseHead(candidate) || !materials.test(candidate)) continue;
             var stack = GTItems.getStack(prefix, candidate, 1);
             if (stack.isEmpty()) continue;
-            var head = MaterialItem.getMaterial(stack);
+            var head = GTToolPatternRecipe.formMaterial(stack, prefix);
             if (!OriginalToolMaterials.acceptsAssemblyHead(type.definition(), head)) continue;
             var handles = candidates.forHead(head);
             if (handles.defaultMaterial() == null) continue;
@@ -232,8 +233,7 @@ public final class ToolAssemblyCatalog {
         }
     }
 
-    // Vanilla unification can erase a required form (e.g. plateGem/Glass becomes a glass pane).
-    // Use the registered GT item when only that item matches the crafting recipe.
+    // Use the registered GT item when a preferred replacement lacks the requested identity.
     private static ItemStack matchingForm(MaterialPrefix prefix, GTMaterial material) {
         var stack = GTItems.getStack(prefix, material);
         if (stack.isEmpty() || GTToolPatternRecipe.formMaterial(stack, prefix) == material) return stack;

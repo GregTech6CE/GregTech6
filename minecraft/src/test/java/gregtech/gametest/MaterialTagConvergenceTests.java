@@ -3,6 +3,10 @@ package gregtech.gametest;
 import com.google.gson.JsonElement;
 import gregtech.api.material.GTValues;
 import gregtech.compat.common.MaterialUnitSources;
+import gregtech.compat.common.dynamic.FocusQuery;
+import gregtech.compat.common.dynamic.SlotSpec;
+import gregtech.compat.common.dynamic.SyntheticRecipeFactory;
+import gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily;
 import gregtech.content.block.DenseOreBlock;
 import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.misc.AdvancedCraftingTableBlockEntity;
@@ -12,6 +16,7 @@ import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.item.behavior.AxeColumnHarvest;
 import gregtech.content.material.Materials;
+import gregtech.content.recipe.HandMaterialRules;
 import gregtech.content.recipe.RecoveryRecipePublisherTests;
 import gregtech.content.registry.GTFluids;
 import gregtech.content.registry.GTItems;
@@ -105,6 +110,28 @@ public final class MaterialTagConvergenceTests {
             var output = craftViaRecipeManager(helper, grid(1, 1, rod));
             helper.assertTrue(output.is(Items.STICK) && output.getCount() == 1, path + " converts into one stick");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void vanillaPrismarineIsAnInputAliasNotAnOutputReplacement(GameTestHelper helper) {
+        var crystals = grid(3, 3);
+        for (int i = 0; i < 9; i++) crystals.setItem(i, new ItemStack(Items.PRISMARINE_CRYSTALS));
+        var block = craftViaRecipeManager(helper, crystals);
+        helper.assertTrue(block.is(item("block_gem_prismarine")) && block.getCount() == 1,
+                "nine vanilla crystals pack into one prismarine gem block");
+        var gems = craftViaRecipeManager(helper, grid(3, 3, block));
+        helper.assertTrue(gems.is(item("gem_prismarine")) && gems.getCount() == 9,
+                "unpacking the gem block must still produce GT gems");
+
+        var tiny = craftViaRecipeManager(helper, grid(3, 3, new ItemStack(Items.PRISMARINE_SHARD)));
+        helper.assertTrue(tiny.is(item("dust_tiny_prismarine")) && tiny.getCount() == 9,
+                "a vanilla shard in the upper-left slot yields nine tiny prismarine dusts");
+        var piles = grid(3, 3);
+        for (int i = 0; i < 9; i++) piles.setItem(i, tiny.copyWithCount(1));
+        var dust = craftViaRecipeManager(helper, piles);
+        helper.assertTrue(dust.is(item("dust_prismarine")) && dust.getCount() == 1,
+                "recombining the tiny piles must still produce GT dust");
         helper.succeed();
     }
 
@@ -213,18 +240,13 @@ public final class MaterialTagConvergenceTests {
             checked++;
         }
         helper.assertTrue(checked > 50, "checked hand/axle/storage/basic recipes (found " + checked + ")");
-        helper.assertTrue(
-                gregtech.content.recipe.HandMaterialRules.isActive(manager),
-                "found dynamic gt6ce:hand_material crafting recipe");
-        var handMaterialFamily = new gregtech.compat.common.dynamic.families.HandMaterialRecipeFamily();
+        helper.assertTrue(HandMaterialRules.isActive(manager), "found dynamic gt6ce:hand_material crafting recipe");
+        var handMaterialFamily = new HandMaterialRecipeFamily();
         var copperPlateTinySpecs = handMaterialFamily
-                .lookup(
-                        gregtech.compat.common.dynamic.FocusQuery.outputItem(stack("plate_tiny_copper")),
-                        manager)
+                .lookup(FocusQuery.outputItem(stack("plate_tiny_copper")), manager)
                 .specs();
         helper.assertTrue(!copperPlateTinySpecs.isEmpty(), "resolved dynamic hand_material craft/plate_tiny/copper");
-        CraftingRecipe copperPlateTiny =
-                gregtech.compat.common.dynamic.SyntheticRecipeFactory.create(copperPlateTinySpecs.get(0));
+        CraftingRecipe copperPlateTiny = SyntheticRecipeFactory.create(copperPlateTinySpecs.get(0));
         helper.assertTrue(copperPlateTiny != null, "synthesized transient recipe for plate_tiny_copper");
         helper.assertTrue(smallSteelAxle != null, "found gt6ce:hand/axle/axle_steel_1");
 
@@ -557,9 +579,11 @@ public final class MaterialTagConvergenceTests {
                 }
                 helper.assertTrue(loaded.equals(order), "expected marble tag " + order + ", got " + loaded);
                 helper.assertTrue(
-                        gregtech.content.recipe.HandMaterialRules.entryByPath("rocks/marble") == null
+                        HandMaterialRules.entryByPath("rocks/marble") == null
                                 && server.getRecipeManager().byKey(Mc.gregtechId("hand_material/rocks/marble")).isEmpty(),
                         "duplicate marble recipe survived with " + order);
+                helper.assertTrue(ItemMaterialForms.matches("rockGt", "Marble", MaterialTagProbeFixture.stack(external)),
+                        "a declared external rock participates in the current form generation");
                 assertMarbleCobble(helper, order, gt, gt);
                 assertMarbleCobble(helper, order, external, external);
                 assertMarbleCobble(helper, order, gt, external);
@@ -569,6 +593,8 @@ public final class MaterialTagConvergenceTests {
             server.reloadResources(packs).join();
         }
         helper.assertFalse(MaterialTagProbeFixture.stack(external).is(tag), "marble tag override was removed");
+        helper.assertTrue(ItemMaterialForms.forms(MaterialTagProbeFixture.stack(external)).isEmpty(),
+                "removed rock tags must not leave a stale form");
         helper.succeed();
     }
 
@@ -603,10 +629,11 @@ public final class MaterialTagConvergenceTests {
         var denseMaterial = ((DenseOreBlock) ((BlockItem) denseOreItem).getBlock()).material().resolve();
         ItemStack denseOreStack = new ItemStack(denseOreItem);
         Item denseOreRaw = GTItems.getStack(MaterialPrefix.oreRaw, denseMaterial, 1).getItem();
+        var handFamily = new HandMaterialRecipeFamily();
 
         // 1) First load (before any /reload): plain external ore recipe is replaced and form conversion works immediately.
         assertReloadState(
-                helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, false, "first load");
+                helper, handFamily, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, false, "first load");
         assertExternalTagLoaderInvariants(helper);
 
         // 2) Real /reload adding toggleOre to #c:ores/iron: new tag member must take effect immediately (not one reload late).
@@ -615,7 +642,7 @@ public final class MaterialTagConvergenceTests {
         MaterialTagProbeFixture.setIncludeReloadMembers(true);
         runReload(helper, server, packs, () -> {
             assertReloadState(
-                    helper, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, true, "after enable reload");
+                    helper, handFamily, extIronOre, toggleOre, oreRawIron, denseOreStack, denseOreRaw, true, "after enable reload");
             assertExternalTagLoaderInvariants(helper);
 
             // 3) Real /reload removing toggleOre from #c:ores/iron: must stop matching immediately while extIronOre stays valid.
@@ -623,6 +650,7 @@ public final class MaterialTagConvergenceTests {
             runReload(helper, server, packs, () -> {
                 assertReloadState(
                         helper,
+                        handFamily,
                         extIronOre,
                         toggleOre,
                         oreRawIron,
@@ -678,7 +706,7 @@ public final class MaterialTagConvergenceTests {
                     phase + ": conflicting packing and unpacking must remove composition and recovery for " + id);
             return;
         }
-        helper.assertTrue(data.isPresent() && data.get().prefix() == null
+        helper.assertTrue(data.isPresent() && data.get().components().size() == 1
                         && data.get().material() == Materials.Iron && data.get().amount() == units * GTValues.U,
                 phase + ": expected " + units + "U of iron for " + id + ", got " + data);
         helper.assertTrue(recipe != null && recipe.fluidOutputs.length == 1
@@ -688,6 +716,7 @@ public final class MaterialTagConvergenceTests {
 
     private static void assertReloadState(
             GameTestHelper helper,
+            HandMaterialRecipeFamily handFamily,
             ItemStack extIronOre,
             ItemStack toggleOre,
             Item oreRawIron,
@@ -698,6 +727,7 @@ public final class MaterialTagConvergenceTests {
         assertStorageBlock(helper, MaterialTagProbeFixture.EXT_IRON_BLOCK, toggleExpected ? 9 : 4, phase);
         assertStorageBlock(helper, MaterialTagProbeFixture.EXT_UNPACKABLE_BLOCK, toggleExpected ? 0 : 9, phase);
         assertSteelPlateInputs(helper, toggleExpected, phase);
+        assertHandRodArbitration(helper, handFamily, toggleExpected, phase);
         var bamboo = GTItems.getStack(MaterialPrefix.dust, GTMaterialRegistry.get("Bamboo"));
         var commonDust = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST_C);
         helper.assertTrue(commonDust.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "dusts/bamboo"))) == toggleExpected,
@@ -711,6 +741,20 @@ public final class MaterialTagConvergenceTests {
         var paper = bath.findRecipe(List.of(bamboo), List.of(water), false, 9, 9);
         helper.assertTrue(paper != null && paper.hasItemAlternatives(0) && paper.itemOutputs[0].is(Items.PAPER),
                 phase + ": paper uses the local dust group");
+        var ambiguous = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_AMBIGUOUS_DUST);
+        helper.assertTrue(ambiguous.is(ItemTags.create(ResourceLocation.parse("c:dusts/bamboo"))) == toggleExpected
+                        && ambiguous.is(ItemTags.create(ResourceLocation.parse("c:ingots/iron"))) == toggleExpected,
+                phase + ": the conflicting tags follow the test pack");
+        helper.assertTrue(ItemMaterialForms.conflicts(ambiguous.getItem()).size() == (toggleExpected ? 2 : 0),
+                phase + ": the current generation diagnoses the conflicting simple forms only");
+        var drill = gregtech.content.tool.ElectricToolAssembly.MINING_DRILL;
+        helper.assertTrue(!drill.headIngredient(gregtech.content.material.Materials.Steel).test(ambiguous)
+                        && !Ingredient.of(ItemTags.create(Mc.gregtechId("tool_head_drill/steel"))).test(ambiguous),
+                phase + ": display ingredients may not import a drill head solely by tag");
+        helper.assertTrue(ItemMaterialForms.forms(ambiguous).isEmpty() && !RecipeInputs.matches(bamboo, ambiguous)
+                        && !paper.matchesItemInput(0, ambiguous)
+                        && paper.viewerInputAlternatives(0).stream().noneMatch(s -> s.is(ambiguous.getItem())),
+                phase + ": ambiguous tags cannot bypass arbitration through a private recipe group");
         for (var dust : List.of(MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_BAMBOO_DUST), commonDust)) {
             helper.assertTrue((bath.findRecipe(List.of(dust), List.of(water), false, 9, 9) == paper) == toggleExpected,
                     phase + ": the bath lookup follows current tags for " + dust);
@@ -745,6 +789,79 @@ public final class MaterialTagConvergenceTests {
                     toggleOut.isEmpty(),
                     phase + ": untagged external ore must not match ore_raw_iron conversion, got " + toggleOut);
         }
+    }
+
+    private static void assertHandRodArbitration(
+            GameTestHelper helper, HandMaterialRecipeFamily family, boolean conflict, String phase) {
+        var level = helper.getLevel();
+        var wire = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_COPPER_WIRE);
+        helper.assertTrue(ItemMaterialForms.matches("wireGt01", "Copper", wire)
+                        && Ingredient.of(ItemTags.create(Mc.gregtechId("crafting_inputs/wires/copper"))).test(wire),
+                phase + ": a common single-wire tag can declare a crafting role without granting native behavior");
+        var rod = MaterialTagProbeFixture.stack(MaterialTagProbeFixture.EXT_IRON_ROD);
+        var direct = ItemTags.create(Mc.gregtechId("stick/iron"));
+        var consumer = ItemTags.create(Mc.gregtechId("crafting_inputs/rods/iron"));
+        helper.assertTrue(rod.is(direct) && rod.is(consumer)
+                        && ItemMaterialForms.conflicts(rod.getItem()).size() == (conflict ? 2 : 0),
+                phase + ": raw rod tag membership persists when an ingot tag conflicts");
+        var manager = level.getRecipeManager();
+        var recipe = (CraftingRecipe) RecipeLookupCompat.byKey(manager, HandMaterialRules.RECIPE_ID);
+        helper.assertTrue(recipe != null, phase + ": found the dynamic hand-material recipe");
+        var saw = GTToolHelper.displayTool(GTToolType.SAW);
+        var input = grid(2, 2, saw, ItemStack.EMPTY, ItemStack.EMPTY, rod);
+        var bolts = GTItems.getStack(MaterialPrefix.bolt, Materials.Iron, 2);
+        helper.assertTrue(TestRecipeCompat.matches(recipe, input, level) == !conflict,
+                phase + ": the hand saw accepts an external iron rod only with unambiguous identity");
+        var result = tryCraftViaRecipeManager(helper, input);
+        helper.assertTrue(conflict ? result.isEmpty() : ItemStack.matches(result, bolts),
+                phase + ": only an unambiguous iron rod crafts two iron bolts, got " + result);
+
+        var wooden = new ItemStack(Items.STICK);
+        var specs = family.lookup(FocusQuery.outputItem(bolts), manager).specs();
+        helper.assertTrue(specs.size() == 1 && ItemStack.matches(specs.get(0).output(), bolts),
+                phase + ": the dynamic viewer exposes the iron bolt recipe");
+        var spec = specs.get(0);
+        var fallback = new SlotSpec.Tag(consumer, List.of(), false).displayStacks();
+        helper.assertTrue(spec.inputs().stream().anyMatch(s -> s instanceof SlotSpec.Tag tag
+                        && tag.tag().equals(consumer)
+                        && tag.displayStacks().stream().map(ItemStack::getItem).toList()
+                                .equals(fallback.stream().map(ItemStack::getItem).toList())
+                        && tag.previewStacks().stream().anyMatch(candidate -> candidate.is(rod.getItem())) == !conflict
+                        && tag.previewStacks().stream().noneMatch(candidate -> candidate.is(Items.STICK))),
+                phase + ": rod previews exclude false and ambiguous members of the consumer tag");
+        helper.assertTrue(family.lookup(FocusQuery.inputItem(rod), manager).specs().stream()
+                        .anyMatch(s -> s.id().equals(spec.id())) == !conflict
+                        && family.lookup(FocusQuery.inputItem(wooden), manager).specs().stream()
+                                .noneMatch(s -> s.id().equals(spec.id())),
+                phase + ": reverse lookup shows iron bolts only for a valid iron rod");
+        var display = SyntheticRecipeFactory.create(spec);
+        helper.assertTrue(display != null, phase + ": synthesized the iron bolt recipe for transfer");
+        var slot = display.getIngredients().get(3);
+        helper.assertTrue(wooden.is(consumer) && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:rods/iron"))).test(wooden)
+                        && ItemMaterialForms.matches("stick", "Wood", wooden)
+                        && !slot.test(wooden)
+                        && !TestRecipeCompat.matches(recipe, grid(2, 2, saw.copy(), ItemStack.EMPTY, ItemStack.EMPTY, wooden), level),
+                phase + ": an incorrect iron tag must not turn a vanilla wooden stick into iron bolts");
+        var gemPlate = ItemTags.create(Mc.gregtechId("plate_gem/glass"));
+        helper.assertTrue(wooden.is(gemPlate) && !Ingredient.of(gemPlate).test(wooden)
+                        && Ingredient.of(gemPlate).test(new ItemStack(Items.GLASS_PANE)),
+                phase + ": non-importable prefix tags must preserve real aliases but reject unrelated items");
+        helper.assertTrue(slot.test(GTItems.getStack(MaterialPrefix.stick, Materials.Iron))
+                        && java.util.Arrays.stream(slot.getItems()).anyMatch(s -> s.is(rod.getItem())) == !conflict
+                        && Ingredient.of(direct).test(rod) == !conflict,
+                phase + ": direct form and consumer ingredients filter only the ambiguous candidate");
+        var union = Ingredient.fromValues(java.util.stream.Stream.of(
+                new Ingredient.TagValue(consumer), new Ingredient.ItemValue(rod)));
+        helper.assertTrue(union.test(rod)
+                        && Ingredient.of(ItemTags.create(ResourceLocation.parse("c:ingots/iron"))).test(rod) == conflict,
+                phase + ": explicit alternatives and ordinary third-party tag predicates are unaffected");
+        var mixed = Ingredient.fromValues(java.util.stream.Stream.of(
+                new Ingredient.ItemValue(new ItemStack(Items.APPLE)), new Ingredient.TagValue(ItemTags.PLANKS),
+                new Ingredient.TagValue(consumer), new Ingredient.TagValue(gemPlate)));
+        helper.assertTrue(mixed.test(new ItemStack(Items.APPLE)) && mixed.test(new ItemStack(Items.OAK_PLANKS))
+                        && mixed.test(rod) == !conflict && mixed.test(new ItemStack(Items.GLASS_PANE))
+                        && !mixed.test(wooden),
+                phase + ": earlier ordinary branches survive, while each restricted tag is arbitrated independently");
     }
 
     private static void assertSteelPlateInputs(GameTestHelper helper, boolean toggleExpected, String phase) {

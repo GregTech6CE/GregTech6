@@ -3,7 +3,6 @@ package gregtech.client;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.bridge.client.ClientPackFacade;
 import gregtech.bridge.resource.BuiltInPackResources;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.book.BookShelfVariants;
 import gregtech.content.item.CreativeTabIconItem;
@@ -14,6 +13,7 @@ import gregtech.content.registry.GTItemPipes;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.machine.OrthogonalMachineModels;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialIconDefinitions;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -151,11 +151,11 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         emitLegacyPartDesignModels(result, manager);
         for (var item : BuiltInRegistries.ITEM) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            if (item instanceof gregtech.engine.material.MaterialFormItem material
-                    && material.getPrefix().isAddon()) {
+            var itemForm = ItemMaterialForms.nativeItemForm(item);
+            if (itemForm != null && itemForm.prefix().isAddon()) {
                 result.put(
                         itemModel(id),
-                        MaterialIconDefinitions.addonItemModel(material.getPrefix())
+                        MaterialIconDefinitions.addonItemModel(itemForm.prefix())
                                 .getBytes(StandardCharsets.UTF_8));
                 continue;
             }
@@ -183,15 +183,13 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                                 .getBytes(StandardCharsets.UTF_8));
                 continue;
             }
-            boolean materialForm = item instanceof gregtech.engine.material.MaterialFormItem material
-                    && !material.getPrefix().isAddon();
-            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && !materialForm)
+            if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE) && itemForm == null)
                 continue;
             if (staticOrVirtualItemModel(id)) continue;
             ResourceLocation parent = null;
-            if (item instanceof gregtech.engine.material.MaterialFormItem material) {
+            if (itemForm != null) {
                 parent = MaterialIcons.sharedModelLocation(
-                        MaterialIcons.resolveTextureSet(material.getMaterial()), material.getPrefix());
+                        MaterialIcons.resolveTextureSet(itemForm.material()), itemForm.prefix());
             } else if (item instanceof CreativeTabIconItem icon) {
                 if (icon.materialPrefix() != null) {
                     parent = MaterialIcons.sharedModelLocation(MaterialTextureSet.NONE, icon.materialPrefix());
@@ -204,11 +202,13 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                     continue;
                 } else if (blockItem.getBlock() instanceof OreBlock) {
                     parent = STONE_TEMPLATE;
-                } else if (blockItem.getBlock() instanceof MaterialBlockLike material) {
-                    parent = material.prefix().isAddon()
-                            ? BlockMaterialIcons.addonModel(material.prefix())
+                } else {
+                    var material = ItemMaterialForms.nativeBlockForm(blockItem);
+                    if (material == null) continue;
+                    parent = material.blockPrefix().isAddon()
+                            ? BlockMaterialIcons.addonModel(material.blockPrefix())
                             : BlockMaterialIcons.sharedModelLocation(
-                                    MaterialIcons.resolveTextureSet(material.material()), material.prefix());
+                                    MaterialIcons.resolveTextureSet(material.material()), material.blockPrefix());
                 }
             }
             // Do not invent a missing template or hide it behind a dummy model. Unsupported
@@ -225,8 +225,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
         // their shared model uses.
         int states = 0;
         for (var block : BuiltInRegistries.BLOCK) {
-            if (!(block instanceof MaterialBlockLike material)) continue;
-            if (material.prefix().isAddon()) continue;
+            var material = ItemMaterialForms.nativeBlockForm(block);
+            if (material == null) continue;
+            if (material.blockPrefix().isAddon()) continue;
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (!id.getNamespace().equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) continue;
             String statePath = "blockstates/" + id.getPath() + ".json";
@@ -236,7 +237,7 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
             ResourceLocation parent = block instanceof OreBlock
                     ? STONE_TEMPLATE
                     : BlockMaterialIcons.sharedModelLocation(
-                            MaterialIcons.resolveTextureSet(material.material()), material.prefix());
+                            MaterialIcons.resolveTextureSet(material.material()), material.blockPrefix());
             if (!hasTemplate(result, templates, parent)) continue;
             byte[] json = ("{\"variants\":{\"\":{\"model\":\"" + parent + "\"}}}").getBytes(StandardCharsets.UTF_8);
             result.put(location(statePath), json);
@@ -574,8 +575,9 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
     private static void emitAddonBlockPrefixes(Map<ResourceLocation, byte[]> result) {
         var emitted = new HashSet<String>();
         for (var block : BuiltInRegistries.BLOCK) {
-            if (!(block instanceof MaterialBlockLike like) || !like.prefix().isAddon()) continue;
-            var prefix = like.prefix();
+            var like = ItemMaterialForms.nativeBlockForm(block);
+            if (like == null || !like.blockPrefix().isAddon()) continue;
+            var prefix = like.blockPrefix();
             var id = BuiltInRegistries.BLOCK.getKey(block);
             if (id == null || !emitted.add(prefix.getTextureFileName())) continue;
             String texture = prefix.textureNamespace() + ":" + prefix.addonTexturePath();
@@ -586,11 +588,12 @@ public final class SharedInventoryModelPack extends VirtualAssetPackResources {
                     model.getBytes(StandardCharsets.UTF_8));
         }
         for (var block : BuiltInRegistries.BLOCK) {
-            if (!(block instanceof MaterialBlockLike like) || !like.prefix().isAddon()) continue;
+            var like = ItemMaterialForms.nativeBlockForm(block);
+            if (like == null || !like.blockPrefix().isAddon()) continue;
             var id = BuiltInRegistries.BLOCK.getKey(block);
             if (id == null || !gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE.equals(id.getNamespace()))
                 continue;
-            String parent = "gt6ce:block/material/addon/" + like.prefix().getTextureFileName();
+            String parent = "gt6ce:block/material/addon/" + like.blockPrefix().getTextureFileName();
             result.put(
                     location("blockstates/" + id.getPath() + ".json"),
                     ("{\"variants\":{\"\":{\"model\":\"" + parent + "\"}}}").getBytes(StandardCharsets.UTF_8));

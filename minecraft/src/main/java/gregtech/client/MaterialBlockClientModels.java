@@ -3,8 +3,9 @@ package gregtech.client;
 import com.mojang.logging.LogUtils;
 import gregtech.api.material.MaterialTextureSet;
 import gregtech.bridge.client.BakedModelMap;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.registry.GTBlocks;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
@@ -46,7 +47,9 @@ public final class MaterialBlockClientModels {
         Map<BakedModel, BakedModel> tintedModels = new IdentityHashMap<>();
 
         for (var entry : GTBlocks.allEntries()) {
-            if (!entry.isPresent() || !(entry.get() instanceof MaterialBlockLike materialBlock)) {
+            if (!entry.isPresent()) continue;
+            var materialBlock = ItemMaterialForms.nativeBlockForm(entry.get());
+            if (materialBlock == null) {
                 continue;
             }
             // Ore blocks render via OreBakedModel (NBT-driven stone background), see OreClientModels.
@@ -71,12 +74,12 @@ public final class MaterialBlockClientModels {
                 missing);
     }
 
-    private static BakedModel resolveSharedModel(BakedModelMap models, MaterialBlockLike materialBlock) {
-        if (materialBlock.prefix().isAddon()) {
-            return models.find(BlockMaterialIcons.addonModel(materialBlock.prefix()));
+    private static BakedModel resolveSharedModel(BakedModelMap models, FormIdentity materialBlock) {
+        if (materialBlock.blockPrefix().isAddon()) {
+            return models.find(BlockMaterialIcons.addonModel(materialBlock.blockPrefix()));
         }
         MaterialTextureSet primary = MaterialIcons.resolveTextureSet(materialBlock.material());
         return ClientModelEvents.findInherited(
-                models, primary, set -> BlockMaterialIcons.sharedModelLocation(set, materialBlock.prefix()));
+                models, primary, set -> BlockMaterialIcons.sharedModelLocation(set, materialBlock.blockPrefix()));
     }
 }

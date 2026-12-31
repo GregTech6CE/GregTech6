@@ -111,7 +111,7 @@ public final class RecipeMapCategory implements IRecipeCategory<Recipe> {
             }
             var choices = input ? recipe.viewerInputAlternatives(i) : java.util.List.<ItemStack>of();
             boolean grouped = input && recipe.itemChoices(i) != null;
-            if (input && !grouped && !recipe.exactItemInputs && !recipe.hasItemInputGuard(i)) {
+            if (input && !grouped && recipe.allowsViewerAliases(i)) {
                 var displayed = choices.isEmpty() ? java.util.List.of(items[i]) : choices;
                 var expanded = new java.util.ArrayList<ItemStack>();
                 for (var candidate : displayed) {

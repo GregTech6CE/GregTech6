@@ -2,11 +2,15 @@ package gregtech.content.data;
 
 import gregtech.api.material.MaterialProperty;
 import gregtech.content.machine.BasicMachineCatalog;
+import gregtech.content.registry.GTItems;
 import gregtech.content.tool.OpenVesselRules;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Built-in machine recipe maps in registration order. */
 public final class MachineRecipeMaps {
@@ -244,25 +248,31 @@ public final class MachineRecipeMaps {
      */
     public static ItemStack neverFurnaceOutput(ItemStack aOutput) {
         if (invalid(aOutput)) return aOutput;
-        if (!(aOutput.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem)) return aOutput;
-        gregtech.api.material.GTMaterial material = materialItem.getMaterial().resolve();
-        if (material == null || !material.isValid() || !material.has(MaterialProperty.NEVER_FURNACE)) {
-            return aOutput;
-        }
-        long amount = materialItem.getPrefix().getMaterialWeight() * aOutput.getCount();
+        return neverFurnaceOutput(aOutput, ItemMaterialForms.nativeItemForm(aOutput));
+    }
+
+    /** Only the retained raw-iron cooking row opts a vanilla ingot into GT's furnace policy. */
+    public static ItemStack vanillaRawIronOutput() {
+        var ingot = new ItemStack(Items.IRON_INGOT);
+        return neverFurnaceOutput(ingot, ItemMaterialForms.itemForm(ingot));
+    }
+
+    private static ItemStack neverFurnaceOutput(ItemStack aOutput, FormIdentity form) {
+        if (!isNeverFurnaceForm(form)) return aOutput;
+        long amount = form.prefix().getMaterialWeight() * aOutput.getCount();
         long scrapUnit = MaterialPrefix.scrapGt.getMaterialWeight();
-        ItemStack scrap = gregtech.content.registry.GTItems.getStack(MaterialPrefix.scrapGt, material, (int)
+        ItemStack scrap = GTItems.getStack(MaterialPrefix.scrapGt, form.material(), (int)
                 Math.max(1, Math.min(64, amount / Math.max(1, scrapUnit))));
         return scrap.isEmpty() ? aOutput : scrap;
     }
 
-    /** Whether the stack's material may not be produced by furnace smelting (GT6 NEVER_FURNACE). */
+    /** Whether this native GT item may not be produced by furnace smelting (GT6 NEVER_FURNACE). */
     public static boolean isNeverFurnace(ItemStack aStack) {
-        return aStack != null
-                && !aStack.isEmpty()
-                && aStack.getItem() instanceof gregtech.engine.material.MaterialFormItem materialItem
-                && materialItem.getMaterial().resolve() != null
-                && materialItem.getMaterial().resolve().has(MaterialProperty.NEVER_FURNACE);
+        return !invalid(aStack) && isNeverFurnaceForm(ItemMaterialForms.nativeItemForm(aStack));
+    }
+
+    private static boolean isNeverFurnaceForm(FormIdentity form) {
+        return form != null && form.material().has(MaterialProperty.NEVER_FURNACE);
     }
 
     // ── Generifier ────────────────────────────────────────────────────────

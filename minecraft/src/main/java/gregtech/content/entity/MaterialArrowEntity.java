@@ -3,7 +3,6 @@ package gregtech.content.entity;
 import gregtech.bridge.entity.GTAbstractArrow;
 import gregtech.content.recipe.MaterialArrowRules;
 import gregtech.content.registry.GTProjectiles;
-import gregtech.engine.material.MaterialFormItem;
 import gregtech.engine.tool.MaterialEnchantmentStacks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
@@ -33,9 +32,8 @@ public final class MaterialArrowEntity extends GTAbstractArrow {
     private void initAmmo() {
         ItemStack single = pickupStackOrigin();
         MaterialEnchantmentStacks.applyAmmo(single, level());
-        if (single.getItem() instanceof MaterialFormItem form) {
-            setBaseDamage(MaterialArrowRules.baseDamage(form.getMaterial()));
-        }
+        var form = MaterialEnchantmentStacks.ammunitionForm(single);
+        if (form != null) setBaseDamage(MaterialArrowRules.baseDamage(form.material()));
     }
 
     public ItemStack ammunition() {
@@ -110,9 +108,8 @@ public final class MaterialArrowEntity extends GTAbstractArrow {
 
     @Override
     public void shoot(double x, double y, double z, float speed, float spread) {
-        float multiplier = getPickupItem().getItem() instanceof MaterialFormItem form
-                ? MaterialArrowRules.speedMultiplier(form.getPrefix())
-                : 1.0F;
+        var form = MaterialEnchantmentStacks.ammunitionForm(getPickupItem());
+        float multiplier = form == null ? 1.0F : MaterialArrowRules.speedMultiplier(form.prefix());
         super.shoot(x, y, z, speed * multiplier, spread);
     }
 

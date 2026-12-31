@@ -5,6 +5,7 @@ import gregtech.bridge.stack.StackCompat;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
@@ -334,11 +335,10 @@ public class ManualToolBlockEntity extends CoveredBlockEntity {
     }
 
     private static int abrasiveUses(ItemStack stack) {
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem item
-                && item.getPrefix().getName().equals("stone")) {
+        var form = ItemMaterialForms.nativeItemForm(stack);
+        if (form != null && form.name().equals("stone"))
             return gregtech.engine.tool.ManualWorkRules.abrasiveUses(
-                    item.getMaterial().getName());
-        }
+                    form.material().getName());
         return stack.is(gregtech.bridge.platform.Mc.sandstoneItemsTag()) ? 8 : 0;
     }
 

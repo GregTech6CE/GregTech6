@@ -82,12 +82,11 @@ final class MachineIngredientResolver {
             var options = candidates.of(choices);
             return EmiSlots.candidates(options, recipe.itemInputs[index].getCount());
         }
-        if (choices.isEmpty() && (recipe.exactItemInputs || recipe.hasItemInputGuard(index)))
-            return EmiStack.of(recipe.itemInputs[index]);
+        if (choices.isEmpty() && !recipe.allowsViewerAliases(index)) return EmiStack.of(recipe.itemInputs[index]);
         if (choices.isEmpty()) return ingredient(recipe.itemInputs[index]);
         var expanded = new ArrayList<ItemStack>();
         for (var stack : choices) {
-            if (!recipe.exactItemInputs && !recipe.hasItemInputGuard(index)) {
+            if (recipe.allowsViewerAliases(index)) {
                 var preferred = gregtech.engine.material.MaterialUnification.canonical(stack);
                 if (preferred.getItem() != stack.getItem()) expanded.add(preferred.copyWithCount(1));
             }

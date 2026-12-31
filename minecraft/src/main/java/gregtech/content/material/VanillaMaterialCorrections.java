@@ -143,7 +143,7 @@ public final class VanillaMaterialCorrections {
                 "");
         ItemMaterialRegistry.registerDeclared(
                 item,
-                new ItemComposition(null, components, components.get(0).material(), java.util.List.of(source)),
+                new ItemComposition(components, components.get(0).material(), java.util.List.of(source)),
                 jsonSource);
     }
 }

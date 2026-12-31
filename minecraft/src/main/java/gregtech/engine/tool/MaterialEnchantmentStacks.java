@@ -4,7 +4,8 @@ import gregtech.bridge.stack.EnchantmentCompat;
 import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.tool.MaterialToolEnchantments;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import java.util.LinkedHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,17 +19,20 @@ public final class MaterialEnchantmentStacks {
 
     private MaterialEnchantmentStacks() {}
 
+    /** Only complete native ammunition receives combat stats and material enchantments. */
+    public static FormIdentity ammunitionForm(ItemStack stack) {
+        var form = ItemMaterialForms.nativeItemForm(stack);
+        return form != null && form.prefix().hasEmptyAmmunitionForm() ? form : null;
+    }
+
     public static void applyAmmo(ItemStack stack, Level level) {
-        if (!(stack.getItem() instanceof MaterialFormItem form)
-                || !form.getPrefix().hasEmptyAmmunitionForm()
-                || !form.getMaterial().isValid()
-                || "Empty".equals(form.getMaterial().getName())) return;
-        if (StackData.getBoolean(stack, AMMO_APPLIED, false)) return;
-        int multiplier = form.getPrefix() == MaterialPrefix.bulletGtLarge
+        var form = ammunitionForm(stack);
+        if (form == null || StackData.getBoolean(stack, AMMO_APPLIED, false)) return;
+        int multiplier = form.prefix() == MaterialPrefix.bulletGtLarge
                 ? 3
-                : form.getPrefix() == MaterialPrefix.bulletGtMedium ? 2 : 1;
+                : form.prefix() == MaterialPrefix.bulletGtMedium ? 2 : 1;
         var levels = new LinkedHashMap<ResourceLocation, Integer>();
-        for (var entry : MaterialToolEnchantments.ammunition(form.getMaterial()).entrySet()) {
+        for (var entry : MaterialToolEnchantments.ammunition(form.material()).entrySet()) {
             int value = entry.getValue() * (entry.getKey().equals("looting") ? multiplier : 1);
             levels.merge(ResourceLocation.parse(MaterialToolEnchantments.id(entry.getKey())), value, Math::max);
         }

@@ -23,8 +23,7 @@ import gregtech.content.recipe.GTToolRecipes;
 import gregtech.content.recipe.ToolAssemblyCatalog;
 import gregtech.content.recipe.ToolAssemblyCatalog.ToolAssemblyInfo;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.material.MaterialEquivalence;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.lang.ref.WeakReference;
@@ -331,11 +330,10 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         GTMaterial material;
         if (focus.getItem() instanceof GTToolItem) {
             material = GTToolHelper.getHead(focus);
-        } else if (focus.getItem() instanceof MaterialFormItem form) {
-            if (!headPrefixes().contains(form.getPrefix())) return LookupResult.EMPTY;
-            material = form.getMaterial();
         } else {
-            return LookupResult.EMPTY;
+            var form = ItemMaterialForms.nativeItemForm(focus);
+            if (form == null || !headPrefixes().contains(form.prefix())) return LookupResult.EMPTY;
+            material = form.material();
         }
         if (material == null || !material.isValid()) return LookupResult.EMPTY;
         GTMaterial body = material.resolve();
@@ -364,7 +362,7 @@ public final class ManualToolRecipeFamily implements DynamicRecipeFamily {
         if (index.byItem().containsKey(item)) {
             return item;
         }
-        var form = MaterialEquivalence.form(focus);
+        var form = ItemMaterialForms.itemForm(focus);
         if (form == null) {
             return null;
         }

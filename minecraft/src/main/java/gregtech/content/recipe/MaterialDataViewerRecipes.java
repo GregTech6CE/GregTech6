@@ -34,12 +34,10 @@ public final class MaterialDataViewerRecipes {
         if (usb.isEmpty()) throw new IllegalStateException("Missing molecular scanner USB medium");
         var forms = new TreeMap<GTMaterial, List<ItemStack>>(
                 Comparator.comparingInt(GTMaterial::getId).thenComparing(GTMaterial::getName));
-        for (var entry : ItemMaterialRegistry.entries().entrySet()) {
-            var data = entry.getValue();
-            if (data.prefix() == null || !data.prefix().isScannable()) continue;
-            var material = data.material().resolve();
-            if (!material.isValid() || material.getId() <= 0) continue;
-            forms.computeIfAbsent(material, ignored -> new ArrayList<>()).add(new ItemStack(entry.getKey()));
+        for (var item : BuiltInRegistries.ITEM) {
+            var material = GTMaterialDataRecipes.scannable(ItemMaterialForms.itemForm(item));
+            if (material != null)
+                forms.computeIfAbsent(material, ignored -> new ArrayList<>()).add(new ItemStack(item));
         }
         for (var entry : forms.entrySet()) {
             var material = entry.getKey();

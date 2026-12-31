@@ -65,7 +65,6 @@ public final class MachineRecipeBootstrap {
         register("DynamiteMixerRecipes", DynamiteMixerRecipes::register);
         runStep("FusionRecipeLoader", new FusionRecipeLoader());
         runStep("MatterRecipeLoader", new MatterRecipeLoader());
-        register("VanillaRecoveryRecipes", VanillaRecoveryRecipes::register);
         register("VehiclePackagingRecipes", VehiclePackagingRecipes::register);
 
         // Specific recipes win collisions. Generic form handlers follow them,
@@ -81,7 +80,6 @@ public final class MachineRecipeBootstrap {
         register("SharpeningRecipes", SharpeningRecipes::register);
         register("AutoclaveRecipes", AutoclaveRecipes::register);
         register("AnvilShreddingRecipes", AnvilShreddingRecipes::register);
-        register("ShredderRecyclingRecipes", ShredderRecyclingRecipes::register);
         register("CrusherFamilyRecipes", CrusherFamilyRecipes::register);
         register("FurnaceSmeltingRecipes", FurnaceSmeltingRecipes::register);
         register("LaserEmitterRecipes", LaserEmitterRecipes::register);
@@ -107,6 +105,9 @@ public final class MachineRecipeBootstrap {
         // Comb and technology rows live inside GT6 item classes, outside the loader tables.
         runStep("GTCombRecipes", gregtech.content.recipe.generated.GTCombRecipes::register);
         runStep("GTTechnologyRecipes", gregtech.content.recipe.generated.GTTechnologyRecipes::register);
+        // Publish per-item recovery only after all specific processing routes have claimed their inputs.
+        register("VanillaRecoveryRecipes", VanillaRecoveryRecipes::register);
+        register("ShredderRecyclingRecipes", ShredderRecyclingRecipes::register);
         gregtech.engine.material.ItemMaterialRegistry.validateExplicitSnapshot();
         gregtech.engine.recipe.RecipeDiagnostics.report();
         RecipeDump.afterRegistration();

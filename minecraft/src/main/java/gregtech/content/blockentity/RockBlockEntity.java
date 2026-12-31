@@ -4,7 +4,7 @@ import gregtech.bridge.platform.Mc;
 import gregtech.bridge.platform.ModelValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTBlockEntities;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -79,7 +79,7 @@ public class RockBlockEntity extends CoveredBlockEntity {
     private boolean showsRawOre() {
         if (rawOre) return true;
         if (itemId.isEmpty()) return false;
-        var form = MaterialEquivalence.form(itemStack());
+        var form = ItemMaterialForms.itemForm(itemStack());
         return form != null && form.prefix() == MaterialPrefix.oreRaw;
     }
 

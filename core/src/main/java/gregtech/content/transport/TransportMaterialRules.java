@@ -39,13 +39,13 @@ public final class TransportMaterialRules {
 
     public static ItemComposition pipe(PipeSpec spec) {
         var prefix = prefix(spec.size());
-        return new ItemComposition(prefix, spec.material(), prefix.getMaterialWeight());
+        return new ItemComposition(spec.material(), prefix.getMaterialWeight());
     }
 
     public static ItemComposition pipe(ItemPipeSpec spec) {
         // setTarget_ calls addAssociation_: the final source prefix discards the recipe's steel rings.
         var prefix = prefix(spec.size());
-        return new ItemComposition(prefix, spec.material(), prefix.getMaterialWeight());
+        return new ItemComposition(spec.material(), prefix.getMaterialWeight());
     }
 
     public static GTMaterial barrelRod(TankSpec spec) {
@@ -60,7 +60,7 @@ public final class TransportMaterialRules {
     public static Optional<ItemComposition> tank(TankSpec spec) {
         if (spec.type() == TankSpec.TankType.LOGISTICS_BARREL) return Optional.of(logisticsTank());
         if (spec.type() == TankSpec.TankType.PLASTIC_CANISTER)
-            return Optional.of(new ItemComposition(null, GT6Materials.Compounds.Plastic, GTValues.U * 3));
+            return Optional.of(new ItemComposition(GT6Materials.Compounds.Plastic, GTValues.U * 3));
         var parts = new ArrayList<MaterialComponent>();
         parts.add(MaterialComponent.of(spec.material(), GTValues.U * 4));
         parts.add(MaterialComponent.of(

@@ -4,6 +4,7 @@ import gregtech.api.material.GTMaterial;
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.MaterialPrefix;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +36,11 @@ public final class FurnaceFuelValue {
                     long sum = 0;
                     for (var c : data.components()) {
                         long value = getBurnValue(
-                                c.material(), data.components().size() == 1 ? data.prefix() : null, c.amount());
+                                c.material(),
+                                data.components().size() == 1
+                                        ? ItemMaterialForms.processingPrefix(stack.getItem())
+                                        : null,
+                                c.amount());
                         if (value <= 0) return 0L; // A wooden handle does not make an iron tool furnace fuel.
                         sum += value;
                     }
@@ -55,22 +60,25 @@ public final class FurnaceFuelValue {
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         Integer time = gregtech.content.recipe.OriginalSingleItemCatalog.burnTime(id.getNamespace(), id.getPath());
         if (time != null) return time;
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem form) {
+        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        var form = ItemMaterialForms.nativeItemForm(stack.getItem());
+        if (form != null) {
+            if (data == null) return 0;
             long total = 0;
-            for (var part : gregtech.engine.material.MaterialChemistry.prefixMaterialWeights(
-                    form.getMaterial(), form.getPrefix()))
-                total += getBurnValue(part.material(), form.getPrefix(), part.amount());
+            for (var part : data.components()) total += getBurnValue(part.material(), form.prefix(), part.amount());
             return (int) clampFuelValue(total);
         }
-        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem item
-                && item.getBlock() instanceof gregtech.content.block.MaterialBlockLike block)
-            return (int) MaterialFuelRules.blockBurnValue(block.material(), block.prefix());
-        var data = ItemMaterialRegistry.get(stack).orElse(null);
+        var block = ItemMaterialForms.nativeBlockForm(stack.getItem());
+        if (block != null) {
+            if (data == null || !data.material().isValid()) return 0;
+            return (int) MaterialFuelRules.blockBurnValue(data.material(), block.blockPrefix(), data.components());
+        }
         // The loader also queries non-form bark items, including half-unit dry bark.
         if (data != null
                 && data.components().size() == 1
                 && data.material().resolve().getName().equals("Bark"))
-            return (int) getBurnValue(data.material(), data.prefix(), data.amount());
+            return (int)
+                    getBurnValue(data.material(), ItemMaterialForms.processingPrefix(stack.getItem()), data.amount());
         return null;
     }
 

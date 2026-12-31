@@ -2,7 +2,6 @@ package gregtech.client;
 
 import gregtech.bridge.platform.LoaderHooks;
 import gregtech.content.recipe.MachineRecipeOverlay;
-import gregtech.engine.material.MaterialPublication;
 import gregtech.engine.recipe.RecipeMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -28,14 +27,11 @@ public final class MachineRecipeClient {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null) return;
         var access = connection.registryAccess();
-        var overlay = MachineRecipeOverlay.apply(recipes, access);
-        // Like the server, mirror vanilla smelting even after reverting the machine overlay to its baseline.
-        MachineRecipeOverlay.publishFurnace(recipes, access);
+        var overlay = MachineRecipeOverlay.publishClient(recipes, access);
         if (overlay.failed()) {
             refresh("jei", "gregtech.compat.jei.GregTechJEIPlugin", "overlayFailed");
             return;
         }
-        MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
         // The row set is final now; build on the task queue so the sync thread is not blocked.
         // A newer tag update supersedes this pass and its queued build.
         long generation = MachineRecipeOverlay.generation();

@@ -2,13 +2,13 @@ package gregtech.content.tool;
 
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.CrystalOreBlock;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.RockOreBlock;
 import gregtech.content.block.misc.ColoredGlassBlock;
 import gregtech.content.block.misc.ColoredGlassSlabBlock;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.item.ElectricToolItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.JackHammerMiningPolicy;
 import gregtech.engine.tool.JackHammerMiningPolicy.BlockKind;
 import java.util.Set;
@@ -70,7 +70,7 @@ public final class ElectricJackHammerHarvest {
                     ? BlockKind.GT_STONE_NATURAL
                     : BlockKind.GT_STONE_PROCESSED;
         }
-        if (block instanceof MaterialBlockLike) {
+        if (ItemMaterialForms.nativeBlockForm(block) != null) {
             return state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? BlockKind.PICKAXE_OTHER : BlockKind.OTHER;
         }
         if (isNaturalRock(state, block)) return BlockKind.NATURAL_ROCK;

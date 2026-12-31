@@ -1,17 +1,22 @@
 package gregtech.gametest;
 
+import gregtech.api.material.GTValues;
+import gregtech.bridge.capability.BlockCapabilities;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.BlockEntityData;
+import gregtech.bridge.stack.NbtCompat;
+import gregtech.bridge.stack.StackData;
 import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
+import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.bridge.stack.BlockEntityData;
-import gregtech.bridge.stack.NbtCompat;
+import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
-import gregtech.bridge.platform.Mc;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -19,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
@@ -47,6 +53,43 @@ public final class DustFunnelPersistenceTests {
     private static final String MODE_TAG = DustFunnelBlock.MODE_TAG;
 
     private DustFunnelPersistenceTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
+    public static void namedDustRemainsLooseFeedWithoutBecomingSubstitutable(GameTestHelper helper) {
+        var funnel = funnelAt(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), 1);
+        var dust = GTItems.getStack(MaterialPrefix.dust, Materials.Iron, 1);
+        Mc.setCustomName(dust, Component.literal("Iron sample"));
+        helper.assertTrue(MaterialEquivalence.pureForm(dust) == null,
+                "a named dust cannot be substituted by a plain item");
+        var parts = CrucibleItemInput.parseReady(dust, 293);
+        helper.assertTrue(parts.size() == 1 && parts.get(0).material == Materials.Iron
+                        && parts.get(0).amount == GTValues.U,
+                "named iron dust supplies one unit of loose iron at room temperature");
+        var top = BlockCapabilities.itemHandler(funnel, Direction.UP);
+        helper.assertTrue(top != null && top.insertItem(0, dust, true).isEmpty()
+                        && funnel.inputForInspection().isEmpty(),
+                "simulated top insertion accepts the dust without modifying the funnel");
+        helper.assertTrue(funnel.insert(dust) == 1 && ItemStack.matches(funnel.retrieve(), dust),
+                "the empty funnel accepts named dust and preserves the unprocessed stack");
+
+        var scrap = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Iron, 1);
+        Mc.setCustomName(scrap, Component.literal("Iron scrap"));
+        helper.assertTrue(CrucibleItemInput.parseReady(scrap, 293).size() == 1 && funnel.insert(scrap) == 0,
+                "named scrap is loose crucible feed but not dust");
+        var loaded = dust.copy();
+        StackData.update(loaded, tag -> tag.put("Items", new ListTag()));
+        helper.assertTrue(CrucibleItemInput.parseReady(loaded, 293).isEmpty() && funnel.insert(loaded) == 0,
+                "stored contents still block both loose-feed paths");
+//? if >=1.21.1 {
+        /*var bundled = dust.copy();
+        bundled.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,
+                new net.minecraft.world.item.component.BundleContents(List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND))));
+        helper.assertTrue(MaterialEquivalence.processingForm(bundled) == null
+                        && CrucibleItemInput.parseReady(bundled, 293).isEmpty() && funnel.insert(bundled) == 0,
+                "attached bundle contents cannot be consumed as dust");
+*///?}
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 20)
     public static void legacyModeSurvivesSavingPickingAndBreakingBeforeFirstTick(GameTestHelper helper) {

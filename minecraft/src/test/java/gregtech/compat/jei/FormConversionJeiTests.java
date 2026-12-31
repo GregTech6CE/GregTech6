@@ -11,11 +11,16 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemFormTags;
+import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientType;
@@ -48,6 +53,34 @@ public final class FormConversionJeiTests {
     private static final String BATCH = "form_conversion_dynamic";
 
     private FormConversionJeiTests() {}
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void formLookupTracksAliasPublicationAndRollback(GameTestHelper helper) {
+        var manager = helper.getLevel().getRecipeManager();
+        var registry = new DynamicLookupRegistry();
+        registry.registerFamily(new FormConversionRecipeFamily());
+        var focus = new ItemStack(Items.IRON_SWORD);
+        BooleanSupplier hasUses = LoaderHooks.isModLoaded("jei")
+                ? JeiLookupChecks.reusedInput(registry, manager, helper.getLevel().registryAccess(), focus)
+                : () -> !lookupInput(registry, manager, focus).isEmpty();
+
+        helper.assertFalse(hasUses.getAsBoolean(), "an ordinary sword has no form conversions");
+        long published;
+        var checkpoint = ItemMaterialForms.beginTagGeneration();
+        try {
+            long before = registry.lookupStateVersion();
+            ItemMaterialForms.publishTags(new ItemFormTags.Import(
+                    Map.of(Items.IRON_SWORD, FormIdentity.item(MaterialPrefix.dust, Materials.Iron)), Map.of()));
+            published = registry.lookupStateVersion();
+            helper.assertTrue(published != before && hasUses.getAsBoolean(),
+                    "the same focus must pick up a newly published iron dust alias");
+        } finally {
+            ItemMaterialForms.restoreTagGeneration(checkpoint);
+        }
+        helper.assertTrue(registry.lookupStateVersion() != published && !hasUses.getAsBoolean(),
+                "rollback must remove the temporary alias from the same lookup");
+        helper.succeed();
+    }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
     public static void jeiLookupMaterializesDeterministicShapedAndShapelessRecipes(GameTestHelper helper) {
@@ -250,6 +283,13 @@ public final class FormConversionJeiTests {
     /** Isolated behind {@link LoaderHooks#isModLoaded} so JEI API classes only load when JEI is present. */
     private static final class JeiLookupChecks {
         private JeiLookupChecks() {}
+
+        static BooleanSupplier reusedInput(
+                DynamicLookupRegistry registry, RecipeManager manager, HolderLookup.Provider access, ItemStack focus) {
+            var lookup = new UnifiedDynamicJeiPlugin.Lookup(registry, () -> manager, () -> access);
+            var ingredient = new ItemStackTypedIngredient(focus);
+            return () -> !lookup.getRecipesForInput(ingredient).isEmpty();
+        }
 
         static void verifyFilterInvalidatesLookupHotCache(
                 GameTestHelper helper,

@@ -4,29 +4,24 @@ import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialProperty;
 import gregtech.bridge.platform.Mc;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
-import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.material.ItemComposition;
 import gregtech.engine.material.ItemCompositionSource;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
-import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.PrefixRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
-import gregtech.engine.recipe.RecipeBuilder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -55,11 +50,6 @@ public final class ShredderRecyclingRecipes {
     private static final List<Entry> TAG_ENTRIES = new ArrayList<>();
     private static final Map<String, Integer> SKIP_REASONS = new java.util.TreeMap<>();
     private static final Map<MaterialUnitRecipe, Recipe> TAG_OWNED = new IdentityHashMap<>();
-    private static final Map<Recipe, MaterialUnitRecipe> STATIC_RULES = new IdentityHashMap<>();
-    private static final Map<ResourceLocation, Recipe> STATIC_OWNERS = new HashMap<>();
-    private static final Map<ResourceLocation, Recipe> TAG_OWNERS = new HashMap<>();
-    private static final Map<ResourceLocation, List<Recipe>> STATIC_ROWS = new HashMap<>();
-
     private static boolean registered;
 
     private ShredderRecyclingRecipes() {}
@@ -74,14 +64,14 @@ public final class ShredderRecyclingRecipes {
     public static int register() {
         if (registered) throw new IllegalStateException("Shredder recycling recipes registered twice");
         registered = true;
-        MachineRecipeMaps.Shredder.addDynamicRecipes(1000, (items, fluids) -> ShredderDamageScaling.findDamaged(items));
+        MachineRecipeMaps.Shredder.addDynamicRecipes(
+                Long.MIN_VALUE, (items, fluids) -> ShredderRecovery.findDamaged(items));
         SKIP_REASONS.clear();
-        refreshStaticRows();
         for (var entry : sortedEntries()) {
             var composition = entry.getValue();
             if (isTagOwned(composition)) continue;
             if (entry.getKey() instanceof BlockItem) continue;
-            recycle(entry.getKey(), ENTRIES, STATIC_OWNERS);
+            publishStatic(prepare(entry.getKey(), composition));
         }
         for (var entry : gregtech.content.data.MaterialPrefixes.all().entrySet()) {
             if (!RecoveryFormCatalog.shredder(PrefixRegistry.sourceName(entry.getKey()))) continue;
@@ -91,14 +81,11 @@ public final class ShredderRecyclingRecipes {
                 if (material.has(MaterialProperty.ANTIMATTER)) continue;
                 var input = gregtech.content.registry.GTBlocks.getStack(blockPrefix, material);
                 if (!(input.getItem() instanceof BlockItem)) continue;
-                publish(
-                        input,
-                        ENTRIES,
-                        new RecyclableForm(null, PrefixRegistry.sourceName(entry.getKey())),
-                        STATIC_OWNERS);
+                var data = ItemMaterialRegistry.base(input.getItem()).orElse(null);
+                publishStatic(
+                        prepare(input, data, new RecyclableForm(null, PrefixRegistry.sourceName(entry.getKey()))));
             }
         }
-        pruneStaticDuplicates();
         Mc.logger().info("Registered {} GT6 shredder recycling recipes (skipped: {})", ENTRIES.size(), SKIP_REASONS);
         return ENTRIES.size();
     }
@@ -106,7 +93,6 @@ public final class ShredderRecyclingRecipes {
     /** Rebuilds only tag-derived rows; explicit startup rows stay in the captured recipe baseline. */
     public static int rebuildTagRows() {
         if (!registered || !ItemMaterialRegistry.tagInputReady()) return TAG_ENTRIES.size();
-        refreshStaticRows();
         var planned = new ArrayList<Planned>();
         for (var entry : sortedEntries()) {
             var composition = entry.getValue();
@@ -115,8 +101,9 @@ public final class ShredderRecyclingRecipes {
         clearTagRows();
         try {
             for (var candidate : planned) {
-                if (candidate == null || candidate.rule() == null) continue;
-                var published = publish(candidate, TAG_OWNERS, true);
+                if (candidate == null) continue;
+                var published =
+                        RecoveryRecipePublisher.publishFallback(MachineRecipeMaps.Shredder, candidate.rule(), true);
                 if (published == null) {
                     skip("tag-existing-owner");
                     continue;
@@ -135,7 +122,6 @@ public final class ShredderRecyclingRecipes {
         for (var rule : List.copyOf(TAG_OWNED.keySet())) rule.remove();
         TAG_OWNED.clear();
         TAG_ENTRIES.clear();
-        TAG_OWNERS.clear();
     }
 
     public static Set<Recipe> owned() {
@@ -163,26 +149,14 @@ public final class ShredderRecyclingRecipes {
         return composition.sources().stream().anyMatch(source -> source.kind() == ItemCompositionSource.Kind.FORM_TAG);
     }
 
-    private static void recycle(Item item, List<Entry> destination, Map<ResourceLocation, Recipe> owners) {
-        ItemStack input = new ItemStack(item);
-        var data = ItemMaterialRegistry.base(item).orElse(null);
-        var form = recyclableForm(input, data);
-        if (form == null) return;
-        publish(input, destination, form, owners);
-    }
-
-    private static void publish(
-            ItemStack input, List<Entry> destination, RecyclableForm form, Map<ResourceLocation, Recipe> owners) {
-        var data = ItemMaterialRegistry.base(input.getItem()).orElse(null);
-        if (data == null || form == null) return;
-        var candidate = prepare(input, data, form);
-        if (candidate == null || candidate.rule() == null) return;
-        var published = publish(candidate, owners, false);
+    private static void publishStatic(Planned candidate) {
+        if (candidate == null) return;
+        var published = RecoveryRecipePublisher.publishFallback(MachineRecipeMaps.Shredder, candidate.rule(), false);
         if (published == null) skip("existing-owner");
-        else destination.add(new Entry(candidate.name(), published));
+        else ENTRIES.add(new Entry(candidate.name(), published));
     }
 
-    private static Planned prepare(net.minecraft.world.item.Item item, ItemComposition data) {
+    private static Planned prepare(Item item, ItemComposition data) {
         ItemStack input = new ItemStack(item);
         var form = recyclableForm(input, data);
         return form == null ? null : prepare(input, data, form);
@@ -195,7 +169,8 @@ public final class ShredderRecyclingRecipes {
             skip("input");
             return null;
         }
-        if (data.prefix() != form.prefix() || !data.material().isValid()) {
+        if (ItemMaterialForms.processingPrefix(input.getItem()) != form.prefix()
+                || !data.material().isValid()) {
             skip("composition-override");
             return null;
         }
@@ -218,123 +193,27 @@ public final class ShredderRecyclingRecipes {
             skip("plan-" + plan.rejection().name().toLowerCase(Locale.ROOT));
             return null;
         }
-        var outputs = new ArrayList<ItemStack>();
-        for (var output : plan.outputs()) {
-            for (var pile : output.dust().piles()) {
-                var stack = GTItems.getStack(pile.prefix(), output.material(), pile.count());
-                if (stack.isEmpty()) {
-                    skip("output-binding");
-                    return null;
-                }
-                outputs.add(stack);
-            }
-        }
-        if (outputs.isEmpty()) {
-            skip("no-output");
+        var proof = new RecoveryInputProof(input.getItem(), data.components());
+        var template = ShredderRecovery.scalable(input, plan, proof, true);
+        if (template == null) {
+            skip("output-binding-or-cycle");
             return null;
         }
-        var template = RecipeBuilder.of(16, plan.duration())
-                .optimize(true)
-                .itemInputs(input)
-                .itemOutputs(outputs.toArray(ItemStack[]::new))
-                .build();
-        if (template == null) return null;
-        template.withMaterialRecovery()
-                .withSource(GENERIC_SOURCE)
-                .withRuntimeResolver(inputs -> ShredderDamageScaling.resolve(inputs, template, true));
-        RecoveryRecipePublisher.generic(template, "shredder-recycling");
+        RecoveryRecipePublisher.generic(template.withSource(GENERIC_SOURCE), "shredder-recycling");
         var rule = new MaterialUnitRecipe(
                 template,
                 0,
                 material,
                 totalUnits,
                 gregtech.api.addon.recipe.MaterialUnitIngredient.Rounding.WHOLE_OUTPUTS);
-        rule.source(input, totalUnits);
-        var probe = new Recipe(
-                        new ItemStack[] {input.copy()},
-                        outputs.toArray(ItemStack[]::new),
-                        null,
-                        null,
-                        null,
-                        plan.duration(),
-                        16,
-                        0)
-                .withMaterialRecovery()
-                .withSource(GENERIC_SOURCE);
-        RecoveryRecipePublisher.generic(probe, "shredder-recycling");
-        return new Planned(form.name(), rule, probe);
-    }
-
-    private static Recipe publish(Planned planned, Map<ResourceLocation, Recipe> owners, boolean isolated) {
-        var map = MachineRecipeMaps.Shredder;
-        var ownerKey = ownerKey(planned.probe().itemInputs[0]);
-        RecoveryRecipePublisher.Resolution resolution;
-        try {
-            resolution = RecoveryRecipePublisher.inspect(map, planned.probe());
-        } catch (RecoveryRecipePublisher.RecoveryConflictException conflict) {
-            if (!isolated) throw conflict;
-            skip("isolated-conflict");
-            return null;
-        }
-        if (resolution.action() == RecoveryRecipePublisher.Action.REPLACE_GENERIC) {
-            map.removeAll(List.of(resolution.existing()));
-            owners.entrySet().removeIf(entry -> entry.getValue() == resolution.existing());
-        }
-        if (resolution.action() != RecoveryRecipePublisher.Action.PUBLISH
-                && resolution.action() != RecoveryRecipePublisher.Action.REPLACE_GENERIC) return null;
-        var published = planned.rule().publish(map);
-        if (published != null) {
-            owners.put(ownerKey, published);
-            if (owners == STATIC_OWNERS) STATIC_RULES.put(published, planned.rule());
-        }
-        return published;
-    }
-
-    private static void pruneStaticDuplicates() {
-        for (var entry : List.copyOf(ENTRIES)) {
-            var row = entry.recipe();
-            var ownerKey = ownerKey(row.itemInputs[0]);
-            var owner = RecoveryRecipePublisher.matchingInputs(row, STATIC_ROWS.get(ownerKey));
-            if (owner == null) continue;
-            if (!RecoveryRecipePublisher.sameOutputs(owner, row))
-                throw new IllegalStateException("Conflicting Shredder ownership for " + entry.input());
-            var rule = STATIC_RULES.remove(row);
-            if (rule != null) rule.remove();
-            ENTRIES.remove(entry);
-            STATIC_OWNERS.entrySet().removeIf(owned -> owned.getValue() == row);
-            skip("static-owner");
-        }
-    }
-
-    private static ResourceLocation ownerKey(ItemStack input) {
-        var canonical = MaterialUnification.canonical(input);
-        var item = canonical.isEmpty() ? input.getItem() : canonical.getItem();
-        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-    }
-
-    private static void refreshStaticRows() {
-        STATIC_ROWS.clear();
-        indexStaticRows(VanillaRecoveryRecipes.recipes());
-        indexStaticRows(MachineRecipeMaps.Shredder.recipeRows);
-    }
-
-    private static void indexStaticRows(Iterable<Recipe> rows) {
-        for (var row : rows) {
-            if (!row.enabled || row.fakeRecipe) continue;
-            var indexed = new java.util.HashSet<Item>();
-            for (var input : row.itemInputs)
-                if (!input.isEmpty() && indexed.add(input.getItem())) {
-                    var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(input.getItem());
-                    STATIC_ROWS
-                            .computeIfAbsent(id, ignored -> new ArrayList<>())
-                            .add(row);
-                }
-        }
+        // The source guard also gates viewer aliases and rechecks every slot of a resolved batch.
+        rule.source(input, totalUnits, proof, 0, 0);
+        return new Planned(form.name(), rule);
     }
 
     private static RecyclableForm recyclableForm(ItemStack input, ItemComposition data) {
         if (data == null || data.material() == null || data.material().has(MaterialProperty.ANTIMATTER)) return null;
-        MaterialPrefix prefix = data.prefix();
+        MaterialPrefix prefix = ItemMaterialForms.processingPrefix(input.getItem());
         if (prefix != null) {
             return allows(prefix)
                             && !(containerForm(prefix)
@@ -342,13 +221,8 @@ public final class ShredderRecyclingRecipes {
                     ? new RecyclableForm(prefix, prefix.getName())
                     : null;
         }
-        if (input.getItem() instanceof BlockItem blockItem
-                && blockItem.getBlock() instanceof MaterialBlockLike block
-                && RecoveryFormCatalog.shredder(
-                        PrefixRegistry.sourceName(block.prefix().getName()))) {
-            return new RecyclableForm(
-                    null, PrefixRegistry.sourceName(block.prefix().getName()));
-        }
+        var block = ItemMaterialForms.nativeBlockForm(input.getItem());
+        if (block != null && RecoveryFormCatalog.shredder(block.name())) return new RecyclableForm(null, block.name());
         return null;
     }
 
@@ -358,5 +232,5 @@ public final class ShredderRecyclingRecipes {
 
     private record RecyclableForm(MaterialPrefix prefix, String name) {}
 
-    private record Planned(String name, MaterialUnitRecipe rule, Recipe probe) {}
+    private record Planned(String name, MaterialUnitRecipe rule) {}
 }

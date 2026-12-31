@@ -225,11 +225,12 @@ final class UnifiedCraftingEmiRecipe extends EmiBridge.BackingCraftingRecipe {
             return exact.stack().isEmpty() ? EmiStack.EMPTY : EmiStack.of(exact.stack());
         }
         if (slot instanceof SlotSpec.Tag tag) {
+            var candidates = tag.displayStacks();
+            if (candidates.isEmpty()) return EmiStack.EMPTY;
             EmiIngredient tagged = EmiIngredient.of(tag.tag());
-            if (!tagged.isEmpty() || tag.previewStacks().isEmpty()) {
-                return tagged;
-            }
-            return EmiSlots.ofItemStacks(tag.previewStacks());
+            return EmiDynamicSupport.sameTagCandidates(candidates, tagged.getEmiStacks(), EmiStack::getItemStack)
+                    ? tagged
+                    : EmiSlots.ofItemStacks(candidates);
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
             return EmiSlots.ofItemStacks(candidates.stacks());

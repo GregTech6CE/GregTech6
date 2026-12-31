@@ -105,15 +105,50 @@ public final class MachineRecipeOverlay {
     }
 
     public static Result apply(RecipeManager manager, RegistryAccess access) {
-        return applyPrepared(manager, access, ItemMaterialRegistry.beginTagGeneration());
+        return applyPrepared(manager, access, MaterialTagGeneration.begin());
+    }
+
+    /** Client publication shares the server rollback boundary but does not replace the recipe manager. */
+    public static Result publishClient(RecipeManager manager, RegistryAccess access) {
+        return publishPrepared(manager, access, () -> {}, () -> {});
+    }
+
+    /** Keep both material checkpoints alive until the furnace bridge and final recipe swap succeed. */
+    static Result publishPrepared(
+            RecipeManager manager, RegistryAccess access, Runnable prepareRecipes, Runnable publishRecipes) {
+        var checkpoint = MaterialTagGeneration.begin();
+        try {
+            ExternalOreProcessing.bindTagForms(manager, access);
+            prepareRecipes.run();
+        } catch (RuntimeException failure) {
+            ExternalOreProcessing.resetTagBinding();
+            checkpoint.restore();
+            throw failure;
+        }
+        var overlay = applyPrepared(manager, access, checkpoint);
+        try {
+            // A recovered machine baseline can coexist with generated crafting, but only if the
+            // latter was built from the restored form aliases, not the aborted generation.
+            if (overlay.failed()) prepareRecipes.run();
+            publishFurnace(manager, access);
+            publishRecipes.run();
+            if (!overlay.failed() && !overlay.skipped()) MaterialPublication.commit(lastPublication);
+            return overlay;
+        } catch (RuntimeException failure) {
+            if (!overlay.failed()) {
+                recover(checkpoint);
+                lastResult = new Result(0, 0, 0, 0, baselineRows(), false, true);
+            }
+            throw failure;
+        }
     }
 
     /**
      * Applies the overlay inside an already-opened tag generation (used by {@link RecipePublication}
      * so tag-derived material aliases are ready before crafting form conversions are generated).
      */
-    static Result applyPrepared(
-            RecipeManager manager, RegistryAccess access, ItemMaterialRegistry.TagGenerationCheckpoint checkpoint) {
+    private static Result applyPrepared(
+            RecipeManager manager, RegistryAccess access, MaterialTagGeneration checkpoint) {
         long current = ++generation;
         try {
             return applyGeneration(manager, access, current);
@@ -186,7 +221,7 @@ public final class MachineRecipeOverlay {
     }
 
     /** Drops every overlay-owned row and returns the maps to their captured baseline. */
-    private static void recover(ItemMaterialRegistry.TagGenerationCheckpoint checkpoint) {
+    private static void recover(MaterialTagGeneration checkpoint) {
         try {
             clearFurnace();
             restoreBaselines();
@@ -198,9 +233,10 @@ public final class MachineRecipeOverlay {
         } finally {
             if (checkpoint != null) {
                 try {
-                    ItemMaterialRegistry.restoreTagGeneration(checkpoint);
+                    checkpoint.restore();
+                    lastPublication = MaterialPublication.current();
                 } catch (RuntimeException restoreFailure) {
-                    LOGGER.error("[gregtech] Machine recipe overlay composition recovery failed", restoreFailure);
+                    LOGGER.error("[gregtech] Machine recipe overlay material recovery failed", restoreFailure);
                 }
             }
         }
@@ -224,7 +260,8 @@ public final class MachineRecipeOverlay {
         restoreBaselines();
         gregtech.engine.recipe.MaterialUnitRecipes.discardUnregistered();
         DynamicMachineRecipeProducers.clear();
-        ItemMaterialRegistry.beginTagGeneration();
+        MaterialTagGeneration.begin();
+        gregtech.engine.material.MaterialFormContent.publish();
         lastResult = Result.unchanged();
         invalidateLookups();
     }

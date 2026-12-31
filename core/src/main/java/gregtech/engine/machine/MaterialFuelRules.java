@@ -8,6 +8,7 @@ import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.MaterialGroups;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -94,24 +95,24 @@ public final class MaterialFuelRules {
     }
 
     /** Original GT_API_Proxy: blockRaw is 10U fuel; wood bundle minima apply to blocks, not plates. */
-    public static long blockBurnValue(GTMaterial material, gregtech.engine.prefix.BlockMaterialPrefix prefix) {
-        if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.ore
-                || prefix == gregtech.engine.prefix.BlockMaterialPrefix.oreSmall) return 0;
+    public static long blockBurnValue(
+            GTMaterial material, BlockMaterialPrefix prefix, List<MaterialComponent> components) {
+        if (components.isEmpty() || prefix == BlockMaterialPrefix.ore || prefix == BlockMaterialPrefix.oreSmall)
+            return 0;
         long time = 0;
-        for (var part : gregtech.content.block.BlockMaterialWeights.contained(material, prefix))
+        for (var part : components)
             time += scaleUnits(
                     MaterialBridge.currentFuel(part.material())
                             .map(rule -> rule.burnTime())
                             .orElse(0L),
                     GTValues.U,
                     part.amount());
-        if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockRaw)
+        if (prefix == BlockMaterialPrefix.blockRaw)
             time = MaterialBridge.currentFuel(material.resolve())
                             .map(rule -> rule.burnTime())
                             .orElse(0L)
                     * 10;
-        if (prefix == gregtech.engine.prefix.BlockMaterialPrefix.blockPlate
-                && MaterialGroups.isWoodSubstitute(material))
+        if (prefix == BlockMaterialPrefix.blockPlate && MaterialGroups.isWoodSubstitute(material))
             time = Math.max(time, GregTechConstants.TICKS_PER_SMELT * 27L / 2);
         return clampFuelValue(time);
     }

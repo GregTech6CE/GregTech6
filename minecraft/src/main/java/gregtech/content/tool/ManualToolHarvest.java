@@ -3,7 +3,6 @@ package gregtech.content.tool;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.BlackSandBlock;
 import gregtech.content.block.GTGrassBlock;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.OreHostStone;
 import gregtech.content.block.misc.BarsBlock;
@@ -12,6 +11,7 @@ import gregtech.content.block.misc.DiggableBlock;
 import gregtech.content.block.plant.GTPlantSign;
 import gregtech.content.block.stone.GTStoneBlock;
 import gregtech.content.worldgen.GTOreBlockResolver;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import java.util.List;
@@ -214,8 +214,9 @@ public final class ManualToolHarvest {
                 || block == Blocks.EMERALD_BLOCK
                 || block == Blocks.REDSTONE_BLOCK
                 || block == Blocks.COAL_BLOCK) return true;
-        if (!(block instanceof MaterialBlockLike materialBlock)) return false;
-        return switch (materialBlock.prefix().getName()) {
+        var materialBlock = ItemMaterialForms.nativeBlockForm(block);
+        if (materialBlock == null) return false;
+        return switch (materialBlock.blockPrefix().getName()) {
             case "blockRaw", "blockGem", "blockDust", "blockIngot", "blockPlate", "blockPlateGem" -> true;
             default -> false;
         };

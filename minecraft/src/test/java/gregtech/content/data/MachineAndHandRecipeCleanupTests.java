@@ -1,5 +1,6 @@
 package gregtech.content.data;
 
+import gregtech.api.material.GTValues;
 import gregtech.content.material.Materials;
 import gregtech.bridge.recipe.CraftingRecipeCompat;
 import gregtech.content.recipe.CreosoteAxleRecipe;
@@ -10,6 +11,8 @@ import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.recipe.ToolShapelessRecipe;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.machine.crucible.CrucibleInputRules;
+import gregtech.engine.machine.crucible.CrucibleItemInput;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.tool.GTToolHelper;
@@ -67,6 +70,22 @@ public final class MachineAndHandRecipeCleanupTests {
                 Map.of("tag", "gt6ce:crafting_inputs/plates/steel")
                         .equals(MachineRecipeIngredients.resolve("mat:plate@Steel", steel, 1)),
                 "Steel plate resolves to gt6ce:crafting_inputs/plates/steel tag");
+        helper.assertTrue(
+                Map.of("tag", "gt6ce:crafting_inputs/gems/diamond")
+                        .equals(MachineRecipeIngredients.resolve("mat:gem@Diamond", steel, 1)),
+                "Vanilla diamond is a registered gem");
+        helper.assertTrue(
+                Map.of("tag", "gt6ce:crafting_inputs/gems/emerald")
+                        .equals(MachineRecipeIngredients.resolve("mat:gem@Emerald", steel, 1)),
+                "Other vanilla gems use the same registration path as diamond");
+        helper.assertTrue(
+                Map.of("tag", "gt6ce:crafting_inputs/plates/wood_treated")
+                        .equals(MachineRecipeIngredients.resolve("mat:plate@WoodTreated", steel, 1)),
+                "The placeable treated plank supplies a registered plate form");
+        helper.assertTrue(
+                MachineRecipeIngredients.resolve("mat:casingSmall@Iron", steel, 1)
+                        .equals(MachineRecipeIngredients.resolve("mat:itemCasing@Iron", steel, 1)),
+                "The source name and the registered prefix select the same casing");
         helper.assertTrue(
                 Map.of("item", "gt6ce:casing_machine_steel")
                         .equals(MachineRecipeIngredients.resolve("block:casingMachine@Steel", steel, 1)),
@@ -146,6 +165,45 @@ public final class MachineAndHandRecipeCleanupTests {
                 () -> MachineRecipeIngredients.resolve("wiretier:2", steel, 1),
                 "removed wiretier: spec");
 
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void furnaceAndCrucibleRespectFormOrigins(GameTestHelper helper) {
+        var ingot = new ItemStack(Items.IRON_INGOT);
+        var plates = GTItems.getStack(MaterialPrefix.plate, Materials.Iron, 2);
+        var scrap = GTItems.getStack(MaterialPrefix.scrapGt, Materials.Iron);
+        int perUnit = (int) (GTValues.U / MaterialPrefix.scrapGt.getMaterialWeight());
+        helper.assertTrue(
+                !MachineRecipeMaps.isNeverFurnace(ingot) && MachineRecipeMaps.neverFurnaceOutput(ingot) == ingot,
+                "Unrelated cooking recipes with vanilla iron output keep that output");
+        helper.assertTrue(
+                !scrap.isEmpty()
+                        && ItemStack.matches(MachineRecipeMaps.vanillaRawIronOutput(), scrap.copyWithCount(perUnit)),
+                "The retained raw-iron recipe makes one ingot's worth of scrap");
+        helper.assertTrue(
+                MachineRecipeMaps.isNeverFurnace(plates)
+                        && ItemStack.matches(
+                                MachineRecipeMaps.neverFurnaceOutput(plates), scrap.copyWithCount(2 * perUnit)),
+                "Native iron forms use their nominal furnace recipe amount and output count");
+
+        var iron = CrucibleInputRules.ore(Materials.Iron, 1);
+        for (var item : List.of(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE, Items.RAW_IRON_BLOCK)) {
+            var parts = CrucibleItemInput.parse(new ItemStack(item));
+            helper.assertTrue(
+                    parts.size() == 1 && parts.get(0).material == iron.material
+                            && parts.get(0).amount == iron.amount * (item == Items.RAW_IRON_BLOCK ? 9 : 1),
+                    "Vanilla iron input retains its ore yield: " + item);
+        }
+        var netherGold = CrucibleItemInput.parse(new ItemStack(Items.NETHER_GOLD_ORE));
+        helper.assertTrue(
+                netherGold.size() == 1 && netherGold.get(0).material == Materials.Gold
+                        && netherGold.get(0).amount == 2 * GTValues.U,
+                "Nether gold keeps its physical components, not the overworld crushing yield");
+        helper.assertTrue(
+                CrucibleItemInput.isDust(GTBlocks.getStack(BlockMaterialPrefix.blockDust, Materials.Iron))
+                        && !CrucibleItemInput.isDust(new ItemStack(Items.REDSTONE_BLOCK)),
+                "A vanilla blockDust alias is not a native GT loose dust block");
         helper.succeed();
     }
 

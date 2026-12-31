@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.material.GTMaterial;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.MaterialPrefixes;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialTagAliases;
 import java.util.List;
@@ -93,8 +94,7 @@ class CraftingMaterialFormsTest {
         assertEquals("plates", MaterialEquivalence.equivalentCommonGroup("plate"));
         assertEquals("plate", MaterialEquivalence.equivalentPrefixForCommonGroup("plates"));
         assertEquals(
-                "plates/iron",
-                MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(MaterialPrefix.plate, iron)));
+                "plates/iron", MaterialEquivalence.equivalentTagPath(FormIdentity.item(MaterialPrefix.plate, iron)));
         assertEquals("gt6ce:crafting_inputs/plates/iron", MaterialEquivalence.canonicalRecipeTag("plate", "iron"));
         assertEquals("gt6ce:crafting_inputs/rods/steel", MaterialEquivalence.canonicalRecipeTag("stick", "steel"));
         assertEquals(
@@ -102,14 +102,12 @@ class CraftingMaterialFormsTest {
 
         assertEquals("ores", MaterialEquivalence.commonGroup("ore"));
         assertEquals("raw_materials", MaterialEquivalence.commonGroup("oreRaw"));
-        assertEquals(
-                "raw_materials/iron",
-                MaterialEquivalence.tagPath(new MaterialEquivalence.Form(MaterialPrefix.oreRaw, iron)));
+        assertEquals("raw_materials/iron", MaterialEquivalence.tagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
         assertNull(MaterialEquivalence.equivalentCommonGroup("ore"));
         assertNull(MaterialEquivalence.equivalentCommonGroup("oreRaw"));
         assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("ores"));
         assertNull(MaterialEquivalence.equivalentPrefixForCommonGroup("raw_materials"));
-        assertNull(MaterialEquivalence.equivalentTagPath(new MaterialEquivalence.Form(MaterialPrefix.oreRaw, iron)));
+        assertNull(MaterialEquivalence.equivalentTagPath(FormIdentity.item(MaterialPrefix.oreRaw, iron)));
         assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("oreRaw", "iron"));
         assertEquals("gt6ce:ore_raw/iron", MaterialEquivalence.canonicalRecipeTag("ore_raw", "iron"));
         assertEquals("gt6ce:ore/iron", MaterialEquivalence.canonicalRecipeTag("ore", "iron"));

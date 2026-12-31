@@ -23,7 +23,6 @@ import gregtech.bridge.stack.StackData;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.tool.*;
-import gregtech.engine.material.*;
 import gregtech.engine.tool.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -67,9 +66,12 @@ public final class GunToolItem extends GTToolItem {
     }
 
     public boolean accepts(ItemStack stack) {
-        return stack.getItem() instanceof MaterialFormItem form
-                && form.getPrefix() == definition().ammunition()
-                && !form.getMaterial().getName().equals("Empty");
+        return ammunitionMaterial(stack) != null;
+    }
+
+    private GTMaterial ammunitionMaterial(ItemStack stack) {
+        var form = MaterialEnchantmentStacks.ammunitionForm(stack);
+        return form != null && form.prefix() == definition().ammunition() ? form.material() : null;
     }
 
     @Override
@@ -110,7 +112,7 @@ public final class GunToolItem extends GTToolItem {
             player.getInventory().setChanged();
             return;
         }
-        if (ammo.isEmpty()) {
+        if (!accepts(ammo)) {
             level.playSound(
                     null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, .5F, 1);
             return;
@@ -162,15 +164,15 @@ public final class GunToolItem extends GTToolItem {
     }
 
     private static ItemStack enchantedAmmo(ItemStack ammo, Level level) {
-        gregtech.engine.tool.MaterialEnchantmentStacks.applyAmmo(ammo, level);
+        MaterialEnchantmentStacks.applyAmmo(ammo, level);
         return ammo;
     }
 
     public void shoot(ItemStack gun, ItemStack ammo, Player player) {
-        if (!(player.level() instanceof ServerLevel level) || !accepts(ammo)) return;
+        if (!(player.level() instanceof ServerLevel level)) return;
+        var material = ammunitionMaterial(ammo);
+        if (material == null) return;
         ammo = enchantedAmmo(ammo, level);
-        var form = (MaterialFormItem) ammo.getItem();
-        var material = form.getMaterial();
         var primary = GTToolHelper.getHead(gun);
         Vec3 start = player.getEyePosition(), direction = player.getLookAngle(), end = start.add(direction.scale(200));
         var targets = new ArrayList<Entity>(level.getEntities(
@@ -202,7 +204,7 @@ public final class GunToolItem extends GTToolItem {
                                     .distanceToSqr(start)
                             <= point.distanceToSqr(start)) {
                 var target = targets.remove(0);
-                if (hit(gun, ammo, player, target, power, direction, fire)) power -= 10000;
+                if (hit(gun, ammo, material, player, target, power, direction, fire)) power -= 10000;
                 if (power <= 0) return;
             }
             if (pos.equals(previous)) continue;
@@ -276,7 +278,14 @@ public final class GunToolItem extends GTToolItem {
     }
 
     private boolean hit(
-            ItemStack gun, ItemStack ammo, Player shooter, Entity target, long power, Vec3 direction, int fire) {
+            ItemStack gun,
+            ItemStack ammo,
+            GTMaterial bullet,
+            Player shooter,
+            Entity target,
+            long power,
+            Vec3 direction,
+            int fire) {
         var level = shooter.level();
         if (target.isInvulnerable()
                 || target instanceof Player p && (p.getAbilities().invulnerable || !shooter.canHarmPlayer(p)))
@@ -293,7 +302,6 @@ public final class GunToolItem extends GTToolItem {
         if (!(target instanceof LivingEntity
                 || target instanceof net.minecraft.world.entity.boss.EnderDragonPart
                 || target instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal)) return false;
-        var bullet = ((MaterialFormItem) ammo.getItem()).getMaterial();
         float damage =
                 GunRules.damage(definition(), GTToolHelper.getHead(gun), bullet, power, target instanceof Player);
         Entity attacker = shooter;
@@ -322,7 +330,7 @@ public final class GunToolItem extends GTToolItem {
         damage += magic * (target instanceof Player ? .5F : definition().magic());
         boolean struck = target.hurt(source, damage);
         if (struck) {
-            gregtech.engine.tool.MaterialEnchantmentStacks.postAttack(ammo, target, source);
+            MaterialEnchantmentStacks.postAttack(ammo, target, source);
             int knock = enchantment(gun, "punch", level)
                     + Math.max(
                             enchantment(ammo, "knockback", level),

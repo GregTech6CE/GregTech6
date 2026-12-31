@@ -110,11 +110,10 @@ final class SharedThermalRecyclingRows {
         }
     }
 
-    private record Row(RecipeMap map, ItemStack input, FluidAmount output, long ticks) {
+    private record Row(RecipeMap map, ItemStack input, FluidAmount output, long ticks, RecoveryInputProof proof) {
         Recipe admit() {
             if (map == MachineRecipeMaps.Smelter
-                    && MoltenMetalUnitRecipes.collect(
-                            input, output, ticks, POWER, SharedThermalRecyclingRows::acceptsRuntimeStack)) {
+                    && MoltenMetalUnitRecipes.collect(input, output, ticks, POWER, proof)) {
                 return null;
             }
             var recipe = RecipeBuilder.of(POWER, ticks)
@@ -128,7 +127,7 @@ final class SharedThermalRecyclingRows {
                             map,
                             RecoveryRecipePublisher.generic(
                                     recipe.withMaterialRecovery()
-                                            .withItemInputGuard(0, SharedThermalRecyclingRows::acceptsRuntimeStack)
+                                            .withSameItemInputPredicate(0, proof)
                                             .withSource("recovery:thermal-generic"),
                                     "thermal-recycling"));
         }
@@ -144,7 +143,7 @@ final class SharedThermalRecyclingRows {
                     map,
                     RecoveryRecipePublisher.explicit(
                             recipe.withMaterialRecovery()
-                                    .withItemInputGuard(0, SharedThermalRecyclingRows::acceptsRuntimeStack)
+                                    .withSameItemInputPredicate(0, proof)
                                     .withSource("recovery:thermal-native"),
                             "thermal-native"));
         }
@@ -161,7 +160,7 @@ final class SharedThermalRecyclingRows {
             Item item = entry.getKey();
             ItemComposition data = entry.getValue();
             if (data == null || data.components().isEmpty()) continue;
-            MaterialPrefix prefix = data.prefix();
+            MaterialPrefix prefix = gregtech.engine.material.ItemMaterialForms.processingPrefix(item);
             if (!allows(prefix)) continue;
             if (data.material() != null
                     && containerForm(prefix)
@@ -206,14 +205,6 @@ final class SharedThermalRecyclingRows {
             }
         }
         return true;
-    }
-
-    private static boolean acceptsRuntimeStack(ItemStack offered) {
-        return offered != null
-                && !offered.isEmpty()
-                && !offered.isDamaged()
-                && !ItemMaterialRegistry.hasStoredContents(offered)
-                && ItemMaterialRegistry.canRecover(offered);
     }
 
     private static List<Row> plan(ItemStack stack, List<MaterialComponent> components) {
@@ -284,9 +275,10 @@ final class SharedThermalRecyclingRows {
         boolean melter =
                 MaterialInfoRegistry.hasProcessingFlag(chosen.target(), MaterialProcessingFlag.FURNACE) || calcite;
 
+        var proof = new RecoveryInputProof(stack.getItem(), components);
         var rows = new ArrayList<Row>(2);
-        if (melter) rows.add(new Row(MachineRecipeMaps.Melter, stack, output, ticks));
-        rows.add(new Row(MachineRecipeMaps.Smelter, stack, output, ticks));
+        if (melter) rows.add(new Row(MachineRecipeMaps.Melter, stack, output, ticks, proof));
+        rows.add(new Row(MachineRecipeMaps.Smelter, stack, output, ticks, proof));
         return rows;
     }
 

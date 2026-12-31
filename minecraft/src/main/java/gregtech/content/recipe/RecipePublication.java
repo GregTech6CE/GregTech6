@@ -1,7 +1,6 @@
 package gregtech.content.recipe;
 
 import gregtech.bridge.recipe.CraftingRecipeCompat;
-import gregtech.engine.material.MaterialPublication;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -44,27 +43,14 @@ public final class RecipePublication {
         RegistryAccess access = server.registryAccess();
         var working = CraftingRecipeCompat.newScratchRecipeManager(access);
         working.replaceRecipes(current);
-        // Bind tag-derived material forms and refresh aliases once for this generation before
-        // crafting form conversions are generated, so first load and /reload see the same aliases.
-        var checkpoint = gregtech.engine.material.ItemMaterialRegistry.beginTagGeneration();
-        try {
-            ExternalOreProcessing.bindTagForms(working, access);
-            if (!sameTable) {
-                RuntimeRecipeLifecycle.contribute(working, access);
-            } else {
-                RuntimeRecipeLifecycle.rebindFormConversions(working, access);
-            }
-        } catch (RuntimeException failure) {
-            ExternalOreProcessing.resetTagBinding();
-            gregtech.engine.material.ItemMaterialRegistry.restoreTagGeneration(checkpoint);
-            throw failure;
-        }
-        var overlay = MachineRecipeOverlay.applyPrepared(working, access, checkpoint);
-        MachineRecipeOverlay.publishFurnace(working, access);
-        manager.replaceRecipes(working.getRecipes());
-        if (!overlay.failed() && !overlay.skipped()) {
-            MaterialPublication.commit(MachineRecipeOverlay.lastPublication());
-        }
+        // Always restart from the incoming table, including a retry after material rollback.
+        Runnable prepare = () -> {
+            working.replaceRecipes(current);
+            if (sameTable) RuntimeRecipeLifecycle.rebindFormConversions(working, access);
+            else RuntimeRecipeLifecycle.contribute(working, access);
+        };
+        var overlay = MachineRecipeOverlay.publishPrepared(
+                working, access, prepare, () -> manager.replaceRecipes(working.getRecipes()));
         ShapelessRecipeTooltipIndex.rebuild(manager, access);
         var snapshot = Collections.newSetFromMap(new IdentityHashMap<>());
         snapshot.addAll(manager.getRecipes());

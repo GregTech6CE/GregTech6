@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | `api` | `gregtech.api.material` 与 `gregtech.api.addon.material` | 公开稳定键（`MaterialKey`、`DataKey`、`FormKey`、`MaterialGroupKey`）、`AddonMaterialContributor`、类型化规则对象与只读目录/形态视图契约 | 不引用 `core` 实现类或游戏 `Item` / `Fluid` |
 | `core` | `gregtech.content.material.catalog`<br>`gregtech.engine.material`<br>`gregtech.engine.recipe` | 内置材料 JSON 解码、替代组展开、特殊工艺与分解声明；身份安装状态机（`GTMaterialRegistry`、`MaterialRegistryState`）、引用链接（`MaterialLinker`）、成分候选裁决（`ItemCompositionResolver`）、回收与分解纯计划（`ItemRecoveryPlanner`、`MaterialDecompositionPlanner`）及发布版本号管理（`MaterialPublication`） | 纯规则与计划类不读取 `RecipeMap`、前缀渲染细节或游戏物品栈实例 |
-| `minecraft` | `gregtech.engine.material`<br>`gregtech.content.material`<br>`gregtech.content.recipe` | 运行时形态与实体绑定（`MaterialFormContent`、`MaterialEquivalence`）、物品成分安装与重载（`ItemMaterialRegistry`、`MaterialItemCompositions`）、堆栈内容策略（`ItemMaterialContentFacts`）、回收与分解配方适配器及统一发布边界（`RecoveryRecipePublisher`、`DecompositionRecipeLoader`） | 不绕过裁决器直接覆写 `EFFECTIVE` 成分或绕过发布仲裁直接写入回收配方 |
+| `minecraft` | `gregtech.engine.material`<br>`gregtech.content.material`<br>`gregtech.content.recipe` | 运行时形态与实体绑定（`ItemMaterialForms`、`MaterialFormContent`）、纯材料等价（`MaterialEquivalence`）、物品成分安装与重载（`ItemMaterialRegistry`、`MaterialItemCompositions`）、堆栈内容策略（`ItemMaterialContentFacts`）、回收与分解配方适配器及统一发布边界（`RecoveryRecipePublisher`、`DecompositionRecipeLoader`） | 不绕过裁决器直接覆写 `EFFECTIVE` 成分或绕过发布仲裁直接写入回收配方 |
 
 ## 生命周期与数据流向
 
@@ -30,7 +30,8 @@
         → MaterialViews（发布 MaterialCatalog）
         → MaterialPublication.materialDefinitionsPublished(rev)
 
-[2. 显式物品成分装配（启动期一次封闭）]
+[2. 静态形态与显式成分装配（启动期一次封闭）]
+  显式部件 / 原版别名 → ItemMaterialForms.freeze()，注册时按重量声明提交默认成分
   显式物品 / 方块重量 / 现代修正 / 原版统一化 / 模组统一化 / CR.REV
         │  提交带 ItemCompositionSource 的候选
         ▼
@@ -38,10 +39,10 @@
 
 [3. 平台内容绑定与可重载代次（启动与资源重载）]
   原生资源 Tag 导入 / 数据包与脚本配方变更
-        │  beginTagGeneration() → 发布 Tag 候选 → 从当前工作台、烧制与机器配方发布成分候选
+        │  MaterialTagGeneration.begin() → 裁决 Tag 形态并发布成分候选 → 从当前工作台、烧制与机器配方发布成分候选
         ▼  ItemCompositionResolver 裁决 → 更新查询、展示与回收配方
   成功：candidatePlatformGeneration(compRev, recipeRev) → 服务端配方发布或客户端炉桥完成后 commit(candidate)
-  失败：按检查点回滚成分快照与机器配方，保持上一完整 Stamp 不变
+  失败：按检查点恢复形态与成分快照、回退机器配方基线，保持上一完整 Stamp 不变
 ```
 
 ## 子域目录

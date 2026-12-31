@@ -12,7 +12,7 @@ import gregtech.compat.common.dynamic.TransferPolicy;
 import gregtech.content.recipe.FormConversionDisplay;
 import gregtech.content.recipe.FormConversionRules;
 import gregtech.content.recipe.ToolShapelessRecipe;
-import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.ItemMaterialForms;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,7 +56,8 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
 
     @Override
     public long stateVersion() {
-        return FormConversionRules.filterRevision();
+        // Both revisions are monotonic: even a rollback can change slots for an identical focus.
+        return FormConversionRules.filterRevision() + ItemMaterialForms.revision();
     }
 
     @Override
@@ -100,8 +101,8 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
         }
 
         if (FormConversionRules.isActive(manager)) {
-            Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
-            Map<ItemMaterialForm, SlotSpec> slotCache = new HashMap<>();
+            var aliases = ItemMaterialForms.aliases();
+            var slotCache = new HashMap<FormIdentity.Key, SlotSpec>();
             for (FormConversionRules.Entry entry : FormConversionRules.allEntries()) {
                 CraftingDisplaySpec spec = fromRuleEntry(entry, aliases, slotCache);
                 if (spec != null && seenIds.add(spec.id())) {
@@ -129,8 +130,8 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
 
         var specs = new ArrayList<CraftingDisplaySpec>(entries.size());
         var seenIds = new LinkedHashSet<ResourceLocation>(entries.size());
-        Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
-        Map<ItemMaterialForm, SlotSpec> slotCache = new HashMap<>();
+        var aliases = ItemMaterialForms.aliases();
+        var slotCache = new HashMap<FormIdentity.Key, SlotSpec>();
         for (FormConversionRules.Entry entry : entries) {
             CraftingDisplaySpec spec = fromRuleEntry(entry, aliases, slotCache);
             if (spec != null && seenIds.add(spec.id())) {
@@ -143,8 +144,8 @@ public final class FormConversionRecipeFamily implements DynamicRecipeFamily {
 
     private static @Nullable CraftingDisplaySpec fromRuleEntry(
             FormConversionRules.Entry entry,
-            Map<ItemMaterialForm, List<Item>> aliases,
-            Map<ItemMaterialForm, SlotSpec> slotCache) {
+            Map<FormIdentity.Key, List<Item>> aliases,
+            Map<FormIdentity.Key, SlotSpec> slotCache) {
         ItemStack output = entry.output();
         if (output.isEmpty()) {
             return null;

@@ -41,43 +41,27 @@ public final class MaterialUnitRecipes {
         var found = new java.util.HashSet<String>();
         for (var item : ItemMaterialRegistry.materialItems(material)) {
             var candidate = new ItemStack(item);
-            var form = MaterialEquivalence.form(candidate);
-            if (form == null
-                    || form.material().resolve() != material
-                    || !ingredient.forms().contains(form.prefix().getName())) continue;
-            long units = form.prefix().getMaterialWeight();
-            if (units <= 0 || form.prefix() == MaterialPrefix.unit) continue;
-            found.add(form.prefix().getName());
-            rule.source(
-                    candidate,
-                    units,
-                    stack -> {
-                        var current = MaterialEquivalence.form(stack);
-                        return current != null
-                                && current.material().resolve() == material
-                                && current.prefix() == form.prefix()
-                                && !stack.isDamaged()
-                                && !ItemMaterialRegistry.hasStoredContents(stack);
-                    },
-                    0,
-                    0);
-        }
-        for (String name : ingredient.forms()) {
-            var prefix = gregtech.content.data.MaterialPrefixes.all().get(name);
-            if (prefix == null || !prefix.isBlock() || found.contains(name)) continue;
-            var block = prefix.getBlockDelegate();
-            long units = block.getMaterialWeight();
+            for (var form : MaterialEquivalence.pureForms(candidate)) {
+                if (form.material() != material
+                        || !ingredient.forms().contains(form.prefix().getName())) continue;
+                long units = form.prefix().getMaterialWeight();
+                if (units <= 0 || form.prefix() == MaterialPrefix.unit) continue;
+                found.add(form.prefix().getName());
+                rule.source(
+                        candidate,
+                        units,
+                        stack -> MaterialEquivalence.pureForms(stack).contains(form),
+                        0,
+                        0);
+            }
+            var block = MaterialEquivalence.pureBlockForm(candidate);
+            if (block == null
+                    || block.material() != material
+                    || !ingredient.forms().contains(block.name())) continue;
+            long units = block.blockPrefix().getMaterialWeight();
             if (units <= 0) continue;
-            var candidate = gregtech.engine.material.MaterialUnification.vanillaFormStack(name, material);
-            if (candidate.isEmpty()) candidate = gregtech.content.registry.GTBlocks.getStack(block, material);
-            if (candidate.isEmpty()) continue;
-            found.add(name);
-            rule.source(
-                    candidate,
-                    units,
-                    stack -> !stack.isDamaged() && !ItemMaterialRegistry.hasStoredContents(stack),
-                    0,
-                    0);
+            found.add(block.name());
+            rule.source(candidate, units, stack -> block.equals(MaterialEquivalence.pureBlockForm(stack)), 0, 0);
         }
         if (!found.containsAll(ingredient.forms()))
             throw new IllegalArgumentException(

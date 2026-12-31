@@ -56,6 +56,8 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `MaterialReloadTests` 通过两次真实资源重载检查所有材料和别名仍指向原对象、物品注册键集合不变、特殊工艺和浸泡槽配方不累积以及印记代次更新，并注入失败检查基线恢复和旧印记保留。
 
+`MaterialTagConvergenceTests`、`ItemFilterTests` 和 `ItemDataPlacementSyncTests` 分别检查原版海晶砂粒和碎片的工作台转换、形态过滤和量子存储。`PilePlacementTests` 和 `DustFunnelPersistenceTests` 检查改名物品的潜行放置、掉落过期成堆与松散投料，同时验证合堆数据一致性和禁止无损替换的边界。
+
 `SpecialProcessRecipeTests` 检查特殊工艺的已发布流体绑定与不限形态试剂、缺失产物拒绝、王水配方完整发布和唯一归属、过硫酸盐四种投料组合与试剂／水标签收敛、洗矿／造纸／切割机／烘干与蒸馏的 `gt6ce:any_water` / `gt6ce:undistilled_water` 运行时匹配以及 IC2 冷却液的蒸馏水与未蒸馏水区分、汞浴浸洗与汞相／钛铁熔炼行，以及竹／橡胶木／处理木粉的造纸候选输入。`MachineRecipeExecutionTests` 另以离心机实体流体能力覆盖 100,000 mB 水同位素标签进液扩容、启动与消耗回归。
 
 - `SpecialProcessRecipeTests` 还检查浸洗与木板候选、木粒产量与用胶量、木台阶石化不能混投、两种批量的泡沫颜色，以及面板染液的查找、展示成员和移除。检查注册表时区分已移除的私有路径和保留的石粉、面板标签。

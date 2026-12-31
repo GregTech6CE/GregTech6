@@ -60,6 +60,21 @@ public final class RecipeInputSourceTests {
     }
 
     @GameTest(template = "test_empty", batch = "material_tag_convergence")
+    public static void recyclingDoesNotAdvertiseOtherPaletteItems(GameTestHelper helper) {
+        var legacy = gt("concrete");
+        var red = gt("concrete_red");
+        var map = MachineRecipeMaps.Shredder;
+        var row = map.findRecipe(List.of(legacy), List.of(), false, 1, 0);
+        helper.assertTrue(row != null && !row.matchesItemInput(0, red)
+                        && row.viewerInputAlternatives(0).stream().noneMatch(item -> item.is(red.getItem())),
+                "the legacy palette row must not advertise a different physical input");
+        var colored = map.findRecipe(List.of(red), List.of(), false, 1, 0);
+        helper.assertTrue(colored != null && colored.itemInputs[0].is(red.getItem()),
+                "the colored variant owns its recovery");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = "material_tag_convergence")
     public static void unitPagesFollowPublishedSourcesAndMachineLookup(GameTestHelper helper) {
         var entries = MaterialUnitSources.entries();
         var signalum = gt("unit_signalum").getItem();
@@ -86,6 +101,17 @@ public final class RecipeInputSourceTests {
         var molten = MachineRecipeMaps.Smelter.findRecipe(List.of(chest), List.of(), false, 1, 0);
         helper.assertTrue(molten != null && molten.fluidOutputs[0].amount() == 720,
                 "an aluminium chest still yields 720 mB");
+        var named = chest.copy();
+        Mc.setCustomName(named, net.minecraft.network.chat.Component.literal("Lucky"));
+        var namedMelt = MachineRecipeMaps.Smelter.findRecipe(List.of(named), List.of(), false, 1, 0);
+        helper.assertTrue(namedMelt != null && namedMelt.durationTicks == molten.durationTicks
+                        && namedMelt.fluidOutputs[0].amount() == 720,
+                "a custom name changes neither thermal recovery amount nor cost");
+        var loaded = named.copy();
+        gregtech.bridge.stack.StackData.update(loaded, data -> data.put("Items", new net.minecraft.nbt.ListTag()));
+        helper.assertTrue(!molten.matchesItemInput(0, loaded) && !namedMelt.matchesItemInput(0, loaded)
+                        && MachineRecipeMaps.Smelter.findRecipe(List.of(loaded), List.of(), false, 1, 0) == null,
+                "thermal recovery rechecks storage on every stack even after batch resolution");
         helper.assertTrue(entries.stream().anyMatch(entry -> entry.family().equals("smeltable")
                         && entry.unit().is(aluminium)
                         && entry.members().stream().anyMatch(stack -> stack.is(chest.getItem()))),

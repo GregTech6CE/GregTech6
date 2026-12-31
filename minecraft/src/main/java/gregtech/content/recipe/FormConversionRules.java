@@ -8,10 +8,11 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.OriginalFormConversions.Conversion;
 import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.ItemMaterialForm;
 import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
+import gregtech.engine.material.MaterialUnification;
 import gregtech.engine.prefix.BlockMaterialPrefix;
 import gregtech.engine.prefix.BlockPrefixRegistry;
 import gregtech.engine.prefix.PrefixRegistry;
@@ -62,14 +63,14 @@ public final class FormConversionRules {
             ResourceLocation id,
             Conversion conversion,
             GTMaterial material,
-            ItemMaterialForm inputForm,
+            FormIdentity.Key inputForm,
             FormConversionSelector selector,
             ItemStack representativeInput,
             ItemStack output) {}
 
     private record EntrySnapshot(
             Object compositionState,
-            Map<ItemMaterialForm, List<Item>> aliases,
+            Map<FormIdentity.Key, List<Item>> aliases,
             long filterRevision,
             List<Entry> entries) {}
 
@@ -89,13 +90,13 @@ public final class FormConversionRules {
         for (Conversion conversion : OriginalFormConversions.FIXED) {
             all.add(new Rule(conversion, OriginalFormConversions.selector(conversion), false));
         }
-        var standardOres = new ArrayList<>(ItemMaterialForm.STANDARD_ORES);
+        var standardOres = new ArrayList<>(FormIdentity.STANDARD_ORES);
         Collections.sort(standardOres);
         for (String prefix : standardOres) {
             var conversion = new Conversion(prefix, 1, "oreRaw", 1, true);
             all.add(new Rule(conversion, OriginalFormConversions.selector(conversion), true));
         }
-        var denseOres = new ArrayList<>(ItemMaterialForm.DENSE_ORES);
+        var denseOres = new ArrayList<>(FormIdentity.DENSE_ORES);
         Collections.sort(denseOres);
         for (String prefix : denseOres) {
             var conversion = new Conversion(prefix, 1, "oreRaw", 2, true);
@@ -201,17 +202,17 @@ public final class FormConversionRules {
         var forms = ItemMaterialForms.forms(stack);
         if (forms.isEmpty()) return ItemStack.EMPTY;
         var aliases = ItemMaterialForms.aliases();
-        for (ItemMaterialForm form : forms) {
-            var rules = SINGLE_BY_INPUT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var rules = SINGLE_BY_INPUT.get(rulePrefix(form.name()));
             if (rules == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
             for (Rule rule : rules) {
                 if (!rule.selector().matches(gridSize, firstSlot, 1)) continue;
                 var conversion = rule.conversion();
                 if (!isAllowed(conversion.input(), conversion.output(), material.getName(), 1)) continue;
                 ItemStack output = resolveOutput(aliases, rule, material);
-                if (!output.isEmpty()) return ItemMaterialForms.canonical(output);
+                if (!output.isEmpty()) return MaterialUnification.canonicalOutput(output);
             }
         }
         return ItemStack.EMPTY;
@@ -232,23 +233,23 @@ public final class FormConversionRules {
         var forms = ItemMaterialForms.forms(firstStack);
         if (forms.isEmpty()) return ItemStack.EMPTY;
         var aliases = ItemMaterialForms.aliases();
-        for (ItemMaterialForm form : forms) {
-            var byCount = BATCH_BY_INPUT_AND_COUNT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var byCount = BATCH_BY_INPUT_AND_COUNT.get(rulePrefix(form.name()));
             if (byCount == null) continue;
             Rule rule = byCount.get(occupied);
             if (rule == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
-            if (!allSlotsMatchForm(grid, firstIndex, form)) continue;
+            if (!allSlotsMatchForm(grid, firstIndex, form.key())) continue;
             var conversion = rule.conversion();
             if (!isAllowed(conversion.input(), conversion.output(), material.getName(), occupied)) continue;
             ItemStack output = resolveOutput(aliases, rule, material);
-            if (!output.isEmpty()) return ItemMaterialForms.canonical(output);
+            if (!output.isEmpty()) return MaterialUnification.canonicalOutput(output);
         }
         return ItemStack.EMPTY;
     }
 
-    private static boolean allSlotsMatchForm(CraftingGridView grid, int firstIndex, ItemMaterialForm form) {
+    private static boolean allSlotsMatchForm(CraftingGridView grid, int firstIndex, FormIdentity.Key form) {
         for (int i = firstIndex + 1; i < grid.size(); i++) {
             ItemStack candidate = grid.getItem(i);
             if (candidate.isEmpty()) continue;
@@ -260,7 +261,7 @@ public final class FormConversionRules {
     /** Full deterministic entry catalog cached against composition state, bound aliases, and rule filters. */
     public static List<Entry> allEntries() {
         Object state = ItemMaterialRegistry.compositionState();
-        Map<ItemMaterialForm, List<Item>> aliases = ItemMaterialForms.aliases();
+        Map<FormIdentity.Key, List<Item>> aliases = ItemMaterialForms.aliases();
         long filterRev = FILTER_REVISION.get();
         EntrySnapshot snapshot = cachedEntries;
         if (snapshot != null
@@ -286,7 +287,7 @@ public final class FormConversionRules {
         }
     }
 
-    private static List<Entry> buildAllEntries(Map<ItemMaterialForm, List<Item>> aliases) {
+    private static List<Entry> buildAllEntries(Map<FormIdentity.Key, List<Item>> aliases) {
         var entries = new ArrayList<Entry>();
         var seenIds = new HashSet<ResourceLocation>();
         var fixedRules = new ArrayList<Rule>(OriginalFormConversions.FIXED.size());
@@ -302,12 +303,12 @@ public final class FormConversionRules {
         }
         // Standard and dense ore conversions iterate bound aliases to include vanilla & external ores.
         for (var alias : aliases.entrySet()) {
-            ItemMaterialForm form = alias.getKey();
+            FormIdentity.Key form = alias.getKey();
             var items = alias.getValue();
             if (items.isEmpty()) continue;
-            int count = ItemMaterialForm.STANDARD_ORES.contains(form.prefix())
+            int count = FormIdentity.STANDARD_ORES.contains(form.prefix())
                     ? 1
-                    : ItemMaterialForm.DENSE_ORES.contains(form.prefix()) ? 2 : 0;
+                    : FormIdentity.DENSE_ORES.contains(form.prefix()) ? 2 : 0;
             if (count == 0) continue;
             GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
             if (!material.isValid()) continue;
@@ -321,10 +322,10 @@ public final class FormConversionRules {
                     id,
                     conversion,
                     material,
-                    new ItemMaterialForm(form.prefix(), material.getName()),
+                    new FormIdentity.Key(form.prefix(), material.getName()),
                     OriginalFormConversions.selector(conversion),
                     new ItemStack(items.get(0)),
-                    ItemMaterialForms.canonical(output.copy())));
+                    MaterialUnification.canonicalOutput(output.copy())));
         }
         return List.copyOf(entries);
     }
@@ -335,10 +336,10 @@ public final class FormConversionRules {
         var forms = ItemMaterialForms.forms(stack);
         if (forms.isEmpty()) return false;
         var aliases = ItemMaterialForms.aliases();
-        for (ItemMaterialForm form : forms) {
-            var rules = RULES_BY_INPUT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var rules = RULES_BY_INPUT.get(rulePrefix(form.name()));
             if (rules == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
             for (Rule rule : rules) {
                 var conversion = rule.conversion();
@@ -356,10 +357,10 @@ public final class FormConversionRules {
         var forms = ItemMaterialForms.forms(stack);
         if (forms.isEmpty()) return false;
         var aliases = ItemMaterialForms.aliases();
-        for (ItemMaterialForm form : forms) {
-            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.name()));
             if (rules == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
             for (Rule rule : rules) {
                 Entry entry = resolveEntry(aliases, rule, material);
@@ -377,10 +378,10 @@ public final class FormConversionRules {
         var aliases = ItemMaterialForms.aliases();
         var seen = new LinkedHashSet<ResourceLocation>();
         var result = new ArrayList<Entry>();
-        for (ItemMaterialForm form : forms) {
-            var rules = RULES_BY_INPUT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var rules = RULES_BY_INPUT.get(rulePrefix(form.name()));
             if (rules == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
             for (Rule rule : rules) {
                 Entry entry = resolveEntryForStack(aliases, rule, material, stack);
@@ -398,10 +399,10 @@ public final class FormConversionRules {
         var aliases = ItemMaterialForms.aliases();
         var seen = new LinkedHashSet<ResourceLocation>();
         var result = new ArrayList<Entry>();
-        for (ItemMaterialForm form : forms) {
-            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.prefix()));
+        for (var form : forms) {
+            var rules = RULES_BY_OUTPUT.get(rulePrefix(form.name()));
             if (rules == null) continue;
-            GTMaterial material = GTMaterialRegistry.get(form.material()).resolve();
+            GTMaterial material = form.material();
             if (!material.isValid()) continue;
             for (Rule rule : rules) {
                 Entry entry = resolveEntry(aliases, rule, material);
@@ -418,7 +419,7 @@ public final class FormConversionRules {
         return inputIngredient(entry, ItemMaterialForms.aliases());
     }
 
-    public static Ingredient inputIngredient(Entry entry, Map<ItemMaterialForm, List<Item>> aliases) {
+    public static Ingredient inputIngredient(Entry entry, Map<FormIdentity.Key, List<Item>> aliases) {
         return CraftingMaterialForms.conversionIngredient(entry.representativeInput(), aliases, entry.inputForm());
     }
 
@@ -444,7 +445,7 @@ public final class FormConversionRules {
     }
 
     private static @Nullable Entry resolveEntry(
-            Map<ItemMaterialForm, List<Item>> aliases, Rule rule, GTMaterial material) {
+            Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material) {
         var conversion = rule.conversion();
         if (!isAllowed(conversion.input(), conversion.output(), material.getName(), conversion.inputCount())) {
             return null;
@@ -457,14 +458,14 @@ public final class FormConversionRules {
                 conversionId(conversion, material),
                 conversion,
                 material,
-                new ItemMaterialForm(conversion.input(), material.getName()),
+                new FormIdentity.Key(conversion.input(), material.getName()),
                 rule.selector(),
                 input,
-                ItemMaterialForms.canonical(output.copy()));
+                MaterialUnification.canonicalOutput(output.copy()));
     }
 
     private static @Nullable Entry resolveEntryForStack(
-            Map<ItemMaterialForm, List<Item>> aliases, Rule rule, GTMaterial material, ItemStack focusedInput) {
+            Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material, ItemStack focusedInput) {
         var conversion = rule.conversion();
         if (!isAllowed(conversion.input(), conversion.output(), material.getName(), conversion.inputCount())) {
             return null;
@@ -477,22 +478,22 @@ public final class FormConversionRules {
                 conversionId(conversion, material),
                 conversion,
                 material,
-                new ItemMaterialForm(conversion.input(), material.getName()),
+                new FormIdentity.Key(conversion.input(), material.getName()),
                 rule.selector(),
                 input,
-                ItemMaterialForms.canonical(output.copy()));
+                MaterialUnification.canonicalOutput(output.copy()));
     }
 
-    private static ItemStack resolveInput(Map<ItemMaterialForm, List<Item>> aliases, Rule rule, GTMaterial material) {
+    private static ItemStack resolveInput(Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material) {
         if (rule.oreRule()) {
-            var form = new ItemMaterialForm(rule.conversion().input(), material.getName());
+            var form = new FormIdentity.Key(rule.conversion().input(), material.getName());
             var items = aliases.get(form);
             return items == null || items.isEmpty() ? ItemStack.EMPTY : new ItemStack(items.get(0));
         }
         return resolveFormStack(aliases, rule.conversion().input(), material, 1);
     }
 
-    private static ItemStack resolveOutput(Map<ItemMaterialForm, List<Item>> aliases, Rule rule, GTMaterial material) {
+    private static ItemStack resolveOutput(Map<FormIdentity.Key, List<Item>> aliases, Rule rule, GTMaterial material) {
         int count = rule.conversion().outputCount();
         if (rule.oreRule()) {
             return GTItems.getStack(MaterialPrefix.oreRaw, material, count);
@@ -501,7 +502,7 @@ public final class FormConversionRules {
     }
 
     static ItemStack resolveFormStack(
-            Map<ItemMaterialForm, List<Item>> aliases, String prefixName, GTMaterial material, int count) {
+            Map<FormIdentity.Key, List<Item>> aliases, String prefixName, GTMaterial material, int count) {
         MaterialPrefix prefix = PrefixRegistry.byName(prefixName);
         if (prefix != null) {
             var stack = GTItems.getStack(prefix, material, count);

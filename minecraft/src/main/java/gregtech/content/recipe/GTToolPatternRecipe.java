@@ -10,7 +10,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.tool.ManualToolRecipeCatalog;
 import gregtech.content.tool.OriginalToolMaterials;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialEquivalence;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
 import javax.annotation.Nullable;
@@ -213,7 +213,7 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
             return forced != null ? forced : material;
         }
         if (letter == 'A' && type == GTToolType.POCKET_MULTITOOL) {
-            var form = MaterialEquivalence.form(stack);
+            var form = ItemMaterialForms.itemForm(stack);
             return form != null
                             && form.prefix() == gregtech.content.data.MaterialPrefix.toolHeadScrewdriver
                             && (material == null || material == form.material().resolve())
@@ -222,7 +222,7 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
         }
         if (letter == 'A') {
             if (type.headPrefix() == null) return null;
-            var form = MaterialEquivalence.form(stack);
+            var form = ItemMaterialForms.itemForm(stack);
             if (form == null || form.prefix() != type.headPrefix()) return null;
             GTMaterial head = form.material().resolve();
             return head != null && type.canUseHead(head) ? head : null;
@@ -233,7 +233,7 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
                 if (stack.is(net.minecraft.world.item.Items.BAMBOO))
                     return gregtech.content.material.generated.WoodMaterials.Bamboo;
             }
-            var form = MaterialEquivalence.form(stack);
+            var form = ItemMaterialForms.itemForm(stack);
             if (form == null || form.prefix() != MaterialPrefix.stick) return null;
             GTMaterial stick = form.material().resolve();
             if (stick == null || !GTToolHelper.isValidStick(stick)) return null;
@@ -251,8 +251,8 @@ public abstract class GTToolPatternRecipe extends ToolShapedRecipe {
 
     @Nullable
     static GTMaterial formMaterial(ItemStack stack, MaterialPrefix prefix) {
-        var form = MaterialEquivalence.form(stack);
-        return form != null && form.prefix() == prefix ? form.material().resolve() : null;
+        for (var form : ItemMaterialForms.itemForms(stack)) if (form.prefix() == prefix) return form.material();
+        return null;
     }
 
     /** The output of this row: the tool, or the head, built from the matched material. */

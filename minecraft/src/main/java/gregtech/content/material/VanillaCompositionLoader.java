@@ -38,7 +38,12 @@ public final class VanillaCompositionLoader {
                 var material = GTMaterialRegistry.get(part.getKey());
                 components.add(MaterialComponent.of(material, part.getValue().getAsLong()));
             }
-            var prefix = prefix(entry.getKey(), row, errors);
+            // Inheritance keeps the full unification declaration, including its secondary forms.
+            if (row.has("prefix"))
+                ItemMaterialForms.register(
+                        item,
+                        prefix(entry.getKey(), row, errors),
+                        components.get(0).material());
             String source = row.has("source") ? row.get("source").getAsString() : "GT6CE vanilla item data";
             var authority = inheritsVanillaUnification(item)
                     ? ItemCompositionSource.MaterialProcessingAuthority.ALLOW
@@ -52,8 +57,7 @@ public final class VanillaCompositionLoader {
                     List.of(),
                     authority);
             ItemMaterialRegistry.registerDeclared(
-                    item,
-                    new ItemComposition(prefix, components, components.get(0).material(), List.of(provenance)));
+                    item, new ItemComposition(components, components.get(0).material(), List.of(provenance)));
         }
         if (!errors.isEmpty()) throw new IllegalStateException("Unresolved vanilla materials: " + errors);
     }

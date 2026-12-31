@@ -5,22 +5,21 @@ import gregtech.bridge.platform.Mc;
 import gregtech.content.data.BasicMachineCraftingRecipes.*;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.ElectricalCraftingRules;
-import gregtech.content.registry.GTFluidPipes;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
-import gregtech.engine.energy.WireMaterialLike;
-import gregtech.engine.machine.PipeSpec;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.prefix.BlockPrefixRegistry;
+import gregtech.engine.prefix.PrefixRegistry;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -52,10 +51,6 @@ import net.minecraft.world.item.Items;
 public final class MachineRecipeIngredients {
     /** GT6 {@code IL.*[n]} arrays are ULV-first; recipes use index 1..5 for LV..IV. */
     private static final String[] IL_TIER_SUFFIX = {"ulv", "lv", "mv", "hv", "ev", "iv", "luv", "zpm", "uv", "xv"};
-
-    private static Map<MaterialPrefix, Map<GTMaterial, Item>> materialItems;
-    private static Map<String, Map<GTMaterial, Item>> pipesBySize;
-    private static Map<String, Map<GTMaterial, Item>> wiresBySize;
 
     private MachineRecipeIngredients() {}
 
@@ -89,7 +84,7 @@ public final class MachineRecipeIngredients {
             case "block" -> {
                 String[] parts = splitMaterial(argument);
                 GTMaterial target = parts[1] == null ? material : fixedMaterial(parts[1], "block " + parts[0]);
-                yield blockIngredient(blockPrefix(parts[0]), parts[0], target);
+                yield blockIngredient(BlockPrefixRegistry.byName(parts[0]), parts[0], target);
             }
             case "mat" -> {
                 String[] parts = splitMaterial(argument);
@@ -195,7 +190,7 @@ public final class MachineRecipeIngredients {
     }
 
     private static Object materialIngredient(String prefixName, GTMaterial target) {
-        MaterialPrefix itemPrefix = prefix(prefixName);
+        MaterialPrefix itemPrefix = PrefixRegistry.byName(prefixName);
         if (itemPrefix == null) {
             throw new IllegalArgumentException("Unknown material prefix: " + prefixName);
         }
@@ -232,25 +227,17 @@ public final class MachineRecipeIngredients {
     }
 
     private static Object findMaterialIngredient(MaterialPrefix prefix, GTMaterial target) {
-        // Original ore-dictionary aliases for vanilla forms are not generated GT material items.
+        if (!ItemMaterialForms.hasRegisteredForm(prefix, target)) return null;
+        // These original recipes require the specific vanilla items, not every matching tag member.
         if (prefix == MaterialPrefix.plate && target.getName().equals("Glass")) {
             return Map.of("item", "minecraft:glass_pane");
         }
         if (prefix == MaterialPrefix.ingot && target.getName().equals("ClayBrick")) {
             return Map.of("item", "minecraft:brick");
         }
-        return registeredFormIngredient(prefix, target);
-    }
-
-    private static Object registeredFormIngredient(MaterialPrefix prefix, GTMaterial material) {
-        // Vanilla diamond has no standalone GT item when it is preferred by unification.
-        if (!(prefix == MaterialPrefix.gem && material.resolve() == Materials.Diamond.resolve())
-                && (!prefix.isValidFor(material) || !hasMaterialItem(prefix, material))) {
-            return null;
-        }
         return Map.of(
                 "tag",
-                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(material)));
+                MaterialEquivalence.canonicalRecipeTag(prefix.getName(), MaterialEquivalence.materialName(target)));
     }
 
     private static Object pipeIngredient(String sizeName, GTMaterial target) {
@@ -346,86 +333,24 @@ public final class MachineRecipeIngredients {
         return Map.of("item", key.toString());
     }
 
-    // ── Registry indexes ──────────────────────────────────────────────────────
-
-    private static boolean hasMaterialItem(MaterialPrefix prefix, GTMaterial material) {
-        if (materialItems == null) indexMaterialItems();
-        return materialItems.getOrDefault(prefix, Map.of()).containsKey(material);
-    }
-
-    private static synchronized void indexMaterialItems() {
-        if (materialItems != null) return;
-        Map<MaterialPrefix, Map<GTMaterial, Item>> index = new HashMap<>();
-        for (Item item : Mc.items()) {
-            if (item instanceof gregtech.engine.material.MaterialFormItem materialItem) {
-                GTMaterial material = materialItem.getMaterial();
-                if (material != null && material.isValid()) {
-                    index.computeIfAbsent(materialItem.getPrefix(), k -> new HashMap<>())
-                            .put(material, item);
-                }
-            }
-        }
-        materialItems = index;
-    }
-
+    /** A size shared by fluid and item pipes prefers the fluid pipe, as in the original recipes. */
     private static Item pipeItem(String sizeName, GTMaterial material) {
-        if (pipesBySize == null) indexPipes();
-        return pipesBySize
-                .getOrDefault(sizeName.toLowerCase(Locale.ROOT), Map.of())
-                .get(material);
-    }
-
-    private static synchronized void indexPipes() {
-        if (pipesBySize != null) return;
-        Map<String, Map<GTMaterial, Item>> index = new HashMap<>();
-        for (var entry : GTFluidPipes.all()) {
-            if (!entry.isBound()) continue;
-            FluidPipeBlock block = entry.get();
-            PipeSpec spec = block.spec();
-            index.computeIfAbsent(spec.size().name().toLowerCase(Locale.ROOT), k -> new HashMap<>())
-                    .put(spec.material(), block.asItem());
+        if (sizeName.isEmpty()) return null;
+        String name = "pipe" + Character.toUpperCase(sizeName.charAt(0))
+                + sizeName.substring(1).toLowerCase(Locale.ROOT);
+        Item fallback = null;
+        for (var item : ItemMaterialForms.registeredItems(name, material)) {
+            if (!(item instanceof net.minecraft.world.item.BlockItem block)) continue;
+            if (block.getBlock() instanceof FluidPipeBlock) return item;
+            if (block.getBlock() instanceof gregtech.content.transport.pipe.item.ItemPipeBlock pipe
+                    && !pipe.spec().size().restrictive()) fallback = item;
         }
-        // OP.pipeMedium/pipeLarge/pipeHuge also names the original item-pipe forms.
-        for (var item : BuiltInRegistries.ITEM) {
-            if (item instanceof net.minecraft.world.item.BlockItem blockItem
-                    && blockItem.getBlock() instanceof gregtech.content.transport.pipe.item.ItemPipeBlock pipe
-                    && !pipe.spec().size().restrictive()) {
-                index.computeIfAbsent(pipe.spec().size().name().toLowerCase(Locale.ROOT), k -> new HashMap<>())
-                        .putIfAbsent(pipe.spec().material(), item);
-            }
-        }
-        pipesBySize = index;
+        return fallback;
     }
 
     private static Item wireItem(int size, GTMaterial material, boolean insulated) {
-        if (wiresBySize == null) indexWires();
-        // GT6 sizes are 1/2/4/8/16; registry ids are zero padded (wire_02_constantan).
-        String key = (insulated ? "cable_" : "wire_") + String.format(Locale.ROOT, "%02d", size);
-        return wiresBySize.getOrDefault(key, Map.of()).get(material);
-    }
-
-    private static synchronized void indexWires() {
-        if (wiresBySize != null) return;
-        Map<String, Map<GTMaterial, Item>> index = new HashMap<>();
-        for (var block : BuiltInRegistries.BLOCK) {
-            if (!(block instanceof WireMaterialLike wire)) continue;
-            var spec = wire.spec();
-            String key = (spec.insulated() ? "cable_" : "wire_") + String.format(Locale.ROOT, "%02d", spec.size());
-            index.computeIfAbsent(key, k -> new HashMap<>()).put(spec.material(), block.asItem());
-        }
-        wiresBySize = index;
-    }
-
-    private static MaterialPrefix prefix(String name) {
-        for (MaterialPrefix candidate : gregtech.engine.prefix.PrefixRegistry.all()) {
-            if (candidate.getName().equals(name)) return candidate;
-        }
-        return null;
-    }
-
-    private static BlockMaterialPrefix blockPrefix(String name) {
-        MaterialPrefixes.Entry entry = MaterialPrefixes.all().get(name);
-        return entry == null ? null : entry.getBlockDelegate();
+        var wires = ItemMaterialForms.registeredItems(FormIdentity.wireName(size, insulated), material);
+        return wires.isEmpty() ? null : wires.get(0);
     }
 
     private static GTMaterial material(String name) {
@@ -448,13 +373,6 @@ public final class MachineRecipeIngredients {
         return new String[] {
             argument.substring(0, at).trim(), argument.substring(at + 1).trim()
         };
-    }
-
-    /** Test/DI hook: forget cached registry indexes. */
-    public static synchronized void resetCaches() {
-        materialItems = null;
-        pipesBySize = null;
-        wiresBySize = null;
     }
 
     /** Tag key helper for tests. */

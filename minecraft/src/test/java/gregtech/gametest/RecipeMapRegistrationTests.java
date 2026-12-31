@@ -7,11 +7,14 @@ import gregtech.api.addon.recipe.MaterialUnitIngredient;
 import gregtech.api.material.GTValues;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.recipe.RecipeMapSpec;
+import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTTechnological;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.prefix.BlockMaterialPrefix;
+import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
 import gregtech.engine.recipe.RecipeBuilder;
 import gregtech.engine.recipe.RecipeInputs;
@@ -181,6 +184,68 @@ public final class RecipeMapRegistrationTests {
             helper.assertTrue(batch != null && batch.itemOutputs()[0].getCount() == 1, "material batch keeps the output");
         } finally {
             RecipeMap.unregister(host);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void materialUnitsAcceptSecondaryGlassPaneFormWithoutDiscardingData(GameTestHelper helper) {
+        var host = map(helper, "gt.test.recipe.addon.secondary_form");
+        try {
+            var api = AddonRecipes.map(host.internalName);
+            var pane = stack(Items.GLASS_PANE, 1);
+            var line = AddonRecipes.Line.builder().itemInputs(pane)
+                    .itemOutputs(stack(Items.FEATHER, 1)).duration(20).energyPerTick(16).build();
+            var glass = new MaterialUnitIngredient("Glass", GTValues.U, List.of("plateGem"),
+                    MaterialUnitIngredient.Rounding.EXACT_RATIO);
+            helper.assertTrue(api.addMaterial(line, 0, glass) != null && api.hasItemInput(pane)
+                            && api.find(List.of(pane), List.of(), false, 9, 9) != null,
+                    "a glass pane is a full plateGem even when its primary form is plate");
+            var marked = pane.copy();
+            StackData.putBoolean(marked, "marked", true);
+            helper.assertTrue(api.find(List.of(marked), List.of(), false, 9, 9) == null,
+                    "a cached plain-pane material batch cannot consume a data-bearing pane");
+        } finally {
+            RecipeMap.unregister(host);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 200)
+    public static void materialUnitBlockAliasesMatchViewerAndBatch(GameTestHelper helper) {
+        var iron = GTMaterialRegistry.get("Iron");
+        var vanilla = stack(Items.IRON_BLOCK, 1);
+        var legacy = GTBlocks.getStack(BlockMaterialPrefix.blockIngot, iron);
+        var ingredient = new MaterialUnitIngredient("Iron", 9 * GTValues.U, List.of("blockIngot"),
+                MaterialUnitIngredient.Rounding.EXACT_RATIO);
+        for (boolean explicit : List.of(false, true)) {
+            var host = map(helper, "gt.test.recipe.block_alias." + explicit);
+            try {
+                var api = AddonRecipes.map(host.internalName);
+                if (explicit) {
+                    // A bootstrap rule may only list the canonical source, requiring alias lookup.
+                    var template = row(new ItemStack[] {GTItems.getStack(MaterialPrefix.unit, iron)}, NO_FLUIDS);
+                    new MaterialUnitRecipe(template, 0, iron, ingredient.amount(), ingredient.rounding())
+                            .source(vanilla, ingredient.amount()).publish(host);
+                } else {
+                    var line = AddonRecipes.Line.builder().itemInputs(vanilla)
+                            .itemOutputs(stack(Items.GOLD_INGOT, 1)).duration(20).energyPerTick(16).build();
+                    api.addMaterial(line, 0, ingredient);
+                }
+                var template = host.recipeRows.iterator().next();
+                var alternatives = host.viewerMaterialInputs(template, template.materialInputDisplay(0));
+                for (var block : List.of(vanilla, legacy)) {
+                    helper.assertTrue(api.hasItemInput(block) && api.find(List.of(block), List.of(), false, 9, 9) != null
+                                    && alternatives.stream().anyMatch(input -> input.is(block.getItem())),
+                            "both full iron block identities are accepted and displayed: " + block);
+                }
+                var marked = legacy.copy();
+                StackData.putBoolean(marked, "marked", true);
+                helper.assertTrue(api.find(List.of(marked), List.of(), false, 9, 9) == null,
+                        "a data-bearing block cannot use a cached material batch");
+            } finally {
+                RecipeMap.unregister(host);
+            }
         }
         helper.succeed();
     }

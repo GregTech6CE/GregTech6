@@ -16,7 +16,10 @@ import gregtech.content.data.MaterialPrefix;
 import gregtech.content.energy.ChemicalBatterySpec;
 import gregtech.content.item.ElectricToolItem;
 import gregtech.content.item.GTToolItem;
+import gregtech.content.item.GunToolItem;
+import gregtech.content.item.MaterialItem;
 import gregtech.content.item.behavior.BehaviorPlaceDynamite;
+import gregtech.content.item.behavior.BehaviorPlugLeak;
 import gregtech.content.material.Materials;
 import gregtech.content.recipe.CraftingTools;
 import gregtech.content.recipe.ElectricToolDirectAssemblyRecipe;
@@ -27,6 +30,7 @@ import gregtech.content.recipe.ToolShapedRecipe;
 import gregtech.content.registry.GTChemicalBatteries;
 import gregtech.content.registry.GTElectricItems;
 import gregtech.content.registry.GTItems;
+import gregtech.content.registry.GTToolItems;
 import gregtech.content.tool.ElectricToolAssembly;
 import gregtech.content.tool.ElectricToolWear;
 import gregtech.content.tool.MaterialToolEnchantments;
@@ -947,6 +951,33 @@ public final class ElectricToolModularTests {
                         && ToolRepairGuard.blocksDisenchant(enchantedBullet)
                         && ToolRepairGuard.blocksGrindstone(enchantedBullet, ItemStack.EMPTY),
                 "grindstone and disenchant guards exclude both electric tools and material ammunition");
+        var pistol = (GunToolItem) GTToolItems.get(GTToolType.PISTOL);
+        var casing = GTItems.getStack(MaterialPrefix.bulletGtSmall, Materials.Empty);
+        MaterialEnchantmentStacks.applyAmmo(casing, level);
+        MaterialItem.consumeAmmoOnAttack(casing, survival, survival);
+        helper.assertTrue(pistol.accepts(enchantedBullet)
+                        && !pistol.accepts(GTItems.getStack(MaterialPrefix.bulletGtMedium, Materials.Steel))
+                        && !pistol.accepts(casing) && !ToolRepairGuard.blocksDisenchant(casing)
+                        && casing.getCount() == 1 && !StackData.hasAnyData(casing),
+                "a pistol requires a complete bullet of its caliber; an empty casing has no ammunition effects");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 60)
+    public static void leakPlugProtectsNativeStorageBlocksButAllowsGravel(GameTestHelper helper) {
+        var player = mockPlayer(helper, false);
+        var level = helper.getLevel();
+        var base = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(base, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(base.above(), Blocks.WATER.defaultBlockState());
+        var inventory = player.getInventory();
+        inventory.setItem(34, new ItemStack(Blocks.GRAVEL));
+        inventory.setItem(35, new ItemStack(Mc.item(Mc.gregtechId("sand_magnetite"))));
+        var hit = new BlockHitResult(Vec3.atCenterOf(base), Direction.UP, base, false);
+        var result = BehaviorPlugLeak.use(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(result.consumesAction() && level.getBlockState(base.above()).is(Blocks.GRAVEL)
+                        && inventory.getItem(34).isEmpty() && inventory.getItem(35).getCount() == 1,
+                "a leak plug skips registered black sand but may use a vanilla blockDust alias");
         helper.succeed();
     }
 

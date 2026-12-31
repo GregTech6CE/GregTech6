@@ -50,6 +50,9 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
     static final ResourceLocation EXT_IRON_BLOCK = id("ext_iron_block");
     static final ResourceLocation EXT_IRON_INGOT = id("ext_iron_ingot");
     static final ResourceLocation EXT_UNPACKABLE_BLOCK = id("ext_unpackable_block");
+    static final ResourceLocation EXT_COPPER_WIRE = id("ext_copper_wire");
+    static final ResourceLocation EXT_IRON_ROD = id("ext_iron_rod");
+    static final ResourceLocation EXT_AMBIGUOUS_DUST = id("ext_ambiguous_dust");
     static final ResourceLocation EXT_BAMBOO_DUST = id("ext_bamboo_dust");
     static final ResourceLocation EXT_BAMBOO_DUST_C = id("ext_bamboo_dust_c");
     static final ResourceLocation EXT_IRON_ORE_RELOAD_TOGGLE = id("ext_iron_ore_reload_toggle");
@@ -107,7 +110,10 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
                 EXT_IRON_BLOCK,
                 EXT_IRON_INGOT,
                 EXT_UNPACKABLE_BLOCK,
+                EXT_COPPER_WIRE,
+                EXT_IRON_ROD,
                 EXT_IRON_ORE_RELOAD_TOGGLE,
+                EXT_AMBIGUOUS_DUST,
                 EXT_BAMBOO_DUST,
                 EXT_BAMBOO_DUST_C,
                 EXT_ALUMINUM_LONG_ROD,
@@ -199,12 +205,23 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 //?}
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
+        // The vanilla stick already has a higher-priority identity. This is not a two-tag conflict.
+        put(resources, "c", tagDir + "rods/iron.json", "{\"replace\":false,\"values\":[\"minecraft:stick\"]}");
+        put(resources, "gt6ce", tagDir + "plate_gem/glass.json", "{\"replace\":false,\"values\":[\"minecraft:stick\"]}");
+        put(resources, "c", tagDir + "wires/copper.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_COPPER_WIRE + "\"]}");
+        put(resources, "gt6ce", tagDir + "stick/iron.json",
+                "{\"replace\":false,\"values\":[\"" + EXT_IRON_ROD + "\"]}");
         if (includeReloadMembers) {
             put(resources, "gt6ce", tagDir + "dust/bamboo.json",
                     "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
             // As with steel rods below, this required edge wins over the optional Forge -> c edge.
             put(resources, "c", tagDir + "dusts/bamboo.json",
-                    "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\"]}");
+                    "{\"replace\":false,\"values\":[\"#forge:dusts/bamboo\",\"" + EXT_BAMBOO_DUST_C + "\",\"" + EXT_AMBIGUOUS_DUST + "\"]}");
+            put(resources, "gt6ce", tagDir + "tool_head_drill/steel.json",
+                    "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\"]}");
+            put(resources, "c", tagDir + "ingots/iron.json",
+                    "{\"replace\":false,\"values\":[\"" + EXT_AMBIGUOUS_DUST + "\",\"" + EXT_IRON_ROD + "\"]}");
         }
         String ironOreValues = includeReloadMembers
                 ? "[\"" + EXT_IRON_ORE + "\",\"" + EXT_IRON_ORE_RELOAD_TOGGLE + "\"]"

@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -429,23 +428,8 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
 
     private static List<ItemStack> tagPreviews(
             SlotMatcher.Tag tag, Map<TagKey<Item>, List<ItemStack>> tagPreviewCache) {
-        List<ItemStack> bound = tagPreviewCache.computeIfAbsent(tag.tag(), key -> {
-            var stacks = new ArrayList<ItemStack>();
-            var seen = new LinkedHashSet<Item>();
-            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(key)) {
-                Item item = holder.value();
-                if (item != Items.AIR && item != Items.BARRIER && seen.add(item)) {
-                    stacks.add(new ItemStack(item));
-                }
-            }
-            return stacks.isEmpty() ? List.of() : List.copyOf(stacks);
-        });
-        if (!bound.isEmpty()) {
-            return bound;
-        }
-        return tag.representative() != null && tag.representative() != Items.AIR
-                ? List.of(new ItemStack(tag.representative()))
-                : List.of();
+        return tagPreviewCache.computeIfAbsent(
+                tag.tag(), key -> tag.candidates().stream().map(ItemStack::new).toList());
     }
 
     private static ItemStack representativeStack(
@@ -454,7 +438,7 @@ public final class HandMaterialRecipeFamily implements DynamicRecipeFamily {
             return exact.item() == Items.AIR ? ItemStack.EMPTY : new ItemStack(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            if (tag.representative() != null && tag.representative() != Items.AIR) {
+            if (tag.representative() != null && tag.candidates().contains(tag.representative())) {
                 return new ItemStack(tag.representative());
             }
             List<ItemStack> previews = tagPreviews(tag, tagPreviewCache);

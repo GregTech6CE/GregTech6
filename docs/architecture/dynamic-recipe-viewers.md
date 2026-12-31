@@ -74,7 +74,7 @@
 - **`staticEmiSpecs(manager, registries)`**：在 EMI 重载期传入有效 `HolderLookup.Provider` 注册极少量 `DISPLAY_ONLY` 紧凑轮播摘要，兼作关闭 `compat.emi_focus_lookup` 时的降级兜底；对确需保留 EMI BoM 配方树的家族（如 `FormConversionRecipeFamily`），可预注册完整确定性规格并声明 `staticSpecsAreComplete() == true`，使 EMI 在运行期焦点查询时跳过该家族以保持静态 BoM 对象引用与资源包按 ID 过滤，同时 JEI 仍按焦点懒查询 `lookup`；
 - **`lookup(query, manager, registries)`**：由 EMI 与 JEI 共享的按焦点懒查询入口（透传活跃 `HolderLookup.Provider`），命中具体材料/产物时返回精确 `FULL_CRAFTING_AND_PATTERN` 规格，经 `LookupResult.exact(...)` 替换同家族静态摘要；
 - **`hidesNativeRecipe(id, manager)` / `hidesNativeRecipeInJei(id, manager)`**：仅当 `id` 属于本家族托管且 `manager` 中该 ID 仍为预期 GT 原生配方类时返回 `true`，防止隐藏被数据包同 ID 替换的自定义配方；当原生配方在 JEI 已有专用分类扩展（如 `ToolCraftingDisplay` 处理定位 `ToolShapelessRecipe`）时，家族可覆写 `hidesNativeRecipeInJei` 保留 JEI 原生项，避免 1.21.1 `RecipeHolder` 同 ID 隐藏冲突；
-- **`stateVersion()` 与 `invalidateCache()`**：前者向 `DynamicLookupRegistry#lookupStateVersion()` 暴露外部运行期规则版本号（如 `FormConversionRules.filterRevision()`），使查看器热缓存即时感知动态过滤变更；后者由 EMI/JEI 重载入口经 `DynamicLookupRegistry#invalidateCaches()` 统一调用（同步清理 `CraftingTools` 缓存并递增 `cacheEpoch`），避免客户端 `/reload` 同实例 `RecipeManager#replaceRecipes` 造成缓存陈旧。
+- **`stateVersion()` 与 `invalidateCache()`**：前者向 `DynamicLookupRegistry#lookupStateVersion()` 暴露运行期版本号。形态转换家族同时跟踪 `FormConversionRules.filterRevision()` 和 `ItemMaterialForms.revision()`，即使配方管理器和焦点不变，规则过滤、标签形态发布或回滚也会使旧查询失效；后者由 EMI/JEI 重载入口经 `DynamicLookupRegistry#invalidateCaches()` 统一调用（同步清理 `CraftingTools` 缓存并递增 `cacheEpoch`），避免客户端 `/reload` 同实例 `RecipeManager#replaceRecipes` 造成缓存陈旧。
 
 **通用焦点总线与非工作台扩展**：`DynamicLookupRegistry.global()` 同时管理工作台家族（`registerFamily` / `lookupCrafting`）与按配方类型静态强类型的非工作台焦点处理器（`DynamicCategoryLookup<R>`，通过 `registerCategoryLookup` / `applyCategoryLookups(..., Class<R>, ...)` 按 `priority()` 升序执行，同优先级按注册顺序）。`MaterialAtlas` 与 `ArcWelder` 等非工作台增强直接复用同一条焦点总线，不新增第二套查看器钩子。
 
@@ -127,6 +127,8 @@
 ---
 
 ## 4. EMI 与 JEI 薄适配层
+
+工作台标签槽在 EMI 和 JEI 中共用 `SlotSpec.Tag.displayStacks()`。优先使用配方给出的候选，未提供时按 `Ingredient` 展开并排除空标签占位物。EMI 原生标签的物品、数量和附加数据与这些候选一致时保留标签展示，顺序不限；否则显式显示候选，避免把已排除的物品重新列为可用输入。此选择不改变传给 AE2 的合成配方。
 
 ### 4.1 EMI 薄适配（`gregtech.compat.emi`）
 
@@ -219,6 +221,8 @@ EMI 上游尚未提供等价于 JEI `IRecipeManagerPlugin` 的动态查询焦点
 | 材料手工零件与工具加工（`HandMaterial`） | `HandMaterialRecipeFamily` | 替代约 5,400 条静态 `hand_material/*` 数据包配方；EMI 仅按模板预注册约 40 条紧凑 `DISPLAY_ONLY` 同步轮播摘要，双端按具体材料 `R`/`U` 返回精确 `FULL_CRAFTING_AND_PATTERN` 规格（保留单一消费者标签与实时后端工具余料），按共享工具/组件 `U` 返回锁定所查工具的紧凑摘要并绑定 `requiredStaticSummaryId` 尊重 EMI 模板过滤，`allowBomTree = false` |
 | 装液木桶查空桶合成（`WoodenBucketLookup`） | `WoodenBucketLookupFamily` | 双端对装液木桶 `R` 暂沿用对应箍的精确空木桶合成页（因未为 9 箍 × 13 种非空装液内容展开独立灌装机机器配方；保留工具余料、`+` 填格与 AE2 空桶样板，禁用 BoM），EMI 静态兜底为 1 条紧凑摘要 |
 | 可选手工工具合并修复（`GTToolRepair`） | `ToolRepairRecipeFamily` | 服务端 `ConfiguredRecipeRules` 按 `recipes.allow_tool_merging` 控制 `gt6ce:tools/repair` 是否加载并同步到 `RecipeManager`，前端仅以同步后的 `RecipeManager` 为激活依据；保留真实输入物品（含口袋工具展开态）并直接复用 `GTToolRepairRecipe.mergePair` 产出与 R/U 相关性判定（`DISPLAY_ONLY`，禁用 `+` 与 BoM） |
+
+`HandMaterialRules` 在构建快照时通过 `Ingredient` 展开标签。工作台匹配、锚点索引和查看器的预览与反查共用这一组候选，不能用原始标签或未通过形态裁决的代表物品兜底。形态代次变化或回滚时重建快照。
 
 ### 7.2 非工作台焦点处理器（`DynamicCategoryLookup`）
 

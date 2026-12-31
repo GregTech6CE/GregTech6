@@ -14,6 +14,7 @@ import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTSignalWires;
 import gregtech.content.registry.GTWires;
 import gregtech.engine.material.GTMaterialRegistry;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialEquivalence;
 import gregtech.engine.material.MaterialInfoRegistry;
@@ -78,7 +79,19 @@ public final class HandMaterialRules {
 
         record ExactItem(Item item) implements SlotMatcher {}
 
-        record Tag(TagKey<Item> tag, @Nullable Item representative) implements SlotMatcher {}
+        /** Expand through the same form arbitration as a vanilla ingredient, not raw tag membership. */
+        record Tag(TagKey<Item> tag, @Nullable Item representative, List<Item> candidates) implements SlotMatcher {
+            public Tag(TagKey<Item> tag, @Nullable Item representative) {
+                this(
+                        tag,
+                        representative,
+                        Arrays.stream(Ingredient.of(tag).getItems())
+                                .filter(stack -> !stack.isEmpty() && !stack.is(Items.BARRIER))
+                                .map(ItemStack::getItem)
+                                .distinct()
+                                .toList());
+            }
+        }
 
         record Tool(List<String> toolTags, @Nullable Item singleToolItem) implements SlotMatcher {
             public Tool {
@@ -123,7 +136,8 @@ public final class HandMaterialRules {
         }
     }
 
-    private record CacheKey(ItemMaterialRegistry.CompositionState compositionState, boolean tagsBound) {}
+    private record CacheKey(
+            ItemMaterialRegistry.CompositionState compositionState, long formRevision, boolean tagsBound) {}
 
     private record Snapshot(
             CacheKey key,
@@ -330,7 +344,7 @@ public final class HandMaterialRules {
             return stack.is(exact.item());
         }
         if (matcher instanceof SlotMatcher.Tag tag) {
-            return stack.is(tag.tag());
+            return tag.candidates().contains(stack.getItem());
         }
         if (matcher instanceof SlotMatcher.Tool tool) {
             Ingredient ingredient = current.toolIngredients().get(tool);
@@ -361,6 +375,7 @@ public final class HandMaterialRules {
     private static CacheKey currentCacheKey() {
         return new CacheKey(
                 ItemMaterialRegistry.compositionState(),
+                ItemMaterialForms.revision(),
                 BuiltInRegistries.ITEM.getTagNames().findAny().isPresent());
     }
 
@@ -454,14 +469,7 @@ public final class HandMaterialRules {
         if (anchor instanceof SlotMatcher.ExactItem exact) {
             return exact.item() == Items.AIR ? List.of() : List.of(exact.item());
         }
-        if (anchor instanceof SlotMatcher.Tag tag) {
-            var items = new LinkedHashSet<Item>();
-            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag.tag())) {
-                Item item = holder.value();
-                if (item != Items.AIR) items.add(item);
-            }
-            return items.isEmpty() ? List.of() : List.copyOf(items);
-        }
+        if (anchor instanceof SlotMatcher.Tag tag) return tag.candidates();
         return List.of();
     }
 

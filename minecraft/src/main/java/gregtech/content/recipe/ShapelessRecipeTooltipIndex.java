@@ -79,11 +79,11 @@ public final class ShapelessRecipeTooltipIndex {
     private static void registerDynamicHandMaterials() {
         for (var entry : HandMaterialRules.allEntries()) {
             if (entry.shaped() || entry.slots().size() != 1) continue;
-            var outputItem = gregtech.engine.material.MaterialEquivalence.form(entry.output());
+            var outputItem = gregtech.engine.material.MaterialEquivalence.pureForm(entry.output());
             if (outputItem == null) continue;
             var slot = entry.slots().get(0);
             if (!(slot instanceof HandMaterialRules.SlotMatcher.ExactItem exact)) continue;
-            var inputItem = gregtech.engine.material.MaterialEquivalence.form(new ItemStack(exact.item()));
+            var inputItem = gregtech.engine.material.MaterialEquivalence.pureForm(exact.item());
             if (inputItem == null) continue;
             if (inputItem.material().resolve() != outputItem.material().resolve()) continue;
             add(outputItem.prefix(), outputItem.material(), 1);
@@ -107,7 +107,7 @@ public final class ShapelessRecipeTooltipIndex {
                 continue;
             }
             ItemStack result = RecipeLookupCompat.resultItem(shapeless, lookup);
-            var outputItem = gregtech.engine.material.MaterialEquivalence.form(result);
+            var outputItem = gregtech.engine.material.MaterialEquivalence.pureForm(result);
             if (result.isEmpty() || outputItem == null) {
                 continue;
             }
@@ -122,7 +122,7 @@ public final class ShapelessRecipeTooltipIndex {
                 }
             }
             var inputItem =
-                    inputs.size() == 1 ? gregtech.engine.material.MaterialEquivalence.form(inputs.get(0)) : null;
+                    inputs.size() == 1 ? gregtech.engine.material.MaterialEquivalence.pureForm(inputs.get(0)) : null;
             if (inputItem == null) {
                 continue;
             }

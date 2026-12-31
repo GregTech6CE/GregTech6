@@ -1,6 +1,8 @@
 package gregtech.content.cover;
 
 import gregtech.bridge.platform.Mc;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +45,12 @@ public final class CoverItems {
 
     private CoverItems() {}
 
+    /** Installation, chisel designs and rendering all require a native plate with cover textures. */
+    public static FormIdentity materialPlate(ItemStack stack) {
+        var form = ItemMaterialForms.nativeItemForm(stack);
+        return form != null && !MaterialCoverRules.textures(form.name()).isEmpty() ? form : null;
+    }
+
     /**
      * The cover behaviour a stack provides, or {@code null} when the stack is not a cover.
      *
@@ -57,9 +65,7 @@ public final class CoverItems {
         if (stack.getItem() instanceof gregtech.content.item.PanelItemView panel)
             return panel.panelSpec().asphalt() ? CoverUtilityBehaviors.ASPHALT_PANEL : "decorative_panel";
         if (stack.getItem() instanceof gregtech.content.item.CanvasItem) return "canvas_cover";
-        if (stack.getItem() instanceof gregtech.engine.material.MaterialFormItem material
-                && !MaterialCoverRules.textures(material.getPrefix().getName()).isEmpty())
-            return "material_plate_cover";
+        if (materialPlate(stack) != null) return "material_plate_cover";
         if (key.getNamespace().equals("minecraft")) {
             // GT_API - the vanilla redstone torch (either state) and repeater are covers
             return switch (id) {

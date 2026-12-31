@@ -69,28 +69,28 @@ public final class OvenRecipeBridge {
                                                     && !stack.is(net.minecraft.world.item.Items.BARRIER)))) continue;
             ItemStack result = resultOf(recipe, access);
             boolean cooking = recipe.getType() == RecipeType.SMELTING || recipe.getType() == RecipeType.BLASTING;
+            boolean retained = cooking && isRetainedVanillaSmelting(recipeId, recipe, result);
             // GT6 Loader_Recipes_Furnace removes every cooking row whose input and output both
             // carry GT material data; the listener rows add the proper ones back below. Without this a
             // vanilla furnace turns ore blocks straight into ingots, the step GT6 deliberately removed.
             // Recipes this mod authors itself already encode the proper conversions (stone firing,
             // ceramic and mold firing), so only foreign rows are subject to the removal.
             if (cooking
+                    && !retained
                     && !recipeId.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
                     && oreDicted(firstInput(recipe))
                     && oreDicted(result)
-                    && hasPublishedCookingReplacement(firstInput(recipe))
-                    && !isRetainedVanillaSmelting(recipeId, recipe, result)) {
+                    && hasPublishedCookingReplacement(firstInput(recipe))) {
                 dropped++;
                 continue;
             }
-            boolean vanillaRawIron = cooking
-                    && isRetainedVanillaSmelting(recipeId, recipe, result)
-                    && firstInput(recipe).is(net.minecraft.world.item.Items.RAW_IRON);
+            boolean vanillaRawIron = retained && firstInput(recipe).is(net.minecraft.world.item.Items.RAW_IRON);
             boolean neverFurnace = cooking && (MachineRecipeMaps.isNeverFurnace(result) || vanillaRawIron);
 
             if (neverFurnace) {
-                ItemStack scrap =
-                        vanillaRawIron ? vanillaRawIronOutput() : MachineRecipeMaps.neverFurnaceOutput(result);
+                ItemStack scrap = vanillaRawIron
+                        ? MachineRecipeMaps.vanillaRawIronOutput()
+                        : MachineRecipeMaps.neverFurnaceOutput(result);
                 if (recipe instanceof AbstractCookingRecipe cookingRecipe) {
                     rewritten.add(RecipeLookupCompat.entry(recipeId, unSmelt(recipeId, cookingRecipe, scrap)));
                     unsmelted++;
@@ -403,15 +403,6 @@ public final class OvenRecipeBridge {
         }
     }
 
-    /** Vanilla ingots are not MaterialFormItem, so apply the same iron material policy explicitly. */
-    private static ItemStack vanillaRawIronOutput() {
-        var iron = gregtech.content.material.Materials.Iron;
-        if (!iron.has(gregtech.api.material.MaterialProperty.NEVER_FURNACE))
-            return new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
-        return gregtech.content.registry.GTItems.getStack(gregtech.content.data.MaterialPrefix.scrapGt, iron, (int)
-                (gregtech.api.material.GTValues.U / gregtech.content.data.MaterialPrefix.scrapGt.getMaterialWeight()));
-    }
-
     /** Modern composition data also covers sand and clay, but no material listener replaces these rows. */
     private static boolean isRetainedVanillaSmelting(
             net.minecraft.resources.ResourceLocation id, Recipe<?> recipe, ItemStack output) {
@@ -421,7 +412,7 @@ public final class OvenRecipeBridge {
         var inputs = recipe.getIngredients().get(0).getItems();
         if (inputs.length == 0) return false;
         // Re-applying the bridge must also retain its own exact iron-scrap rewrite.
-        var ironScrap = vanillaRawIronOutput();
+        var ironScrap = MachineRecipeMaps.vanillaRawIronOutput();
         if (!ironScrap.isEmpty()
                 && output.getCount() == ironScrap.getCount()
                 && StackCompat.sameItem(output, ironScrap)

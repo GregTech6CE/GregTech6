@@ -1,7 +1,6 @@
 package gregtech.engine.material;
 
 import gregtech.api.material.*;
-import gregtech.content.data.MaterialPrefix;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,7 +23,6 @@ public final class ItemMaterialRegistry {
     private static boolean tagInputReady;
     private static volatile boolean explicitClosed;
     private static long tagGeneration;
-    private static volatile ItemMaterialForms.TaggedIndex tagFormIndex;
 
     private static final Map<Item, ItemComposition> EFFECTIVE = new IdentityHashMap<>();
     private static final Map<Item, ItemComposition> EXPLICIT = new IdentityHashMap<>();
@@ -53,7 +51,6 @@ public final class ItemMaterialRegistry {
         private final long revision;
         private final long tagGeneration;
         private final boolean tagInputReady;
-        private final ItemMaterialForms.TaggedIndex tagFormIndex;
         private boolean restored;
 
         private TagGenerationCheckpoint(
@@ -63,8 +60,7 @@ public final class ItemMaterialRegistry {
                 Map<Item, ItemCompositionResolution> diagnostics,
                 long revision,
                 long tagGeneration,
-                boolean tagInputReady,
-                ItemMaterialForms.TaggedIndex tagFormIndex) {
+                boolean tagInputReady) {
             this.tagSubmissions = tagSubmissions;
             this.recipeSubmissions = recipeSubmissions;
             this.effective = effective;
@@ -72,49 +68,20 @@ public final class ItemMaterialRegistry {
             this.revision = revision;
             this.tagGeneration = tagGeneration;
             this.tagInputReady = tagInputReady;
-            this.tagFormIndex = tagFormIndex;
         }
     }
 
     private ItemMaterialRegistry() {}
 
-    public static void register(Item item, @Nullable MaterialPrefix prefix, GTMaterial material) {
-        if (item != null && material != null && MaterialChemistry.hasCompositeComponents(prefix)) {
-            var parts = MaterialChemistry.prefixMaterialWeights(material, prefix).stream()
-                    .map(c -> MaterialComponent.of(c.material(), c.amount()))
-                    .toList();
-            String producer = MaterialChemistry.isCompositeHead(prefix)
-                    ? "GT6 OP tool-head components"
-                    : "GT6 OP ammunition components";
-            if (!parts.isEmpty()) {
-                ItemCompositionSource source = new ItemCompositionSource(
-                        ItemCompositionSource.Kind.EXPLICIT,
-                        "gt6ce:item-form/" + implementationId(item) + "/" + prefix.getName(),
-                        producer,
-                        producer,
-                        "");
-                submit(item, new ItemComposition(prefix, parts, material, List.of(source)), null);
-            }
-            return;
-        }
-        register(item, prefix, material, prefix == null ? GTValues.U : prefix.getMaterialWeight());
-    }
-
-    public static void register(Item item, @Nullable MaterialPrefix prefix, GTMaterial material, long amount) {
-        if (item != null && material != null && material.isValid() && amount > 0) {
-            String prefixName = prefix == null ? "unprefixed" : prefix.getName();
-            ItemCompositionSource source = new ItemCompositionSource(
-                    ItemCompositionSource.Kind.EXPLICIT,
-                    "gt6ce:item-form/" + implementationId(item) + "/" + prefixName,
-                    "GT6 item form",
-                    "GT6 item form",
-                    "");
-            submit(
-                    item,
-                    new ItemComposition(
-                            prefix, List.of(MaterialComponent.of(material, amount)), material, List.of(source)),
-                    null);
-        }
+    /** Single-material weights without a form declaration. */
+    public static void register(Item item, GTMaterial material, long amount) {
+        if (item == null || material == null || !material.isValid() || amount <= 0) return;
+        register(
+                item,
+                new ItemComposition(material, amount),
+                ItemCompositionSource.Kind.EXPLICIT,
+                "gt6ce:item-form/" + implementationId(item) + "/unprefixed",
+                "GT6 item weight");
     }
 
     /** Registers a composition whose single structured source already identifies its producer. */
@@ -181,7 +148,6 @@ public final class ItemMaterialRegistry {
                         .add(new ItemCompositionCandidate(tagged, null));
             }
         }
-        boolean refreshForms;
         synchronized (LOCK) {
             boolean readinessChanged = !tagInputReady;
             var affected = new HashSet<Item>();
@@ -224,12 +190,9 @@ public final class ItemMaterialRegistry {
             }
             TAG_SUBMISSIONS.clear();
             TAG_SUBMISSIONS.putAll(staged);
-            tagFormIndex = null;
             tagInputReady = true;
             if (changed || readinessChanged) COMPOSITION_REVISION.incrementAndGet();
-            refreshForms = changed || readinessChanged;
         }
-        if (refreshForms) MaterialFormContent.publish();
     }
 
     public static void clearTagCandidates() {
@@ -246,17 +209,13 @@ public final class ItemMaterialRegistry {
                         "Expected a recipe-derived composition for " + implementationId(item));
             staged.put(item, candidate);
         });
-        boolean changed;
         synchronized (LOCK) {
-            long before = COMPOSITION_REVISION.get();
             var affected = new HashSet<>(RECIPE_SUBMISSIONS.keySet());
             affected.addAll(staged.keySet());
             RECIPE_SUBMISSIONS.clear();
             RECIPE_SUBMISSIONS.putAll(staged);
             for (Item item : affected) updateItemLocked(item, true);
-            changed = COMPOSITION_REVISION.get() != before;
         }
-        if (changed) MaterialFormContent.publish();
     }
 
     /**
@@ -264,7 +223,6 @@ public final class ItemMaterialRegistry {
      */
     public static TagGenerationCheckpoint beginTagGeneration() {
         TagGenerationCheckpoint checkpoint;
-        boolean refresh;
         synchronized (LOCK) {
             long before = COMPOSITION_REVISION.get();
             boolean hadGeneration = tagInputReady || !TAG_SUBMISSIONS.isEmpty() || !RECIPE_SUBMISSIONS.isEmpty();
@@ -277,18 +235,14 @@ public final class ItemMaterialRegistry {
                     new IdentityHashMap<>(DIAGNOSTICS),
                     before,
                     tagGeneration,
-                    tagInputReady,
-                    tagFormIndex);
-            tagFormIndex = null;
+                    tagInputReady);
             TAG_SUBMISSIONS.clear();
             RECIPE_SUBMISSIONS.clear();
             tagInputReady = false;
             tagGeneration++;
             for (Item item : affected) updateItemLocked(item, true);
             if (COMPOSITION_REVISION.get() == before && hadGeneration) COMPOSITION_REVISION.incrementAndGet();
-            refresh = hadGeneration;
         }
-        if (refresh) MaterialFormContent.publish();
         return checkpoint;
     }
 
@@ -315,28 +269,10 @@ public final class ItemMaterialRegistry {
             COMPOSITION_REVISION.set(checkpoint.revision);
             tagGeneration = checkpoint.tagGeneration;
             tagInputReady = checkpoint.tagInputReady;
-            tagFormIndex = checkpoint.tagFormIndex;
             effectiveSnapshot = Map.of();
             effectiveSnapshotRevision = Long.MIN_VALUE;
             materialItems = null;
         }
-        MaterialFormContent.publish();
-    }
-
-    static ItemMaterialForms.TaggedIndex tagFormIndex() {
-        return tagFormIndex;
-    }
-
-    static void installTagFormIndex(CompositionState state, ItemMaterialForms.TaggedIndex index) {
-        synchronized (LOCK) {
-            if (tagInputReady
-                    && state.tagGeneration() == tagGeneration
-                    && state.revision() == COMPOSITION_REVISION.get()) tagFormIndex = index;
-        }
-    }
-
-    static boolean explicitClosed() {
-        return explicitClosed;
     }
 
     /** Candidate caches depend on the complete effective composition snapshot. */
@@ -434,7 +370,6 @@ public final class ItemMaterialRegistry {
             if (materialItems == null) {
                 var index = new IdentityHashMap<GTMaterial, List<Item>>();
                 snapshot.forEach((item, data) -> {
-                    if (item instanceof MaterialFormItem form && form.getPrefix() == MaterialPrefix.unit) return;
                     if (data.components().size() == 1 && data.amount() > 0)
                         index.computeIfAbsent(data.material().resolve(), ignored -> new ArrayList<>())
                                 .add(item);
@@ -457,11 +392,7 @@ public final class ItemMaterialRegistry {
 
     /** GT6 {@code OM.anydata_} admission for the melting crucible. */
     public static boolean canMelt(ItemStack stack) {
-        var data = get(stack);
-        if (data.isEmpty() || data.get().components().isEmpty()) return false;
-        if (hasStoredContents(stack)) return false;
-        return !(stack.getItem() instanceof net.minecraft.world.item.BucketItem)
-                || stack.is(net.minecraft.world.item.Items.BUCKET);
+        return canRecover(stack);
     }
 
     /**
@@ -479,8 +410,15 @@ public final class ItemMaterialRegistry {
     }
 
     public static RecoveryRejection recoveryRejection(ItemStack stack) {
-        if (stack.isEmpty()) return RecoveryRejection.NO_COMPOSITION;
-        var data = get(stack).orElse(null);
+        return recoveryRejection(stack, get(stack).orElse(null));
+    }
+
+    /** Return the same effective composition that passed the stack-level recovery gates. */
+    public static Optional<ItemComposition> recoverableComposition(ItemStack stack) {
+        return get(stack).filter(data -> recoveryRejection(stack, data) == RecoveryRejection.ELIGIBLE);
+    }
+
+    private static RecoveryRejection recoveryRejection(ItemStack stack, @Nullable ItemComposition data) {
         if (data == null) return RecoveryRejection.NO_COMPOSITION;
         if (data.components().isEmpty()) return RecoveryRejection.NO_COMPONENTS;
         if (hasStoredContents(stack)) return RecoveryRejection.STORED_CONTENTS;
@@ -496,7 +434,6 @@ public final class ItemMaterialRegistry {
 
     /** Whether item data should replace a material cooking rule; descriptive compositions do not. */
     public static boolean hasMaterialProcessingRule(ItemStack stack) {
-        if (stack.getItem() instanceof MaterialFormItem) return true;
         synchronized (LOCK) {
             var composition = EFFECTIVE.get(stack.getItem());
             return composition != null
@@ -600,7 +537,8 @@ public final class ItemMaterialRegistry {
     }
 
     private static String sourceSuffix(ItemComposition composition) {
-        return Integer.toHexString(Objects.hash(composition.prefix(), composition.components(), composition.sources()));
+        return Integer.toHexString(
+                Objects.hash(composition.primaryMaterial(), composition.components(), composition.sources()));
     }
 
     private static String sourceReference(ItemComposition composition) {

@@ -3,16 +3,12 @@ package gregtech.engine.material;
 import gregtech.api.material.GTMaterial;
 import gregtech.api.material.MaterialComponent;
 import gregtech.api.material.MaterialSentinels;
-import gregtech.content.data.MaterialPrefix;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/** One immutable effective item composition; stack inspection stays in platform registries. */
+/** Physical materials per item. Neither the component list nor its primary material implies a form. */
 public record ItemComposition(
-        MaterialPrefix prefix,
-        List<MaterialComponent> components,
-        GTMaterial primaryMaterial,
-        List<ItemCompositionSource> sources) {
+        List<MaterialComponent> components, GTMaterial primaryMaterial, List<ItemCompositionSource> sources) {
     public ItemComposition {
         sources = List.copyOf(new LinkedHashSet<>(Objects.requireNonNull(sources, "sources")));
         if (sources.isEmpty()) throw new IllegalArgumentException("Item composition needs a source");
@@ -45,16 +41,14 @@ public record ItemComposition(
                 .toList();
     }
 
-    public ItemComposition(MaterialPrefix prefix, GTMaterial material, long amount) {
+    public ItemComposition(GTMaterial material, long amount) {
         this(
-                prefix,
                 List.of(MaterialComponent.of(material, amount)),
                 material,
                 List.of(new ItemCompositionSource(
                         ItemCompositionSource.Kind.EXPLICIT,
-                        "gt6:item-form/" + material.resolve().getName() + "/"
-                                + (prefix == null ? "unprefixed" : prefix.getName()),
-                        "explicit item form",
+                        "gt6:item-composition/" + material.resolve().getName(),
+                        "explicit item composition",
                         "",
                         "")));
     }
@@ -78,6 +72,6 @@ public record ItemComposition(
     }
 
     public ItemComposition withSources(List<ItemCompositionSource> replacementSources) {
-        return new ItemComposition(prefix, components, primaryMaterial, replacementSources);
+        return new ItemComposition(components, primaryMaterial, replacementSources);
     }
 }

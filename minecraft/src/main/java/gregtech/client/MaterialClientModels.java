@@ -5,7 +5,8 @@ import gregtech.api.material.MaterialTextureSet;
 import gregtech.bridge.client.BakedModelMap;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.registry.GTItems;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.FormIdentity;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.HashSet;
 import java.util.Set;
@@ -42,11 +43,11 @@ public final class MaterialClientModels {
         int missing = 0;
 
         for (var entry : GTItems.allEntries()) {
-            if (!(entry.get() instanceof MaterialFormItem item)
-                    || item.getPrefix().isAddon()) {
+            var item = ItemMaterialForms.nativeItemForm(entry.get());
+            if (item == null || item.prefix().isAddon()) {
                 continue;
             }
-            if (item instanceof gregtech.content.item.EnergyCrystalItem) {
+            if (entry.get() instanceof gregtech.content.item.EnergyCrystalItem) {
                 continue;
             }
             ResourceLocation itemId = Mc.itemId(entry.get());
@@ -69,9 +70,9 @@ public final class MaterialClientModels {
                 missing);
     }
 
-    private static BakedModel resolveSharedModel(BakedModelMap models, MaterialFormItem item) {
-        MaterialTextureSet primary = MaterialIcons.resolveTextureSet(item.getMaterial());
+    private static BakedModel resolveSharedModel(BakedModelMap models, FormIdentity item) {
+        MaterialTextureSet primary = MaterialIcons.resolveTextureSet(item.material());
         return ClientModelEvents.findInherited(
-                models, primary, set -> MaterialIcons.sharedModelLocation(set, item.getPrefix()));
+                models, primary, set -> MaterialIcons.sharedModelLocation(set, item.prefix()));
     }
 }

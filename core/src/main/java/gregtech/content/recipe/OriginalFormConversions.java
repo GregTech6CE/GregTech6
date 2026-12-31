@@ -1,10 +1,10 @@
 /* Gregorius Techneticies / GregTech-6 Team source data, LGPL-3.0-or-later. */
 package gregtech.content.recipe;
 
-import static gregtech.engine.material.ItemMaterialForm.DENSE_ORES;
-import static gregtech.engine.material.ItemMaterialForm.STANDARD_ORES;
+import static gregtech.engine.material.FormIdentity.DENSE_ORES;
+import static gregtech.engine.material.FormIdentity.STANDARD_ORES;
 
-import gregtech.engine.material.ItemMaterialForm;
+import gregtech.engine.material.FormIdentity;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -18,7 +18,7 @@ public final class OriginalFormConversions {
 
     public record Conversion(String input, int inputCount, String output, int outputCount, boolean single) {}
 
-    public static final ItemMaterialForm UNKNOWN = new ItemMaterialForm("", "");
+    public static final FormIdentity.Key UNKNOWN = new FormIdentity.Key("", "");
     public static final List<Conversion> FIXED = List.of(
             new Conversion("oreRaw", 1, "gem", 1, true),
             new Conversion("oreRaw", 1, "rawOreChunk", 3, true),
@@ -89,7 +89,7 @@ public final class OriginalFormConversions {
     }
 
     /** Checks for a possible conversion before any ingredient candidates are resolved. */
-    public static boolean canReplaceOutput(ItemMaterialForm output, int occupied) {
+    public static boolean canReplaceOutput(FormIdentity.Key output, int occupied) {
         if (output.material().isEmpty()) return false;
         for (var rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
             if (rule.inputCount() == occupied) return true;
@@ -99,16 +99,16 @@ public final class OriginalFormConversions {
 
     /** The source constructors replace plain shaped/shapeless recipes; their output count is irrelevant. */
     public static boolean replaces(
-            List<ItemMaterialForm> grid,
+            List<FormIdentity.Key> grid,
             int width,
             int height,
             boolean shapeless,
             boolean gtOwned,
-            ItemMaterialForm output) {
+            FormIdentity.Key output) {
         if (gtOwned || output == null || output.material().isEmpty()) return false;
         var occupied = grid.stream().filter(Objects::nonNull).toList();
         if (occupied.isEmpty()) return false;
-        ItemMaterialForm input = occupied.get(0);
+        FormIdentity.Key input = occupied.get(0);
         if (input.material().isEmpty()) return false;
         for (Conversion rule : RULES_BY_OUTPUT.getOrDefault(output.prefix(), List.of())) {
             if (occupied.size() != rule.inputCount() || !input.prefix().equals(rule.input())) continue;

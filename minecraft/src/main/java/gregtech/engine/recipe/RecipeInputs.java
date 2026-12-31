@@ -302,11 +302,7 @@ public final class RecipeInputs {
     static void requireKeys(ItemStack required, Set<Object> out) {
         out.add(required.getItem());
         out.add(gregtech.engine.material.MaterialUnification.canonical(required).getItem());
-        var form = gregtech.engine.material.MaterialEquivalence.form(required);
-        if (form != null) {
-            out.add(form);
-            gregtech.engine.material.MaterialEquivalence.addTagKeys(form, out);
-        }
+        out.addAll(gregtech.engine.material.MaterialEquivalence.pureForms(required));
         for (var color : gregtech.content.block.misc.LegacyConstructionBlockItem.matchingAlternatives(required))
             requireKeys(color, out);
     }
@@ -317,10 +313,7 @@ public final class RecipeInputs {
         out.add(available.getItem());
         out.add(gregtech.engine.material.MaterialUnification.canonical(available)
                 .getItem());
-        var form = gregtech.engine.material.MaterialEquivalence.form(available);
-        // The tag branch is only reached when the offered stack has no material form.
-        if (form != null) out.add(form);
-        else available.getTags().forEach(out::add);
+        out.addAll(gregtech.engine.material.MaterialEquivalence.pureForms(available));
         var legacy = gregtech.content.block.misc.LegacyConstructionBlockItem.canonical(available);
         if (legacy != available) offerKeys(legacy, out);
     }

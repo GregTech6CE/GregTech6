@@ -3,7 +3,6 @@ package gregtech.content.material;
 import gregtech.bootstrap.registration.OriginCreativeContents;
 import gregtech.content.block.CrateBlock;
 import gregtech.content.block.DenseOreBlock;
-import gregtech.content.block.MaterialBlockLike;
 import gregtech.content.block.OreBlock;
 import gregtech.content.block.energy.ElectricWireBlock;
 import gregtech.content.block.energy.SignalWireBlock;
@@ -31,7 +30,7 @@ import gregtech.content.recipe.ClayMoldCatalog;
 import gregtech.content.recipe.ClayUtilityCatalog;
 import gregtech.content.registry.GTItems;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialFormItem;
+import gregtech.engine.material.ItemMaterialForms;
 import gregtech.engine.mod.GregTechIdentity;
 import java.util.List;
 import java.util.Set;
@@ -165,7 +164,7 @@ final class RecipeCompositionItems {
     static boolean tracks(Item item) {
         var id = BuiltInRegistries.ITEM.getKey(item);
         if (!id.getNamespace().equals(GregTechIdentity.REGISTRY_NAMESPACE)
-                || item instanceof MaterialFormItem
+                || ItemMaterialForms.nativeItemForm(item) != null
                 || item instanceof CreativeTabIconItem
                 || item instanceof GTToolItem
                 || item instanceof ElectricToolItem
@@ -180,7 +179,7 @@ final class RecipeCompositionItems {
                     || block instanceof CrateBlock
                     || block instanceof BarsBlock
                     || block instanceof PanelBlock
-                    || block instanceof MaterialBlockLike
+                    || ItemMaterialForms.nativeBlockForm(item) != null
                     || block instanceof OreBlock
                     || block instanceof DenseOreBlock
                     || block instanceof GTStoneBlock

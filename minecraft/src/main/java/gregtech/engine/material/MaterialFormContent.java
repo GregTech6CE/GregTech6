@@ -5,61 +5,38 @@ import gregtech.api.material.MaterialKey;
 import gregtech.api.material.form.FormKey;
 import gregtech.api.material.form.MaterialFormBinding;
 import gregtech.api.material.form.MaterialFormKind;
-import gregtech.content.registry.GTBlocks;
 import gregtech.content.registry.GTFluids;
-import gregtech.content.registry.GTItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 
-/** Projects registered native content into the definition catalog without adding another registry. */
+/** Projects the effective identities and registered fluids into the public material catalog. */
 public final class MaterialFormContent {
     private MaterialFormContent() {}
 
     public static synchronized void publish() {
         var bindings = new ArrayList<MaterialFormBinding>();
-        for (var definition : MaterialItemDefinitions.all()) {
-            var registered = GTItems.getObject(definition.prefix(), definition.material());
-            if (registered == null || !registered.isPresent()) continue;
-            GTMaterial material = definition.material().resolve();
-            if (!material.isValid()) continue;
-            bindings.add(new MaterialFormBinding(
-                    new MaterialKey(material.getName()),
-                    new FormKey(definition.prefix().getName()),
-                    MaterialFormKind.ITEM,
-                    registered.getId().toString(),
-                    definition.prefix().getMaterialWeight()));
-        }
-        for (var definition : MaterialBlockDefinitions.all()) {
-            var registered = GTBlocks.getObject(definition.prefix(), definition.material());
-            if (registered == null || !registered.isPresent()) continue;
-            GTMaterial material = definition.material().resolve();
-            if (!material.isValid()) continue;
-            bindings.add(new MaterialFormBinding(
-                    new MaterialKey(material.getName()),
-                    new FormKey(definition.prefix().getName()),
-                    MaterialFormKind.BLOCK,
-                    registered.getId().toString(),
-                    definition.prefix().getMaterialWeight()));
-        }
-        for (var entry : ItemMaterialRegistry.entries().entrySet()) {
-            var composition = entry.getValue();
-            if (composition.prefix() == null
-                    || composition.components().size() != 1
-                    || composition.amount() != composition.prefix().getMaterialWeight()) continue;
-            // GT ore blocks are already published under BlockMaterialPrefix.ore; their oreVanillastone
-            // composition entry only marks ordinary 2U ore payload for crucible/composition lookups.
-            if (composition.prefix() == gregtech.content.data.MaterialPrefix.oreVanillastone
-                    && entry.getKey() instanceof net.minecraft.world.item.BlockItem blockItem
-                    && blockItem.getBlock() instanceof gregtech.content.block.OreBlock) continue;
-            GTMaterial material = composition.material().resolve();
-            if (!material.isValid()) continue;
-            bindings.add(new MaterialFormBinding(
-                    new MaterialKey(material.getName()),
-                    new FormKey(composition.prefix().getName()),
-                    MaterialFormKind.ITEM,
-                    BuiltInRegistries.ITEM.getKey(entry.getKey()).toString(),
-                    composition.amount()));
+        for (var item : BuiltInRegistries.ITEM) {
+            for (var form : ItemMaterialForms.forms(item)) {
+                // The delegate determines the public kind and declared name. A pane is an item
+                // plate; a named vanilla ore host alone does not declare a GT processing form.
+                if (form.prefix() != null) {
+                    bindings.add(new MaterialFormBinding(
+                            new MaterialKey(form.material().getName()),
+                            new FormKey(form.prefix().getName()),
+                            MaterialFormKind.ITEM,
+                            BuiltInRegistries.ITEM.getKey(item).toString(),
+                            form.prefix().getMaterialWeight()));
+                } else if (form.blockPrefix() != null && item instanceof BlockItem block) {
+                    bindings.add(new MaterialFormBinding(
+                            new MaterialKey(form.material().getName()),
+                            new FormKey(form.blockPrefix().getName()),
+                            MaterialFormKind.BLOCK,
+                            BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString(),
+                            form.blockPrefix().getMaterialWeight()));
+                }
+            }
         }
         for (var entry : GTFluids.entries().entrySet()) {
             var definition = entry.getValue();

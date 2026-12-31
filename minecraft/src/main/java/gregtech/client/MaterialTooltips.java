@@ -7,15 +7,17 @@ import gregtech.api.material.MaterialProperty;
 import gregtech.api.mod.ModData;
 import gregtech.bridge.platform.Mc;
 import gregtech.content.block.BlockMaterialWeights;
-import gregtech.content.block.stone.StoneMaterialWeights;
 import gregtech.content.block.stone.StoneVariant;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.data.ModReferences;
 import gregtech.content.recipe.ShapelessRecipeTooltipIndex;
 import gregtech.engine.machine.FurnaceFuelValue;
+import gregtech.engine.material.FormIdentity;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.engine.material.MaterialChemistry;
+import gregtech.engine.material.ItemComposition;
+import gregtech.engine.material.ItemMaterialForms;
+import gregtech.engine.material.ItemMaterialRegistry;
 import gregtech.engine.material.MaterialPresentation;
 import gregtech.engine.mod.GregTechIdentity;
 import gregtech.engine.prefix.BlockMaterialPrefix;
@@ -35,7 +37,7 @@ public final class MaterialTooltips {
 
     public static void append(
             ItemStack stack, GTMaterial material, MaterialPrefix prefix, List<Component> tooltip, TooltipFlag flag) {
-        append(stack, material, prefix.getMaterialWeight(), prefix, tooltip, flag);
+        appendWithMaterials(stack, material, components(stack), prefix, tooltip, flag);
     }
 
     public static void appendBlock(
@@ -44,7 +46,10 @@ public final class MaterialTooltips {
             BlockMaterialPrefix prefix,
             List<Component> tooltip,
             TooltipFlag flag) {
-        appendWithMaterials(stack, material, BlockMaterialWeights.contained(material, prefix), null, tooltip, flag);
+        var components = components(stack);
+        if (components.isEmpty() && prefix == BlockMaterialPrefix.oreSmall)
+            components = BlockMaterialWeights.contained(material, prefix);
+        appendWithMaterials(stack, material, components, null, tooltip, flag);
     }
 
     /** Decorative stone blocks ({@link gregtech.content.block.stone.GTStoneBlock}). */
@@ -55,8 +60,7 @@ public final class MaterialTooltips {
             boolean slab,
             List<Component> tooltip,
             TooltipFlag flag) {
-        appendWithMaterials(
-                stack, material, StoneMaterialWeights.contained(material, variant, slab), null, tooltip, flag);
+        appendWithMaterials(stack, material, components(stack), null, tooltip, flag);
     }
 
     private static void appendWithMaterials(
@@ -68,6 +72,7 @@ public final class MaterialTooltips {
             TooltipFlag flag) {
         GTMaterial mat = material.resolve();
         if (mat.getId() <= 0) {
+            appendComponents(materials, tooltip, flag);
             return;
         }
 
@@ -107,24 +112,10 @@ public final class MaterialTooltips {
             }
         }
 
-        if (gregtech.GregTechConfig.materialDetails() && flag.isAdvanced()) {
-
-            tooltip.add(
-                    Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".contained_materials")
-                            .withStyle(ChatFormatting.DARK_AQUA));
-            for (MaterialComponent weighted : materials) {
-                if (weighted.material().isValid()) {
-                    tooltip.add(containedMaterialLine(weighted.material(), weighted.amount()));
-                }
-            }
-        } else if (gregtech.GregTechConfig.materialDetails()) {
-
-            tooltip.add(Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".f3h_hint")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
+        appendComponents(materials, tooltip, flag);
 
         if (flag.isAdvanced() && prefix != null) {
-            var form = new gregtech.engine.material.MaterialEquivalence.Form(prefix, mat);
+            var form = FormIdentity.item(prefix, mat);
             String tag = gregtech.engine.material.MaterialEquivalence.tagPath(form);
             if (tag != null)
                 tooltip.add(Component.translatable("tooltip.gt6ce.material_tag", "forge:" + tag)
@@ -142,15 +133,19 @@ public final class MaterialTooltips {
         appendSourceModTooltip(tooltip, mat);
     }
 
-    private static void append(
-            ItemStack stack,
-            GTMaterial material,
-            long materialAmount,
-            @Nullable MaterialPrefix prefix,
-            List<Component> tooltip,
-            TooltipFlag flag) {
-        appendWithMaterials(
-                stack, material, MaterialChemistry.prefixMaterialWeights(material, prefix), prefix, tooltip, flag);
+    private static List<MaterialComponent> components(ItemStack stack) {
+        return ItemMaterialRegistry.get(stack).map(ItemComposition::components).orElse(List.of());
+    }
+
+    private static void appendComponents(
+            List<MaterialComponent> components, List<Component> tooltip, TooltipFlag flag) {
+        if (components.isEmpty() || !gregtech.GregTechConfig.materialDetails()) return;
+        if (!flag.isAdvanced()) {
+            tooltip.add(Component.translatable("tooltip.gt6ce.f3h_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        tooltip.add(Component.translatable("tooltip.gt6ce.contained_materials").withStyle(ChatFormatting.DARK_AQUA));
+        for (var component : components) tooltip.add(containedMaterialLine(component.material(), component.amount()));
     }
 
     public static void appendSourceModTooltip(List<Component> tooltip, GTMaterial mat) {
@@ -202,25 +197,14 @@ public final class MaterialTooltips {
     public static void appendForeign(
             ItemStack stack, gregtech.engine.material.ItemComposition data, List<Component> tooltip, TooltipFlag flag) {
         appendRecoveryState(stack, tooltip, flag);
-        var form = gregtech.engine.material.MaterialEquivalence.form(stack);
+        var form = gregtech.engine.material.MaterialEquivalence.processingForm(stack);
         if (form != null) {
-            var weights = data.components().stream()
-                    .flatMap(component ->
-                            MaterialChemistry.materialWeights(component.material(), component.amount()).stream())
-                    .toList();
-            appendWithMaterials(stack, form.material(), weights, form.prefix(), tooltip, flag);
+            appendWithMaterials(stack, form.material(), data.components(), form.prefix(), tooltip, flag);
             return;
         }
         GTMaterial mat = data.material();
         if (mat.getId() <= 0) {
-            if (data.components().isEmpty()) return;
-            if (gregtech.GregTechConfig.materialDetails() && flag.isAdvanced()) {
-                tooltip.add(Component.translatable("tooltip.gt6ce.contained_materials")
-                        .withStyle(ChatFormatting.DARK_AQUA));
-                for (var component : data.components())
-                    for (var weighted : MaterialChemistry.materialWeights(component.material(), component.amount()))
-                        tooltip.add(containedMaterialLine(weighted.material(), weighted.amount()));
-            }
+            appendComponents(data.components(), tooltip, flag);
             return;
         }
 
@@ -230,26 +214,10 @@ public final class MaterialTooltips {
         }
 
         if (data.components().size() == 1) {
-            appendFuelTooltip(mat, data.prefix(), data.amount(), tooltip);
+            appendFuelTooltip(mat, ItemMaterialForms.processingPrefix(stack.getItem()), data.amount(), tooltip);
             appendFlammableTooltip(mat, tooltip);
         }
-        if (gregtech.GregTechConfig.materialDetails() && flag.isAdvanced()) {
-
-            tooltip.add(
-                    Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".contained_materials")
-                            .withStyle(ChatFormatting.DARK_AQUA));
-            for (var component : data.components())
-                for (MaterialComponent weighted :
-                        MaterialChemistry.materialWeights(component.material(), component.amount())) {
-                    if (weighted.material().isValid()) {
-                        tooltip.add(containedMaterialLine(weighted.material(), weighted.amount()));
-                    }
-                }
-        } else if (gregtech.GregTechConfig.materialDetails()) {
-
-            tooltip.add(Component.translatable("tooltip." + GregTechIdentity.REGISTRY_NAMESPACE + ".f3h_hint")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
+        appendComponents(data.components(), tooltip, flag);
 
         tooltip.add(Component.translatable(
                         Mc.itemId(stack.getItem()).getNamespace().equals("minecraft")

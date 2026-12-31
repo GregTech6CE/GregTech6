@@ -9,9 +9,10 @@ public final class MaterialDisplayBinding {
     private MaterialDisplayBinding() {}
 
     public static List<ItemStack> alternatives(ItemStack display) {
-        if (!(display.getItem() instanceof MaterialFormItem item) || item.getPrefix() != MaterialPrefix.unit)
-            return List.of();
-        return ItemMaterialRegistry.materialItems(item.getMaterial()).stream()
+        var form = ItemMaterialForms.itemForm(display);
+        if (form == null || form.prefix() != MaterialPrefix.unit) return List.of();
+        return ItemMaterialRegistry.materialItems(form.material()).stream()
+                .filter(item -> ItemMaterialForms.processingPrefix(item) != MaterialPrefix.unit)
                 .map(ItemStack::new)
                 .toList();
     }
