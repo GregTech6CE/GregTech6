@@ -52,6 +52,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -1190,6 +1191,37 @@ public final class FilterCoverTests {
         helper.assertTrue(!north.isPresent() && south.isPresent() && gt.getCapability(fluid, Direction.NORTH).isPresent(),
                 "invalidating one source must retire only its derived capability");
 //?}
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty")
+    public static void panelItemFallbackRespectsHopperGrid(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = TestGameCompat.serverPlayer(level, "panel-grid", GameType.SURVIVAL);
+        try {
+            player.setShiftKeyDown(true);
+            var pos = place(helper, 1, 2, "hopper_bronze");
+            var hopper = (PanelCoverHost) level.getBlockEntity(pos);
+            var west = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(.125, 1, .5), Direction.UP, pos, false);
+            for (String id : List.of("panel_wood", "panel_concrete_red")) {
+                var panel = new ItemStack(item(id), 2);
+                player.setItemInHand(InteractionHand.MAIN_HAND, panel);
+                helper.assertTrue(CoverPlacement.coverGrid(level, pos, player)
+                                && !CoverPlacement.canPlace(level, pos, Direction.WEST, panel)
+                                && CoverPlacement.canPlace(level, pos, Direction.UP, panel),
+                        id + " must only fit on top of a hopper");
+                player.gameMode.useItemOn(player, level, panel, InteractionHand.MAIN_HAND, west);
+                helper.assertTrue(!hopper.hasAttachedCovers() && panel.getCount() == 2,
+                        id + " attached to the top after the west edge was refused");
+                var up = new UseOnContext(player, InteractionHand.MAIN_HAND, northHit(pos, .5, .875));
+                helper.assertTrue(panel.getItem().useOn(up).consumesAction()
+                                && hopper.getCover(Direction.UP).is(panel.getItem()) && panel.getCount() == 1,
+                        id + " item use must install exactly one panel on the selected top face");
+                hopper.removeCover(Direction.UP);
+            }
+        } finally {
+            player.discard();
+        }
         helper.succeed();
     }
 

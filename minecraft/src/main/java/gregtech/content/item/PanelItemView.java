@@ -3,8 +3,10 @@
 package gregtech.content.item;
 
 import gregtech.content.cover.PanelCoverHost;
+import gregtech.engine.tool.ToolInteractions;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** Native item boundary to the shared original panel identity. */
 public interface PanelItemView {
@@ -21,10 +23,13 @@ public interface PanelItemView {
         if (owner == null) return InteractionResult.FAIL;
         if (!(owner instanceof PanelCoverHost host)) return InteractionResult.PASS;
         var stack = context.getItemInHand();
-        if (!gregtech.content.cover.CoverAdmission.allowCover(host.coverOwner(), context.getClickedFace(), stack))
+        // The item fallback receives the original hit, even if the cover event rejected an edge cell.
+        var side = ToolInteractions.selectedFace(
+                new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside()));
+        if (!gregtech.content.cover.CoverAdmission.allowCover(host.coverOwner(), side, stack))
             return InteractionResult.PASS;
         if (!level.isClientSide) {
-            if (!host.attachCover(context.getClickedFace(), stack)) return InteractionResult.FAIL;
+            if (!host.attachCover(side, stack)) return InteractionResult.FAIL;
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
