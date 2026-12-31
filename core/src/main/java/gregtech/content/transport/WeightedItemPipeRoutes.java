@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Stable minimum-step relaxation, adapted from brokestar's iterative pipe scan.
+ * Stable minimum-step routing, adapted from brokestar's iterative pipe scan.
  * Loaded-world, face and inventory checks are supplied by the platform adapter.
  * The bounded loaded-only traversal follows masson's network-discovery boundary.
  * Source hashes and original author/license evidence are in core/provenance.
@@ -50,7 +50,7 @@ public final class WeightedItemPipeRoutes {
         }
         int[] previous = new int[graph.pipes()];
         Arrays.fill(previous, -1);
-        for (int i = 0; i < search.records; i++) previous[search.nodes[i]] = search.previous[i];
+        for (int i = 0; i < search.records; i++) previous[search.nodes[i]] = search.previousPipe(i);
         return new Routes(source, List.copyOf(exits), previous);
     }
 
@@ -69,24 +69,21 @@ public final class WeightedItemPipeRoutes {
         // Explored pipes: open-addressed table of record index + 1, records in parallel arrays.
         private int[] table = new int[16];
         private int[] nodes = new int[8];
-        private long[] costs = new long[8];
-        private int[] previous = new int[8];
-        private boolean[] settled = new boolean[8];
+        private int[] parents = new int[8];
         private int records;
 
-        // Frontier: binary min-heap ordered by (cost, discovery order); stale entries are skipped.
+        // Each record enters the heap once, so its index is also the stable discovery order.
         private long[] heapCost = new long[8];
-        private long[] heapOrder = new long[8];
-        private int[] heapNode = new int[8];
+        private int[] heapRecord = new int[8];
         private int heapSize;
-        private long order;
 
         private int[] exitIds = new int[4];
-        private int[] exitPipes = new int[4];
+        private int[] exitRecords = new int[4];
         private long[] exitCosts = new long[4];
         private int exitCount;
         private int visited;
         private int pending = ABSENT;
+        private long pendingCost;
         private boolean exhausted;
 
         public Search(Graph graph, int source, int visitLimit) {
@@ -97,9 +94,7 @@ public final class WeightedItemPipeRoutes {
                 exhausted = true;
                 return;
             }
-            long cost = addStep(0, graph.stepSize(source));
-            record(source, cost, ABSENT);
-            push(source, cost);
+            discover(source, ABSENT, 0);
         }
 
         public int source() {
@@ -119,8 +114,7 @@ public final class WeightedItemPipeRoutes {
         }
 
         public int exitPipe(int index) {
-            Objects.checkIndex(index, exitCount);
-            return exitPipes[index];
+            return nodes[exitRecord(index)];
         }
 
         public long exitCost(int index) {
@@ -130,8 +124,27 @@ public final class WeightedItemPipeRoutes {
 
         /** The pipe before {@code pipe} on its shortest path; {@code -1} for the source. */
         public int previous(int pipe) {
-            int at = find(pipe);
-            return at < 0 ? ABSENT : previous[at];
+            int record = table[slotFor(pipe)] - 1;
+            return record < 0 ? ABSENT : previousPipe(record);
+        }
+
+        private int previousPipe(int record) {
+            int parent = parents[record];
+            return parent < 0 ? ABSENT : nodes[parent];
+        }
+
+        // Delivery walks the predecessor chain by record, without hashing each pipe on every stack.
+        int exitRecord(int index) {
+            Objects.checkIndex(index, exitCount);
+            return exitRecords[index];
+        }
+
+        int pipeAt(int record) {
+            return nodes[record];
+        }
+
+        int parentRecord(int record) {
+            return parents[record];
         }
 
         /** Pipes recorded so far, including the unsettled frontier. */
@@ -144,146 +157,104 @@ public final class WeightedItemPipeRoutes {
          * conservative fixed allowance for object/array headers and alignment. Excludes the shared graph.
          */
         public long retainedBytes() {
-            return 512L + 4L * table.length + 17L * nodes.length + 20L * heapNode.length + 16L * exitIds.length;
+            return 512L + 4L * table.length + 8L * nodes.length + 12L * heapRecord.length + 16L * exitIds.length;
         }
 
         private void step() {
             // Offer exits before expanding their pipe. A nearby accepting exit can stop the search here.
             if (pending >= 0) {
-                int pipe = nodes[pending];
-                long cost = costs[pending];
-                pending = ABSENT;
-                for (int next : graph.links(pipe)) {
-                    int known = find(next);
-                    if (known >= 0 && settled[known]) continue;
-                    long nextCost = addStep(cost, graph.stepSize(next));
-                    if (known < 0) {
-                        record(next, nextCost, pipe);
-                        push(next, nextCost);
-                    } else if (nextCost < costs[known]) {
-                        costs[known] = nextCost;
-                        previous[known] = pipe;
-                        push(next, nextCost);
-                    }
-                }
+                for (int next : graph.links(nodes[pending])) discover(next, pending, pendingCost);
             }
-            while (heapSize > 0) {
-                int pipe = heapNode[0];
-                long cost = heapCost[0];
-                pop();
-                int at = find(pipe);
-                if (settled[at] || costs[at] != cost) continue;
-                settled[at] = true;
-                visited++;
-                for (int exit : graph.exits(pipe)) addExit(exit, pipe, cost);
-                if (visited < visitLimit) pending = at;
-                else exhausted = true;
+            if (heapSize == 0) {
+                exhausted = true;
                 return;
             }
-            exhausted = true;
+            pending = heapRecord[0];
+            pendingCost = heapCost[0];
+            pop();
+            for (int exit : graph.exits(nodes[pending])) addExit(exit, pending, pendingCost);
+            if (++visited == visitLimit) exhausted = true;
         }
 
-        private void addExit(int exit, int pipe, long cost) {
+        private void addExit(int exit, int record, long cost) {
             if (exitCount == exitIds.length) {
                 exitIds = Arrays.copyOf(exitIds, exitCount * 2);
-                exitPipes = Arrays.copyOf(exitPipes, exitCount * 2);
+                exitRecords = Arrays.copyOf(exitRecords, exitCount * 2);
                 exitCosts = Arrays.copyOf(exitCosts, exitCount * 2);
             }
             exitIds[exitCount] = exit;
-            exitPipes[exitCount] = pipe;
+            exitRecords[exitCount] = record;
             exitCosts[exitCount] = cost;
             exitCount++;
         }
 
-        private static int slot(int pipe, int mask) {
-            return (pipe * 0x9E3779B9) >>> 7 & mask;
-        }
-
-        private int find(int pipe) {
+        private int slotFor(int pipe) {
             int mask = table.length - 1;
-            for (int slot = slot(pipe, mask); ; slot = slot + 1 & mask) {
-                int entry = table[slot];
-                if (entry == 0) return ABSENT;
-                if (nodes[entry - 1] == pipe) return entry - 1;
-            }
+            int slot = (pipe * 0x9E3779B9) >>> 7 & mask;
+            while (table[slot] != 0 && nodes[table[slot] - 1] != pipe) slot = slot + 1 & mask;
+            return slot;
         }
 
-        private void record(int pipe, long cost, int before) {
+        private void discover(int pipe, int parent, long parentCost) {
+            // All incoming links pay the same nonnegative stepSize(pipe). Later parents have
+            // no smaller cost, so even saturated addition cannot improve the first path.
+            int slot = slotFor(pipe);
+            if (table[slot] != 0) return;
+            long cost = addStep(parentCost, graph.stepSize(pipe));
             if (records == nodes.length) {
-                int size = records * 2;
-                nodes = Arrays.copyOf(nodes, size);
-                costs = Arrays.copyOf(costs, size);
-                previous = Arrays.copyOf(previous, size);
-                settled = Arrays.copyOf(settled, size);
-            }
-            nodes[records] = pipe;
-            costs[records] = cost;
-            previous[records] = before;
-            records++;
-            if (records * 2 > table.length) {
+                nodes = Arrays.copyOf(nodes, records * 2);
+                parents = Arrays.copyOf(parents, records * 2);
                 table = new int[table.length * 2];
-                for (int i = 0; i < records; i++) place(i);
-            } else {
-                place(records - 1);
+                for (int i = 0; i < records; i++) table[slotFor(nodes[i])] = i + 1;
+                slot = slotFor(pipe);
             }
+            int record = records++;
+            nodes[record] = pipe;
+            parents[record] = parent;
+            table[slot] = record + 1;
+            push(record, cost);
         }
 
-        private void place(int recordIndex) {
-            int mask = table.length - 1;
-            int slot = slot(nodes[recordIndex], mask);
-            while (table[slot] != 0) slot = slot + 1 & mask;
-            table[slot] = recordIndex + 1;
+        private static boolean before(long costA, int recordA, long costB, int recordB) {
+            return costA < costB || costA == costB && recordA < recordB;
         }
 
-        private boolean before(int a, int b) {
-            return heapCost[a] < heapCost[b] || heapCost[a] == heapCost[b] && heapOrder[a] < heapOrder[b];
-        }
-
-        private void push(int pipe, long cost) {
-            if (heapSize == heapNode.length) {
-                int size = heapSize * 2;
-                heapCost = Arrays.copyOf(heapCost, size);
-                heapOrder = Arrays.copyOf(heapOrder, size);
-                heapNode = Arrays.copyOf(heapNode, size);
+        private void push(int record, long cost) {
+            if (heapSize == heapRecord.length) {
+                heapCost = Arrays.copyOf(heapCost, heapSize * 2);
+                heapRecord = Arrays.copyOf(heapRecord, heapSize * 2);
             }
             int at = heapSize++;
-            heapCost[at] = cost;
-            heapOrder[at] = order++;
-            heapNode[at] = pipe;
             while (at > 0) {
                 int parent = (at - 1) >>> 1;
-                if (!before(at, parent)) break;
-                swap(at, parent);
+                if (!before(cost, record, heapCost[parent], heapRecord[parent])) break;
+                heapRecord[at] = heapRecord[parent];
+                heapCost[at] = heapCost[parent];
                 at = parent;
             }
+            heapRecord[at] = record;
+            heapCost[at] = cost;
         }
 
         private void pop() {
-            heapSize--;
-            if (heapSize == 0) return;
-            heapCost[0] = heapCost[heapSize];
-            heapOrder[0] = heapOrder[heapSize];
-            heapNode[0] = heapNode[heapSize];
-            for (int at = 0; ; ) {
-                int left = at * 2 + 1, right = left + 1, best = at;
-                if (left < heapSize && before(left, best)) best = left;
-                if (right < heapSize && before(right, best)) best = right;
-                if (best == at) return;
-                swap(at, best);
-                at = best;
+            if (--heapSize == 0) return;
+            long cost = heapCost[heapSize];
+            int record = heapRecord[heapSize];
+            int at = 0;
+            while (at < heapSize / 2) {
+                int child = at * 2 + 1;
+                int right = child + 1;
+                if (right < heapSize
+                        && before(heapCost[right], heapRecord[right], heapCost[child], heapRecord[child])) {
+                    child = right;
+                }
+                if (!before(heapCost[child], heapRecord[child], cost, record)) break;
+                heapRecord[at] = heapRecord[child];
+                heapCost[at] = heapCost[child];
+                at = child;
             }
-        }
-
-        private void swap(int a, int b) {
-            long cost = heapCost[a];
-            heapCost[a] = heapCost[b];
-            heapCost[b] = cost;
-            long order = heapOrder[a];
-            heapOrder[a] = heapOrder[b];
-            heapOrder[b] = order;
-            int node = heapNode[a];
-            heapNode[a] = heapNode[b];
-            heapNode[b] = node;
+            heapRecord[at] = record;
+            heapCost[at] = cost;
         }
     }
 

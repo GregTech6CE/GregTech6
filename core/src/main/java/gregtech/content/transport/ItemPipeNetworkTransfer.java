@@ -37,23 +37,25 @@ public final class ItemPipeNetworkTransfer {
     public static int deliver(Search search, Channel channel) {
         int moved = 0;
         for (int i = 0; channel.hasItems() && channel.hasCapacity(search.source()) && search.hasExit(i); i++) {
-            int pipe = search.exitPipe(i);
-            while (channel.hasItems() && open(pipe, search, channel) && channel.send(search.exit(i))) {
+            int record = search.exitRecord(i);
+            while (channel.hasItems() && open(record, search, channel) && channel.send(search.exit(i))) {
                 moved++;
-                for (int at = pipe; at >= 0; at = search.previous(at)) channel.charge(at);
+                for (int at = record; at >= 0; at = search.parentRecord(at)) channel.charge(search.pipeAt(at));
             }
         }
         return moved;
     }
 
-    private static boolean open(int pipe, Search search, Channel channel) {
-        for (int at = pipe; ; ) {
-            if (!channel.hasCapacity(at)) return false;
-            int before = search.previous(at);
-            if (before < 0) return true;
-            if (!channel.linkOpen(before, at)) return false;
-            at = before;
+    private static boolean open(int record, Search search, Channel channel) {
+        int pipe = search.pipeAt(record);
+        while (channel.hasCapacity(pipe)) {
+            record = search.parentRecord(record);
+            if (record < 0) return true;
+            int from = search.pipeAt(record);
+            if (!channel.linkOpen(from, pipe)) return false;
+            pipe = from;
         }
+        return false;
     }
 
     /**

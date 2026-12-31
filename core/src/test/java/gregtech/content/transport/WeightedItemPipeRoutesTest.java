@@ -1,5 +1,6 @@
 package gregtech.content.transport;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -54,6 +55,25 @@ class WeightedItemPipeRoutesTest {
         assertEquals(1, ItemPipeNetworkTransfer.deliver(search, channel));
         assertEquals(1, channel.received[1]);
         assertEquals(1000, search.explored());
+    }
+
+    @Test
+    void cheapestExitKeepsFirstEqualPathAndFillsBeforeCostlierExit() {
+        // 4 -> 2 -> 1 ties 4 -> 0 -> 1. The direct exit at 3 costs more despite being one hop away.
+        Graph graph = new Graph(
+                new long[] {1, 1, 1, 8, 1}, new int[][] {{1}, {}, {1}, {}, {3, 2, 0}}, new int[][] {{}, {0}, {}, {1}, {}
+                });
+        Search search = new Search(graph, 4, graph.pipes());
+        Channel channel = new Channel(graph, 64, 64);
+        channel.allowance[2] = 2;
+        channel.stacks = 3;
+
+        assertEquals(3, ItemPipeNetworkTransfer.deliver(search, channel));
+        assertArrayEquals(new int[] {2, 1}, channel.received);
+        assertArrayEquals(new long[] {0, 2, 2, 1, 3}, channel.transferred);
+        assertEquals(2, search.previous(1));
+        var routes = WeightedItemPipeRoutes.scan(graph, 4, graph.pipes());
+        assertArrayEquals(new int[] {4, 2, 4, 4, -1}, routes.previous());
     }
 
     @Test
