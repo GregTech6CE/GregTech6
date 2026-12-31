@@ -9,7 +9,9 @@ import gregtech.content.cover.ComponentCoverAccess;
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.transport.ItemPipeTransferAdapter;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.machine.MachineAutoIO;
@@ -130,20 +132,49 @@ public final class StructureOutputs {
         return gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, outlet.target(), outlet.receiver());
     }
 
-    /** The supplied tank is the controller's physical tank; the index is in its port's index space. */
+    private static GTFluidHandler coveredTank(TrackedMultiblock machine, Outlet outlet, GTFluidHandler tank) {
+        var source = machine.trackedEntity()
+                .getLevel()
+                .getBlockEntity(outlet.target().relative(outlet.receiver()));
+        return source instanceof PanelCoverHost host
+                ? ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank)
+                : tank;
+    }
+
+    private static FluidAmount permitted(Outlet outlet, int tankIndex, GTFluidHandler tank, int maximum) {
+        if (maximum <= 0 || !outlet.slot(tankIndex)) return FluidAmount.EMPTY;
+        FluidAmount offered = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
+        return StructurePortHandlers.matches(outlet.rule(), offered)
+                        && StructurePortHandlers.matches(outlet.cellRule(), offered)
+                ? offered
+                : FluidAmount.EMPTY;
+    }
+
+    /** Multiple outlets can offer the same tank, but only its remaining shared allowance. */
+    public static boolean offerNetwork(
+            TrackedMultiblock machine, Outlet outlet, int tankIndex, FluidTankGT tank, int maximum) {
+        var offered = permitted(outlet, tankIndex, coveredTank(machine, outlet, tank), maximum);
+        if (offered.isEmpty()) return false;
+        var owner = machine.trackedEntity();
+        return FluidNetworkSources.offer(
+                owner, owner.getLevel().getBlockEntity(outlet.target()), outlet.receiver(), tank, offered.amountInt());
+    }
+
+    /** Returns the amount already delivered; a network offer is not a transfer yet. */
     public static int fluid(
             TrackedMultiblock machine, StructureOutput output, int tankIndex, GTFluidHandler tank, int maximum) {
         if (output.channel() != PortChannel.FLUID_OUTPUT) throw new IllegalArgumentException("Not a fluid outlet");
         Outlet outlet = resolve(machine, output);
-        if (outlet == null || maximum <= 0 || !outlet.slot(tankIndex)) return 0;
-        var source = machine.trackedEntity()
-                .getLevel()
-                .getBlockEntity(outlet.target().relative(outlet.receiver()));
-        if (source instanceof PanelCoverHost host)
-            tank = ComponentCoverAccess.fluids(host, outlet.receiver().getOpposite(), tank);
-        FluidAmount offered = tank.drain(maximum, GTFluidHandler.FluidAction.SIMULATE);
-        if (!StructurePortHandlers.matches(outlet.rule(), offered)
-                || !StructurePortHandlers.matches(outlet.cellRule(), offered)) return 0;
+        if (outlet == null) return 0;
+        if (tank instanceof FluidTankGT physical
+                && FluidNetworkSources.isTarget(
+                        machine.trackedEntity().getLevel().getBlockEntity(outlet.target()))) {
+            offerNetwork(machine, outlet, tankIndex, physical, maximum);
+            return 0;
+        }
+        tank = coveredTank(machine, outlet, tank);
+        FluidAmount offered = permitted(outlet, tankIndex, tank, maximum);
+        if (offered.isEmpty()) return 0;
         var target = fluids(machine, outlet);
         if (target == null) return 0;
         int capacity = target.fill(offered, GTFluidHandler.FluidAction.SIMULATE);

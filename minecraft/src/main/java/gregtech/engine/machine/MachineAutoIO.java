@@ -1,6 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.bridge.capability.AdjacentCapabilityCache;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
@@ -178,16 +179,20 @@ public final class MachineAutoIO {
         if (host.autoIOShutters(absolute)) return;
         GTFluidHandler target = host.autoIOFluidOutputTarget(level, pos, absolute);
         if (target == null) return;
-        FluidAmount drained = inventory.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.SIMULATE);
-        if (drained.isEmpty() || !host.autoIOAllowsFluidTraffic(absolute, drained, false)) return;
-        int filled = target.fill(drained, GTFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return;
-        FluidAmount offered = drained.withAmount(Math.min(filled, drained.amountInt()));
-        int accepted = target.fill(offered, GTFluidHandler.FluidAction.EXECUTE);
-        if (accepted < 0 || accepted > offered.amountInt())
-            throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + accepted);
-        if (accepted > 0) {
-            inventory.drain(offered.withAmount(accepted), GTFluidHandler.FluidAction.EXECUTE);
+        var neighbor = level.getBlockEntity(pos.relative(absolute));
+        var receiver = absolute.getOpposite();
+        // GT6 doOutputFluids tries every output tank, even when an earlier fluid cannot leave.
+        for (var tank : inventory.tanksOutput()) {
+            FluidAmount drained = tank.drain(Integer.MAX_VALUE, GTFluidHandler.FluidAction.SIMULATE);
+            if (drained.isEmpty() || !host.autoIOAllowsFluidTraffic(absolute, drained, false)) continue;
+            if (FluidNetworkSources.offer(host.autoIOOwner(), neighbor, receiver, tank, drained.amountInt())) continue;
+            int filled = target.fill(drained, GTFluidHandler.FluidAction.SIMULATE);
+            if (filled <= 0) continue;
+            FluidAmount offered = drained.withAmount(Math.min(filled, drained.amountInt()));
+            int accepted = target.fill(offered, GTFluidHandler.FluidAction.EXECUTE);
+            if (accepted < 0 || accepted > offered.amountInt())
+                throw new IllegalStateException("Fluid handler returned an invalid accepted amount: " + accepted);
+            if (accepted > 0) tank.drain(offered.withAmount(accepted), GTFluidHandler.FluidAction.EXECUTE);
         }
     }
 

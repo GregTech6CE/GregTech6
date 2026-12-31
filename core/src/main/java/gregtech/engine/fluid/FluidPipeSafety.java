@@ -9,8 +9,9 @@ public final class FluidPipeSafety {
         return first ? fluid : Math.max(current, fluid);
     }
 
-    /** Only a tick with no occupied channel drifts, by exactly one kelvin. */
-    public static long emptyTemperature(long current, long environment) {
-        return current + Long.compare(environment, current);
+    /** One kelvin per empty world tick, stopping at ambient in either direction. */
+    public static long emptyTemperature(long lastFlow, long environment, long elapsed) {
+        long drift = Math.min(elapsed, Math.abs(environment - lastFlow));
+        return lastFlow + Long.compare(environment, lastFlow) * drift;
     }
 }

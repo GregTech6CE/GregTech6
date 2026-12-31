@@ -22,6 +22,8 @@ package gregtech.content.cover;
 
 /** Loader-independent timing, placement, mode, slot and face rules of the component covers. */
 public final class ComponentCoverRules {
+    public static final int PUMP_PERIOD = 20;
+
     private ComponentCoverRules() {}
 
     public enum Kind {
@@ -47,7 +49,7 @@ public final class ComponentCoverRules {
     public static boolean due(Kind kind, int tier, long serverTime, boolean stopped) {
         return !stopped
                 && (kind == Kind.PUMP
-                        ? Math.floorMod(serverTime, 20) == 5
+                        ? Math.floorMod(serverTime, PUMP_PERIOD) == 5
                         : Math.floorMod(serverTime, itemInterval(tier)) == 0);
     }
 

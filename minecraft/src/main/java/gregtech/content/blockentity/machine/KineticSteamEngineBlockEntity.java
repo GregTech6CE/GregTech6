@@ -6,6 +6,7 @@ import gregtech.bridge.stack.NbtCompat;
 import gregtech.bridge.stack.StackCompat;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
@@ -387,23 +388,32 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
             if (be.kuEnergy == 0) be.shutdown = false;
         }
         be.previousSteamAmount = be.steamTank.getAmount();
-        autoOutputDistilledWater(level, be);
-        // GT6 emits recoverable exhaust to adjacent tanks, then discards unrecovered condensate.
-        be.distilledWaterTank.setEmpty();
-        // syncToClient also marks the final state dirty; do not notify neighbours twice.
-        be.syncToClient();
+        if (autoOutputDistilledWater(level, be)) FluidNetworkSources.afterRouting(be, be::finishExhaust);
+        else be.finishExhaust();
     }
 
-    private static void autoOutputDistilledWater(Level level, KineticSteamEngineBlockEntity be) {
-        if (level.isClientSide || be.distilledWaterTank == null || be.distilledWaterTank.isEmpty()) return;
+    /** GT6 discards condensate only after all outlets have had a chance to recover it. */
+    private void finishExhaust() {
+        distilledWaterTank.setEmpty();
+        // syncToClient also marks the final state dirty; do not notify neighbours twice.
+        syncToClient();
+    }
+
+    private static boolean autoOutputDistilledWater(Level level, KineticSteamEngineBlockEntity be) {
+        if (level.isClientSide || be.distilledWaterTank == null || be.distilledWaterTank.isEmpty()) return false;
         int fluidOuts = be.resolvedFaceConfig().fluidOutputs();
-        if (fluidOuts == 0) return;
+        boolean deferred = false;
         for (int relDir = 0; relDir < 6; relDir++) {
             if (!FaceConfig.has(fluidOuts, relDir)) continue;
             Direction side = be.relativeToAbsolute(relDir);
             if (!level.hasChunkAt(be.worldPosition.relative(side))) continue;
             BlockEntity adjBe = level.getBlockEntity(be.worldPosition.relative(side));
             if (adjBe == null) continue;
+            if (FluidNetworkSources.offer(
+                    be, adjBe, side.getOpposite(), be.distilledWaterTank, be.distilledWaterTank.getAmount(), 1000)) {
+                deferred = true;
+                continue;
+            }
             GTFluidHandler target =
                     gregtech.bridge.capability.BlockCapabilities.fluidHandler(adjBe, side.getOpposite());
             if (target == null) continue;
@@ -415,6 +425,7 @@ public class KineticSteamEngineBlockEntity extends EngineBaseBlockEntity
             int accepted = target.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
             be.distilledWaterTank.remove(Math.max(0, Math.min(accepted, toSend.amountInt())));
         }
+        return deferred;
     }
 
     void addDistilledWater(int amount) {

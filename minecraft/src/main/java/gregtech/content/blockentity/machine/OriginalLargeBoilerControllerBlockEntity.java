@@ -13,17 +13,22 @@ import gregtech.content.multiblock.AxialStructureTransform;
 import gregtech.content.multiblock.LargeMachineLayouts;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters;
 import gregtech.content.multiblock.OriginalLargeBoilerParameters.Variant;
+import gregtech.content.multiblock.OriginalMultiblockOutputRules;
 import gregtech.content.multiblock.OriginalMultiblockPortRules;
 import gregtech.content.multiblock.SharedBoilerStructure;
 import gregtech.content.registry.GTBlockEntities;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.BoilerRules;
+import gregtech.engine.energy.BoilerSteamOutput;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.multiblock.MultiblockLayout;
 import gregtech.engine.multiblock.MultiblockPortOwner;
 import gregtech.engine.multiblock.PartBindings;
+import gregtech.engine.multiblock.StructureOutput;
+import gregtech.engine.multiblock.StructureOutputs;
 import gregtech.engine.multiblock.tracking.CompiledPattern;
 import gregtech.engine.tool.GTToolHelper;
 import gregtech.engine.tool.GTToolType;
@@ -63,6 +68,8 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     private final FluidTankGT water =
             new FluidTankGT(OriginalLargeBoilerParameters.WATER_CAPACITY).setOnChanged(this::setChanged);
     private final FluidTankGT steam;
+    private long outputTick = Long.MIN_VALUE;
+    private long steamFloor;
     private long heat;
     private int efficiency = 10_000;
     private int cooldown = 128;
@@ -72,7 +79,14 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
     public OriginalLargeBoilerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(GTBlockEntities.ORIGINAL_LARGE_BOILER.get(), pos, state);
         variant = ((OriginalLargeBoilerControllerBlock) state.getBlock()).variant();
-        steam = new FluidTankGT(variant.steamCapacity()).setOnChanged(this::setChanged);
+        steam = new FluidTankGT(variant.steamCapacity()) {
+            // Typed drains also reach this method after the tank has matched the fluid.
+            @Override
+            public FluidAmount drain(int amount, FluidAction action) {
+                if (amount <= 0) return FluidAmount.EMPTY;
+                return super.drain((int) Math.min(amount, steamAllowance(action.execute())), action);
+            }
+        }.setOnChanged(this::setChanged);
     }
 
     public Variant variant() {
@@ -363,20 +377,27 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
             Level level, BlockPos pos, BlockState state, OriginalLargeBoilerControllerBlockEntity boiler) {
         if (level.isClientSide || boiler.isRemoved() || level.getBlockEntity(pos) != boiler) return;
         boolean formed = boiler.structureOk();
+        long before = boiler.steamAmount();
         boiler.boil();
         // GT6 cools its heat and steam buffers even after a wall is removed.
         boiler.coolDown();
-        if (formed) boiler.pushSteam();
+        // A pump can run first. Production and cooldown change stock, not the allowance it left.
+        if (boiler.outputTick == level.getGameTime())
+            boiler.steamFloor =
+                    Math.max(boiler.variant.steamCapacity() / 2, boiler.steamFloor + (boiler.steamAmount() - before));
+        if (!formed || !boiler.pushSteam()) boiler.checkPressure(formed);
+    }
+
+    private void checkPressure(boolean formed) {
         // The source samples after boiling, cooling and output, even with an incomplete shell.
-        int pressure = gregtech.content.energy.BoilerHazards.pressure(
-                boiler.steam.getAmount(), boiler.variant.steamCapacity());
-        if (pressure != boiler.barometer) {
-            boiler.barometer = pressure;
-            boiler.syncToClient();
+        int pressure = gregtech.content.energy.BoilerHazards.pressure(steam.getAmount(), variant.steamCapacity());
+        if (pressure != barometer) {
+            barometer = pressure;
+            syncToClient();
         }
-        if ((!formed && boiler.shellLoaded() && pressure > 4)
-                || boiler.heat > boiler.variant.heatCapacity()
-                || boiler.steam.getAmount() >= boiler.variant.steamCapacity()) boiler.explode();
+        if ((!formed && shellLoaded() && pressure > 4)
+                || heat > variant.heatCapacity()
+                || steam.getAmount() >= variant.steamCapacity()) explode();
     }
 
     private void boil() {
@@ -414,34 +435,58 @@ public final class OriginalLargeBoilerControllerBlockEntity extends GTEnergyBloc
         setChanged();
     }
 
-    /** The source pushes to one top and four side openings only above half pressure. */
-    private void pushSteam() {
-        if (level == null || steam.getAmount() <= variant.steamCapacity() / 2) return;
-        long excess = steam.getAmount() - variant.steamCapacity() / 2;
-        long rate = excess > variant.steamCapacity() / 4 ? variant.steamOutput() * 2 : variant.steamOutput();
-        long budget = Math.min(rate, excess);
-        var targets = gregtech.content.multiblock.OriginalMultiblockOutputRules.BOILER_STEAM.stream()
-                .filter(output -> gregtech.engine.multiblock.StructureOutputs.fluidTarget(this, output) != null)
-                .toList();
-        if (targets.isEmpty()) return;
-        // Divide evenly, then use spare allowance where a receiver fills less than its share.
-        long remaining = budget;
-        int count = targets.size();
-        for (var target : targets) {
-            int offer = (int) Math.min(Integer.MAX_VALUE, remaining / count);
-            remaining -= moveSteam(target, offer);
-            count--;
+    /** One stock floor accounts for direct output, port drains and net network withdrawals after refunds. */
+    private long steamAllowance(boolean commit) {
+        long now = level.getGameTime();
+        long stored = steam.getAmount();
+        if (outputTick == now) return Math.max(0, stored - steamFloor);
+        long offered = BoilerSteamOutput.offered(stored, variant.steamCapacity(), variant.steamOutput());
+        if (commit && offered > 0) {
+            outputTick = now;
+            steamFloor = stored - offered;
         }
-        if (remaining > 0)
-            for (var target : targets) {
-                int offer = (int) Math.min(Integer.MAX_VALUE, remaining);
-                remaining -= moveSteam(target, offer);
-                if (remaining <= 0) break;
-            }
+        return offered;
     }
 
-    private int moveSteam(gregtech.engine.multiblock.StructureOutput output, int offered) {
-        return gregtech.engine.multiblock.StructureOutputs.fluid(this, output, 0, steam, offered);
+    /** The source pushes to one top and four side openings only above half pressure. */
+    private boolean pushSteam() {
+        long budget = steamAllowance(true);
+        if (budget <= 0) return false;
+        var direct = new ArrayList<StructureOutput>();
+        var pipes = new ArrayList<StructureOutputs.Outlet>();
+        for (var output : OriginalMultiblockOutputRules.BOILER_STEAM) {
+            var outlet = StructureOutputs.resolve(this, output);
+            if (outlet == null) continue;
+            if (FluidNetworkSources.isTarget(level.getBlockEntity(outlet.target()))) pipes.add(outlet);
+            else if (gregtech.bridge.capability.BlockCapabilities.fluidHandler(
+                            level, outlet.target(), outlet.receiver())
+                    != null) direct.add(output);
+        }
+        // Reserve a share for every outlet. All pipes together may spend what is still available.
+        int count = direct.size() + pipes.size();
+        for (var target : direct) {
+            int offer = FluidTankGT.bindInt(steamAllowance(false) / count);
+            StructureOutputs.fluid(this, target, 0, steam, offer);
+            count--;
+        }
+        boolean deferred = false;
+        int remaining = FluidTankGT.bindInt(steamAllowance(false));
+        for (var outlet : pipes) deferred |= StructureOutputs.offerNetwork(this, outlet, 0, steam, remaining);
+        if (deferred) {
+            FluidNetworkSources.afterRouting(this, () -> {
+                useSpareAllowance(direct);
+                checkPressure(true);
+            });
+        } else useSpareAllowance(direct);
+        return deferred;
+    }
+
+    private void useSpareAllowance(List<StructureOutput> direct) {
+        for (var target : direct) {
+            long remaining = steamAllowance(false);
+            if (remaining <= 0) break;
+            StructureOutputs.fluid(this, target, 0, steam, FluidTankGT.bindInt(remaining));
+        }
     }
 
     /** No heat survives destruction. The source's pressure-dependent blast scales with steam. */

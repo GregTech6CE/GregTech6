@@ -1,24 +1,31 @@
 package gregtech.engine.fluid;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static gregtech.engine.fluid.FluidPipeChannels.cauldronCost;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class FluidPipeChannelsTest {
     @Test
-    void balancedTargetsRespectCapacityAndTraversalOrder() {
-        var capacities = new long[] {30, 99, 4, 40};
-        assertArrayEquals(
-                new long[] {16, 0, 4, 17}, FluidPipeChannels.balancedTargets(List.of(3, 2, 0), capacities, 37));
+    void emptyCauldronRoundsTheWholeTransferUpOnce() {
+        assertEquals(0, cauldronCost(0, 333));
+        assertEquals(334, cauldronCost(0, 334));
+        assertEquals(334, cauldronCost(0, 666));
+        assertEquals(667, cauldronCost(0, 667));
+        assertEquals(667, cauldronCost(0, 999));
+        assertEquals(1000, cauldronCost(0, 1000));
     }
 
     @Test
-    void balancedTargetsCanSumToTheLargestLong() {
-        long half = Long.MAX_VALUE / 2;
-        var capacities = new long[] {Long.MAX_VALUE, Long.MAX_VALUE};
-        assertArrayEquals(
-                new long[] {half, half + 1},
-                FluidPipeChannels.balancedTargets(List.of(1, 0), capacities, Long.MAX_VALUE));
+    void partiallyFilledCauldronChargesOnlyForRemainingWholeLevels() {
+        assertEquals(0, cauldronCost(1, 333));
+        assertEquals(334, cauldronCost(1, 334));
+        assertEquals(334, cauldronCost(1, 666));
+        assertEquals(667, cauldronCost(1, 667));
+        assertEquals(667, cauldronCost(1, 1000));
+        assertEquals(0, cauldronCost(2, 333));
+        assertEquals(334, cauldronCost(2, 334));
+        assertEquals(334, cauldronCost(2, 1000));
+        assertEquals(0, cauldronCost(3, 1000));
     }
 }

@@ -7,6 +7,7 @@ import gregtech.content.block.machine.TankBlock;
 import gregtech.content.blockentity.CoveredBlockEntity;
 import gregtech.content.data.GregTechConstants;
 import gregtech.content.registry.GTBlockEntities;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
 import gregtech.engine.fluid.FluidAmount;
@@ -208,6 +209,7 @@ public class TankBlockEntity extends CoveredBlockEntity
             if (be instanceof FluidPipeBlockEntity) {
                 BlockState pipeState = level.getBlockState(targetPos);
                 if (!pipeState.getValue(FluidPipeBlock.propFor(side.getOpposite()))) continue;
+                if (FluidNetworkSources.offer(this, be, side.getOpposite(), tank, tank.getAmount())) continue;
             }
 
             GTFluidHandler target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(be, side.getOpposite());

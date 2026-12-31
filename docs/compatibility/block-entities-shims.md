@@ -36,6 +36,6 @@
 
 ### 容器、管道、流体泉与锅炉超限及旧元数据兜底
 
-- 范围：`FluidTankGT.setCapacityPreservingContents`、`DrawerQuadBlockEntity`（`LegacyOverflow`）、`FluidSpringBlockEntity`、`ItemPipeBlockEntity.splitLegacyStacks`、`FluidPipeBlockEntity` / `FluidPipeContents`、`ProcessingToolBlockEntity`、`BulkStorageState`、`DungeonPortalBlockEntity`、`KineticDieselEngineBlockEntity`、`OriginalLargeBoilerControllerBlockEntity`
+- 范围：`FluidTankGT.setCapacityPreservingContents`、`DrawerQuadBlockEntity`（`LegacyOverflow`）、`FluidSpringBlockEntity`、`ItemPipeBlockEntity.splitLegacyStacks`、`ProcessingToolBlockEntity`、`BulkStorageState`、`DungeonPortalBlockEntity`、`KineticDieselEngineBlockEntity`、`OriginalLargeBoilerControllerBlockEntity`
 - 内容：旧存档容量/堆叠超限拆分与旧元数据字段兼容兜底。
 - 意见：最多兼容至 `v1.1`。清理时区分“旧存档迁移”与“防命令/配置调整丢数据”的现行保护逻辑。

@@ -4,6 +4,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.data.FuelRecipeMaps;
 import gregtech.content.data.GregTechTags;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -258,6 +259,9 @@ public class KineticDieselEngineBlockEntity extends EngineBaseBlockEntity
         Direction rear = facing().getOpposite();
         BlockPos targetPos = worldPosition.relative(rear);
         if (!level.hasChunkAt(targetPos)) return;
+        if (FluidNetworkSources.offer(
+                this, level.getBlockEntity(targetPos), rear.getOpposite(), exhaustTank, exhaustTank.getAmount()))
+            return;
         GTFluidHandler target =
                 gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, targetPos, rear.getOpposite());
         if (target != null) {

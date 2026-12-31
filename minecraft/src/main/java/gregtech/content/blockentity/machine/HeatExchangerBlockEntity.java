@@ -6,6 +6,7 @@ import gregtech.api.energy.EnergyType;
 import gregtech.content.block.machine.HeatExchangerBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.*;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.EnergyTransfer;
 import gregtech.engine.fluid.*;
 import gregtech.engine.multiblock.HeatExchangerRules;
@@ -127,10 +128,13 @@ public final class HeatExchangerBlockEntity extends GTEnergyBlockEntity
         var state = getBlockState();
         if (state.getValue(HeatExchangerBlock.ACTIVE) != (history != 0))
             level.setBlock(worldPosition, state.setValue(HeatExchangerBlock.ACTIVE, history != 0), 3);
-        BlockPos front = worldPosition.relative(state.getValue(HeatExchangerBlock.FACING));
-        if (!cold.isEmpty() && level.hasChunkAt(front)) {
-            var target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(
-                    level, front, state.getValue(HeatExchangerBlock.FACING).getOpposite());
+        var facing = state.getValue(HeatExchangerBlock.FACING);
+        BlockPos front = worldPosition.relative(facing);
+        if (!cold.isEmpty()
+                && level.hasChunkAt(front)
+                && !FluidNetworkSources.offer(
+                        this, level.getBlockEntity(front), facing.getOpposite(), cold, cold.getAmount())) {
+            var target = gregtech.bridge.capability.BlockCapabilities.fluidHandler(level, front, facing.getOpposite());
             if (target != null) cold.drain(target.fill(cold.getFluid(), FluidAction.EXECUTE), FluidAction.EXECUTE);
         }
         setChanged();

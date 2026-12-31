@@ -1,17 +1,21 @@
 package gregtech.content.transport.pipe.fluid;
 
+import gregtech.engine.fluid.FluidAmount;
+import gregtech.engine.fluid.GTFluidHandler.FluidAction;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
 /**
- * A snapshot of one connected, loaded fluid pipe network. It exists only for the shared-pool mode:
- * storage stays in each pipe's own tanks, and the pool is this snapshot's derived view.
+ * A snapshot of one connected, loaded fluid pipe network. Only topology and solver
+ * workspace are shared; channel bandwidth is charged to the physical pipes.
  *
- * <p>Any layout change invalidates the whole snapshot; the next pool operation rebuilds it.</p>
+ * <p>Any layout change invalidates the whole snapshot; the next operation rebuilds it.</p>
  */
 public final class FluidPipeNetwork {
     /** Shared by all members, so invalidation detaches the snapshot without visiting every pipe. */
@@ -27,17 +31,19 @@ public final class FluidPipeNetwork {
     private final FluidPipeTopology topology;
     private final int[] pipeChunks;
     private final BlockPos[] chunkPositions;
-    private final long[] checkedChunks;
-    private long availabilityEpoch;
+    private final boolean[] tickingChunks;
+    private boolean allTicking;
+    private final BitSet covered = new BitSet();
     private final Membership membership = new Membership();
     private boolean valid = true;
+    private FluidNetworkTransfer transfer;
 
     private FluidPipeNetwork(Level level, FluidPipeTopology topology, int[] pipeChunks, BlockPos[] chunkPositions) {
         this.level = level;
         this.topology = topology;
         this.pipeChunks = pipeChunks;
         this.chunkPositions = chunkPositions;
-        this.checkedChunks = new long[chunkPositions.length];
+        this.tickingChunks = new boolean[chunkPositions.length];
         membership.network = this;
     }
 
@@ -55,6 +61,7 @@ public final class FluidPipeNetwork {
         FluidPipeNetwork network =
                 new FluidPipeNetwork(level, topology, pipeChunks, chunkPositions.toArray(new BlockPos[0]));
         for (int i = 0; i < topology.size(); i++) {
+            if (topology.pipe(i).hasCovers()) network.covered.set(i);
             FluidPipeNetwork previous = topology.pipe(i).network();
             if (previous != null) previous.invalidate();
         }
@@ -89,24 +96,71 @@ public final class FluidPipeNetwork {
         return topology.pipe(index);
     }
 
-    /** Start one pool pass; chunk liveness is checked once per touched chunk per pass. */
-    void beginPass() {
-        availabilityEpoch++;
+    FluidPipeTopology topology() {
+        return topology;
     }
 
-    boolean live(int pipe) {
+    private boolean routing;
+
+    private FluidNetworkTransfer transfer() {
+        if (transfer == null) transfer = new FluidNetworkTransfer(level, this);
+        return transfer;
+    }
+
+    void route(List<FluidNetworkSources.Inlet> sources) {
+        routing = true;
+        try {
+            transfer().route(sources);
+        } finally {
+            routing = false;
+        }
+    }
+
+    int push(FluidPipeBlockEntity pipe, Direction face, FluidAmount fluid, FluidAction action) {
+        // Endpoint relays can expose a face of this very component.
+        if (routing) return 0;
+        routing = true;
+        try {
+            return transfer().push(topology.indexOf(pipe), face, fluid, action);
+        } finally {
+            routing = false;
+        }
+    }
+
+    void coversChanged(FluidPipeBlockEntity pipe) {
+        covered.set(topology.indexOf(pipe), pipe.hasCovers());
+    }
+
+    int nextCovered(int from) {
+        return covered.nextSetBit(from);
+    }
+
+    /** Check every member chunk even when the solver only needs to refresh a few pipes.
+     * Pipe removal and chunk unload also invalidate the snapshot via leftLevel(). */
+    boolean beginPass() {
+        allTicking = true;
+        for (int i = 0; i < chunkPositions.length; i++) {
+            if (!level.hasChunkAt(chunkPositions[i])) {
+                invalidate();
+                return false;
+            }
+            tickingChunks[i] = level.shouldTickBlocksAt(chunkPositions[i]);
+            allTicking &= tickingChunks[i];
+        }
+        return valid;
+    }
+
+    boolean allTicking() {
+        return allTicking;
+    }
+
+    boolean ticking(int pipe) {
         if (!valid) return false;
         if (topology.pipe(pipe).isRemoved()) {
             invalidate();
             return false;
         }
-        int chunk = pipeChunks[pipe];
-        if (checkedChunks[chunk] != availabilityEpoch && !level.hasChunkAt(chunkPositions[chunk])) {
-            invalidate();
-            return false;
-        }
-        checkedChunks[chunk] = availabilityEpoch;
-        return true;
+        return allTicking || tickingChunks[pipeChunks[pipe]];
     }
 
     void invalidate() {

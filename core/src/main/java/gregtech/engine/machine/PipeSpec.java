@@ -14,9 +14,23 @@ public record PipeSpec(
         float diameter,
         Set<FluidHazard> protections,
         long maxTemperature,
-        int flammability) {
+        int flammability,
+        boolean contactDamage) {
     public PipeSpec {
         protections = Set.copyOf(protections);
+    }
+
+    public PipeSpec(
+            String id,
+            GTMaterial material,
+            PipeSize size,
+            long capacity,
+            int tankCount,
+            float diameter,
+            Set<FluidHazard> protections,
+            long maxTemperature,
+            int flammability) {
+        this(id, material, size, capacity, tankCount, diameter, protections, maxTemperature, flammability, true);
     }
 
     /** Original MultiTileEntityPipeFluid.addToolTips: per-channel transfer limit in litres/tick. */
@@ -93,6 +107,19 @@ public record PipeSpec(
             Set<FluidHazard> protections,
             long maxTemperature,
             int flammability) {
+        // Addon declarations without a wall rating retain their existing contact damage.
+        return of(id, material, size, baseCapacity, protections, maxTemperature, flammability, true);
+    }
+
+    public static PipeSpec of(
+            String id,
+            GTMaterial material,
+            PipeSize size,
+            long baseCapacity,
+            Set<FluidHazard> protections,
+            long maxTemperature,
+            int flammability,
+            boolean contactDamage) {
         return new PipeSpec(
                 id,
                 material,
@@ -102,6 +129,7 @@ public record PipeSpec(
                 size.diameter(),
                 protections,
                 maxTemperature,
-                flammability);
+                flammability,
+                contactDamage);
     }
 }

@@ -50,6 +50,23 @@ public final class CoverAttachmentBehaviors {
 
     private CoverAttachmentBehaviors() {}
 
+    /** A drain moved from a pipe delivers its collected liquid before collecting more. */
+    public static void tickDrain(PanelCoverHost host, Direction side, GTFluidHandler sink, long ticks) {
+        var owner = host.coverOwner();
+        var level = owner.getLevel();
+        var stack = host.getCover(side);
+        var tag = CoverStackData.read(stack);
+        if (CoverStackData.hasIntakeBatch(tag)) {
+            var batch = CoverStackData.intakeBatch(tag, level.registryAccess());
+            if (batch.remove(sink.fill(batch.getFluid(), GTFluidHandler.FluidAction.EXECUTE)) > 0) {
+                CoverStackData.saveIntakeBatch(stack, batch, level.registryAccess());
+                owner.setChanged();
+            }
+            return;
+        }
+        tickDrain(level, owner.getBlockPos(), side, sink, ticks);
+    }
+
     /**
      * One drain cover operation: pull the neighbouring fluid block and/or the rain into the machine.
      *

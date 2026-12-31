@@ -120,6 +120,11 @@ public final class ComponentCoverAccess {
         };
     }
 
+    /** A capability supplied by another mod need not expose the host's own storage. */
+    public static boolean wrapsFluidHandler(GTFluidHandler face, GTFluidHandler storage) {
+        return face instanceof CoveredFluids wrapper && wrapper.inner == storage;
+    }
+
     public static GTFluidHandler fluids(PanelCoverHost host, Direction side, GTFluidHandler inner) {
         return new CoveredFluids(host, side, inner);
     }
@@ -163,6 +168,11 @@ public final class ComponentCoverAccess {
 
         public boolean isFluidValid(int tank, FluidAmount stack) {
             return allowsFluid(host, side, stack, true) && inner.isFluidValid(tank, stack);
+        }
+
+        @Override
+        public int minimumFillAmount(int simulatedFill) {
+            return inner.minimumFillAmount(simulatedFill);
         }
 
         public int fill(FluidAmount stack, FluidAction action) {

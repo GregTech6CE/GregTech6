@@ -74,11 +74,8 @@ public interface PipeCoverHost extends CoverStore.Hooks {
         if (!CoverUtilityBehaviors.FILTER_FLUID.equals(behavior))
             return CoverUtilityBehaviors.clickItemFilter(cover, held, level, this::syncCovers);
 
-        var sample = UtilityCoverInteraction.sample(held);
-        if (level.isClientSide) return CoverUtilityBehaviors.canSetFluidFilter(cover, sample, level.registryAccess());
-        if (!CoverUtilityBehaviors.setFluidFilter(cover, sample, level.registryAccess())) return false;
-        syncCovers();
-        return true;
+        return CoverUtilityBehaviors.clickFluidFilter(
+                cover, UtilityCoverInteraction.sample(held), level, this::syncCovers);
     }
 
     default boolean configureFilterCover(Direction side, FilterAction action) {

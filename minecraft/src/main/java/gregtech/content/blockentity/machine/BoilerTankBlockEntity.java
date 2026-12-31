@@ -7,6 +7,7 @@ import gregtech.content.block.machine.BoilerTankBlock;
 import gregtech.content.blockentity.GTEnergyBlockEntity;
 import gregtech.content.data.GregTechTags;
 import gregtech.content.registry.GTFluids;
+import gregtech.content.transport.pipe.fluid.FluidNetworkSources;
 import gregtech.engine.energy.BoilerRules;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.FluidTankGT;
@@ -179,14 +180,17 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity
         try {
             be.boil();
             be.coolDown();
-            be.pushSteamUp();
-            be.syncBarometer();
-            if (be.heat > be.spec.heatCapacity() || be.steamTank.getAmount() >= be.steamTank.getCapacity()) {
-                be.explode();
-            }
+            // Both paths must check this tick's pressure after the outlet has had a chance to vent.
+            if (be.pushSteamUp()) FluidNetworkSources.afterRouting(be, be::checkPressure);
+            else be.checkPressure();
         } finally {
             be.endMachineChanges();
         }
+    }
+
+    private void checkPressure() {
+        syncBarometer();
+        if (heat > spec.heatCapacity() || steamTank.getAmount() >= steamTank.getCapacity()) explode();
     }
 
     private void syncBarometer() {
@@ -249,23 +253,24 @@ public class BoilerTankBlockEntity extends GTEnergyBlockEntity
     }
 
     /** GT6 boilers emit steam upward; the output keeps the lower half of its pressure buffer. */
-    private void pushSteamUp() {
-        if (level == null || steamTank.getAmount() <= steamTank.getCapacity() / 2) return;
-        if (!level.hasChunkAt(worldPosition.above())) return;
-        var above = level.getBlockEntity(worldPosition.above());
-        if (above == null) return;
-        GTFluidHandler target = steamOutput.get(above, Direction.DOWN);
-        if (target == null) return;
+    private boolean pushSteamUp() {
         long want = gregtech.engine.energy.BoilerSteamOutput.offered(
                 steamTank.getAmount(), steamTank.capacity(), spec.steamOutput());
+        if (want <= 0 || !level.hasChunkAt(worldPosition.above())) return false;
+        var above = level.getBlockEntity(worldPosition.above());
+        if (above == null) return false;
+        if (FluidNetworkSources.offer(this, above, Direction.DOWN, steamTank, want)) return true;
+        GTFluidHandler target = steamOutput.get(above, Direction.DOWN);
+        if (target == null) return false;
         FluidAmount offer =
                 steamTank.drain((int) Math.min(want, Integer.MAX_VALUE), GTFluidHandler.FluidAction.SIMULATE);
-        if (offer.isEmpty()) return;
+        if (offer.isEmpty()) return false;
         int filled = target.fill(offer, GTFluidHandler.FluidAction.SIMULATE);
-        if (filled <= 0) return;
+        if (filled <= 0) return false;
         FluidAmount toSend = offer.withAmount(Math.min(filled, offer.amountInt()));
         int accepted = target.fill(toSend, GTFluidHandler.FluidAction.EXECUTE);
         steamTank.remove(Math.max(0, Math.min(accepted, toSend.amountInt())));
+        return false;
     }
 
     public float contactDamage() {

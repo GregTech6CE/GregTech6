@@ -99,16 +99,8 @@ public final class TankTooltips {
                                 formatLargeNumber(bandwidth) + " " + gregtech.engine.fluid.FluidUnits.unit() + "/t")
                         .withStyle(ChatFormatting.WHITE)));
 
-        // Capacity
-        tooltip.add(Component.empty()
-                .append(Component.translatable("gt.lang.pipe.stats.capacity").withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(
-                                formatLargeNumber(spec.capacity()) + " " + gregtech.engine.fluid.FluidUnits.unit())
-                        .withStyle(ChatFormatting.WHITE)));
-
         if (spec.tankCount() > 1)
-            tooltip.add(Component.translatable("gt.lang.pipe.stats.amount")
-                    .append(Component.literal(Integer.toString(spec.tankCount())))
+            tooltip.add(Component.translatable("tooltip.gt6ce.pipe.channels", spec.tankCount())
                     .withStyle(ChatFormatting.AQUA));
 
         // Proof flags
@@ -120,6 +112,10 @@ public final class TankTooltips {
             tooltip.add(Component.empty()
                     .append(Component.translatable("gt.lang.hazard.meltdown").withStyle(ChatFormatting.RED))
                     .append(Component.literal(" (" + maxTempK + " K)").withStyle(ChatFormatting.WHITE)));
+        }
+
+        if (spec.contactDamage()) {
+            tooltip.add(Component.translatable("gt.lang.hazard.contact").withStyle(ChatFormatting.DARK_RED));
         }
 
         // Tool usage hints (pipe-specific — no auto output / state toggle)
