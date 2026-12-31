@@ -2,14 +2,19 @@ package gregtech.gametest;
 
 import gregtech.api.addon.platform.AddonRecipes;
 import gregtech.bridge.platform.Mc;
+import gregtech.content.block.misc.AutoHammerBlockEntity;
+import gregtech.content.block.tool.AdvancedButtonBlock;
 import gregtech.content.block.tool.MaterialAnvilBlock;
 import gregtech.content.blockentity.machine.BasicMachineBlockEntity;
+import gregtech.content.blockentity.tool.AdvancedButtonBlockEntity;
+import gregtech.content.blockentity.tool.DustFunnelBlockEntity;
 import gregtech.content.blockentity.tool.MaterialAnvilBlockEntity;
 import gregtech.content.data.MachineRecipeMaps;
 import gregtech.content.data.MaterialPrefix;
 import gregtech.content.registry.GTItems;
 import gregtech.content.registry.GTManualStations;
 import gregtech.content.registry.GTMultiblocks;
+import gregtech.content.tool.AutoHammerControl.ReadinessMode;
 import gregtech.content.world.GarbageData;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler.FluidAction;
@@ -61,6 +66,42 @@ public final class ToolRotationTests {
         var result = player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(result.consumesAction() && stack.getDamageValue() - before == wear,
                 type + " should act once and cost " + wear + ", result=" + result + ", damage=" + stack.getDamageValue());
+    }
+
+    @GameTest(template = "test_empty", batch = "tool_rotation")
+    public static void manualShiftToolsReachBlockSettings(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var player = ToolParityRegressionTests.survivalPlayer(helper);
+        try {
+            player.setShiftKeyDown(true);
+            level.setBlockAndUpdate(pos.north(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("advanced_button")).defaultBlockState());
+            var button = (AdvancedButtonBlockEntity) level.getBlockEntity(pos);
+            clickTool(helper, player, pos, GTToolType.SCREWDRIVER, 1);
+            helper.assertTrue(button.maxLength() == 40, "shift adds twenty ticks");
+            clickTool(helper, player, pos, GTToolType.WIRE_CUTTER, 1);
+            helper.assertTrue(button.strength() == 14, "shift decreases strength");
+            clickTool(helper, player, pos, GTToolType.SOFT_HAMMER, 10);
+            helper.assertTrue(!button.isInverted() && level.getBlockState(pos).getValue(AdvancedButtonBlock.LIT),
+                    "shift toggles light polarity only");
+            clickTool(helper, player, pos, GTToolType.MONKEY_WRENCH, 10);
+            helper.assertTrue(button.isLampMode(), "shift enables indicator mode");
+
+            level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("dust_funnel")).defaultBlockState());
+            clickTool(helper, player, pos, GTToolType.MONKEY_WRENCH, 1);
+            helper.assertTrue(((DustFunnelBlockEntity) level.getBlockEntity(pos)).mode() == 4, "reverse funnel mode");
+            level.setBlockAndUpdate(pos, Mc.block(Mc.gregtechId("auto_hammer_bronze")).defaultBlockState());
+            clickTool(helper, player, pos, GTToolType.MONKEY_WRENCH, 10);
+            var hammer = (AutoHammerBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(hammer.readinessMode() == ReadinessMode.BOTH_SLOTS, "reverse hammer mode");
+            player.setShiftKeyDown(false);
+            clickTool(helper, player, pos, GTToolType.MONKEY_WRENCH, 10);
+            helper.assertTrue(hammer.readinessMode() == ReadinessMode.NON_EMPTY, "normal click advances once");
+        } finally {
+            player.discard();
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "test_empty", batch = "tool_rotation")

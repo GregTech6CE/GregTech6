@@ -8,6 +8,9 @@ import gregtech.bridge.tool.ShearableCompat;
 import gregtech.bridge.tool.ToolAttributeCompat;
 import gregtech.bridge.tool.ToolDamage;
 import gregtech.client.GTToolTooltips;
+import gregtech.content.block.misc.AutoHammerBlock;
+import gregtech.content.block.tool.AdvancedButtonBlock;
+import gregtech.content.block.tool.DustFunnelBlock;
 import gregtech.content.blockentity.machine.RecipePanels;
 import gregtech.content.blockentity.machine.SmeltingCrucibleBlockEntity;
 import gregtech.content.item.behavior.AxeColumnHarvest;
@@ -216,7 +219,7 @@ public class GTToolItem extends GTItem implements TooltipItem {
         return result != InteractionResult.PASS ? result : InteractionResult.PASS;
     }
 
-    /** Screwdriver shift-right-click: client skips Block.use when sneaking, so delegate back via useOn. */
+    /** Sneaking skips block use. Delegate only the supported tool gestures, never an ordinary activation. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (toolType == GTToolType.AXE || toolType == GTToolType.DOUBLE_AXE || toolType == GTToolType.SAW) {
@@ -224,19 +227,29 @@ public class GTToolItem extends GTItem implements TooltipItem {
                     ? gregtech.content.item.behavior.BehaviorPlaceWoodworkingSupplies.use(context)
                     : InteractionResult.PASS;
         }
-        if (toolType != GTToolType.SCREWDRIVER) {
+        Player player = context.getPlayer();
+        if (player == null || toolType != GTToolType.SCREWDRIVER && !player.isShiftKeyDown())
             return InteractionResult.PASS;
-        }
-        BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        if (state.getBlock() instanceof gregtech.engine.tool.ScrewdriverUseTarget target) {
-            Player player = context.getPlayer();
-            InteractionHand hand = context.getHand();
-            BlockHitResult hit = new BlockHitResult(
-                    context.getClickLocation(), context.getClickedFace(),
-                    context.getClickedPos(), context.isInside());
-            return target.useScrewdriver(state, context.getLevel(), context.getClickedPos(), player, hand, hit);
-        }
-        return InteractionResult.PASS;
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        BlockState state = level.getBlockState(pos);
+        var block = state.getBlock();
+        var hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), pos, context.isInside());
+        if (toolType == GTToolType.SCREWDRIVER && block instanceof gregtech.engine.tool.ScrewdriverUseTarget target)
+            return target.useScrewdriver(state, level, pos, player, context.getHand(), hit);
+        if (!player.isShiftKeyDown() || !GTToolHelper.matchesTool(context.getItemInHand(), toolType))
+            return InteractionResult.PASS;
+        boolean supported = switch (toolType) {
+            case MONKEY_WRENCH ->
+                block instanceof AdvancedButtonBlock
+                        || block instanceof DustFunnelBlock
+                        || block instanceof AutoHammerBlock;
+            case SCREWDRIVER, WIRE_CUTTER, SOFT_HAMMER -> block instanceof AdvancedButtonBlock;
+            default -> false;
+        };
+        if (!supported) return InteractionResult.PASS;
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) return InteractionResult.FAIL;
+        return Mc.useBlock(state, context.getItemInHand(), level, pos, player, context.getHand(), hit);
     }
 
     private boolean isCrucibleShovelType() {
