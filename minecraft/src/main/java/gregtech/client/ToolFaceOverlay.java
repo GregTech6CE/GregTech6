@@ -41,7 +41,12 @@ final class ToolFaceOverlay {
         drawCellSelection(poses, out, hit, selected, valid);
     }
 
-    /** Draws the selected cell of the third-of-a-face grid, red when the action is refused there. */
+    static void drawCrowbarSelection(PoseStack poses, VertexConsumer out, BlockHitResult hit, int attachedFaces) {
+        Direction selected = ToolInteractions.selectedFace(hit);
+        drawCellSelection(poses, out, hit, selected, GTWrenchOverlay.connected(selected, attachedFaces));
+    }
+
+    /** Draws all cells for the selected face; the four corners share the opposite face. */
     private static void drawCellSelection(
             PoseStack poses, VertexConsumer out, BlockHitResult hit, Direction selected, boolean valid) {
         for (int u = 0; u < 3; u++)

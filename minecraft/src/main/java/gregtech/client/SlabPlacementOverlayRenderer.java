@@ -67,12 +67,9 @@ public final class SlabPlacementOverlayRenderer {
         if (holdingCover
                 && gregtech.engine.tool.GTToolHelper.matchesTool(
                         gregtech.content.cover.CoverPlacement.held(player), gregtech.engine.tool.GTToolType.CROWBAR)) {
-            GTRenderHelper.drawPipeWrenchOverlay(
-                    poseStack,
-                    consumer,
-                    target.getDirection(),
-                    gregtech.content.cover.CoverPlacement.attachedFaces(mc.level, blockPos),
-                    shade);
+            int attachedFaces = gregtech.content.cover.CoverPlacement.attachedFaces(mc.level, blockPos);
+            GTRenderHelper.drawPipeWrenchOverlay(poseStack, consumer, target.getDirection(), attachedFaces, shade);
+            ToolFaceOverlay.drawCrowbarSelection(poseStack, consumer, target, attachedFaces);
         } else if (holdingSlab || holdingCover) {
             GTRenderHelper.drawWrenchOverlay(poseStack, consumer, target.getDirection(), shade);
             // A cover grid stays visible on every 3x3 cell, and each cell reports whether it would

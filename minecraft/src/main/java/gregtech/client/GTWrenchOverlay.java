@@ -81,7 +81,7 @@ final class GTWrenchOverlay {
         poseStack.popPose();
     }
 
-    private static boolean connected(Direction direction, int connections) {
+    static boolean connected(Direction direction, int connections) {
         return (connections & (1 << direction.ordinal())) != 0;
     }
 
