@@ -289,33 +289,22 @@ public class MoldBasinBlockEntity extends CoveredBlockEntity implements MoldAuto
     public boolean tryPickupWithPincers(Player player, boolean usingPincers) {
         if (level == null || level.isClientSide) return false;
 
-        // Check for already-solidified output first
+        long castingTemperature = temperature;
+        ItemStack output;
         if (!solidOutput.isEmpty()) {
-            ItemStack output = extractSolidOutput();
-            if (!player.getInventory().add(output)) {
-                spawnOutputItem(output);
-            }
-            syncToClient();
-            return true;
+            output = extractSolidOutput();
+        } else {
+            if (contentMaterial == null || contentAmount < getMoldRequiredMaterialUnits()) return false;
+            if (temperature >= contentMaterial.getMeltingPoint()) return false;
+            GTMaterial solidMaterial = CastingMaterials.solidifying(contentMaterial);
+            output = MaterialUnification.canonical(
+                    CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
+            if (output.isEmpty()) return false;
+            consumeContent(getMoldRequiredMaterialUnits());
         }
 
-        if (contentMaterial == null || contentAmount < getMoldRequiredMaterialUnits()) return false;
-        if (temperature >= contentMaterial.getMeltingPoint()) return false;
-
-        GTMaterial solidMaterial = gregtech.engine.machine.crucible.CastingMaterials.solidifying(contentMaterial);
-        ItemStack output = gregtech.engine.material.MaterialUnification.canonical(
-                gregtech.engine.machine.crucible.CastingMaterials.block(BlockMaterialPrefix.blockSolid, solidMaterial));
-        if (output.isEmpty()) return false;
-
-        if (!usingPincers) {
-            SmelteryBlockEntityHelper.applyHeatDamage(player, temperature);
-        }
-        consumeContent(getMoldRequiredMaterialUnits());
-
-        if (!player.getInventory().add(output)) {
-            spawnOutputItem(output);
-        }
-        syncToClient();
+        if (!usingPincers) SmelteryBlockEntityHelper.applyHeatDamage(player, castingTemperature);
+        if (!player.getInventory().add(output)) spawnOutputItem(output);
         return true;
     }
 

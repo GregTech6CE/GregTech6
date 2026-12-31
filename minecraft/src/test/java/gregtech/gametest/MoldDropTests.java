@@ -1,6 +1,8 @@
 package gregtech.gametest;
 
 import gregtech.api.material.GTValues;
+import gregtech.bridge.platform.Mc;
+import gregtech.bridge.stack.NbtCompat;
 import gregtech.content.block.machine.MoldBlock;
 import gregtech.content.block.machine.MoldItemData;
 import gregtech.content.blockentity.machine.MoldBasinBlockEntity;
@@ -15,7 +17,8 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.crucible.CrucibleMaterialStack;
 import gregtech.engine.material.GTMaterialRegistry;
-import gregtech.bridge.stack.NbtCompat;
+import gregtech.engine.tool.GTToolHelper;
+import gregtech.engine.tool.GTToolType;
 import gregtech.testcompat.TestGameCompat;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -34,6 +37,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -416,6 +420,50 @@ public final class MoldDropTests {
         helper.assertTrue(
                 basinGroups != null && basinGroups.isEmpty(), "basin must not expose an empty Jade fluid bar");
 
+        helper.succeed();
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH)
+    public static void hotCastingPickupDependsOnPincers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        var hand = InteractionHand.MAIN_HAND;
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
+        var bronze = GTMaterialRegistry.get("Bronze");
+        for (boolean basin : new boolean[] {false, true}) {
+            for (boolean pincers : new boolean[] {false, true}) {
+                var player = TestGameCompat.serverPlayer(level, "casting", GameType.SURVIVAL);
+                try {
+                    // Let the survival player's initial damage immunity expire.
+                    for (int tick = 0; tick < 65; tick++) player.tick();
+                    level.setBlockAndUpdate(pos, block(basin ? "mold_basin_ceramic" : "mold_ceramic").defaultBlockState());
+                    var state = level.getBlockState(pos);
+                    if (basin) {
+                        var vessel = (MoldBasinBlockEntity) level.getBlockEntity(pos);
+                        vessel.fillMold(bronze, 9L * GTValues.U, 1500, Direction.UP.ordinal());
+                        for (int tick = 0; tick < 120; tick++) MoldBasinBlockEntity.serverTick(level, pos, state, vessel);
+                        helper.assertTrue(!vessel.getSolidOutput().isEmpty() && vessel.automaticOutput().isEmpty(),
+                                "hot basin holds a solid block that automation cannot take");
+                    } else {
+                        var mold = (MoldBlockEntity) level.getBlockEntity(pos);
+                        mold.setDungeonShape(BOLT_SHAPE);
+                        mold.fillMold(bronze, GTValues.U, 1500, Direction.UP.ordinal());
+                        for (int tick = 0; tick < 120; tick++) MoldBlockEntity.serverTick(level, pos, state, mold);
+                        helper.assertTrue(mold.isContentSolidified() && mold.automaticOutput().isEmpty(),
+                                "hot mold holds a casting that automation cannot take");
+                    }
+                    var product = Mc.item(Mc.gregtechId(basin ? "block_solid_bronze" : "bolt_bronze"));
+                    player.setItemInHand(hand, pincers ? GTToolHelper.displayTool(GTToolType.PINCERS) : ItemStack.EMPTY);
+                    player.gameMode.useItemOn(player, level, player.getMainHandItem(), hand, hit);
+                    helper.assertTrue(player.getInventory().countItem(product) == 1
+                                    && player.getHealth() == (pincers ? 20 : 15),
+                            "pickup gives one casting and burns only bare hands");
+                } finally {
+                    player.discard();
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
         helper.succeed();
     }
 
