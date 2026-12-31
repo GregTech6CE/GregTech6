@@ -125,8 +125,8 @@ final class FluidNetworkTransfer implements FluidNetworkFlow.Delivery {
         int count = variants.size();
         if (turns.length < count) turns = Arrays.copyOf(turns, count);
         try {
-            // Each distinct key gets exactly one first pass. Only slots occupied before
-            // this batch (e.g. by a synchronous fill) can already hold that key.
+            // Each key gets one first pass. Only channels occupied before routing
+            // began (e.g. by a synchronous fill) can already hold that key.
             if (count > 1) {
                 long now = level.getGameTime();
                 alwaysRefresh.clear();
