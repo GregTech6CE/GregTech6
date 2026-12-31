@@ -275,9 +275,10 @@ public class AutoHammerBlockEntity extends AutoToolBlockEntity implements Progre
                     }
                 }
             }
+            // A material anvil already plays its own strike sound.
+            if (success) level.playSound(null, target, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1, 1);
         }
         if (success) {
-            level.playSound(null, target, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1, 1);
             energy = Math.max(0, energy - consumedKu);
             // Clear residual KU once no further ready work remains so running/progress sensors drop cleanly.
             if (workReadyEnergy() == 0) {
