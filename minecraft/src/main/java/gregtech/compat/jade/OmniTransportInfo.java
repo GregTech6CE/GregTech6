@@ -23,16 +23,11 @@ final class OmniTransportInfo {
         if (gregtech.GregTechConfig.Rule.COVER_SNEAK.enabled()
                 && player != null
                 && player.mayBuild()
-                && entity instanceof PanelCoverHost host
+                && entity instanceof PanelCoverHost
                 && entity.getLevel() != null
-                && entity.getLevel().mayInteract(player, entity.getBlockPos())) {
-            var held = CoverPlacement.held(player);
-            if (CoverItems.isCover(held)
-                    && CoverAdmission.allowCover(entity, side, held)
-                    && host.getCover(side).isEmpty()
-                    && (!(host instanceof CoverStore.Hooks hooks) || hooks.canAttach(side, held))
-                    && host.panels().canAttach(side, held)) info.line("sneak_attach_cover");
-        }
+                && entity.getLevel().mayInteract(player, entity.getBlockPos())
+                && CoverPlacement.canPlace(entity.getLevel(), entity.getBlockPos(), side, CoverPlacement.held(player)))
+            info.line("sneak_attach_cover");
         if (entity instanceof ItemPipeBlockEntity pipe) {
             info.groupedInventory();
             info.inventory("contents", pipe, 0, pipe.getSlots());

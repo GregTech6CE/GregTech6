@@ -62,9 +62,7 @@ public final class CoverPlacement {
         if (host == null) return false;
         if (gregtech.content.logistics.LogisticsCoverType.of(held) != null)
             return host.coverOwner() instanceof gregtech.content.logistics.LogisticsCoverHost logistics
-                    && logistics.canLogistics(side)
-                    && logistics.logisticsCovers().get(side).isEmpty()
-                    && host.getCover(side).isEmpty();
+                    && logistics.logisticsCovers().canAttach(side, held);
         return CoverItems.isCover(held)
                 && CoverAdmission.allowCover(host.coverOwner(), side, held)
                 && host.getCover(side).isEmpty()

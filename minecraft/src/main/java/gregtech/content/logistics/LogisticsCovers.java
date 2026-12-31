@@ -60,12 +60,17 @@ public final class LogisticsCovers {
                             owner.getBlockPos(), owner.getBlockState().getBlock());
     }
 
+    /** A bus fits a logistics host even on a disconnected face. A side query tests network connectivity. */
+    public boolean canAttach(Direction face, ItemStack held) {
+        return LogisticsCoverType.of(held) != null
+                && host.canLogistics(null)
+                && get(face).isEmpty()
+                && (!(owner instanceof gregtech.content.cover.PanelCoverHost panels)
+                        || panels.getCover(face).isEmpty());
+    }
+
     public boolean attach(Direction face, ItemStack held) {
-        if (LogisticsCoverType.of(held) == null
-                || !host.canLogistics(null)
-                || !get(face).isEmpty()) return false;
-        if (owner instanceof gregtech.content.cover.PanelCoverHost panels
-                && !panels.getCover(face).isEmpty()) return false;
+        if (!canAttach(face, held)) return false;
         faces[face.ordinal()] = held.copyWithCount(1);
         displaySignals[face.ordinal()] = 0;
         displayVisuals[face.ordinal()] = 0;

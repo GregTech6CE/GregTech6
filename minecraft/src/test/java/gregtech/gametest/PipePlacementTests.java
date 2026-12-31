@@ -8,6 +8,7 @@ import gregtech.content.blockentity.energy.AxleBlockEntity;
 import gregtech.content.blockentity.energy.ElectricWireBlockEntity;
 import gregtech.content.blockentity.energy.SignalWireBlockEntity;
 import gregtech.content.cover.CoverConnections;
+import gregtech.content.cover.CoverPlacement;
 import gregtech.content.transport.pipe.PipeBlockEntity;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlock;
 import gregtech.content.transport.pipe.fluid.FluidPipeBlockEntity;
@@ -52,6 +53,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -370,6 +372,45 @@ public final class PipePlacementTests {
         helper.assertTrue(connected(helper, pipe, ItemPipeBlock.NORTH),
                 "a queue hopper placed with its nozzle on a pipe connects that pipe face");
         clear(helper, pipe, pipe.north());
+    }
+
+    @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
+    public static void logisticsBusPreviewMatchesAttachmentOnOpenAndClosedFaces(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = at(helper, 2, 1, 2);
+        var state = block("logistics_wire").defaultBlockState();
+        level.setBlockAndUpdate(pos, state.setValue(logisticsProp(Direction.EAST), true));
+        level.setBlockAndUpdate(pos.east(), state.setValue(logisticsProp(Direction.WEST), true));
+        var wire = (LogisticsWireBlockEntity) level.getBlockEntity(pos);
+        var covers = wire.logisticsCovers();
+        var player = TestGameCompat.serverPlayer(level, "bus-grid", GameType.SURVIVAL);
+        try {
+            var bus = new ItemStack(BuiltInRegistries.ITEM.get(id("filtered_logistics_import_bus_item")), 3);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bus);
+            player.setShiftKeyDown(true);
+            helper.assertTrue(!wire.canLogistics(Direction.WEST) && wire.canLogistics(Direction.EAST),
+                    "the west face must be disconnected and the east face connected");
+            for (var side : List.of(Direction.WEST, Direction.EAST)) {
+                helper.assertTrue(CoverPlacement.canPlace(level, pos, side, bus), "bus preview refused " + side);
+                var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(
+                        side == Direction.WEST ? .125 : .875, .5, 0), Direction.NORTH, pos, false);
+                int count = bus.getCount();
+                helper.assertTrue(player.gameMode.useItemOn(player, level, bus, InteractionHand.MAIN_HAND, hit).consumesAction()
+                                && covers.get(side).is(bus.getItem()) && bus.getCount() == count - 1,
+                        "bus placement disagrees with preview on " + side);
+                helper.assertFalse(CoverPlacement.canPlace(level, pos, side, bus) || covers.attach(side, bus),
+                        "another bus cannot occupy " + side);
+            }
+            helper.assertFalse(wire.canLogistics(Direction.EAST) || connected(helper, pos.east(), logisticsProp(Direction.WEST)),
+                    "installing a bus must still disconnect both ends");
+            helper.assertTrue(wire.attachCover(Direction.NORTH, new ItemStack(BuiltInRegistries.ITEM.get(id("panel_wood"))))
+                            && !CoverPlacement.canPlace(level, pos, Direction.NORTH, bus)
+                            && !covers.attach(Direction.NORTH, bus),
+                    "an ordinary panel also occupies the face");
+        } finally {
+            player.discard();
+        }
+        clear(helper, pos, pos.east());
     }
 
     @GameTest(template = "test_empty", batch = BATCH, timeoutTicks = 100)
