@@ -105,6 +105,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
     private final byte[] lastReceivedFrom;
     private long temperature = GregTechConstants.DEF_ENV_TEMP;
     private long transferredAmount;
+    private long lastLeakSoundTick = Long.MIN_VALUE;
     /** Set on load; the next server tick repairs half-connections that the load order hid. */
     private boolean reconnectPending = true;
     /** Next tick at which the component may run a balanced-distribution pass. */
@@ -381,6 +382,9 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<GTFluidHandler>
 
     private void leak(FluidTankGT tank, int amount) {
         transferredAmount += tank.remove(amount);
+        long tick = level.getGameTime();
+        if (lastLeakSoundTick == tick) return;
+        lastLeakSoundTick = tick;
         level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
