@@ -81,7 +81,7 @@ final class MachineIngredientResolver {
                 var all = new ArrayList<EmiStack>();
                 all.add(EmiStack.of(stack.copyWithCount(1)));
                 all.addAll(candidates.of(members));
-                return List.copyOf(all);
+                return EmiSlots.distinct(all);
             });
             return new MaterialUnitEmiIngredient(
                     EmiStack.of(stack.copyWithCount(1)), aliases, unit, unitPages.get(inputs));
@@ -127,6 +127,6 @@ final class MachineIngredientResolver {
         if (unified) alternatives.add(EmiStack.of(preferred.copyWithCount(1)));
         alternatives.add(EmiStack.of(stack.copyWithCount(1)));
         for (var alias : aliases) alternatives.add(EmiStack.of(alias.copyWithCount(1)));
-        return new MachineEmiIngredient(alternatives, stack.getCount());
+        return EmiSlots.candidates(alternatives, stack.getCount());
     }
 }

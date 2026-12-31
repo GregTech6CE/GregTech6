@@ -4,7 +4,12 @@ import gregtech.bridge.fluid.FluidAdapters;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.bridge.fluid.FluidCompat;
 import gregtech.engine.fluid.GTFluidHandlerItem;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 //? if >=1.21.1 {
@@ -22,6 +27,33 @@ import net.minecraftforge.fluids.FluidUtil;
  */
 public final class StackCompat {
     private StackCompat() {}
+
+    /** Ordered item and NBT/component identity. The native set ignores stack count. */
+    public static Set<ItemStack> createTypeAndDataSet() {
+//? if >=1.21.1 {
+        /*return ItemStackLinkedSet.createTypeAndComponentsSet();
+*///?} else {
+        return ItemStackLinkedSet.createTypeAndTagSet();
+//?}
+    }
+
+    /** Keeps the first non-empty stack of each type, data and count in encounter order. */
+    public static List<ItemStack> distinctNonEmpty(List<ItemStack> stacks) {
+        if (stacks.isEmpty()) return List.of();
+        if (stacks.size() == 1) {
+            var stack = stacks.get(0);
+            return stack == null || stack.isEmpty() ? List.of() : List.of(stack);
+        }
+        var byCount = new HashMap<Integer, Set<ItemStack>>();
+        var result = new ArrayList<ItemStack>(stacks.size());
+        for (var stack : stacks) {
+            if (stack == null || stack.isEmpty()) continue;
+            if (byCount.computeIfAbsent(stack.getCount(), ignored -> createTypeAndDataSet()).add(stack)) {
+                result.add(stack);
+            }
+        }
+        return List.copyOf(result);
+    }
 
     /** Same item and same data: the pair a recipe output may merge into. */
     public static boolean sameItem(ItemStack first, ItemStack second) {

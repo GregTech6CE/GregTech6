@@ -33,7 +33,6 @@
     "GTStateTransitionsMixin",
     "LevelChunkStructureWatchMixin",
     "MaterialArrowEnchantmentMixin",
-    "MaterialIngredientCandidatesMixin",
     "OreHostHardnessMixin",
     "OreHostToolSpeedMixin",
     "PolymorphFormConversionCacheMixin",

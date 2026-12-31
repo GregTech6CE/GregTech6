@@ -3,6 +3,7 @@ package gregtech.compat.common.dynamic;
 import gregtech.bridge.recipe.CraftingGridView;
 import gregtech.bridge.recipe.GTCustomCraftingRecipe;
 import gregtech.bridge.recipe.RecipeLookupCompat;
+import gregtech.bridge.stack.StackCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.HolderLookup;
@@ -156,11 +157,10 @@ public final class SyntheticRecipeFactory {
             return Ingredient.of(tag.tag());
         }
         if (slot instanceof SlotSpec.Candidates candidates) {
-            var stacks = new ArrayList<ItemStack>(candidates.stacks().size());
+            // Distinct display counts share one unit-sized crafting cell.
+            var stacks = StackCompat.createTypeAndDataSet();
             for (ItemStack stack : candidates.stacks()) {
-                if (!stack.isEmpty()) {
-                    stacks.add(stack.copyWithCount(1));
-                }
+                stacks.add(stack.copyWithCount(1));
             }
             return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.toArray(ItemStack[]::new));
         }

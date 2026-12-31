@@ -200,6 +200,10 @@ final class MaterialTagProbeFixture extends AbstractPackResources {
 
         var resources = new LinkedHashMap<ResourceLocation, byte[]>();
         if (includeReloadMembers) {
+            // Consumer-only additions have no copper plate form. The external plate also arrives via the GT tag.
+            put(resources, "gt6ce", tagDir + "crafting_inputs/plates/copper.json",
+                    "{\"replace\":false,\"values\":[\"minecraft:disc_fragment_5\",\"gt6ce:match\",\""
+                            + EXT_COPPER_PLATE_GT_ONLY + "\"]}");
             put(resources, "gt6ce", tagDir + "dust/bamboo.json",
                     "{\"replace\":false,\"values\":[\"" + EXT_BAMBOO_DUST + "\"]}");
             // As with steel rods below, this required edge wins over the optional Forge -> c edge.

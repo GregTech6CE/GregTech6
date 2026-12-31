@@ -7,6 +7,7 @@ import gregtech.compat.common.dynamic.CycleSpec;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 
 /**
  * Single factory for EMI multi-candidate ingredients and interactive slot widgets across GT6CE.
@@ -26,12 +27,7 @@ final class EmiSlots {
         if (stacks == null || stacks.isEmpty()) {
             return EmiStack.EMPTY;
         }
-        var nonEmpty = new ArrayList<EmiStack>(stacks.size());
-        for (EmiStack stack : stacks) {
-            if (stack != null && !stack.isEmpty()) {
-                nonEmpty.add(stack);
-            }
-        }
+        var nonEmpty = distinct(stacks);
         if (nonEmpty.isEmpty()) {
             return EmiStack.EMPTY;
         }
@@ -40,6 +36,25 @@ final class EmiSlots {
             return single.copy().setAmount(single.getAmount() * amount);
         }
         return new MachineEmiIngredient(nonEmpty, amount);
+    }
+
+    static List<EmiStack> distinct(List<EmiStack> stacks) {
+        return EmiDynamicSupport.distinctNonEmpty(stacks, EmiStack::isEmpty, EmiSlots::visualKey);
+    }
+
+    /** EMI lookup comparisons can ignore data, and a fluid may expose a cheat-mode tank as its item. */
+    static Object visualKey(EmiIngredient ingredient) {
+        if (!(ingredient instanceof EmiStack stack)) return ingredient;
+        if (stack.getKey() instanceof Fluid fluid) {
+            var data = EmiBridge.isPlainFluid(stack)
+                    ? null
+                    : EmiBridge.toFluidAmount(fluid, 1, stack).dataKey();
+            return new EmiDynamicSupport.VisualStackKey(fluid, data, stack.getAmount());
+        }
+        var item = stack.getItemStack();
+        return item.isEmpty()
+                ? new EmiDynamicSupport.VisualStackKey(stack.getKey(), stack, stack.getAmount())
+                : EmiDynamicSupport.itemVisualKey(item, stack.getAmount());
     }
 
     /** Converts non-empty {@link ItemStack}s into a single {@link EmiStack} or {@link MachineEmiIngredient}. */
