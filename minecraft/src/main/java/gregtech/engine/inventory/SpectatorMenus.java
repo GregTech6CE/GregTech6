@@ -10,7 +10,7 @@ import gregtech.content.blockentity.energy.EnergyNodeBlockEntity;
 import gregtech.content.blockentity.inventory.DrawerQuadBlockEntity;
 import gregtech.content.blockentity.inventory.SafeBlockEntity;
 import gregtech.engine.inventory.menu.AdvancedCraftingMenu;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,7 @@ public final class SpectatorMenus {
                 .getNamespace()
                 .equals(gregtech.engine.mod.GregTechIdentity.REGISTRY_NAMESPACE)) return false;
         var entity = level.getBlockEntity(pos);
-        if (entity instanceof RecipeMenuHost && state.getBlock() instanceof BasicMachineBlock) return true;
+        if (entity instanceof MachineMenuHost && state.getBlock() instanceof BasicMachineBlock) return true;
         if (entity instanceof AdvancedCraftingTableBlockEntity) {
             return hit.getDirection() == Direction.UP
                     || hit.getDirection().getAxis()
@@ -54,7 +54,7 @@ public final class SpectatorMenus {
         var entity = level.getBlockEntity(pos);
         var deviceMenu = entity instanceof EnergyNodeBlockEntity node ? node.deviceMenu() : null;
         Component title = state.getBlock().getName();
-        if (entity instanceof RecipeMenuHost machine && state.getBlock() instanceof BasicMachineBlock) {
+        if (entity instanceof MachineMenuHost machine && state.getBlock() instanceof BasicMachineBlock) {
             machine.openRecipeMenu(player);
         } else if (entity instanceof AdvancedCraftingTableBlockEntity table) {
             boolean upper = hit.getDirection() == Direction.UP;

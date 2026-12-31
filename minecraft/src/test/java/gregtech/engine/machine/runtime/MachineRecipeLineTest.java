@@ -20,7 +20,7 @@ import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
-import gregtech.engine.machine.RecipeLine;
+import gregtech.engine.machine.MachineRecipeLine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class RecipeLineTest {
+class MachineRecipeLineTest {
     private final BasicMachineBlockEntity machine = mock(BasicMachineBlockEntity.class);
     private final ServerLevel level = MachineRuntimeTest.serverLevel(machine);
     private final DefaultMachineRuntime runtime = new RecordingRuntime(machine);
@@ -43,7 +43,7 @@ class RecipeLineTest {
     private final BasicMachineBlockEntity primary = mock(BasicMachineBlockEntity.class);
     private final BasicMachineBlockEntity auxiliary = mock(BasicMachineBlockEntity.class);
     private final Runnable autoIO = mock(Runnable.class);
-    private RecipeLine line;
+    private MachineRecipeLine line;
 
     @BeforeAll
     static void bootstrapRegistries() {
@@ -79,13 +79,13 @@ class RecipeLineTest {
         when(spec.energyTag()).thenReturn(EU);
         when(spec.energyInMin()).thenReturn(8L);
         when(spec.energyInMax()).thenReturn(32L);
-        line = new RecipeLine(
+        line = new MachineRecipeLine(
                 runtime.context(),
                 spec,
                 mock(MachineInventory.class),
                 energy,
                 activity,
-                RecipeLine.Rules.standard(),
+                MachineRecipeLine.Rules.standard(),
                 false,
                 autoIO);
         runtime.seal();
@@ -116,14 +116,14 @@ class RecipeLineTest {
         assertEquals(8, line.processor().progress());
     }
 
-    private RecipeLine anotherLine(MachineEnergyPort port) {
-        return new RecipeLine(
+    private MachineRecipeLine anotherLine(MachineEnergyPort port) {
+        return new MachineRecipeLine(
                 runtime.context(),
                 mock(BasicMachineSpec.class),
                 mock(MachineInventory.class),
                 port,
                 new ControlPanel.Activity(),
-                RecipeLine.Rules.standard(),
+                MachineRecipeLine.Rules.standard(),
                 false,
                 () -> {});
     }

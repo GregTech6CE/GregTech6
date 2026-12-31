@@ -1,10 +1,8 @@
 package gregtech.content.blockentity;
 
 import gregtech.api.energy.EnergyType;
-import gregtech.api.machine.HeatHandler;
 import gregtech.content.cover.CoverItems;
 import gregtech.content.cover.PanelCoverHost;
-import gregtech.content.data.GregTechConstants;
 import gregtech.engine.energy.IEnergyBlock;
 import gregtech.engine.machine.EnergyView;
 import java.util.Collection;
@@ -140,7 +138,11 @@ public interface WithMachineEnergy extends IEnergyBlock {
     }
 
     /** GT inspection of a heat buffer, independent of the device's packet faces and structure gates. */
-    interface Thermal extends WithMachineEnergy, HeatHandler {
+    interface Thermal extends WithMachineEnergy {
+        long heatStored();
+
+        long heatCapacity();
+
         /** An exchanger with an unknown configured output still has heat, but no GT energy type. */
         default @Nullable EnergyType thermalEnergyType() {
             return EnergyType.HU;
@@ -160,12 +162,6 @@ public interface WithMachineEnergy extends IEnergyBlock {
         @Override
         default long getEnergyCapacity(EnergyType type, @Nullable Direction side) {
             return type != null && type == thermalEnergyType() ? heatCapacity() : 0;
-        }
-
-        /** A buffered HU balance is not a tile temperature. */
-        @Override
-        default long temperatureK() {
-            return GregTechConstants.DEF_ENV_TEMP;
         }
     }
 

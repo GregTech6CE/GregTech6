@@ -25,7 +25,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
         implements gregtech.engine.inventory.MultiblockMenuAccess.Host {
     // One vanilla signed-short menu field, with enough precision for sub-pixel arrow clipping.
     private static final int PROGRESS_SCALE = 30000;
-    private final RecipeMenuHost blockEntity;
+    private final MachineMenuHost blockEntity;
     private final gregtech.engine.inventory.MultiblockMenuAccess menuAccess;
     private final Player viewer;
     private final String machineName;
@@ -36,7 +36,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
     private int potionSlot = -1;
 
     /** Server-side constructor. */
-    public <E extends BlockEntity & RecipeMenuHost> BasicMachineContainerMenu(
+    public <E extends BlockEntity & MachineMenuHost> BasicMachineContainerMenu(
             int containerId, Inventory playerInv, E blockEntity) {
         super(GTMenuTypes.BASIC_MACHINE.get(), containerId);
         this.blockEntity = blockEntity;
@@ -208,7 +208,7 @@ public class BasicMachineContainerMenu extends AbstractContainerMenu
 
     // ── Accessors ─────────────────────────────────────────────────────────
 
-    public RecipeMenuHost blockEntity() {
+    public MachineMenuHost blockEntity() {
         return blockEntity;
     }
 

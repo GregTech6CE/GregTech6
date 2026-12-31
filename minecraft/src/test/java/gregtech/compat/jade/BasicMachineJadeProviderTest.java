@@ -18,7 +18,7 @@ import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.machine.BasicMachineSpec;
-import gregtech.engine.machine.RecipeInspection;
+import gregtech.engine.machine.MachineInspection;
 import gregtech.engine.recipe.RecipeMap;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -55,7 +55,7 @@ class BasicMachineJadeProviderTest {
         assertTrue(base.isAssignableFrom(MultiblockPortBlockEntity.class));
         assertFalse(base.isAssignableFrom(ChestBlockEntity.class));
         assertFalse(base.isAssignableFrom(FurnaceBlockEntity.class));
-        var foreign = mock(BlockEntity.class, withSettings().extraInterfaces(RecipeInspection.class));
+        var foreign = mock(BlockEntity.class, withSettings().extraInterfaces(MachineInspection.class));
         assertFalse(base.isInstance(foreign));
     }
 
@@ -69,15 +69,15 @@ class BasicMachineJadeProviderTest {
         assertTrue(tag.isEmpty());
         verifyNoInteractions(ordinary);
 
-        var entity = mock(MachineBlockEntity.class, withSettings().extraInterfaces(RecipeInspection.class));
-        var host = (RecipeInspection) entity;
+        var entity = mock(MachineBlockEntity.class, withSettings().extraInterfaces(MachineInspection.class));
+        var host = (MachineInspection) entity;
         var spec = mock(BasicMachineSpec.class);
         var map = mock(RecipeMap.class);
         when(host.spec()).thenReturn(spec);
         when(spec.recipeMap()).thenReturn(map);
         when(spec.energyType()).thenReturn("EU");
-        when(host.inspectionStatus()).thenReturn(new RecipeInspection.Status(true, false, 21, 98));
-        when(host.inspectionItems()).thenReturn(new RecipeInspection.Items(2, List.of(), List.of(), List.of()));
+        when(host.inspectionStatus()).thenReturn(new MachineInspection.Status(true, false, 21, 98));
+        when(host.inspectionItems()).thenReturn(new MachineInspection.Items(2, List.of(), List.of(), List.of()));
         when(accessor.getBlockEntity()).thenReturn(entity);
         BasicMachineJadeProvider.INSTANCE.appendServerData(tag, accessor);
         var data = tag.getCompound(BasicMachineJadeProvider.DATA_KEY);
@@ -100,7 +100,7 @@ class BasicMachineJadeProviderTest {
         when(spec.energyType()).thenReturn("EU");
         var controller =
                 MachineDefinition.finish(new FusionReactorControllerBlockEntity(type, BlockPos.ZERO, state, spec));
-        assertFalse(RecipeInspection.class.isInstance(controller));
+        assertFalse(MachineInspection.class.isInstance(controller));
 
         var level = mock(ServerLevel.class);
         var server = mock(MinecraftServer.class);

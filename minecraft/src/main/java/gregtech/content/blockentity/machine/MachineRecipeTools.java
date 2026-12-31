@@ -2,7 +2,7 @@ package gregtech.content.blockentity.machine;
 
 import gregtech.content.cover.PanelCoverHost;
 import gregtech.content.world.GarbageData;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.machine.MachineInfo;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineToolSettings.Mode;
@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** Shared recipe tools; only a basic machine can configure automatic transfers. */
-final class RecipeTools {
+final class MachineRecipeTools {
     static final MachineInfo<Mode> MODE = MachineInfo.<Mode>builder()
             .line(mode -> Component.translatable(
                     mode.emptyOutputsOnly()
@@ -34,7 +34,7 @@ final class RecipeTools {
                     mode.emptyInputsOnly() ? "message.gt6ce.machine.input_empty" : "message.gt6ce.machine.input_all"))
             .build();
 
-    private RecipeTools() {}
+    private MachineRecipeTools() {}
 
     static boolean consumes(RecipePanels machine, ItemStack tool) {
         return PanelCoverHost.blockConsumesTool(machine, tool)
@@ -46,7 +46,7 @@ final class RecipeTools {
                 || GTToolHelper.matchesTool(tool, GTToolType.PLUNGER);
     }
 
-    static <T extends MachineBlockEntity & RecipeMenuHost> InteractionResult use(
+    static <T extends MachineBlockEntity & MachineMenuHost> InteractionResult use(
             T machine,
             MachineInventory inventory,
             Mode mode,

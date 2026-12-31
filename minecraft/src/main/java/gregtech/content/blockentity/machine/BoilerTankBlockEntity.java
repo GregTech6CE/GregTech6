@@ -46,7 +46,10 @@ import net.minecraft.world.phys.BlockHitResult;
  * loss); chisel it off at low pressure. Magnifying glass inspects calcification.</p>
  */
 public class BoilerTankBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Thermal, CoverDrops.Machine, gregtech.api.sensor.CompressionSensorSource {
+        implements WithMachineEnergy.Thermal,
+                BufferedHeatHandler,
+                CoverDrops.Machine,
+                gregtech.api.sensor.CompressionSensorSource {
 
     private final gregtech.bridge.capability.AdjacentCapabilityCache<GTFluidHandler> steamOutput =
             gregtech.bridge.capability.AdjacentCapabilityCache.fluids(this);

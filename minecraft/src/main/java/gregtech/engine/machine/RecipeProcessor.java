@@ -52,7 +52,7 @@ public final class RecipeProcessor {
     private final RecipeMap map;
     private final MachineInventory inventory;
     private final MachineEnergyPort energy;
-    private final RecipeLine.Rules rules;
+    private final MachineRecipeLine.Rules rules;
     private final boolean limitFluidOutputs;
     private long minimumEnergy;
     private long totalWork;
@@ -78,7 +78,7 @@ public final class RecipeProcessor {
             BasicMachineSpec spec,
             MachineInventory inventory,
             MachineEnergyPort energy,
-            RecipeLine.Rules rules,
+            MachineRecipeLine.Rules rules,
             boolean limitFluidOutputs) {
         this.context = context;
         this.owner = context.owner();

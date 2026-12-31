@@ -21,7 +21,7 @@
 | --- | --- |
 | 库存与输送 | `MachineInventory` 持有 `MachineItemStore` 和 `MachineTanks`。加工、菜单、工具和 `MachinePorts` 共用槽罐。普通输入、专用输入、输出共用一套槽号。专用槽声明匹配条件、自动化权限和独立存档键；手动放入和快速移动在两端都使用同一准入条件。发酵机只在存档时拆为 `gt.inventory` 和 `gt.potion_input`。管道查询的 `getStackInSlot` 返回借用的只读栈，需要修改或跨回调留存时由调用方复制；结构部件仍向外隔离主控库存。长量罐按实际消耗扣减，不能把 `int` 匹配快照写回。 |
 | 结构与控制 | `StructureLink` 负责[结构绑定](../../architecture/packages/engine.md#多方块运行时)。`ControlPanel` 向盖板和外部调用者提供启停、模式、活动与计量视图。已有开关的设备直接委托，中继每次解析目标，不复制开关状态。盖板读完上一 tick 的完成位后才能清零。 |
-| 标准加工 | [基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) 始终装配 [RecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/RecipeLine.java)。线负责调度，`RecipeProcessor` 负责当次作业，`RecipeObservation` 同时提供显示和检查接口。取能后须复核工作条件，结构失效时不能推进或交付。 |
+| 标准加工 | [基础配方机](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/BasicMachineBlockEntity.java) 始终装配 [MachineRecipeLine](../../../minecraft/src/main/java/gregtech/engine/machine/MachineRecipeLine.java)。加工线负责调度，`RecipeProcessor` 负责当次作业，`MachineObservation` 提供只读检查快照。取能后须复核工作条件，结构失效时不能推进或交付。 |
 | 独立工艺 | [聚变堆](../../../minecraft/src/main/java/gregtech/content/blockentity/machine/FusionReactorControllerBlockEntity.java) 复用库存、端口和控制，自行管理启动充能、EU 脉冲和产物交付。结构部件负责收取 LU 和输出 EU，主控不提供能源接口。LU 启动充能只在 LU 输入口查询。发电回调后先辨认原反应，不推进已重置的作业；已送出 EU 的原反应即使随后挂起也结算该步，但不再交付产物或开工。螺丝刀可设置仅向空槽输入、仅在输出清空时开工。 |
 | 发电与热机 | 燃料发电机和大型燃气轮机共用 `FuelCycle`，在同一组 `MachineTanks` 上核对燃料和全部排气余量，经 `EnergyView.Refill` 存入整批能量。定额发电按实收包数扣减，热机自行决定热损失与轴功输出。 |
 
@@ -31,7 +31,7 @@
 
 准入谓词和动态容量计算可能重入。先确定候选与容量，再复核原面、宿主、盖板和结构绑定，最后向同一份库存提交，不重复运行准入回调。盖板将模拟和执行分开时，要在模拟之前固定真实库存所有者，改绑后本次操作失败。
 
-能量回执按面结算。接收方确认收包后，先在原账户记录这笔成本，再复验宿主；后续接收方或端口撤销抛错也必须结清已确认的部分、释放预留并传播异常。未返回回执的操作不推测成交量。
+能量回执按面结算，电磁铁和冷却器的两面输出分别计量。接收方确认收包后，先在原账户记录这笔成本，再复验宿主；后续接收方或端口撤销抛错也必须结清已确认的部分、释放预留并传播异常。未返回回执的操作不推测成交量。
 
 ## 端口与能源
 
@@ -44,7 +44,7 @@ GT 通过公开的 `MachineControl.find` 查询控制，由宿主实现 `Machine
 - [EnergyBuffer](../../../minecraft/src/main/java/gregtech/engine/machine/EnergyBuffer.java) 管理普通非负能量余额，按宿主指定的键读写。只有物理硬上限才截断；工作阈值、整批超收、过热和爆炸判定属于机型。通过 `dispatch` 发送时先预留，回调中能读取原存量，但只能取走未预留部分；回执后按工艺扣减。
 - 转换节点的 GT、FE 和存档 `gt.buffer` 使用 `EnergyDeviceSlot` 的同一输入缓冲。调整输入额定值只限制后续接收，不抹掉原存量。转换损耗、转向、分拍输出、电池箱的逐槽充放电及坩埚的有符号热焓仍由各自的物理模型决定。
 - `MachineEnergyPort` 负责配方机的判包、当 tick 主口预算、辅助供能和相邻供能控制。主口和可选辅助口均使用 `EnergyBuffer`，启动欠费是作业进度而非第三份储能。邻机报价后复核双方身份、方向和剩余需求，预留对应输入口再实际扣取。扣取回调中停机或挂起不撤销已成交的包；先记入原缓冲，待恢复后再加工。
-- `WithMachineEnergy.Input` 委托配方机查询，`Receiver` 约束单能种输入，`Output` 通过 `EnergyView.Output` 读取定额推送信息，不接受反向抽取。`Capacitor` 让输入和输出共用一份存量与容量视图，`Thermal` 将锅炉、换热器的 `HeatHandler` 读数提供给 GT。查询接口不授予写权限。直接入口和结构转发都必须在实际写入前确认宿主仍有效。
+- `WithMachineEnergy.Input` 委托配方机查询，`Receiver` 约束单能种输入，`Output` 通过 `EnergyView.Output` 读取定额推送信息，不接受反向抽取。`Capacitor` 让输入和输出共用一份存量与容量视图，`Thermal` 只向 GT 提供热量和容量读数。锅炉和换热器另行实现 `BufferedHeatHandler` 保留有符号热量操作。查询接口不授予写权限。直接入口和结构转发都必须在实际写入前确认宿主仍有效。
 
 物品、流体和 FE 端口可缓存视图，不能缓存权限。每次访问都要检查宿主、朝向、盖板和结构绑定，`MachinePorts` 默认不开放 `null` 面，仅保留旧式手动投料的机型显式选择 `Access.UNSIDED`。结构角色与菜单独立授权。默认组件盖板由能力外层过滤，构造端口时传 `null`，不重复过滤。裸处理器由 `NativeMachinePorts` 包装；已有逐次校验的视图用 `exposeAlreadyGuardedItems` 或 `exposeAlreadyGuardedFluids`。
 
@@ -77,5 +77,5 @@ GT 通过公开的 `MachineControl.find` 查询控制，由宿主实现 `Machine
 
 - `writeMachine/readMachine` 按机型读写扁平键。聚变作业使用 `gt.fusion`，燃料机与 ZPM 放电器的缓存分别使用 `gt.energy` 和 `gt.zpm.buffer`。全量重读由 `loadDataAndAttachments` 将机器数据和回退盖板放在同一个 `loadFlat` 读档阶段。期间禁止端口访问，全部恢复后统一通知原生能力缓存。朝向、开放面或盖板变化用 `refreshPortAccess()`，不在读档中途直接清空原生缓存。
 - `SAVE` 标记保存，`INVENTORY` 包含保存及库存通知，`TRACKING` 通知跟踪客户端。宿主在最外层批次按位合并通知，复用不可变的变更集合；权限变化立即生效。`FLAT` 默认发送完整更新，`FLAT_LOCAL` 不发送本地存档字段，仅多方块主控同步 `gt.formed_sync`。局部更新不能当全量存档读取。
-- 菜单通过 `RecipeMenuHost` 访问真实槽，服务端校验实体身份、距离和权限。Jade 通过 `RecipeInspection` 取只读快照，不能触发结构扫描或开工。
+- 菜单通过 `MachineMenuHost` 访问真实槽，服务端校验实体身份、距离和权限。Jade 通过 `MachineInspection` 取只读快照，不能触发结构扫描或开工。
 - 大型蒸汽轮机的主控和结构壁板共用进汽计量。Jade 的平均输入（SU/t）按 0 号罐实收的蒸汽量计算，不计模拟和未接收的部分。

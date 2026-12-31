@@ -63,6 +63,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class OriginalLargeBoilerControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
+                BufferedHeatHandler,
                 CoverDrops.Machine,
                 MultiblockPortOwner,
                 gregtech.engine.multiblock.MultiblockToolTarget,

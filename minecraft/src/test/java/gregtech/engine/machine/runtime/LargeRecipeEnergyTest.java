@@ -38,7 +38,7 @@ import gregtech.content.recipe.RecipeMapSpec;
 import gregtech.engine.energy.FaceConfig;
 import gregtech.engine.energy.MachineOverload;
 import gregtech.engine.machine.BasicMachineSpec;
-import gregtech.engine.machine.RecipeInspection;
+import gregtech.engine.machine.MachineInspection;
 import gregtech.engine.multiblock.MultiblockLayout.Role;
 import gregtech.engine.multiblock.StructurePortHandlers;
 import gregtech.engine.multiblock.tracking.StructureTracking;
@@ -263,7 +263,7 @@ class LargeRecipeEnergyTest {
         assertNull(machine.autocraftingProgram());
         assertTrue(view.inspectionItems().program().isEmpty());
         assertEquals(1, view.inspectionPendingItemCount());
-        assertEquals(new RecipeInspection.Status(true, false, 0, 20), view.inspectionStatus());
+        assertEquals(new MachineInspection.Status(true, false, 0, 20), view.inspectionStatus());
         assertTrue(machine.machineControl(null).running());
         assertEquals(8, machine.portEnergyDemanded(ENERGY_INPUT, LU, 1));
         assertFalse(gregtech.api.addon.platform.EnergyBlock.class.isInstance(machine));
@@ -334,10 +334,10 @@ class LargeRecipeEnergyTest {
         verify(level, never()).getBlockEntity(BlockPos.ZERO);
         var inspection = ProtocolSlot.INSPECTION.find(machine, null);
         machine.finishJob();
-        assertEquals(new RecipeInspection.Status(true, false, 1, 1), inspection.inspectionStatus());
+        assertEquals(new MachineInspection.Status(true, false, 1, 1), inspection.inspectionStatus());
         verify(level).getBlockEntity(BlockPos.ZERO);
         when(level.getBlockEntity(BlockPos.ZERO)).thenReturn(null);
-        assertEquals(new RecipeInspection.Status(false, false, 0, 0), inspection.inspectionStatus());
+        assertEquals(new MachineInspection.Status(false, false, 0, 0), inspection.inspectionStatus());
         assertFalse(control.available());
         assertEquals(0, control.progress());
     }
@@ -503,7 +503,7 @@ class LargeRecipeEnergyTest {
 
         machine.tick();
         verify(source).doEnergyExtraction(EU, SOUTH, 256, 1, true);
-        assertEquals(new RecipeInspection.Status(true, !breakShell, breakShell ? progress : 264, 1024),
+        assertEquals(new MachineInspection.Status(true, !breakShell, breakShell ? progress : 264, 1024),
                 ProtocolSlot.INSPECTION.find(machine, null).inspectionStatus());
         assertEquals(0, machine.getEnergyTick());
         assertTrue(machine.inventory().getStackInSlot(0).isEmpty());

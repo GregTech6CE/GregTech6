@@ -5,7 +5,7 @@ import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
 import gregtech.engine.inventory.menu.SlotFluid;
-import gregtech.engine.machine.RecipeInspection;
+import gregtech.engine.machine.MachineInspection;
 import gregtech.network.PacketSyncFluids;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
@@ -45,7 +45,7 @@ public final class RecipeDisplayTests {
             player.containerMenu = menu;
             menu.getSlot(0).set(new ItemStack(Items.IRON_INGOT, 4));
             machine.inventory().setStackInSlot(machine.inputSlots(), new ItemStack(Items.DIAMOND, 2));
-            RecipeInspection view = ProtocolSlot.INSPECTION.find(machine, null);
+            MachineInspection view = ProtocolSlot.INSPECTION.find(machine, null);
             var snapshot = view.inspectionItems();
             helper.assertTrue(snapshot.inputs().get(0).is(Items.IRON_INGOT)
                             && snapshot.outputs().get(0).is(Items.DIAMOND),
@@ -65,6 +65,7 @@ public final class RecipeDisplayTests {
             helper.assertTrue(sent.size() == 1 && sent.get(0).amount() == 3_000_000_000L
                             && sent.get(0).fluid().equals(view.getFluidInTank(output))
                             && sent.get(0).capacity() == machine.fluidOutputDisplayCapacity(0)
+                            && sent.get(0).capacity() == view.fluidDisplayCapacity(output)
                             && menu.getSlot(sent.get(0).slotIndex()) instanceof SlotFluid slot
                             && !slot.isInput() && slot.tankIndex() == 0,
                     "Expected one full long amount delta for the first output using the display threshold");

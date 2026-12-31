@@ -8,7 +8,7 @@ import gregtech.content.cover.CoverPlacement;
 import gregtech.content.cover.CoverUtilityBehaviors.FilterAction;
 import gregtech.content.multiblock.MachineDefinition;
 import gregtech.engine.inventory.BlockContents;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineSpec;
 import gregtech.engine.tool.GTToolHelper;
@@ -269,7 +269,7 @@ public class BasicMachineBlock extends GTFacingMachineBlock
                 && gregtech.content.item.behavior.ItemBehaviors.isIgniter(held)
                 && machine.consumesTool(held)) return InteractionResult.PASS;
 
-        if (!level.isClientSide && be instanceof RecipeMenuHost machine && player instanceof ServerPlayer sp)
+        if (!level.isClientSide && be instanceof MachineMenuHost machine && player instanceof ServerPlayer sp)
             machine.openRecipeMenu(sp);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

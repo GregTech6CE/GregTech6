@@ -16,14 +16,14 @@ import gregtech.engine.inventory.BlockContents;
 import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineEnergyPort.StartupCharge;
 import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.machine.MachineObservation;
 import gregtech.engine.machine.MachinePorts;
 import gregtech.engine.machine.MachineToolSettings;
-import gregtech.engine.machine.RecipeObservation;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.multiblock.*;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
@@ -56,7 +56,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Dedicated GT6 fusion executor: input reservation, LU startup, timed EU output and retained products. */
 public class FusionReactorControllerBlockEntity extends MachineBlockEntity
-        implements RecipeMenuHost,
+        implements MachineMenuHost,
                 MachineControl.Provider,
                 CompressionSensorSource,
                 RecipePanels,
@@ -103,7 +103,7 @@ public class FusionReactorControllerBlockEntity extends MachineBlockEntity
                 this::setChanged,
                 this::stop);
         covers = new BasicMachineCovers(this, control);
-        ProtocolSlot.bindRecipe(this, ioPorts, new RecipeObservation(context, this, inventory, control) {
+        ProtocolSlot.bindRecipe(this, ioPorts, new MachineObservation(context, this, inventory, control) {
             @Override
             protected MachineWorkOutputs pending() {
                 return products;
@@ -182,12 +182,12 @@ public class FusionReactorControllerBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean consumesTool(ItemStack tool) {
-        return RecipeTools.consumes(this, tool);
+        return MachineRecipeTools.consumes(this, tool);
     }
 
     @Override
     public InteractionResult useMachineTool(Player player, InteractionHand hand, BlockHitResult hit) {
-        return RecipeTools.use(this, inventory, mode, this::resetReaction, player, hand, hit);
+        return MachineRecipeTools.use(this, inventory, mode, this::resetReaction, player, hand, hit);
     }
 
     private void resetReaction() {
@@ -325,7 +325,7 @@ public class FusionReactorControllerBlockEntity extends MachineBlockEntity
             return gregtech.engine.multiblock.MultiblockTools.buildTracked(context, this);
         }
         if (GTToolHelper.matchesTool(context.getItemInHand(), GTToolType.MAGNIFYING_GLASS)) {
-            RecipeTools.MODE.emit(mode, messages::add);
+            MachineRecipeTools.MODE.emit(mode, messages::add);
             messages.add(Component.literal(MultiblockToolRules.structureMessage(structureFormed, isStructureOk())));
             if (!structureFormed) MultiblockTools.appendDiagnosis(this, messages);
             return MultiblockToolRules.MAGNIFIER_COST;

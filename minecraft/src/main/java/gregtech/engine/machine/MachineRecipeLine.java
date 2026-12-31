@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * and handles cover work and visuals afterwards. Lines may share an inventory, but each needs
  * its own energy port because the port owns this job's startup debt and per-tick budget.
  */
-public final class RecipeLine {
+public final class MachineRecipeLine {
     public record Rules(
             BooleanSupplier formed,
             BooleanSupplier enabled,
@@ -38,7 +38,7 @@ public final class RecipeLine {
     private boolean stepping;
     private boolean possible;
 
-    public RecipeLine(
+    public MachineRecipeLine(
             PartContext context,
             BasicMachineSpec spec,
             MachineInventory inventory,

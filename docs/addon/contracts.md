@@ -52,7 +52,7 @@ var smelting = iron.process(MaterialProcessKeys.SMELTING);
 
 - **构造**：继承 [MachineBlockEntity](../../minecraft/src/main/java/gregtech/content/blockentity/machine/MachineBlockEntity.java)，按[机器组合机制](../decisions/machine-system/README.md)在构造期装配组件。放置和读档使用同一工厂，最外层用 `MachineDefinition.finish` 或 `fixed` 冻结端口。
 - **结构**：多方块实现 `TrackedMultiblock` 并调用 `installStructure(this)`。布局数据可以共享，`LayoutStructures.definition(this, ...)` 绑定当前主控的位置和朝向，不能跨实例复用。通过结构部件传输时还需实现 [MultiblockPortOwner](../../minecraft/src/main/java/gregtech/engine/multiblock/MultiblockPortOwner.java)，按角色提供端口。
-- **加工与菜单**：在 `tickServer` 检查结构、条件部件和停机信号，按需调用 `RecipeLine`。继承的盖板由宿主调度。菜单和自动化共用槽罐，产物槽禁止放入，快捷移入范围只包含输入槽。
+- **加工与菜单**：在 `tickServer` 检查结构、条件部件和停机信号，按需调用 `MachineRecipeLine`。继承的盖板由宿主调度。菜单和自动化共用槽罐，产物槽禁止放入，快捷移入范围只包含输入槽。
 - **存档与拆除**：在 `writeMachine/readMachine` 中保存和还原库存、作业及私有字段。区块卸载只暂停访问；换块时关闭旧端口并结算掉落。
 - **加载器能力**：Forge 复用 [GTBlockEntity](../../minecraft/src/bridge/java/gregtech/bridge/blockentity/GTBlockEntity.java) 的能力查询。NeoForge 的 [NeoContent](../../minecraft/versions/1.21.1-neoforge/src/main/java/gregtech/platform/neoforge/registry/NeoContent.java) 只为 GT 登记的类型注册。附属须为自己的类型注册 provider，可委托继承的 `resolveItemCapability`、`resolveFluidCapability`、`resolveEnergyCapability`。
 

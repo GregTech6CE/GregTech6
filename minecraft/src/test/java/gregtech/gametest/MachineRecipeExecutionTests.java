@@ -25,7 +25,7 @@ import gregtech.engine.fluid.FluidAmount;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.MachineDirections;
-import gregtech.engine.machine.RecipeDisplay;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.material.GTMaterialRegistry;
 import gregtech.engine.recipe.MaterialUnitRecipe;
 import gregtech.engine.recipe.Recipe;
@@ -323,7 +323,7 @@ public final class MachineRecipeExecutionTests {
         helper.succeed();
     }
 
-    private static void assertPressure(GameTestHelper helper, RecipeDisplay target, long amount) {
+    private static void assertPressure(GameTestHelper helper, MachineMenuHost target, long amount) {
         long capacity = 0;
         for (int tank = 0; tank < target.spec().recipeMap().fluidInputTanks; tank++)
             capacity += target.getTankCapacityLong(tank);

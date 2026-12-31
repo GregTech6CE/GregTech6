@@ -11,8 +11,8 @@ import gregtech.engine.energy.GTEnergyStorage;
 import gregtech.engine.fluid.FluidToolTarget;
 import gregtech.engine.fluid.GTFluidHandler;
 import gregtech.engine.inventory.GTItemHandler;
+import gregtech.engine.machine.MachineInspection;
 import gregtech.engine.machine.MachinePorts;
-import gregtech.engine.machine.RecipeInspection;
 import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -56,8 +56,8 @@ public final class ProtocolSlot<T> {
             Index.SIGNAL_RECEIVER, target -> target instanceof GtSignalReceiver value ? value : null);
     public static final ProtocolSlot<FluidToolTarget> FLUID_TOOL =
             new ProtocolSlot<>(Index.FLUID_TOOL, target -> target instanceof FluidToolTarget value ? value : null);
-    public static final ProtocolSlot<RecipeInspection> INSPECTION =
-            new ProtocolSlot<>(Index.INSPECTION, target -> target instanceof RecipeInspection value ? value : null);
+    public static final ProtocolSlot<MachineInspection> INSPECTION =
+            new ProtocolSlot<>(Index.INSPECTION, target -> target instanceof MachineInspection value ? value : null);
     public static final ProtocolSlot<CoverDrops.Machine> DROPS =
             new ProtocolSlot<>(Index.DROPS, target -> target instanceof CoverDrops.Machine value ? value : null);
 
@@ -70,7 +70,7 @@ public final class ProtocolSlot<T> {
     }
 
     /** Recipe hosts share the same physical stores for automation and tools. */
-    static void bindRecipe(MachineBlockEntity host, MachinePorts ports, RecipeInspection inspection) {
+    static void bindRecipe(MachineBlockEntity host, MachinePorts ports, MachineInspection inspection) {
         host.exposeAlreadyGuardedItems(ports::itemCapability);
         host.exposeAlreadyGuardedFluids(ports::fluidCapability);
         host.expose(ProtocolSlot.FLUID_TOOL, side -> ports);

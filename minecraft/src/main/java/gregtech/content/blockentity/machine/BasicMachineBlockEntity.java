@@ -27,17 +27,17 @@ import gregtech.engine.inventory.GTItemHandler;
 import gregtech.engine.inventory.GTItemHandlerModifiable;
 import gregtech.engine.inventory.GTItemStackHandler;
 import gregtech.engine.inventory.menu.BasicMachineContainerMenu;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.machine.BasicMachineSpec;
 import gregtech.engine.machine.ControlPanel;
 import gregtech.engine.machine.MachineAutoIO;
 import gregtech.engine.machine.MachineDirections;
 import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
+import gregtech.engine.machine.MachineObservation;
 import gregtech.engine.machine.MachinePorts;
+import gregtech.engine.machine.MachineRecipeLine;
 import gregtech.engine.machine.MachineToolSettings.Transfer;
-import gregtech.engine.machine.RecipeLine;
-import gregtech.engine.machine.RecipeObservation;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.multiblock.tracking.ClientFormedSync;
@@ -71,7 +71,7 @@ import org.jetbrains.annotations.Nullable;
 /** Coordinates recipe processing, energy and cover updates for single blocks and recipe controllers. */
 public class BasicMachineBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Input,
-                RecipeMenuHost,
+                MachineMenuHost,
                 GTFluidHandler.Delegating,
                 BlockContents,
                 MachineControl.Provider,
@@ -104,7 +104,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
     private final BasicMachineTools tools = new BasicMachineTools(this);
     protected final ControlPanel.Activity activity = new ControlPanel.Activity();
 
-    private final RecipeLine line;
+    private final MachineRecipeLine line;
     private final ControlPanel control;
     private final BasicMachineCovers covers;
     private int ignitionTicks;
@@ -144,7 +144,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         covers = new BasicMachineCovers(this, control);
 
         line = createRecipeLine();
-        ProtocolSlot.bindRecipe(this, ioPorts, new RecipeObservation(context, this, inventory, control) {
+        ProtocolSlot.bindRecipe(this, ioPorts, new MachineObservation(context, this, inventory, control) {
             @Override
             protected MachineWorkOutputs pending() {
                 return line.processor().pendingOutputs();
@@ -182,7 +182,7 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
         });
     }
 
-    private RecipeLine createRecipeLine() {
+    private MachineRecipeLine createRecipeLine() {
         var energy = new MachineEnergyPort(
                 context,
                 this::facing,
@@ -192,13 +192,13 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
                 faceConfig.energyInputs(),
                 spec.auxiliaryEnergy(),
                 this::inputRecommended);
-        return new RecipeLine(
+        return new MachineRecipeLine(
                 context,
                 spec,
                 inventory,
                 energy,
                 activity,
-                new RecipeLine.Rules(
+                new MachineRecipeLine.Rules(
                         this::structureComplete,
                         this::switchesAllowRunning,
                         this::recipeStartAllowed,
@@ -593,11 +593,11 @@ public class BasicMachineBlockEntity extends MachineBlockEntity
 
     @Override
     public boolean consumesTool(ItemStack tool) {
-        return RecipeTools.consumes(this, tool) || (requiresIgnition() && ItemBehaviors.isIgniter(tool));
+        return MachineRecipeTools.consumes(this, tool) || (requiresIgnition() && ItemBehaviors.isIgniter(tool));
     }
 
     public InteractionResult useMachineTool(Player player, InteractionHand hand, BlockHitResult hit) {
-        return RecipeTools.use(this, inventory, tools.mode(), this::resetProcessingWithTool, player, hand, hit);
+        return MachineRecipeTools.use(this, inventory, tools.mode(), this::resetProcessingWithTool, player, hand, hit);
     }
 
     long configureTransfers(Direction side, List<Component> messages) {

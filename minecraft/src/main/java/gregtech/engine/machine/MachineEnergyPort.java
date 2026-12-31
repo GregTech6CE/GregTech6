@@ -151,7 +151,7 @@ public final class MachineEnergyPort implements WithMachineEnergy.InputView {
     /** One job owns both startup debt and per-tick dissipation, including across reloads. */
     void bindRecipeLine(BlockEntity host) {
         if (host != owner) throw new IllegalArgumentException("Energy port belongs to another machine");
-        if (boundToLine) throw new IllegalStateException("Each RecipeLine needs its own MachineEnergyPort");
+        if (boundToLine) throw new IllegalStateException("Each MachineRecipeLine needs its own MachineEnergyPort");
         boundToLine = true;
     }
 

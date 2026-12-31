@@ -24,7 +24,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class HeatExchangerBlockEntity extends MachineBlockEntity
-        implements WithMachineEnergy.Thermal, CoverDrops.Machine, GTFluidHandler.Delegating, FluidToolTarget {
+        implements WithMachineEnergy.Thermal, BufferedHeatHandler, CoverDrops.Machine, FluidToolTarget {
     private final HeatExchangerRules.Settings settings;
     private final MachineTanks tanks;
     private final FluidTankGT hot, cold;
@@ -41,10 +41,6 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
         hot = tanks.inputs()[0];
         cold = tanks.outputs()[0];
         exposeAlreadyGuardedFluids(side -> tanks.port());
-    }
-
-    public long tankAmount(int tank) {
-        return tank == 0 ? hot.getAmount() : cold.getAmount();
     }
 
     public boolean isConverting() {
@@ -154,12 +150,6 @@ public final class HeatExchangerBlockEntity extends MachineBlockEntity
     public GTFluidHandler fluidToolHandler(Direction side, boolean filling) {
         connect();
         return canRead() ? tanks.tool(filling) : null;
-    }
-
-    @Override
-    public GTFluidHandler delegate() {
-        connect();
-        return tanks.port();
     }
 
     @Override

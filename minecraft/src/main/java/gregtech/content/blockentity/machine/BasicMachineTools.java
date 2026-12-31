@@ -17,7 +17,7 @@ final class BasicMachineTools {
 
     private static MachineInfo<Inspection> inspection() {
         var rows = MachineInfo.<Inspection>builder()
-                .include(state -> state.settings().mode(), RecipeTools.MODE);
+                .include(state -> state.settings().mode(), MachineRecipeTools.MODE);
         for (var transfer : Transfer.values())
             rows.lineWhen(
                     state -> FaceConfig.autoValid(transfer.side(state.faces())),

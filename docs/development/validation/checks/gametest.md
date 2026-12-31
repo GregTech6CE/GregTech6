@@ -44,6 +44,8 @@ GameTest 不接入 `check` 或 CI，只在本地通过两个节点的 `runGameTe
 
 `ControllerLifecycleTests` 检查基岩钻跨阈值整批收能、物流核心待机耗电、刷怪抑制场卸载后拒收，以及真实避雷针推送时禁止重复抽电。避雷针输出与雷击候选计数必须分批运行，避免 256 格内的其他测试结构参与竞争。
 
+`MultiblockDeclarationTests` 在真实结构上交替从大型锅炉主控和壁板抽汽，检查按量和按流体抽取、模拟和执行、主动排汽都保留半罐蒸汽，拆壁后旧端口不能再抽取。大型蒸汽轮机则核对主控和结构口的进汽计量，只统计实收量。
+
 `TransportSchedulingTests.addonEnergyPortCanPowerNativeWire` 用只依赖公开能源 API 的附属端口，检查 GT 对端口的注入与抽取，以及端口经 GT 电线给充电工作台中的电池供电。未连接面拒收，模拟不扣能，实际传输只扣一次并计入线损。`TransportSchedulingTests.unsupportedEnergyIsRejectedBeforeTransfer` 检查未知和 `null` 能源类型在注入、抽取时均返回 `0`，不进入存储逻辑。
 
 多方块回归通过 `StructureApiTestAddon` 从公共 SPI 声明配方机、燃料发电机和结构部件，不直接调用内部注册器。测试的 `gt6ce_api_test` 命名空间只存在于 test source set，GameTest 本身仍使用 `gt6ce` 命名空间。`MultiblockStructureApiTests` 检查实际候选数量、同一标签内换方块时的失效、重复层匹配及拆除后的部件归属释放；不代替客户端预览或全部原版机器业务功能验收。

@@ -1,7 +1,7 @@
 package gregtech.engine.machine;
 
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.machine.runtime.PartContext;
 import gregtech.engine.recipe.MachineWorkOutputs;
 import java.util.List;
@@ -9,14 +9,14 @@ import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
 
 /** Shared display and pending-output snapshots. A timed job has no per-tick energy input. */
-public abstract class RecipeObservation implements RecipeInspection {
+public abstract class MachineObservation implements MachineInspection {
     private final PartContext context;
-    private final RecipeMenuHost menu;
+    private final MachineMenuHost menu;
     private final MachineInventory inventory;
     private final ControlPanel control;
 
-    protected RecipeObservation(
-            PartContext context, RecipeMenuHost menu, MachineInventory inventory, ControlPanel control) {
+    protected MachineObservation(
+            PartContext context, MachineMenuHost menu, MachineInventory inventory, ControlPanel control) {
         this.context = context;
         this.menu = menu;
         this.inventory = inventory;
@@ -36,13 +36,8 @@ public abstract class RecipeObservation implements RecipeInspection {
     }
 
     @Override
-    public long getTankCapacityLong(int tank) {
-        return inventory.getTankCapacityLong(tank);
-    }
-
-    @Override
-    public long fluidOutputDisplayCapacity(int output) {
-        return menu.fluidOutputDisplayCapacity(output);
+    public long fluidDisplayCapacity(int tank) {
+        return menu.fluidDisplayCapacity(tank);
     }
 
     @Override

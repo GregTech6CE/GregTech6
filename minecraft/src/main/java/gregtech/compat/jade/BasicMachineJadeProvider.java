@@ -5,7 +5,7 @@ import gregtech.content.blockentity.machine.CokeOvenControllerBlockEntity;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.blockentity.machine.ProtocolSlot;
 import gregtech.engine.fluid.FluidAmount;
-import gregtech.engine.machine.RecipeInspection;
+import gregtech.engine.machine.MachineInspection;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -91,7 +91,7 @@ public enum BasicMachineJadeProvider implements IBlockComponentProvider, IServer
         return result;
     }
 
-    private static ListTag fluids(RecipeInspection machine, boolean input, BlockAccessor accessor) {
+    private static ListTag fluids(MachineInspection machine, boolean input, BlockAccessor accessor) {
         var result = new ListTag();
         var map = machine.spec().recipeMap();
         int first = input ? 0 : map.fluidInputTanks;

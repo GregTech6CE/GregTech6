@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Original two-layer heat exchanger, hot-fluid recipes and eight upward heat outlets. */
 public class LargeHeatExchangerControllerBlockEntity extends MachineBlockEntity
         implements WithMachineEnergy.Thermal,
+                BufferedHeatHandler,
                 CoverDrops.Machine,
                 MultiblockPortOwner,
                 MultiblockToolTarget,

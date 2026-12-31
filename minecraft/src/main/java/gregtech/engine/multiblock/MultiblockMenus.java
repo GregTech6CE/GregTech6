@@ -7,7 +7,7 @@ import gregtech.content.block.machine.BasicMachineBlock;
 import gregtech.content.blockentity.machine.MultiblockPortBlockEntity;
 import gregtech.content.cover.CoverItems;
 import gregtech.engine.inventory.MultiblockMenuAccess;
-import gregtech.engine.inventory.menu.RecipeMenuHost;
+import gregtech.engine.inventory.menu.MachineMenuHost;
 import gregtech.engine.multiblock.tracking.StructureWatchIndex;
 import gregtech.engine.tool.GTToolHelper;
 import net.minecraft.core.BlockPos;
@@ -42,7 +42,7 @@ public final class MultiblockMenus {
         if (!(player instanceof ServerPlayer server) || !(level instanceof ServerLevel world))
             return InteractionResult.PASS;
         BlockEntity controller = StructureWatchIndex.formedController(world, part);
-        if (!(controller instanceof RecipeMenuHost machine)
+        if (!(controller instanceof MachineMenuHost machine)
                 || !(controller.getBlockState().getBlock() instanceof BasicMachineBlock)
                 || controller.getBlockPos().equals(part)
                 || !level.mayInteract(player, part)
@@ -61,7 +61,7 @@ public final class MultiblockMenus {
     }
 
     private static boolean hasMenu(BlockEntity entity) {
-        return entity instanceof RecipeMenuHost && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
+        return entity instanceof MachineMenuHost && entity.getBlockState().getBlock() instanceof BasicMachineBlock;
     }
 
     private static boolean reservedItem(ItemStack held) {

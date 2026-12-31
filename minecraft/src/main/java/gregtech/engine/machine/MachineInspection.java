@@ -8,7 +8,13 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** On-demand observations only: no mutable slots, control handles or recipe lookup. */
-public interface RecipeInspection extends RecipeDisplay {
+public interface MachineInspection {
+    BasicMachineSpec spec();
+
+    FluidAmount getFluidInTank(int tank);
+
+    long fluidDisplayCapacity(int tank);
+
     record Status(boolean enabled, boolean active, long progress, long progressMax) {}
 
     /** The visible input count includes potion slots. Only nonempty stacks are sent. */

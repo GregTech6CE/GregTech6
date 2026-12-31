@@ -18,7 +18,7 @@ import gregtech.engine.machine.MachineEnergyPort;
 import gregtech.engine.machine.MachineInventory;
 import gregtech.engine.machine.MachineItemStore;
 import gregtech.engine.machine.MachineTanks;
-import gregtech.engine.machine.RecipeLine;
+import gregtech.engine.machine.MachineRecipeLine;
 import gregtech.engine.machine.RecipeProcessor;
 import gregtech.engine.machine.runtime.Change;
 import gregtech.engine.machine.runtime.DefaultMachineRuntime;
@@ -403,8 +403,8 @@ public final class RecipeProcessorJobStateTests {
         var spec = new BasicMachineSpec("test", "gt6ce", "test", base.casing(), map, input, processing, base.layout(), null);
         var energy = new MachineEnergyPort(runtime.context(), () -> Direction.NORTH, () -> false, spec::energyInMax,
                 input, 0, null);
-        var line = new RecipeLine(runtime.context(), spec, inventory, energy, new ControlPanel.Activity(),
-                RecipeLine.Rules.standard(), limitFluids, () -> {});
+        var line = new MachineRecipeLine(runtime.context(), spec, inventory, energy, new ControlPanel.Activity(),
+                MachineRecipeLine.Rules.standard(), limitFluids, () -> {});
         runtime.seal();
         return line.processor();
     }
